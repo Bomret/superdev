@@ -23,11 +23,12 @@ const { traceField, encodePaths } = require('./trace-log.js');
 //   behind <outcome> <line-range> <files> <command>
 //                                       no outcome line sits at the range's tip, and the latest fail-to-pass or pass-to-pass line whose tip is
 //                                       an earlier commit of the range (its base the range's base or an ancestor of it) has no test-path change
-//                                       after it: <files> are the paths the first-parent, non-merge commits after its tip change, one
+//                                       after it (a rename out of the test paths counts as one): <files> are the paths the first-parent, non-merge commits after its tip change, one
 //                                       comma-separated token, `-` where none; an unknown line never yields it
 //   missing                             the range changes a test-path file, not only by deletion, and another file, and no outcome line covers it
-//   test-only                           the range changes only test-path files, and no outcome line covers it
-//   no-test-change                      it changes other files and no test-path file, or deletes test-path files only, and no outcome line covers it
+//                                       and no line is behind it
+//   test-only                           the range changes only test-path files, and no outcome line covers it and no line is behind it
+//   no-test-change                      it changes other files and no test-path file, or deletes test-path files only, and no outcome line covers it and no line is behind it
 // An outcome line covers the range when its tip is the range's tip and its base is the range's base or an ancestor of it, so an
 // outcome from the slice's base covers a fix cycle's range.
 
@@ -80,14 +81,17 @@ function verbFailToPassCheck(cwd, args) {
   const config = fileAt(tip, 'docs/agents/verification.md', cwd);
   if (config === null) fail("fail-to-pass-check: git could not read the tip's verification configuration");
   const isTest = (c) => isTestPath(config, c.path);
-  const behind = outcomes.findLast((o) => {
-    if (o.outcome !== 'fail-to-pass' && o.outcome !== 'pass-to-pass') return false;
-    if (o.t === null || o.t === tip || o.b === null || !ancestor(o.b, base) || !ancestor(o.t, tip)) return false;
-    return !netChanges(`${o.t}..${tip}`, cwd, 'fail-to-pass-check').some(isTest);
-  });
+  // A rename out of the test paths counts as a test-path change for `behind`: the old path was a test file.
+  const touchesTest = (c) => isTest(c) || (c.status === 'renamed' && isTestPath(config, c.from));
+  const behindCandidates = outcomes
+    .filter((o) => (o.outcome === 'fail-to-pass' || o.outcome === 'pass-to-pass')
+      && o.t !== null && o.t !== tip && o.b !== null && ancestor(o.b, base) && ancestor(o.t, tip))
+    .map((o) => ({ o, after: netChanges(`${o.t}..${tip}`, cwd, 'fail-to-pass-check') }));
+  const behind = behindCandidates.findLast(({ after }) => !after.some(touchesTest));
   if (behind) {
-    const after = netChanges(`${behind.t}..${tip}`, cwd, 'fail-to-pass-check').map((c) => c.path);
-    return console.log(`behind ${behind.outcome} ${behind.base}..${behind.tip} ${after.length ? traceField(encodePaths(after)) : '-'} ${behind.command}`);
+    const { o, after } = behind;
+    const files = after.map((c) => c.path);
+    return console.log(`behind ${o.outcome} ${o.base}..${o.tip} ${files.length ? traceField(encodePaths(files)) : '-'} ${o.command}`);
   }
   const tests = changes.filter(isTest);
   const others = changes.length - tests.length;

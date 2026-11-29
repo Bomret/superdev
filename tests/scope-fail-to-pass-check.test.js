@@ -288,3 +288,15 @@ test('#behind-base-side: a base-side test change brought in after the line leave
   assert.equal(verdict(rm, `${base}..${tip}`, runOf([...any, green(`${base}..${line}`)])), `behind fail-to-pass ${base}..${line} - node tests/a.test.js`);
 });
 
+test('#behind-rename: a test file renamed out of the test paths after the line leaves the fallthrough.', () => {
+  const rr = repoOf('behind-rename');
+  put(rr, 'src/a.js', 'a0\n');
+  put(rr, 'tests/a.test.js', 't0\nt0\nt0\n');
+  const r0 = commit(rr, 'base');
+  put(rr, 'src/a.js', 'a1\n');
+  const rT = commit(rr, 'code');
+  fs.mkdirSync(path.join(rr, 'old'));
+  git(rr, 'mv', 'tests/a.test.js', 'old/a.js');
+  const rMv = commit(rr, 'rename test out of tests');
+  assert.equal(verdict(rr, `${r0}..${rMv}`, runOf([...any, green(`${r0}..${rT}`)])), 'no-test-change', 'a rename out of the test paths after the line is a test-path change');
+});

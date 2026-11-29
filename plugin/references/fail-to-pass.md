@@ -26,7 +26,7 @@ The verb prints exactly one line:
 | `fail-to-pass <range> <command>` | The latest deciding outcome line over the range shows its tests fail without the change. | **Command coverage**. |
 | `pass-to-pass <range> <command>` | The latest deciding outcome line shows the tests pass without the change. | **Command coverage**, then **Pass-to-pass**, and whether **Unclosable Pass-to-pass** applies. |
 | `closed <range> <command>` | A later `fail-to-pass` line from the `pass-to-pass` line's base closes that finding, in a later window too where you pass `--window`. It stays closed. | **Command coverage** of the closing line. |
-| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line over an earlier tip is followed only by commits that change no test-path file. `<files>` lists the files those commits change, `-` where none. | **Behaviour judgment** over `<files>`. None adds behaviour: the line's outcome counts, and a `pass-to-pass` one goes to **Pass-to-pass**. Otherwise **Missing fail-to-pass run**. |
+| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line over an earlier tip is followed only by commits that change no test-path file (a rename out of the test paths counts as a change). `<files>` lists the files those commits change, `-` where none. | **Command coverage** of the line, then **Behaviour judgment** over `<files>`. A `pass-to-pass` line that counts goes to **Pass-to-pass**. |
 | `unknown <reason> …` | Only `unknown` lines cover the range (`### An unknown outcome`), or a gap: `no-trace` (the slice has no trace line), `no-change` (the range changes no file). | Name it in your report. It raises no finding. |
 | `missing` | The range changes a test-path file, not only by deletion, and another file, and no outcome line covers it. | **Missing fail-to-pass run**. |
 | `test-only` | The range changes only test-path files, and no outcome line covers it. | **Behaviour judgment**. |
@@ -60,7 +60,7 @@ raises no finding for it.
 
 **The two findings.** Applies to a `behavior` slice and to a fix cycle. Both findings are Important.
 
-- **Pass-to-pass**: the verdict `pass-to-pass`, its command covering the range. A `fail-to-pass` run over a range from the
+- **Pass-to-pass**: the verdict `pass-to-pass`, or `behind pass-to-pass` where the behaviour judgment counts the line, its command covering the range. A `fail-to-pass` run over a range from the
   original change's base to the current tip closes it, and the verdict then reads `closed`. A fix that only strengthens
   the test can close it.
 - **Missing fail-to-pass run**: the verdict `missing`, a `fail-to-pass` or `pass-to-pass` verdict whose command leaves
