@@ -141,6 +141,22 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.equal(s.reads(), 1);
   });
 
+  test('`--every`: a check still pending at the deadline ends the wait after one final read, exit 3 with its `pending` line.', async () => {
+    const s = readScript([{ out: lines(['deploy', 'in_progress', 'https://ci/7']) }]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '1']);
+    assert.equal(r.code, 3, JSON.stringify(r));
+    assert.match(r.out, /^pending\tdeploy\tin_progress\thttps:\/\/ci\/7$/m);
+    assert.equal(s.reads(), 2);
+  });
+
+  test('`--every`: a pending check that reads `success` on the next read ends the wait green, exit 0.', async () => {
+    const s = readScript([{ out: lines(['deploy', 'in_progress']) }, { out: lines(['deploy', 'success']) }]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '1']);
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig}$`, 'm'));
+    assert.equal(s.reads(), 2);
+  });
+
   test('`--every` with an unresolvable sha refuses as cannot-judge, exit 2, before any read.', async () => {
     const s = readScript([{ out: GREEN }]);
     const r = await wait(['--sha', 'deadbeef'.repeat(5), '--every', '--wait', '--read', s.file, '--timeout', '61']);
