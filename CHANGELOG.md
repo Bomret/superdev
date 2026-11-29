@@ -1,3 +1,16 @@
+# [0.128.0](https://github.com/Bomret/superdev/compare/v0.127.0...v0.128.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **ship-question-condition:** state when submit-pr asks the ship question and when ship waits on CI ([ee572a5](https://github.com/Bomret/superdev/commit/ee572a5e070fdade2fdc59f748796ec8f4ff182f)), closes [#661](https://github.com/Bomret/superdev/issues/661) [#662](https://github.com/Bomret/superdev/issues/662) [#660](https://github.com/Bomret/superdev/issues/660)
+
+
+### Features
+
+* **ship-required-checks:** wait on checks the host still runs after a refused merge, and check the full command reaches every test framework ([707051e](https://github.com/Bomret/superdev/commit/707051e1d3f660ad9a872e33c95be75c15fb4c44)), closes [#657](https://github.com/Bomret/superdev/issues/657) [#656](https://github.com/Bomret/superdev/issues/656) [#656](https://github.com/Bomret/superdev/issues/656) [#655](https://github.com/Bomret/superdev/issues/655) [#654](https://github.com/Bomret/superdev/issues/654) [#654](https://github.com/Bomret/superdev/issues/654) [#654](https://github.com/Bomret/superdev/issues/654) [#654](https://github.com/Bomret/superdev/issues/654) [#654](https://github.com/Bomret/superdev/issues/654)
+* **sweep-unread:** reconcile the sweep's size caution against each leg's Unread line and put every judgment to the operator ([4f4d005](https://github.com/Bomret/superdev/commit/4f4d005eec837a45a767f6f7f77aed1f6ba47106)), closes [#664](https://github.com/Bomret/superdev/issues/664) [#665](https://github.com/Bomret/superdev/issues/665) [#670](https://github.com/Bomret/superdev/issues/670) [#667](https://github.com/Bomret/superdev/issues/667) [#666](https://github.com/Bomret/superdev/issues/666) [#669](https://github.com/Bomret/superdev/issues/669) [#668](https://github.com/Bomret/superdev/issues/668)
+
 # [0.127.0](https://github.com/Bomret/superdev/compare/v0.126.0...v0.127.0) (2026-11-29)
 
 
