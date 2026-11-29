@@ -27,7 +27,7 @@ The verb prints exactly one line:
 | `pass-to-pass <range> <command>` | The latest deciding outcome line shows the tests pass without the change. | **Command coverage**, then **Pass-to-pass**, and whether **Unclosable Pass-to-pass** applies. |
 | `closed <closing-range> <command>` | A later overlay `fail-to-pass` line over the `pass-to-pass` line's own range closes that finding (`### Findings`), in a later window too where you pass `--window`. It stays closed. | **Command coverage** of the closing line. |
 | `behind closed <closing-range> <files> <command>` | A `behind pass-to-pass` line over an earlier tip, closed by a later overlay `fail-to-pass` line over that line's own range. `<files>` lists the files the commits after that tip change. | **Behaviour judgment** over `<files>` first. Where none of them adds behaviour, the finding reads closed. **Command coverage** of the closing line. |
-| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line over an earlier tip is followed only by commits that change no test-path file (a rename out of the test paths counts as a change). `<files>` lists the files those commits change, `-` where none. | **Command coverage** of the line, then **Behaviour judgment** over `<files>`. A `pass-to-pass` line that counts goes to **Pass-to-pass**. |
+| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line whose tip is an earlier commit of the range, its base or a later one, is followed only by commits that change no test-path file (a rename out of the test paths counts as a change). `<files>` lists the files those commits change, `-` where none. | **Command coverage** of the line, then **Behaviour judgment** over `<files>`. A `pass-to-pass` line that counts goes to **Pass-to-pass**. |
 | `unknown <reason> …` | Only `unknown` lines cover the range (`### An unknown outcome`), or a gap: `no-trace` (the slice has no trace line), `no-change` (the range changes no file). | Name it in your report. It raises no finding. |
 | `missing` | The range changes a test-path file, not only by deletion, and another file, and no outcome line covers it. | **Missing fail-to-pass run**. |
 | `test-only` | The range changes only test-path files, and no outcome line covers it. | **Behaviour judgment**. |
@@ -48,7 +48,9 @@ raises no finding for it.
 
 - **Command coverage.** An outcome line counts only where its command, read against the repository's runner, runs every
   test file the range adds or modifies. A line that leaves one out is no outcome line: grade the range as `missing`, and
-  the finding names the file. Doubtful coverage counts, and the report names the doubt. A line settled from the trace
+  the finding names the file. For the closing line of a `closed` or `behind closed` verdict, the files that count are
+  the test files the fix range (its `tests-from=` range) adds or modifies, and a closing line that leaves one out closes
+  nothing. Doubtful coverage counts, and the report names the doubt. A line settled from the trace
   counts on the same terms.
 - **Behaviour judgment.** `test-only` and `no-test-change` never read as "no finding". Read the range's changes outside
   the test paths, and for `behind` the files it names. A comment-only change and a documentation-only change add no
@@ -133,7 +135,9 @@ another kind blocks at the cap.
 - a prepare command failed;
 - an overlay run could not combine the fix's test changes with the range's tip (`overlay=conflict`), so the finding stays open.
 
-An overlay line also ends its reason with `tests-from=<fix-base>..<fix-tip>`.
+An overlay line also ends its reason with `tests-from=<fix-base>..<fix-tip>`. An overlay line's `control=` failure can
+mean the fix's tests need the fix's own non-test code, which the range's tip lacks; such tests cannot close the finding
+over its own range, so it stays open.
 
 **The reviewer's part.** Applies to every `unknown` verdict. Name it in your report with its slice and reason, raise
 no finding, and start no fix cycle.
