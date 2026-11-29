@@ -28,14 +28,13 @@ or Important finding outside the deferred and unclosable ones.
 - the progress-log path and the heading of its self-check entry, `Self-check — fix cycle <n>`;
 - on a `behavior` slice, the verify skill's path, or `none`, as the slice's own dispatch handed it
   (`implement-full.md`'s **The implementer dispatch**);
-- for a **Pass-to-pass** finding, that finding's original base;
+- for a **Pass-to-pass** finding, that finding's range, both ends full commits, the range the finding's `pass-to-pass` line names;
 - the feature's change type and the slice's store reference, as the slice's own dispatch handed them: its fix commits'
   messages take both, per `commit-messages.md`.
 
 Tell it to fix every finding on the list and to work its sibling surfaces, which `skills/implement/SKILL.md`'s
 **Sibling surfaces** requires every fix dispatch to say. `agents/implementer.md` owns the rest: `### Defect repair`, `### RED-test rule`,
-`### Sibling surfaces`, `### Running tests`, `### Fail-to-pass run` (its run over `<base>..HEAD`, a **Pass-to-pass** or
-**Missing fail-to-pass run** finding's answer included), `### A dependency you add`, `### Edit tools`, `## A failing
+`### Sibling surfaces`, `### Running tests`, `### Fail-to-pass run` (its run over `<base>..HEAD`, and for a **Pass-to-pass** finding its overlay run over the finding's range; a **Missing fail-to-pass run** finding's answer included), `### A dependency you add`, `### Edit tools`, `## A failing
 test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.
 
 **At the cap.** Applies once the third cycle's re-review returns. Act as `skills/implement/SKILL.md`'s `## Invariants (both playbooks)`

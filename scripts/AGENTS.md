@@ -352,6 +352,8 @@ the floor on the bound function with no clock, and the override on the floor rea
 stretches that start-up by seconds. The verb refuses a range that changes no file and a range that changes only test files,
 because nothing is put back, and a range that changes no test file, because no test of its own can fail.
 
+`--tests-from <fix-base>..<fix-tip>` after the range makes an overlay run (ADR 0293, INV-0138), the closing run of a Pass-to-pass finding: the worktree sits at `<tip>`, the fix range's test-path changes (classified by the fix tip's `verification.md`) go over it as a 3-way `git apply` patch with binary files, deletions, and mode changes, committed, and the clear before the put-back resets to that commit. A fix range that changes no test-path file, does not resolve, uses `...`, or has a base that is no ancestor of its tip is refused with exit 1. The run never reuses a control, never settles from the trace, and writes no `path` run line. Its outcome line, and the printed reason, end with `,tests-from=<fix-base>..<fix-tip>` (full commits); a patch git cannot combine records `unknown` with `overlay=conflict,tests-from=…`. The line names the slice of the latest outcome line over the same `<base>..<tip>`, else as any outcome line.
+
 The verb prints `outcome: <outcome> (<reason>)`, the reason as the trace line records it. An `unknown` whose control or second run outlasted its bound appends ` — raise verification.failToPassControlMs`, or ` — raise verification.failToPassFloorMs, the floor of a bound of ten times the control's duration`, after the parenthesis; a second run a signal ended within its bound names no key. The outcome is `fail-to-pass` when the second run fails, and `pass-to-pass` when it passes. It is `unknown` when the first
 run fails, when the second run is killed at its bound or ended by a signal, and when either run's command cannot start
 (no shell on the PATH among the causes), its reason then reading `start-failed:<code>` in place of the exit
@@ -559,10 +561,10 @@ digest, and none runs a test. Each grading verb prints a verdict or the trace li
   trace line, and stdout stays the listing. The code lives in
   `plugin/lib/untraced.js`, which also exports `netChanges`.
 - **`fail-to-pass-check <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>`** prints exactly one verdict line:
-  `fail-to-pass`, `pass-to-pass`, or `closed` with the deciding outcome line's range and command, `unknown <reason>` (only `unknown`
+  `fail-to-pass`, `pass-to-pass`, or `closed` with the closing overlay line's range and command, `behind <outcome> …` (`behind closed <closing-range> <files> <command>` where an overlay line closes the `pass-to-pass` line), `unknown <reason>` (only `unknown`
   lines, or the gaps `no-trace` and `no-change`), `missing`, `test-only`, or `no-test-change`. It resolves both sides to full commits
   and refuses a `...` range, an unresolvable side, and a base that is no ancestor of the tip. Only `fail-to-pass` and `pass-to-pass`
-  lines decide, the latest in file order winning, and a line covers the range when its tip is the range's tip and its base is the
+  lines without a `tests-from=` reason entry decide, an overlay line only closes, the latest in file order winning, and a line covers the range when its tip is the range's tip and its base is the
   range's base or an ancestor of it. It reads the range's changes through `netChanges` and classes test paths by
   `docs/agents/verification.md` at the tip. `references/fail-to-pass.md` states what each verdict means. The code lives in
   `plugin/lib/fail-to-pass-check.js`, over `outcomeOf` from `plugin/lib/fail-to-pass.js`.

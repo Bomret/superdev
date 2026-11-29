@@ -250,7 +250,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - The scope tip is `git -C <run-root>/scopetree rev-parse HEAD`.
 - The outcome's trace line names `scope`.
-- **A Pass-to-pass finding in the fix list** → also name that finding's original base: the base of the range the finding's `pass-to-pass` line names, a lite slice's recorded range base or a fix cycle's own base. The finding closes on the implementer's `fail-to-pass` outcome from that base.
+- **A Pass-to-pass finding in the fix list** → also name that finding's range, both ends full commits: the range the finding's `pass-to-pass` line names, a lite slice's recorded range or a fix cycle's own range. The finding closes on the implementer's overlay `fail-to-pass` outcome over that range with the fix's own range as its test changes.
 - **A Missing fail-to-pass run finding on a cycle** → name the cycle's range, `<cycle-base>..<cycle-tip>`.
 
 **The fix dispatch.** Applies when §4.6's fix list holds a finding that is neither unclosable nor deferred. Dispatch **one** `superdev:implementer` with the **complete** fix list, unclosable ones left out. The dispatch is the review fix dispatch of the implementer's own contract. It restates none of that contract beyond the red-evidence, sibling-surfaces, and separate-calls bullets below.
