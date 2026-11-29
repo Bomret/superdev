@@ -216,7 +216,18 @@ function publishDelete(title, templates) {
 function writeTempBody(body) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-body-'));
   const file = path.join(dir, 'body.md');
-  fs.writeFileSync(file, body, 'utf8');
+  try {
+    fs.writeFileSync(file, body, 'utf8');
+  } catch (e) {
+    // no caller learns a path this call never returned, so the directory goes here, and the write's own error
+    // stays the one thrown
+    try {
+      fs.rmSync(dir, { recursive: true, force: true });
+    } catch {
+      // a leftover temp dir must not replace the write error
+    }
+    throw e;
+  }
   return file;
 }
 
