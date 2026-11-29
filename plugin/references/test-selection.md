@@ -183,7 +183,11 @@ lands in.
   `.Tests` or `.Test`; and the file names `*.test.*`, `*.spec.*`, `*_test.*`, `test_*.py`.
 - **A lock file is no test path**, under the defaults and a configured list alike: a path whose file name is exactly
   `packages.lock.json`, `package-lock.json`, `bun.lock`, `bun.lockb`, `yarn.lock`, `pnpm-lock.yaml`, `Cargo.lock`,
-  `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, or `composer.lock`, at any depth. A lock file counts as a
+  `poetry.lock`, `uv.lock`, `go.sum`, `Gemfile.lock`, `composer.lock`, `npm-shrinkwrap.json`, `Pipfile.lock`,
+  `gradle.lockfile`, `buildscript-gradle.lockfile`, `Podfile.lock`, `pubspec.lock`, `mix.lock`, `flake.lock`,
+  `Package.resolved`, `deno.lock`, `pdm.lock`, `go.work.sum`, `.terraform.lock.hcl`, `paket.lock`, `conan.lock`,
+  `pixi.lock`, `MODULE.bazel.lock`, `renv.lock`, `gems.locked`, `rebar.lock`, `shard.lock`, `stack.yaml.lock`,
+  `Cartfile.resolved`, `Chart.lock`, `pylock.toml`, `conda-lock.yml`, or `cabal.project.freeze`, at any depth. A lock file counts as a
   non-test file even where a test reads it as fixture data. A manifest under a test path (`*.csproj`,
   `package.json`) and a name that only resembles a lock file (`my-yarn.lock`) stay test files.
 

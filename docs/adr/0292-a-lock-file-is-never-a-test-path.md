@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0295](0295-the-lock-file-list-holds-every-tool-written-lock-basename.md), which widens the
+fixed list to every tool-written lock basename.
+
 **Context.** A slice that bumps a package pin regenerates the lock files of every project, test projects included.
 The fail-to-pass put-back returns each file outside the test paths to the base and keeps each test-path file at the
 tip, so a test project's lock file stays at the new pin while its manifest returns to the old one. A locked restore in

@@ -40,9 +40,14 @@ test('The hook and `scope.js suite reusable` share one classifier: every path ge
 });
 
 test('A lock file is no test path at any depth, defaults and configured list alike; a manifest or a lookalike name stays a test file.', () => {
-  const locks = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock'];
-  const kept = ['apps/X.Test/X.Test.csproj', 'tests/package.json', 'tests/my-yarn.lock', 'tests/packages.lock.json.bak', 'tests/Yarn.lock'];
-  for (const text of ['', '# V\n\n## Test paths\n\n- `**/tests/`\n- `apps/X.Test/`\n']) {
+  const locks = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock',
+    'npm-shrinkwrap.json', 'Pipfile.lock', 'gradle.lockfile', 'buildscript-gradle.lockfile', 'Podfile.lock', 'pubspec.lock', 'mix.lock', 'flake.lock', 'Package.resolved', 'deno.lock', 'pdm.lock', 'go.work.sum', '.terraform.lock.hcl', 'paket.lock', 'conan.lock', 'pixi.lock', 'MODULE.bazel.lock', 'renv.lock',
+    'gems.locked', 'rebar.lock', 'shard.lock', 'stack.yaml.lock', 'Cartfile.resolved', 'Chart.lock', 'pylock.toml', 'conda-lock.yml', 'cabal.project.freeze'];
+  const kept = ['apps/X.Test/X.Test.csproj', 'tests/package.json', 'tests/my-yarn.lock', 'tests/packages.lock.json.bak', 'tests/Yarn.lock',
+    'tests/my-Pipfile.lock', 'tests/Pipfile.lock.bak', 'tests/pipfile.lock', 'tests/package.resolved', 'tests/terraform.lock.hcl', 'tests/module.bazel.lock', 'tests/work.sum', 'tests/go.work.sum.orig', 'tests/Manifest.toml',
+    'tests/Pipfile', 'tests/pubspec.yaml', 'tests/Package.swift', 'tests/flake.nix',
+    'tests/chart.lock', 'tests/stack.lock', 'tests/pylock.dev.toml', 'tests/cabal.project', 'tests/Chart.yaml'];
+  for (const text of ['', '# V\n\n## Test paths\n\n- `**/tests/`\n- `apps/X.Test/`\n- `**/*.lock`\n']) {
     for (const l of locks) for (const dir of ['tests/', 'apps/X.Test/', 'spec/sub/']) {
       assert.equal(isTestPath(text, dir + l), false, `${dir}${l}: ${text ? 'configured' : 'defaults'}`);
     }
