@@ -12,6 +12,7 @@ const { isTestPath } = require('./verification.js');
 const { readRunTrace, sliceOf, windowIndexes, traceFlags } = require('./trace-window.js');
 const { netChanges } = require('./untraced.js');
 const { outcomeOf } = require('./fail-to-pass.js');
+const { traceField, encodePaths } = require('./trace-log.js');
 
 // The verdicts, a closed set the reviewer prose reads (`references/fail-to-pass.md`):
 //   fail-to-pass <range> <command>      the latest deciding outcome line covering the range reads fail-to-pass (settled-from-trace included)
@@ -19,6 +20,11 @@ const { outcomeOf } = require('./fail-to-pass.js');
 //   closed <range> <command>            it reads pass-to-pass, and a later fail-to-pass line from its base to its tip or a newer one closes it;
 //                                       with --window the closing line may sit in a later window of the slice
 //   unknown <reason> [<range> <command>]  only unknown lines cover the range, or a gap: `no-trace`, `no-change`
+//   behind <outcome> <line-range> <files> <command>
+//                                       no outcome line sits at the range's tip, and the latest fail-to-pass or pass-to-pass line whose tip is
+//                                       an earlier commit of the range (its base the range's base or an ancestor of it) has no test-path change
+//                                       after it: <files> are the paths the first-parent, non-merge commits after its tip change, one
+//                                       comma-separated token, `-` where none; an unknown line never yields it
 //   missing                             the range changes a test-path file, not only by deletion, and another file, and no outcome line covers it
 //   test-only                           the range changes only test-path files, and no outcome line covers it
 //   no-test-change                      it changes other files and no test-path file, or deletes test-path files only, and no outcome line covers it
@@ -73,7 +79,17 @@ function verbFailToPassCheck(cwd, args) {
 
   const config = fileAt(tip, 'docs/agents/verification.md', cwd);
   if (config === null) fail("fail-to-pass-check: git could not read the tip's verification configuration");
-  const tests = changes.filter((c) => isTestPath(config, c.path));
+  const isTest = (c) => isTestPath(config, c.path);
+  const behind = outcomes.findLast((o) => {
+    if (o.outcome !== 'fail-to-pass' && o.outcome !== 'pass-to-pass') return false;
+    if (o.t === null || o.t === tip || o.b === null || !ancestor(o.b, base) || !ancestor(o.t, tip)) return false;
+    return !netChanges(`${o.t}..${tip}`, cwd, 'fail-to-pass-check').some(isTest);
+  });
+  if (behind) {
+    const after = netChanges(`${behind.t}..${tip}`, cwd, 'fail-to-pass-check').map((c) => c.path);
+    return console.log(`behind ${behind.outcome} ${behind.base}..${behind.tip} ${after.length ? traceField(encodePaths(after)) : '-'} ${behind.command}`);
+  }
+  const tests = changes.filter(isTest);
   const others = changes.length - tests.length;
   if (!others) return console.log('test-only');
   if (!tests.length || tests.every((c) => c.status === 'deleted')) return console.log('no-test-change');

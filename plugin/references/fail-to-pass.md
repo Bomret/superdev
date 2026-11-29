@@ -26,6 +26,7 @@ The verb prints exactly one line:
 | `fail-to-pass <range> <command>` | The latest deciding outcome line over the range shows its tests fail without the change. | **Command coverage**. |
 | `pass-to-pass <range> <command>` | The latest deciding outcome line shows the tests pass without the change. | **Command coverage**, then **Pass-to-pass**, and whether **Unclosable Pass-to-pass** applies. |
 | `closed <range> <command>` | A later `fail-to-pass` line from the `pass-to-pass` line's base closes that finding, in a later window too where you pass `--window`. It stays closed. | **Command coverage** of the closing line. |
+| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line over an earlier tip is followed only by commits that change no test-path file. `<files>` lists the files those commits change, `-` where none. | **Behaviour judgment** over `<files>`. None adds behaviour: the line's outcome counts, and a `pass-to-pass` one goes to **Pass-to-pass**. Otherwise **Missing fail-to-pass run**. |
 | `unknown <reason> …` | Only `unknown` lines cover the range (`### An unknown outcome`), or a gap: `no-trace` (the slice has no trace line), `no-change` (the range changes no file). | Name it in your report. It raises no finding. |
 | `missing` | The range changes a test-path file, not only by deletion, and another file, and no outcome line covers it. | **Missing fail-to-pass run**. |
 | `test-only` | The range changes only test-path files, and no outcome line covers it. | **Behaviour judgment**. |
@@ -49,8 +50,10 @@ raises no finding for it.
   the finding names the file. Doubtful coverage counts, and the report names the doubt. A line settled from the trace
   counts on the same terms.
 - **Behaviour judgment.** `test-only` and `no-test-change` never read as "no finding". Read the range's changes outside
-  the test paths. Where one adds behaviour, the range draws **Missing fail-to-pass run**, and its fix adds a test for that
-  behaviour and runs the verb. Where none does, the range needs no outcome line.
+  the test paths, and for `behind` the files it names. A comment-only change and a documentation-only change add no
+  behaviour. Where one adds behaviour, the range draws **Missing fail-to-pass run**, and its fix adds a test for that
+  behaviour and runs the verb. Where none does, the range needs no outcome line, and a `behind` range counts the
+  line's outcome.
 - **Unclosable cases.** `### Unclosable Pass-to-pass`.
 
 ### Findings
@@ -61,7 +64,7 @@ raises no finding for it.
   original change's base to the current tip closes it, and the verdict then reads `closed`. A fix that only strengthens
   the test can close it.
 - **Missing fail-to-pass run**: the verdict `missing`, a `fail-to-pass` or `pass-to-pass` verdict whose command leaves
-  out a test file, or a `test-only` or `no-test-change` verdict whose changes add behaviour. The fix runs
+  out a test file, a `test-only`, `no-test-change`, or `behind` verdict whose changes add behaviour. The fix runs
   `scope.js fail-to-pass <base>..HEAD -- <command>` over the named range and closes it.
   - **A slice with no recorded range** → the controller first records it from the scope branch's log (`scope.js slice
     <id> merged --range <base>..<tip> --root <run-root>`) and names it in the fix dispatch, as it names a cycle's range.
