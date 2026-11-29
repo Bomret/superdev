@@ -34,7 +34,7 @@ test('Two runs at the same time in one run root do not collide: each runs in a w
   before = [checkout(s.repo), checkout(s.tree)];
   both = drive({ mode: 'parallel', cwd: s.tree, range: s.range, cmd: s.cmd, root: s.root, env: { F2P_LOG: s.log, F2P_BARRIER: path.join(path.dirname(s.repo), 'barrier') } });
   assert.deepEqual(both.map((e) => e.code), [0, 0], 'both runs end with an outcome: ' + JSON.stringify(both));
-  assert.deepEqual(both.map((e) => e.stdout.trim()), Array(2).fill('fail-to-pass control=0,put-back=1'));
+  assert.deepEqual(both.map((e) => e.stdout.trim()), Array(2).fill('outcome: fail-to-pass (control=0,put-back=1)'));
   assert.equal(s.trace().length, 2, 'each run writes its own line');
   assert.equal(new Set(s.ran()).size, 2, 'in two different worktrees');
   assert.deepEqual(leftover(s), []);
@@ -131,7 +131,7 @@ exec "${realGit}" "$@"
   fs.writeFileSync(path.join(staleLock, 'pid'), dead);
   r = s.run(s.range, { timeout: 20000 });
   assert.equal(r.status, 0, 'a dead holder\'s lock is taken over: ' + r.stdout + r.stderr);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1');
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)');
   assert.ok(!fs.existsSync(staleLock), 'and no lock stays');
 
   // Many waiters on a dead holder's lock: one takes it over, and no two ever hold it at once. Each holder creates a

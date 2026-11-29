@@ -70,7 +70,7 @@ test('A fix cycle\'s range, and the range from a slice\'s base to a tip a fix cy
     fs.rmSync(path.join(s.root, 'trace.log'));
     fs.rmSync(path.join(s.root, 'digest.json'), { force: true });
     const r = s.run(range);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label}: ${r.stderr}`);
     assert.deepEqual(s.trace(), [`scope main fail-to-pass ${range} fail-to-pass control=0,put-back=1`], `${label} names \`scope\``);
   }
 });

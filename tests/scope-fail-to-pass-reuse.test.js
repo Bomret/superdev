@@ -32,7 +32,7 @@ test('A passing run at the tip on a clean tree that covered every test file the 
   s = scenario(files);
   appendTrace(s.root, { slice: '01', kind: 'run', fields: ['path', 'pass', s.tipSha, 'clean', 'tests/t.sh,tests/other.sh', '40', CMD, '.'] });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.equal(runs(s), 1, 'the command ran once, with the files put back');
   assert.equal(s.runLines().length, 1, 'no control run line is written beside the reused one');
   appended = require('../plugin/lib/trace-log.js').readTrace(fs.readFileSync(path.join(s.root, 'trace.log'), 'utf8')).filter((e) => e.kind === 'run')[0];
@@ -45,7 +45,7 @@ for (const spell of ['./tests/t.sh', (sc) => path.join(fs.realpathSync(sc.tree),
     s = scenario(files);
     appendTrace(s.root, { slice: '01', kind: 'run', fields: ['path', 'pass', s.tipSha, 'clean', typeof spell === 'function' ? spell(s) : spell, '40', CMD, '.'] });
     r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
     assert.equal(runs(s), 1, `${typeof spell === 'function' ? 'an absolute' : 'a ./'} spelling is reused`);
   });
 }
@@ -54,7 +54,7 @@ test('A second call over the same range reuses the control the first call wrote.
   s = scenario(files);
   s.run(s.range);
   assert.equal(runs(s), 2);
-  assert.equal(s.run(s.range).stdout.trim(), 'fail-to-pass control=0,put-back=1');
+  assert.equal(s.run(s.range).stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)');
   assert.equal(runs(s), 3, "the second call reuses the first call's control");
 });
 
@@ -81,7 +81,7 @@ test('No reuse: a dirty tree, another commit, a failed run, a test file the run 
     s = scenario(files);
     for (const fields of lines(s.tipSha, s.baseSha)) appendTrace(s.root, { slice: '01', kind: 'run', fields });
     r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label}: ${r.stderr}`);
     assert.equal(runs(s), 2, `${label}: the control runs`);
   }
 });
@@ -91,11 +91,11 @@ test('A test file whose name holds a space and a comma is recorded by the contro
   const oddCmd = `sh '${odd}'`;
   const oddFiles = { base: files.base, tip: { 'src.txt': 'b\n', [odd]: probe + 'grep -q b src.txt\n' } };
   s = scenario({ ...oddFiles, cmd: oddCmd });
-  assert.equal(s.run(s.range).stdout.trim(), 'fail-to-pass control=0,put-back=1', 'the odd name runs');
+  assert.equal(s.run(s.range).stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', 'the odd name runs');
   const { readTrace, decodePaths, untraceField } = require('../plugin/lib/trace-log.js');
   const rec = readTrace(fs.readFileSync(path.join(s.root, 'trace.log'), 'utf8')).filter((e) => e.kind === 'run').pop();
   assert.deepEqual(decodePaths(rec.fields[4]), [odd], 'the control records the name exactly');
   assert.equal(untraceField(rec.fields[6]), oddCmd, 'and its command as given');
-  assert.equal(s.run(s.range).stdout.trim(), 'fail-to-pass control=0,put-back=1');
+  assert.equal(s.run(s.range).stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)');
   assert.equal(runs(s), 3, 'the recorded control is reused by exact name');
 });
