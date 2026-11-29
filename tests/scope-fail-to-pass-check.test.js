@@ -85,7 +85,9 @@ test('#verdicts: each verdict prints for the range that produces it, with the de
   assert.equal(verdict(repo, `${c0}..${c1}`, runOf([...any, outcome(`${c0}..${c1}`, 'fail-to-pass', 'control=0,put-back=1'), outcome(`${c0}..${c1}`, 'pass-to-pass', 'control=0,put-back=0')])),
     `pass-to-pass ${c0}..${c1} node tests/a.test.js`, 'the latest deciding line wins');
   assert.equal(verdict(repo, `${c0}..${c1}`, runOf([...any, outcome(`${c0}..${c1}`, 'pass-to-pass', 'control=0,put-back=0'), outcome(`${c0}..${c3}`, 'fail-to-pass', 'control=0,put-back=1', 'node\\x20tests/c.test.js')])),
-    `closed ${c0}..${c3} node tests/c.test.js`, 'a later fail-to-pass from the pass-to-pass line\'s base to a newer tip closes it');
+    `pass-to-pass ${c0}..${c1} node tests/a.test.js`, 'a later fail-to-pass from the pass-to-pass line\'s base to a newer tip closes nothing');
+  assert.equal(verdict(repo, `${c0}..${c1}`, runOf([...any, outcome(`${c0}..${c1}`, 'pass-to-pass', 'control=0,put-back=0'), outcome(`${c0}..${c1}`, 'fail-to-pass', `control=0,put-back=1,tests-from=${c1}..${c3}`, 'node\\x20tests/c.test.js')])),
+    `closed ${c0}..${c1} node tests/c.test.js`, 'a later overlay fail-to-pass over the same range closes it');
   assert.equal(verdict(repo, `${c0}..${c1}`, runOf([...any, outcome(`${c0}..${c1}`, 'unknown', 'control=1')])),
     `unknown control=1 ${c0}..${c1} node tests/a.test.js`, 'only unknown lines print unknown with the reason');
   assert.equal(verdict(repo, `${c0}..${c1}`, runOf(any)), 'missing', 'a test and code change with no outcome line is missing');
@@ -207,10 +209,10 @@ test('#window: with --window only the lines every run of that dispatch covers de
     `${ts} 01 main dispatch superdev:implementer tu1 build -`,
     outcome(`${c0}..${c1}`, 'pass-to-pass', 'control=0,put-back=0'),
     `${ts} 01 main dispatch superdev:implementer tu2 fix -`,
-    outcome(`${c0}..${c3}`, 'fail-to-pass', 'control=0,put-back=1'),
+    outcome(`${c0}..${c1}`, 'fail-to-pass', `control=0,put-back=1,tests-from=${c1}..${c3}`),
   ]);
-  assert.equal(verdict(repo, `${c0}..${c1}`, later, '--window', 'tu1'), `closed ${c0}..${c3} node tests/a.test.js`,
-    'a fail-to-pass line in a later window from the same base to a newer tip closes the window\'s pass-to-pass');
+  assert.equal(verdict(repo, `${c0}..${c1}`, later, '--window', 'tu1'), `closed ${c0}..${c1} node tests/a.test.js`,
+    'an overlay fail-to-pass line in a later window over the same range closes the window\'s pass-to-pass');
 });
 
 // One history for the `behind` verdict: a green line at T, then commits after it.

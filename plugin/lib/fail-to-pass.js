@@ -69,6 +69,11 @@ const SETTLED_FROM_TRACE = 'settled-from-trace';
 // The trace line is `<ts> <slice|scope> main fail-to-pass <base>..<tip> <outcome> <reason> <command>`. The slice is the one whose
 // ledger row records exactly this range, else the one the run's directory attributes to, else `scope`. The control run also
 // writes a `path` run line naming the range's test files, attributed the same way (ADR 0175, ADR 0182).
+//
+// An overlay run (`--tests-from <fix-base>..<fix-tip>`, ADR 0293) lays the fix range's test-path changes over the tip as a committed 3-way
+// patch and resets to that commit before the put-back. It reuses and settles from no trace line, writes no `path` run line, and ends
+// every reason with `,tests-from=<fix-base>..<fix-tip>`; a patch git cannot combine reads `unknown` with `overlay=conflict`. Its line
+// names the slice of the latest outcome line over the same range.
 
 // A `fail-to-pass` trace line as its outcome: { base, tip, outcome, reason, command } with the range's sides as recorded and the
 // command decoded, or null for any other line. The one reader of the outcome line's layout.
@@ -92,6 +97,15 @@ function sliceOfRange(root, base, tip, cwd) {
     if (lo && hi && !more.length && resolveCommit(lo, cwd) === base && resolveCommit(hi, cwd) === tip) return cells[0];
   }
   return null;
+}
+
+// The slice of the latest outcome line in the run trace over exactly `base..tip` (each side read as a commit), or null: the slice
+// an overlay run's line belongs to, so it lands where `fail-to-pass-check --slice` reads the finding's own line.
+function sliceOfOutcome(runRoot, base, tip, cwd) {
+  let events;
+  try { events = readTrace(fs.readFileSync(path.join(runRoot, 'trace.log'), 'utf8')); } catch { return null; }
+  const e = events.findLast((x) => { const o = outcomeOf(x); return o && resolveCommit(o.base, cwd) === base && resolveCommit(o.tip, cwd) === tip; });
+  return e ? untraceField(e.slice) : null;
 }
 
 // The control a run root's trace already holds for `tip` (ADR 0215): { code: 0, ms, ts } from the last `path` run line at `tip`
@@ -169,7 +183,11 @@ function ignoreSuperdevLocally(main) {
 // inside a run root its line is appended (a failed append is reported on stderr, the status stays 0), outside one no line
 // exists. Exit 1: a refusal or an error (git could not create the worktree, clear what the first run left, or put the
 // files back), message on stderr. An interrupt exits 128 plus the signal number.
-async function verbFailToPass(cwd, args) {
+async function verbFailToPass(cwd, argv) {
+  // `--tests-from <fix-base>..<fix-tip>` (the overlay run): the fix range's test-path changes are laid over the worktree at the tip.
+  const overlayRange = argv[1] === '--tests-from' ? argv[2] : null;
+  if (argv[1] === '--tests-from' && !overlayRange) fail('fail-to-pass: --tests-from needs a <fix-base>..<fix-tip> range');
+  const args = overlayRange === null ? argv : [argv[0], ...argv.slice(3)];
   if (args[1] !== '--') fail('fail-to-pass needs <base>..<tip> -- <command>, the command running the test files the range adds or modifies');
   const words = args.slice(2);
   if (!words.length || (words.length === 1 && !words[0].trim())) fail('fail-to-pass: `--` needs a command');
@@ -196,7 +214,28 @@ async function verbFailToPass(cwd, args) {
   if (!putBackChanges.length) fail('fail-to-pass: the range changes only test files, so nothing is put back');
   // The range's own tests: every test-path file it adds or modifies. A deleted one runs nowhere.
   const testFiles = changed.filter((c) => c.status !== 'D' && isTestPath(config, c.path)).map((c) => c.path);
-  if (!testFiles.length) fail('fail-to-pass: the range changes no test file, so no test of its own can fail without its change');
+  // The overlay's fix range: both sides full commits, the base an ancestor of the tip, and at least one test-path file changed
+  // there, classified by the fix tip's configuration. The fix's test changes take the place of the range's own test files.
+  let overlay = null;
+  if (overlayRange !== null) {
+    if (overlayRange.includes('...')) fail(`fail-to-pass: "${overlayRange}" is a ... range; give <fix-base>..<fix-tip>`);
+    const [fbRef, ftRef, ...fextra] = overlayRange.split('..');
+    if (!fbRef || !ftRef || fextra.length) fail(`fail-to-pass: "${overlayRange}" is not a <fix-base>..<fix-tip> range`);
+    const fixBase = resolveCommit(fbRef, cwd);
+    if (!fixBase) fail(`fail-to-pass: "${fbRef}" does not resolve to a commit`);
+    const fixTip = resolveCommit(ftRef, cwd);
+    if (!fixTip) fail(`fail-to-pass: "${ftRef}" does not resolve to a commit`);
+    if (gitSpawn(['merge-base', '--is-ancestor', fixBase, fixTip], cwd).status !== 0) fail(`fail-to-pass: "${fbRef}" is not an ancestor of "${ftRef}"`);
+    const fixDiff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', fixBase, fixTip], cwd, { maxBuffer: PROBE_MAX_BUFFER });
+    if (fixDiff.status !== 0) fail('fail-to-pass: git could not list the paths the fix range changes');
+    const fixConfig = fileAt(fixTip, 'docs/agents/verification.md', cwd);
+    if (fixConfig === null) fail("fail-to-pass: git could not read the fix tip's verification configuration");
+    const fixTokens = fixDiff.stdout.split('\0').filter(Boolean);
+    const fixPaths = [];
+    for (let i = 0; i + 1 < fixTokens.length; i += 2) if (isTestPath(fixConfig, fixTokens[i + 1])) fixPaths.push(fixTokens[i + 1]);
+    if (!fixPaths.length) fail('fail-to-pass: the fix range changes no test file, so there is no test change to lay over the range');
+    overlay = { fixBase, fixTip, fixPaths, suffix: `,tests-from=${fixBase}..${fixTip}` };
+  } else if (!testFiles.length) fail('fail-to-pass: the range changes no test file, so no test of its own can fail without its change');
   // The worktree sits beside `slicetrees/` in the run root, outside every tree the run trace attributes a run to, so no hook
   // records its test runs; the verb writes the control's `run` line itself. The tip's prepare command installs what the runs
   // need in the worktree itself (ADR 0218). Outside a run root it sits under `.superdev/`, and no line
@@ -206,9 +245,10 @@ async function verbFailToPass(cwd, args) {
   // The run's digest is checked before this verb reads the trace or writes a line to it (ADR 0227).
   if (at) checkRun(at.runRoot);
   // One ledger read names the slice the outcome line and the control run's `run` line carry (ADR 0175).
-  const slice = at && (sliceOfRange(at.runRoot, base, tip, cwd) || at.slice);
+  // An overlay line belongs to the slice of the latest outcome line over the same range, else as any outcome line does.
+  const slice = at && ((overlay && sliceOfOutcome(at.runRoot, base, tip, cwd)) || sliceOfRange(at.runRoot, base, tip, cwd) || at.slice);
   // A trace that already shows the range's tests fail before its change and pass after it settles the outcome with no run (ADR 0251).
-  if (at && settledFromTrace(at.runRoot, slice, tip, testFiles, config, lazyToplevel(cwd))) {
+  if (!overlay && at && settledFromTrace(at.runRoot, slice, tip, testFiles, config, lazyToplevel(cwd))) {
     if (!appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, 'fail-to-pass', SETTLED_FROM_TRACE, command] })) {
       process.stderr.write('fail-to-pass: the outcome line could not be written to the run trace\n');
     }
@@ -290,10 +330,10 @@ async function verbFailToPass(cwd, args) {
         try { return readTrace(fs.readFileSync(path.join(at.runRoot, 'trace.log'), 'utf8')).some((e) => outcomeOf(e)?.outcome === 'unknown'); } catch { return false; }
       };
       if (at && outcome === 'unknown' && !seenUnknown()) process.stderr.write("fail-to-pass: the scope run's first unknown outcome: capture an observation naming the environment gap (references/scope-findings.md, `## Observations`)\n");
-      if (at && !appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, outcome, reason, command] })) {
+      if (at && !appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, outcome, reason + (overlay ? overlay.suffix : ''), command] })) {
         process.stderr.write('fail-to-pass: the outcome line could not be written to the run trace\n');
       }
-      console.log(`outcome: ${outcome} (${reason})${raise}`);
+      console.log(`outcome: ${outcome} (${reason + (overlay ? overlay.suffix : '')})${raise}`);
     };
     // Runs the tip's prepare command in the worktree, outside every run's duration (ADR 0218). Null when it succeeded, or when
     // there is no command; else the reason it gives no verdict, a changed tracked file (`dirty`) included. An untracked file the
@@ -307,8 +347,20 @@ async function verbFailToPass(cwd, args) {
     // A passing run the trace already holds is the control (ADR 0215): the last `path` run line at the tip on a clean tree that
     // names every test file of the range and its duration, which the bound needs, when no later run there failed. Only a tip
     // that states its prepare command, or `none`, gives this worktree the dependencies that run had (ADR 0218).
-    const reused = at && prep.state !== 'absent' && reusableControl(at.runRoot, tip, testFiles, command, lazyToplevel(cwd));
+    // The overlay run never reuses a control: the trace's runs were made without the fix's test changes.
+    const reused = !overlay && at && prep.state !== 'absent' && reusableControl(at.runRoot, tip, testFiles, command, lazyToplevel(cwd));
     if (reused) process.stderr.write(`fail-to-pass: control reused from the run trace line of ${reused.ts}\n`);
+    // The fix range's test-path changes go over the tip as a 3-way patch (binary files, deletions, and mode changes included) and
+    // are committed, so the clear below resets to that commit and drops no test change. A patch git cannot combine gives no verdict.
+    let resetTo = tip;
+    if (overlay) {
+      const diffOut = spawnSync('git', [...noHooks, '--literal-pathspecs', 'diff', '--binary', '--full-index', '--no-renames', overlay.fixBase, overlay.fixTip, '--', ...overlay.fixPaths], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], env: literalEnv(), maxBuffer: PROBE_MAX_BUFFER });
+      if (diffOut.status !== 0) fail("fail-to-pass: git could not read the fix range's test changes");
+      const applied = spawnSync('git', [...noHooks, 'apply', '--3way', '--index'], { cwd: dir, input: diffOut.stdout, stdio: ['pipe', 'pipe', 'pipe'], env: literalEnv(), maxBuffer: PROBE_MAX_BUFFER });
+      if (applied.status !== 0) return record('unknown', 'overlay=conflict');
+      step('commit the test changes', ['-c', 'user.name=superdev', '-c', 'user.email=superdev@localhost', '-c', 'commit.gpgsign=false', '-c', 'maintenance.auto=false', '-c', 'gc.auto=0', 'commit', '-q', '--allow-empty', '-m', 'fail-to-pass test overlay']);
+      resetTo = git(['rev-parse', 'HEAD']).stdout.trim();
+    }
     const unprepared = reused ? null : await prepare();
     if (unprepared) return record('unknown', `prepare=${unprepared}`);
     // What the preparation wrote outside the tracked files, such as installed dependencies, read before the control runs: the
@@ -323,7 +375,7 @@ async function verbFailToPass(cwd, args) {
     // The control run is a test run too (ADR 0175): a run that finished with an exit status writes a `path` run line naming the
     // range's test files, the files the command was handed to cover (ADR 0188), attributed like the outcome line (ADR 0182). One a signal ended or that could not start writes none.
     // Like `scope.js test`, it names the tip and reads both ends: a HEAD that left the tip or a dirty tree at either end is `dirty`.
-    if (at && !reused && !control.expired && control.code !== null && control.code !== undefined && !control.signal && !control.startError) {
+    if (at && !overlay && !reused && !control.expired && control.code !== null && control.code !== undefined && !control.signal && !control.startError) {
       const [sha1, tree1] = treeState(dir);
       const states = [tree0, tree1];
       const tree = sha0 !== tip || sha1 !== tip || states.includes('dirty') ? 'dirty' : states.includes('unknown') ? 'unknown' : 'clean';
@@ -339,7 +391,7 @@ async function verbFailToPass(cwd, args) {
     // ignored one it wrote (`dist/`, `target/classes`, a copy under an ignored `build/`; `clean -ffdx` takes every such path, a
     // nested repository included). The clean keeps each path the first preparation wrote, and the prepare command runs again
     // after the put-back, with the files the second run sees.
-    step('clear what the first run left', ['reset', '-q', '--hard', tip]);
+    step('clear what the first run left', ['reset', '-q', '--hard', resetTo]);
     step('clear what the first run left', ['clean', '-ffdxq', ...kept.flatMap((p) => ['-e', excludePattern(p)])]);
     // The range's added paths are removed first, and the rest come back from the base. Restoring a path the base held as a file
     // where the tip has a directory (or the reverse) already drops the paths beneath it from the index, so a pathspec for an

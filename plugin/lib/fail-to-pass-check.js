@@ -17,14 +17,17 @@ const { traceField, encodePaths } = require('./trace-log.js');
 // The verdicts, a closed set the reviewer prose reads (`references/fail-to-pass.md`):
 //   fail-to-pass <range> <command>      the latest deciding outcome line covering the range reads fail-to-pass (settled-from-trace included)
 //   pass-to-pass <range> <command>      it reads pass-to-pass, and no later fail-to-pass line closes it
-//   closed <range> <command>            it reads pass-to-pass, and a later fail-to-pass line from its base to its tip or a newer one closes it;
-//                                       with --window the closing line may sit in a later window of the slice
+//   closed <closing-range> <command>    it reads pass-to-pass, and a later overlay line (its reason ends `tests-from=<fix-base>..<fix-tip>`) over the same
+//                                       resolved base and tip reads fail-to-pass; with --window the closing line may sit in a later window of the slice.
+//                                       Overlay lines decide no other verdict and are never behind lines
 //   unknown <reason> [<range> <command>]  only unknown lines cover the range, or a gap: `no-trace`, `no-change`
 //   behind <outcome> <line-range> <files> <command>
 //                                       no outcome line sits at the range's tip, and the latest fail-to-pass or pass-to-pass line whose tip is
 //                                       an earlier commit of the range (its base the range's base or an ancestor of it) has no test-path change
 //                                       after it (a rename out of the test paths counts as one): <files> are the paths the first-parent, non-merge commits after its tip change, one
-//                                       comma-separated token, `-` where none; an unknown line never yields it
+//                                       comma-separated token, `-` where none; an unknown line never yields it.
+//                                       It reads `behind closed <closing-range> <files> <command>` where a later overlay line over that line's own
+//                                       range reads fail-to-pass
 //   missing                             the range changes a test-path file, not only by deletion, and another file, and no outcome line covers it
 //                                       and no line is behind it
 //   test-only                           the range changes only test-path files, and no outcome line covers it and no line is behind it
@@ -61,10 +64,15 @@ function verbFailToPassCheck(cwd, args) {
 
   // Every outcome line of the slice, with its file position and resolved commits. The deciding line comes from the window; a
   // closing line may sit in any later window, so it is searched over the slice's whole trace after the deciding line.
-  const all = ofSlice
+  const resolved = ofSlice
     .map(({ e, at }) => ({ o: outcomeOf(e), at }))
     .filter(({ o }) => o !== null)
     .map(({ o, at }) => ({ ...o, at, b: resolveCommit(o.base, cwd), t: resolveCommit(o.tip, cwd) }));
+  // An overlay line, the run that closes a Pass-to-pass finding, carries `tests-from=` in its reason and decides no verdict.
+  const isOverlay = (o) => o.reason.split(',').some((r) => r.startsWith('tests-from='));
+  const overlays = resolved.filter(isOverlay);
+  const all = resolved.filter((o) => !isOverlay(o));
+  const closingOf = (d) => overlays.find((o) => o.at > d.at && o.outcome === 'fail-to-pass' && o.b === d.b && o.t === d.t);
   const outcomes = inWindow === null ? all : all.filter((o) => inWindow.has(o.at));
   const covers = (o) => o.t === tip && o.b !== null && ancestor(o.b, base);
   const line = (verdict, o) => console.log(`${verdict} ${o.base}..${o.tip} ${o.command}`);
@@ -72,7 +80,7 @@ function verbFailToPassCheck(cwd, args) {
   const d = outcomes.findLast((o) => (o.outcome === 'fail-to-pass' || o.outcome === 'pass-to-pass') && covers(o));
   if (d) {
     if (d.outcome === 'fail-to-pass') return line('fail-to-pass', d);
-    const closing = all.find((o) => o.at > d.at && o.outcome === 'fail-to-pass' && o.b === d.b && o.t !== null && ancestor(d.t, o.t));
+    const closing = closingOf(d);
     return closing ? line('closed', closing) : line('pass-to-pass', d);
   }
   const unknown = outcomes.findLast((o) => o.outcome === 'unknown' && covers(o));
@@ -91,7 +99,10 @@ function verbFailToPassCheck(cwd, args) {
   if (behind) {
     const { o, after } = behind;
     const files = after.map((c) => c.path);
-    return console.log(`behind ${o.outcome} ${o.base}..${o.tip} ${files.length ? traceField(encodePaths(files)) : '-'} ${o.command}`);
+    const closing = o.outcome === 'pass-to-pass' ? closingOf(o) : undefined;
+    const listed = files.length ? traceField(encodePaths(files)) : '-';
+    if (closing) return console.log(`behind closed ${closing.base}..${closing.tip} ${listed} ${closing.command}`);
+    return console.log(`behind ${o.outcome} ${o.base}..${o.tip} ${listed} ${o.command}`);
   }
   const tests = changes.filter(isTest);
   const others = changes.length - tests.length;
