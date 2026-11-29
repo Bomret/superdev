@@ -35,6 +35,7 @@ const commitWith = (text) => {
 };
 const CI = (body) => verif('node t.js', 'node t.js --related {paths}', `\n## CI\n\n${body}\n`);
 const named = commitWith(CI('- `test`\n- `lint`'));
+const noConfig = commitWith(null);
 
 let caseNo = 0;
 // A read script answering call n (1-based) with `answers[n - 1]`, the last answer repeating: `{ out, exit, hang }`. It
@@ -117,6 +118,33 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     assert.equal(r.code, 4, JSON.stringify(r));
     assert.match(r.out, /^failed\ttest\tfailure\thttps:\/\/ci\/9$/m);
     assert.equal(s.reads(), 1);
+  });
+
+  test('`--every`: a failed check beside a pending one keeps the wait reading; it ends at the first read with none pending.', async () => {
+    const s = readScript([
+      { out: lines(['build', 'failure', 'https://ci/5'], ['deploy', 'in_progress']) },
+      { out: lines(['build', 'failure', 'https://ci/5'], ['deploy', 'success']) },
+    ]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '61']);
+    assert.equal(r.code, 4, JSON.stringify(r));
+    assert.match(r.out, /^failed\tbuild\tfailure\thttps:\/\/ci\/5$/m);
+    assert.doesNotMatch(r.out, /^pending/m);
+    assert.equal(s.reads(), 2);
+  });
+
+  test('`--every`: an empty read settles at once, green with `(no check report read)`.', async () => {
+    const s = readScript([{ out: '' }]);
+    const r = await wait(['--sha', noConfig, '--every', '--wait', '--read', s.file, '--timeout', '61']);
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, new RegExp(`^ci: green ${noConfig} \\(no check report read\\)$`, 'm'));
+    assert.equal(s.reads(), 1);
+  });
+
+  test('`--every` with an unresolvable sha refuses as cannot-judge, exit 2, before any read.', async () => {
+    const s = readScript([{ out: GREEN }]);
+    const r = await wait(['--sha', 'deadbeef'.repeat(5), '--every', '--wait', '--read', s.file, '--timeout', '61']);
+    assert.equal(r.code, 2, JSON.stringify(r));
+    assert.equal(s.reads(), 0);
   });
 
   const noneSha = commitWith(CI('`none`'));

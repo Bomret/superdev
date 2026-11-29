@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0296](0296-ship-waits-on-pending-checks-after-a-refused-merge.md), whose ship also waits after
+the host refuses its merge.
+
 **Amends:** [ADR 0255](0255-ship-owns-the-full-suite-evidence-and-ci-can-carry-it.md), decision 4: ship waits on CI.
 Decisions 1–3, 5, and 6 stand.
 [ADR 0268](0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md), decision 5: a started ship on the CI path
