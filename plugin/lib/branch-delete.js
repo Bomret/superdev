@@ -158,8 +158,6 @@ function deleteRemote(cwd, remote, branch, tested) {
   if (tip !== tested) return `remote kept-moved ${shown} ${branch} is at ${tip}, past the tested tip ${tested}; ${byHand(tip)}`;
   const pushed = gitCall(['push', `--force-with-lease=${ref}:${tested}`, '--delete', '--end-of-options', remote, ref], cwd, true);
   if (pushed.status === 0 && pushed.signal == null) return `remote deleted ${shown} ${branch} was ${tested}`;
-  // Only git's own lease rejection reads moved: a `[rejected]` line with `stale info` or `fetch first`. A `[remote
-  // rejected]` line, such as a declining pre-receive hook or a protected branch, reads failed.
   if (pushed.signal == null && leaseRejected(pushed.stderr)) {
     return `remote kept-moved ${shown} ${branch} moved past the tested tip ${tested} before the push: ${lastLine(pushed, remote)}; ${byHand('<its tip>')}`;
   }

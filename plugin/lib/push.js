@@ -26,10 +26,14 @@ const boundEnded = (cwd, signal) => `ended by its own bound of ${pushTimeoutMs(c
 // reads as an unreachable remote.
 const CREDENTIAL_RE = /Authentication failed|could not read (Username|Password)|terminal prompts disabled|returned error: 40[13]|Permission denied \(|Access denied/i;
 
+// Whether a line of git's stderr matches `re`. Lines split at `\n` and `\r` only: git opens the remote's text after
+// each of them with `remote: `, so no other break a remote writes (U+2028, U+2029) starts a line git itself wrote.
+const gitLineMatches = (stderr, re) => (stderr || '').split(/[\r\n]/).some((line) => re.test(line));
+
 // Git's own lease rejection: a line that opens with `! [rejected]` and names `stale info` or `fetch first`. A `! [remote
 // rejected]` line and a `remote:` line are text the remote chose, so neither reads as a moved ref, whatever it holds.
 // A caller tests a call its bound ended before this, because such a call carries no verdict (INV-0009).
-const leaseRejected = (stderr) => /^\s*! \[rejected\][^\n]*\((stale info|fetch first)\)/m.test(stderr || '');
+const leaseRejected = (stderr) => gitLineMatches(stderr, /^[ \t]*! \[rejected\].*\((stale info|fetch first)\)/);
 
 // The remote's own refusal: git's first `! [remote rejected] <ref> (<reason>)` line, trimmed, with every URL in it
 // replaced as `lastLine` replaces it, or null where git printed none.
@@ -147,4 +151,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection };
+module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitLineMatches };

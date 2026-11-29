@@ -179,9 +179,10 @@ test('#remote-declined (triage #435): a pre-receive hook declines the push; it r
   assert.strictEqual(remoteTip(f), null, 'nothing landed');
 });
 
-test('#remote-text-shaped-like-lease: a declining hook that prints git\'s lease-rejection lines still reads not sent, never moved.', () => {
+test('#remote-text-shaped-like-lease: a declining hook that prints git\'s lease-rejection lines still reads not sent, never moved, also behind a U+2028 or a carriage return.', () => {
   const f = fixture();
-  declineWith(f, [' ! [rejected]        x -> refs/superdev/push-scope (stale info)', ' ! [rejected]        x -> refs/superdev/push-scope (fetch first)']);
+  declineWith(f, [' ! [rejected]        x -> refs/superdev/push-scope (stale info)', ' ! [rejected]        x -> refs/superdev/push-scope (fetch first)',
+    'declined  ! [rejected] x -> refs/superdev/push-scope (stale info)', 'declined\r ! [rejected] x -> refs/superdev/push-scope (fetch first)']);
   const out = pushRunState(f.root, f.repo);
   assert.match(out, /^run-state: not sent: ! \[remote rejected\] .*\(pre-receive hook declined\)$/, out);
   assert.doesNotMatch(out, /moved/, out);
