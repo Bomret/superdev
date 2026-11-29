@@ -21,8 +21,10 @@ docs to a knowledge base. It needs no other plugin.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
   submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
-  verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green, with ship
-  waiting up to 60 minutes for them where `docs/agents/code-management.md` carries the check-status read script.
+  verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green. Where
+  `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them.
+  Without that script, ship refuses while a check is pending, and you run `/superdev:ship <scope>` again once
+  the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
   Where the host refuses the merge while a reported check is still pending, and `docs/agents/code-management.md`
