@@ -218,35 +218,28 @@ function ciJudgment(repo, sha, input, every) {
   const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], malformed: Boolean(malformed) });
   const commit = resolveCommit(sha, repo);
   if (!commit) return verdict('cannot-judge', sha, `(${sha} resolves to no commit)`);
-  if (every) return everyJudgment(commit, input);
-  const text = fileAt(commit, 'docs/agents/verification.md', repo);
-  if (text === null) return verdict('cannot-judge', commit, '(git cannot read docs/agents/verification.md at that commit)');
-  const checks = namedChecksOf(text);
-  if (checks.state === 'malformed') return verdict('cannot-judge', commit, '(## CI holds both none and a check name)', true);
-  if (checks.state === 'none') return verdict('cannot-judge', commit, '(no named checks at that commit)');
-  const byName = new Map(checks.names.map((n) => [n, []]));
   const reported = reportsOf(input);
-  const read = reported.length > 0;
+  let names;
+  if (every) {
+    names = [...new Set(reported.map((r) => r.name))];
+  } else {
+    const text = fileAt(commit, 'docs/agents/verification.md', repo);
+    if (text === null) return verdict('cannot-judge', commit, '(git cannot read docs/agents/verification.md at that commit)');
+    const checks = namedChecksOf(text);
+    if (checks.state === 'malformed') return verdict('cannot-judge', commit, '(## CI holds both none and a check name)', true);
+    if (checks.state === 'none') return verdict('cannot-judge', commit, '(no named checks at that commit)');
+    names = checks.names;
+  }
+  const byName = new Map(names.map((n) => [n, []]));
   for (const r of reported) {
     const reports = byName.get(r.name);
     if (reports) reports.push({ state: r.state, link: r.link });
   }
-  const standing = checks.names.map((name) => ({ name, ...judge(byName.get(name)) })).filter((s) => s.kind !== 'green');
+  const standing = names.map((name) => ({ name, ...judge(byName.get(name)) })).filter((s) => s.kind !== 'green');
   const name = standing.some((s) => s.kind === 'failed') ? 'failed' : standing.length ? 'not-green' : 'green';
-  // No `name<TAB>state` line at all is a read that delivered nothing: still not green, and named as such.
-  return { ...verdict(name, commit, read ? '' : '(no check report read)'), standing };
-}
-
-// The `--every` judgment of `input` for the resolved `commit`: every reported check name, each judged like a named check.
-function everyJudgment(commit, input) {
-  const byName = new Map();
-  for (const r of reportsOf(input)) {
-    if (!byName.has(r.name)) byName.set(r.name, []);
-    byName.get(r.name).push({ state: r.state, link: r.link });
-  }
-  const standing = [...byName].map(([name, reports]) => ({ name, ...judge(reports) })).filter((s) => s.kind !== 'green');
-  const kind = standing.some((s) => s.kind === 'failed') ? 'failed' : standing.length ? 'not-green' : 'green';
-  return { kind, at: commit, reason: byName.size ? '' : '(no check report read)', standing, malformed: false };
+  // No `name<TAB>state` line at all is a read that delivered nothing: named as such, not green against named checks and
+  // green under `every`, which then has no check to judge.
+  return { ...verdict(name, commit, reported.length ? '' : '(no check report read)'), standing };
 }
 
 module.exports = { verbCi, verbCiWait, ciJudgment };
