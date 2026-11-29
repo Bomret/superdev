@@ -20,11 +20,14 @@ docs to a knowledge base. It needs no other plugin.
   from a red suite record or a failed CI check as a finding.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
-  submit-pr. Where no CI checks are recorded, submit-pr asks once whether to ship. A yes runs on through ship,
-  verify-ship, and wrap-up. `/superdev:ship` takes the full-suite evidence for the head it merges.
+  submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
+  verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green, with ship
+  waiting up to 60 minutes for them where `docs/agents/code-management.md` carries the check-status read script.
+  `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
-  Where the host refuses the merge while a reported check is still pending, ship waits up to 60 minutes for the
-  reported checks. It then retries the same merge once.
+  Where the host refuses the merge while a reported check is still pending, and `docs/agents/code-management.md`
+  carries the check-status read script, ship waits up to 60 minutes for the reported checks.
+  It then retries the same merge once.
   Every other exit prints the next command for you to type.
 - Deterministic hooks hold the rules a prompt cannot. A subagent's command that merges or pushes is denied.
   A deliberately obfuscated command, such as `G=git; $G push`, gets through. An implementer's Edit, Write, or
@@ -66,7 +69,7 @@ flowchart LR
 ```
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
-ask for it, or the command before them starts them. Ship also starts on your yes to submit-pr's ship question, which submit-pr asks only where no CI checks are recorded, and on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
+ask for it, or the command before them starts them. Ship also starts on your yes to submit-pr's ship question, which submit-pr asks once on an attended run, and on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
 turn. A fully verified scope then closes without another prompt.
 Wrap-up still runs every check and asks every question it asks when you type it.
