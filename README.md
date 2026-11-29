@@ -24,7 +24,7 @@ docs to a knowledge base. It needs no other plugin.
   verify-ship, and wrap-up. `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
   Where the host refuses the merge while a reported check is still pending, ship waits up to 60 minutes for the
-  reported checks and retries the same merge once.
+  reported checks. It then retries the same merge once.
   Every other exit prints the next command for you to type.
 - Deterministic hooks hold the rules a prompt cannot. A subagent's command that merges or pushes is denied.
   A deliberately obfuscated command, such as `G=git; $G push`, gets through. An implementer's Edit, Write, or

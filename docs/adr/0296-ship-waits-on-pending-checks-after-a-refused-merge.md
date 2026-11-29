@@ -13,17 +13,17 @@ adopter session for about three hours.
 
 **Decision.** When the host refuses ship's pinned merge, ship reads the check status of the merged head once. The
 refusal's cause is not read: `gh pr merge` reports no HTTP status, and a refusal with no pending check is relayed
-anyway. When a reported check is still pending, ship waits through `scope.js ci --every --wait`, which
-judges every reported check and ignores the `## CI` section, under the merge consent already given. It then retries the
+anyway. When a reported check is still pending, ship waits through `scope.js ci --every --wait`, under the merge
+consent already given. That verb judges every reported check and ignores the `## CI` section. Ship then retries the
 same pinned merge once. When no check is pending, ship relays the refusal as before. Ship reads no branch protection.
 The host stays the judge of which checks a merge requires.
 
 **Considered options.**
 
 - **Setup reads the base branch's protection and proposes the required checks for `## CI`.** Rejected: a required
-  check can run only part of the suite, and naming it in `## CI` would let it stand in for the full suite (ADR 0255).
+  check can run only part of the suite. Naming it in `## CI` lets it stand in for the full suite (ADR 0255).
 - **Ship reads the required checks before the merge and waits on them.** Rejected: GitHub's documentation states no
   permission under which a non-admin caller can read a branch's required checks. Forgejo's required contexts are glob
-  patterns, which `scope.js ci` would have to match. The refused merge shows the same need with neither cost.
+  patterns, which `scope.js ci` must match. The refused merge shows the same need with neither cost.
 - **Ship's pre-merge gate warns when protection requires checks that `## CI` does not list.** Rejected: it needs the
   same protection read, and the wait after a refusal makes the warning redundant.
