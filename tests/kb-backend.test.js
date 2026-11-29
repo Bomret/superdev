@@ -188,15 +188,18 @@ test('a body write that leaves part of body.md and then throws leaves no body di
 
 test('a body write that throws reports its own error when removing the body directory throws too', () => {
   const failure = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+  const removals = [];
   const { dir: bodyDir, thrown } = failingBodyWrite(
     () => {
       throw failure;
     },
-    () => {
+    (target) => {
+      removals.push(target);
       throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
     },
   );
   fs.rmSync(bodyDir, { recursive: true, force: true });
+  assert.deepEqual(removals, [bodyDir], 'the removal ran once, on the body directory');
   assert.equal(thrown, failure, 'the write error, not the removal error, is thrown');
 });
 
