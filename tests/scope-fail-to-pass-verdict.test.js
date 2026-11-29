@@ -204,6 +204,9 @@ test('A refusal: exit 1 with the message on stderr, no trace line, no worktree, 
   // A range that changes only test files has nothing to put back.
   testsOnly = scenario({ base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD) }, tip: { 'tests/t.sh': probe } });
   refuses(testsOnly, testsOnly.range, /only test files/);
+  // A lock file under a test path is no test file: a range changing only it, beside a test file, still has it to put back.
+  testsOnly = scenario({ base: { 'src.txt': 'a\n', 'tests/yarn.lock': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD) }, tip: { 'tests/yarn.lock': 'b\n', 'tests/t.sh': probe } });
+  assert.doesNotMatch(testsOnly.run(testsOnly.range).stderr, /only test files/);
 });
 
 // A `git` shim on the PATH fails the one subcommand and runs the real git for every other.

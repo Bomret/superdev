@@ -62,6 +62,19 @@ test('A configured `## Test paths` entry decides what is a test: a file under it
   assert.deepEqual(res.lines, ['src/app.js', 'tests/kept.js']);
 });
 
+test('A lock file under a test path is in neither listing: not a test file, and not a source file.', () => {
+  const dir = repo({
+    'src/app.js': 'x\n',
+    'tests/a.test.js': 'x\n',
+    'tests/yarn.lock': 'x\n',
+    'apps/X.Test/packages.lock.json': '{}\n',
+    'apps/X.Test/X.Test.csproj': 'x\n',
+  });
+  const files = (flag) => sourceSet(dir, ...(flag ? [flag] : [])).lines;
+  assert.deepEqual(files(), ['src/app.js']);
+  assert.deepEqual(files('--tests'), ['apps/X.Test/X.Test.csproj', 'tests/a.test.js']);
+});
+
 test('No `## Test paths` section: the run trace\'s defaults decide, a directory and a file-name pattern alike.', () => {
   const dir = repo({
     'lib/a.py': 'x\n',

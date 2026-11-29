@@ -156,6 +156,20 @@ test('The dirty rule reads tracked files only: a preparation that writes an untr
 });
 
 // An ignored file the control run wrote is still gone for the put-back run: the test exits 9 where it finds one.
+test('A lock file regenerated under a test path returns to the base with its manifest, so a locked restore in the prepare command succeeds: the verb judges the tests (#645).', () => {
+  const lockCheck = section('`cmp -s app.Test/packages.lock.json manifest.txt`');
+  s = scenario({
+    base: {
+      'manifest.txt': 'a\n', 'app.Test/packages.lock.json': 'a\n', 'src.txt': 'a\n',
+      'docs/agents/verification.md': verif(CMD, CMD, '\n## Test paths\n\n- `app.Test/`\n' + lockCheck),
+    },
+    tip: { 'manifest.txt': 'b\n', 'app.Test/packages.lock.json': 'b\n', 'src.txt': 'b\n', 'app.Test/run.sh': probe + 'grep -q b src.txt\n' },
+    cmd: 'sh app.Test/run.sh',
+  });
+  r = s.run(s.range);
+  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+});
+
 test('The clean between the runs keeps what the first preparation wrote, a name holding glob characters included, so the second preparation finds it in place.', () => {
   s = scenario({
     base: { 'src.txt': 'a\n', '.gitignore': '.superdev/\ndep*\nout/\n', 'docs/agents/verification.md': verif(CMD, CMD, section('`test -d "dep[1]*" || { mkdir "dep[1]*" && echo fresh >> "$F2P_DIR/prep"; }; echo ran >> "$F2P_DIR/prep"`')) },
