@@ -111,7 +111,15 @@ A seed gap the config leg lists as `recorded` is a recorded seed deviation and i
 
 **No judgments.** Applies when no leg produced a judgment. Skip to §5 with the facts alone, which may also be none.
 
-**The agreement round.** Applies when there is at least one judgment. Make one `AskUserQuestion` call with a single multi-select question listing the ranked judgments, and say in the question text that a ticked box means the operator disagrees with that finding. Every unticked judgment joins the facts in §5's intent, and every ticked one is dropped. A judgment past the round's capacity reaches the intent labelled `unconfirmed`, as `/superdev:review-tests`'s own agreement round does. This command has no `--unattended` mode, so an operator is always there to answer.
+**The agreement round.** Applies when there is at least one judgment. Put every ranked judgment to the operator, in rank order. This command has no `--unattended` mode, so an operator is always there to answer.
+
+- **The questions.** Ask multi-select questions of 2 to 4 judgments each, up to 4 questions per `AskUserQuestion` call, in as many calls as it takes. Keep the rank order across questions and calls, and keep a "comparably severe" note with its pair.
+- **The partition.** Fill each question with 4 judgments. Where that would leave the last question one judgment, the last two questions take 3 and 2, so 5 judgments ask 3 + 2. No question offers a single option.
+- **A lone judgment.** Only one judgment overall → ask one single-select question, agree or disagree, whose text states what each answer means.
+- **The options.** Each option names exactly one judgment, by a short label of its leg and location, unique within its question. Finding ids do not exist until §5 writes the intent (`${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`).
+- **The meaning.** Every multi-select question says in its text that a ticked box means the operator disagrees with that judgment. Every unticked judgment joins the facts in §5's intent, and every ticked one is dropped. A lone judgment the operator disagrees with is dropped too.
+- **An unanswered question.** A declined or cancelled call leaves its questions unanswered. Each of their judgments reaches the intent labelled `unanswered`.
+- **A free-text answer** → carry it with the judgment it names into the intent.
 
 ## 5. Hand off to plan
 
@@ -121,7 +129,7 @@ A seed gap the config leg lists as `recorded` is a recorded seed deviation and i
 
 - Carry §3's reconciled swept-set statement and its narrowing pointers.
 - Carry each fact with its leg and location.
-- Carry each surviving judgment with its leg and location.
+- Carry each surviving judgment with its leg and location, each `unanswered` one labelled as such, and each with any free-text answer §4 got for it.
 - Carry every observation with its leg under a labelled `Observations` group.
 - Name the degraded and empty legs as such.
 - Give every finding and observation the intent carries, the tests leg's included, its finding id by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`.
