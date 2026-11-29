@@ -39,6 +39,17 @@ test('The hook and `scope.js suite reusable` share one classifier: every path ge
   fs.rmSync(vf);
 });
 
+test('A lock file is no test path at any depth, defaults and configured list alike; a manifest or a lookalike name stays a test file.', () => {
+  const locks = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock'];
+  const kept = ['apps/X.Test/X.Test.csproj', 'tests/package.json', 'tests/my-yarn.lock', 'tests/packages.lock.json.bak', 'tests/Yarn.lock'];
+  for (const text of ['', '# V\n\n## Test paths\n\n- `**/tests/`\n- `apps/X.Test/`\n']) {
+    for (const l of locks) for (const dir of ['tests/', 'apps/X.Test/', 'spec/sub/']) {
+      assert.equal(isTestPath(text, dir + l), false, `${dir}${l}: ${text ? 'configured' : 'defaults'}`);
+    }
+    for (const f of kept) assert.equal(isTestPath(text, f), true, `${f}: ${text ? 'configured' : 'defaults'}`);
+  }
+});
+
 test('A write made from a subdirectory of a run tree records its one tree-relative path: no doubled prefix, no bare file name.', () => {
   const sub = path.join(S3, 'mods', 'superdev-view', 'hooks');
   fs.mkdirSync(sub, { recursive: true });
