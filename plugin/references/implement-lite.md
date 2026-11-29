@@ -128,7 +128,7 @@ none) and another file, and its test-path changes are not all deletions.
 
 **The fail-to-pass outcome.** Applies to the verb's printed outcome.
 
-- **`outcome: fail-to-pass (…)`**, or **`outcome: fail-to-pass (settled-from-trace)`** → write the `merged` row.
+- **`outcome: fail-to-pass (…)`**, settled from the trace included → write the `merged` row.
 - **A run that does not pass** → a RED step.
 - **`pass-to-pass`** → strengthen the slice's tests, commit, and run the verb again from the same `<base>`, before the
   `merged` write.
