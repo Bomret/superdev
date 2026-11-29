@@ -26,6 +26,22 @@ const boundEnded = (cwd, signal) => `ended by its own bound of ${pushTimeoutMs(c
 // reads as an unreachable remote.
 const CREDENTIAL_RE = /Authentication failed|could not read (Username|Password)|terminal prompts disabled|returned error: 40[13]|Permission denied \(|Access denied/i;
 
+// Whether a line of git's stderr matches `re`. Lines split at `\n` and `\r` only: git opens the remote's text after
+// each of them with `remote: `, so no other break a remote writes (U+2028, U+2029) starts a line git itself wrote.
+const gitLineMatches = (stderr, re) => (stderr || '').split(/[\r\n]/).some((line) => re.test(line));
+
+// Git's own lease rejection: a line that opens with `! [rejected]` and names `stale info` or `fetch first`. A `! [remote
+// rejected]` line and a `remote:` line are text the remote chose, so neither reads as a moved ref, whatever it holds.
+// A caller tests a call its bound ended before this, because such a call carries no verdict (INV-0009).
+const leaseRejected = (stderr) => gitLineMatches(stderr, /^[ \t]*! \[rejected\].*\((stale info|fetch first)\)/);
+
+// The remote's own refusal: git's first `! [remote rejected] <ref> (<reason>)` line, trimmed, with every URL in it
+// replaced as `lastLine` replaces it, or null where git printed none.
+function remoteRejection(result, remote) {
+  const line = (result.stderr || '').split('\n').map((l) => l.trim()).find((l) => l.startsWith('! [remote rejected]'));
+  return line ? line.replace(URL_RE, shownRemote(remote)) : null;
+}
+
 // Every git call: no credential prompt, and the C locale, so the stderr the outcome is read from is git's own
 // English text.
 function gitCall(args, cwd, network) {
@@ -113,7 +129,7 @@ function push(cwd, remote, ref, flags, word, byHand) {
   const pushed = gitCall(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`], cwd, true);
   if (pushed.signal != null) return report('timed-out', [`the push was ${boundEnded(cwd, pushed.signal)}`, byHand]);
   if (pushed.status === 0) return report(word, [`${shownRemote(remote)} ${ref.slice('refs/heads/'.length)}`]);
-  return report('push-failed', [lastLine(pushed, remote), byHand]);
+  return report('push-failed', [remoteRejection(pushed, remote) || lastLine(pushed, remote), byHand]);
 }
 
 // The outcome of a fetch that failed with a status of its own, the branch fetch or the refetch of base: a rejected
@@ -135,4 +151,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE };
+module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitLineMatches };

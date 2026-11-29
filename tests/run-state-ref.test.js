@@ -163,6 +163,63 @@ test('#lease: another clone moved the ref; the push refuses, the remote stays, t
   assert.doesNotMatch(ledgerOf(f), /\*\*Step:\*\*/, 'ledger write done');
 });
 
+// A remote whose pre-receive hook prints `lines` on stderr and exits 1.
+function declineWith(f, lines) {
+  const hook = path.join(f.origin, 'hooks', 'pre-receive');
+  fs.writeFileSync(hook, `#!/bin/sh\n${lines.map((l) => `echo '${l}' >&2`).join('\n')}\nexit 1\n`, { mode: 0o755 });
+  return hook;
+}
+
+test('#remote-declined (triage #435): a pre-receive hook declines the push; it reads not sent, quotes the `! [remote rejected]` line, and never moved.', () => {
+  const f = fixture();
+  declineWith(f, ['push declined by policy']);
+  const out = pushRunState(f.root, f.repo);
+  assert.match(out, /^run-state: not sent: ! \[remote rejected\] \S+ -> refs\/superdev\/push-scope \(pre-receive hook declined\)$/, out);
+  assert.doesNotMatch(out, /moved/, out);
+  assert.strictEqual(remoteTip(f), null, 'nothing landed');
+});
+
+test('#remote-text-shaped-like-lease: a declining hook that prints git\'s lease-rejection lines still reads not sent, never moved, also behind a U+2028 or a carriage return.', () => {
+  const f = fixture();
+  declineWith(f, [' ! [rejected]        x -> refs/superdev/push-scope (stale info)', ' ! [rejected]        x -> refs/superdev/push-scope (fetch first)',
+    'declined  ! [rejected] x -> refs/superdev/push-scope (stale info)', 'declined\r ! [rejected] x -> refs/superdev/push-scope (fetch first)']);
+  const out = pushRunState(f.root, f.repo);
+  assert.match(out, /^run-state: not sent: ! \[remote rejected\] .*\(pre-receive hook declined\)$/, out);
+  assert.doesNotMatch(out, /moved/, out);
+});
+
+test('#first-send-lease: a machine that never saw the ref sends with an empty lease against a ref another clone put there; it reads moved.', () => {
+  const f = fixture();
+  const other = git(['-c', 'user.name=t', '-c', 'user.email=t@e', 'commit-tree', git(['mktree'], f.origin), '-m', 'other'], f.origin);
+  git(['update-ref', refName, other], f.origin);
+  const out = pushRunState(f.root, f.repo);
+  assert.match(out, /^run-state: refused, the remote ref moved since this machine last saw it: /, out);
+  assert.strictEqual(remoteTip(f), other, 'remote unchanged');
+});
+
+test('#delete-declined: a run-state delete the remote declines quotes the `! [remote rejected]` line.', () => {
+  const { deleteRunState } = require('../plugin/lib/run-state-ref.js');
+  const f = fixture();
+  assert.match(pushRunState(f.root, f.repo), /run-state: sent/);
+  declineWith(f, ['deletes are not allowed']);
+  const out = deleteRunState(f.root, f.repo);
+  assert.match(out, /^run-state: not deleted: ! \[remote rejected\] refs\/superdev\/push-scope \(pre-receive hook declined\)$/, out);
+  assert.ok(remoteTip(f), 'ref kept');
+});
+
+test('#remote-rejection-redacted: the quoted `! [remote rejected]` line prints no URL or credential, with and without a remote argument.', () => {
+  const { remoteRejection, lastLine } = require('../plugin/lib/push.js');
+  const line = ' ! [remote rejected] main -> main (see https://user:tok@example.com/policy)';
+  const stderr = `remote: no\nTo https://user:tok@example.com/r.git\n${line}\nerror: failed to push some refs to 'https://user:tok@example.com/r.git'\n`;
+  for (const remote of [undefined, 'origin', 'https://user:tok@example.com/r.git']) {
+    const out = remoteRejection({ stderr }, remote);
+    assert.strictEqual(out, lastLine({ stderr: line }, remote), 'replaced as lastLine replaces it');
+    assert.doesNotMatch(out, /tok|example\.com/, out);
+    assert.match(out, /^! \[remote rejected\] main -> main \(see /, out);
+  }
+  assert.strictEqual(remoteRejection({ stderr: 'remote: ! [remote rejected] x (y)\nerror: failed\n' }), null, 'a remote: line is the remote\'s own text');
+});
+
 test('#unreachable and #unknown remote: reported, status 0, ledger written.', () => {
   const f = fixture();
   git(['remote', 'set-url', 'origin', path.join(f.origin, 'missing')], f.repo);

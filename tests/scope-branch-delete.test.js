@@ -171,16 +171,17 @@ test('#lease-rejected: a remote that moves between the read and the push rejects
   assert.strictEqual(remoteTip(f), moved, 'the remote keeps its commits');
 });
 
-test('#hook-declined: a remote whose pre-receive hook declines the delete reads failed, never kept-moved: only git\'s own lease rejection reads moved.', () => {
+test('#hook-declined: a remote whose pre-receive hook declines the delete reads failed and quotes the `! [remote rejected]` line, never kept-moved, also when the hook prints git\'s lease-rejection lines: only git\'s own lease rejection reads moved.', () => {
   const f = fixture();
   const before = remoteTip(f);
   const hook = path.join(f.origin, 'hooks', 'pre-receive');
   fs.mkdirSync(path.dirname(hook), { recursive: true });
-  fs.writeFileSync(hook, '#!/bin/sh\necho "protected branch" >&2\nexit 1\n');
+  fs.writeFileSync(hook, `#!/bin/sh\necho "protected branch" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (stale info)" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (fetch first)" >&2\necho "declined  ! [rejected] x -> refs/heads/${BRANCH} (stale info)" >&2\nexit 1\n`);
   fs.chmodSync(hook, 0o755);
   const r = del(f);
   assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
   assert.strictEqual(r.lines.remote.word, 'failed', `a declined push reads failed: ${r.out}`);
+  assert.ok(r.lines.remote.line.includes(`: ! [remote rejected] ${BRANCH} (pre-receive hook declined); run by hand`), `quotes the remote's refusal: ${r.out}`);
   assert.strictEqual(remoteTip(f), before, 'the remote branch stays');
 });
 
