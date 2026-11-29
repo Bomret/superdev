@@ -40,7 +40,7 @@ const attempt = (lines) => {
 let s, r, outcomes;
 test('The rule holds for every test file the range changes: no test runs, and one `fail-to-pass` line marks its settlement.', () => {
   ({ s, r } = attempt([...sequence(T), ...sequence(U), run('pass', `${T},${U}`)]));
-  assert.equal(r.stdout.trim(), 'fail-to-pass settled-from-trace', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
   assert.deepEqual(s.ran(), [], 'no test ran');
   assert.equal(s.runLines().length, 5, 'the verb writes no control run line beside the five the trace holds');
   outcomes = s.rawTrace().filter((l) => l.split(' ')[2] === 'fail-to-pass');
@@ -50,7 +50,7 @@ test('The rule holds for every test file the range changes: no test runs, and on
 
 test('Names compare normalized (`./` first), and a passing run over several files names each of them.', () => {
   ({ s, r } = attempt([...sequence(U), edit(T), run('fail', './tests/t.sh'), edit('src.txt'), run('pass', `${U},${T}`)]));
-  assert.equal(r.stdout.trim(), 'fail-to-pass settled-from-trace', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
   assert.deepEqual(s.ran(), []);
 });
 
@@ -82,7 +82,7 @@ test('Every variant that breaks the rule runs both runs as before, and none sett
   ];
   for (const [label, lines, reused = false] of variants) {
     ({ s, r } = attempt(lines));
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label}: ${r.stderr}`);
     assert.equal(r.stderr.includes('control reused from the run trace'), reused, `${label}: the control is reused exactly where the variant expects`);
     assert.equal(s.ran().length, reused ? 1 : 2, `${label}: both runs ran, or the put-back beside the reused control`);
     assert.ok(!s.rawTrace().some((l) => l.includes('settled-from-trace')), `${label}: nothing settled`);
@@ -91,6 +91,6 @@ test('Every variant that breaks the rule runs both runs as before, and none sett
 
 test('The window is a fix cycle\'s: a dispatch-resume after the earlier red starts a new window.', () => {
   ({ s, r } = attempt([...sequence(T), ...sequence(U), ['01', 'dispatch-resume', 'tu1', 'ag1', 's1', 'sm1'], edit(U), run('pass', U)]));
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.equal(s.ran().length, 2, 'a cycle that edits a test with no red of its own runs both runs');
 });

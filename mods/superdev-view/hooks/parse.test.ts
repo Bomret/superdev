@@ -353,6 +353,16 @@ test('an inline-tier slice draws one closed group at its start, with its status,
   })
 })
 
+test('an overlay outcome line, its reason ending in tests-from=, sets the slice summary outcome as any outcome line does', () => {
+  const log = logOf([
+    `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
+    `${at('10:04:00')} 01 main fail-to-pass a..b pass-to-pass control=0,put-back=0 node\\x20a.js`,
+    `${at('10:04:30')} 01 main fail-to-pass a..b fail-to-pass control=0,put-back=1,tests-from=c..d node\\x20a.js`,
+    `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
+  ])
+  expect(log.entries[0]).toMatchObject({ kind: 'slice', entries: [{ kind: 'sliceSummary', f2p: 'fail-to-pass' }] })
+})
+
 test('a merged slice with four review rounds draws review ×4 and holds its runs and summary', () => {
   const round = (n: number, m: number, verdict: string) => [
     `${at(`10:${m}:00`)} 01 main dispatch superdev:slice-reviewer r${n} Review s1`,

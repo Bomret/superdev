@@ -86,6 +86,11 @@ function namedChecksOf(raw) {
 // The default test patterns, used where `docs/agents/verification.md` has no usable `## Test paths`.
 const DEFAULT_TEST_PATHS = ['**/tests/', '**/test/', '**/__tests__/', '**/spec/', '**/*.Tests/', '**/*.Test/', '*.test.*', '*.spec.*', '*_test.*', 'test_*.py'];
 
+// The dependency lock files: never a test path, wherever a test reads one as fixture data (ADR 0292). A tool
+// regenerates one with the manifests it derives from, so the put-back of `fail-to-pass` returns it to the base with them.
+const LOCK_FILES = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock'];
+const NOT_LOCK = '^(?!(?:.*/)?(?:' + LOCK_FILES.map((n) => n.replace(/\./g, '\\.')).join('|') + ')$)';
+
 // One glob entry -> a RegExp over a repo-relative path, or null for a malformed entry. `*` stays in a
 // path segment, `**` crosses them, a trailing `/` names a directory. An entry holding a `/` is anchored
 // at the repository root; one without matches a file name at any depth.
@@ -103,8 +108,9 @@ function globToRe(glob) {
     else if (c === '?') re += '[^/]';
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  const anchored = body.includes('/') || dir ? '^' : '^(?:.*/)?';
-  return new RegExp(anchored + re + (dir ? '/' : '$'));
+  // `NOT_LOCK` carries the `^` anchor.
+  const anchored = body.includes('/') || dir ? '' : '(?:.*/)?';
+  return new RegExp(NOT_LOCK + anchored + re + (dir ? '/' : '$'));
 }
 
 // The `## Test paths` entries of a `docs/agents/verification.md` text: list items, each one pattern

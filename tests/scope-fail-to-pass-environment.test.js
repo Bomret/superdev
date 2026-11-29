@@ -37,7 +37,7 @@ test('The test paths come from the tip, even where the range changed the verific
     cmd: 'sh tests/t.sh spec-files/x',
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.deepEqual(s.ran(), ['spec-files/x|', 'two', 'spec-files/x|', 'two'], 'the command runs twice, and a file the tip\'s test paths name stays as it is');
 });
 
@@ -54,14 +54,14 @@ test('The configuration is read from the tree root, whatever directory the verb 
     fs.rmSync(path.join(s.root, 'trace.log'), { force: true });
     fs.rmSync(path.join(s.root, 'digest.json'), { force: true });
     r = s.run(s.range, { cwd: path.join(s.tree, sub) });
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `a run from ${sub} runs at the tree root: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `a run from ${sub} runs at the tree root: ${r.stderr}`);
     assert.deepEqual(s.ran(), ['spec-files/x|', 'two', 'spec-files/x|', 'two'], `a run from ${sub} reads the configured test paths`);
   }
   // The changed-path listing is the range's whole change set as well, where the operator's git config limits `git diff` to
   // the cwd (`diff.relative`).
   git(s.repo, ['config', 'diff.relative', 'true']);
   r = s.run(s.range, { cwd: path.join(s.tree, 'docs') });
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `a \`diff.relative\` config does not narrow the changed paths: ${r.stderr}`);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `a \`diff.relative\` config does not narrow the changed paths: ${r.stderr}`);
   git(s.repo, ['config', '--unset', 'diff.relative']);
 });
 
@@ -70,7 +70,7 @@ for (const mode of ['GIT_GLOB_PATHSPECS', 'GIT_NOGLOB_PATHSPECS', 'GIT_ICASE_PAT
     fs.rmSync(path.join(s.root, 'trace.log'), { force: true });
     fs.rmSync(path.join(s.root, 'digest.json'), { force: true });
     r = s.run(s.range, { env: { [mode]: '1' } });
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `a ${mode}=1 environment gives the same outcome: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `a ${mode}=1 environment gives the same outcome: ${r.stderr}`);
   });
 }
 
@@ -83,7 +83,7 @@ test('Creating, restoring in, and removing the worktree runs no git hook, and th
   before = [checkout(s.repo), checkout(s.tree)];
   sentinel = hooked(s);
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.ok(!fs.existsSync(sentinel), 'creating, restoring in, and removing the worktree ran no hook: ' + (fs.existsSync(sentinel) ? fs.readFileSync(sentinel, 'utf8') : ''));
   assert.deepEqual(leftover(s), [], 'an outcome leaves no worktree directory');
   assert.deepEqual([checkout(s.repo), checkout(s.tree)], before, 'and the checkout keeps its HEAD, branches, index, working tree, and worktrees');
@@ -141,7 +141,7 @@ test('A trace that cannot take a line after the verb\'s gates passed: each run o
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, 'a failed append still exits 0: ' + r.stderr);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', 'the outcome is printed');
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', 'the outcome is printed');
   assert.match(r.stderr, /fail-to-pass: the control run line could not be written to the run trace/, 'the control run line failure is warned');
   assert.match(r.stderr, /fail-to-pass: the outcome line could not be written to the run trace/, 'the outcome line failure is warned');
   assert.ok(fs.statSync(path.join(s.root, 'trace.log')).isDirectory(), 'the trace the command replaced holds no line');
@@ -153,7 +153,7 @@ test('Run from the repository\'s main checkout, outside every run tree, the verb
     tip: { 'src.txt': 'b\n', 'tests/t.sh': probe + 'grep -q b src.txt\n' },
   });
   r = s.run(s.range, { cwd: s.repo });
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.deepEqual(s.trace(), [], 'no run root, no trace line');
   assert.deepEqual(fs.readdirSync(path.join(s.repo, '.superdev')), ['scopes'], 'and no worktree directory stays');
 });
@@ -166,7 +166,7 @@ test('Outside a run root, in a repository that has no `.superdev/` yet and does 
   });
   const ignoreFile = fs.readFileSync(path.join(s.repo, '.gitignore'), 'utf8');
   r = s.run(s.range, { cwd: s.repo });
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.ok(!fs.existsSync(path.join(s.repo, '.superdev')), 'the `.superdev/` directory the verb created is removed');
   assert.equal(fs.readFileSync(path.join(s.repo, '.gitignore'), 'utf8'), ignoreFile, 'the checkout\'s `.gitignore` is as it was');
   assert.equal(git(s.repo, ['status', '--porcelain=v1', '-uall']), '', 'and its working tree is clean');
@@ -182,7 +182,7 @@ test('The run against the changed code resolves dependencies as the scope\'s own
   fs.mkdirSync(path.join(s.repo, 'node_modules', 'dep'), { recursive: true });
   fs.writeFileSync(path.join(s.repo, 'node_modules', 'dep', 'index.js'), 'module.exports = 1;\n');
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', 'a module installed in the main checkout resolves from the worktree: ' + r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', 'a module installed in the main checkout resolves from the worktree: ' + r.stderr);
 });
 
 // Inside a run root the line reaches the trace; outside one nothing is written. PATH holds one directory with a link
@@ -200,7 +200,7 @@ for (const bare of [false, true]) {
     r = s.run(s.range, bare ? { cwd: s.repo, env: { PATH: gitOnly } } : { env: { PATH: gitOnly } });
     const where = bare ? 'outside a run root' : 'inside a run root';
     assert.equal(r.status, 0, `${where}: a start failure is an unknown outcome: ` + r.stderr.slice(0, 2000));
-    assert.equal(r.stdout.trim(), 'unknown control=start-failed:ENOENT', `${where}: one unknown line naming the start failure`);
+    assert.equal(r.stdout.trim(), 'outcome: unknown (control=start-failed:ENOENT)', `${where}: one unknown line naming the start failure`);
     assert.doesNotMatch(r.stderr, /\n\s+at /, `${where}: no stack trace`);
     const home = bare ? path.join(s.repo, '.superdev') : s.root;
     assert.deepEqual(fs.existsSync(home) ? fs.readdirSync(home).filter((f) => f.startsWith('fail-to-pass-')) : [], [], `${where}: no worktree left`);
@@ -229,7 +229,7 @@ test('A second run that cannot start records `unknown` naming the put-back\'s st
   }
   r = s.run(s.range, { env: { PATH: bin } });
   assert.equal(r.status, 0, 'a put-back start failure is an unknown outcome: ' + r.stderr.slice(0, 2000));
-  assert.equal(r.stdout.trim(), 'unknown control=0,put-back=start-failed:ENOENT', 'one unknown line naming the put-back start failure');
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=0,put-back=start-failed:ENOENT)', 'one unknown line naming the put-back start failure');
   assert.doesNotMatch(r.stderr, /\n\s+at /, 'no stack trace');
   assert.deepEqual(fs.readdirSync(s.root).filter((f) => f.startsWith('fail-to-pass-')), [], 'no worktree left');
   assert.deepEqual(s.trace().map((l) => l.split(' ').slice(2, 5).join(' ')), [`fail-to-pass ${s.range} unknown`], 'the trace line reads unknown');

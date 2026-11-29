@@ -48,12 +48,12 @@ test('The reproduction (WEAVER-620): the tip\'s test needs a dependency that exi
   s = scenario(repro(''));
   installDep(s);
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'unknown control=1', 'no section: the control cannot load the dependency: ' + r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=1)', 'no section: the control cannot load the dependency: ' + r.stderr);
   assert.match(r.stderr, /MODULE_NOT_FOUND/);
   s = scenario(repro(section('`mkdir -p pkg/node_modules/dep && echo "module.exports = 1;" > pkg/node_modules/dep/index.js`')));
   installDep(s);
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', 'a prepare command installs the dependency in the worktree: ' + r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', 'a prepare command installs the dependency in the worktree: ' + r.stderr);
 });
 
 // It is the tip's command, even where the put-back restores a base `verification.md` with another section or none.
@@ -64,7 +64,7 @@ for (const [label, baseExtra] of [['a base with another section', section('`echo
       tip: { 'v.txt': '2\n', 'docs/agents/verification.md': verif(CMD, CMD, section('`echo "tip $(cat v.txt)" >> "$F2P_DIR/prep"`')), 'tests/t.sh': probe + 'grep -q 2 v.txt\n' },
     });
     r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label}: ${r.stderr}`);
     assert.deepEqual(prepared(s), ['tip 2', 'tip 1'], `${label}: the tip's command prepares each run, with the files that run sees`);
   });
 }
@@ -95,10 +95,10 @@ test('A traced passing control is reused only where the tip states a prepare com
     r = s.run(s.range);
     if (label === 'an uppercase NONE') {
       // `NONE` is no `none`: it reads as a command, so the control is reused and the put-back run's preparation runs it.
-      assert.equal(r.stdout.trim(), 'unknown control=0,prepare=127', `${label}: ${r.stderr}`);
+      assert.equal(r.stdout.trim(), 'outcome: unknown (control=0,prepare=127)', `${label}: ${r.stderr}`);
       continue;
     }
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label}: ${r.stderr}`);
     assert.equal(runs(s), reused ? 1 : 2, `${label}: the control is ${reused ? '' : 'not '}reused`);
     assert.equal(prepared(s).length, preps, `${label}: preparations`);
   }
@@ -117,7 +117,7 @@ test('A preparation that fails, is ended by a signal, cannot start, or dirties t
     });
     r = s.run(s.range);
     assert.equal(r.status, 0, `${label}: ${r.stderr}`);
-    assert.equal(r.stdout.trim(), `unknown ${reason}`, `${label}: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), `outcome: unknown (${reason})`, `${label}: ${r.stderr}`);
     assert.deepEqual(s.ran(), [], `${label}: no control runs`);
     assert.deepEqual(s.runLines(), [], `${label}: no control run line`);
     assert.deepEqual(s.trace().map((l) => l.split(' ').slice(2, 5).join(' ')), [`fail-to-pass ${s.range} unknown`], `${label}: the outcome line`);
@@ -133,7 +133,7 @@ test('A preparation that fails, is ended by a signal, cannot start, or dirties t
   fs.mkdirSync(gitOnly);
   fs.symlinkSync(process.env.PATH.split(path.delimiter).map((d) => path.join(d, 'git')).find((p) => fs.existsSync(p)), path.join(gitOnly, 'git'));
   r = s.run(s.range, { env: { PATH: gitOnly } });
-  assert.equal(r.stdout.trim(), 'unknown prepare=start-failed:ENOENT', r.stderr.slice(0, 2000));
+  assert.equal(r.stdout.trim(), 'outcome: unknown (prepare=start-failed:ENOENT)', r.stderr.slice(0, 2000));
   assert.deepEqual(s.runLines(), [], 'a preparation that cannot start writes no control run line');
   // A preparation that fails before the put-back run follows a control that ran and wrote its line.
   s = scenario({
@@ -141,7 +141,7 @@ test('A preparation that fails, is ended by a signal, cannot start, or dirties t
     tip: { 'src.txt': 'b\n', 'tests/t.sh': probe + 'grep -q b src.txt\n' },
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'unknown control=0,prepare=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=0,prepare=1)', r.stderr);
   assert.equal(s.ran().length, 1, 'the control ran, the put-back run did not');
   assert.equal(s.runLines().length, 1, 'the control wrote its run line');
 });
@@ -152,7 +152,21 @@ test('The dirty rule reads tracked files only: a preparation that writes an untr
     tip: { 'src.txt': 'b\n', 'tests/t.sh': probe + 'grep -q b src.txt\n' },
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
+});
+
+test('A lock file regenerated under a test path returns to the base with its manifest, so a locked restore in the prepare command succeeds: the verb judges the tests (#645).', () => {
+  const lockCheck = section('`cmp -s app.Test/packages.lock.json manifest.txt`');
+  s = scenario({
+    base: {
+      'manifest.txt': 'a\n', 'app.Test/packages.lock.json': 'a\n', 'src.txt': 'a\n',
+      'docs/agents/verification.md': verif(CMD, CMD, '\n## Test paths\n\n- `app.Test/`\n' + lockCheck),
+    },
+    tip: { 'manifest.txt': 'b\n', 'app.Test/packages.lock.json': 'b\n', 'src.txt': 'b\n', 'app.Test/run.sh': probe + 'grep -q b src.txt\n' },
+    cmd: 'sh app.Test/run.sh',
+  });
+  r = s.run(s.range);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
 });
 
 // An ignored file the control run wrote is still gone for the put-back run: the test exits 9 where it finds one.
@@ -162,7 +176,7 @@ test('The clean between the runs keeps what the first preparation wrote, a name 
     tip: { 'src.txt': 'b\n', 'tests/t.sh': probe + 'test -e out/x && exit 9\nmkdir -p out && touch out/x\ngrep -q b src.txt\n' },
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.deepEqual(prepared(s), ['fresh', 'ran', 'ran'], 'the second preparation finds the first one\'s output');
 });
 
@@ -174,7 +188,7 @@ test('Preparation time counts in neither the control\'s recorded duration nor th
   });
   writeOperatorConfig(s.repo, { verification: { failToPassFloorMs: 500 } });
   r = s.run(s.range);
-  const m = /^unknown control=0,put-back=\S+,bound=(\d+)ms$/.exec(r.stdout.trim());
+  const m = /^outcome: unknown \(control=0,put-back=\S+,bound=(\d+)ms\) — raise verification\.failToPassFloorMs/.exec(r.stdout.trim());
   assert.ok(m, 'the put-back run is killed at its bound: ' + r.stdout + r.stderr);
   assert.ok(Number(m[1]) < 20000, `the bound ${m[1]} ms leaves the preparation out`);
   const controlMs = Number(s.rawRunLines()[0].split(' ')[8]); // the duration, ahead of the arguments field
