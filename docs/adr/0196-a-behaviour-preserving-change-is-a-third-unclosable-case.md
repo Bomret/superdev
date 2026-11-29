@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0294](0294-behaviour-the-test-runner-cannot-reach-is-a-fourth-unclosable-case.md).
+
 **Amends:** [ADR 0193](0193-an-unclosable-pass-to-pass-finding-takes-the-escape-at-once.md).
 
 **Context.** ADR 0193 closes the list of unclosable Pass-to-pass cases at two: a behaviour change that lies
