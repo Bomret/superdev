@@ -1,3 +1,10 @@
+## [0.128.1](https://github.com/Bomret/superdev/compare/v0.128.0...v0.128.1) (2026-11-29)
+
+
+### Bug Fixes
+
+* **run-state-push-refusal:** read only git's own lease rejection as moved, and quote a remote's refusal reason ([db2481f](https://github.com/Bomret/superdev/commit/db2481f50c0e4e443cb7f823de17689b0cddd9a1)), closes [#673](https://github.com/Bomret/superdev/issues/673) [#435](https://github.com/Bomret/superdev/issues/435) [#673](https://github.com/Bomret/superdev/issues/673) [#673](https://github.com/Bomret/superdev/issues/673) [#673](https://github.com/Bomret/superdev/issues/673) [#673](https://github.com/Bomret/superdev/issues/673)
+
 # [0.128.0](https://github.com/Bomret/superdev/compare/v0.127.0...v0.128.0) (2026-11-29)
 
 
