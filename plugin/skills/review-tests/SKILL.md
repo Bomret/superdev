@@ -56,10 +56,10 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 | Case | Action |
 |---|---|
 | No test files and no source files | Take §6's **An empty result**. |
-| No test files | Say so. Skip §2 and the cost dispatch, and run the gap audit alone. Every symbol reads as `untested`, one finding per file. |
-| A path-narrowed test set that is empty, in a repository with tests | Say so. Skip §2 and the cost dispatch, and run the gap audit alone against the whole test-file list. |
-| No source files | Say so, and run the cost audit alone. |
-| A test tree too large for one `test-auditor` context | Say which part you can sweep, and point at the path argument. Never split the cost audit across agents. |
+| No test files | Say so. Skip §2 and the cost dispatch, and run the gap audit alone. Every symbol reads as `untested`, one finding per file. The cost audit's part of §4's Unread line reads `not run — no test files`. |
+| A path-narrowed test set that is empty, in a repository with tests | Say so. Skip §2 and the cost dispatch, and run the gap audit alone against the whole test-file list. The cost audit's part of §4's Unread line reads `not run — no test files under <path>`. |
+| No source files | Say so, and run the cost audit alone. The gap audit's part of §4's Unread line reads `not run — no source files`. |
+| A test tree too large for one `test-auditor` context | Name the part you cannot sweep in §4's Unread line, and point at the path argument. Never split the cost audit across agents. |
 
 ## 2. Measure
 
@@ -93,8 +93,9 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **A denied dispatch.** Applies when a dispatch is denied. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section: do that audit, or that batch, inline, and say so in the report. This command has no run root, so report the degraded pass in this output and write no ledger entry.
 
-- **The inline cost sweep does not fit your own context** → say which part you swept, and point at the path argument, as §1's too-large row does.
-- **A gap batch denied, failed, or never returned** → name it in §4's report, and judge it inline where it fits your own context. A batch you cannot judge inline stays named as unreached, with its directories.
+- **An audit or a batch you judge inline** states its own Unread line over its own set, as its auditor's `## Format` defines it.
+- **The inline cost sweep does not fit your own context** → name the part you did not sweep in §4's Unread line, and point at the path argument, as §1's too-large row does.
+- **A gap batch denied, failed, or never returned** → name it in §4's report, and judge it inline where it fits your own context. A batch you cannot judge inline is unreached: §4's Unread line names it wholly unread, with its directories.
 
 **An observation.** Applies to a defect an auditor's report surfaces, or one you meet sweeping inline, that is no finding of this audit. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. Unchained, file its triage record yourself right away, never held until §4's report. Under `--chained`, file none and return it to the caller with the findings.
 
@@ -102,9 +103,19 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **The cost table.** Applies when the cost audit ran. Rank it highest cost first, with the columns location, category, measured duration or `unmeasured`, what it proves and what already proves it, and the lighter form. An `unmeasured` table carries that label and says the ranking is the auditor's judgment.
 
-**The gap table.** Applies when the gap audit ran. Rank it by risk: a trust boundary first, then exported symbols, then internal ones, with ties broken by the number of untested branches. Each row carries location, category, symbol, the missing case, a one-line risk reason, and the label `static`, and below the table, name every degraded or unreached gap batch.
+**The gap table.** Applies when the gap audit ran. Rank it by risk: a trust boundary first, then exported symbols, then internal ones, with ties broken by the number of untested branches. Each row carries location, category, symbol, the missing case, a one-line risk reason, and the label `static`. Below the table, name every gap batch judged inline as degraded.
 
-**An empty audit.** Applies to an audit that found nothing. Say "The suite earns its runtime." for the cost audit and "No test gaps found." for the gap audit. A run where both found nothing says so once.
+**An empty audit.** Applies to an audit that found nothing. Where its part of the Unread line reads `none`, say "The suite earns its runtime." for the cost audit and "No test gaps found." for the gap audit, and a run where both found nothing says so once. Where its part names unread paths, say instead that no finding was found in what was read.
+
+**The Unread line.** Applies to the report and to §6's chained return. End both with one combined `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the tables hold. It names, each part labelled with its audit or batch:
+
+- the cost audit's line, and each gap batch's line;
+- every unreached gap batch, wholly unread, with its directories;
+- what you left unread yourself: §1's too-large test tree, and §3's inline sweep that did not fit;
+- `not run — <reason>` for an audit §1 skipped, never `none`;
+- `not reported` for an auditor report with no `Unread:` line, naming its audit or batch.
+
+It reads `Unread: none` only when every part does.
 
 **The wording.** Applies to every finding. A dead-test finding states a fact. Every other finding, a gap finding included, reads as a labelled judgment, never a violation or a required change.
 
@@ -122,7 +133,7 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 ## 6. Hand off to plan
 
-**The chained return.** Applies under `--chained`. Write no intent and print no handoff. Return §5's labelled, ranked findings to the caller, cost findings, gap findings, and §3's observations each under their own heading.
+**The chained return.** Applies under `--chained`. Write no intent and print no handoff. Return §5's labelled, ranked findings to the caller, cost findings, gap findings, and §3's observations each under their own heading, then §4's Unread line, last, an empty finding set included.
 
 **The intent file.** Applies without `--chained`, when a finding survives §5. Write the survivors to `.superdev/brainstorm/test-audit-<date>-<swept-slug>.md`, and append `.superdev/` to `.gitignore` when absent. The file opens with YAML frontmatter `status: ready`, and gives every finding its id by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`. Then hand it off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`.
 
