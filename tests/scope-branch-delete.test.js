@@ -176,7 +176,7 @@ test('#hook-declined: a remote whose pre-receive hook declines the delete reads 
   const before = remoteTip(f);
   const hook = path.join(f.origin, 'hooks', 'pre-receive');
   fs.mkdirSync(path.dirname(hook), { recursive: true });
-  fs.writeFileSync(hook, `#!/bin/sh\necho "protected branch" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (stale info)" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (fetch first)" >&2\nexit 1\n`);
+  fs.writeFileSync(hook, `#!/bin/sh\necho "protected branch" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (stale info)" >&2\necho " ! [rejected] x -> refs/heads/${BRANCH} (fetch first)" >&2\necho "declined  ! [rejected] x -> refs/heads/${BRANCH} (stale info)" >&2\nexit 1\n`);
   fs.chmodSync(hook, 0o755);
   const r = del(f);
   assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);

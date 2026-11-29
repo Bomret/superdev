@@ -144,6 +144,17 @@ test('#refused-remote: a remote branch of that name at an unrelated commit print
   assert.strictEqual(bullets(f), null, `no bullet is written: ${ledgerOf(f)}`);
 });
 
+test('#hook-declined: a pre-receive hook that declines the push reads push-failed, never refused, also when it prints git\'s `! [rejected]` line behind a U+2028.', () => {
+  const f = fixture();
+  const hook = path.join(f.origin, 'hooks', 'pre-receive');
+  fs.mkdirSync(path.dirname(hook), { recursive: true });
+  fs.writeFileSync(hook, `#!/bin/sh\necho "declined  ! [rejected] x -> refs/heads/prototype/${SCOPE}/a (non-fast-forward)" >&2\nexit 1\n`, { mode: 0o755 });
+  const r = protoPush(f, ['prototype/a']);
+  assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^push-failed prototype/${SCOPE}/a: `, 'm'), `a declined push reads push-failed: ${r.out}`);
+  assert.strictEqual(remoteTip(f, `prototype/${SCOPE}/a`), null, 'nothing landed');
+});
+
 // A git on PATH that leaves a marker for every call, so a refusal shows it started no git process.
 const markingGit = (marker) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();

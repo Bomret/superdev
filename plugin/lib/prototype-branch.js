@@ -13,7 +13,7 @@ const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
-const { gitCall, lastLine, shownRemote, boundEnded, CREDENTIAL_RE } = require('./push.js');
+const { gitCall, lastLine, shownRemote, boundEnded, CREDENTIAL_RE, gitLineMatches } = require('./push.js');
 
 const HEADER = 'Prototypes';
 
@@ -121,7 +121,7 @@ function remoteTipOf(cwd, remote, ref) {
 // A plain push the remote rejects as no fast-forward means a remote branch of that name at another commit.
 function failedWord(r) {
   const stderr = r.stderr || '';
-  if (/^\s*! \[rejected\]/m.test(stderr)) return 'refused';
+  if (gitLineMatches(stderr, /^[ \t]*! \[rejected\]/)) return 'refused';
   if (CREDENTIAL_RE.test(stderr)) return 'credential-rejected';
   if (/unable to access|Could not read from remote repository|does not appear to be a git repository|Could not resolve host|Connection (refused|timed out)/i.test(stderr)) return 'unreachable';
   return 'push-failed';

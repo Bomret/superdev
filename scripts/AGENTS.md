@@ -453,8 +453,7 @@ it. `remoteRejection` returns git's first `! [remote rejected] <ref> (<reason>)`
 or null. A `push-failed` line, a run-state `not sent` or `not deleted` line, and a remote delete's `failed` line quote that
 line where git printed one, else git's last line. `leaseRejected` is true only for git's own lease rejection, a line
 that opens with `! [rejected]` and names `stale info` or `fetch first`. A run-state push reads `refused` and a remote
-delete reads `kept-moved` only when it holds, so no text a remote writes reads as a moved ref. Each caller tests a call
-its bound ended first, and such a call reaches neither function (INV-0009). No line `push`, `branch delete`, or `prototype push` prints shows a remote URL or a credential.
+delete reads `kept-moved` only when it holds, so no text a remote writes reads as a moved ref. No line `push`, `branch delete`, or `prototype push` prints shows a remote URL or a credential.
 
 `prototype push --root <run-root> --remote <remote> <branch>…` pushes a run's prototype branches (ADR 0287, INV-0210).
 Each `<branch>` is a local `prototype/<slug>` or its pushed spelling `prototype/<scope>/<slug>`.
