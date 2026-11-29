@@ -78,8 +78,10 @@ judge nothing. The pull-request close below degrades the same way: print the exa
 - **A refusal names the reason:** `gh pr merge` exits non-zero and prints GitHub's message. An unmet
   required review or status check, or a pull request that is already merged or closed, cannot be merged.
   A head that moved since it was read, or a conflict, refuses the merge too. On the REST call, 405 means the
-  pull request cannot be merged and 409 means the head moved or a conflict exists. Relay GitHub's own message to
-  the operator instead of retrying, and merge nothing.
+  pull request cannot be merged and 409 means the head moved or a conflict exists. `/superdev:ship` then reads
+  every check reported on the pinned sha once (`## Check status`). Where one is still pending, it waits through
+  `scope.js ci --every --wait` and retries the same pinned merge exactly once. Otherwise it relays GitHub's own
+  message to the operator, and merges nothing.
 - **Find an open pull request by its head branch** (a fallback, when no number is on hand):
   `gh pr list --repo Bomret/superdev --head <scope-branch> --state open --json number,headRefName` (or
   `gh api 'repos/Bomret/superdev/pulls?head=Bomret:<scope-branch>&state=open'`).
@@ -94,8 +96,9 @@ judge nothing. The pull-request close below degrades the same way: print the exa
 ## Check status
 
 `/superdev:ship`, `/superdev:review`, and `/superdev:setup` read the latest check status of one commit through the
-read script below, and `scope.js ci` judges it against the named checks the `## CI` section of
-`docs/agents/verification.md` lists (ADR 0255). The script prints one `name<TAB>state<TAB>link` line per latest check
+read script below. `scope.js ci` judges it against the named checks the `## CI` section of
+`docs/agents/verification.md` lists (ADR 0255), or, with `--every` after the host refuses ship's merge, against every
+check the read reports (ADR 0296). The script prints one `name<TAB>state<TAB>link` line per latest check
 run and per latest commit-status context, across every page. It writes every line to a temporary file first and prints
 the file only once both reads succeeded, so a failed `gh api` call exits non-zero and prints no line. `<sha>` stays in
 the script: whoever runs it fills it with the commit.
@@ -118,7 +121,8 @@ cat "$c"
   login, a 401, 403, or 404, or a network error ends the read with its error: report it, and pass nothing to
   `scope.js ci`.
 - **A waiting read.** Write the script, `<sha>` left in place, to a file, and hand it to `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself.
+  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself. After a
+  refused merge, `/superdev:ship` adds `--every`, and the wait ends once no reported check is pending.
 - The only wait is `scope.js ci --wait`, bounded. Nothing here starts, re-runs, or cancels a CI run.
 
 ## Edit the pull request body

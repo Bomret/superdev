@@ -70,7 +70,9 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
   branch protection and required approvals, and this seed never sets it.
 - **A refusal names the reason**: the status is on stderr (`-i`). 405 means the pull request cannot be
   merged (an unmet required approval or protection rule, or it is already merged/closed); 409 means the
-  head moved since it was read, or a conflict exists. Relay the host's own message, and merge nothing.
+  head moved since it was read, or a conflict exists. `/superdev:ship` then reads every check reported on the
+  pinned sha once (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait`
+  and retries the same pinned merge exactly once. Otherwise it relays the host's own message, and merges nothing.
 - **Find an open pull request by its head branch** (a fallback, when no index is on hand):
   `tea pr list --state open -o json --fields index,head --page <p> --limit 50` — the listing carries no
   head filter, so filter the returned array client-side by `head` matching the scope branch. The list
@@ -87,8 +89,9 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
 ## Check status
 
 `/superdev:ship`, `/superdev:review`, and `/superdev:setup` read the latest check status of one commit through the
-read script below, and `scope.js ci` judges it against the named checks the `## CI` section of
-`docs/agents/verification.md` lists (ADR 0255). The script prints one `name<TAB>state<TAB>link` line per latest
+read script below. `scope.js ci` judges it against the named checks the `## CI` section of
+`docs/agents/verification.md` lists (ADR 0255), or, with `--every` after the host refuses ship's merge, against every
+check the read reports (ADR 0296). The script prints one `name<TAB>state<TAB>link` line per latest
 commit-status context, across every page. Forgejo Actions reports its jobs as commit statuses, so the combined status
 covers them. The script writes every line to a temporary file first and prints the file only once every page
 succeeded, so a failed page exits non-zero and prints no line. `<sha>` stays in the script: whoever runs it fills it
@@ -124,7 +127,8 @@ cat "$c"
   `jq`, no matching login, a 401, 403, or 404, or a network error ends the read with its error: report it, and pass
   nothing to `scope.js ci`.
 - **A waiting read.** Write the script, `<sha>` left in place, to a file, and hand it to `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself.
+  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself. After a
+  refused merge, `/superdev:ship` adds `--every`, and the wait ends once no reported check is pending.
 - The only wait is `scope.js ci --wait`, bounded. Nothing here starts, re-runs, or cancels a CI run.
 
 ## Edit the pull request body
