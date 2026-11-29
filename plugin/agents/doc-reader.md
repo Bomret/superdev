@@ -127,7 +127,11 @@ End with the tally: `checked: <N> claims, <M> failed. style: <K> breaches.`
 
 Applies to every dispatch, post-writer and audit alike.
 
-End every report with exactly one `Unread:` line, after the tally, its last line (`CONTEXT.md` → **Unread line**). It reads `Unread: none` when you applied your passes to every file of your handed set as a whole, and otherwise `Unread: <path>, <path>, …`, naming each file of that set you did not.
+End every report with exactly one `Unread:` line, after the tally, its last line (`CONTEXT.md` → **Unread line**):
+
+`Unread: none` or `Unread: <path>, <path>, …`
+
+It reads `none` when you applied your passes to every file of your handed set as a whole, and otherwise names each file of that set you did not.
 
 - **Your handed set.** The dispatch's file list, its staged pages included.
 - **Read.** A file counts as read once your passes covered all of it, whatever offset and limit `## Review economically` had you read it at.

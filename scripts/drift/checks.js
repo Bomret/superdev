@@ -60,6 +60,7 @@ const {
   ADR_STATUSES,
   CHANGE_TYPE_CONTRACTS,
   SOURCE_SECTION_CONTRACTS,
+  UNREAD_LINE_CONTRACTS,
 } = require('./contracts');
 
 // The printer most checks share. A gap is `{ source, expectation }`.
@@ -97,6 +98,11 @@ module.exports = [
     'source-sections',
     SOURCE_SECTION_CONTRACTS,
     'every canonical reference and every cited agent body still carries the sections its readers are sent to',
+  ),
+  table(
+    'unread-line',
+    UNREAD_LINE_CONTRACTS,
+    'final-reviewer, doc-reader, test-auditor, and test-gap-auditor each carry their report\'s `Unread:` line',
   ),
   {
     id: 'command-resolution',
