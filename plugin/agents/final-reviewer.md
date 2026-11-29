@@ -50,7 +50,7 @@ End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` �
 - **Your handed set.** The subject's changed files on a review dispatch, the file set under the path on a standing-code dispatch, and the handed changed-file paths on a derive dispatch. A **Reach** hit outside that set is no part of it.
 - **Read.** A file counts as read once your pass covered all of it, whatever offset and limit `### Review economically` and **Reach** had you read it at.
 - **Paths.** Write each path repository-relative, also when you read it from `/tmp/review-<sha>`. Name a subtree that went wholly unread as its directory.
-- **A scope dispatch** names the range the line covers: `Unread (<base>..<head>): …`, the two ends of your subject as full commits. A warm or delta re-review's line then never reads as covering the whole scope.
+- **A scope dispatch** names the range the line covers: `Unread (<base>..<head>): …`, the two ends of your subject as full commits, and `<merge>^1..<merge>` where your subject is one merge commit's remerge-diff. A warm or delta re-review's line then never reads as covering the whole scope.
 - **An unread path is no finding.** It changes no severity and no `Ready to merge?` verdict. With unread paths the Reasoning line says the verdict covers what you read.
 
 ## Review dispatches

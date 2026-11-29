@@ -204,7 +204,7 @@ Reasoning: [1–2 sentences]
 Unread: [none | <path>, … | not reported | not run — <reason>]
 ```
 
-**The Unread line.** Applies to every report this command makes, ad-hoc, `--chained`, and scope mode alike. End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
+**The Unread line.** Applies to §3's consolidated report, ad-hoc, `--chained`, and scope mode alike. The inline fix's report relays no Unread line (`review-inline-fix.md`). End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
 
 - **The merge.** The line names `final-reviewer`'s unread paths, then the paths you left unread yourself: the untracked files a `--chained` run keeps outside its range. It reads `none` only when both parts are empty.
 - **An inline review** after a denied dispatch states its own line over the subject's changed files, the same way.

@@ -88,9 +88,10 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 - **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.
 - **Forecast.** What §1's size caution named for that leg, or `nothing forecast`.
-- **Reported unread.** The leg's returned `Unread:` line (`CONTEXT.md` → **Unread line**): `none`, the paths, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, and the config leg reads `exempt`.
-- **Both directions.** Name the paths a leg reported unread that its forecast missed, and the forecast subtrees the leg did read.
-- **A narrowing pointer.** For each unread path, the nearest directory where loose files went unread, name a narrower `/superdev:sweep <path>` where that re-run narrows the leg that left it unread: the code leg and the tests leg. For the docs leg, whose set no path narrows, say that no narrower re-run exists.
+- **Reported unread.** The leg's returned `Unread:` line (`CONTEXT.md` → **Unread line**): `none`, the paths, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, followed by the `Unread:` line its inline fallback returned where it returned one, and the config leg reads `exempt`.
+- **Both directions.** Applies to a leg whose line reads `none` or names paths. Name the paths it reported unread that its forecast missed, and the forecast subtrees it did read.
+- **No evidence of what was read.** Applies to a leg whose line reads `not reported`, `not run`, or `degraded` with no fallback line. Both comparison columns read `unknown`, and no forecast subtree is named as read. A degraded leg whose inline fallback returned its own `Unread:` line is compared by that line, as **Both directions** states.
+- **A narrowing pointer.** Group the unread paths by their nearest directory where loose files went unread. For each group, name a narrower `/superdev:sweep <path>` where that re-run narrows the leg that left it unread: the code leg and the tests leg. For the docs leg, whose set no path narrows, say that no narrower re-run exists.
 
 **Fact and judgment.** Applies to every finding in the report. Sort it by the table below. Facts go straight to §5's intent with no operator confirmation, and judgments go to §4.
 
@@ -119,7 +120,7 @@ A seed gap the config leg lists as `recorded` is a recorded seed deviation and i
 - **The options.** Each option names exactly one judgment, by a short label of its leg and location, unique within its question. Finding ids do not exist until §5 writes the intent (`${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`).
 - **The meaning.** Every multi-select question says in its text that a ticked box means the operator disagrees with that judgment. Every unticked judgment joins the facts in §5's intent, and every ticked one is dropped. A lone judgment the operator disagrees with is dropped too.
 - **An unanswered question.** A declined or cancelled call leaves its questions unanswered. Each of their judgments reaches the intent labelled `unanswered`.
-- **A free-text answer** → carry it with the judgment it names into the intent.
+- **A free-text answer** → carry it with the judgment it names into the intent. Free text that names no single judgment is carried with every judgment of its question.
 
 ## 5. Hand off to plan
 

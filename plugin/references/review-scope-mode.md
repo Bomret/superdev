@@ -101,7 +101,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **The `unchanged <sha>` route** dispatches no reviewer → `Unread: not run — the recorded verdict stands at <sha>`.
 - **The line gates nothing.** §4's fix list, the combined verdict, the unattended stop, and the re-tick read nothing from it.
-- Nothing records an earlier review's line. Each report relays the line of its own last reviewer.
+- Nothing records an earlier review's line. Each report relays the line of its own last reviewer, so a report after a fix cycle shows the last re-review's line over that cycle's range only, and the entry review's line is not repeated.
 
 **Fixes.** Applies to the findings of a scope review. Apply them through §4 over §4.6's fix list. This departs from the skill's apply-nothing rule. The reviewers stay read-only.
 
