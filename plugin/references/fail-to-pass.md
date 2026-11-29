@@ -27,7 +27,7 @@ The verb prints exactly one line:
 | `pass-to-pass <range> <command>` | The latest deciding outcome line shows the tests pass without the change. | **Command coverage**, then **Pass-to-pass**, and whether **Unclosable Pass-to-pass** applies. |
 | `closed <closing-range> <command>` | A later overlay `fail-to-pass` line over the `pass-to-pass` line's own range closes that finding (`### Findings`), in a later window too where you pass `--window`. It stays closed. | **Command coverage** of the closing line. |
 | `behind closed <closing-range> <files> <command>` | A `behind pass-to-pass` line over an earlier tip, closed by a later overlay `fail-to-pass` line over that line's own range. `<files>` lists the files the commits after that tip change. | **Behaviour judgment** over `<files>` first. Where none of them adds behaviour, the finding reads closed. **Command coverage** of the closing line. |
-| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line whose tip is an earlier commit of the range, its base or a later one, is followed only by commits that change no test-path file (a rename out of the test paths counts as a change). `<files>` lists the files those commits change, `-` where none. | **Command coverage** of the line, then **Behaviour judgment** over `<files>`. A `pass-to-pass` line that counts goes to **Pass-to-pass**. |
+| `behind <outcome> <line-range> <files> <command>` | No outcome line sits at the range's tip. The latest `fail-to-pass` or `pass-to-pass` line has a tip at an earlier commit of the range, its base or a later one. Only commits that change no test-path file follow that tip. A rename out of the test paths counts as a change. `<files>` lists the files those commits change, `-` where none. | **Command coverage** of the line, then **Behaviour judgment** over `<files>`. A `pass-to-pass` line that counts goes to **Pass-to-pass**. |
 | `unknown <reason> …` | Only `unknown` lines cover the range (`### An unknown outcome`), or a gap: `no-trace` (the slice has no trace line), `no-change` (the range changes no file). | Name it in your report. It raises no finding. |
 | `missing` | The range changes a test-path file, not only by deletion, and another file, and no outcome line covers it. | **Missing fail-to-pass run**. |
 | `test-only` | The range changes only test-path files, and no outcome line covers it. | **Behaviour judgment**. |
@@ -63,9 +63,9 @@ raises no finding for it.
 
 **The two findings.** Applies to a `behavior` slice and to a fix cycle. Both findings are Important.
 
-- **Pass-to-pass**: the verdict `pass-to-pass`, or `behind pass-to-pass` where the behaviour judgment counts the line, its command covering the range. Only an overlay run closes it: the fix's implementer runs
-  `scope.js fail-to-pass <base>..<tip> --tests-from <fix-base>..<fix-tip> -- <command>` over the finding's own range, the fix's range
-  as `--tests-from`, and a `fail-to-pass` outcome makes the verdict read `closed` (`behind closed` for a `behind` line). A run from the same base to a later tip closes nothing. A fix that only strengthens
+- **Pass-to-pass**: the verdict `pass-to-pass`, or `behind pass-to-pass` where the behaviour judgment counts the line, its command covering the range. Only an overlay run closes it. The fix's implementer runs
+  `scope.js fail-to-pass <base>..<tip> --tests-from <fix-base>..<fix-tip> -- <command>` over the finding's own range, with the fix's range
+  as `--tests-from`. A `fail-to-pass` outcome makes the verdict read `closed` (`behind closed` for a `behind` line). A run from the same base to a later tip closes nothing. A fix that only strengthens
   the test can close it.
 - **Missing fail-to-pass run**: the verdict `missing`, a `fail-to-pass` or `pass-to-pass` verdict whose command leaves
   out a test file, a `test-only`, `no-test-change`, or `behind` verdict whose changes add behaviour. The fix runs
