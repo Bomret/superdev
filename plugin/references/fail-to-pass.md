@@ -125,7 +125,7 @@ another kind blocks at the cap.
 ### An `unknown` outcome
 
 **What it records.** Applies to every `unknown` line. It records a run that could not judge. Its `control=`, `bound=`,
-`start-failed:<code>`, and `prepare=` fields name which of these cases it was:
+`start-failed:<code>`, `prepare=`, and `overlay=` fields name which of these cases it was:
 
 - the tests failed against the changed code;
 - a run outlasted its bound or ended by a signal;

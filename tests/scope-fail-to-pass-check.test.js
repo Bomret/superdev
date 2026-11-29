@@ -174,6 +174,16 @@ test('#first-parent: a merged-in base commit adds no change.', () => {
   assert.equal(verdict(r2, `${base}..${tip}`, runOf(any)), 'test-only', 'the merged-in src/a.js adds no change to the range');
 });
 
+test('#lock-file: a lock file under a test path is no test file, so a range changing it beside a test file reads missing, never test-only.', () => {
+  const rl = repoOf('lock-file');
+  put(rl, 'tests/yarn.lock', 'l0\n');
+  const base = commit(rl, 'base');
+  put(rl, 'tests/yarn.lock', 'l1\n');
+  put(rl, 'tests/t.sh', 't\n');
+  const tip = commit(rl, 'lock and test');
+  assert.equal(verdict(rl, `${base}..${tip}`, runOf(any)), 'missing');
+});
+
 test('#tip-rule: the test-path rule at the range\'s tip classes the files.', () => {
   const r3 = repoOf('tip-rule');
   put(r3, 'checks/a.js', 'c0\n');

@@ -177,6 +177,21 @@ function ignoreSuperdevLocally(main) {
   fs.appendFileSync(file, (text && !text.endsWith('\n') ? '\n' : '') + '.superdev/\n');
 }
 
+// A `<base>..<tip>` range text (`prefix` `fix-` names the overlay's fix range in the refusals): both sides resolve to commits and
+// the base is an ancestor of the tip. A refusal exits 1 with its message on stderr.
+function parseRange(text, prefix, cwd) {
+  const shape = `<${prefix}base>..<${prefix}tip>`;
+  if (text.includes('...')) fail(`fail-to-pass: "${text}" is a ... range; give ${shape}`);
+  const [baseRef, tipRef, ...extra] = text.split('..');
+  if (!baseRef || !tipRef || extra.length) fail(`fail-to-pass: "${text}" is not a ${shape} range`);
+  const base = resolveCommit(baseRef, cwd);
+  if (!base) fail(`fail-to-pass: "${baseRef}" does not resolve to a commit`);
+  const tip = resolveCommit(tipRef, cwd);
+  if (!tip) fail(`fail-to-pass: "${tipRef}" does not resolve to a commit`);
+  if (gitSpawn(['merge-base', '--is-ancestor', base, tip], cwd).status !== 0) fail(`fail-to-pass: "${baseRef}" is not an ancestor of "${tipRef}"`);
+  return { base, tip, baseRef, tipRef };
+}
+
 // `fail-to-pass <base>..<tip> -- <command>`: the command runs in a throwaway worktree at the tip, then again with the files
 // the range changed outside its test files put back as they stood at the base (ADR 0182). The command is meant to run every
 // test file the range adds or modifies, and runs at the tree root; the verb reads none of its words (ADR 0188). Exit 0: an outcome was read and printed (`unknown` included);
@@ -192,13 +207,7 @@ async function verbFailToPass(cwd, argv) {
   const words = args.slice(2);
   if (!words.length || (words.length === 1 && !words[0].trim())) fail('fail-to-pass: `--` needs a command');
   const command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
-  const [baseRef, tipRef, ...extra] = args[0].split('..');
-  if (!baseRef || !tipRef || extra.length) fail(`fail-to-pass: "${args[0]}" is not a <base>..<tip> range`);
-  const base = resolveCommit(baseRef, cwd);
-  if (!base) fail(`fail-to-pass: "${baseRef}" does not resolve to a commit`);
-  const tip = resolveCommit(tipRef, cwd);
-  if (!tip) fail(`fail-to-pass: "${tipRef}" does not resolve to a commit`);
-  if (gitSpawn(['merge-base', '--is-ancestor', base, tip], cwd).status !== 0) fail(`fail-to-pass: "${baseRef}" is not an ancestor of "${tipRef}"`);
+  const { base, tip, baseRef, tipRef } = parseRange(args[0], '', cwd);
   // `diff.relative=false`: the listing is the whole range from the tree root, whatever the operator's config and cwd say.
   const diff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', base, tip], cwd, { maxBuffer: PROBE_MAX_BUFFER });
   if (diff.status !== 0) fail('fail-to-pass: git could not list the paths the range changes');
@@ -218,14 +227,7 @@ async function verbFailToPass(cwd, argv) {
   // there, classified by the fix tip's configuration. The fix's test changes take the place of the range's own test files.
   let overlay = null;
   if (overlayRange !== null) {
-    if (overlayRange.includes('...')) fail(`fail-to-pass: "${overlayRange}" is a ... range; give <fix-base>..<fix-tip>`);
-    const [fbRef, ftRef, ...fextra] = overlayRange.split('..');
-    if (!fbRef || !ftRef || fextra.length) fail(`fail-to-pass: "${overlayRange}" is not a <fix-base>..<fix-tip> range`);
-    const fixBase = resolveCommit(fbRef, cwd);
-    if (!fixBase) fail(`fail-to-pass: "${fbRef}" does not resolve to a commit`);
-    const fixTip = resolveCommit(ftRef, cwd);
-    if (!fixTip) fail(`fail-to-pass: "${ftRef}" does not resolve to a commit`);
-    if (gitSpawn(['merge-base', '--is-ancestor', fixBase, fixTip], cwd).status !== 0) fail(`fail-to-pass: "${fbRef}" is not an ancestor of "${ftRef}"`);
+    const { base: fixBase, tip: fixTip } = parseRange(overlayRange, 'fix-', cwd);
     const fixDiff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', fixBase, fixTip], cwd, { maxBuffer: PROBE_MAX_BUFFER });
     if (fixDiff.status !== 0) fail('fail-to-pass: git could not list the paths the fix range changes');
     const fixConfig = fileAt(fixTip, 'docs/agents/verification.md', cwd);

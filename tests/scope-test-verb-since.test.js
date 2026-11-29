@@ -86,6 +86,15 @@ test('`path --since` runs over the changed test-path files that exist, appended 
   assert.equal(lastRun().fields[7], 'lib');
 });
 
+test('`path --since` leaves a lock file under a test path off the command: only the test file is appended.', () => {
+  reset();
+  write('tests/yarn.lock');
+  r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n']);
+  fs.rmSync(path.join(S, 'tests', 'yarn.lock'));
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<tests/new.test.js>']);
+});
+
 test('Each refusal exits nonzero with its own message, runs nothing, and records nothing.', () => {
   const refusals = [
     [['focused', '--since', base, 'lib/old.js'], /--since takes no paths/],

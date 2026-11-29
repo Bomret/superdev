@@ -24,8 +24,9 @@ const { traceField, encodePaths } = require('./trace-log.js');
 //   behind <outcome> <line-range> <files> <command>
 //                                       no outcome line sits at the range's tip, and the latest fail-to-pass or pass-to-pass line whose tip is
 //                                       an earlier commit of the range (its base the range's base or an ancestor of it) has no test-path change
-//                                       after it (a rename out of the test paths counts as one): <files> are the paths the first-parent, non-merge commits after its tip change, one
-//                                       comma-separated token, `-` where none; an unknown line never yields it.
+//                                       after it (a rename out of the test paths counts as one): <files> are the paths the first-parent,
+//                                       non-merge commits after its tip change, one comma-separated token, `-` where none; an unknown
+//                                       line never yields it.
 //                                       It reads `behind closed <closing-range> <files> <command>` where a later overlay line over that line's own
 //                                       range reads fail-to-pass
 //   missing                             the range changes a test-path file, not only by deletion, and another file, and no outcome line covers it
@@ -91,11 +92,14 @@ function verbFailToPassCheck(cwd, args) {
   const isTest = (c) => isTestPath(config, c.path);
   // A rename out of the test paths counts as a test-path change for `behind`: the old path was a test file.
   const touchesTest = (c) => isTest(c) || (c.status === 'renamed' && isTestPath(config, c.from));
-  const behindCandidates = outcomes
-    .filter((o) => (o.outcome === 'fail-to-pass' || o.outcome === 'pass-to-pass')
-      && o.t !== null && o.t !== tip && o.b !== null && ancestor(o.b, base) && ancestor(o.t, tip))
-    .map((o) => ({ o, after: netChanges(`${o.t}..${tip}`, cwd, 'fail-to-pass-check') }));
-  const behind = behindCandidates.findLast(({ after }) => !after.some(touchesTest));
+  const behindEligible = outcomes.filter((o) => (o.outcome === 'fail-to-pass' || o.outcome === 'pass-to-pass')
+    && o.t !== null && o.t !== tip && o.b !== null && ancestor(o.b, base) && ancestor(o.t, tip));
+  // Walk from the latest candidate back and stop at the first with no test-path change after it.
+  let behind;
+  for (let i = behindEligible.length - 1; i >= 0 && !behind; i--) {
+    const after = netChanges(`${behindEligible[i].t}..${tip}`, cwd, 'fail-to-pass-check');
+    if (!after.some(touchesTest)) behind = { o: behindEligible[i], after };
+  }
   if (behind) {
     const { o, after } = behind;
     const files = after.map((c) => c.path);
