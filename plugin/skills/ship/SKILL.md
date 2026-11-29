@@ -247,7 +247,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **A `pending` line, and the document carries the read script** → take **The refused-merge wait**.
 - **No `pending` line, or an empty read** (the verdict line ends `(no check report read)`) → relay the host's refusal, say that no pending check was found on the tip, and merge nothing.
 - **A `pending` line, and the document carries no read script** → refuse: name each pending check the read shows, merge nothing, print `/superdev:ship <scope>`, and point at `/superdev:setup`, whose re-run offers the read script that lets ship wait.
-- **No `## Check status` section, or a read that fails** → relay the host's refusal with the read's error, or the missing section, merge nothing, and point at `/superdev:setup`.
+- **No `## Check status` section, or a read that fails** → relay the host's refusal with the read's error, or the missing section, merge nothing, print `/superdev:ship <scope>`, and point at `/superdev:setup`.
 
 **The refused-merge wait.** Applies to a `pending` line from **The refused-merge read**. Ask no question: the merge consent already given covers the wait and the one retry.
 
