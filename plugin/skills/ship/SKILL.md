@@ -212,7 +212,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 **The CI gate.** Applies once **The draft gate** passes. On the local path, go to **The merge**. On the CI path, judge the tip, the SHA the equality check matched: through **The CI wait** where the code-management document carries **the read script**, and through one CI read where it carries none. The session itself reads check status only through these two, and `scope.js ci --wait` is the only wait (INV-0192).
 
 - **No `## Check status` section in the code-management document** → refuse: run `step block`, merge nothing, and point at `/superdev:setup`.
-- **Any refusal below, after The draft gate's Mark ready call ran** → add that the pull request is now ready, as **The merge**'s host-refusal bullet does.
+- **Any refusal below, after The draft gate's Mark ready call ran** → add that the pull request is now ready, as **The refused-merge read** does.
 
 **The CI wait.** Applies to the CI path where the code-management document carries **the read script**.
 
@@ -238,8 +238,32 @@ Applies to every start past §1. Read the stage and the pull request number with
 
 - The pinned sha is the local tip, never a value read from the host. Never send a force or bypass option.
 - The squash commit's title is the pull request's own title, read right before the merge call through the `## Merge` section's **Read the pull request** call, which `/superdev:submit-pr` composed per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
-- **A host refusal** (an unmet approval, branch protection, or a head that moved since) → relay its message and merge nothing. Where **The draft gate** marked the pull request ready, add that it is now ready.
-- **A merge call the permission classifier denies** (the tool result names a denial by Claude Code's permission classifier, auto mode's included) → merge nothing further, and try no other route to merge: no switch between `gh` and the host's API, no retry in another form. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`. Name the denial, and name the operator's mitigation: an allow rule for the merge command in the permission settings, or `/superdev:ship <scope>` run in a mode that prompts for it.
+- **A host refusal** (an unmet approval, branch protection, or a head that moved since) → take **The refused-merge read**.
+- **A merge call that got no answer from the host**, this merge or **The retry**'s (a network error or a timeout, with no refusal status or message) → start no wait: the call may have taken effect. Read the pull request again through the `## Merge` section's **Read the pull request** call. **`merged` is true** → go on to §5's **Find the merge commit** as ship's own merge. **Still open** → run `step block`, relay the call's error, merge nothing, and print `/superdev:ship <scope>`.
+- **A merge call the permission classifier denies**, this merge or **The retry**'s (the tool result names a denial by Claude Code's permission classifier, auto mode's included) → merge nothing further, and try no other route to merge: no switch between `gh` and the host's API, no retry in another form. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`. Name the denial, and name the operator's mitigation: an allow rule for the merge command in the permission settings, or `/superdev:ship <scope>` run in a mode that prompts for it. A denial starts no wait.
+
+**The refused-merge read.** Applies to a host refusal of the pinned merge, on the local path and the CI path alike. The host is the judge of which checks a merge requires, so ship reads no branch protection: it reads every check reported on the tip once (ADR 0296, INV-0192). Take one CI read of the tip through the code-management document's `## Check status` section: where it carries **the read script**, write the script with `<sha>` replaced by the tip to a file named with `mktemp`, and run it with `sh` into a second file; otherwise take that section's read call into a file. Judge the file with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --every --root <run-root>/scopetree < <file>` only when the read succeeded. Where **The draft gate** marked the pull request ready, every refusal below and in **The refused-merge wait** adds that the pull request is now ready.
+
+- **A `pending` line, and the document carries the read script** → take **The refused-merge wait**.
+- **No `pending` line, or an empty read** (the verdict line ends `(no check report read)`) → relay the host's refusal, say that no pending check was found on the tip, and merge nothing.
+- **A `pending` line, and the document carries no read script** → refuse: name each pending check the read shows, merge nothing, print `/superdev:ship <scope>`, and point at `/superdev:setup`, whose re-run offers the read script that lets ship wait.
+- **No `## Check status` section, or a read that fails** → relay the host's refusal with the read's error, or the missing section, merge nothing, print `/superdev:ship <scope>`, and point at `/superdev:setup`.
+
+**The refused-merge wait.** Applies to a `pending` line from **The refused-merge read**. Ask no question: the merge consent already given covers the wait and the one retry. Take **The CI wait**'s steps 1 to 4, with three differences:
+
+- `<tip>` is the tip the refused merge was pinned to.
+- The verb carries `--every` after `--sha <tip>`, so it waits on every check reported on the tip.
+- The step 3 message tells the operator that the host refused the merge, relays the host's refusal message, says that ship waits up to 60 minutes for the checks still pending on `<tip>`, naming each, and says that it then retries the same merge once. A refusal that no check can lift, such as a conflict or an unmet approval, lets the operator stop the wait.
+
+On the re-invocation of step 4, act on the verb's exit status as follows:
+
+- **Exit 0, 3, or 4** (the wait ended with a verdict) → take **The retry**. The `--every` verdict gates nothing: the host decides.
+- **Exit 5, 6, 1, 2, or any other status** (three failed reads, a stop, a usage refusal, a sha the verb cannot judge, or a crash of the verb itself) → retry nothing: run `step block`, name why, with the read's error or the verb's output, merge nothing, and print `/superdev:ship <scope>`.
+
+**The retry.** Applies once **The refused-merge wait** ended with a verdict. Read the pull request through the `## Merge` section's **Read the pull request** call, taking its title fresh. Then send the same merge exactly once, pinned to the same tip, with no force or bypass option (INV-0092).
+
+- **Accepted** → go on to §5.
+- **Refused again** → read the pull request again through the same call. **`merged` is true** → it was merged by hand meanwhile: take **Adopting a hand merge**. **Otherwise** → relay the host's refusal, name each check the wait's output lists on a `pending`, `failed`, or `finished` line with its link, run `step block`, merge nothing, and print `/superdev:ship <scope>`.
 
 ## 5. After the merge
 

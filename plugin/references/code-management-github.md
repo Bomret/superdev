@@ -62,7 +62,9 @@ The pull-request close below degrades the same way: print the exact `gh pr close
   since. Never pass `--admin` (or any other check/review bypass) — this seed never sends it.
 - **A refusal names the reason**: 405 means the pull request cannot be merged (an unmet required
   review or status check, or it is already merged/closed); 409 means the head moved since it was read,
-  or a conflict exists. Relay the host's own message to the operator instead of retrying.
+  or a conflict exists. `/superdev:ship` then reads every check reported on the pinned sha once
+  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and retries
+  the same pinned merge exactly once. Otherwise it relays the host's own message to the operator.
 - **Find an open pull request by its head branch** (a fallback, when no number is on hand): `gh pr list
   --head <branch> --state open` (or `GET /repos/<owner>/<repo>/pulls?head=<owner>:<branch>&state=open`).
   Leaving `state=open` off would surface closed and merged pull requests too, including an old one left
@@ -76,8 +78,9 @@ The pull-request close below degrades the same way: print the exact `gh pr close
 ## Check status
 
 `/superdev:ship`, `/superdev:review`, and `/superdev:setup` read the latest check status of one commit through the
-read script below, and `scope.js ci` judges it against the named checks the `## CI` section of
-`docs/agents/verification.md` lists (ADR 0255). The script prints one `name<TAB>state<TAB>link` line per latest check
+read script below. `scope.js ci` judges it against the named checks the `## CI` section of
+`docs/agents/verification.md` lists (ADR 0255), or, with `--every` after the host refuses ship's merge, against every
+check the read reports (ADR 0296). The script prints one `name<TAB>state<TAB>link` line per latest check
 run and per latest commit-status context, across every page. It writes every line to a temporary file first and prints
 the file only once both reads succeeded, so a failed `gh api` call exits non-zero and prints no line. `<sha>` stays in
 the script: whoever runs it fills it with the commit.
@@ -100,7 +103,8 @@ cat "$c"
   login, a 401, 403, or 404, or a network error ends the read with its error: report it, and pass nothing to
   `scope.js ci`.
 - **A waiting read.** Write the script, `<sha>` left in place, to a file, and hand it to `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself.
+  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself. After a
+  refused merge, `/superdev:ship` adds `--every`, and the wait ends once no reported check is pending.
 - The only wait is `scope.js ci --wait`, bounded. Nothing here starts, re-runs, or cancels a CI run.
 
 ## Edit the pull request body

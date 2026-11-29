@@ -1,7 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `ci` verb: a commit's check status, read as `name<TAB>state` lines on stdin, judged
-// against the named checks of the `## CI` section of `docs/agents/verification.md` at that commit (ADR 0255, INV-0191).
+// against the named checks of the `## CI` section of `docs/agents/verification.md` at that commit (ADR 0255, INV-0191),
+// or under `--every` against every check the input reports (ADR 0296).
 // The verb only reads, so every case shares one repository, built once, with one commit per `verification.md` text.
 
 const { test, after } = require('node:test');
@@ -202,3 +203,54 @@ test('This repository\'s own `## CI` section names the full-suite workflow\'s on
   assert.deepEqual(namedChecksOf(own), { state: 'named', names: ['full-suite'] });
 });
 
+
+// `--every` judges every check a read reports, reading no `## CI` section.
+for (const [label, sha] of [['no file', noFile], ['none', noneSha], ['no section', noSection], ['malformed', both]]) {
+  test(`\`--every\` judges the read whatever \`## CI\` holds, never cannot-judge for the section. (${label})`, () => {
+    const r = ci(sha, lines(['build', 'success'], ['deploy', 'success']), ['--every']);
+    assert.equal(r.code, 0, JSON.stringify(r));
+    assert.match(r.out, /^ci: green [0-9a-f]{40}$/);
+  });
+}
+
+test('`--every`: a failed and a pending check print a `failed` and a `pending` line, exit 4.', () => {
+  const r = ci(named, lines(['build', 'failure', 'https://ci/3'], ['deploy', 'in_progress'], ['lint', 'success']), ['--every']);
+  assert.equal(r.code, 4, JSON.stringify(r));
+  assert.match(r.out, /^ci: failed /);
+  assert.match(r.out, /^failed\tbuild\tfailure\thttps:\/\/ci\/3$/m);
+  assert.match(r.out, /^pending\tdeploy\tin_progress$/m);
+});
+
+test('`--every`: only finished-not-green checks print no `pending` line, exit 3.', () => {
+  const r = ci(named, lines(['build', 'skipped'], ['deploy', 'neutral']), ['--every']);
+  assert.equal(r.code, 3, JSON.stringify(r));
+  assert.doesNotMatch(r.out, /^pending/m);
+  assert.match(r.out, /^finished\tbuild\tskipped$/m);
+});
+
+test('`--every`: an empty read is green with `(no check report read)`, exit 0.', () => {
+  const r = ci(named, '', ['--every']);
+  assert.equal(r.code, 0, JSON.stringify(r));
+  assert.equal(r.out, `ci: green ${named} (no check report read)`);
+});
+
+test('`--every`: an unresolvable sha is cannot-judge, exit 2.', () => {
+  const r = ci('deadbeef'.repeat(5), lines(['build', 'success']), ['--every']);
+  assert.equal(r.code, 2, JSON.stringify(r));
+  assert.match(r.out, /^ci: cannot-judge /);
+});
+
+test('`--every --read` without `--wait` is a usage refusal.', () => {
+  const r = ci(named, '', ['--every', '--read', 'x.sh']);
+  assert.equal(r.ok, false);
+  assert.match(r.err, /--wait/);
+});
+
+test('`scope.js ci --help` shows `--every` in both forms.', () => {
+  const res = spawnSync(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8', timeout: 30000 });
+  assertSpawnDecided(res, 'ci --help');
+  assert.equal(res.status, 0, res.stderr);
+  assert.match(res.stdout, /ci --sha <sha> \[--every\] \[--root <path>\]/);
+  assert.match(res.stdout, /ci --sha <sha> \[--every\] --wait --read <script>/);
+  assert.match(res.stdout, /never from exit 3 or 4 alone/);
+});
