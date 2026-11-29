@@ -169,6 +169,19 @@ test('A lock file regenerated under a test path returns to the base with its man
   assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
 });
 
+test('A newly listed lock file, `Pipfile.lock`, regenerated under a test path returns to the base with its manifest, so a locked restore succeeds and the verb judges the tests (#650).', () => {
+  const lockCheck = section('`cmp -s tests/Pipfile.lock Pipfile`');
+  s = scenario({
+    base: {
+      'Pipfile': 'a\n', 'tests/Pipfile.lock': 'a\n', 'src.txt': 'a\n',
+      'docs/agents/verification.md': verif(CMD, CMD, lockCheck),
+    },
+    tip: { 'Pipfile': 'b\n', 'tests/Pipfile.lock': 'b\n', 'src.txt': 'b\n', 'tests/t.sh': probe + 'grep -q b src.txt\n' },
+  });
+  r = s.run(s.range);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
+});
+
 // An ignored file the control run wrote is still gone for the put-back run: the test exits 9 where it finds one.
 test('The clean between the runs keeps what the first preparation wrote, a name holding glob characters included, so the second preparation finds it in place.', () => {
   s = scenario({
