@@ -212,7 +212,7 @@ async function verbFailToPass(cwd, args) {
     if (!appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, 'fail-to-pass', SETTLED_FROM_TRACE, command] })) {
       process.stderr.write('fail-to-pass: the outcome line could not be written to the run trace\n');
     }
-    return console.log(`fail-to-pass ${SETTLED_FROM_TRACE}`);
+    return console.log(`outcome: fail-to-pass (${SETTLED_FROM_TRACE})`);
   }
   // One test slot holds the whole call, its preparations included, taken after every refusal and settlement and before the
   // worktree, the first preparation, and every run bound, so the wait counts toward no bound and no duration (ADR 0291,
@@ -281,7 +281,7 @@ async function verbFailToPass(cwd, args) {
   try {
     const added = withWorktreeLock(cwd, () => spawnSync('git', [...noHooks, 'worktree', 'add', '-q', '--detach', dir, tip], { cwd, encoding: 'utf8' }));
     if (added.status !== 0) fail(`fail-to-pass: git could not create the worktree: ${added.stderr.trim()}`);
-    const record = (outcome, reason) => {
+    const record = (outcome, reason, raise = '') => {
       // The scope run's first `unknown` is an observation (references/scope-findings.md's `## Observations`), and the run root's
       // own trace says whether an earlier one exists, so the caller counts nothing. simplicity: two `unknown` outcomes
       // written in the same instant both read no earlier one and both say so; capture reads before it writes, so a
@@ -293,7 +293,7 @@ async function verbFailToPass(cwd, args) {
       if (at && !appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, outcome, reason, command] })) {
         process.stderr.write('fail-to-pass: the outcome line could not be written to the run trace\n');
       }
-      console.log(`${outcome} ${reason}`);
+      console.log(`outcome: ${outcome} (${reason})${raise}`);
     };
     // Runs the tip's prepare command in the worktree, outside every run's duration (ADR 0218). Null when it succeeded, or when
     // there is no command; else the reason it gives no verdict, a changed tracked file (`dirty`) included. An untracked file the
@@ -332,7 +332,7 @@ async function verbFailToPass(cwd, args) {
       }
     }
     // A control the bound ended carries no verdict whatever exit status it reports (INV-0009), and the second run never starts.
-    if (control.expired) return record('unknown', `control=${status(control)},bound=${controlBound}ms`);
+    if (control.expired) return record('unknown', `control=${status(control)},bound=${controlBound}ms`, ' — raise verification.failToPassControlMs');
     if (control.code !== 0) return record('unknown', `control=${status(control)}`);
     // The second run sees the base's files outside the test paths, the tip's test files, and nothing the control run left
     // outside the paths the first preparation wrote: a tracked file it changed (`reset --hard` to the tip), an untracked or
@@ -363,7 +363,9 @@ async function verbFailToPass(cwd, args) {
     const putBack = await exec(bound);
     // A run whose bound expired, or that a signal ended, carries no verdict whether or not the kill landed (INV-0009).
     if (putBack.startError) return record('unknown', `control=0,put-back=${status(putBack)}`);
-    if (putBack.expired || putBack.signal) return record('unknown', `control=0,put-back=${status(putBack)},bound=${bound}ms`);
+    if (putBack.expired || putBack.signal) {
+      return record('unknown', `control=0,put-back=${status(putBack)},bound=${bound}ms`, putBack.expired ? ' — raise verification.failToPassFloorMs, the floor of a bound of ten times the control\'s duration' : '');
+    }
     record(putBack.code === 0 ? 'pass-to-pass' : 'fail-to-pass', `control=${control.code},put-back=${putBack.code}`);
   } finally {
     cleanup();

@@ -80,7 +80,7 @@ test('#waits: at one slot, a call started while a test run holds the slot waits,
     if (r) r.child.kill('SIGKILL');
     await h.done;
   }
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.match(r.stderr, /^fail-to-pass: waiting for a test slot; held by test in /m);
   assert.equal(fs.existsSync(path.join(path.dirname(s.repo), 'early')), false, 'the preparation ran after the holder ended');
   const line = s.rawRunLines()[0].split(' ');
@@ -137,7 +137,7 @@ test('#settled: a call the trace settles prints its outcome with no wait while a
   try {
     const r = f2p(s);
     await r.done;
-    assert.equal(r.stdout.trim(), 'fail-to-pass settled-from-trace', r.stderr);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
     assert.equal(waits(r.stderr), 0, r.stderr);
   } finally {
     h.release();

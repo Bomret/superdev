@@ -32,7 +32,7 @@ test('A modified source file the test needs: it passes against the changed code 
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, 'an outcome exits 0: ' + r.stderr);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', 'the outcome prints on stdout');
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', 'the outcome prints on stdout');
   assert.doesNotMatch(r.stderr, /observation/, 'an outcome that reads a verdict says nothing');
   assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} fail-to-pass control=0,put-back=1`], 'one trace line of its own kind, on the slice, naming the range, the outcome, and the reason');
   assert.deepEqual(s.rawTrace(), [`01 main fail-to-pass ${s.range} fail-to-pass control=0,put-back=1 sh\\x20tests/t.sh`], 'and the command last, escaped as a trace field');
@@ -49,7 +49,7 @@ test('A modified source file the test needs: it passes against the changed code 
   });
   r = s.run(s.range, { cmd: '# note' });
   assert.equal(r.status, 0, 'a segmentless command ends with an outcome, not a crash: ' + r.stderr);
-  assert.match(r.stdout.trim(), /^(fail-to-pass|pass-to-pass|unknown)\b/, 'an outcome prints');
+  assert.match(r.stdout.trim(), /^outcome: (fail-to-pass|pass-to-pass|unknown) \(/, 'an outcome prints');
   assert.match(s.rawRunLines()[0] || '', / #\\x20note \.$/, 'the control run line holds the command as given, then the root directory');
 });
 
@@ -60,7 +60,7 @@ test('Tests that pass with the other files put back as well read pass-to-pass.',
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, r.stderr);
-  assert.equal(r.stdout.trim(), 'pass-to-pass control=0,put-back=0');
+  assert.equal(r.stdout.trim(), 'outcome: pass-to-pass (control=0,put-back=0)');
   assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} pass-to-pass control=0,put-back=0`]);
 });
 
@@ -87,7 +87,7 @@ test('The second run\'s worktree matches its own HEAD, as the control\'s does, s
       [`GIT_CONFIG_VALUE_${at + 2}`]: 'true',
     },
   });
-  assert.equal(r.stdout.trim(), 'pass-to-pass control=0,put-back=0', `the put-back worktree is clean against its HEAD: ${r.stderr}`);
+  assert.equal(r.stdout.trim(), 'outcome: pass-to-pass (control=0,put-back=0)', `the put-back worktree is clean against its HEAD: ${r.stderr}`);
   // The put-back commit starts no automatic maintenance, which could detach and outlive the verb, even where the
   // environment turns it on (the same run, with `maintenance.auto` on). GIT_TRACE records every command a git child of
   // the verb starts.
@@ -101,7 +101,7 @@ test('Both runs run the caller\'s command, and a command handed as several words
   });
   const odd = ['odd name.txt', "it's.txt", '$x*.txt'];
   r = s.run(s.range, { argv: ['sh', 'tests/args.sh', ...odd] });
-  assert.equal(r.stdout.trim(), 'pass-to-pass control=0,put-back=0', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: pass-to-pass (control=0,put-back=0)', r.stderr);
   assert.deepEqual(s.ran(), [...odd, ...odd], 'each run gets the command\'s words as given');
 });
 
@@ -111,7 +111,7 @@ test('A file the range added is removed for the second run, so a test that needs
     tip: { 'lib.txt': 'lib\n', 'tests/t.sh': probe + 'test -f lib.txt\n' },
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.deepEqual(s.ran(), ['a.txt|docs|lib.txt|tests|', 'a.txt|docs|tests|'], 'the second run sees the tree without the added file');
 });
 
@@ -125,7 +125,7 @@ for (const [label, ignore, build] of [
       tip: { 'lib.txt': 'lib\n', 'tests/t.sh': `if [ -f lib.txt ]; then ${build}; fi\ntest -f build/lib.out || test -f lib.out\n` },
     });
     r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label} of the control run does not reach the second run: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label} of the control run does not reach the second run: ${r.stderr}`);
   });
 }
 
@@ -135,7 +135,7 @@ test('A tracked file the control run changed outside the put-back paths does not
     tip: { 'src.txt': 'b\n', 'tests/t.sh': 'if grep -q b src.txt; then cp src.txt gen.txt; fi\ngrep -q b gen.txt\n' },
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `a tracked file the control run changed is reset before the second run: ${r.stderr}`);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `a tracked file the control run changed is reset before the second run: ${r.stderr}`);
 });
 
 // A put-back path is a literal path: a file named `*.cfg` never reaches the test file `tests/x.cfg` that the glob
@@ -150,7 +150,7 @@ test('A deleted or renamed file is restored for the second run.', () => {
     cmd: 'sh tests/t.sh tests/x.cfg',
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', r.stderr);
   assert.deepEqual(
     s.ran(),
     ['*.cfg|docs|moved.txt|tests|', 'two', '*.cfg|docs|mv.txt|old.txt|tests|', 'two'],
@@ -171,7 +171,7 @@ for (const [label, base, tip, shellTest] of [
     });
     r = s.run(s.range);
     assert.equal(r.status, 0, `${label} is put back: ${r.stderr}`);
-    assert.equal(r.stdout.trim(), 'fail-to-pass control=0,put-back=1', `${label} reads fail-to-pass: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (control=0,put-back=1)', `${label} reads fail-to-pass: ${r.stderr}`);
   });
 }
 
@@ -238,7 +238,7 @@ test('The verb runs only the command it is handed (ADR 0182): a range with no `-
     fs.rmSync(path.join(twoTests.root, 'trace.log'), { force: true });
     fs.rmSync(path.join(twoTests.root, 'digest.json'), { force: true });
     r = twoTests.run(twoTests.range, { cmd });
-    assert.equal(r.stdout.trim(), 'pass-to-pass control=0,put-back=0', `${cmd} runs: ${r.stderr}`);
+    assert.equal(r.stdout.trim(), 'outcome: pass-to-pass (control=0,put-back=0)', `${cmd} runs: ${r.stderr}`);
     assert.equal(readTrace(fs.readFileSync(path.join(twoTests.root, 'trace.log'), 'utf8')).find((e) => e.kind === 'fail-to-pass').fields[3], traceField(cmd), `${cmd} is recorded on the outcome line`);
   }
 });
@@ -265,14 +265,14 @@ test('A control that does not pass records `unknown` with its exit status as the
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, 'an `unknown` is an outcome that was read and printed: ' + r.stderr);
-  assert.equal(r.stdout.trim(), 'unknown control=3', 'the outcome names the control\'s exit status');
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=3)', 'the outcome names the control\'s exit status');
   assert.match(r.stderr, firstUnknown, 'the first `unknown` of the scope run says to capture an observation');
   assert.deepEqual(s.runLines(), [`01 main run path fail ${s.tipSha} clean tests/t.sh`], 'a failing control writes a failing run line');
   assert.deepEqual(s.ran(), ['docs|src.txt|tests|'], 'only the control ran');
   assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} unknown control=3`], 'and its line is written');
   assert.deepEqual(leftover(s), []);
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'unknown control=3');
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=3)');
   assert.doesNotMatch(r.stderr, /observation/, 'a second `unknown` in the same scope run says nothing');
   assert.equal(s.trace().length, 2, 'and both lines are written');
 });
@@ -285,10 +285,10 @@ test('A real run\'s trace holds lines already: its ledger lines and an earlier o
     '2026-10-10T00:00:00.000Z scope main ledger init demo\n' +
     `2026-10-10T00:00:01.000Z 01 main fail-to-pass ${s.range} fail-to-pass control=0,put-back=1\n`);
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'unknown control=3');
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=3)');
   assert.match(r.stderr, firstUnknown, 'the first `unknown` after a readable trace and an earlier verdict says to capture an observation');
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'unknown control=3');
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=3)');
   assert.doesNotMatch(r.stderr, /observation/, 'a second `unknown` after a readable trace says nothing');
   assert.equal(s.trace().length, 4, 'and both lines are appended to the seeded trace');
   s = scenario({
@@ -297,6 +297,6 @@ test('A real run\'s trace holds lines already: its ledger lines and an earlier o
     tip: { 'src.txt': 'b\n', 'tests/t.sh': probe + 'exit 3\n' },
   });
   r = s.run(s.range, { cwd: s.repo });
-  assert.equal(r.stdout.trim(), 'unknown control=3', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=3)', r.stderr);
   assert.doesNotMatch(r.stderr, /observation/, 'outside every run root there is no scope run to observe');
 });

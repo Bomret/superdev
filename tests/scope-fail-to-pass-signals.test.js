@@ -33,7 +33,7 @@ test('A control ended by a signal carries no exit status: it records `unknown` n
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, 'an `unknown` is an outcome that was read and printed, a signal-ended control included: ' + r.stderr);
-  assert.equal(r.stdout.trim(), 'unknown control=SIGKILL', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: unknown (control=SIGKILL)', r.stderr);
   assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} unknown control=SIGKILL`]);
   assert.deepEqual(s.runLines(), [], 'a control a signal ended writes no run line');
   assert.deepEqual(leftover(s), [], 'and no worktree stays');
@@ -49,8 +49,8 @@ test('A run ended by a signal has no exit status: no verdict (INV-0009), so it r
   });
   r = s.run(s.range);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout.trim(), /^unknown control=0,put-back=SIGKILL,bound=\d+ms$/);
-  assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} ${r.stdout.trim()}`]);
+  assert.match(r.stdout.trim(), /^outcome: unknown \(control=0,put-back=SIGKILL,bound=\d+ms\)$/);
+  assert.deepEqual(s.trace(), [`01 main fail-to-pass ${s.range} ${r.stdout.trim().replace(/^outcome: unknown \((.*)\)$/, "unknown $1")}`]);
   assert.deepEqual(leftover(s), []);
   assertGone('a signal-ended run before the change leaves no process of its group running', path.join(s.dir, 'child'));
 });
@@ -62,6 +62,6 @@ test('A run that exits on its own and leaves a background process behind leaves 
     cmd: `${CMD}; ${background}`,
   });
   r = s.run(s.range);
-  assert.equal(r.stdout.trim(), 'pass-to-pass control=0,put-back=0', r.stderr);
+  assert.equal(r.stdout.trim(), 'outcome: pass-to-pass (control=0,put-back=0)', r.stderr);
   assertGone('both runs leave no background process running', path.join(s.dir, 'child'));
 });
