@@ -152,6 +152,16 @@ test('#remote-moved-before-the-push: a pre-push hook moves the remote after the 
   assert.match(r.out, new RegExp(`git push -u origin ${BRANCH}`), 'names the command to run by hand');
 });
 
+test('#remote-declined: a push the remote\'s pre-receive hook declines reads push-failed and quotes the `! [remote rejected]` line.', () => {
+  const f = fixture();
+  const hook = path.join(f.origin, 'hooks', 'pre-receive');
+  fs.writeFileSync(hook, '#!/bin/sh\necho "branch is protected" >&2\nexit 1\n', { mode: 0o755 });
+  const r = push(f);
+  assert.strictEqual(r.word, 'push-failed', r.out);
+  assert.strictEqual(r.out.split('\n')[1], `! [remote rejected] ${BRANCH} -> ${BRANCH} (pre-receive hook declined)`, r.out);
+  assert.strictEqual(remoteTip(f), null, 'nothing landed');
+});
+
 let foreignRemote;
 test('#foreign-remote-tip: the remote branch carries content base does not hold, so the verb pushes nothing and lists the remote tip\'s commits ahead of base.', () => {
   foreignRemote = () => {

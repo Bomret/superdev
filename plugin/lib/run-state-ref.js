@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { gitSpawn } = require('./git-spawn.js');
-const { gitCall, lastLine, boundEnded } = require('./push.js');
+const { gitCall, lastLine, boundEnded, leaseRejected, remoteRejection } = require('./push.js');
 const { parseRemote } = require('./remote.js');
 const { readDocFile } = require('./config-doc.js');
 const { mergeDod } = require('./dod-merge.js');
@@ -113,8 +113,8 @@ function pushRunState(root, cwd) {
     const sent = gitCall(['push', `--force-with-lease=${ref}:${seen || ''}`, '--end-of-options', remote, `${tip}:${ref}`], repo, true);
     if (sent.signal != null) return `run-state: not sent, the call was ${boundEnded(repo, sent.signal)}`;
     if (sent.status !== 0) {
-      const stale = /stale info|rejected|fetch first/i.test(sent.stderr || '');
-      return `run-state: ${stale ? 'refused, the remote ref moved since this machine last saw it' : 'not sent'}: ${lastLine(sent)}`;
+      if (leaseRejected(sent.stderr)) return `run-state: refused, the remote ref moved since this machine last saw it: ${lastLine(sent)}`;
+      return `run-state: not sent: ${remoteRejection(sent) || lastLine(sent)}`;
     }
     const recorded = recordSeenTip(repo, remote, scope, tip);
     return `run-state: sent to ${remote} ${ref}${recorded ? '' : ' (recording the seen tip failed, the next send will refuse)'}`;
@@ -252,7 +252,7 @@ function deleteRunState(root, cwd) {
     const sent = gitCall(['push', '--delete', '--end-of-options', remote, ref], repo, true);
     if (sent.signal != null) return `run-state: not deleted, the call was ${boundEnded(repo, sent.signal)}`;
     const absent = sent.status !== 0 && /remote ref does not exist/i.test(sent.stderr || '');
-    if (sent.status !== 0 && !absent) return `run-state: not deleted: ${lastLine(sent)}`;
+    if (sent.status !== 0 && !absent) return `run-state: not deleted: ${remoteRejection(sent) || lastLine(sent)}`;
     gitCall(['update-ref', '-d', seenRef(remote, scope)], repo);
     return absent ? `run-state: no ref ${ref} on ${remote}` : `run-state: deleted ${remote} ${ref}`;
   } catch (e) {

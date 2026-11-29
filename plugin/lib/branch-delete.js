@@ -11,7 +11,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
-const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE } = require('./push.js');
+const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -148,7 +148,7 @@ function deleteRemote(cwd, remote, branch, tested) {
   const failed = (call, result, tip) => {
     if (result.signal != null) return `remote timed-out ${shown} ${branch}: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand(tip)}`;
     const word = CREDENTIAL_RE.test(result.stderr || '') ? 'credential-rejected' : 'failed';
-    return `remote ${word} ${shown} ${branch}: ${lastLine(result, remote)}; ${byHand(tip)}`;
+    return `remote ${word} ${shown} ${branch}: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand(tip)}`;
   };
   const read = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);
   if (read.signal != null || read.status !== 0) return failed('ls-remote', read, tested);
@@ -160,7 +160,7 @@ function deleteRemote(cwd, remote, branch, tested) {
   if (pushed.status === 0 && pushed.signal == null) return `remote deleted ${shown} ${branch} was ${tested}`;
   // Only git's own lease rejection reads moved: a `[rejected]` line with `stale info` or `fetch first`. A `[remote
   // rejected]` line, such as a declining pre-receive hook or a protected branch, reads failed.
-  if (pushed.signal == null && /^\s*! \[rejected\].*\((stale info|fetch first)\)/m.test(pushed.stderr || '')) {
+  if (pushed.signal == null && leaseRejected(pushed.stderr)) {
     return `remote kept-moved ${shown} ${branch} moved past the tested tip ${tested} before the push: ${lastLine(pushed, remote)}; ${byHand('<its tip>')}`;
   }
   return failed('push', pushed, tested);
