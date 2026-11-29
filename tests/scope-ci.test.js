@@ -1,7 +1,8 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `ci` verb: a commit's check status, read as `name<TAB>state` lines on stdin, judged
-// against the named checks of the `## CI` section of `docs/agents/verification.md` at that commit (ADR 0255, INV-0191).
+// against the named checks of the `## CI` section of `docs/agents/verification.md` at that commit (ADR 0255, INV-0191),
+// or under `--every` against every check the input reports (ADR 0296).
 // The verb only reads, so every case shares one repository, built once, with one commit per `verification.md` text.
 
 const { test, after } = require('node:test');

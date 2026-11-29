@@ -841,6 +841,15 @@ before any read. A successful read resets the failed-read count. The third faile
 process group, prints `ci: stopped <sha>` and no verdict, and exits 6. `--wait` without `--read`, `--read` without `--wait`, a read file that cannot be read, and a
 `--timeout` that is no positive whole number each refuse with exit 1. `tests/scope-ci-wait.test.js` holds its cases.
 
+`--every`, in both forms, judges every check the input reports instead of the named checks (ADR 0296, INV-0192). It
+takes no value. It reads no `verification.md`, so an absent file, `none`, an absent section, and a malformed section
+judge alike. Each distinct reported name takes the standing a named check takes, in the order it first appears, and
+no check is missing. An input with no line that holds a name and a state is green, exit 0, its `ci:` line ending in
+`(no check report read)`. An unresolvable SHA still exits 2. The `--every` wait ends only once no reported check is
+pending: a failed check beside a pending one keeps it reading. Without `--every`, every verdict, exit status, and
+wait bound stays as described above. A caller reads "still pending" from a `pending` line, never from exit 3 or 4
+alone. `/superdev:ship` runs it after the host refuses its pinned merge.
+
 `init` writes a fresh ledger at stage `planned` (ADR 0079) — the one stage that precedes the four-command
 chain rather than naming a step within it, ranked below `implementing` so `stage set implementing` (or any
 higher stage) moves forward out of it and no later write moves back. `init` over an existing ledger at
