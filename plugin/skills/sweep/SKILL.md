@@ -41,9 +41,9 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 | Code | The swept path as standing code, the whole tree at `HEAD`, on a **clean** path. A path carrying commits against base, or uncommitted changes on it, makes `/superdev:review` review that diff instead; say so when it applies. |
 | Tests | The swept path narrows the cost audit's test set and the gap audit's source set. The gap audit still searches the repository's whole test-file list. |
 | Docs | Its own fixed set, the doc tree, whatever the path. |
-| Config | Its own fixed set, `docs/agents/*.md`, whatever the path. |
+| Config | Its own fixed set, `docs/agents/*.md`, whatever the path, small and read whole: it is `exempt` from the size caution and from §3's reconciliation. |
 
-**Size caution.** Applies before any dispatch. Glance at the file count under the swept path (`git ls-files -- <path>`, or the whole tree for `.`). Where one pass over any leg would likely miss things, a judgment call and no line count, say so beside the swept-set statement, name what likely goes unread (which subtrees, roughly how much), and point at the path argument for a narrower sweep next time. Proceed with the sweep either way.
+**Size caution.** Applies before any dispatch. Glance at the file count under the swept path (`git ls-files -- <path>`, or the whole tree for `.`). Where one pass over any leg would likely miss things, a judgment call and no line count, say so beside the swept-set statement, name per leg what likely goes unread (which subtrees, roughly how much), and point at the path argument for a narrower sweep next time. Proceed with the sweep either way. The caution is a forecast: §3's reconciled swept-set statement checks it against what each leg reports.
 
 ## 2. Dispatch the four legs
 
@@ -58,7 +58,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **A degraded leg.** Applies to a leg dispatch the permission classifier denies, or a leg whose own report names its pass degraded. Name that leg **degraded** in §3's report with the reason it gives, the classifier's refusal or the leg's own stated cause, and continue with the remaining legs. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` report half only, and write no ledger entry: this command holds no run root.
 
-**An empty leg.** Applies to a leg that finds nothing to report. It is no degraded pass: it contributes an empty section in §3, and the sweep continues.
+**An empty leg.** Applies to a leg that finds nothing to report and whose Unread line reads `none`, or the config leg with no finding. It is no degraded pass: it contributes an empty section in §3, and the sweep continues. A leg with no findings and unread paths is no empty leg: its section says no finding was found in what it read.
 
 ## 3. Merge and rank, attributed by leg
 
@@ -66,17 +66,31 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 ```
 ### Code — /superdev:review --chained
-[relayed verbatim, or "(none)" / "(degraded — <reason>)"]
+[relayed verbatim, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
 
 ### Docs — /superdev:document audit --chained
-[the reader's findings, most-severe-first, or "(none)" / "(degraded — <reason>)"]
+[the reader's findings, most-severe-first, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
 
 ### Tests — /superdev:review-tests --chained
-[the cost findings and the gap findings, each ranked and fact/judgment labelled, then the observations, or "(none)" / "(degraded — <reason>)"]
+[the cost findings and the gap findings, each ranked and fact/judgment labelled, then the observations, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
 
 ### Config — /superdev:setup check
 [the per-document verdicts and seed gaps, or "(none)" / "(degraded — <reason>)"]
+
+### Swept set, reconciled
+| Leg | Its set | Forecast | Reported unread | Unread, not forecast | Forecast, but read |
+[one row per leg, then one narrowing pointer per unread path]
 ```
+
+`(none)` marks an empty leg only (§2's **An empty leg**).
+
+**The reconciled swept-set statement.** Applies to every report, **Nothing survives** included. Reconcile §1's size caution against what each leg reported, one row per leg against that leg's own set. Re-dispatch nothing: the statement only reports.
+
+- **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.
+- **Forecast.** What §1's size caution named for that leg, or `nothing forecast`.
+- **Reported unread.** The leg's returned `Unread:` line (`CONTEXT.md` → **Unread line**): `none`, the paths, or `not run — <reason>`. A leg whose return carries no such line reads `not reported`, never `none`. A degraded leg reads `degraded`, and the config leg reads `exempt`.
+- **Both directions.** Name the paths a leg reported unread that its forecast missed, and the forecast subtrees the leg did read.
+- **A narrowing pointer.** For each unread path, the nearest directory where loose files went unread, name a narrower `/superdev:sweep <path>` where that re-run narrows the leg that left it unread: the code leg and the tests leg. For the docs leg, whose set no path narrows, say that no narrower re-run exists.
 
 **Fact and judgment.** Applies to every finding in the report. Sort it by the table below. Facts go straight to §5's intent with no operator confirmation, and judgments go to §4.
 
@@ -101,11 +115,11 @@ A seed gap the config leg lists as `recorded` is a recorded seed deviation and i
 
 ## 5. Hand off to plan
 
-**Nothing survives.** Applies when no fact, no surviving judgment, and no observation remain across every leg. Say so and write no file. The Next block names no `/superdev:plan` command and says no command follows.
+**Nothing survives.** Applies when no fact, no surviving judgment, and no observation remain across every leg. Say so, keep §3's reconciled swept-set statement and its narrowing pointers in the report, and write no file. The Next block names no `/superdev:plan` command and says no command follows.
 
 **The intent.** Applies otherwise. Write the intent file, opening with YAML frontmatter `status: ready`, and take the next free name with a `-2` or `-3` suffix when the name is taken. Hand it off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`, so two sweeps of one swept set on one day leave two records.
 
-- Carry the swept set.
+- Carry §3's reconciled swept-set statement and its narrowing pointers.
 - Carry each fact with its leg and location.
 - Carry each surviving judgment with its leg and location.
 - Carry every observation with its leg under a labelled `Observations` group.
