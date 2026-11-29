@@ -91,7 +91,7 @@ dispatch names the slice's base.
 
 ### Unclosable Pass-to-pass
 
-**The closed cases.** Applies to a Pass-to-pass finding no fix can close. It is unclosable in exactly these three
+**The closed cases.** Applies to a Pass-to-pass finding no fix can close. It is unclosable in exactly these
 cases, a closed list:
 
 - **(a)** The behaviour change lies wholly in test-path files. Any file changed outside them that the outcome line's
@@ -100,8 +100,10 @@ cases, a closed list:
   unchanged. New behaviour no test detects is not (b).
 - **(c)** The changes outside the test paths only restructure or remove code, a refactor or a cut with its tests. The
   reason names, per file, what changed and why no behaviour did. A file that adds behaviour rules the case out.
+- **(d)** The behaviour change lies where the repository's test runner cannot exercise it. The reason names why the
+  runner cannot reach it and the verification made instead. Behaviour a test the runner runs could detect is not (d).
 
-**The mark.** Applies to the reviewer that raises such a finding. Mark it `unclosable (<a|b|c>): <reason>`, exactly
+**The mark.** Applies to the reviewer that raises such a finding. Mark it `unclosable (<a|b|c|d>): <reason>`, exactly
 one case, and (c) whenever the non-test changes only restructure or remove. It stays Important.
 
 - **Every dispatch** → re-judge the mark against the current range, earlier cycles included. A later change adding
