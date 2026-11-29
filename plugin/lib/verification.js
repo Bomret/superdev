@@ -108,8 +108,9 @@ function globToRe(glob) {
     else if (c === '?') re += '[^/]';
     else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
-  const anchored = body.includes('/') || dir ? '^' : '^(?:.*/)?';
-  return new RegExp(NOT_LOCK + anchored.slice(1) + re + (dir ? '/' : '$'));
+  // `NOT_LOCK` carries the `^` anchor.
+  const anchored = body.includes('/') || dir ? '' : '(?:.*/)?';
+  return new RegExp(NOT_LOCK + anchored + re + (dir ? '/' : '$'));
 }
 
 // The `## Test paths` entries of a `docs/agents/verification.md` text: list items, each one pattern

@@ -200,20 +200,25 @@ function parseRange(text, prefix, cwd) {
 // files back), message on stderr. An interrupt exits 128 plus the signal number.
 async function verbFailToPass(cwd, argv) {
   // `--tests-from <fix-base>..<fix-tip>` (the overlay run): the fix range's test-path changes are laid over the worktree at the tip.
-  const overlayRange = argv[1] === '--tests-from' ? argv[2] : null;
-  if (argv[1] === '--tests-from' && !overlayRange) fail('fail-to-pass: --tests-from needs a <fix-base>..<fix-tip> range');
-  const args = overlayRange === null ? argv : [argv[0], ...argv.slice(3)];
+  const hasOverlay = argv[1] === '--tests-from';
+  const overlayRange = hasOverlay ? argv[2] : null;
+  if (hasOverlay && !overlayRange) fail('fail-to-pass: --tests-from needs a <fix-base>..<fix-tip> range');
+  const args = hasOverlay ? [argv[0], ...argv.slice(3)] : argv;
   if (args[1] !== '--') fail('fail-to-pass needs <base>..<tip> -- <command>, the command running the test files the range adds or modifies');
   const words = args.slice(2);
   if (!words.length || (words.length === 1 && !words[0].trim())) fail('fail-to-pass: `--` needs a command');
   const command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
   const { base, tip, baseRef, tipRef } = parseRange(args[0], '', cwd);
   // `diff.relative=false`: the listing is the whole range from the tree root, whatever the operator's config and cwd say.
-  const diff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', base, tip], cwd, { maxBuffer: PROBE_MAX_BUFFER });
-  if (diff.status !== 0) fail('fail-to-pass: git could not list the paths the range changes');
-  const tokens = diff.stdout.split('\0').filter(Boolean);
-  const changed = [];
-  for (let i = 0; i + 1 < tokens.length; i += 2) changed.push({ status: tokens[i], path: tokens[i + 1] });
+  const changesOf = (from, to, which) => {
+    const diff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', from, to], cwd, { maxBuffer: PROBE_MAX_BUFFER });
+    if (diff.status !== 0) fail(`fail-to-pass: git could not list the paths the ${which} changes`);
+    const tokens = diff.stdout.split('\0').filter(Boolean);
+    const out = [];
+    for (let i = 0; i + 1 < tokens.length; i += 2) out.push({ status: tokens[i], path: tokens[i + 1] });
+    return out;
+  };
+  const changed = changesOf(base, tip, 'range');
   if (!changed.length) fail(`fail-to-pass: the range is empty: ${baseRef}..${tipRef} changes no file`);
   const config = fileAt(tip, 'docs/agents/verification.md', cwd);
   if (config === null) fail("fail-to-pass: git could not read the tip's verification configuration");
@@ -228,13 +233,10 @@ async function verbFailToPass(cwd, argv) {
   let overlay = null;
   if (overlayRange !== null) {
     const { base: fixBase, tip: fixTip } = parseRange(overlayRange, 'fix-', cwd);
-    const fixDiff = gitSpawn(['-c', 'diff.relative=false', 'diff', '--name-status', '--no-renames', '-z', fixBase, fixTip], cwd, { maxBuffer: PROBE_MAX_BUFFER });
-    if (fixDiff.status !== 0) fail('fail-to-pass: git could not list the paths the fix range changes');
+    const fixChanged = changesOf(fixBase, fixTip, 'fix range');
     const fixConfig = fileAt(fixTip, 'docs/agents/verification.md', cwd);
     if (fixConfig === null) fail("fail-to-pass: git could not read the fix tip's verification configuration");
-    const fixTokens = fixDiff.stdout.split('\0').filter(Boolean);
-    const fixPaths = [];
-    for (let i = 0; i + 1 < fixTokens.length; i += 2) if (isTestPath(fixConfig, fixTokens[i + 1])) fixPaths.push(fixTokens[i + 1]);
+    const fixPaths = fixChanged.map((c) => c.path).filter((p) => isTestPath(fixConfig, p));
     if (!fixPaths.length) fail('fail-to-pass: the fix range changes no test file, so there is no test change to lay over the range');
     overlay = { fixBase, fixTip, fixPaths, suffix: `,tests-from=${fixBase}..${fixTip}` };
   } else if (!testFiles.length) fail('fail-to-pass: the range changes no test file, so no test of its own can fail without its change');
@@ -332,10 +334,11 @@ async function verbFailToPass(cwd, argv) {
         try { return readTrace(fs.readFileSync(path.join(at.runRoot, 'trace.log'), 'utf8')).some((e) => outcomeOf(e)?.outcome === 'unknown'); } catch { return false; }
       };
       if (at && outcome === 'unknown' && !seenUnknown()) process.stderr.write("fail-to-pass: the scope run's first unknown outcome: capture an observation naming the environment gap (references/scope-findings.md, `## Observations`)\n");
-      if (at && !appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, outcome, reason + (overlay ? overlay.suffix : ''), command] })) {
+      const written = reason + (overlay ? overlay.suffix : '');
+      if (at && !appendTrace(at.runRoot, { slice, kind: 'fail-to-pass', fields: [`${base}..${tip}`, outcome, written, command] })) {
         process.stderr.write('fail-to-pass: the outcome line could not be written to the run trace\n');
       }
-      console.log(`outcome: ${outcome} (${reason + (overlay ? overlay.suffix : '')})${raise}`);
+      console.log(`outcome: ${outcome} (${written})${raise}`);
     };
     // Runs the tip's prepare command in the worktree, outside every run's duration (ADR 0218). Null when it succeeded, or when
     // there is no command; else the reason it gives no verdict, a changed tracked file (`dirty`) included. An untracked file the
