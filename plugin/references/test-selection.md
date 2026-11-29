@@ -31,6 +31,11 @@ suite carries no such file.
 
 - **The focused command where narrowing is impossible:** the second fence repeats the full command, with prose beside
   it stating why.
+- **An excluded test framework.** An unfenced line beside the first fence, `Excludes: <framework> — <why>`, names a
+  test framework the repository holds that the full command leaves out by the operator's choice, one line per
+  framework. `<framework>` is the name `/superdev:setup` reported for it (such as `bats`), and setup's check matches
+  it to a detected framework without regard to case. It is distinct from the prose stating why the second fence
+  repeats the full command.
 - **Position decides.** A fence is reserved for these two commands. A watch command, a coverage command, sample
   failure output, the reason for a repeated full command, and everything else stays unfenced, as prose or a backtick
   span. A third fence reads as nothing.

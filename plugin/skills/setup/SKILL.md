@@ -51,6 +51,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 | Document | Check |
 |---|---|
 | `verification.md`, `toolchain.md` | Every command named (the full, focused, timing, and whole-repo commands, each toolchain entry) still resolves: a package-manager script is still declared in its manifest (`package.json`, `pyproject.toml`, a `Makefile` target, …), and a bare executable is still reachable. A command the manifest no longer defines is drift. A full command that looks affected (`nx affected`, `turbo --affected`, `pnpm` with a `--filter "...[<base>]"` selector, `dotnet-affected`, or another dependency-graph tool's affected mode, per decision E) in a `verification.md` with no `## Whole-repo command` section is drift: state that the section is missing (`references/test-selection.md`'s `## Affected form`). |
+| `verification.md` | A full command, or the `## Whole-repo command` where one is configured, that does not reach a test framework the repository holds is drift: name the framework and its evidence, detected and followed as decision E's **The test frameworks** and **The framework reach** state. An `Excludes:` line beside the first fence naming that framework, matched by name without regard to case, makes it no drift. A command whose chain cannot be followed to the end is no drift. |
 | `verification.md` | Test commands and no `## Test paths` section get an **advisory** line, never a drift verdict: state that the default patterns of `references/test-selection.md`'s `## Test paths` section apply, and that the operator may add the section to name the repository's own test locations. A section with no usable entry, empty or all malformed, gets the same line. A `verification.md` with no test command gets no such line. |
 | `verification.md` | A `## Complete selector` section on a focused command with no `{paths}` token gets an **advisory** line, never a drift verdict: state that the declaration has no effect there. |
 | `verification.md` | CI workflow files under `.github/workflows/`, `.forgejo/workflows/`, or `.gitea/workflows/` and no `## CI` section is reported: state that ship takes the full-suite evidence from a local run, and that the full `/superdev:setup` records the named checks. Make no code-host call. |
@@ -324,7 +325,24 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **The full command.** Applies to decision E. Ask for the single command that runs the repository's test suite (`npm test`, `pytest -q`, `cargo test`). Detect a likely one from the §1 scan (package.json scripts, a Makefile `test` target, `pyproject.toml`), and propose it.
 
-- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The fail-to-pass floor, focused, timing, and test-paths questions are skipped too.
+- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The fail-to-pass floor, focused, timing, test-paths, and framework-reach questions are skipped too.
+- **"No suite" beside framework evidence** → where **The test frameworks** finds any framework, name each with its evidence before you accept the answer, and ask once whether the repository really has no suite.
+
+**The test frameworks.** Applies to decision E, on a first run and on a re-run over an existing `verification.md` alike. Detect every test framework the repository's tracked files hold: list them with `git ls-files`, and leave out vendored, dependency, and fixture trees (`vendor/`, `node_modules/`, `third_party/`, a `fixtures/` or `testdata/` directory, and their like). A framework counts as present on any one marker, each kept as its **evidence**:
+
+- **a runner's config file**, such as `vitest.config.ts`, `jest.config.js`, `pytest.ini`, or `phpunit.xml`;
+- **a runner's test-file spelling**, such as `*.bats`, `*_test.go`, `*.test.ts`, `test_*.py`, or `*Tests.cs`;
+- **a runner among a manifest's dependencies**, such as `vitest` in `package.json` or `pytest` in `pyproject.toml`.
+
+Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the name every later step and `check` mode use for it.
+
+**The framework reach.** Applies to a repository with a full command, once **The test frameworks** found one or more. Check that the command ship's local suite gate runs reaches each framework: the `## Whole-repo command` where the repository configures one, since it stands in for an affected full command, and the full command otherwise. Read the command text and follow it into what it resolves to: a manifest script, a `Makefile` target, or a shell file, and through each script it chains to. Run nothing.
+
+- **A framework the command reaches** → no line.
+- **A framework the command does not reach** → name it with its evidence, and propose a full command that reaches every detected framework. Write it only on the operator's confirmation.
+- **An exclusion the operator chooses** → write an `Excludes:` line beside the first fence, naming the framework by the name this step reported for it and why it stays out (`references/test-selection.md`'s `## The two commands`).
+- **A chain you cannot follow to the end** (a dynamic script, a tool whose test discovery the text does not show) → say you cannot tell, name the chain you followed, and report no gap for that framework.
+- **An `Excludes:` line already naming the framework**, matched by name without regard to case → no line.
 
 **The fail-to-pass floor.** Applies to a repository with a full command, when the operator asks for a floor other than 10000 milliseconds. Write `verification.failToPassFloorMs` by an operator-file write (`assignee.md` → *Assignee*).
 
@@ -345,7 +363,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 - **A slow full suite.** Ask roughly how long the full suite runs. Where it runs for several minutes or more, recommend the declaration: ship's local gates then carry a green record across a covered change, and a failed full run's fix cycle carries by rerunning the repaired test files and the focused command.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
 
-**The test paths.** Applies to a repository with a full command. Propose the glob patterns naming its test files: the defaults `references/test-selection.md`'s `## Test paths` lists, plus the directories and file patterns its test command and manifests name. Write the operator's answer as that section's **unfenced** list.
+**The test paths.** Applies to a repository with a full command. Propose the glob patterns naming its test files: the defaults `references/test-selection.md`'s `## Test paths` lists, plus the directories and file patterns its test command and manifests name, plus the test-file pattern of every framework **The test frameworks** detected, such as `**/*.bats` for `bats`. Write the operator's answer as that section's **unfenced** list.
 
 - No test command proposes no test paths and writes no section.
 
@@ -470,7 +488,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 - Style prose: `CONTRIBUTING.md §Style`
 ````
 
-**The verification document.** Applies to `verification.md`. The first fenced block is the full command. A second fenced block always follows: decision E's focused command, or the full command again for the already-cheap and cannot-narrow cases. Record the reason for the second fence's content beside it as prose outside any fence.
+**The verification document.** Applies to `verification.md`. The first fenced block is the full command. A second fenced block always follows: decision E's focused command, or the full command again for the already-cheap and cannot-narrow cases. Record the reason for the second fence's content beside it as prose outside any fence. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
 
 ````markdown
 # Verification
