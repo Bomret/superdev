@@ -69,6 +69,11 @@ const SETTLED_FROM_TRACE = 'settled-from-trace';
 // The trace line is `<ts> <slice|scope> main fail-to-pass <base>..<tip> <outcome> <reason> <command>`. The slice is the one whose
 // ledger row records exactly this range, else the one the run's directory attributes to, else `scope`. The control run also
 // writes a `path` run line naming the range's test files, attributed the same way (ADR 0175, ADR 0182).
+//
+// An overlay run (`--tests-from <fix-base>..<fix-tip>`, ADR 0293) lays the fix range's test-path changes over the tip as a committed 3-way
+// patch and resets to that commit before the put-back. It reuses and settles from no trace line, writes no `path` run line, and ends
+// every reason with `,tests-from=<fix-base>..<fix-tip>`; a patch git cannot combine reads `unknown` with `overlay=conflict`. Its line
+// names the slice of the latest outcome line over the same range.
 
 // A `fail-to-pass` trace line as its outcome: { base, tip, outcome, reason, command } with the range's sides as recorded and the
 // command decoded, or null for any other line. The one reader of the outcome line's layout.
