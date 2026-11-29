@@ -3,7 +3,8 @@
 // Suite for plugin/lib/kb-backend.js: the guards that decide whether a staged page may reach or replace a
 // remote page (INV-0046, INV-0073, INV-0091). The functions run in-process over real `sh -c` templates; a
 // template that would write to the backend touches a marker file, so "nothing is written" is observable as
-// the marker's absence.
+// the marker's absence. The body-file cases replace `fs` functions in-process to make a write or a removal
+// fail, and restore them before the case ends.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -12,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { shq } = require('./publish-kb-setup');
-const { hashBody, runVerb, runFind, publishUpsert, publishDelete } = require('../plugin/lib/kb-backend.js');
+const { hashBody, runVerb, runFind, publishUpsert, publishDelete, writeTempBody } = require('../plugin/lib/kb-backend.js');
 
 after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -143,5 +144,90 @@ test('no update command: a page whose guard passes is still not replaced', () =>
 
 test('no delete command: a found page is not deleted', () => {
   assert.deepEqual(publishDelete('P', { find: FIND_FOUND, timeoutMs }), { ok: false, reason: 'no delete command configured' });
+});
+
+// Runs writeTempBody with fs.writeFileSync (and, where given, fs.rmSync) replaced, and records the directory
+// fs.mkdtempSync made, so the check reads that one directory and never the shared temp directory.
+function failingBodyWrite(writeFileSync, rmSync) {
+  const made = [];
+  const saved = { mkdtempSync: fs.mkdtempSync, writeFileSync: fs.writeFileSync, rmSync: fs.rmSync };
+  fs.mkdtempSync = (...a) => (made.push(saved.mkdtempSync(...a)), made[made.length - 1]);
+  fs.writeFileSync = writeFileSync;
+  if (rmSync) fs.rmSync = rmSync;
+  let thrown;
+  try {
+    writeTempBody('body.\n');
+  } catch (e) {
+    thrown = e;
+  } finally {
+    Object.assign(fs, saved);
+  }
+  assert.equal(made.length, 1, 'writeTempBody made one directory');
+  return { dir: made[0], thrown };
+}
+
+test('a body write that throws leaves no body directory behind and rethrows its own error', () => {
+  const failure = Object.assign(new Error('ENOSPC: no space left on device'), { code: 'ENOSPC' });
+  const { dir: bodyDir, thrown } = failingBodyWrite(() => {
+    throw failure;
+  });
+  assert.equal(thrown, failure, 'the error thrown is the write error itself');
+  assert.equal(fs.existsSync(bodyDir), false, `${bodyDir} is removed`);
+});
+
+test('a body write that leaves part of body.md and then throws leaves no body directory behind', () => {
+  const write = fs.writeFileSync;
+  const failure = Object.assign(new Error('EIO: i/o error, write'), { code: 'EIO' });
+  const { dir: bodyDir, thrown } = failingBodyWrite((file, data) => {
+    write(file, String(data).slice(0, 2));
+    throw failure;
+  });
+  assert.equal(thrown, failure);
+  assert.equal(fs.existsSync(bodyDir), false, `${bodyDir} is removed with the partial body.md in it`);
+});
+
+test('a body write that throws reports its own error when removing the body directory throws too', () => {
+  const failure = Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' });
+  const removals = [];
+  const { dir: bodyDir, thrown } = failingBodyWrite(
+    () => {
+      throw failure;
+    },
+    (target) => {
+      removals.push(target);
+      throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY' });
+    },
+  );
+  fs.rmSync(bodyDir, { recursive: true, force: true });
+  assert.deepEqual(removals, [bodyDir], 'the removal ran once, on the body directory');
+  assert.equal(thrown, failure, 'the write error, not the removal error, is thrown');
+});
+
+test('a body write that succeeds returns body.md in a directory left for the caller', () => {
+  const body = 'säge\n## heading\n';
+  const file = writeTempBody(body);
+  try {
+    assert.equal(path.basename(file), 'body.md');
+    assert.ok(path.basename(path.dirname(file)).startsWith('kb-body-'));
+    assert.equal(fs.readFileSync(file, 'utf8'), body, 'the body is byte-identical');
+  } finally {
+    fs.rmSync(path.dirname(file), { recursive: true, force: true });
+  }
+});
+
+test('a temp directory that cannot be made throws its own error and removes nothing', () => {
+  const failure = Object.assign(new Error('ENOSPC: no space left on device, mkdtemp'), { code: 'ENOSPC' });
+  const saved = { mkdtempSync: fs.mkdtempSync, rmSync: fs.rmSync };
+  const removed = [];
+  fs.mkdtempSync = () => {
+    throw failure;
+  };
+  fs.rmSync = (...a) => removed.push(a[0]);
+  try {
+    assert.throws(() => writeTempBody('body.\n'), (e) => e === failure);
+  } finally {
+    Object.assign(fs, saved);
+  }
+  assert.deepEqual(removed, [], 'no removal ran');
 });
 
