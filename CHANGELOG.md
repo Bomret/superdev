@@ -1,3 +1,18 @@
+# [0.127.0](https://github.com/Bomret/superdev/compare/v0.126.0...v0.127.0) (2026-11-29)
+
+
+### Bug Fixes
+
+* **fail-to-pass-verdicts:** correct lock-file, behind-the-tip, overlay-close, and unclosable verdicts ([ca7b0aa](https://github.com/Bomret/superdev/commit/ca7b0aa5d2a2f19dd958f296f908c35667db1165)), closes [#645](https://github.com/Bomret/superdev/issues/645) [#646](https://github.com/Bomret/superdev/issues/646) [#646](https://github.com/Bomret/superdev/issues/646) [#649](https://github.com/Bomret/superdev/issues/649) [#649](https://github.com/Bomret/superdev/issues/649) [#648](https://github.com/Bomret/superdev/issues/648) [#648](https://github.com/Bomret/superdev/issues/648) [#648](https://github.com/Bomret/superdev/issues/648) [#647](https://github.com/Bomret/superdev/issues/647) [#647](https://github.com/Bomret/superdev/issues/647) [#644](https://github.com/Bomret/superdev/issues/644) [#644](https://github.com/Bomret/superdev/issues/644) [#644](https://github.com/Bomret/superdev/issues/644) [#644](https://github.com/Bomret/superdev/issues/644) [#644](https://github.com/Bomret/superdev/issues/644) [#644](https://github.com/Bomret/superdev/issues/644)
+* **kb-body-cleanup:** remove the kb-body directory when the body write fails ([8072b6f](https://github.com/Bomret/superdev/commit/8072b6fe91cb8cf3071bc6c98350e198a26f5a81)), closes [#637](https://github.com/Bomret/superdev/issues/637) [#505](https://github.com/Bomret/superdev/issues/505)
+* **lock-file-names:** classify every tool-written lock file as no test path ([a908aad](https://github.com/Bomret/superdev/commit/a908aad8abab712895aac1886c830e892b400f4c)), closes [#652](https://github.com/Bomret/superdev/issues/652) [#650](https://github.com/Bomret/superdev/issues/650) [#652](https://github.com/Bomret/superdev/issues/652) [#652](https://github.com/Bomret/superdev/issues/652)
+
+
+### Features
+
+* **config-reads:** read configuration values and cited store calls in one call each ([f24b94e](https://github.com/Bomret/superdev/commit/f24b94e5f7900be2b71fd4096aea403f5c3ddfc0)), closes [#631](https://github.com/Bomret/superdev/issues/631) [#632](https://github.com/Bomret/superdev/issues/632) [#602](https://github.com/Bomret/superdev/issues/602) [#633](https://github.com/Bomret/superdev/issues/633) [#635](https://github.com/Bomret/superdev/issues/635) [#634](https://github.com/Bomret/superdev/issues/634)
+* **timing-run-slot:** run the test audit's timing command under a test slot ([#626](https://github.com/Bomret/superdev/issues/626)) ([53cc778](https://github.com/Bomret/superdev/commit/53cc778378da8a6b40edb615a8a788017629ab58)), closes [#628](https://github.com/Bomret/superdev/issues/628) [#628](https://github.com/Bomret/superdev/issues/628) [#628](https://github.com/Bomret/superdev/issues/628) [#628](https://github.com/Bomret/superdev/issues/628) [#629](https://github.com/Bomret/superdev/issues/629) [#627](https://github.com/Bomret/superdev/issues/627)
+
 # [0.126.0](https://github.com/Bomret/superdev/compare/v0.125.1...v0.126.0) (2026-11-27)
 
 
