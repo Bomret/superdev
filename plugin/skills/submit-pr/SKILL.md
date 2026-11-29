@@ -107,8 +107,8 @@ Applies to every start past §1. Find the scope checkout.
 
 **The ship question.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error and the open recorded a pull request number. Ask one `AskUserQuestion`: ship it now? Its text names the pull request URL, says nobody has reviewed it, and says what a yes does, with the host's approvals and branch protection in force:
 
-- **§4 found no named checks** → a yes merges it now through `/superdev:ship`, which first takes the full-suite evidence (a reusable record, the carry, or a local run). Where the host refuses that merge while a check reported on the head is still pending, ship waits up to 60 minutes for the reported checks and retries the merge once.
-- **§4 found named checks** → a yes merges it through `/superdev:ship` once every named check is green on the pull request's head, ship waiting up to 60 minutes for them. Where the host still refuses the merge while a reported check is pending, ship waits up to 60 minutes more for the reported checks and retries the merge once.
+- **§4 found no named checks** → a yes merges it now through `/superdev:ship`, which first takes the full-suite evidence (a reusable record, the carry, or a local run). Where the host refuses that merge while a check reported on the head is still pending, ship waits up to 60 minutes for the reported checks and retries the merge once, only where `docs/agents/code-management.md` carries the check-status read script.
+- **§4 found named checks** → a yes merges it through `/superdev:ship` once every named check is green on the pull request's head, ship waiting up to 60 minutes for them only where `docs/agents/code-management.md` carries the check-status read script. Where the host still refuses the merge while a reported check is pending, ship waits up to 60 minutes more for the reported checks and retries the merge once, only where `docs/agents/code-management.md` carries the check-status read script.
 
 Put the explicit yes option first and a no option second.
 
