@@ -132,7 +132,7 @@ none) and another file, and its test-path changes are not all deletions.
 - **A run that does not pass** → a RED step.
 - **`pass-to-pass`** → strengthen the slice's tests, commit, and run the verb again from the same `<base>`, before the
   `merged` write.
-- **`pass-to-pass` in one of the three unclosable cases** of `fail-to-pass.md`'s `## Fail-to-pass run` → stop
+- **`pass-to-pass` in one of the unclosable cases** of `fail-to-pass.md`'s `## Fail-to-pass run` → stop
   strengthening, keep the outcome line, write the `merged` row, and name the case with its reason in your report.
   The scope review's `final-reviewer` judges it.
 - **`unknown`** → no finding and no fix cycle. Its reasons, its bounds, and the first-`unknown` observation are
