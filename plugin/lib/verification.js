@@ -86,7 +86,7 @@ function namedChecksOf(raw) {
 // The default test patterns, used where `docs/agents/verification.md` has no usable `## Test paths`.
 const DEFAULT_TEST_PATHS = ['**/tests/', '**/test/', '**/__tests__/', '**/spec/', '**/*.Tests/', '**/*.Test/', '*.test.*', '*.spec.*', '*_test.*', 'test_*.py'];
 
-// The dependency lock files: never a test path, wherever a test reads one as fixture data (ADR 0292). A tool
+// The dependency lock files: never a test path, wherever a test reads one as fixture data (ADR 0292, ADR 0295). A tool
 // regenerates one with the manifests it derives from, so the put-back of `fail-to-pass` returns it to the base with them.
 const LOCK_FILES = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock',
   'npm-shrinkwrap.json', 'Pipfile.lock', 'gradle.lockfile', 'buildscript-gradle.lockfile', 'Podfile.lock', 'pubspec.lock', 'mix.lock', 'flake.lock', 'Package.resolved', 'deno.lock', 'pdm.lock', 'go.work.sum', '.terraform.lock.hcl', 'paket.lock', 'conan.lock', 'pixi.lock', 'MODULE.bazel.lock', 'renv.lock'];
