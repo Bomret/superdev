@@ -12,5 +12,7 @@ such as `Pipfile.lock` or `npm-shrinkwrap.json`, still classified as a test path
 exact, tool-specific name. The list also holds `npm-shrinkwrap.json`, `Pipfile.lock`, `gradle.lockfile`,
 `buildscript-gradle.lockfile`, `Podfile.lock`, `pubspec.lock`, `mix.lock`, `flake.lock`, `Package.resolved`,
 `deno.lock`, `pdm.lock`, `go.work.sum`, `.terraform.lock.hcl`, `paket.lock`, `conan.lock`, `pixi.lock`,
-`MODULE.bazel.lock`, and `renv.lock`. A generic name a non-lock file can share, such as Julia's `Manifest.toml`,
-stays off the list. The match stays exact and case-sensitive.
+`MODULE.bazel.lock`, `renv.lock`, `gems.locked`, `rebar.lock`, `shard.lock`, `stack.yaml.lock`, `Cartfile.resolved`,
+`Chart.lock`, `pylock.toml`, `conda-lock.yml`, and `cabal.project.freeze`. A generic name a non-lock file can share,
+such as Julia's `Manifest.toml`, stays off the list, and so does a name pattern such as PEP 751's
+`pylock.<name>.toml`. The match stays exact and case-sensitive.
