@@ -201,7 +201,16 @@ Full-suite run: [pass | fail | not run | denied — degraded pass]
 Correctness: [ready | not ready]. Simplicity: [N cuts warranted, M declined | Lean already | not dispatched — <reason>].
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
+Unread: [none | <path>, … | not reported | not run — <reason>]
 ```
+
+**The Unread line.** Applies to every report this command makes, ad-hoc, `--chained`, and scope mode alike. End it with one merged `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds.
+
+- **The merge.** The line names `final-reviewer`'s unread paths, then the paths you left unread yourself: the untracked files a `--chained` run keeps outside its range. It reads `none` only when both parts are empty.
+- **An inline review** after a denied dispatch states its own line over the subject's changed files, the same way.
+- **A reviewer report with no `Unread:` line** → `Unread: not reported`, never `none`.
+- **A route that dispatches no `final-reviewer`** → `Unread: not run — <reason>`.
+- **A scope review** carries the range `review-scope-mode.md`'s `## 3. Report` names.
 
 **The per-axis line.** Applies to the Assessment's `Correctness` and `Simplicity` entries. They add to the combined `Ready to merge?` verdict. They never replace it.
 
