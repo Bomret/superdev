@@ -34,7 +34,7 @@ Applies to the gap-audit dispatch.
 Read `${CLAUDE_PLUGIN_ROOT}/references/test-gaps.md` and apply its `## Test gaps` section. Apply `## Binding rules` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding. `## Test gaps` owns the two categories, `untested` and `missing case`, how reach counts, the risk ranking, and the `static` label. Every finding you return names one of the two categories.
 
 - Read every file in the batch against both categories, every exported and internal symbol in it.
-- Report a batch you cannot finish as such, naming the files you did not reach, and sample none silently.
+- Name every file you do not reach in the Unread line `## Format` defines, and sample none silently.
 
 ## Judge discipline
 
@@ -56,6 +56,13 @@ One finding per line:
 - A candidate that names no symbol or no case is an observation: drop it.
 - Every finding is a labelled judgment, such as "reads as untested" or "possible missing case". Phrase none as a violation, a requirement, or a change that must be made.
 
+End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**):
+
+`Unread: none` or `Unread: <path>, <path>, …`
+
+- It names each file of your batch you did not read against both categories as a whole, whatever offset and limit you read it at. The test-file list you search is no part of it. `none` means you read the whole batch.
+- Write each path repository-relative. Name a subtree that went wholly unread as its directory.
+
 Examples:
 
 - ✅ `src/auth/token.js:L42 · missing case · verifyToken · an expired token · trust boundary — parses a client-supplied credential; the expiry branch is 1 of 3 untested · static`
@@ -67,7 +74,7 @@ Examples:
 
 Applies to the gap-audit dispatch.
 
-Where the batch holds no gap, say `No test gaps in this batch.` and stop. Invent no marginal finding to fill the report.
+Where the batch holds no gap and the Unread line reads `none`, say `No test gaps in this batch.` Where unread files stand, say instead that no finding was found in what you read. Invent no marginal finding to fill the report. The Unread line follows, last.
 
 ## Read-only
 

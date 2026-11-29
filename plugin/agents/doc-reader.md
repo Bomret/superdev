@@ -121,4 +121,18 @@ End with the tally: `checked: <N> claims, <M> failed. style: <K> breaches.`
 
 - `<M>` counts every finding except `style:`, Pass 1 findings included.
 - Omit the `style:` count where no standard applies or Pass 3 did not run.
-- `Docs match reality. Ship.` follows the tally only where `<M>` is zero and no style breach was found.
+- `Docs match reality. Ship.` follows the tally only where `<M>` is zero, no style breach was found, and the Unread line reads `none`. With no finding and unread paths, say instead that no finding was found in what you read.
+
+### The Unread line
+
+Applies to every dispatch, post-writer and audit alike.
+
+End every report with exactly one `Unread:` line, after the tally, its last line (`CONTEXT.md` → **Unread line**):
+
+`Unread: none` or `Unread: <path>, <path>, …`
+
+It reads `none` when you applied your passes to every file of your handed set as a whole, and otherwise names each file of that set you did not.
+
+- **Your handed set.** The dispatch's file list, its staged pages included.
+- **Read.** A file counts as read once your passes covered all of it, whatever offset and limit `## Review economically` had you read it at.
+- **Paths.** Write each path repository-relative, whether you ground in a scope checkout or the main working tree. Name a subtree that went wholly unread as its directory.

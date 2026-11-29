@@ -97,6 +97,12 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - At the fix cap, a verdict whose only remaining Critical or Important findings are **Pass-to-pass** or **Missing fail-to-pass run** (§4.7): name each such finding in the Reasoning line with its slice, or a cycle's finding with its range.
 - At any cycle, a verdict whose only remaining Critical or Important findings are unclosable **Pass-to-pass** findings, beside any deferred ones (§4.7): name each unclosable finding in the Reasoning line with its slice or range, its case, and its reason.
 
+**The Unread line.** Applies to the `Unread:` line the skill's §3 ends a scope review's report with. Relay it naming the range it covers, `Unread (<base>..<head>): …`, as `final-reviewer` wrote it, so a warm or delta re-review's `none` never reads as covering the whole scope.
+
+- **The `unchanged <sha>` route** dispatches no reviewer → `Unread: not run — the recorded verdict stands at <sha>`.
+- **The line gates nothing.** §4's fix list, the combined verdict, the unattended stop, and the re-tick read nothing from it.
+- Nothing records an earlier review's line. Each report relays the line of its own last reviewer, so a report after a fix cycle shows the last re-review's line over that cycle's range only, and the entry review's line is not repeated.
+
 **Fixes.** Applies to the findings of a scope review. Apply them through §4 over §4.6's fix list. This departs from the skill's apply-nothing rule. The reviewers stay read-only.
 
 ## 4. Fix loop and handoff

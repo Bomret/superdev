@@ -441,6 +441,31 @@ const SOURCE_SECTION_CONTRACTS = [
   ],
 ];
 
+// Each reader handed a set of variable size ends every report with its `Unread:` line (CONTEXT.md → **Unread
+// line**), and the surface that dispatched it relays the line. A row needs the line in line form, a line that
+// opens with `Unread:` and its `none` form, so prose that only mentions the line meets none. final-reviewer's
+// line sits in its fenced output template, so its row carries `{ fenced: true }`; the other three state it as a
+// format line outside any fence.
+const UNREAD_LINE_FORM = /^`?Unread:\s*\[?none\b/m;
+const UNREAD_LINE_CONTRACTS = [
+  [
+    path.join('agents', 'final-reviewer.md'),
+    UNREAD_LINE_FORM,
+    'end its output template with the `Unread:` line, which `/superdev:review` relays and `/superdev:sweep` reconciles',
+    { fenced: true },
+  ],
+  [
+    path.join('agents', 'doc-reader.md'),
+    UNREAD_LINE_FORM,
+    'state its report\'s `Unread:` line, which `/superdev:document` relays and `/superdev:sweep` reconciles',
+  ],
+  ...['test-auditor.md', 'test-gap-auditor.md'].map((body) => [
+    path.join('agents', body),
+    UNREAD_LINE_FORM,
+    'state its report\'s `Unread:` line in `## Format`, which `/superdev:review-tests` relays and `/superdev:sweep` reconciles',
+  ]),
+];
+
 // ADR 0123: no shipped prose concludes a resolved merge conflict with `git commit`.
 // simplicity: shape-based, and its ceiling is the spellings below: `commit --no-edit`, the form that
 // concludes a merge without an editor; a `conclude … \`git commit\`` sentence with no backtick or full
@@ -661,6 +686,7 @@ module.exports = {
   SPECIALISING_SECTIONS,
   specialisingGenericRows,
   SOURCE_SECTION_CONTRACTS,
+  UNREAD_LINE_CONTRACTS,
   CONFLICT_COMMIT_CONCLUSION_PATTERNS,
   DOD_BOX_RULE_PATTERNS,
   UNNAMED_BASH_LIMIT_PATTERN,

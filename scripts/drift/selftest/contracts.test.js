@@ -1,13 +1,14 @@
 'use strict';
 
 // Selftest suite: the table-driven checks, which run through `lib.js`'s scanContract() over the tables in
-// `contracts.js` — change-type and source-sections. Run by ./index.js.
+// `contracts.js` — change-type, source-sections, and unread-line. Run by ./index.js.
 
 const { scanContract } = require('../lib');
 const {
   CHANGE_TYPE_CONTRACTS,
   SOURCE_SECTION_CONTRACTS,
   SPECIALISING_SECTIONS,
+  UNREAD_LINE_CONTRACTS,
   specialisingGenericRows,
 } = require('../contracts');
 
@@ -168,6 +169,41 @@ module.exports = ({ assert, path, fixture, found }) => {
   assert.equal(newMemberRow[0], path.join('references', 'plan-contract.md'), 'the derived row pins the generic document');
   assert.match('# c\n\n## Provisional shape\n', newMemberRow[1], "the derived row matches the new member's own heading");
   assert.match(newMemberRow[2], /Provisional shape/, 'the derived row names the new member in its expectation');
+
+  // --- unread-line: each variable-size reader carries its report's `Unread:` line in line form ---
+
+  const unreadFormat = '`Unread: none` or `Unread: <path>, <path>, …`\n';
+  const unreadMention = 'End every report with exactly one `Unread:` line, its last line.\n\n';
+  const unreadBodies = {
+    'agents/final-reviewer.md': `### Output and verdict\n\n${unreadMention}\`\`\`\n### Assessment\nReasoning: [1–2 sentences]\nUnread: [none | <path>, <path>, …]\n\`\`\`\n`,
+    'agents/doc-reader.md': `### The Unread line\n\n${unreadMention}${unreadFormat}`,
+    'agents/test-auditor.md': `## Format\n\n${unreadMention}${unreadFormat}`,
+    'agents/test-gap-auditor.md': `## Format\n\n${unreadMention}${unreadFormat}`,
+  };
+  const unreadLines = {
+    'agents/final-reviewer.md': 'Unread: [none | <path>, <path>, …]\n',
+    'agents/doc-reader.md': unreadFormat,
+    'agents/test-auditor.md': unreadFormat,
+    'agents/test-gap-auditor.md': unreadFormat,
+  };
+  assert.equal(scanContract(fixture(unreadBodies), UNREAD_LINE_CONTRACTS).length, 0, 'every reader carrying its Unread line yields zero gaps');
+  assert.equal(Object.keys(unreadLines).length, UNREAD_LINE_CONTRACTS.length, 'every row in the table has a negative fixture');
+  for (const [rel, line] of Object.entries(unreadLines)) {
+    const gaps = scanContract(fixture({ ...unreadBodies, [rel]: unreadBodies[rel].replace(line, '') }), UNREAD_LINE_CONTRACTS);
+    assert.equal(gaps.length, 1, `dropping ${rel}'s Unread line, its prose mention left in place, flags exactly one gap`);
+    assert.equal(gaps[0].source, rel, `the gap names ${rel}`);
+    assert.match(gaps[0].expectation, /\/superdev:(review|document|review-tests)\b/, `the gap for ${rel} names the surface that relays the line`);
+  }
+  assert.equal(
+    scanContract(fixture({ ...unreadBodies, 'agents/doc-reader.md': 'End every report with exactly one\n`Unread:` line, its last line.\n' }), UNREAD_LINE_CONTRACTS).length,
+    1,
+    'a prose mention wrapped to the start of a line is no Unread line',
+  );
+  assert.equal(
+    scanContract(fixture({ ...unreadBodies, 'agents/test-auditor.md': `## Format\n\n${unreadMention}\`\`\`\n${unreadFormat}\`\`\`\n` }), UNREAD_LINE_CONTRACTS).length,
+    1,
+    'a format line shown only inside a fenced example does not satisfy an unfenced row',
+  );
 
   // --- scanContract(): a clause the table spells with single spaces is met across a line break, and a
   // document the table names that is not there is a missing-document gap ---

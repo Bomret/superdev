@@ -100,14 +100,20 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 ## 5. Report
 
-**The skipped pass.** Applies to a test-only scope. The report is §3's one line. Relay nothing else.
+**The skipped pass.** Applies to a test-only scope. The report is §3's one line and `Unread: not run — the scope changes only test paths`. Relay nothing else.
+
+**The Unread line.** Applies to every report that relays the reader: §5's relay, the unchained audit's report, and the `audit --chained` return. End it with the reader's `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds, an empty list included.
+
+- **A reader report with no `Unread:` line** → `Unread: not reported`, never `none`.
+- **A pass that dispatches no reader** (§4's empty file list) → `Unread: not run — <reason>`.
+- **A docs pass you read inline** after a denied `doc-reader` dispatch states its own line over the file list it read, the same way.
 
 **The relay.** Applies to every report except a chained audit and a skipped pass. Relay what the writer changed and any concerns.
 
 - the `AGENTS.md` files and docs updated, and the stale text removed
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason
-- the reader test's result, on every doc pass: the reader's tally with the findings left unresolved after the fix round; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry
+- the reader test's result, on every doc pass: the reader's tally with the findings left unresolved after the fix round; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry; then the Unread line below
 - the **writing standard** that applied, or that none did
 - on a live run whose stage reads `shipped` or `closed`, every open `docs` line
 
@@ -121,7 +127,7 @@ Applies to an `audit` start. The reader runs first, and a writer only fixes what
 
 1. **The audit set.** The default doc tree: the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, `docs/invariants.md` when present, and the local KB pages when the KB backend is local `docs/kb/`. Add the globs listed under a `## Audit set` section in `docs/agents/documentation.md`. That section absent → use the default tree alone and say so in the report.
 2. **The reader.** Make a reader dispatch with the full audit set and the `docs/agents/documentation.md` path, cold, and with no writer commit range. Tell it that hook and guardrail enforcement claims ("a hook blocks X", "the gate re-runs Y") are always load-bearing and are verified against the hooks' source (`hooks/*.js`).
-3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list. Stop here.
+3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list, with §5's Unread line beside them in both cases. Stop here.
 4. **`--chained` absent.** On findings, run §4's fix round.
 5. **Report** per §5.
 

@@ -61,7 +61,7 @@
 **Continue the reviewer.** Applies once the focused run ended. Continue the review's own `final-reviewer` through SendMessage. Its subject is the fix range `<tip>..<fix-tip>` as full commits, `<fix-tip>` being `git -C <tree> rev-parse HEAD`.
 
 - Hand it the step 5 result labelled focused, and `<list>` as quoted data.
-- Its instruction: close or keep each listed item, a warranted cut it did not raise included, check each same-defect instance the fix report names, and report any defect the fix introduced.
+- Its instruction: close or keep each listed item, a warranted cut it did not raise included, check each same-defect instance the fix report names, report any defect the fix introduced, and end with its `Unread:` line over the fix range's changed files. §8's report relays no Unread line.
 - Hand it no implementer report text. It reads the code and the range.
 - **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `superdev:final-reviewer` (`model: opus`) with the same subject and inputs.
 

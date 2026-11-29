@@ -41,7 +41,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` and `${CLAUDE_PLUGIN
 | `expensive test` | `## Test cost`, **Expensive test** |
 
 - Read every file you were handed against every lens.
-- Report a tree you cannot finish as such, naming the files you did not reach, and sample none silently.
+- Name every file you do not reach in the Unread line `## Format` defines, and sample none silently.
 
 ## Judge discipline
 
@@ -67,6 +67,13 @@ One finding per line:
 - The last slot holds the lighter form or the covering test's location. A finding with neither is an observation: drop it.
 - A `dead test` finding states a fact. Each of the other four categories is a labelled judgment: open its what-it-proves slot with `possible:`. Phrase none as a violation, a requirement, or a change that must be made.
 
+End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**):
+
+`Unread: none` or `Unread: <path>, <path>, …`
+
+- It names each file of the swept file set you did not read against every lens as a whole, whatever offset and limit you read it at. `none` means you read them all.
+- Write each path repository-relative. Name a subtree that went wholly unread as its directory.
+
 Examples:
 
 - `tests/api/user.test.js:L44 · redundant coverage · 0.8s · possible: the 404 path is proven again here · tests/api/routes.test.js:L112 already covers it`
@@ -78,7 +85,7 @@ Examples:
 
 Applies to the audit dispatch.
 
-Where the table is measured and no test earns a finding, say `The suite earns its runtime.` and stop. Invent no marginal finding to fill the report. Where the table is `unmeasured`, the gap line stands alone.
+Where the table is measured, no test earns a finding, and the Unread line reads `none`, say `The suite earns its runtime.` Where unread files stand, say instead that no finding was found in what you read. Invent no marginal finding to fill the report. Where the table is `unmeasured`, the gap line stands in place of either sentence. The Unread line follows, last, in every case.
 
 ## Read-only
 
