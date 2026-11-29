@@ -213,3 +213,90 @@ test('#window: with --window only the lines every run of that dispatch covers de
     'a fail-to-pass line in a later window from the same base to a newer tip closes the window\'s pass-to-pass');
 });
 
+// One history for the `behind` verdict: a green line at T, then commits after it.
+const rb = repoOf('behind');
+put(rb, 'src/a.js', 'a0\n');
+put(rb, 'tests/a.test.js', 't0\n');
+put(rb, 'tests/b.test.js', 'b0\n');
+const b0 = commit(rb, 'base');
+put(rb, 'src/a.js', 'a1\n');
+put(rb, 'tests/a.test.js', 't1\n');
+const bT = commit(rb, 'test and code');
+put(rb, 'README.md', 'r\n');
+const bR = commit(rb, 'readme only');
+put(rb, 'docs/x.md', 'x\n');
+put(rb, 'README.md', 'r2\n');
+const bR2 = commit(rb, 'two docs');
+put(rb, 'tests/a.test.js', 't2\n');
+const bTest = commit(rb, 'test change');
+fs.rmSync(path.join(rb, 'tests/b.test.js'));
+const bDel = commit(rb, 'test deletion');
+const green = (range, out = 'fail-to-pass') => outcome(range, out, 'control=0,put-back=1');
+
+test('#behind: an outcome behind the tip with no test-path change after it prints behind with the files; a test change or deletion after it leaves the fallthrough.', () => {
+  const root = runOf([...any, green(`${b0}..${bT}`)]);
+  assert.equal(verdict(rb, `${b0}..${bR}`, root), `behind fail-to-pass ${b0}..${bT} README.md node tests/a.test.js`);
+  assert.equal(verdict(rb, `${b0}..${bR2}`, root), `behind fail-to-pass ${b0}..${bT} README.md,docs/x.md node tests/a.test.js`, 'two files print as one comma-separated token');
+  assert.equal(verdict(rb, `${b0}..${bTest}`, root), 'missing', 'a test-path change after the line leaves missing');
+  assert.equal(verdict(rb, `${b0}..${bDel}`, root), 'missing', 'a deleted test file after the line, beside a modified one, stays missing');
+  assert.equal(verdict(rb, `${b0}..${bR2}`, runOf([...any, green(`${bT}..${bR}`)])), 'missing', 'a line whose base is no ancestor-or-equal of the range base does not apply');
+  assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`, 'pass-to-pass')])), `behind pass-to-pass ${b0}..${bT} README.md node tests/a.test.js`, 'a pass-to-pass line yields behind too');
+});
+
+test('#behind-unknown: an unknown line never yields behind, and a deletion after the line leaves the fallthrough.', () => {
+  assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`, 'unknown')])), 'missing');
+  const rd = repoOf('behind-del');
+  put(rd, 'src/a.js', 'a0\n');
+  put(rd, 'tests/b.test.js', 'b0\n');
+  const d0 = commit(rd, 'base');
+  put(rd, 'src/a.js', 'a1\n');
+  const dT = commit(rd, 'code');
+  fs.rmSync(path.join(rd, 'tests/b.test.js'));
+  const dDel = commit(rd, 'delete test');
+  assert.equal(verdict(rd, `${d0}..${dDel}`, runOf([...any, green(`${d0}..${dT}`)])), 'no-test-change', 'a deletion after the line leaves today\'s verdict');
+});
+
+test('#behind-precedence: an exact-tip line wins, the latest candidate is reported, and --window bounds the pool.', () => {
+  assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`), green(`${b0}..${bR}`)])), `fail-to-pass ${b0}..${bR} node tests/a.test.js`);
+  assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`), green(`${b0}..${bR}`, 'unknown')])), `unknown control=0,put-back=1 ${b0}..${bR} node tests/a.test.js`);
+  assert.equal(verdict(rb, `${b0}..${bR2}`, runOf([...any, green(`${b0}..${bT}`), green(`${b0}..${bR}`, 'pass-to-pass')])), `behind pass-to-pass ${b0}..${bR} README.md,docs/x.md node tests/a.test.js`, 'the latest candidate is reported');
+  const root = runOf([
+    `${ts} 01 main dispatch superdev:implementer tu1 build -`,
+    green(`${b0}..${bT}`),
+    `${ts} 01 main dispatch superdev:implementer tu2 fix -`,
+    any[0],
+  ]);
+  assert.equal(verdict(rb, `${b0}..${bR}`, root).split(' ')[0], 'behind', 'without --window the line is a candidate');
+  assert.equal(verdict(rb, `${b0}..${bR}`, root, '--window', 'tu2'), 'missing', 'a candidate outside the window is not reported');
+});
+
+test('#behind-base-side: a base-side test change brought in after the line leaves behind, and a tail of only such commits prints - for the files.', () => {
+  const rm = repoOf('behind-base-side');
+  put(rm, 'src/a.js', 'a0\n');
+  put(rm, 'checks/a.js', 'c0\n');
+  put(rm, 'docs/agents/verification.md', '# V\n\n## Test paths\n\n- `checks/`\n');
+  const base = commit(rm, 'base');
+  git(rm, 'checkout', '-q', '-b', 'feat');
+  put(rm, 'src/a.js', 'a1\n');
+  const line = commit(rm, 'code');
+  git(rm, 'checkout', '-q', 'main');
+  put(rm, 'checks/a.js', 'c1\n');
+  commit(rm, 'base side test change');
+  git(rm, 'checkout', '-q', 'feat');
+  git(rm, 'merge', '-q', '--no-edit', 'main');
+  const tip = git(rm, 'rev-parse', 'HEAD');
+  assert.equal(verdict(rm, `${base}..${tip}`, runOf([...any, green(`${base}..${line}`)])), `behind fail-to-pass ${base}..${line} - node tests/a.test.js`);
+});
+
+test('#behind-rename: a test file renamed out of the test paths after the line leaves the fallthrough.', () => {
+  const rr = repoOf('behind-rename');
+  put(rr, 'src/a.js', 'a0\n');
+  put(rr, 'tests/a.test.js', 't0\nt0\nt0\n');
+  const r0 = commit(rr, 'base');
+  put(rr, 'src/a.js', 'a1\n');
+  const rT = commit(rr, 'code');
+  fs.mkdirSync(path.join(rr, 'old'));
+  git(rr, 'mv', 'tests/a.test.js', 'old/a.js');
+  const rMv = commit(rr, 'rename test out of tests');
+  assert.equal(verdict(rr, `${r0}..${rMv}`, runOf([...any, green(`${r0}..${rT}`)])), 'no-test-change', 'a rename out of the test paths after the line is a test-path change');
+});
