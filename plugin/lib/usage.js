@@ -55,7 +55,7 @@ function usage() {
     '  fail-to-pass-check <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>',
     '                                     one verdict line from the run trace and git, no test run (read-only): fail-to-pass,',
     '                                     pass-to-pass, or closed with the closing overlay line\'s range and command; behind (or behind closed) with the',
-    '                                     outcome of an earlier tip, its range, the non-test files changed after it (`-` for none), and its',
+    '                                     outcome of an earlier tip in the range, its range, the non-test files changed after it (`-` for none), and its',
     '                                     command; unknown with its reason (no-trace and no-change name a gap); missing, test-only, or',
     '                                     no-test-change where no outcome line covers the range; exits 0 on a verdict, 1 on a refusal',
     '  test full|whole|timing             runs the configured command, records the run line the command\'s own exit status makes',

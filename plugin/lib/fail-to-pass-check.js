@@ -23,7 +23,8 @@ const { traceField, encodePaths } = require('./trace-log.js');
 //   unknown <reason> [<range> <command>]  only unknown lines cover the range, or a gap: `no-trace`, `no-change`
 //   behind <outcome> <line-range> <files> <command>
 //                                       no outcome line sits at the range's tip, and the latest fail-to-pass or pass-to-pass line whose tip is
-//                                       an earlier commit of the range (its base the range's base or an ancestor of it) has no test-path change
+//                                       an earlier commit of the range (the range's base or a descendant of it; the line's base the range's base
+//                                       or an ancestor of it) has no test-path change
 //                                       after it (a rename out of the test paths counts as one): <files> are the paths the first-parent,
 //                                       non-merge commits after its tip change, one comma-separated token, `-` where none; an unknown
 //                                       line never yields it.
@@ -93,7 +94,7 @@ function verbFailToPassCheck(cwd, args) {
   // A rename out of the test paths counts as a test-path change for `behind`: the old path was a test file.
   const touchesTest = (c) => isTest(c) || (c.status === 'renamed' && isTestPath(config, c.from));
   const behindEligible = outcomes.filter((o) => (o.outcome === 'fail-to-pass' || o.outcome === 'pass-to-pass')
-    && o.t !== null && o.t !== tip && o.b !== null && ancestor(o.b, base) && ancestor(o.t, tip));
+    && o.t !== null && o.t !== tip && o.b !== null && ancestor(o.b, base) && ancestor(base, o.t) && ancestor(o.t, tip));
   // Walk from the latest candidate back and stop at the first with no test-path change after it.
   let behind;
   for (let i = behindEligible.length - 1; i >= 0 && !behind; i--) {

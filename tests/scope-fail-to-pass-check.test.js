@@ -255,6 +255,10 @@ test('#behind: an outcome behind the tip with no test-path change after it print
   assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`, 'pass-to-pass')])), `behind pass-to-pass ${b0}..${bT} README.md node tests/a.test.js`, 'a pass-to-pass line yields behind too');
 });
 
+test('#behind-before-base: a line whose tip lies before the range base is no behind candidate.', () => {
+  assert.equal(verdict(rb, `${bR}..${bR2}`, runOf([...any, green(`${b0}..${bT}`)])), 'no-test-change', 'a tip outside the range leaves the fallthrough');
+});
+
 test('#behind-unknown: an unknown line never yields behind, and a deletion after the line leaves the fallthrough.', () => {
   assert.equal(verdict(rb, `${b0}..${bR}`, runOf([...any, green(`${b0}..${bT}`, 'unknown')])), 'missing');
   const rd = repoOf('behind-del');
