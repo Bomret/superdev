@@ -3,7 +3,7 @@
 
 // run-tests: the maintainer-only test runner; `package.json` carries no test script. It finds the suites under tests/ by
 // their `*.test.js` name, so a suite added to the tree runs with no roster edit, runs each
-// under `node` (the hooks' production runtime), and then the fixed tail: the invariant
+// under `node` (the hooks' production runtime), then the superdev-view mod suite, and then the fixed tail: the invariant
 // register check, the drift selftest, drift-check, and plugin manifest validation. A suite step runs as
 // `node --test-reporter=dot <suite>`. The flag comes before the suite path, so the suite's own `process.argv` is
 // unchanged. A suite's `node:test` cases print as one dot each, and a failing case prints its name and error. The tail steps and the
@@ -28,8 +28,8 @@ const TAIL = [
   ['claude', ['plugin', 'validate', './plugin']],
 ];
 
-// The superdev-view mod's own suites, which only `claude plugin test` runs. A focused run whose paths reach the mod
-// runs them after the selected suites; the full run never does.
+// The superdev-view mod's own suites, which only `claude plugin test` runs. The full run runs them after the suites, and
+// a focused run only when its paths reach the mod.
 const MOD_DIR = 'mods/superdev-view/';
 const MOD_SUITE = ['claude', ['plugin', 'test', 'mods/superdev-view']];
 
@@ -495,7 +495,7 @@ function runAll({ root, tail = TAIL, modSuite = MOD_SUITE, out = console.log, re
     return Promise.resolve(1);
   }
   const suites = related ? selectSuites(root, found, related) : found;
-  const mod = related && related.some((p) => path.posix.normalize(p.split(path.sep).join('/')).startsWith(MOD_DIR));
+  const mod = !related || related.some((p) => path.posix.normalize(p.split(path.sep).join('/')).startsWith(MOD_DIR));
   const before = readDurations(root);
   const known = (label) => (Number.isFinite(before[label]) ? before[label] : Infinity);
   const suiteSteps = suites.map((file) => [process.execPath, ['--test-reporter=dot', file], path.relative(root, file)]);

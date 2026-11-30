@@ -1201,12 +1201,13 @@ with no roster edit. The suites start longest first by the durations the last ru
 `node_modules/.cache/run-tests.json`, a suite with no recorded duration first of all, and in name order where no
 record orders them. Each run merges what it measured into that file. A helper (`spawn-verdict.js`, `linear-time.js`), a shared setup file (`tests/*-setup.js`), and a subdirectory
 (`tests/fixtures/`) are not suites. It runs each suite as `node --test-reporter=dot <suite>`. The flag comes before the suite
-path, so the suite's own `process.argv` is unchanged. The fixed tail follows the suites. Its steps are
+path, so the suite's own `process.argv` is unchanged. The mod suite, `claude plugin test mods/superdev-view`, follows
+the suites, and the fixed tail follows it. The tail's steps are
 `invariant-check.js --root .`, `drift-check.js --selftest`, `drift-check.js`, and `claude plugin validate ./plugin`. The tail steps and the mod suite
 step run with no flag. Under the dot reporter a suite's `node:test` cases print one dot each, and a failing case prints
 its name and its error. The steps, suites and tail alike, run
 concurrently. The runner keeps as many going as `os.availableParallelism()` reports, each in its own process group.
-A full run starts every suite and every tail step on every call. It gets faster by running steps at the same time and
+A full run starts every suite, the mod suite, and every tail step on every call. It gets faster by running steps at the same time and
 by cheaper setup, never by running fewer of them; `tests/run-tests.test.js` asserts that a full run starts them all.
 It prints a step's output whole when that step ends, so the output of two steps never interleaves.
 
@@ -1274,8 +1275,7 @@ suite names, directly or by directory, reaches no suite. A code path no rule pla
 (`release.config.cjs`, `package.json`, `bun.lock`, the `RELEASE_TOOLING` list), which reaches only the suites that name it,
 because semantic-release and Bun read it and no suite's code under test does. An empty list runs the tail alone and exits 0. A path under
 `mods/superdev-view/` places itself: it adds `claude plugin test mods/superdev-view` before the tail, and runs no
-other suite unless one names it. The full run
-never runs the mod suite. The
+other suite unless one names it. A focused run with no path under `mods/superdev-view/` runs no mod suite. The
 `require` scan is a regex over relative `require` calls, wherever the call sits. It follows the edges from the
 suite file and from its pinned file, and continues through a `plugin/lib/` module or a shared setup file under
 `tests/` (a cycle ends the walk). It stops at any other file, a hook or script having a suite of its own. A focused run is never a full suite
