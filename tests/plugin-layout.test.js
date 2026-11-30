@@ -56,6 +56,7 @@ test('superdev sends no operator alert: no hook denies an AskUserQuestion or blo
 // A dropped or added export fails here.
 test('The export names of each entry point, sorted.', () => {
   const EXPORTS = {
+    'hooks/checkout-version-check.js': [],
     'hooks/merge-guard.js': ['decide'],
     'hooks/run-trace.js': ['OURS', 'decide', 'record'],
     'hooks/scope-prune.js': ['TTL_MS', 'branchNamesFrom', 'main', 'readBranch', 'readHeader', 'readStage', 'selectPrunable'],
@@ -159,6 +160,9 @@ test('INV-0068: each hook run as a process acts.', () => {
   fs.mkdirSync(path.join(pluginRoot, '.claude-plugin'));
   fs.writeFileSync(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), JSON.stringify({ version: '0.0.1' }));
   const updateData = dir('update-data');
+  const checkoutDir = dir('checkout');
+  fs.mkdirSync(path.join(checkoutDir, 'plugin', '.claude-plugin'), { recursive: true });
+  fs.writeFileSync(path.join(checkoutDir, 'plugin', '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'superdev', version: '0.0.2' }));
   const updateMarker = path.join(updateData, 'https-get-calls');
 
   const pruneRepo = repoIn('prune-repo');
@@ -184,6 +188,8 @@ test('INV-0068: each hook run as a process acts.', () => {
 
   // Each entry: the payload, the env, and the check on the result and the world after the run.
   const DIRECT = {
+    'checkout-version-check.js': { input: {}, env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: checkoutDir },
+      check: (r) => { assert.strictEqual(r.status, 0); assert.strictEqual(JSON.parse(r.stdout).hookSpecificOutput.hookEventName, 'SessionStart', 'reports the mismatching pair'); } },
     'merge-guard.js': { input: { agent_id: 'a1', tool_input: { command: 'git merge scope' } },
       check: (r) => { assert.strictEqual(r.status, 2, 'blocks a subagent merge'); assert.match(r.stderr, /subagents must not integrate/); } },
     'run-trace.js': { input: { hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: path.join(slicetree, 'x.js') }, cwd: runRepo },
