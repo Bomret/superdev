@@ -71,14 +71,14 @@ const reports = (r, running, checkout, label) => {
   assert.deepStrictEqual(Object.keys(out).sort(), ['hookSpecificOutput', 'systemMessage'], `${label}: two top-level keys`);
   assert.deepStrictEqual(Object.keys(out.hookSpecificOutput).sort(), ['additionalContext', 'hookEventName'], `${label}: hookSpecificOutput keys`);
   assert.strictEqual(out.hookSpecificOutput.hookEventName, 'SessionStart', `${label}: SessionStart event`);
-  for (const [which, text] of [['systemMessage', out.systemMessage], ['additionalContext', out.hookSpecificOutput.additionalContext]]) {
-    assert.strictEqual(typeof text, 'string', `${label}: ${which} is a string`);
-    assert.ok(text.includes(running), `${label}: ${which} names the running version ${running}`);
-    assert.ok(text.includes(checkout), `${label}: ${which} names the checkout's version ${checkout}`);
-    assert.ok(text.includes('claude --plugin-dir ./plugin'), `${label}: ${which} names the working-tree command`);
-    assert.ok(text.includes('/superdev:upgrade') && text.includes('/reload-plugins'), `${label}: ${which} names the update commands`);
-    assert.match(text, /update the checkout|updating the checkout|checkout can be updated/i, `${label}: ${which} names updating the checkout`);
-  }
+  const text = out.systemMessage;
+  assert.strictEqual(typeof text, 'string', `${label}: systemMessage is a string`);
+  assert.strictEqual(out.hookSpecificOutput.additionalContext, text, `${label}: both carry the same text`);
+  assert.ok(text.includes(running), `${label}: names the running version ${running}`);
+  assert.ok(text.includes(checkout), `${label}: names the checkout's version ${checkout}`);
+  assert.ok(text.includes('claude --plugin-dir ./plugin'), `${label}: names the working-tree command`);
+  assert.ok(text.includes('/superdev:upgrade') && text.includes('/reload-plugins'), `${label}: names the update commands`);
+  assert.match(text, /update the checkout|updating the checkout|checkout can be updated/i, `${label}: names updating the checkout`);
   return out;
 };
 
@@ -149,9 +149,7 @@ test('A version on either side that is no plain release number gets no message, 
 
 test('The report states facts and remedies as information, with no instruction addressed to the model.', async () => {
   const out = reports(await run({ root: running(), dir: project({ name: 'superdev', version: '0.128.1' }) }), '0.129.0', '0.128.1', 'wording');
-  for (const text of [out.systemMessage, out.hookSpecificOutput.additionalContext]) {
-    assert.doesNotMatch(text, /\b(?:you must|you should|tell the user|ask the user|do not|don't|never|always|please)\b/i, 'no imperative aimed at the model');
-  }
+  assert.doesNotMatch(out.systemMessage, /\b(?:you must|you should|tell the user|ask the user|do not|don't|never|always|please)\b/i, 'no imperative aimed at the model');
 });
 
 test('hooks.json registers the hook as its own SessionStart entry, beside update-check.', () => {

@@ -56,7 +56,6 @@ function report(env) {
 function main() {
   const out = report(process.env);
   if (out) process.stdout.write(`${JSON.stringify(out)}\n`);
-  process.exitCode = 0;
 }
 
 if (require.main === module) {
