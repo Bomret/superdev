@@ -1,3 +1,15 @@
+# [0.129.0](https://github.com/Bomret/superdev/compare/v0.128.1...v0.129.0) (2026-11-30)
+
+
+### Bug Fixes
+
+* **update-notice-consistency:** name the README's update commands in update-check and share the release pattern ([b90af31](https://github.com/Bomret/superdev/commit/b90af3100b6e78556f284cbb83969c31af3d63e8)), closes [#677](https://github.com/Bomret/superdev/issues/677) [#678](https://github.com/Bomret/superdev/issues/678)
+
+
+### Features
+
+* **running-version-check:** warn at session start when a superdev checkout's version differs from the running superdev ([f812a30](https://github.com/Bomret/superdev/commit/f812a305290879c4935a2e0dbf1a7349ca69beb1)), closes [#676](https://github.com/Bomret/superdev/issues/676) [#676](https://github.com/Bomret/superdev/issues/676) [#676](https://github.com/Bomret/superdev/issues/676) [#676](https://github.com/Bomret/superdev/issues/676)
+
 ## [0.128.1](https://github.com/Bomret/superdev/compare/v0.128.0...v0.128.1) (2026-11-29)
 
 
