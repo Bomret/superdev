@@ -14,11 +14,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const https = require('node:https');
+const { RELEASE } = require('../lib/release-version.js');
 
 const REMOTE = 'https://raw.githubusercontent.com/Bomret/superdev/main/plugin/.claude-plugin/plugin.json';
 const CHECK_TTL_MS = 24 * 60 * 60 * 1000;
-
-const RELEASE = /^(\d{1,9})\.(\d{1,9})\.(\d{1,9})$/;
 
 // true when `remote` is a plain release number greater than `local`, segment by segment.
 function isNewer(remote, local) {
@@ -94,7 +93,7 @@ async function main() {
   if (isNewer(remote, local)) {
     process.stdout.write(
       `superdev ${remote} is available (you have ${local}) — update with ` +
-        '`/plugin marketplace update superdev` then `/plugin update superdev@superdev`.\n'
+        '`/superdev:upgrade` then `/reload-plugins`.\n'
     );
   }
   process.exit(0);
