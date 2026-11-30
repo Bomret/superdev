@@ -120,6 +120,11 @@ claude --plugin-dir ./plugin
 A checkout loaded this way runs its working tree, not the release, so a half-edited guardrail hook fires on
 the very run that edits it.
 
+A session started in a superdev checkout without `--plugin-dir ./plugin` runs the installed release. When
+that release's version differs from the checkout's, the session opens with a notice naming both versions.
+The notice offers three remedies: load the working tree, bring the install up to date, or update the checkout. An installed
+release older than the first release carrying this check gives no notice.
+
 ## Learn more
 
 - [Install and configure](https://github.com/Bomret/superdev/wiki/Guide:-Install-and-configure)
