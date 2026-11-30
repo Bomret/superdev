@@ -67,6 +67,7 @@ test('A newer remote prints the notice and stamps the check.', async () => {
   const r = await run({ dataDir: d, env: { SUPERDEV_UPDATE_CHECK_REMOTE: 'https://127.0.0.1:1/plugin.json' } });
   exitsClean(r, 'a newer remote');
   assert.match(r.stdout, /^superdev 9\.0\.0 is available \(you have 0\.0\.1\) — update with /, 'the notice names both versions');
+  assert.ok(r.stdout.includes('`/superdev:upgrade` then `/reload-plugins`'), 'the notice names the README\'s update commands');
   assert.ok(fs.existsSync(stamp(d)), 'the check is stamped');
   assert.deepEqual(requests(), [PUBLISHED], 'the stub ran, and the request names the published manifest');
 });

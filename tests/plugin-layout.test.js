@@ -212,6 +212,14 @@ test('INV-0068: each hook run as a process acts.', () => {
   }
 });
 
+test('Both SessionStart version hooks take the release pattern from lib/release-version.js and hold no copy of it.', () => {
+  for (const name of ['update-check.js', 'checkout-version-check.js']) {
+    const src = fs.readFileSync(path.join(plugin, 'hooks', name), 'utf8');
+    assert.match(src, /require\('\.\.\/lib\/release-version\.js'\)/, `${name} requires lib/release-version.js`);
+    assert.doesNotMatch(src, /\\d\{1,9\}/, `${name} holds no copy of the pattern`);
+  }
+});
+
 // The scan takes a root, so the fixture is a temporary tree outside plugin/.
 test('INV-0187: no shipped file but merge-guard\'s raw-text check reads a Bash call\'s `tool_input.command` (ADR 0227).', () => {
   const READS = /\b(?:ti|tool_input|toolInput)\s*(?:\??\.\s*command\b|\[\s*['"]command['"]\s*\])|\{[^}]*\bcommand\b[^}]*\}\s*=\s*(?:input\.)?(?:ti|tool_input)\b/;

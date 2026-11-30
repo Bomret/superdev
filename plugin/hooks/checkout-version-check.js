@@ -9,13 +9,13 @@
 // Both variables are set and non-empty, and both manifests parse as JSON objects.
 // The checkout's `name` is exactly `superdev`.
 // Both versions are strings of the shape major.minor.patch, with 1-9 digits in each segment.
-// That shape is the RELEASE bar that update-check uses.
+// That shape is the RELEASE pattern of lib/release-version.js, which update-check also uses.
 // The two versions differ, in either direction.
 // A report is one JSON object on stdout.
 // Its `systemMessage` is for the operator, and its `hookSpecificOutput.additionalContext` is for the model.
 // Each names both versions and the remedies as information.
 // Every other case prints nothing.
-// The hook always exits 0, makes no network request, writes no file, spawns no process, and requires only Node built-ins.
+// The hook always exits 0, makes no network request, writes no file, spawns no process, and requires only Node built-ins and lib/release-version.js.
 // Platform facts come from code.claude.com/docs/en/hooks.md, plugins-reference.md, and plugins/loading.md.
 // They were checked on 2026-11-30.
 // A plugin hook's process receives CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_ROOT.
@@ -26,8 +26,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-
-const RELEASE = /^\d{1,9}\.\d{1,9}\.\d{1,9}$/;
+const { RELEASE } = require('../lib/release-version.js');
 
 // The manifest at `file` as a plain object, or null when it cannot be read or parsed as one.
 function manifest(file) {
