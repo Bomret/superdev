@@ -45,9 +45,14 @@ const tailEntry = (root, name, code = 0) => [
   ],
 ];
 
+// A mod suite step that does nothing, so a full run over a fixture tree never starts the real `claude plugin test`.
+const NO_MOD = [process.execPath, ['-e', '']];
+// The label the runner gives that step, which the duration cache records like any other step's.
+const NO_MOD_LABEL = [path.basename(process.execPath), ...NO_MOD[1]].join(' ');
+
 async function go(root, tail, related, extra = {}) {
   const lines = [];
-  const status = await runAll({ root, tail, related, out: (line) => lines.push(line), ...extra });
+  const status = await runAll({ root, tail, related, modSuite: NO_MOD, out: (line) => lines.push(line), ...extra });
   return { status, out: lines.join('\n') };
 }
 
@@ -125,7 +130,7 @@ test('The suites start longest first by the durations the last run recorded, a s
   assert.strictEqual(logOf(root), 'a\nb\nc\nd\n', 'with no record the discovery order holds');
   const file = path.join(root, 'node_modules', '.cache', 'run-tests.json');
   const recorded = JSON.parse(fs.readFileSync(file, 'utf8'));
-  assert.deepStrictEqual(Object.keys(recorded).sort(), ['tests/a.test.js', 'tests/b.test.js', 'tests/c.test.js', 'tests/d.test.js']);
+  assert.deepStrictEqual(Object.keys(recorded).sort(), [NO_MOD_LABEL, 'tests/a.test.js', 'tests/b.test.js', 'tests/c.test.js', 'tests/d.test.js'].sort());
   fs.writeFileSync(file, JSON.stringify({ 'tests/a.test.js': 10, 'tests/b.test.js': 300, 'tests/c.test.js': 20 }));
   fs.rmSync(path.join(root, 'log'));
   const second = await go(root, [], undefined, { parallelism: 1 });
@@ -134,7 +139,7 @@ test('The suites start longest first by the durations the last run recorded, a s
 });
 
 test('A duration cache that is corrupt, `null`, or a string reads as empty, and one that cannot be written loses only the ordering: every suite runs and the run exits 0, leaving a valid cache, with no index keys from a string, where it can write one.', async () => {
-  const labels = ['tests/a.test.js', 'tests/b.test.js'];
+  const labels = [NO_MOD_LABEL, 'tests/a.test.js', 'tests/b.test.js'].sort();
   for (const [label, text] of [['a corrupt cache', '{nope'], ['a null cache', 'null'], ['a string cache', '"abcd"']]) {
     const root = tree({ 'tests/a.test.js': suite('a'), 'tests/b.test.js': suite('b'), 'node_modules/.cache/run-tests.json': text });
     const r = await go(root, [], undefined, { parallelism: 1 });
@@ -150,13 +155,13 @@ test('A duration cache that is corrupt, `null`, or a string reads as empty, and 
   assert.strictEqual(fs.readFileSync(path.join(root, 'node_modules', '.cache'), 'utf8'), 'a plain file\n', 'and the file in its place is left as it was');
 });
 
-test('Every discovered suite and every tail step runs, each prints one wall-clock line, and a step passes through the whole run (scripts/AGENTS.md, run-tests.js).', async () => {
+test('Every discovered suite, the mod suite, and every tail step runs, each prints one wall-clock line, and a step passes through the whole run (scripts/AGENTS.md, run-tests.js).', async () => {
   const root = tree({ 'tests/b.test.js': suite('b'), 'tests/a.test.js': suite('a') });
-  const first = await go(root, [tailEntry(root, 'tail1'), tailEntry(root, 'tail2')]);
+  const first = await go(root, [tailEntry(root, 'tail1'), tailEntry(root, 'tail2')], undefined, { modSuite: tailEntry(root, 'mod') });
   assert.strictEqual(first.status, 0);
-  assert.deepStrictEqual(logOf(root).split('\n').filter(Boolean).sort(), ['a', 'b', 'tail1', 'tail2'], 'every step runs');
+  assert.deepStrictEqual(logOf(root).split('\n').filter(Boolean).sort(), ['a', 'b', 'mod', 'tail1', 'tail2'], 'every step runs');
   const timed = first.out.split('\n').filter((l) => /^run-tests: .+: \d+ ms$/.test(l));
-  assert.strictEqual(timed.length, 4, 'one wall-clock line per step');
+  assert.strictEqual(timed.length, 5, 'one wall-clock line per step');
   assert.ok(timed.some((l) => /^run-tests: tests\/a\.test\.js: \d+ ms$/.test(l)), 'the line carries the step label');
 });
 
@@ -282,7 +287,7 @@ test('A step that is killed fails the run and a command that does not exist fail
 const driveRunner = (root, { stdio, parallelism }) => {
   const driver = path.join(root, 'driver.js');
   const extra = parallelism ? `, parallelism: ${parallelism}` : '';
-  fs.writeFileSync(driver, `require(${JSON.stringify(path.join(repoRoot, 'scripts/run-tests.js'))}).runAll({ root: ${JSON.stringify(root)}, tail: []${extra} }).then((c) => { process.exitCode = c; });`);
+  fs.writeFileSync(driver, `require(${JSON.stringify(path.join(repoRoot, 'scripts/run-tests.js'))}).runAll({ root: ${JSON.stringify(root)}, tail: [], modSuite: ${JSON.stringify(NO_MOD)}${extra} }).then((c) => { process.exitCode = c; });`);
   return require('node:child_process').spawn(process.execPath, [driver], { stdio });
 };
 
@@ -359,7 +364,7 @@ test('A step that ended on its own before another step\'s failure stopped the ru
     lines.push(line);
     if (line.startsWith('run-tests: FAILED tests/a.test.js')) fs.writeFileSync(path.join(root, 'release'), '');
   };
-  const status = await runAll({ root, tail: [], out, parallelism: 2 });
+  const status = await runAll({ root, tail: [], modSuite: NO_MOD, out, parallelism: 2 });
   const text = lines.join('\n');
   assert.notStrictEqual(status, 0);
   assert.ok(!/tests\/b\.test\.js: cancelled/.test(text), `a step that ended on its own is not labelled cancelled:\n${text}`);
@@ -651,8 +656,8 @@ test('runAll in focused mode runs only the selected suites, then the whole tail.
   assert.strictEqual(logSet(un), 'a,b,tail', 'an unplaceable code path runs every suite');
 });
 
-// The full run and a focused run off the mod never run it.
-test('A focused run whose paths reach the superdev-view mod runs the mod suite before the tail; a mod path places itself, so it does not fall back to every suite.', async () => {
+// A focused run off the mod never runs it.
+test('The full run, and a focused run whose paths reach the superdev-view mod, run the mod suite before the tail; a mod path places itself, so it does not fall back to every suite.', async () => {
   const files = { 'tests/a.test.js': suite('a'), 'tests/b.test.js': suite('b') + '// mods/superdev-view/hooks/x-fixtures.ts' };
   const runMod = async (related) => {
     const root = tree(files);
@@ -662,7 +667,7 @@ test('A focused run whose paths reach the superdev-view mod runs the mod suite b
   assert.strictEqual((await runMod(['mods/superdev-view/hooks/parse.ts'])).log, 'mod,tail', 'a mod path runs the mod suite, no other suite');
   assert.strictEqual((await runMod(['mods/superdev-view/hooks/x-fixtures.ts'])).log, 'b,mod,tail', 'a suite naming a mod file still runs');
   assert.strictEqual((await runMod(['README.md'])).log, 'tail', 'a path off the mod runs no mod suite');
-  assert.strictEqual((await runMod(undefined)).log, 'a,b,tail', 'the full run never runs the mod suite');
+  assert.strictEqual((await runMod(undefined)).log, 'a,b,mod,tail', 'the full run runs the mod suite');
   const failing = tree(files);
   const r = await runAll({ root: failing, tail: [tailEntry(failing, 'tail')], modSuite: tailEntry(failing, 'mod', 1), related: ['mods/superdev-view/hooks/parse.ts'], out: () => {} });
   assert.notStrictEqual(r, 0, 'a failing mod suite fails the run');
@@ -731,7 +736,7 @@ test('The CLI, driven end to end from a copy of the runner in a fixture tree (it
     'scripts/drift-check.js': note('drift'),
     'tests/a.test.js': suite('a'),
     'tests/b.test.js': suite('b'),
-    // The tail's `claude plugin validate`, found first on PATH.
+    // The tail's `claude plugin validate` and the full run's `claude plugin test`, found first on PATH.
     'bin/claude': `#!/bin/sh\necho claude >> "$(dirname "$0")/../log"\n`,
   });
   fs.chmodSync(path.join(root, 'bin', 'claude'), 0o755);
@@ -755,7 +760,7 @@ test('The CLI, driven end to end from a copy of the runner in a fixture tree (it
     full = cli([]);
   });
   assert.strictEqual(full.status, 0, full.stdout + full.stderr);
-  assert.strictEqual(full.steps, 'a,b,claude,drift,drift,invariant', 'no argument starts every suite and every tail step');
+  assert.strictEqual(full.steps, 'a,b,claude,claude,drift,drift,invariant', 'no argument starts every suite, the mod suite, and every tail step');
   assert.strictEqual(full.recorded, true, 'the full run records durations');
   const tailOnly = cli(['--related']);
   assert.strictEqual(tailOnly.status, 0);

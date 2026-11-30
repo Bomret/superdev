@@ -1,6 +1,7 @@
 # Verification
 
-The repo's test command, the first fence, and the focused command, the second:
+The repo's test command, the first fence, and the focused command, the second. The full command runs every suite under
+`tests/`, the superdev-view mod's suites (`claude plugin test mods/superdev-view`), and the tail:
 
 ```sh
 node scripts/run-tests.js
