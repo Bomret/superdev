@@ -1,21 +1,28 @@
 #!/usr/bin/env node
 'use strict';
 
-// checkout-version-check: SessionStart notice when the session's project is a superdev checkout whose plugin version
-// differs from the version of the superdev the session is running.
-// Reads the running version from $CLAUDE_PLUGIN_ROOT/.claude-plugin/plugin.json, and the checkout's `name` and
-// `version` from $CLAUDE_PROJECT_DIR/plugin/.claude-plugin/plugin.json. It reports only when both variables are set
-// and non-empty, both manifests parse as JSON objects, the checkout's `name` is exactly `superdev`, both versions are
-// strings of the shape major.minor.patch, each segment 1-9 digits (update-check's RELEASE bar), and the two differ, in
-// either direction. A report is one JSON object on stdout: `systemMessage` for the operator and
-// `hookSpecificOutput.additionalContext` for the model, each naming both versions and the remedies as information.
-// Every other case prints nothing. It always exits 0, makes no network request, writes no file, spawns no process,
-// and requires only Node built-ins.
-// Platform facts (code.claude.com/docs/en/hooks.md, plugins-reference.md, plugins/loading.md, checked 2026-11-30):
-// a plugin hook's process receives CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_ROOT; a hook's `systemMessage` is shown to
-// the user, and a SessionStart hook's `additionalContext` is added to Claude's context; a `--plugin-dir` plugin
-// replaces a same-named installed marketplace plugin, so under `claude --plugin-dir ./plugin` the running plugin is
-// the checkout's working tree and the versions match.
+// checkout-version-check: SessionStart notice when the session's project is a superdev checkout.
+// The notice appears when the checkout's plugin version differs from the version of the running superdev.
+// The running version comes from $CLAUDE_PLUGIN_ROOT/.claude-plugin/plugin.json.
+// The checkout's `name` and `version` come from $CLAUDE_PROJECT_DIR/plugin/.claude-plugin/plugin.json.
+// The hook reports only when all of these conditions hold.
+// Both variables are set and non-empty, and both manifests parse as JSON objects.
+// The checkout's `name` is exactly `superdev`.
+// Both versions are strings of the shape major.minor.patch, with 1-9 digits in each segment.
+// That shape is the RELEASE bar that update-check uses.
+// The two versions differ, in either direction.
+// A report is one JSON object on stdout.
+// Its `systemMessage` is for the operator, and its `hookSpecificOutput.additionalContext` is for the model.
+// Each names both versions and the remedies as information.
+// Every other case prints nothing.
+// The hook always exits 0, makes no network request, writes no file, spawns no process, and requires only Node built-ins.
+// Platform facts come from code.claude.com/docs/en/hooks.md, plugins-reference.md, and plugins/loading.md.
+// They were checked on 2026-11-30.
+// A plugin hook's process receives CLAUDE_PROJECT_DIR and CLAUDE_PLUGIN_ROOT.
+// A hook's `systemMessage` is shown to the user.
+// A SessionStart hook's `additionalContext` is added to Claude's context.
+// A `--plugin-dir` plugin replaces a same-named installed marketplace plugin.
+// Under `claude --plugin-dir ./plugin` the running plugin is therefore the checkout's working tree, and the versions match.
 
 const fs = require('node:fs');
 const path = require('node:path');
