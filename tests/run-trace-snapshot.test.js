@@ -91,6 +91,29 @@ test('an Edit in a tree with no stored snapshot writes none; the next Bash call 
   assert.ok(fs.existsSync(path.join(r.root, 'tree-snapshots', 'slicetrees-01.json')), 'the baseline is stored');
 });
 
+test('an Edit to a file over the per-file cap, or to one the agent cannot read, leaves the next Bash call silent about it', () => {
+  const r = run();
+  const t = r.slice;
+  bash(t);
+  const fd = fs.openSync(path.join(t, 'a.txt'), 'r+');
+  fs.ftruncateSync(fd, 40 * 1024 * 1024);
+  fs.closeSync(fd);
+  edit(path.join(t, 'a.txt'), t);
+  const stored = () => JSON.parse(fs.readFileSync(path.join(r.root, 'tree-snapshots', 'slicetrees-01.json'), 'utf8')).entries;
+  assert.deepEqual(stored()['a.txt'], { unhashed: true }, 'the refresh stores the file as unhashed');
+  assert.equal(bash(t), '', 'a file over the cap');
+  if (process.platform === 'win32' || process.getuid?.() === 0) return;
+  fs.writeFileSync(path.join(t, 'b.txt'), 'locked after the edit\n');
+  fs.chmodSync(path.join(t, 'b.txt'), 0o000);
+  try {
+    edit(path.join(t, 'b.txt'), t);
+    assert.deepEqual(stored()['b.txt'], { unhashed: true }, 'the refresh stores the unreadable file as unhashed');
+    assert.equal(bash(t), '', 'an unreadable file');
+  } finally {
+    fs.chmodSync(path.join(t, 'b.txt'), 0o644);
+  }
+});
+
 test('with the refresh failing at run time, the edit line is still written, and the hook\'s output and exit are unchanged', { skip: process.platform === 'win32' || process.getuid?.() === 0 }, () => {
   const r = run();
   bash(r.slice);
