@@ -61,10 +61,10 @@ function parseStatus(out) {
   return head === null ? null : { head, stash, paths };
 }
 
-// The entry of one path: { hash, size, mtimeMs } for a regular file or a symlink (hashed by its link text, never followed),
-// { hash: null } for a deleted path, undefined for a path to skip (a directory, such as a nested repository, or any other kind of
-// file). A missing file that the status did not report as gone throws: it disappeared after the status call.
-function entryOf(tree, rel, gone, prev) {
+// The entry of one path: { hash } for a regular file or a symlink (hashed by its link text, never followed), { hash: null } for a
+// deleted path, undefined for a path to skip (a directory, such as a nested repository, or any other kind of file). A missing file
+// that the status did not report as gone throws: it disappeared after the status call.
+function entryOf(tree, rel, gone) {
   const abs = path.join(tree, rel);
   let st;
   try {
@@ -74,23 +74,21 @@ function entryOf(tree, rel, gone, prev) {
     throw e;
   }
   if (!st.isFile() && !st.isSymbolicLink()) return undefined;
-  if (prev && prev.hash && prev.size === st.size && prev.mtimeMs === st.mtimeMs) return prev;
   const h = crypto.createHash('sha256');
   if (st.isSymbolicLink()) h.update('link\0').update(fs.readlinkSync(abs));
   else h.update('file\0').update(fs.readFileSync(abs));
-  return { hash: h.digest('hex'), size: st.size, mtimeMs: st.mtimeMs };
+  return { hash: h.digest('hex') };
 }
 
-// The snapshot of `tree`, or null when git cannot answer. `prev` lends its hash to a path whose size and mtime it matches.
-function snapshot(tree, prev) {
+// The snapshot of `tree`, or null when git cannot answer. Every listed path is hashed on every call.
+function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
   const parsed = parseStatus(out);
   if (!parsed) return null;
   const entries = {};
-  const prevEntries = (prev && prev.entries) || {};
   for (const { p, gone } of parsed.paths) {
-    const e = entryOf(tree, p, gone, prevEntries[p]);
+    const e = entryOf(tree, p, gone);
     if (e) entries[p] = e;
   }
   return { head: parsed.head, stash: parsed.stash, entries };
@@ -154,7 +152,7 @@ function snapshotNote(input) {
   if (!at) return null;
   const file = storeFile(at.runRoot, at.tree);
   const stored = readStored(file);
-  const fresh = snapshot(at.tree, stored);
+  const fresh = snapshot(at.tree);
   if (!fresh) return null;
   const named = stored && stored.head === fresh.head && stored.stash === fresh.stash ? changedPaths(at.tree, stored, fresh) : [];
   store(file, fresh);

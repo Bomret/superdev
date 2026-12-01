@@ -144,6 +144,17 @@ test('an untracked file a Bash call deletes is named; a tracked file put back to
   assert.equal(hook(t).stdout, '', 'a tracked file back to its committed content');
 });
 
+test('a dirty file rewritten with content of the same size and the same mtime is named', () => {
+  const fx = fixture();
+  const file = path.join(fx.slice, 'a.txt');
+  fs.writeFileSync(file, 'first\n');
+  fs.utimesSync(file, 1000000, 1000000);
+  hook(fx.slice);
+  fs.writeFileSync(file, 'other\n');
+  fs.utimesSync(file, 1000000, 1000000);
+  assert.deepEqual(named(hook(fx.slice).note).paths, ['a.txt']);
+});
+
 test('a call whose cwd is a subdirectory of the tree draws the note, and so does a PostToolUseFailure input', () => {
   const fx = fixture();
   hook(path.join(fx.slice, 'src'));
