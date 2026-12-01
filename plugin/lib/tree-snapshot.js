@@ -95,7 +95,8 @@ function entryOf(tree, rel, gone, budget) {
 }
 
 // The entry of a file read through one descriptor: { hash } for a regular file read within its bound, UNHASHED for anything that is
-// no regular file once opened, or whose size passes the bound before or while it is read. The bytes read are taken from `budget`.
+// no regular file once opened, or whose size passes the bound before or while it is read. The bytes read are taken from `budget`,
+// at most the bound, so a file that grows past it leaves the budget at zero and an empty file after it is still hashed.
 function hashFile(abs, budget) {
   const fd = fs.openSync(abs, OPEN_FLAGS);
   try {
@@ -115,7 +116,7 @@ function hashFile(abs, budget) {
         h.update(buf.subarray(0, n));
       }
     } finally {
-      if (budget) budget.left -= read;
+      if (budget) budget.left -= Math.min(read, bound);
     }
     return { hash: h.digest('hex') };
   } finally {

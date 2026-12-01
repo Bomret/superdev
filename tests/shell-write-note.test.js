@@ -207,6 +207,17 @@ test('a file that grows past the cap while read is held as unhashed with no part
   assert.deepEqual(entryIn(fx, 'grows.bin'), { unhashed: true });
 });
 
+test('a file that grows past what remains of the budget while read leaves an empty file later in status order hashed', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  for (let i = 0; i < 8; i++) sparse(path.join(t, `big${i}.bin`), 30 * MiB);
+  sparse(path.join(t, 'grows.bin'), 40 * MiB);
+  fs.writeFileSync(path.join(t, 'z.txt'), '');
+  hookSwapped(t, 'grows.bin', 1);
+  assert.deepEqual(entryIn(fx, 'grows.bin'), { unhashed: true }, 'the file that grew');
+  assert.ok(entryIn(fx, 'z.txt').hash, 'the empty file after it');
+});
+
 test('a file replaced by a FIFO, a directory, or a symlink after its lstat is held as unhashed, never blocks, and follows no link', { skip: process.platform === 'win32' }, () => {
   for (const kind of ['fifo', 'dir', 'link']) {
     const fx = fixture();
