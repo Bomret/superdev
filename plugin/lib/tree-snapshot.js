@@ -70,7 +70,7 @@ function entryOf(tree, rel, gone) {
   try {
     st = fs.lstatSync(abs);
   } catch (e) {
-    if (e.code === 'ENOENT' && gone) return { hash: null };
+    if (isAbsent(e) && gone) return { hash: null };
     throw e;
   }
   if (!st.isFile() && !st.isSymbolicLink()) return undefined;
@@ -121,15 +121,20 @@ function changedPaths(tree, stored, fresh) {
   return [...changed, ...removed];
 }
 
-// Whether nothing, not even a dangling symlink, sits at `abs`. Any error other than ENOENT throws.
+// Whether nothing, not even a dangling symlink, sits at `abs`. Any error other than an absent path throws.
 function missing(abs) {
   try {
     fs.lstatSync(abs);
     return false;
   } catch (e) {
-    if (e.code === 'ENOENT') return true;
+    if (isAbsent(e)) return true;
     throw e;
   }
+}
+
+// Whether an lstat error says the path is absent: ENOENT, or ENOTDIR where a directory on the path became a file.
+function isAbsent(e) {
+  return e.code === 'ENOENT' || e.code === 'ENOTDIR';
 }
 
 // The note names at most this many paths, then a count of the rest.

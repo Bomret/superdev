@@ -144,6 +144,28 @@ test('an untracked file a Bash call deletes is named; a tracked file put back to
   assert.equal(hook(t).stdout, '', 'a tracked file back to its committed content');
 });
 
+test('an untracked file whose directory a Bash call replaces with a file is named, and a later change is named too', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.mkdirSync(path.join(t, 'd'));
+  fs.writeFileSync(path.join(t, 'd', 'x.txt'), 'x\n');
+  hook(t);
+  fs.rmSync(path.join(t, 'd'), { recursive: true });
+  fs.writeFileSync(path.join(t, 'd'), 'now a file\n');
+  assert.ok(named(hook(t).note).paths.includes('d/x.txt'), 'the file under the replaced directory');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'later\n');
+  assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'a later change');
+});
+
+test('a tracked file whose directory a Bash call replaces with a file is named', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  hook(t);
+  fs.rmSync(path.join(t, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(t, 'src'), 'now a file\n');
+  assert.deepEqual(named(hook(t).note).paths.sort(), ['src', 'src/c.txt']);
+});
+
 test('a dirty file rewritten with content of the same size and the same mtime is named', () => {
   const fx = fixture();
   const file = path.join(fx.slice, 'a.txt');
