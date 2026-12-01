@@ -173,6 +173,19 @@ test('past the snapshot budget a file is held as unhashed, a smaller file later 
   assert.deepEqual(named(hook(t).note).paths.sort(), ['a.txt', 'z.txt']);
 });
 
+test('the budget is spent smallest file first, so build output earlier in status order leaves a small source file hashed; the note keeps status order', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.mkdirSync(path.join(t, 'build'));
+  for (let i = 0; i < 8; i++) sparse(path.join(t, 'build', `out${i}.bin`), 32 * MiB);
+  fs.writeFileSync(path.join(t, 'src', 'new.txt'), 'untracked source\n');
+  hook(t);
+  assert.ok(entryIn(fx, 'src/new.txt').hash, 'the small untracked source file is hashed');
+  fs.writeFileSync(path.join(t, 'src', 'new.txt'), 'changed by a shell write\n');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'changed too\n');
+  assert.deepEqual(named(hook(t).note).paths, ['a.txt', 'src/new.txt']);
+});
+
 // Runs the hook with a preload that makes `lstat` report a regular file for `name` and `fstat` report `size` bytes for it, so the
 // hook meets what a file swapped or grown after its lstat leaves at open and read. A run that blocks is ended at 60 s.
 function hookSwapped(t, name, size) {
@@ -205,17 +218,6 @@ test('a file that grows past the cap while read is held as unhashed with no part
   fs.writeFileSync(path.join(t, 'a.txt'), 'beside a growing file\n');
   assert.deepEqual(named(JSON.parse(hookSwapped(t, 'grows.bin', 1)).hookSpecificOutput.additionalContext).paths, ['a.txt']);
   assert.deepEqual(entryIn(fx, 'grows.bin'), { unhashed: true });
-});
-
-test('a file that grows past what remains of the budget while read leaves an empty file later in status order hashed', () => {
-  const fx = fixture();
-  const t = fx.slice;
-  for (let i = 0; i < 8; i++) sparse(path.join(t, `big${i}.bin`), 30 * MiB);
-  sparse(path.join(t, 'grows.bin'), 40 * MiB);
-  fs.writeFileSync(path.join(t, 'z.txt'), '');
-  hookSwapped(t, 'grows.bin', 1);
-  assert.deepEqual(entryIn(fx, 'grows.bin'), { unhashed: true }, 'the file that grew');
-  assert.ok(entryIn(fx, 'z.txt').hash, 'the empty file after it');
 });
 
 test('a file replaced by a FIFO, a directory, or a symlink after its lstat is held as unhashed, never blocks, and follows no link', { skip: process.platform === 'win32' }, () => {
