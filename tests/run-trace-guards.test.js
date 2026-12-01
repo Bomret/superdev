@@ -86,7 +86,7 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
   loaded('appendTrace throwing');
   // Each module the hook loads, directly or through another module of lib/, each unloadable on its own: nothing records, and the
   // stub at its requiring module's request loaded.
-  const MODULES = ['ledger', 'trace-log', 'verification', 'main-work-tree', 'run-tree', 'dispatch', 'dispatch-lines'];
+  const MODULES = ['ledger', 'trace-log', 'verification', 'main-work-tree', 'run-tree', 'dispatch', 'dispatch-lines', 'tree-snapshot'];
   for (const mod of MODULES) {
     const stub = `const M = require('module'); const load = M._load; M._load = function (req, ...a) { if (${requests(mod)}) { require('fs').writeFileSync(${JSON.stringify(marker)}, 'x'); throw new Error('gone'); } return load.call(this, req, ...a); };`;
     assert.deepEqual(hookRuns(stub), [], `${mod}.js unloadable records nothing`);
@@ -126,6 +126,8 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
   const matrix = [
     ...[['run-tree', 'locate'], ['run-tree', 'toolTarget'], ['run-tree', 'isTestPath'], ['trace-log', 'appendTrace']]
       .flatMap(([mod, fn]) => [[`${mod} ${fn} throwing`, mod, boom(fn), WRITE], [`${mod} ${fn} missing`, mod, missing(fn), WRITE]]),
+    // A throwing refresh runs after the edit line is written and keeps it (tests/run-trace-snapshot.test.js); a missing one records nothing.
+    ['tree-snapshot refreshPath missing', 'tree-snapshot', missing('refreshPath'), WRITE],
     // `findDispatch` reaches the stop through the hook, and the foreground review through `bindAgentResult`, which calls its module's own copy.
     // `holds` reaches only the foreground review, through the bind check.
     ...[[stopOnly, 'a review stop', ['findDispatch']], [foreground, 'a foreground review', ['bindAgentResult', 'holds']]]

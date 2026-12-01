@@ -143,4 +143,16 @@ function snapshotNote(input) {
   return JSON.stringify({ hookSpecificOutput: { hookEventName: input.hook_event_name, additionalContext: noteText(named) } });
 }
 
-module.exports = { snapshotNote };
+// Updates the stored entry of one path after an Edit, Write, or NotebookEdit, so the next Bash comparison in that tree reads the edit
+// as no change. A tree with no stored snapshot gets none: a partial snapshot would name every earlier dirty path at the next call.
+function refreshPath(runRoot, tree, rel) {
+  const file = storeFile(runRoot, tree);
+  const stored = readStored(file);
+  if (!stored) return;
+  const e = entryOf(tree, rel, true);
+  if (e) stored.entries[rel] = e;
+  else delete stored.entries[rel];
+  store(file, stored);
+}
+
+module.exports = { snapshotNote, refreshPath };

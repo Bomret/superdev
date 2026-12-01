@@ -4,7 +4,8 @@
 // run-trace: deterministic PostToolUse hook that records every file edit of a superdev run into the
 // run trace (ADR 0117), attributed to its run and slice and classified as test or implementation.
 // Events: Edit/Write/NotebookEdit. The hook reads no Bash command: a test run is recorded by `scope.js test` and
-// `scope.js fail-to-pass`, and a Bash write is no edit line (ADR 0227).
+// `scope.js fail-to-pass`, and a Bash write is no edit line (ADR 0227). After the edit line, it refreshes the edited file's entry in
+// its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297).
 // And every subagent dispatch and its end with an outcome (ADR 0140): PreToolUse on Agent, then PostToolUse, PostToolUseFailure,
 // or PermissionDenied on Agent, SubagentStop, PostToolUse on TaskStop, or the main session's Stop, UserPromptSubmit, or SessionEnd.
 // PreToolUse on SendMessage reopens an ended dispatch (`dispatch-resume`), and the resumed run ends again the same ways.
@@ -30,8 +31,10 @@ let recordTaskStop = null;
 let recordSendMessage = null;
 let recordSendMessageEnd = null;
 let closeSession = null;
+let refreshPath = null;
 try {
   ({ appendTrace } = require('../lib/trace-log.js'));
+  ({ refreshPath } = require('../lib/tree-snapshot.js'));
   ({ locate, toolTarget, isTestPath } = require('../lib/run-tree.js'));
   ({ recordDispatch, findDispatch, endLine, bindAgentResult, recordAgentEnd, recordTaskStop, recordSendMessage, recordSendMessageEnd, closeSession } = require('../lib/dispatch.js'));
 } catch {
@@ -61,7 +64,7 @@ function writeLines(lines) {
 
 function record(input) {
   const loaded = [appendTrace, locate, toolTarget, isTestPath, recordDispatch, findDispatch,
-    endLine, bindAgentResult, recordAgentEnd, recordTaskStop, recordSendMessage, recordSendMessageEnd, closeSession];
+    endLine, bindAgentResult, recordAgentEnd, recordTaskStop, recordSendMessage, recordSendMessageEnd, closeSession, refreshPath];
   if (!loaded.every(Boolean) || !input || typeof input !== 'object') return null;
   const ti = input.tool_input || {};
   const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd();
@@ -108,6 +111,9 @@ function record(input) {
   if (!at) return null;
   const kind = isTestPath(at.tree, at.rel) ? 'test' : 'impl';
   writeLines([[at.runRoot, { slice: at.slice, agent, kind: 'edit', fields: [kind, at.rel] }]]);
+  // The edited file's entry in its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297). The edit line
+  // is already written, so a refresh that fails is swallowed and changes nothing the hook records or prints.
+  try { refreshPath(at.runRoot, at.tree, at.rel); } catch { /* the next Bash call may name the file */ }
   return null;
 }
 
