@@ -132,6 +132,18 @@ test('a created untracked file and a deleted tracked file each draw the note, in
   }
 });
 
+test('an untracked file a Bash call deletes is named; a tracked file put back to its committed content is not', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.writeFileSync(path.join(t, 'u.txt'), 'untracked\n');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'dirty\n');
+  hook(t);
+  fs.rmSync(path.join(t, 'u.txt'));
+  assert.deepEqual(named(hook(t).note).paths, ['u.txt'], 'the deleted untracked file');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'a\n');
+  assert.equal(hook(t).stdout, '', 'a tracked file back to its committed content');
+});
+
 test('a call whose cwd is a subdirectory of the tree draws the note, and so does a PostToolUseFailure input', () => {
   const fx = fixture();
   hook(path.join(fx.slice, 'src'));
