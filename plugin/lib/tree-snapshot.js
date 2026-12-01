@@ -62,8 +62,8 @@ function parseStatus(out) {
   return head === null ? null : { head, stash, paths };
 }
 
-// A regular file is hashed only up to this many bytes, and one snapshot reads at most the budget's bytes of file content, spent in
-// status order (ADR 0298).
+// A regular file is hashed only up to this many bytes, and one snapshot reads at most the budget's bytes of file content, spent
+// smallest file first (ADR 0298).
 const FILE_CAP = 32 * 1024 * 1024;
 const SNAPSHOT_BUDGET = 256 * 1024 * 1024;
 const CHUNK = 1024 * 1024;
@@ -96,7 +96,7 @@ function entryOf(tree, rel, gone, budget) {
 
 // The entry of a file read through one descriptor: { hash } for a regular file read within its bound, UNHASHED for anything that is
 // no regular file once opened, or whose size passes the bound before or while it is read. The bytes read are taken from `budget`,
-// at most the bound, so a file that grows past it leaves the budget at zero and an empty file after it is still hashed.
+// at most the bound, so the budget never drops below zero.
 function hashFile(abs, budget) {
   const fd = fs.openSync(abs, OPEN_FLAGS);
   try {
@@ -125,19 +125,33 @@ function hashFile(abs, budget) {
 }
 
 // The snapshot of `tree`, or null when git cannot answer. Each listed path is hashed within the per-file cap and what remains of
-// the snapshot's budget, and held as unhashed past either.
+// the snapshot's budget, and held as unhashed past either. The budget is spent smallest file first, paths of equal size in status
+// order, so large build output keeps no small source file from being hashed. The entries keep status order.
 function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
   const parsed = parseStatus(out);
   if (!parsed) return null;
-  const entries = {};
+  const sizes = parsed.paths.map(({ p }) => sizeOf(path.join(tree, p)));
+  const order = parsed.paths.map((_, i) => i).sort((a, b) => sizes[a] - sizes[b]);
+  const found = [];
   const budget = { left: SNAPSHOT_BUDGET };
-  for (const { p, gone } of parsed.paths) {
-    const e = entryOf(tree, p, gone, budget);
-    if (e) entries[p] = e;
-  }
+  for (const i of order) found[i] = entryOf(tree, parsed.paths[i].p, parsed.paths[i].gone, budget);
+  const entries = {};
+  parsed.paths.forEach(({ p }, i) => {
+    if (found[i]) entries[p] = found[i];
+  });
   return { head: parsed.head, stash: parsed.stash, entries };
+}
+
+// The size `lstat` reports for a regular file at `abs`, or 0 for anything else and for a path it cannot read.
+function sizeOf(abs) {
+  try {
+    const st = fs.lstatSync(abs);
+    return st.isFile() ? st.size : 0;
+  } catch {
+    return 0;
+  }
 }
 
 // The stored snapshot of a tree, or null when none is stored or it cannot be read as one.
