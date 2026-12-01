@@ -134,7 +134,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 3. Run **The branch question** below.
 4. Run **The prototype teardown** below.
 5. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" run-state delete --root <run-root>`. Print its `run-state:` line and continue whatever it reports.
-6. Remove `<run-root>/run.lock` if it exists.
+6. Remove `<run-root>/run.lock` and `<run-root>/tree-snapshots/` if they exist.
 
 **A refused tree removal.** Applies when `git worktree remove` refuses a tree. Report the refusal, name the path, and leave the stage at `shipped`. Stop, and never force-remove.
 
