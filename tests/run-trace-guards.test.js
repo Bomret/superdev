@@ -85,11 +85,12 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
   assert.deepEqual(hookRuns(intercept('return { appendTrace() { throw new Error("boom"); } };')), [], 'appendTrace throwing records nothing');
   loaded('appendTrace throwing');
   // Each module the hook loads, directly or through another module of lib/, each unloadable on its own: nothing records, and the
-  // stub at its requiring module's request loaded.
+  // stub at its requiring module's request loaded. tree-snapshot.js has its own guarded require: unloadable, the edit still records.
   const MODULES = ['ledger', 'trace-log', 'verification', 'main-work-tree', 'run-tree', 'dispatch', 'dispatch-lines', 'tree-snapshot'];
   for (const mod of MODULES) {
     const stub = `const M = require('module'); const load = M._load; M._load = function (req, ...a) { if (${requests(mod)}) { require('fs').writeFileSync(${JSON.stringify(marker)}, 'x'); throw new Error('gone'); } return load.call(this, req, ...a); };`;
-    assert.deepEqual(hookRuns(stub), [], `${mod}.js unloadable records nothing`);
+    const want = mod === 'tree-snapshot' ? ['edit'] : [];
+    assert.deepEqual(hookRuns(stub), want, `${mod}.js unloadable records ${want.length ? 'the edit' : 'nothing'}`);
     loaded(`unloadable ${mod}.js`);
   }
   const boom = (name) => `{ ${name}() { throw new Error("boom"); } }`;
@@ -126,8 +127,6 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
   const matrix = [
     ...[['run-tree', 'locate'], ['run-tree', 'toolTarget'], ['run-tree', 'isTestPath'], ['trace-log', 'appendTrace']]
       .flatMap(([mod, fn]) => [[`${mod} ${fn} throwing`, mod, boom(fn), WRITE], [`${mod} ${fn} missing`, mod, missing(fn), WRITE]]),
-    // A throwing refresh runs after the edit line is written and keeps it (tests/run-trace-snapshot.test.js); a missing one records nothing.
-    ['tree-snapshot refreshPath missing', 'tree-snapshot', missing('refreshPath'), WRITE],
     // `findDispatch` reaches the stop through the hook, and the foreground review through `bindAgentResult`, which calls its module's own copy.
     // `holds` reaches only the foreground review, through the bind check.
     ...[[stopOnly, 'a review stop', ['findDispatch']], [foreground, 'a foreground review', ['bindAgentResult', 'holds']]]
@@ -171,6 +170,11 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
     control(what, evs, setup, real);
     assert.deepEqual(hookRuns(withLib(mod, override), evs, setup), [], `${what} records nothing`);
     loaded(what);
+  }
+  // The refresh runs after the edit line is written: missing or throwing, it leaves that line.
+  for (const [what, override] of [['missing', missing('refreshPath')], ['throwing', boom('refreshPath')]]) {
+    assert.deepEqual(hookRuns(withLib('tree-snapshot', override), editEvs), ['edit'], `tree-snapshot refreshPath ${what} records the edit`);
+    loaded(`tree-snapshot refreshPath ${what}`);
   }
   reset();
 });

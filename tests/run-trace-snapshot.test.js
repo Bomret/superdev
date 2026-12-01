@@ -106,8 +106,10 @@ test('with the refresh failing at run time, the edit line is still written, and 
   assert.deepEqual(trace(r.root).map((l) => l.slice(2)), [['edit', 'impl', 'a.txt']]);
 });
 
-test('with tree-snapshot.js unloadable, run-trace records nothing', () => {
+test('with tree-snapshot.js unloadable, run-trace still records the edit and skips the refresh', () => {
   const r = run();
+  bash(r.slice);
+  fs.writeFileSync(path.join(r.slice, 'a.txt'), 'edited\n');
   const preload = path.join(r.root, 'preload.js');
   const marker = path.join(r.root, 'stub-loaded');
   fs.writeFileSync(preload, `const M = require('module'); const load = M._load; M._load = function (req, ...a) { if (/^(?:\\.\\.\\/lib|\\.)\\/tree-snapshot\\.js$/.test(req)) { require('fs').writeFileSync(${JSON.stringify(marker)}, 'x'); throw new Error('gone'); } return load.call(this, req, ...a); };`);
@@ -115,7 +117,6 @@ test('with tree-snapshot.js unloadable, run-trace records nothing', () => {
   const p = cp.spawnSync(process.execPath, ['-r', preload, hookPath], { input, encoding: 'utf8' });
   assert.equal(p.status, 0);
   assert.ok(fs.existsSync(marker), 'the stub loaded');
-  assert.deepEqual(trace(r.root), [], 'nothing recorded');
-  assert.equal(cp.spawnSync(process.execPath, [hookPath], { input, encoding: 'utf8' }).status, 0);
-  assert.deepEqual(trace(r.root).map((l) => l[2]), ['edit'], 'control: the edit records');
+  assert.deepEqual(trace(r.root).map((l) => l.slice(2)), [['edit', 'impl', 'a.txt']], 'the edit records');
+  assert.match(JSON.parse(bash(r.slice)).hookSpecificOutput.additionalContext, /"a\.txt"/, 'no refresh ran, so the next Bash call names the file');
 });

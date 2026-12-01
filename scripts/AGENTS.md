@@ -187,9 +187,9 @@ answer (INV-0199). `baseHistoryHasPatch` and `baseCommitHoldsBranch` are their b
 guards its own CLI entry with `require.main === module`. `hooks/run-trace.js` takes
 the trace writer `appendTrace` from `trace-log.js`,
 the tree locator `locate` and the test-path classifier `isTestPath` (ADR 0128) from `run-tree.js`,
-the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the four `require`s, and a module that fails to load
-leaves the hook recording nothing (ADR 0117, INV-0159). `refreshPath` runs after an edit line is written, and a refresh that throws
-leaves that line (ADR 0297). `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`,
+the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the `require`s of `trace-log.js`, `run-tree.js`, and `dispatch.js`, and a module among them that fails to load
+leaves the hook recording nothing (ADR 0117, INV-0159). `tree-snapshot.js` loads through a `try` of its own. `refreshPath` runs after
+an edit line is written, and a module that fails to load or a refresh that throws skips the refresh and leaves that line (ADR 0297). `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`,
 and a module that fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`,
 `writeFileAtomic` from `atomic-write.js`, and `drivePath` from `drive-path.js`, and keeps each tree's snapshot in
 `<run-root>/tree-snapshots/`. Its model guard, which denies a modelless dispatch to a superdev
