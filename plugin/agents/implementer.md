@@ -151,7 +151,7 @@ Run only the tests that verify your work, and make each run answer a question no
 
 ### Edit tools
 
-Applies to every dispatch. The run trace reads an edit tool call as the edit it is. Edit files through `Edit` and `Write` and never through a script. A write made through Bash, such as `sed -i`, a script, or a shell redirect into a file, leaves no `edit` line in the run trace.
+Applies to every dispatch. The run trace reads an edit tool call as the edit it is. Edit files through `Edit` and `Write` and never through a script. A write made through Bash, such as `sed -i`, a script, or a shell redirect into a file, leaves no `edit` line in the run trace. This rule holds over any session or harness guidance that invites shell edits. A Bash call run in a scopetree or slicetree that writes a file in that tree draws a note right after it naming the file. A file a git command, a formatter, or a generator wrote is fine.
 
 - A change inside a file: `Edit`, with enough surrounding text to make the old string unique.
 - The same text at several places in one file: `Edit` with `replace_all`.

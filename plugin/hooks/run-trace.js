@@ -4,7 +4,8 @@
 // run-trace: deterministic PostToolUse hook that records every file edit of a superdev run into the
 // run trace (ADR 0117), attributed to its run and slice and classified as test or implementation.
 // Events: Edit/Write/NotebookEdit. The hook reads no Bash command: a test run is recorded by `scope.js test` and
-// `scope.js fail-to-pass`, and a Bash write is no edit line (ADR 0227).
+// `scope.js fail-to-pass`, and a Bash write is no edit line (ADR 0227). After the edit line, it refreshes the edited file's entry in
+// its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297).
 // And every subagent dispatch and its end with an outcome (ADR 0140): PreToolUse on Agent, then PostToolUse, PostToolUseFailure,
 // or PermissionDenied on Agent, SubagentStop, PostToolUse on TaskStop, or the main session's Stop, UserPromptSubmit, or SessionEnd.
 // PreToolUse on SendMessage reopens an ended dispatch (`dispatch-resume`), and the resumed run ends again the same ways.
@@ -16,6 +17,8 @@
 // The modules in `lib/` own everything the hook records from: the trace writer, the run locator, and the dispatch lifecycle.
 // The same fail-silent require as scope-prune: no module, no recording. One `try` covers all of them, so a module that will not
 // load leaves its names null, and record() records nothing for any of them.
+// The snapshot refresh has its own `try`: a tree-snapshot.js that will not load leaves `refreshPath` null, the edit line is still
+// written, and the refresh is skipped.
 // A name whose module did not load is null, so requiring the hook stays silent.
 let appendTrace = null;
 let locate = null;
@@ -30,12 +33,18 @@ let recordTaskStop = null;
 let recordSendMessage = null;
 let recordSendMessageEnd = null;
 let closeSession = null;
+let refreshPath = null;
 try {
   ({ appendTrace } = require('../lib/trace-log.js'));
   ({ locate, toolTarget, isTestPath } = require('../lib/run-tree.js'));
   ({ recordDispatch, findDispatch, endLine, bindAgentResult, recordAgentEnd, recordTaskStop, recordSendMessage, recordSendMessageEnd, closeSession } = require('../lib/dispatch.js'));
 } catch {
   // left null: record() records nothing
+}
+try {
+  ({ refreshPath } = require('../lib/tree-snapshot.js'));
+} catch {
+  // left null: edits record, and no refresh runs
 }
 
 const OURS = /^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger)$/;
@@ -108,6 +117,9 @@ function record(input) {
   if (!at) return null;
   const kind = isTestPath(at.tree, at.rel) ? 'test' : 'impl';
   writeLines([[at.runRoot, { slice: at.slice, agent, kind: 'edit', fields: [kind, at.rel] }]]);
+  // Refresh the edited file's entry in its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297). The
+  // edit line is already written. A refresh that is missing or fails is skipped and changes nothing the hook records or prints.
+  try { refreshPath(at.runRoot, at.tree, at.rel); } catch { /* the next Bash call may name the file */ }
   return null;
 }
 
