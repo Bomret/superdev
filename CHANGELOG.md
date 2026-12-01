@@ -1,3 +1,16 @@
+# [0.130.0](https://github.com/Bomret/superdev/compare/v0.129.0...v0.130.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **snapshot-budget-order:** spend the shell-write snapshot budget smallest file first ([641344c](https://github.com/Bomret/superdev/commit/641344c1b575183e72ca0511e0c69e3084dab2eb))
+* **snapshot-unhashable-files:** hold a file the shell-write snapshot cannot hash as unhashed ([aa3d026](https://github.com/Bomret/superdev/commit/aa3d02689713e6a22c63eb187aa0d27747b30c47)), closes [#690](https://github.com/Bomret/superdev/issues/690)
+
+
+### Features
+
+* **shell-edit-nudge:** report a Bash call's file writes in a run tree to the agent ([5c31b52](https://github.com/Bomret/superdev/commit/5c31b529664d4f571abbfbf76140da41c8f542ce)), closes [#684](https://github.com/Bomret/superdev/issues/684) [#685](https://github.com/Bomret/superdev/issues/685) [#683](https://github.com/Bomret/superdev/issues/683) [#682](https://github.com/Bomret/superdev/issues/682)
+
 # [0.129.0](https://github.com/Bomret/superdev/compare/v0.128.1...v0.129.0) (2026-11-30)
 
 
