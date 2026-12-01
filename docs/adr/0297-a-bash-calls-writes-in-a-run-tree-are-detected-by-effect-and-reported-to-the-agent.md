@@ -4,6 +4,9 @@
 
 **Amends:** [ADR 0227](0227-guardrails-read-no-shell-words.md): a hook reads the effect of a Bash call in a run
 tree, still reading none of its words, and the run trace still records edits only from file-tool events.
+[ADR 0245](0245-the-run-trace-hook-holds-the-model-guard.md), whose Context says run-trace records nothing when one of
+its `plugin/lib/` modules fails to load: `tree-snapshot.js` has its own guarded require, so run-trace still records the
+edit and skips the refresh when that module fails to load.
 
 **Context.** Implementers and the lite-tier main thread edit files through Bash: `sed -i`, `python3` and `node`
 string replaces, `cat > file <<EOF`, and shell redirects. Such a write leaves no `edit` line in the run trace, so

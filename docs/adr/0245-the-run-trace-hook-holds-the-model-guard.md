@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0297](0297-a-bash-calls-writes-in-a-run-tree-are-detected-by-effect-and-reported-to-the-agent.md)
+
 ## Context
 
 Every `Agent` dispatch started two Node processes on PreToolUse: `hooks/model-explicit.js`, which denied a dispatch to
