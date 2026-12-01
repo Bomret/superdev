@@ -78,7 +78,7 @@ const OPEN_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.
 // deleted path, UNHASHED for a path the snapshot cannot hash, a FIFO, socket, or device included, which is never opened, so a
 // writer blocked opening a FIFO stays blocked. undefined for a directory to skip, such as a nested repository. A
 // missing file that the status did not report as gone throws: it disappeared after the status call. Any other error holds the path
-// as unhashed. `budget` is { left } in bytes, or null to apply the per-file cap alone.
+// as unhashed. `budget` is { left } in bytes.
 function entryOf(tree, rel, gone, budget) {
   const abs = path.join(tree, rel);
   try {
@@ -102,7 +102,7 @@ function hashFile(abs, budget) {
   try {
     const st = fs.fstatSync(fd);
     if (!st.isFile()) return UNHASHED;
-    const bound = budget ? Math.min(FILE_CAP, budget.left) : FILE_CAP;
+    const bound = Math.min(FILE_CAP, budget.left);
     if (st.size > bound) return UNHASHED;
     const h = crypto.createHash('sha256').update('file\0');
     const buf = Buffer.allocUnsafe(CHUNK);
@@ -116,7 +116,7 @@ function hashFile(abs, budget) {
         h.update(buf.subarray(0, n));
       }
     } finally {
-      if (budget) budget.left -= Math.min(read, bound);
+      budget.left -= Math.min(read, bound);
     }
     return { hash: h.digest('hex') };
   } finally {
@@ -219,12 +219,13 @@ function snapshotNote(input) {
 
 // Updates the stored entry of one path after an Edit, Write, or NotebookEdit, so the next Bash comparison in that tree reads the edit
 // as no change. A tree with no stored snapshot gets none: a partial snapshot would name every earlier dirty path at the next call.
-// The path is hashed within the per-file cap alone, and a file past it or unreadable is stored as unhashed.
+// The path is hashed within a budget of its own, the per-file cap, so it spends nothing from a snapshot's budget, and a file past
+// the cap or unreadable is stored as unhashed.
 function refreshPath(runRoot, tree, rel) {
   const file = storeFile(runRoot, tree);
   const stored = readStored(file);
   if (!stored) return;
-  const e = entryOf(tree, rel, true, null);
+  const e = entryOf(tree, rel, true, { left: FILE_CAP });
   if (e) stored.entries[rel] = e;
   else delete stored.entries[rel];
   store(file, stored);
