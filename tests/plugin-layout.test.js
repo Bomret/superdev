@@ -155,6 +155,7 @@ test('INV-0068: each hook run as a process acts.', () => {
   fs.mkdirSync(path.join(slicetree, 'docs', 'agents'), { recursive: true });
   fs.writeFileSync(path.join(runRoot, 'ledger.md'), ledger([['01', 'in-progress']]));
   fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n');
+  git(['init', '-q', '-b', 'main'], slicetree);
 
   const pluginRoot = dir('plugin-root');
   fs.mkdirSync(path.join(pluginRoot, '.claude-plugin'));
@@ -196,6 +197,8 @@ test('INV-0068: each hook run as a process acts.', () => {
       check: (r) => { assert.strictEqual(r.status, 0); assert.match(fs.readFileSync(path.join(runRoot, 'trace.log'), 'utf8'), / 01 main edit impl x\.js/, 'records the edit'); } },
     'scope-prune.js': { input: { cwd: pruneRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(pruneScope), 'prunes the gone, closed, stale scope'); } },
+    'shell-write-note.js': { input: { hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'true' }, cwd: slicetree },
+      check: (r) => { assert.strictEqual(r.status, 0); assert.ok(fs.existsSync(path.join(runRoot, 'tree-snapshots', 'slicetrees-01.json')), 'stores the baseline snapshot'); } },
     'slicetree-sweep.js': { input: { cwd: sweepRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(sweepTree), 'sweeps the merged-and-worked slice'); } },
     'tree-guard.js': { input: implementer({ tool_name: 'Write', cwd: runRepo, tool_input: { file_path: path.join(runRepo, 'a.txt'), content: 'x' } }),
