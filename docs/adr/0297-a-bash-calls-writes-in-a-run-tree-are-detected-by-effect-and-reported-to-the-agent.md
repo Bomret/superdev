@@ -53,6 +53,11 @@ edits and commits in one call draws no note, nor does a write into a tree other 
 background command's or a parallel agent's write into the same tree reads as the next call's, and the note's last
 clause covers it. The snapshot store takes no lock, so tool calls that run in parallel in one tree can race: two Bash
 calls can each name the same write, and a Bash call can store its snapshot over a concurrent file-tool refresh, so the
-next call names that edit. The note's last clause covers both. `scope.js untraced` and the reviewers' grading of a
+next call names that edit. The note's last clause covers both. The stash is shared by every worktree of the
+repository, so a stash push or pop in the main checkout, another worktree, or another session changes this tree's
+stash count, and the tree's next call skips its comparison. Git before 2.35 prints no stash count in porcelain v2
+status, so there `git stash -u` names the files it removes. A git command that deletes a file the stored snapshot
+listed, such as `git reset --hard` or `git rm -f` of a staged new file, draws the note, and the note's git-command
+clause clears it. `scope.js untraced` and the reviewers' grading of a
 listed path stay as they are. Each Bash call in a run tree costs one bounded `git status` call and a fresh hash of each
 dirty or untracked path.
