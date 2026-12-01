@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0298](0298-the-shell-write-snapshot-holds-a-file-it-cannot-hash-as-unhashed.md)
+
 **Amends:** [ADR 0227](0227-guardrails-read-no-shell-words.md): a hook reads the effect of a Bash call in a run
 tree, still reading none of its words, and the run trace still records edits only from file-tool events.
 [ADR 0245](0245-the-run-trace-hook-holds-the-model-guard.md), whose Context says run-trace records nothing when one of
