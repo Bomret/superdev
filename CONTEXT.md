@@ -612,8 +612,6 @@ _Avoid: "template" alone (a knowledge base's **Backend command contract** templa
 **Next block**: the `### Next` section that closes a covered command's last message, holding the next command and one line on what it does, defined once in `references/response-shapes.md` (ADR 0113, INV-0111).
 _Avoid: "handoff" (run handoff is the closing procedure of an execution playbook), "call to action"_
 
-_Avoid: "prompt" (**Prompt prose** is the instruction text a model loads), "auto-continue" (nothing continues without the operator's yes)_
-
 ## Roles
 
 The subagents the controller dispatches. Each runs in isolated context and only its result returns. **Controller** and **Final-reviewer** carry discipline beyond their name, defined under _Controller discipline_ and _Review discipline_ above.
