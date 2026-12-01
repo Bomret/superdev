@@ -16,15 +16,17 @@ shell edits. Restating the rule in prose did not change the behaviour.
 **Decision.**
 
 - **A PostToolUse hook on Bash compares the tree with its last snapshot.** When the hook input's `cwd` lies in a
-  run's scopetree or slicetree, the hook snapshots that tree: its HEAD, its dirty and untracked paths, and each such
-  path's content hash. It compares the snapshot with the one it stored for that tree after the previous call, then
-  stores the new one in the run root. Outside a run tree it makes no git call.
+  run's scopetree or slicetree, the hook snapshots that tree: its HEAD, its stash count, its dirty and untracked paths,
+  and each such path's content hash. It compares the snapshot with the one it stored for that tree after the previous
+  call, then stores the new one in the run root. Outside a run tree it makes no git call.
 - **A changed path is reported, never refused.** The hook names each path whose content changed since the previous
-  snapshot to the agent as additional context, and says that file edits go through `Edit` and `Write`, that a git
+  snapshot to the agent as additional context, a stored path the tree no longer holds and the status no longer lists,
+  such as a deleted untracked file, included. It says that file edits go through `Edit` and `Write`, that a git
   command, a formatter, or a generator is fine, and that a call which wrote none of them can ignore the note. The
   call has already run, and the hook denies nothing.
-- **A moved HEAD skips the comparison.** A commit, merge, rebase, checkout, or revert changes files legitimately,
-  and only the commits' contents could tell it from a hand edit. The hook stores a fresh snapshot and says nothing.
+- **A moved HEAD or a changed stash count skips the comparison.** A commit, merge, rebase, checkout, revert, or stash
+  changes files legitimately, and only the commits' contents could tell it from a hand edit. The hook stores a fresh
+  snapshot and says nothing.
 - **A file-tool edit refreshes the snapshot.** The run-trace hook, on an `Edit`, `Write`, or `NotebookEdit` in a run
   tree, updates the stored snapshot entry of the path it records, so a file-tool edit between two Bash calls never
   reads as a shell write. The run trace gains no line kind.
@@ -46,5 +48,8 @@ shell edits. Restating the rule in prose did not change the behaviour.
 **Consequences.** An agent working in a run tree learns of its shell write right after the call. A Bash call that
 edits and commits in one call draws no note, nor does a write into a tree other than the one holding `cwd`. A
 background command's or a parallel agent's write into the same tree reads as the next call's, and the note's last
-clause covers it. `scope.js untraced` and the reviewers' grading of a listed path stay as they are. Each Bash call in
-a run tree costs one bounded `git status` call and a hash of each dirty or untracked path.
+clause covers it. The snapshot store takes no lock, so tool calls that run in parallel in one tree can race: two Bash
+calls can each name the same write, and a Bash call can store its snapshot over a concurrent file-tool refresh, so the
+next call names that edit. The note's last clause covers both. `scope.js untraced` and the reviewers' grading of a
+listed path stay as they are. Each Bash call in a run tree costs one bounded `git status` call and a fresh hash of each
+dirty or untracked path.
