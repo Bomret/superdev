@@ -187,13 +187,16 @@ answer (INV-0199). `baseHistoryHasPatch` and `baseCommitHoldsBranch` are their b
 guards its own CLI entry with `require.main === module`. `hooks/run-trace.js` takes
 the trace writer `appendTrace` from `trace-log.js`,
 the tree locator `locate` and the test-path classifier `isTestPath` (ADR 0128) from `run-tree.js`,
-the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the `require`s of `trace-log.js`, `run-tree.js`, and `dispatch.js`, and a module among them that fails to load
-leaves the hook recording nothing (ADR 0117, INV-0159). `tree-snapshot.js` loads through a `try` of its own. `refreshPath` runs after
-an edit line is written, and a module that fails to load or a refresh that throws skips the refresh and leaves that line (ADR 0297). `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`,
-and a module that fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`,
-`writeFileAtomic` from `atomic-write.js`, and `drivePath` from `drive-path.js`, and keeps each tree's snapshot in
-`<run-root>/tree-snapshots/`. Its model guard, which denies a modelless dispatch to a superdev
-agent on PreToolUse(Agent), requires no module, so a failed load leaves the deny in force (ADR 0245). `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `publish-kb.js` takes
+the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the `require`s of `trace-log.js`, `run-tree.js`, and
+`dispatch.js`. A module among them that fails to load leaves the hook recording nothing (ADR 0117, INV-0159).
+`tree-snapshot.js` loads through a `try` of its own. `refreshPath` runs after an edit line is written. A module that
+fails to load, or a refresh that throws, skips the refresh and leaves that line (ADR 0297). The hook's model guard
+denies a modelless dispatch to a superdev
+agent on PreToolUse(Agent). It requires no module, so a failed load leaves the deny in force (ADR 0245).
+`hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`. A module that
+fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`. It
+takes `writeFileAtomic` from `atomic-write.js` and `drivePath` from `drive-path.js`. It keeps each tree's snapshot in
+`<run-root>/tree-snapshots/`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
 `refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends a `ledger`
 trace event like every other ledger-writing verb. Normalisation is per

@@ -365,8 +365,7 @@ test slot.
 The shell-write note rests on two platform behaviours (ADR 0297). A `PostToolUse` hook on `Bash` that prints
 `hookSpecificOutput.additionalContext` reaches the context of the agent that made the call, a dispatched subagent
 included. The hook input's `cwd` is the directory the call's write landed in. Inside a subagent, a `cd` does not carry
-over to that subagent's next Bash call, so the next call's input `cwd` and its write both stay at the subagent's starting
-directory.
+over to the next Bash call. That call's input `cwd` and its write both stay at the subagent's starting directory.
 
 **Mitigation (implemented):** `plugin/hooks/shell-write-note.js` locates the run tree from the input `cwd` and names
 paths relative to that tree's root. It judges only the tree holding `cwd`, and a write into another tree draws no note
@@ -374,12 +373,12 @@ paths relative to that tree's root. It judges only the tree holding `cwd`, and a
 
 **Fix required at:** none. The behaviour is what the hook needs.
 
-Verified 2026-12-01, on Claude Code 2.1.327, with `claude -p --model haiku --plugin-dir <scopetree>/plugin` in a
-fixture run's scopetree, plus a `--settings` `PostToolUse` hook on `Bash` that logged each hook input. The main thread
-ran `true`, then `echo main > main-probe.txt`, and reported the hook's additional context naming `"main-probe.txt"`.
-A `general-purpose` subagent ran `true`, `cd src`, and `echo sub > sub-probe.txt`, and reported the same note naming
-`"sub-probe.txt"`. The file landed at the scopetree root, and all three of the subagent's logged inputs carried
-`agent_id` and the scopetree as `cwd`, the one after `cd src` included.
+Verified 2026-12-01, on Claude Code 2.1.327. The probe ran `claude -p --model haiku --plugin-dir <scopetree>/plugin`
+in a fixture run's scopetree. A `--settings` `PostToolUse` hook on `Bash` logged each hook input. The main thread ran
+`true`, then `echo main > main-probe.txt`. It reported the hook's additional context naming `"main-probe.txt"`.
+A `general-purpose` subagent ran `true`, `cd src`, and `echo sub > sub-probe.txt`. It reported the same note naming
+`"sub-probe.txt"`. The file landed at the scopetree root. All three of the subagent's logged inputs carried `agent_id`
+and the scopetree as `cwd`, the one after `cd src` included.
 
 ## No alert on a pending AskUserQuestion
 

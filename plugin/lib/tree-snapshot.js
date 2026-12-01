@@ -30,9 +30,9 @@ function gitStatus(tree) {
   return r.error || r.signal || r.status !== 0 ? null : r.stdout;
 }
 
-// The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`: true where the status says the
-// working tree no longer holds it, so a missing file is expected; false where a missing file means it disappeared after the status
-// call.
+// The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`. It is true where the status says the
+// working tree no longer holds the path, so a missing file is expected. It is false where a missing file means the path disappeared
+// after the status call.
 function parseStatus(out) {
   const recs = out.split('\0');
   let head = null;
@@ -110,7 +110,7 @@ function store(file, snap) {
 }
 
 // The paths whose content differs between `stored` and `fresh`: changed, newly listed, or newly deleted. A path `stored` held as a
-// file that `fresh` no longer lists and the tree no longer holds is deleted too, such as an untracked file removed; a tracked file
+// file that `fresh` no longer lists and the tree no longer holds is deleted too, such as a removed untracked file. A tracked file
 // put back to its committed content still exists, and is not named.
 function changedPaths(tree, stored, fresh) {
   const changed = Object.keys(fresh.entries).filter((p) => {
@@ -147,8 +147,8 @@ function noteText(paths) {
 }
 
 // The hook output for a Bash call's hook input, or null for no note. A call outside every run tree makes no git call. A tree with
-// no stored snapshot stores its baseline; a moved HEAD or a changed stash count stores the new snapshot; otherwise each changed path
-// is named, and the new snapshot is stored first, so a store that fails gives no note. A git read that fails or is killed stores
+// no stored snapshot stores its baseline. A moved HEAD or a changed stash count stores the new snapshot. Otherwise the new snapshot
+// is stored first and each changed path is named, so a store that fails gives no note. A git read that fails or is killed stores
 // nothing.
 function snapshotNote(input) {
   if (!input || typeof input !== 'object' || input.tool_name !== 'Bash') return null;

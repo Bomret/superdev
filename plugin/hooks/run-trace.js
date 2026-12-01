@@ -117,8 +117,8 @@ function record(input) {
   if (!at) return null;
   const kind = isTestPath(at.tree, at.rel) ? 'test' : 'impl';
   writeLines([[at.runRoot, { slice: at.slice, agent, kind: 'edit', fields: [kind, at.rel] }]]);
-  // The edited file's entry in its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297). The edit line
-  // is already written, so a refresh that is missing or fails is skipped and changes nothing the hook records or prints.
+  // Refresh the edited file's entry in its tree's snapshot, so the shell-write note never names a file-tool edit (ADR 0297). The
+  // edit line is already written. A refresh that is missing or fails is skipped and changes nothing the hook records or prints.
   try { refreshPath(at.runRoot, at.tree, at.rel); } catch { /* the next Bash call may name the file */ }
   return null;
 }

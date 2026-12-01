@@ -1255,7 +1255,7 @@ Paths: plugin/hooks/*.js, plugin/lib/*.js
 
 Class: safety
 Concepts: Run trace
-Statement: run-trace guards nothing: whatever fails in it, such as an unloadable module or a throwing function, it denies no call, prints nothing, records no partial event, and exits 0 (ADR 0159, ADR 0227).
+Statement: run-trace guards nothing: whatever fails in it, such as an unloadable module or a throwing function, it denies no call, prints nothing, records no partial event, and exits 0 (ADR 0159, ADR 0227). The one exception is `tree-snapshot.js`: when it is unloadable, or its `refreshPath` is missing or throws, the hook still records the edit and skips the refresh (INV-0159).
 Breaks: loudly
 Check: tests/run-trace-guards.test.js — with any module it loads unloadable, or a function of one throwing, the hook records nothing, except that `tree-snapshot.js` unloadable or its `refreshPath` missing or throwing still records the edit (INV-0159)
 Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
