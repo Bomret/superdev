@@ -13,8 +13,9 @@ threw the same way, so the note stayed silent for the rest of the run, and nothi
 
 - **A file the snapshot cannot hash gets an unhashed entry.** The entry is distinct from a hashed file and from a
   deleted path. A file is unhashed when it passes the per-file cap of 32 MiB, passes what remains of the per-snapshot
-  budget of 256 MiB, or cannot be opened or read for any reason other than an absent path. A path that is no regular
-  file, such as a FIFO, a socket, or a device, is unhashed too, and the snapshot never opens it.
+  budget of 256 MiB, or cannot be opened or read for any reason other than an absent path. A FIFO,
+  socket, or device is unhashed too, and the snapshot never opens it. A symlink is hashed by its link text, and a
+  directory gets no entry.
 - **An unhashed entry is never compared by content.** A path unhashed in either snapshot is never named as changed. A
   Bash call that deletes an unhashed file draws the note naming it, because the deletion is observed without its
   content.
