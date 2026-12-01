@@ -187,8 +187,12 @@ answer (INV-0199). `baseHistoryHasPatch` and `baseCommitHoldsBranch` are their b
 guards its own CLI entry with `require.main === module`. `hooks/run-trace.js` takes
 the trace writer `appendTrace` from `trace-log.js`,
 the tree locator `locate` and the test-path classifier `isTestPath` (ADR 0128) from `run-tree.js`,
-and the dispatch readers from `dispatch.js`. The hook reads no Bash command (ADR 0227). One `try` guards the three `require`s, and a module that fails to load
-leaves the hook recording nothing (ADR 0117, INV-0159). Its model guard, which denies a modelless dispatch to a superdev
+the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the four `require`s, and a module that fails to load
+leaves the hook recording nothing (ADR 0117, INV-0159). `refreshPath` runs after an edit line is written, and a refresh that throws
+leaves that line (ADR 0297). `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`,
+and a module that fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`,
+`writeFileAtomic` from `atomic-write.js`, and `drivePath` from `drive-path.js`, and keeps each tree's snapshot in
+`<run-root>/tree-snapshots/`. Its model guard, which denies a modelless dispatch to a superdev
 agent on PreToolUse(Agent), requires no module, so a failed load leaves the deny in force (ADR 0245). `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
 `refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends a `ledger`
@@ -512,7 +516,8 @@ a second `open` reuses them. Each refusal is one `open:` line on stderr. The cod
 and `tests/scope-open.test.js` holds its cases.
 
 `discard --root <run-root>` is the one sanctioned removal of a run's ledger and run trace (ADR 0208, INV-0181). It removes
-`ledger.md`, `trace.log`, and `run.lock`, then removes the run root when that leaves it empty. It refuses, removing nothing, a
+`ledger.md`, `trace.log`, `run.lock`, the digest sidecar and its lock, and the shell-write note's `tree-snapshots/` directory, then
+removes the run root when that leaves it empty. It refuses, removing nothing, a
 missing `--root`, a root that does not resolve (after `..`, symlinks, and a drive path) to `<main working tree>/.superdev/scopes/<scope>`,
 and a run whose stage is later than `planned`. An absent file or an absent root exits 0. `/superdev:plan`'s label revision calls
 it. The code lives in `plugin/lib/discard.js`, and `tests/scope-discard.test.js` holds its cases. `plugin/lib/drive-path.js`, the
