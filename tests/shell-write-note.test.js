@@ -96,6 +96,168 @@ function gitShim({ sleep = 0 } = {}) {
 
 const storeOf = (fx, name) => path.join(fx.root, 'tree-snapshots', `${name}.json`);
 
+// Creates `file` as a sparse file of `size` bytes, so no case writes the bytes.
+function sparse(file, size) {
+  const fd = fs.openSync(file, 'w');
+  try {
+    fs.ftruncateSync(fd, size);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+const MiB = 1024 * 1024;
+const noChmod = process.platform === 'win32' || process.getuid?.() === 0;
+
+test('an untracked file over 2 GiB leaves the note working: a later change to another file is named, the oversized file never', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  sparse(path.join(t, 'huge.bin'), 2 ** 31 + 1);
+  assert.equal(hook(t).stdout, '', 'baseline');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'after the huge file\n');
+  assert.deepEqual(named(hook(t).note).paths, ['a.txt']);
+  sparse(path.join(t, 'huge.bin'), 2 ** 31 + 7);
+  assert.equal(hook(t).stdout, '', 'the oversized file changed while it stays oversized');
+});
+
+test('an untracked file the agent cannot read leaves the note working: a later change to another file is named', { skip: noChmod }, () => {
+  const fx = fixture();
+  const t = fx.slice;
+  const locked = path.join(t, 'locked.txt');
+  fs.writeFileSync(locked, 'secret\n');
+  fs.chmodSync(locked, 0o000);
+  try {
+    assert.equal(hook(t).stdout, '', 'baseline');
+    fs.writeFileSync(path.join(t, 'a.txt'), 'after the locked file\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt']);
+  } finally {
+    fs.chmodSync(locked, 0o644);
+  }
+});
+
+const entryIn = (fx, rel) => JSON.parse(fs.readFileSync(storeOf(fx, 'slicetrees-01'), 'utf8')).entries[rel];
+
+test('an unhashed file draws no note becoming unhashed, hashable again, or first appearing; deleting it draws the note, untracked or tracked', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.writeFileSync(path.join(t, 'u.bin'), 'small\n');
+  hook(t);
+  sparse(path.join(t, 'u.bin'), 40 * MiB);
+  assert.equal(hook(t).stdout, '', 'becoming unhashed');
+  assert.deepEqual(entryIn(fx, 'u.bin'), { unhashed: true });
+  fs.writeFileSync(path.join(t, 'u.bin'), 'small again\n');
+  assert.equal(hook(t).stdout, '', 'hashable again');
+  sparse(path.join(t, 'new.bin'), 40 * MiB);
+  fs.writeFileSync(path.join(t, 'a.txt'), 'beside a new unhashed file\n');
+  assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'first appearing unhashed');
+  fs.rmSync(path.join(t, 'new.bin'));
+  assert.deepEqual(named(hook(t).note).paths, ['new.bin'], 'an untracked unhashed file deleted');
+  sparse(path.join(t, 'b.txt'), 40 * MiB);
+  hook(t);
+  assert.deepEqual(entryIn(fx, 'b.txt'), { unhashed: true });
+  fs.rmSync(path.join(t, 'b.txt'));
+  assert.deepEqual(named(hook(t).note).paths, ['b.txt'], 'a tracked unhashed file deleted');
+});
+
+test('past the snapshot budget a file is held as unhashed, a smaller file later in status order is still hashed, and a change within the budget is named', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  for (let i = 0; i < 9; i++) sparse(path.join(t, `big${i}.bin`), 30 * MiB);
+  fs.writeFileSync(path.join(t, 'z.txt'), 'z\n');
+  hook(t);
+  for (let i = 0; i < 8; i++) assert.ok(entryIn(fx, `big${i}.bin`).hash, `big${i}.bin is hashed`);
+  assert.deepEqual(entryIn(fx, 'big8.bin'), { unhashed: true }, 'the file past what remains of the budget');
+  assert.ok(entryIn(fx, 'z.txt').hash, 'the smaller file after it');
+  fs.writeFileSync(path.join(t, 'a.txt'), 'within the budget\n');
+  fs.writeFileSync(path.join(t, 'z.txt'), 'z changed\n');
+  assert.deepEqual(named(hook(t).note).paths.sort(), ['a.txt', 'z.txt']);
+});
+
+// Runs the hook with a preload that makes `lstat` report a regular file for `name` and `fstat` report `size` bytes for it, so the
+// hook meets what a file swapped or grown after its lstat leaves at open and read. A run that blocks is ended at 60 s.
+function hookSwapped(t, name, size) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-write-note-swap-'));
+  made.push(dir);
+  const regular = path.join(dir, 'regular');
+  fs.writeFileSync(regular, 'r');
+  const preloadFile = path.join(dir, 'preload.js');
+  fs.writeFileSync(preloadFile, `const fs = require('fs'); const fds = new Set(); const name = ${JSON.stringify(name)};
+const hit = (p) => typeof p === 'string' && p.endsWith(require('path').sep + name);
+const { lstatSync, openSync, fstatSync, closeSync } = fs;
+fs.lstatSync = (p, ...a) => (hit(p) ? lstatSync(${JSON.stringify(regular)}) : lstatSync(p, ...a));
+fs.openSync = (p, ...a) => { const fd = openSync(p, ...a); if (hit(p)) fds.add(fd); return fd; };
+fs.fstatSync = (fd, ...a) => { const s = fstatSync(fd, ...a); if (fds.has(fd) && ${size} !== null) s.size = ${size}; return s; };
+fs.closeSync = (fd) => { fds.delete(fd); return closeSync(fd); };`);
+  const r = cp.spawnSync(process.execPath, ['-r', preloadFile, hookPath], {
+    input: JSON.stringify({ hook_event_name: 'PostToolUse', cwd: t, tool_name: 'Bash', tool_input: { command: 'x' } }),
+    encoding: 'utf8', timeout: 60000,
+  });
+  assert.equal(r.signal, null, 'the hook did not block');
+  assert.equal(r.status, 0);
+  return r.stdout;
+}
+
+test('a file that grows past the cap while read is held as unhashed with no partial hash', () => {
+  const fx = fixture();
+  const t = fx.slice;
+  sparse(path.join(t, 'grows.bin'), 40 * MiB);
+  hook(t);
+  fs.writeFileSync(path.join(t, 'a.txt'), 'beside a growing file\n');
+  assert.deepEqual(named(JSON.parse(hookSwapped(t, 'grows.bin', 1)).hookSpecificOutput.additionalContext).paths, ['a.txt']);
+  assert.deepEqual(entryIn(fx, 'grows.bin'), { unhashed: true });
+});
+
+test('a file replaced by a FIFO, a directory, or a symlink after its lstat is held as unhashed, never blocks, and follows no link', { skip: process.platform === 'win32' }, () => {
+  for (const kind of ['fifo', 'dir', 'link']) {
+    const fx = fixture();
+    const t = fx.slice;
+    const f = path.join(t, 'b.txt');
+    hook(t);
+    fs.rmSync(f);
+    if (kind === 'fifo') cp.execFileSync('mkfifo', [f]);
+    else if (kind === 'dir') fs.mkdirSync(f);
+    else fs.symlinkSync(path.join(t, 'a.txt'), f);
+    assert.equal(hookSwapped(t, 'b.txt', null), '', `${kind}: no note`);
+    assert.deepEqual(entryIn(fx, 'b.txt'), { unhashed: true }, kind);
+  }
+});
+
+test('a directory made unreadable after its file was stored keeps the note working', { skip: noChmod }, () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.mkdirSync(path.join(t, 'd'));
+  fs.writeFileSync(path.join(t, 'd', 'x.txt'), 'x\n');
+  hook(t);
+  fs.chmodSync(path.join(t, 'd'), 0o000);
+  try {
+    fs.writeFileSync(path.join(t, 'a.txt'), 'beside an unreadable directory\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt']);
+  } finally {
+    fs.chmodSync(path.join(t, 'd'), 0o755);
+  }
+});
+
+test('a path the status lists as present that is gone at read time gives no note for that call alone', { skip: process.platform === 'win32' }, () => {
+  const fx = fixture();
+  const t = fx.slice;
+  fs.writeFileSync(path.join(t, 'vanishes.txt'), 'v\n');
+  hook(t);
+  fs.writeFileSync(path.join(t, 'a.txt'), 'during the vanish\n');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-write-note-vanish-'));
+  made.push(dir);
+  fs.writeFileSync(path.join(dir, 'git'), `#!/bin/sh\n'${realGit}' "$@"\nrc=$?\nrm -f '${path.join(t, 'vanishes.txt')}'\nexit $rc\n`, { mode: 0o755 });
+  assert.equal(hook(t, { env: { PATH: `${dir}${path.delimiter}${process.env.PATH}` } }).stdout, '', 'the call that met the vanished path');
+  assert.deepEqual(named(hook(t).note).paths.sort(), ['a.txt', 'vanishes.txt'], 'the next call');
+});
+
+test('a hashed entry keeps the form an earlier release stored, so a stored snapshot reads as before', () => {
+  const fx = fixture();
+  fs.writeFileSync(path.join(fx.slice, 'a.txt'), 'dirty\n');
+  hook(fx.slice);
+  const want = require('node:crypto').createHash('sha256').update('file\0').update('dirty\n').digest('hex');
+  assert.deepEqual(entryIn(fx, 'a.txt'), { hash: want });
+});
+
 test('hooks.json registers shell-write-note.js on Bash for PostToolUse and PostToolUseFailure, as its own entries', () => {
   const hooks = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'plugin', 'hooks', 'hooks.json'), 'utf8')).hooks;
   for (const event of ['PostToolUse', 'PostToolUseFailure']) {

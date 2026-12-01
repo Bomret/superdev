@@ -1,7 +1,8 @@
 'use strict';
 
 // tree-snapshot.js: a run tree's snapshot for the shell-write note (ADR 0297). A snapshot holds the tree's HEAD, its stash count, and
-// each dirty or untracked path with its content hash, read through one bounded `git status` from the tree root. It is stored per tree under the
+// each dirty or untracked path with its content hash, read through one bounded `git status` from the tree root. A path the snapshot
+// cannot hash within its bounds, or cannot read, is held as unhashed (ADR 0298). It is stored per tree under the
 // run root's `tree-snapshots/`, compared with the snapshot of the tree's previous Bash call, and turned into the note naming each
 // path whose content changed since.
 
@@ -61,34 +62,76 @@ function parseStatus(out) {
   return head === null ? null : { head, stash, paths };
 }
 
+// A regular file is hashed only up to this many bytes, and one snapshot reads at most the budget's bytes of file content, spent in
+// status order (ADR 0298).
+const FILE_CAP = 32 * 1024 * 1024;
+const SNAPSHOT_BUDGET = 256 * 1024 * 1024;
+const CHUNK = 1024 * 1024;
+
+// The entry of a path the snapshot could not hash. It carries no `hash`, so it is neither a hashed file nor a deleted path.
+const UNHASHED = { unhashed: true };
+
+// Opened without following a symlink and without blocking on a FIFO. Windows lacks both flags, and its open blocks on neither.
+const OPEN_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
+
 // The entry of one path: { hash } for a regular file or a symlink (hashed by its link text, never followed), { hash: null } for a
-// deleted path, undefined for a path to skip (a directory, such as a nested repository, or any other kind of file). A missing file
-// that the status did not report as gone throws: it disappeared after the status call.
-function entryOf(tree, rel, gone) {
+// deleted path, UNHASHED for a path the snapshot cannot hash, undefined for a directory to skip, such as a nested repository. A
+// missing file that the status did not report as gone throws: it disappeared after the status call. Any other error holds the path
+// as unhashed. `budget` is { left } in bytes, or null to apply the per-file cap alone.
+function entryOf(tree, rel, gone, budget) {
   const abs = path.join(tree, rel);
-  let st;
   try {
-    st = fs.lstatSync(abs);
+    const st = fs.lstatSync(abs);
+    if (st.isDirectory()) return undefined;
+    if (st.isSymbolicLink()) return { hash: crypto.createHash('sha256').update('link\0').update(fs.readlinkSync(abs)).digest('hex') };
+    return hashFile(abs, budget);
   } catch (e) {
-    if (isAbsent(e) && gone) return { hash: null };
+    if (!isAbsent(e)) return UNHASHED;
+    if (gone) return { hash: null };
     throw e;
   }
-  if (!st.isFile() && !st.isSymbolicLink()) return undefined;
-  const h = crypto.createHash('sha256');
-  if (st.isSymbolicLink()) h.update('link\0').update(fs.readlinkSync(abs));
-  else h.update('file\0').update(fs.readFileSync(abs));
-  return { hash: h.digest('hex') };
 }
 
-// The snapshot of `tree`, or null when git cannot answer. Every listed path is hashed on every call.
+// The entry of a file read through one descriptor: { hash } for a regular file read within its bound, UNHASHED for anything that is
+// no regular file once opened, or whose size passes the bound before or while it is read. The bytes read are taken from `budget`.
+function hashFile(abs, budget) {
+  const fd = fs.openSync(abs, OPEN_FLAGS);
+  try {
+    const st = fs.fstatSync(fd);
+    if (!st.isFile()) return UNHASHED;
+    const bound = budget ? Math.min(FILE_CAP, budget.left) : FILE_CAP;
+    if (st.size > bound) return UNHASHED;
+    const h = crypto.createHash('sha256').update('file\0');
+    const buf = Buffer.allocUnsafe(CHUNK);
+    let read = 0;
+    try {
+      for (;;) {
+        const n = fs.readSync(fd, buf, 0, Math.min(CHUNK, bound + 1 - read), null);
+        if (n === 0) break;
+        read += n;
+        if (read > bound) return UNHASHED;
+        h.update(buf.subarray(0, n));
+      }
+    } finally {
+      if (budget) budget.left -= read;
+    }
+    return { hash: h.digest('hex') };
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+// The snapshot of `tree`, or null when git cannot answer. Each listed path is hashed within the per-file cap and what remains of
+// the snapshot's budget, and held as unhashed past either.
 function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
   const parsed = parseStatus(out);
   if (!parsed) return null;
   const entries = {};
+  const budget = { left: SNAPSHOT_BUDGET };
   for (const { p, gone } of parsed.paths) {
-    const e = entryOf(tree, p, gone);
+    const e = entryOf(tree, p, gone, budget);
     if (e) entries[p] = e;
   }
   return { head: parsed.head, stash: parsed.stash, entries };
@@ -109,26 +152,32 @@ function store(file, snap) {
   writeFileAtomic(file, JSON.stringify(snap));
 }
 
-// The paths whose content differs between `stored` and `fresh`: changed, newly listed, or newly deleted. A path `stored` held as a
-// file that `fresh` no longer lists and the tree no longer holds is deleted too, such as a removed untracked file. A tracked file
-// put back to its committed content still exists, and is not named.
+// The paths whose content differs between `stored` and `fresh`: changed, newly listed, or newly deleted. A path unhashed on either
+// side is never named for its content, and is named only once deleted. A path `stored` held as a file, hashed or unhashed, that
+// `fresh` no longer lists and the tree no longer holds is deleted too, such as a removed untracked file. A tracked file put back to
+// its committed content still exists, and is not named.
 function changedPaths(tree, stored, fresh) {
   const changed = Object.keys(fresh.entries).filter((p) => {
+    const f = fresh.entries[p];
     const s = stored.entries[p];
-    return !s || s.hash !== fresh.entries[p].hash;
+    if (f.unhashed) return false;
+    if (s && s.unhashed) return f.hash === null;
+    return !s || s.hash !== f.hash;
   });
-  const removed = Object.keys(stored.entries).filter((p) => stored.entries[p].hash && !fresh.entries[p] && missing(path.join(tree, p)));
+  const removed = Object.keys(stored.entries).filter((p) => {
+    const s = stored.entries[p];
+    return (s.hash || s.unhashed) && !fresh.entries[p] && missing(path.join(tree, p));
+  });
   return [...changed, ...removed];
 }
 
-// Whether nothing, not even a dangling symlink, sits at `abs`. Any error other than an absent path throws.
+// Whether nothing, not even a dangling symlink, sits at `abs`. Any error other than an absent path reads as present.
 function missing(abs) {
   try {
     fs.lstatSync(abs);
     return false;
   } catch (e) {
-    if (isAbsent(e)) return true;
-    throw e;
+    return isAbsent(e);
   }
 }
 
@@ -167,11 +216,12 @@ function snapshotNote(input) {
 
 // Updates the stored entry of one path after an Edit, Write, or NotebookEdit, so the next Bash comparison in that tree reads the edit
 // as no change. A tree with no stored snapshot gets none: a partial snapshot would name every earlier dirty path at the next call.
+// The path is hashed within the per-file cap alone, and a file past it or unreadable is stored as unhashed.
 function refreshPath(runRoot, tree, rel) {
   const file = storeFile(runRoot, tree);
   const stored = readStored(file);
   if (!stored) return;
-  const e = entryOf(tree, rel, true);
+  const e = entryOf(tree, rel, true, null);
   if (e) stored.entries[rel] = e;
   else delete stored.entries[rel];
   store(file, stored);
