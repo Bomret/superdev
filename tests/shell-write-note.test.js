@@ -222,6 +222,26 @@ test('a file replaced by a FIFO, a directory, or a symlink after its lstat is he
   }
 });
 
+test('a tracked file replaced by a FIFO is held as unhashed without being opened, so a writer blocked opening it stays blocked', { skip: process.platform === 'win32' }, async () => {
+  const fx = fixture();
+  const t = fx.slice;
+  const f = path.join(t, 'b.txt');
+  hook(t);
+  fs.rmSync(f);
+  cp.execFileSync('mkfifo', [f]);
+  const writer = cp.spawn('sh', ['-c', `echo x > '${f}'`], { stdio: 'ignore' });
+  const exited = new Promise((resolve) => writer.on('exit', () => resolve(true)));
+  try {
+    assert.equal(hook(t).stdout, '', 'no note');
+    const ended = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(false), 2000))]);
+    assert.equal(ended, false, 'the writer is still blocked in its open');
+    assert.deepEqual(entryIn(fx, 'b.txt'), { unhashed: true });
+  } finally {
+    writer.kill('SIGKILL');
+    await exited;
+  }
+});
+
 test('a directory made unreadable after its file was stored keeps the note working', { skip: noChmod }, () => {
   const fx = fixture();
   const t = fx.slice;

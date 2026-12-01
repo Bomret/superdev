@@ -75,7 +75,8 @@ const UNHASHED = { unhashed: true };
 const OPEN_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
 
 // The entry of one path: { hash } for a regular file or a symlink (hashed by its link text, never followed), { hash: null } for a
-// deleted path, UNHASHED for a path the snapshot cannot hash, undefined for a directory to skip, such as a nested repository. A
+// deleted path, UNHASHED for a path the snapshot cannot hash, a FIFO, socket, or device included, which is never opened, so a
+// writer blocked opening a FIFO stays blocked. undefined for a directory to skip, such as a nested repository. A
 // missing file that the status did not report as gone throws: it disappeared after the status call. Any other error holds the path
 // as unhashed. `budget` is { left } in bytes, or null to apply the per-file cap alone.
 function entryOf(tree, rel, gone, budget) {
@@ -84,6 +85,7 @@ function entryOf(tree, rel, gone, budget) {
     const st = fs.lstatSync(abs);
     if (st.isDirectory()) return undefined;
     if (st.isSymbolicLink()) return { hash: crypto.createHash('sha256').update('link\0').update(fs.readlinkSync(abs)).digest('hex') };
+    if (!st.isFile()) return UNHASHED;
     return hashFile(abs, budget);
   } catch (e) {
     if (!isAbsent(e)) return UNHASHED;
