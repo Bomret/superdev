@@ -37,16 +37,15 @@ function gitStatus(tree) {
 // The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`. It is true where the status says the
 // working tree no longer holds the path, so a missing file is expected. It is false where a missing file means the path disappeared
 // after the status call. Each path also carries `raw`, true where git reports its name in bytes that are not valid UTF-8. The output
-// is decoded once, and each record's bytes are checked once: the header fields of a record are ASCII, so a record that is not valid
-// UTF-8 holds a path that is not.
+// is split once into its NUL-terminated records, and each record is decoded once and judged by `isUtf8` once: the header fields of a
+// record are ASCII, so a record that is not valid UTF-8 holds a path that is not.
 function parseStatus(out) {
-  const recs = out.toString('utf8').split('\0');
-  const raw = [];
-  for (let i = 0, at = 0; i < recs.length; i++) {
-    const end = i === recs.length - 1 ? out.length : out.indexOf(0, at);
-    raw.push(recs[i].includes('�') && !isUtf8(out.subarray(at, end)));
-    at = end + 1;
-  }
+  const bufs = [];
+  let at = 0;
+  for (let end; (end = out.indexOf(0, at)) !== -1; at = end + 1) bufs.push(out.subarray(at, end));
+  bufs.push(out.subarray(at));
+  const recs = bufs.map((b) => b.toString('utf8'));
+  const raw = bufs.map((b) => !isUtf8(b));
   let head = null;
   let stash = 0;
   const paths = [];

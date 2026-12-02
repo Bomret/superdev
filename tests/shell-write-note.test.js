@@ -563,16 +563,6 @@ test('a file name holding a newline and instruction-like text reaches the note J
 // file system unchanged.
 const rawPath = (dir, name) => Buffer.concat([Buffer.from(dir + path.sep), Buffer.from(name, 'latin1')]);
 
-// Removes the Buffer path `p` and everything under it, reading each directory as bytes, so a name that is not valid UTF-8 goes too.
-function rmRaw(p) {
-  const st = fs.lstatSync(p, { throwIfNoEntry: false });
-  if (!st) return;
-  if (st.isDirectory()) {
-    for (const n of fs.readdirSync(p, { encoding: 'buffer' })) rmRaw(Buffer.concat([p, Buffer.from(path.sep), n]));
-    fs.rmdirSync(p);
-  } else fs.unlinkSync(p);
-}
-
 // Whether the temp file system the fixtures live on keeps a file name that is not valid UTF-8 byte for byte. Probed once.
 let rawNames;
 function holdsRawNames() {
@@ -584,7 +574,7 @@ function holdsRawNames() {
   } catch {
     rawNames = false;
   } finally {
-    rmRaw(Buffer.from(dir));
+    fs.rmSync(Buffer.from(dir), { recursive: true, force: true });
   }
   return rawNames;
 }
@@ -611,7 +601,7 @@ test('an untracked file whose name is not valid UTF-8 leaves the note working an
     fs.appendFileSync(path.join(t, '.git', 'info', 'exclude'), Buffer.from('f\xff.bin\n', 'latin1'));
     assert.equal(hook(t).stdout, '', 'newly ignored');
   } finally {
-    rmRaw(Buffer.from(fx.base));
+    fs.rmSync(Buffer.from(fx.base), { recursive: true, force: true });
   }
 });
 
@@ -636,7 +626,36 @@ test('a directory whose name is not valid UTF-8, and a rename from such a name, 
     fs.writeFileSync(path.join(t, 'a.txt'), 'beside the rename\n');
     assert.deepEqual(named(hook(t).note).paths.sort(), ['a.txt', 'renamed.txt'], 'the rename');
   } finally {
-    rmRaw(Buffer.from(fx.base));
+    fs.rmSync(Buffer.from(fx.base), { recursive: true, force: true });
+  }
+});
+
+test('a tracked file whose name is not valid UTF-8 replaced by a FIFO is never opened, so a writer blocked opening it stays blocked and a change beside it is named', async (ctx) => {
+  if (!holdsRawNames()) return ctx.skip(NO_RAW);
+  const fx = fixture();
+  const t = fx.slice;
+  const name = '"$(printf \'q\\377\')"';
+  let writer;
+  let exited;
+  try {
+    fs.writeFileSync(rawPath(t, 'q\xff'), 'tracked\n');
+    git(['add', '-A'], t);
+    git(['commit', '-q', '-m', 'a name not valid UTF-8'], t);
+    hook(t);
+    fs.unlinkSync(rawPath(t, 'q\xff'));
+    cp.execFileSync('sh', ['-c', `mkfifo ${name}`], { cwd: t });
+    writer = cp.spawn('sh', ['-c', `echo x > ${name}`], { cwd: t, stdio: 'ignore' });
+    exited = new Promise((resolve) => writer.on('exit', () => resolve(true)));
+    fs.writeFileSync(path.join(t, 'a.txt'), 'beside the FIFO\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'only the valid name is named');
+    const ended = await Promise.race([exited, new Promise((resolve) => setTimeout(() => resolve(false), 2000))]);
+    assert.equal(ended, false, 'the writer is still blocked in its open');
+  } finally {
+    if (writer) {
+      writer.kill('SIGKILL');
+      await exited;
+    }
+    fs.rmSync(Buffer.from(fx.base), { recursive: true, force: true });
   }
 });
 
@@ -665,7 +684,7 @@ test('a name not valid UTF-8 that decodes to the text of a valid file draws no n
     fs.writeFileSync(path.join(t, 'a.txt'), 'control\n');
     assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'control');
   } finally {
-    rmRaw(Buffer.from(fx.base));
+    fs.rmSync(Buffer.from(fx.base), { recursive: true, force: true });
   }
 });
 
