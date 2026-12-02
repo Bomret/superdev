@@ -3,8 +3,8 @@
 // tree-snapshot.js: a run tree's snapshot for the shell-write note (ADR 0297). A snapshot holds the tree's HEAD, its stash count, and
 // each dirty or untracked path with its content hash, read through one bounded `git status` from the tree root. A path the snapshot
 // cannot hash within its bounds, or cannot read, is held as unhashed (ADR 0298). A path whose name git reports in bytes that are not
-// valid UTF-8 is held as unhashed under a marker of its own: it is never read through its decoded name and never named, not for its
-// content and not when it leaves the status listing, so ADR 0298's deletion rule has this one exception (INV-0214). It is stored per
+// valid UTF-8 is held as unhashed under a marker of its own. It is never read through its decoded name. It is never named, whether its
+// content changes or it leaves the status listing. ADR 0298's deletion rule has this one exception (INV-0214). It is stored per
 // tree under the run root's `tree-snapshots/`, compared with the snapshot of the tree's previous Bash call, and turned into the note
 // naming each path whose content changed since.
 
@@ -37,8 +37,8 @@ function gitStatus(tree) {
 // The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`. It is true where the status says the
 // working tree no longer holds the path, so a missing file is expected. It is false where a missing file means the path disappeared
 // after the status call. Each path also carries `raw`, true where git reports its name in bytes that are not valid UTF-8. The output
-// is split once into its NUL-terminated records, and each record is decoded once and judged by `isUtf8` once: the header fields of a
-// record are ASCII, so a record that is not valid UTF-8 holds a path that is not.
+// is split once into its NUL-terminated records. Each record is decoded once and judged by `isUtf8` once. The header fields of a
+// record are ASCII. A record that is not valid UTF-8 therefore holds a path that is not.
 function parseStatus(out) {
   const bufs = [];
   let at = 0;
@@ -142,7 +142,7 @@ function hashFile(abs, budget) {
 // The snapshot of `tree`, or null when git cannot answer. Each listed path is hashed within the per-file cap and what remains of
 // the snapshot's budget, and held as unhashed past either. The budget is spent smallest file first, paths of equal size in status
 // order, so large build output keeps no small source file from being hashed. The entries keep status order. A name that is not valid
-// UTF-8 takes no file system call, and its decoded name keys NOT_UTF8, so a valid file whose name decodes the same is not hashed.
+// UTF-8 takes no file system call. Its decoded name keys NOT_UTF8, so a valid file whose name decodes the same is not hashed.
 function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
