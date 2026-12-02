@@ -643,7 +643,10 @@ test('a tracked file whose name is not valid UTF-8 replaced by a FIFO is never o
     git(['commit', '-q', '-m', 'a name not valid UTF-8'], t);
     hook(t);
     fs.unlinkSync(rawPath(t, 'q\xff'));
-    cp.execFileSync('sh', ['-c', `mkfifo ${name}`], { cwd: t });
+    // An external program never takes the raw name in its argv: uutils coreutils refuses argv that is not valid UTF-8. A rename
+    // does not open the FIFO.
+    cp.execFileSync('mkfifo', ['q-fifo'], { cwd: t });
+    fs.renameSync(path.join(t, 'q-fifo'), rawPath(t, 'q\xff'));
     writer = cp.spawn('sh', ['-c', `echo x > ${name}`], { cwd: t, stdio: 'ignore' });
     exited = new Promise((resolve) => writer.on('exit', () => resolve(true)));
     fs.writeFileSync(path.join(t, 'a.txt'), 'beside the FIFO\n');
