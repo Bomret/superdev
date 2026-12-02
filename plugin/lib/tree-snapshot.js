@@ -36,9 +36,8 @@ function gitStatus(tree) {
 
 // The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`. It is true where the status says the
 // working tree no longer holds the path, so a missing file is expected. It is false where a missing file means the path disappeared
-// after the status call. Each path also carries `raw`, true where git reports its name in bytes that are not valid UTF-8. The output
-// is split once into its NUL-terminated records. Each record is decoded once and judged by `isUtf8` once. The header fields of a
-// record are ASCII. A record that is not valid UTF-8 therefore holds a path that is not.
+// after the status call. Each path also carries `raw`, true where git reports its name in bytes that are not valid UTF-8. The header
+// fields of a record are ASCII. A record that is not valid UTF-8 therefore holds a path that is not.
 function parseStatus(out) {
   const bufs = [];
   let at = 0;
@@ -82,8 +81,7 @@ const CHUNK = 1024 * 1024;
 // The entry of a path the snapshot could not hash. It carries no `hash`, so it is neither a hashed file nor a deleted path.
 const UNHASHED = { unhashed: true };
 
-// The entry of a path whose name is not valid UTF-8. It is unhashed, so a reader that does not know `notUtf8` reads it as an unhashed
-// entry. The marker keeps the path from being read through its decoded name and from being named.
+// The entry of a path whose name is not valid UTF-8: unhashed, with a marker so that no reader names it or looks it up.
 const NOT_UTF8 = { unhashed: true, notUtf8: true };
 
 // Opened without following a symlink and without blocking on a FIFO. Windows lacks both flags, and its open blocks on neither.
@@ -141,8 +139,8 @@ function hashFile(abs, budget) {
 
 // The snapshot of `tree`, or null when git cannot answer. Each listed path is hashed within the per-file cap and what remains of
 // the snapshot's budget, and held as unhashed past either. The budget is spent smallest file first, paths of equal size in status
-// order, so large build output keeps no small source file from being hashed. The entries keep status order. A name that is not valid
-// UTF-8 takes no file system call. Its decoded name keys NOT_UTF8, so a valid file whose name decodes the same is not hashed.
+// order, so large build output keeps no small source file from being hashed. The entries keep status order. The decoded name of a
+// name that is not valid UTF-8 keys NOT_UTF8, so a valid file whose name decodes the same is not hashed.
 function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
