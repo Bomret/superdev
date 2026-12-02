@@ -559,6 +559,116 @@ test('a file name holding a newline and instruction-like text reaches the note J
   assert.deepEqual(named(r.note).paths, [evil]);
 });
 
+// The Buffer path of `name` under `dir`, `name` taken byte for byte from a latin1 string, so a name that is not valid UTF-8 reaches the
+// file system unchanged.
+const rawPath = (dir, name) => Buffer.concat([Buffer.from(dir + path.sep), Buffer.from(name, 'latin1')]);
+
+// Removes the Buffer path `p` and everything under it, reading each directory as bytes, so a name that is not valid UTF-8 goes too.
+function rmRaw(p) {
+  const st = fs.lstatSync(p, { throwIfNoEntry: false });
+  if (!st) return;
+  if (st.isDirectory()) {
+    for (const n of fs.readdirSync(p, { encoding: 'buffer' })) rmRaw(Buffer.concat([p, Buffer.from(path.sep), n]));
+    fs.rmdirSync(p);
+  } else fs.unlinkSync(p);
+}
+
+// Whether the temp file system the fixtures live on keeps a file name that is not valid UTF-8 byte for byte. Probed once.
+let rawNames;
+function holdsRawNames() {
+  if (rawNames !== undefined) return rawNames;
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-write-note-raw-'));
+  try {
+    fs.writeFileSync(rawPath(dir, 'p\xff'), '');
+    rawNames = fs.readdirSync(dir, { encoding: 'buffer' }).some((n) => n.equals(Buffer.from('p\xff', 'latin1')));
+  } catch {
+    rawNames = false;
+  } finally {
+    rmRaw(Buffer.from(dir));
+  }
+  return rawNames;
+}
+const NO_RAW = 'the temp file system cannot hold a file name that is not valid UTF-8';
+
+test('an untracked file whose name is not valid UTF-8 leaves the note working and is never named: created, changed, deleted, or newly ignored', (ctx) => {
+  if (!holdsRawNames()) return ctx.skip(NO_RAW);
+  const fx = fixture();
+  const t = fx.slice;
+  const bad = rawPath(t, 'f\xff.bin');
+  try {
+    assert.equal(hook(t).stdout, '', 'baseline');
+    fs.writeFileSync(bad, 'first\n');
+    fs.writeFileSync(path.join(t, 'a.txt'), 'beside the created file\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'the call that created it');
+    fs.writeFileSync(path.join(t, 'b.txt'), 'later\n');
+    assert.deepEqual(named(hook(t).note).paths, ['b.txt'], 'a later change');
+    fs.writeFileSync(bad, 'changed content, longer\n');
+    assert.equal(hook(t).stdout, '', 'its content changed');
+    fs.unlinkSync(bad);
+    assert.equal(hook(t).stdout, '', 'deleted');
+    fs.writeFileSync(bad, 'back\n');
+    assert.equal(hook(t).stdout, '', 'created again');
+    fs.appendFileSync(path.join(t, '.git', 'info', 'exclude'), Buffer.from('f\xff.bin\n', 'latin1'));
+    assert.equal(hook(t).stdout, '', 'newly ignored');
+  } finally {
+    rmRaw(Buffer.from(fx.base));
+  }
+});
+
+test('a directory whose name is not valid UTF-8, and a rename from such a name, leave a change to another file named and neither name named', (ctx) => {
+  if (!holdsRawNames()) return ctx.skip(NO_RAW);
+  const fx = fixture();
+  const t = fx.slice;
+  const old = rawPath(t, 'r\xfe.txt');
+  try {
+    fs.writeFileSync(old, 'content git matches across the rename\n');
+    git(['add', '-A'], t);
+    git(['commit', '-q', '-m', 'a name not valid UTF-8'], t);
+    assert.equal(hook(t).stdout, '', 'baseline');
+    const dir = rawPath(t, 'd\xff');
+    fs.mkdirSync(dir);
+    fs.writeFileSync(Buffer.concat([dir, Buffer.from(`${path.sep}x.txt`)]), 'x\n');
+    fs.writeFileSync(path.join(t, 'a.txt'), 'beside the directory\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'the directory');
+    fs.renameSync(old, path.join(t, 'renamed.txt'));
+    git(['add', '-A'], t);
+    assert.match(git(['status', '--porcelain=v2'], t), /^2 R/m, 'git reports the rename');
+    fs.writeFileSync(path.join(t, 'a.txt'), 'beside the rename\n');
+    assert.deepEqual(named(hook(t).note).paths.sort(), ['a.txt', 'renamed.txt'], 'the rename');
+  } finally {
+    rmRaw(Buffer.from(fx.base));
+  }
+});
+
+test('a file whose valid name holds U+FFFD is compared and named like any other file', { skip: process.platform === 'win32' }, () => {
+  const fx = fixture();
+  const t = fx.slice;
+  hook(t);
+  fs.writeFileSync(path.join(t, 'g�.txt'), 'g\n');
+  assert.deepEqual(named(hook(t).note).paths, ['g�.txt'], 'created');
+  fs.writeFileSync(path.join(t, 'g�.txt'), 'g changed\n');
+  assert.deepEqual(named(hook(t).note).paths, ['g�.txt'], 'changed');
+});
+
+test('a name not valid UTF-8 that decodes to the text of a valid file draws no note for that file\'s unchanged content', (ctx) => {
+  if (!holdsRawNames()) return ctx.skip(NO_RAW);
+  const fx = fixture();
+  const t = fx.slice;
+  try {
+    fs.writeFileSync(path.join(t, 'h�.txt'), 'the valid file\n');
+    assert.equal(hook(t).stdout, '', 'baseline');
+    const bad = rawPath(t, 'h\xff.txt');
+    fs.writeFileSync(bad, 'other content\n');
+    assert.equal(hook(t).stdout, '', 'the colliding name created');
+    fs.unlinkSync(bad);
+    assert.equal(hook(t).stdout, '', 'the colliding name deleted');
+    fs.writeFileSync(path.join(t, 'a.txt'), 'control\n');
+    assert.deepEqual(named(hook(t).note).paths, ['a.txt'], 'control');
+  } finally {
+    rmRaw(Buffer.from(fx.base));
+  }
+});
+
 test('12 changed files name 10 and +2 more', () => {
   const fx = fixture();
   hook(fx.slice);

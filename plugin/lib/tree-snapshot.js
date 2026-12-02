@@ -2,13 +2,16 @@
 
 // tree-snapshot.js: a run tree's snapshot for the shell-write note (ADR 0297). A snapshot holds the tree's HEAD, its stash count, and
 // each dirty or untracked path with its content hash, read through one bounded `git status` from the tree root. A path the snapshot
-// cannot hash within its bounds, or cannot read, is held as unhashed (ADR 0298). It is stored per tree under the
-// run root's `tree-snapshots/`, compared with the snapshot of the tree's previous Bash call, and turned into the note naming each
-// path whose content changed since.
+// cannot hash within its bounds, or cannot read, is held as unhashed (ADR 0298). A path whose name git reports in bytes that are not
+// valid UTF-8 is held as unhashed under a marker of its own: it is never read through its decoded name and never named, not for its
+// content and not when it leaves the status listing, so ADR 0298's deletion rule has this one exception (INV-0214). It is stored per
+// tree under the run root's `tree-snapshots/`, compared with the snapshot of the tree's previous Bash call, and turned into the note
+// naming each path whose content changed since.
 
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { isUtf8 } = require('buffer');
 const { spawnSync } = require('child_process');
 const { locate, GIT_BOUND_MS } = require('./run-tree.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -22,10 +25,10 @@ function storeFile(runRoot, tree) {
   return path.join(runRoot, STORE_DIR, `${rel}.json`);
 }
 
-// The `git status --porcelain=v2 -z` records of `tree`, or null when git cannot answer within its bound (INV-0009).
+// The `git status --porcelain=v2 -z` output of `tree` as bytes, or null when git cannot answer within its bound (INV-0009).
 function gitStatus(tree) {
   const r = spawnSync('git', ['--no-optional-locks', 'status', '--porcelain=v2', '--branch', '--show-stash', '-z', '--untracked-files=all'], {
-    cwd: tree, encoding: 'utf8', timeout: GIT_BOUND_MS, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
+    cwd: tree, encoding: 'buffer', timeout: GIT_BOUND_MS, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'ignore'],
   });
   return r.error || r.signal || r.status !== 0 ? null : r.stdout;
@@ -33,9 +36,17 @@ function gitStatus(tree) {
 
 // The HEAD, the stash count, and the listed paths of a status output. Each path carries `gone`. It is true where the status says the
 // working tree no longer holds the path, so a missing file is expected. It is false where a missing file means the path disappeared
-// after the status call.
+// after the status call. Each path also carries `raw`, true where git reports its name in bytes that are not valid UTF-8. The output
+// is decoded once, and each record's bytes are checked once: the header fields of a record are ASCII, so a record that is not valid
+// UTF-8 holds a path that is not.
 function parseStatus(out) {
-  const recs = out.split('\0');
+  const recs = out.toString('utf8').split('\0');
+  const raw = [];
+  for (let i = 0, at = 0; i < recs.length; i++) {
+    const end = i === recs.length - 1 ? out.length : out.indexOf(0, at);
+    raw.push(recs[i].includes('�') && !isUtf8(out.subarray(at, end)));
+    at = end + 1;
+  }
   let head = null;
   let stash = 0;
   const paths = [];
@@ -51,13 +62,14 @@ function parseStatus(out) {
     else if (rec.startsWith('#')) continue;
     else if (rec.startsWith('1 ')) {
       const { f, p } = fields(rec, 8);
-      paths.push({ p, gone: f[1][1] === 'D' || (f[1][0] === 'D' && f[1][1] === '.') });
+      paths.push({ p, gone: f[1][1] === 'D' || (f[1][0] === 'D' && f[1][1] === '.'), raw: raw[i] });
     } else if (rec.startsWith('2 ')) {
       const { f, p } = fields(rec, 9);
-      paths.push({ p, gone: f[1][1] === 'D' });
-      paths.push({ p: recs[++i], gone: true });
-    } else if (rec.startsWith('u ')) paths.push({ p: fields(rec, 10).p, gone: true });
-    else if (rec.startsWith('? ')) paths.push({ p: rec.slice(2), gone: false });
+      paths.push({ p, gone: f[1][1] === 'D', raw: raw[i] });
+      i++;
+      paths.push({ p: recs[i], gone: true, raw: raw[i] });
+    } else if (rec.startsWith('u ')) paths.push({ p: fields(rec, 10).p, gone: true, raw: raw[i] });
+    else if (rec.startsWith('? ')) paths.push({ p: rec.slice(2), gone: false, raw: raw[i] });
   }
   return head === null ? null : { head, stash, paths };
 }
@@ -70,6 +82,10 @@ const CHUNK = 1024 * 1024;
 
 // The entry of a path the snapshot could not hash. It carries no `hash`, so it is neither a hashed file nor a deleted path.
 const UNHASHED = { unhashed: true };
+
+// The entry of a path whose name is not valid UTF-8. It is unhashed, so a reader that does not know `notUtf8` reads it as an unhashed
+// entry. The marker keeps the path from being read through its decoded name and from being named.
+const NOT_UTF8 = { unhashed: true, notUtf8: true };
 
 // Opened without following a symlink and without blocking on a FIFO. Windows lacks both flags, and its open blocks on neither.
 const OPEN_FLAGS = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0);
@@ -126,17 +142,22 @@ function hashFile(abs, budget) {
 
 // The snapshot of `tree`, or null when git cannot answer. Each listed path is hashed within the per-file cap and what remains of
 // the snapshot's budget, and held as unhashed past either. The budget is spent smallest file first, paths of equal size in status
-// order, so large build output keeps no small source file from being hashed. The entries keep status order.
+// order, so large build output keeps no small source file from being hashed. The entries keep status order. A name that is not valid
+// UTF-8 takes no file system call, and its decoded name keys NOT_UTF8, so a valid file whose name decodes the same is not hashed.
 function snapshot(tree) {
   const out = gitStatus(tree);
   if (out === null) return null;
   const parsed = parseStatus(out);
   if (!parsed) return null;
-  const sizes = parsed.paths.map(({ p }) => sizeOf(path.join(tree, p)));
+  const notUtf8 = new Set(parsed.paths.filter((x) => x.raw).map((x) => x.p));
+  const sizes = parsed.paths.map(({ p }) => (notUtf8.has(p) ? 0 : sizeOf(path.join(tree, p))));
   const order = parsed.paths.map((_, i) => i).sort((a, b) => sizes[a] - sizes[b]);
   const found = [];
   const budget = { left: SNAPSHOT_BUDGET };
-  for (const i of order) found[i] = entryOf(tree, parsed.paths[i].p, parsed.paths[i].gone, budget);
+  for (const i of order) {
+    const { p, gone } = parsed.paths[i];
+    found[i] = notUtf8.has(p) ? NOT_UTF8 : entryOf(tree, p, gone, budget);
+  }
   const entries = {};
   parsed.paths.forEach(({ p }, i) => {
     if (found[i]) entries[p] = found[i];
@@ -172,18 +193,18 @@ function store(file, snap) {
 // The paths whose content differs between `stored` and `fresh`: changed, newly listed, or newly deleted. A path unhashed on either
 // side is never named for its content, and is named only once deleted. A path `stored` held as a file, hashed or unhashed, that
 // `fresh` no longer lists and the tree no longer holds is deleted too, such as a removed untracked file. A tracked file put back to
-// its committed content still exists, and is not named.
+// its committed content still exists, and is not named. A path `stored` held as NOT_UTF8 is never named and never looked up.
 function changedPaths(tree, stored, fresh) {
   const changed = Object.keys(fresh.entries).filter((p) => {
     const f = fresh.entries[p];
     const s = stored.entries[p];
-    if (f.unhashed) return false;
+    if (f.unhashed || (s && s.notUtf8)) return false;
     if (s && s.unhashed) return f.hash === null;
     return !s || s.hash !== f.hash;
   });
   const removed = Object.keys(stored.entries).filter((p) => {
     const s = stored.entries[p];
-    return (s.hash || s.unhashed) && !fresh.entries[p] && missing(path.join(tree, p));
+    return !s.notUtf8 && (s.hash || s.unhashed) && !fresh.entries[p] && missing(path.join(tree, p));
   });
   return [...changed, ...removed];
 }
