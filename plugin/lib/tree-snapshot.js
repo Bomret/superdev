@@ -81,7 +81,8 @@ const CHUNK = 1024 * 1024;
 // The entry of a path the snapshot could not hash. It carries no `hash`, so it is neither a hashed file nor a deleted path.
 const UNHASHED = { unhashed: true };
 
-// The entry of a path whose name is not valid UTF-8: unhashed, with a marker so that no reader names it or looks it up.
+// The entry of a path whose name is not valid UTF-8: unhashed, so an earlier release reads it as an unhashed entry, with a marker so
+// that changedPaths neither names it nor looks it up.
 const NOT_UTF8 = { unhashed: true, notUtf8: true };
 
 // Opened without following a symlink and without blocking on a FIFO. Windows lacks both flags, and its open blocks on neither.
