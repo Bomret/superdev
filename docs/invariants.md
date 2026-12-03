@@ -1712,3 +1712,12 @@ Statement: The shell-write check reads no word of a Bash command, denies and cha
 Breaks: silently
 Check: tests/shell-write-note.test.js — the output is identical whatever `tool_input.command` holds; malformed stdin, a corrupt snapshot, a git call past its bound, a missing git, an unwritable run root, and each loaded module made unloadable exit 0 with no stdout; after a killed git read the stored snapshot is unchanged; the snapshot file sits under the run root's `tree-snapshots/`; an untracked file over 2 GiB, an unreadable file, a file past the budget, a file grown past the cap while read, a file swapped for a FIFO, a directory, or a symlink, and an unreadable directory each leave a later change named; a tracked file replaced by a FIFO is held as unhashed and a writer blocked opening it stays blocked; build output past the budget earlier in status order leaves a small untracked source file hashed, because the budget is spent smallest file first; tests/run-trace-snapshot.test.js — an Edit to a file over the cap or unreadable stores it as unhashed
 Paths: plugin/hooks/shell-write-note.js, plugin/lib/tree-snapshot.js
+
+### INV-0215
+
+Class: safety
+Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or descends from it through first-parent commits that are each a clean merge of base: the merged-in parent is an ancestor of base and the merge's remerge-diff is empty. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Breaks: silently
+Check: the suite of the covered-tip verbs — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
+Paths: plugin/scripts/scope.js, plugin/lib/ledger.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md
