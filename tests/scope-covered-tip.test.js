@@ -185,7 +185,12 @@ test('each reason a record cannot vouch for the tip reads uncovered with its own
       merge(f, 'merge side', 'side');
       f.set('side');
     }],
-    ['git-too-old', (f) => { f.set('feat/demo~1'); return wrapped(f, { version: 'git version 2.35.9' }); }],
+    ['git-too-old', (f) => {
+      f.set();
+      onMain(f, 'm.txt', 'm2\n', 'm2');
+      merge(f, 'merge main', 'main');
+      return wrapped(f, { version: 'git version 2.35.9' });
+    }],
     ['git-failed', (f) => { f.set('feat/demo~1'); return wrapped(f, { failSub: 'rev-list' }); }],
     ['git-failed', (f) => { f.set('feat/demo~1'); return wrapped(f, { failSub: 'rev-parse' }); }],
   ];
@@ -196,6 +201,18 @@ test('each reason a record cannot vouch for the tip reads uncovered with its own
     assert.deepStrictEqual(f.check({ env }), [`uncovered ${reason}`], `${reason}: one line naming the reason`);
     assert.deepStrictEqual(runFiles(f), before, `${reason}: no ledger change, no trace event, no digest seal`);
   }
+});
+
+test('a git older than 2.36 still judges a chain that holds no base merge, and covered advance still records', () => {
+  const f = fresh();
+  f.set();
+  const env = wrapped(f, { version: 'git version 2.35.9' });
+  const rec = f.rev('feat/demo');
+  assert.deepStrictEqual(f.check({ env }), [`covered ${rec}`], 'a tip equal to the record');
+  const hand = f.handCommit('hand');
+  assert.deepStrictEqual(f.check({ env }), ['uncovered commits', `${hand} hand`], 'a single-parent chain past the record');
+  const r = f.sc(['covered', 'advance', '--start', rec, '--branch', 'feat/demo', '--base', 'main', '--root', f.root], env);
+  assert.strictEqual(r.stdout.trim(), `covered advance: recorded ${hand}`, 'advance from a start equal to the record');
 });
 
 test('covered check --sha judges a commit other than the branch tip, and an absent commit reads uncovered without a fetch', () => {

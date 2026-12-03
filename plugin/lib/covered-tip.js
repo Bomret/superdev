@@ -18,7 +18,8 @@ const REMERGE_MIN = [2, 36];
 
 // The verdict on one commit: `{ covered: <recorded sha> }`, or `{ reason, commits }` where `commits` lists, oldest first,
 // each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
-// through `refs/heads/<branch>`, or `{ sha }`. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
+// through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
+// merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
 // bound, or is ended by a signal reads `git-failed`, never covered (INV-0009). Nothing is fetched.
 function judge(cwd, lines, target, base) {
   const raw = getHeader(lines, 'Covered');
@@ -32,10 +33,6 @@ function judge(cwd, lines, target, base) {
     const r = gitSpawn(args, cwd, { timeout: GIT_BOUND_MS });
     return r.error || r.signal ? null : { status: r.status, out: r.stdout || '' };
   };
-  const version = g(['--version']);
-  if (!version || version.status !== 0) return uncovered('git-failed');
-  const v = version.out.match(/^git version (\d+)\.(\d+)/);
-  if (!v || Number(v[1]) < REMERGE_MIN[0] || (Number(v[1]) === REMERGE_MIN[0] && Number(v[2]) < REMERGE_MIN[1])) return uncovered('git-too-old');
   const ref = target.branch !== undefined ? `refs/heads/${target.branch}` : target.sha;
   const tipRead = g(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`]);
   if (!tipRead) return uncovered('git-failed');
@@ -58,6 +55,7 @@ function judge(cwd, lines, target, base) {
   }).reverse();
   if (!chain.length || chain[0].parents[0] !== recorded) return uncovered('rewritten');
   const broke = [];
+  let probed = false;
   for (const c of chain) {
     if (c.parents.length !== 2) {
       broke.push(c);
@@ -68,6 +66,13 @@ function judge(cwd, lines, target, base) {
     if (ofBase.status === 1) {
       broke.push(c);
       continue;
+    }
+    if (!probed) {
+      const version = g(['--version']);
+      if (!version || version.status !== 0) return uncovered('git-failed');
+      const v = version.out.match(/^git version (\d+)\.(\d+)/);
+      if (!v || Number(v[1]) < REMERGE_MIN[0] || (Number(v[1]) === REMERGE_MIN[0] && Number(v[2]) < REMERGE_MIN[1])) return uncovered('git-too-old');
+      probed = true;
     }
     const remerge = g(['show', '--remerge-diff', '--no-ext-diff', '--no-textconv', '--no-color', '--format=', c.sha]);
     if (!remerge || remerge.status !== 0) return uncovered('git-failed');
