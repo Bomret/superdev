@@ -1,3 +1,11 @@
+## [0.130.2](https://github.com/Bomret/superdev/compare/v0.130.1...v0.130.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **progress-log-trim:** drop progress-log sections no agent acts on ([#701](https://github.com/Bomret/superdev/issues/701)) ([3ee3e30](https://github.com/Bomret/superdev/commit/3ee3e30cf73a8e1585a26531a427de52f771f7f6))
+* **reviewer-log-append:** let the slice-reviewer's progress-log append pass merge-guard ([#702](https://github.com/Bomret/superdev/issues/702)) ([55fd2da](https://github.com/Bomret/superdev/commit/55fd2da83b281121a7f4a2847ad5676fdf5da47a))
+
 ## [0.130.1](https://github.com/Bomret/superdev/compare/v0.130.0...v0.130.1) (2026-12-03)
 
 
