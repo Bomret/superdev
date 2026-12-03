@@ -33,7 +33,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - `step clear`.
 - A stage write.
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`.
-  - A blocked stop, a refusal, a `First:` wait, and a review exit without a clean verdict each run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` and then `step block` (INV-0201). Each leaves the covered tip as it stands (INV-0215).
+  - A blocked stop, a refusal, a `First:` wait, and a review exit without a clean verdict each run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` and then `step block` (INV-0201).
 
 **The snapshot.** Applies to every exit after the `step set review` call. When this review made a ledger write `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` lists, publish the snapshot once per that section, as the exit's last act: after its closer and after every ledger write the exit makes past it, such as §4.10's `docs clear` and `docs` untick entries. No other step of this review publishes.
 
@@ -337,8 +337,8 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The covered tip.** Applies to every exit that judged the tip and wrote or left the review stage, after **The reviewed tip** and before the step clear (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as **The reviewed tip** names it. `/superdev:ship` merges only a covered tip, so every such exit records it, a finding standing or not.
 
-- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`).
-- **The exits that leave it as it stands**: the standing-defect writes and the anchor-check stops (`review-scope-holds.md`), a blocked stop, a refusal, a `First:` wait, and every exit with no judged tip.
+- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended or unattended, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
+- **The exits that leave it as it stands**: the anchor check's refusal at review entry, every other blocked stop, a refusal, a `First:` wait, and every exit with no judged tip.
 - **A refused `covered set`** → report it in one line and go on to the step clear. `/superdev:ship` then refuses on its next start and names the missing record.
 - **A conflict-free base merge** §4.1's **The moved base** makes after the verdict leaves the covered tip at the judged tip, and `covered check` accepts that merge. A conflict-resolving merge's re-review judges its `<merge-tip>`, which this write then covers.
 
