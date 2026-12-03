@@ -330,7 +330,7 @@ Append to the progress log as you work. It may hold a header or earlier entries,
 - Where the dispatch hands no progress-log path, keep no log. Each line this body, or a reference it points to, sends to the progress log goes in your report instead.
 - A line when you start: the slice id and what you build.
 - A line per real decision or `simplicity:` shortcut. The run trace records every test run, so the log carries no RED, GREEN, or test-result line.
-- A self-check entry last, where `## Self-check` applies.
+- A self-check entry, after your other lines, where `## Self-check` applies.
 
 ## Self-check
 

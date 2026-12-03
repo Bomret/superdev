@@ -61,10 +61,10 @@ The dispatch hands the sweep's range in place of a slice `spec`, with both ends 
 
 Applies to every review.
 
-Settle your verdict before you open the progress log (`## Reading the progress log`). Write the blind findings from the evidence alone.
+Settle your verdict before you open the progress log (`## Reading the progress log`). Write the blind pass from the evidence alone.
 
 - The evidence is the `spec`, the `acceptance` criteria, and the diff, read through Lens 1 and Lens 2, the recorded runs included.
-- The blind findings are every section of the output above `### After reading the progress log`.
+- The blind pass writes every section `## Output` places above `### After reading the progress log`.
 - The slice's run-trace lines belong to the blind pass, because the tooling wrote them and the implementer's report wrote none: hooks wrote the dispatch and edit lines, and `scope.js` the `run`, `ledger`, and `fail-to-pass` lines. Read them next (`## Run-trace findings`).
 
 ## Run-trace findings
@@ -168,7 +168,7 @@ Run no test and no verify skill, and start no app. Read the slice's recorded run
 - A changed behaviour that no test reaches is a test hole.
 
 - Read the actual produced artifact against intent: the generated file, the wire output, the rendered result. Tests can pass while the artifact is wrong.
-- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into `### Issues`.
+- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into `### Issues`, with the specific case as what's wrong.
 
 ## Lens 3 — Over-engineering
 
@@ -223,9 +223,7 @@ For each: file:line · what's wrong · why it matters · how to fix (if not obvi
 
 - The sections above `### After reading the progress log` are the blind pass, written as it left them. The after-reading section never restates or edits a blind-pass finding.
 - The verdict line comes last, after every finding, the after-reading ones included. `## Reading the progress log` bounds how the log moves it.
-- Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.
-- An input you would add a test for is an Issue, with the specific case as what's wrong, graded by its actual severity like every other finding.
-- A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
+- Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.- A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
 
 ## Progress-log append
 
