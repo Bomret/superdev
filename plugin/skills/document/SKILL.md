@@ -149,6 +149,8 @@ Applies to a live run. Everything above still applies.
 
 **The checkout.** Applies to every live run. Find the scope checkout, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`. The writer's commits land there.
 
+**The doc start.** Applies to a live run whose stage reads neither `shipped` nor `closed`, once, after §3's `step set` and before the first commit any path of this run can make: §3's writer dispatch, §4's fix round, **The `docs` fix round**, and a denied writer's inline reconcile. Capture the scope tip as `<doc-start>`, the full commit `git -C <run-root>/scopetree rev-parse <branch>` prints. **The covered advance** reads it.
+
 **The tick re-check.** Applies to every `dod.md` line noted `met:` naming a file, an ADR, a glossary entry, or a fixture that a doc commit landed in this run touched: the writer's, §4's fix round's, the `docs` fix round's, or the inline pass's. Follow `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s Document's case. A line the branch still satisfies stays as it stood, with no note, and a line your change broke is unticked with a one-line note on what broke it. The re-check observes and changes no system outside the repository.
 
 **The anchor checklist.** Applies to every tick and untick this section writes. Apply the same verdict to the anchor's Definition of Done checklist, through the active store's `## Definition of Done ticks` section (`docs/agents/issue-tracker.md`). It is best-effort: report a failed write once and continue.
@@ -183,6 +185,12 @@ An `accepted:` `docs` line stays exactly as it stands.
 | anything else, or no line | write `documented-unreviewed`, then run `step clear` |
 
 A pass in which the writer changed nothing still counts. Each branch above ends in its closer, and the publish follows it.
+
+**The covered advance.** Applies to the stage write's third branch at the rows that write `documented` or `documented-unreviewed`, and at the `submitted` and `documented` rows that leave the line, before that row's stage write or `step clear` (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered advance --start <doc-start> --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`, `<base>` being the value `config base` prints, `absent` reading as `main`.
+
+- **`covered advance: recorded <sha>`** → the doc pass's own commits are covered. Say nothing.
+- **`covered advance: not recorded <reason>`** → name the reason in one line of §5's report. The pass's commits stay uncovered, so `/superdev:ship` refuses until a scope review covers them.
+- **Every other exit writes no covered tip**: the blocked exit with an open `docs` line, the exit after an untick or a standing entry, an ad-hoc run, and a run at `shipped` or `closed`.
 
 **The next command.** Applies to every live run. Print the command last, from the first row that matches. The **Any other** row on a reviewed scope, the stage written `documented`, and the `submitted` row on carried consent start their command, per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; this command's **No test command** bar ends at the start, and a started submit-pr or ship leaves this command nothing to print. Every other row prints, `documented-unreviewed` and an ad-hoc run included.
 
