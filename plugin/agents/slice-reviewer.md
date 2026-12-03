@@ -223,7 +223,8 @@ For each: file:line · what's wrong · why it matters · how to fix (if not obvi
 
 - The sections above `### After reading the progress log` are the blind pass, written as it left them. The after-reading section never restates or edits a blind-pass finding.
 - The verdict line comes last, after every finding, the after-reading ones included. `## Reading the progress log` bounds how the log moves it.
-- Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.- A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
+- Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.
+- A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
 
 ## Progress-log append
 
