@@ -71,6 +71,17 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   `ledger reviewed clear` trace line. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and
   prints one verdict: `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. A ledger with no such line
   has no reviewed tip on record, and `reviewed check` reads it as `whole no-record` (ADR 0273, INV-0201).
+- **`**Covered:** <sha>`** — the **covered tip** (CONTEXT.md): the scope tip the chain's gates last covered, as a full
+  commit. Written with `covered set --branch <branch> [--tip <sha>]`, which records `--tip` or the branch tip and
+  refuses a `--tip` that is no ancestor of the branch tip, and with `covered advance --start <sha> --branch <branch>
+  --base <base-ref>`, the doc pass's write, which records the branch tip only when `<sha>` reads covered and is an
+  ancestor of it, and prints `covered advance: recorded <sha>` or `covered advance: not recorded <reason>`, exiting 0
+  either way. Read with `get covered`, which prints `<sha>` or `absent`. Each write that changes the ledger appends a
+  `ledger covered set <sha>` trace line. `covered check (--branch <branch> | --sha <commit>) --base <base-ref>` reads it
+  without writing and exits 0 on every verdict: `covered <recorded sha>`, or `uncovered <reason>` followed by one
+  `<sha> <subject>` line per first-parent commit that broke coverage. `<base-ref>` is the ref the caller judges base by,
+  and no verb fetches it. `adopt` drops the line from a snapshot, so an adopted run reads `uncovered no-record`. The
+  covered tip and the reviewed tip leave each other unchanged (ADR 0299, INV-0215).
 
 **The step line.** Applies to every write and read of `**Step:**`. Write it with `step set <name>` as the step starts,
 and read it with `get step`, which prints `none` when the line is absent. `scope.js` refuses any other name and leaves

@@ -1602,7 +1602,7 @@ Concepts: Ledger, Run root
 Statement: Every `scope.js` verb that changes a run's ledger reads it and writes it back inside one hold of the run's `digest.lock`, so two verbs changing one ledger at once each land their change and neither loses the other's row or header. A verb never waits on a hold its own process already has, and a hold is broken only when the process its token names is dead or the lock is older than `LOCK_STALE_MS` (30 s) in `plugin/lib/run-digest.js`.
 Breaks: silently
 Check: tests/scope-ledger-write.test.js — concurrent ledger writers each land their change; a planned re-init racing a `step set` loses neither; of two adopts at once one writes and one refuses; a nested hold reuses its outer hold's lock and breaks nothing; tests/scope-digest.test.js — a live holder's lock is waited for, a dead holder's fresh lock is broken at once
-Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/suite-base-get.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
+Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/covered-tip.js, plugin/lib/suite-base-get.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
 
 ### INV-0203
 
@@ -1719,5 +1719,5 @@ Class: safety
 Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
 Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or descends from it through first-parent commits that are each a clean merge of base: the merged-in parent is an ancestor of base and the merge's remerge-diff is empty. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
 Breaks: silently
-Check: the suite of the covered-tip verbs — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
-Paths: plugin/scripts/scope.js, plugin/lib/ledger.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md
+Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md

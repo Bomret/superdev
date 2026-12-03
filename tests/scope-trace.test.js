@@ -98,7 +98,7 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       'discard',
       // abandon inventory writes nothing (ADR 0288).
       'abandon']);
-    const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check)\b/;
+    const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;
     const usageVerbs = new Set(usageText.split('\n').slice(1)
       .filter((l) => /^ {2}[^-\s]/.test(l) && !readOnlySub.test(l))
       .map((l) => l.trim().split(/\s+/)[0])
@@ -116,6 +116,7 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       docs: ['docs', 'set', 'inline'],
       pr: ['pr', 'set', '12'],
       reviewed: ['reviewed', 'set', '--branch', 'HEAD'],
+      covered: ['covered', 'set', '--branch', 'HEAD'],
       deploy: ['deploy', 'set', 'prod', 'pending'],
       suite: ['suite', 'set', 'green', 'HEAD'],
       base: ['base', 'set', 'HEAD'],

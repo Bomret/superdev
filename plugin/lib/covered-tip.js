@@ -1,0 +1,146 @@
+'use strict';
+
+// covered-tip.js: the covered-tip record (ADR 0299, INV-0215): the ledger's `**Covered:** <sha>` header that `covered
+// set` and `covered advance` write, and `covered check`, the read-only verdict on whether a commit carries only what the
+// chain's gates covered. The record is independent of the reviewed tip (`reviewed-tip.js`, INV-0201): no verb here reads
+// or writes `**Reviewed:**`.
+
+const { fail } = require('./refusal.js');
+const { withRunLock } = require('./run-digest.js');
+const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
+const { gitSpawn, resolveCommit } = require('./git-spawn.js');
+const { GIT_BOUND_MS } = require('./run-tree.js');
+
+// The record: one full commit, 40 or 64 hex.
+const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
+// The oldest git whose `show --remerge-diff` shows a merge's conflict resolution.
+const REMERGE_MIN = [2, 36];
+
+// The verdict on one commit: `{ covered: <recorded sha> }`, or `{ reason, commits }` where `commits` lists, oldest first,
+// each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
+// through `refs/heads/<branch>`, or `{ sha }`. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
+// bound, or is ended by a signal reads `git-failed`, never covered (INV-0009). Nothing is fetched.
+function judge(cwd, lines, target, base) {
+  const raw = getHeader(lines, 'Covered');
+  if (raw === null) return { reason: 'no-record', commits: [] };
+  const rec = raw.match(RECORD_RE);
+  if (!rec) return { reason: 'unreadable-record', commits: [] };
+  const recorded = rec[1];
+  const uncovered = (reason, commits = []) => ({ reason, commits });
+  // A git answer: `{ status, out }`, or null where the call could not start, was ended by a signal, or outlasted its bound.
+  const g = (args) => {
+    const r = gitSpawn(args, cwd, { timeout: GIT_BOUND_MS });
+    return r.error || r.signal ? null : { status: r.status, out: r.stdout || '' };
+  };
+  const version = g(['--version']);
+  if (!version || version.status !== 0) return uncovered('git-failed');
+  const v = version.out.match(/^git version (\d+)\.(\d+)/);
+  if (!v || Number(v[1]) < REMERGE_MIN[0] || (Number(v[1]) === REMERGE_MIN[0] && Number(v[2]) < REMERGE_MIN[1])) return uncovered('git-too-old');
+  const ref = target.branch !== undefined ? `refs/heads/${target.branch}` : target.sha;
+  const tipRead = g(['rev-parse', '--verify', '--quiet', '--end-of-options', `${ref}^{commit}`]);
+  if (!tipRead) return uncovered('git-failed');
+  if (tipRead.status === 1) return uncovered('missing-commit');
+  if (tipRead.status !== 0) return uncovered('git-failed');
+  const tip = tipRead.out.trim();
+  if (tip === recorded) return { covered: recorded };
+  const anc = g(['merge-base', '--is-ancestor', recorded, tip]);
+  if (!anc) return uncovered('git-failed');
+  if (anc.status === 128) return uncovered('missing-commit');
+  if (anc.status === 1) return uncovered('rewritten');
+  if (anc.status !== 0) return uncovered('git-failed');
+  // The first-parent chain from the tip down to the record, newest first: `<sha>\t<parents>\t<subject>` per commit. The
+  // record lies on that chain exactly when the oldest commit's first parent is the record.
+  const walk = g(['rev-list', '--first-parent', '--no-commit-header', '--format=%H%x09%P%x09%s', tip, '--not', recorded]);
+  if (!walk || walk.status !== 0) return uncovered('git-failed');
+  const chain = walk.out.split('\n').filter(Boolean).map((l) => {
+    const [sha, parents, ...subject] = l.split('\t');
+    return { sha, parents: parents.split(' ').filter(Boolean), subject: subject.join('\t') };
+  }).reverse();
+  if (!chain.length || chain[0].parents[0] !== recorded) return uncovered('rewritten');
+  const broke = [];
+  for (const c of chain) {
+    if (c.parents.length !== 2) {
+      broke.push(c);
+      continue;
+    }
+    const ofBase = g(['merge-base', '--is-ancestor', c.parents[1], base]);
+    if (!ofBase || (ofBase.status !== 0 && ofBase.status !== 1)) return uncovered('git-failed');
+    if (ofBase.status === 1) {
+      broke.push(c);
+      continue;
+    }
+    const remerge = g(['show', '--remerge-diff', '--no-ext-diff', '--no-textconv', '--no-color', '--format=', c.sha]);
+    if (!remerge || remerge.status !== 0) return uncovered('git-failed');
+    if (remerge.out.trim()) broke.push(c);
+  }
+  if (!broke.length) return { covered: recorded };
+  return uncovered('commits', broke.map((c) => `${c.sha} ${c.subject}`));
+}
+
+// `covered check`: prints `covered <recorded sha>`, or `uncovered <reason>` and one line per commit that broke coverage.
+// Writes nothing.
+function verbCoveredCheck(cwd, root, target, base) {
+  const v = judge(cwd, readLines(root), target, base);
+  console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].join('\n'));
+}
+
+// Writes `commit` as the record under the run lock (INV-0202). Returns false when the ledger already held it.
+function record(root, commit) {
+  return withRunLock(root, () => {
+    const lines = readLines(root);
+    const at = lines.findIndex((l) => headerRe('Covered').test(l));
+    const line = `**Covered:** ${commit}`;
+    if (at >= 0 && lines[at] === line) return false;
+    if (at >= 0) lines[at] = line;
+    else insertHeader(lines, 'Covered', commit);
+    writeLines(root, lines);
+    return true;
+  });
+}
+
+// `covered set`: records `--tip`, which must be the branch tip or an ancestor of it, or the branch tip, as a full commit.
+// Returns the recorded commit, or null when the ledger already held that exact record and nothing was written.
+function verbCoveredSet(cwd, root, branch, tip) {
+  const branchTip = resolveCommit(branch, cwd);
+  if (!branchTip) fail(`covered set: branch "${branch}" does not resolve to a commit`);
+  let commit = branchTip;
+  if (tip !== undefined) {
+    commit = resolveCommit(tip, cwd);
+    if (!commit) fail(`covered set: --tip "${tip}" does not resolve to a commit`);
+    const r = gitSpawn(['merge-base', '--is-ancestor', commit, branchTip], cwd);
+    if (r.status === 1) fail(`covered set: --tip "${tip}" is no ancestor of the tip of "${branch}"`);
+    if (r.status !== 0) fail(`covered set: could not tell whether --tip "${tip}" is an ancestor of the tip of "${branch}"`);
+  }
+  return record(root, commit) ? commit : null;
+}
+
+// `covered advance`: the doc pass's write. Records the branch tip only when `start` reads covered and is an ancestor of
+// the branch tip, so a branch reset or rewritten during the pass is never recorded. Prints one line either way and
+// returns the recorded commit when the ledger changed, else null.
+function verbCoveredAdvance(cwd, root, start, branch, base) {
+  const say = (line) => console.log(`covered advance: ${line}`);
+  const v = judge(cwd, readLines(root), { sha: start }, base);
+  if (!v.covered) {
+    say(`not recorded start-uncovered ${v.reason}`);
+    return null;
+  }
+  const branchTip = resolveCommit(`refs/heads/${branch}`, cwd);
+  if (!branchTip) {
+    say(`not recorded branch-missing ${branch}`);
+    return null;
+  }
+  const r = gitSpawn(['merge-base', '--is-ancestor', start, branchTip], cwd, { timeout: GIT_BOUND_MS });
+  if (r.error || r.signal || (r.status !== 0 && r.status !== 1)) {
+    say('not recorded git-failed');
+    return null;
+  }
+  if (r.status === 1) {
+    say('not recorded start-not-ancestor');
+    return null;
+  }
+  const changed = record(root, branchTip);
+  say(`recorded ${branchTip}`);
+  return changed ? branchTip : null;
+}
+
+module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck };
