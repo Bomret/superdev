@@ -40,7 +40,26 @@ const INTEGRATE =
   'segment (`git add src/`), or, for a ref or any command that cannot be rewritten so, leave the command to the controller. ' +
   '(merge-guard)';
 
+// A progress-log append passes whole (ADR 0300): the entire command is the first line
+// `cat >> "<path>" <<'SUPERDEV_TEXT_EOF'`, body lines, then a line exactly `SUPERDEV_TEXT_EOF`, and only empty lines
+// after it. The path is double-quoted, holds a `.superdev/scopes/` segment, ends in `.md`, has no `..` segment, and holds
+// no `"`, `$`, backtick, backslash, or line break, so the shell expands nothing in it. The quoted delimiter keeps the body
+// literal, and `cat` runs none of it, so a reviewer's finding that quotes `git merge` is written. Any other shape, a
+// second command, a pipe, an unquoted delimiter, or a line before the `cat`, gets the line check below. The body ends at
+// the first line exactly equal to the delimiter, split on LF alone as the shell splits it, before any backslash-newline
+// join, since a quoted heredoc body joins none.
+const APPEND_OPEN = /^cat >> "((?:[^"$`\\\r\n]*\/)?\.superdev\/scopes\/[^"$`\\\r\n]*\.md)" <<'SUPERDEV_TEXT_EOF'$/;
+
+function isLogAppend(cmd) {
+  const lines = cmd.split('\n');
+  const open = APPEND_OPEN.exec(lines[0]);
+  if (!open || /(?:^|\/)\.\.(?:\/|$)/.test(open[1])) return false;
+  const end = lines.indexOf('SUPERDEV_TEXT_EOF', 1);
+  return end > 0 && lines.slice(end + 1).every((l) => l === '');
+}
+
 function integrates(cmd) {
+  if (isLogAppend(cmd)) return false;
   for (const line of cmd.replace(/\\\r?\n/g, ' ').split(/\r?\n/)) {
     const lead = LEAD.exec(line);
     if (!lead) continue;

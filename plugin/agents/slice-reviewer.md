@@ -236,7 +236,7 @@ Append your full findings to the progress log, each with its severity and `file:
 - Head the entry with the line your dispatch names for it, even where an earlier entry carries the same heading. The controller reads only an entry below the `dispatch:` line it wrote before your dispatch, so an earlier review's entry never stands in for yours.
 - The progress log is the one place your remedies live, because your report carries none. The controller builds the fix list and the Minor queue from your entry.
 - Append only, and overwrite no earlier entry.
-- Append through a quoted heredoc, `cat >> <progress-log path> <<'SUPERDEV_TEXT_EOF'` … `SUPERDEV_TEXT_EOF`. Use no `echo` and no unquoted heredoc, because backticks and `$(` in the text stay literal.
+- Append through a quoted heredoc, as one Bash call that holds the append alone: the first line `cat >> "<progress-log path>" <<'SUPERDEV_TEXT_EOF'`, with the path in double quotes as the dispatch gave it, then the entry, then a line `SUPERDEV_TEXT_EOF`. Use no `echo` and no unquoted heredoc, so backticks and `$(` in the text stay literal. In that exact shape, merge-guard lets the entry quote an integration command such as `git merge`. Any other shape, such as a second command in the call, has each line of the entry checked as a command.
 
 ## Report
 

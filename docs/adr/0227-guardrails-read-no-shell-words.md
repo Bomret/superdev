@@ -7,7 +7,8 @@
 [ADR 0160](0160-run-trace-readers-share-one-command-word-and-word-reader.md),
 [ADR 0181](0181-a-hook-refuses-an-implementers-full-suite-run.md).
 
-**Amended by:** [ADR 0297](0297-a-bash-calls-writes-in-a-run-tree-are-detected-by-effect-and-reported-to-the-agent.md)
+**Amended by:** [ADR 0297](0297-a-bash-calls-writes-in-a-run-tree-are-detected-by-effect-and-reported-to-the-agent.md),
+[ADR 0300](0300-merge-guard-passes-a-whole-command-progress-log-append.md)
 
 **Amends:** [ADR 0022](0022-run-state-is-owned-by-a-deterministic-cli.md) and
 [ADR 0208](0208-deleting-run-state-is-a-write.md): scope.js detects an outside write to the ledger or the run
