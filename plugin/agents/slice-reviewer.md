@@ -168,7 +168,7 @@ Run no test and no verify skill, and start no app. Read the slice's recorded run
 - A changed behaviour that no test reaches is a test hole.
 
 - Read the actual produced artifact against intent: the generated file, the wire output, the rendered result. Tests can pass while the artifact is wrong.
-- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into the output section below.
+- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into `### Issues`.
 
 ## Lens 3 — Over-engineering
 
