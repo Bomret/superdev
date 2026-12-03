@@ -114,6 +114,46 @@ test('`abandon` is a verb word only as the first word after `scope.js` (INV-0141
   }
 });
 
+test('A whole-command progress-log append into `.superdev/scopes/` passes with a body quoting an integration verb, and every other shape gets the line check (ADR 0300, INV-0141).', () => {
+  const P = '"/r/my repo/.superdev/scopes/s/reports/a/progress.md"';
+  const OPEN = `cat >> ${P} <<'SUPERDEV_TEXT_EOF'`;
+  const BODY = 'Review — cycle 0\nthe controller runs `git merge --no-ff`\ngh pr merge 3\n$(git push)';
+  const allowed = [
+    `${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF\n`,
+    `${OPEN}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/r/.superdev/scopes/s/sweep.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> ".superdev/scopes/s/reports/a/progress.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+  ];
+  for (const c of allowed) assert.equal(decide(sub(c)).block, false, 'the append passes: ' + JSON.stringify(c));
+  const denied = [
+    // A command after the terminator, or a body line the shell ends at, is read as commands.
+    `${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF\ngit push`,
+    `${OPEN}\nx \\\nSUPERDEV_TEXT_EOF\ngit push\nSUPERDEV_TEXT_EOF`,
+    `${OPEN}\n${BODY}`,
+    // The opener is the whole first line, and the first line of the command.
+    `${OPEN} | sh\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `${OPEN}; sh -s\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `sh -s \\\n${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat <<EOF\n${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF\nEOF`,
+    ` ${OPEN}\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `${OPEN}\r\n${BODY}\r\nSUPERDEV_TEXT_EOF`,
+    // Another command than `cat`, an unquoted or other delimiter, or tab stripping.
+    `bash <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> ${P} <<SUPERDEV_TEXT_EOF\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> ${P} <<'EOF'\n${BODY}\nEOF`,
+    `cat >> ${P} <<-'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    // A path unquoted, outside `.superdev/scopes/`, not `.md`, climbing out, or expanded by the shell.
+    `cat >> /r/.superdev/scopes/s/reports/a/progress.md <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/tmp/progress.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/r/.superdev/scopes/s/x.sh" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/r/.superdev/scopes/../../.git/hooks/x.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/r/.superdev/scopes/$(sh x)/p.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+    `cat >> "/r/.superdev/scopes/\`sh x\`/p.md" <<'SUPERDEV_TEXT_EOF'\n${BODY}\nSUPERDEV_TEXT_EOF`,
+  ];
+  for (const c of denied) assert.equal(decide(sub(c)).block, true, 'the line check denies it: ' + JSON.stringify(c));
+});
+
 test('The `m` alias is a verb after `tea` only.', () => {
   assert.equal(decide(sub('git m 3')).block, false, 'git has no m alias');
   assert.equal(decide(sub('gh pr m 3')).block, false, 'gh has no m alias');
