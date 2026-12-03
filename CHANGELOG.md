@@ -1,3 +1,11 @@
+## [0.130.1](https://github.com/Bomret/superdev/compare/v0.130.0...v0.130.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ship-covered-tip:** merge only a covered tip at ship ([f118b74](https://github.com/Bomret/superdev/commit/f118b74eeba7dfbaff50c6e539ac50cd56ab647a)), closes [#697](https://github.com/Bomret/superdev/issues/697) [#699](https://github.com/Bomret/superdev/issues/699) [#698](https://github.com/Bomret/superdev/issues/698) [#696](https://github.com/Bomret/superdev/issues/696) [#696](https://github.com/Bomret/superdev/issues/696)
+* **snapshot-non-utf8-names:** keep the shell-write note working past a non-UTF-8 file name and never name it ([cdf8590](https://github.com/Bomret/superdev/commit/cdf8590ffeadf7e96ffe6f93d38886a8f78734f4)), closes [#694](https://github.com/Bomret/superdev/issues/694) [#694](https://github.com/Bomret/superdev/issues/694) [#694](https://github.com/Bomret/superdev/issues/694) [#694](https://github.com/Bomret/superdev/issues/694)
+
 # [0.130.0](https://github.com/Bomret/superdev/compare/v0.129.0...v0.130.0) (2026-12-01)
 
 
