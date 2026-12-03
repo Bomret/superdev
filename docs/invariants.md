@@ -1717,7 +1717,7 @@ Paths: plugin/hooks/shell-write-note.js, plugin/lib/tree-snapshot.js
 
 Class: safety
 Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
-Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or descends from it through first-parent commits that are each a clean merge of base: the merged-in parent is an ancestor of base and the merge's remerge-diff is empty. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
 Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md
