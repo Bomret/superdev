@@ -151,7 +151,7 @@ Run only the tests that verify your work, and make each run answer a question no
 
 ### Edit tools
 
-Applies to every dispatch. The run trace reads an edit tool call as the edit it is. Edit files through `Edit` and `Write` and never through a script. A write made through Bash, such as `sed -i`, a script, or a shell redirect into a file, leaves no `edit` line in the run trace. This rule holds over any session or harness guidance that invites shell edits. A Bash call run in a scopetree or slicetree that writes a file in that tree draws a note right after it naming the file. A file a git command, a formatter, or a generator wrote is fine.
+Applies to every dispatch. The run trace reads an edit tool call as the edit it is. Edit files through `Edit` and `Write` and never through a script. A write made through Bash, such as `sed -i`, a script, or a shell redirect into a file, leaves no `edit` line in the run trace. This rule holds over any session or harness guidance that invites shell edits. A Bash call run in a scopetree or slicetree that writes a file in that tree draws a note right after it naming the file. A file a git command, a formatter, or a generator wrote is fine. The progress log is the one file outside this rule: you append to it from Bash, as `## Progress log` states.
 
 - A change inside a file: `Edit`, with enough surrounding text to make the old string unique.
 - The same text at several places in one file: `Edit` with `replace_all`.
@@ -325,7 +325,7 @@ Applies to every dispatch.
 
 Applies to every dispatch.
 
-Append to the progress log as you work, through `cat >>` or another append. Appending needs no read of the log, and the dispatch carries everything you act on. Overwrite none of the log's header or earlier entries.
+Append to the progress log as you work, through a quoted heredoc, `cat >> <progress-log path> <<'SUPERDEV_TEXT_EOF'` … `SUPERDEV_TEXT_EOF`. Use no `echo` and no unquoted heredoc, because backticks and `$(` in the text stay literal only inside a quoted one. Appending needs no read of the log, and the dispatch carries everything you act on. Overwrite none of the log's header or earlier entries.
 
 - Where the dispatch hands no progress-log path, keep no log. Each line this body, or a reference it points to, sends to the progress log goes in your report instead.
 - A line when you start: the slice id and what you build.

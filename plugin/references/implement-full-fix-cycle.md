@@ -22,8 +22,7 @@ or Important finding outside the deferred and unclosable ones.
 
 **The fix dispatch.** Applies to every slice fix dispatch. Hand it only these values:
 
-- the complete fix list, each finding quoted with its remedy, its only source of findings: it reads none back from the
-  progress log;
+- the complete fix list, each finding quoted with its remedy;
 - the slicetree path (`<run-root>/slicetrees/<id>`), and the slice's `<base>`, the commit its branch was cut from, as a
   full commit;
 - the progress-log path and the heading of its self-check entry, `Self-check — fix cycle <n>`;
