@@ -64,7 +64,7 @@ Applies to every review.
 Settle your verdict before you open the progress log (`## Reading the progress log`). Write the blind findings from the evidence alone.
 
 - The evidence is the `spec`, the `acceptance` criteria, and the diff, read through Lens 1 and Lens 2, the recorded runs included.
-- The blind findings are Strengths, Issues, and the uncovered-input section of the output.
+- The blind findings are the Issues of the output.
 - The slice's run-trace lines belong to the blind pass, because the tooling wrote them and the implementer's report wrote none: hooks wrote the dispatch and edit lines, and `scope.js` the `run`, `ledger`, and `fail-to-pass` lines. Read them next (`## Run-trace findings`).
 
 ## Run-trace findings
@@ -198,18 +198,12 @@ This is the shape of your entry in the progress log (`## Progress-log append`). 
 ```
 <the heading your dispatch names: Review — cycle <n>, Review — sweep cycle <n>, or Review — post-merge>
 
-### Strengths
-- <specific, if any>
-
 ### Issues
 #### Critical (must fix)   — bugs, data loss, broken/missing required behavior
 #### Important (should fix) — specification gaps, missing error handling, uncovered input, test holes
 #### Minor (nice to have)
 
 For each: file:line · what's wrong · why it matters · how to fix (if not obvious).
-
-### Uncovered input I'd add a test for
-- <the specific case>
 
 ### Simplicity (first review only)
 <each cut in the line format of simplicity-lens.md, then its net line, or `Lean already. Ship.`>
@@ -230,6 +224,7 @@ For each: file:line · what's wrong · why it matters · how to fix (if not obvi
 - The sections above `### After reading the progress log` are the blind pass, written as it left them. The after-reading section never restates or edits a blind-pass finding.
 - The verdict line comes last, after every finding, the after-reading ones included. `## Reading the progress log` bounds how the log moves it.
 - Categorize each finding by its actual severity, because not everything is Critical. Give a clear verdict.
+- An input you would add a test for is an Issue, with the specific case as what's wrong, graded by its actual severity like every other finding.
 - A requirement you cannot verify from the diff alone (it lives in unchanged code or spans slices) is a "⚠️ cannot verify from diff" item. State only what the diff shows about it.
 
 ## Progress-log append
