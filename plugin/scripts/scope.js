@@ -2,7 +2,7 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
 // publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, config; `main()` also runs test, fail-to-pass, and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
@@ -72,6 +72,7 @@ const libRedEvidence = () => require('../lib/red-evidence.js');
 const libRoute = () => require('../lib/route.js');
 const libConfig = () => require('../lib/config.js');
 const libReviewedTip = () => require('../lib/reviewed-tip.js');
+const libCoveredTip = () => require('../lib/covered-tip.js');
 const libUsage = () => require('../lib/usage.js');
 
 // --- root: the verbs over `lib/main-work-tree.js`'s run-root resolver (ADR 0080) -----------------
@@ -163,7 +164,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `windows`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` and `fail-to-pass` check it in their own verbs.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -173,6 +174,7 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'minors', 'docs', 'pr', 'adopt', 'dod-merge'].includes(verb)
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
+    || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
     || (verb === 'prototype' && rest[0] === 'push' && !rest.includes('--delete'));
   return writes ? libOptions().takeRootOption(args.slice()) : null;
@@ -288,6 +290,40 @@ function run(argv, cwd, stdinJson) {
       if (args.length > 1) fail(`reviewed set: unrecognized argument "${args[1]}"`);
       const rec = libReviewedTip().verbReviewedSet(cwd, root, branch, tip);
       if (rec) ledgerEvent = { root, fields: ['reviewed', 'set', rec.commit, rec.digest] };
+      break;
+    }
+    case 'covered': {
+      const root = takeRoot(args);
+      const sub = args[0];
+      if (sub !== 'set' && sub !== 'advance' && sub !== 'check') fail(`unknown covered subcommand "${sub}" — use set|advance|check`);
+      const take = (flag) => libOptions().takeOption(args, flag);
+      const branch = take('--branch');
+      // Reads the ledger and git and writes nothing: no trace event, no digest seal (INV-0215).
+      if (sub === 'check') {
+        const sha = take('--sha');
+        const base = take('--base');
+        if ((branch === undefined) === (sha === undefined)) fail('covered check needs one of --branch <branch> or --sha <commit>');
+        if (!base) fail('covered check needs --base <base-ref>');
+        if (args.length > 1) fail(`covered check: unrecognized argument "${args[1]}"`);
+        libCoveredTip().verbCoveredCheck(cwd, root, branch !== undefined ? { branch } : { sha }, base);
+        break;
+      }
+      if (sub === 'advance') {
+        const start = take('--start');
+        const base = take('--base');
+        if (!start) fail('covered advance needs --start <sha>');
+        if (!branch) fail('covered advance needs --branch <branch>');
+        if (!base) fail('covered advance needs --base <base-ref>');
+        if (args.length > 1) fail(`covered advance: unrecognized argument "${args[1]}"`);
+        const commit = libCoveredTip().verbCoveredAdvance(cwd, root, start, branch, base);
+        if (commit) ledgerEvent = { root, fields: ['covered', 'set', commit] };
+        break;
+      }
+      const tip = take('--tip');
+      if (!branch) fail('covered set needs --branch <branch>');
+      if (args.length > 1) fail(`covered set: unrecognized argument "${args[1]}"`);
+      const commit = libCoveredTip().verbCoveredSet(cwd, root, branch, tip);
+      if (commit) ledgerEvent = { root, fields: ['covered', 'set', commit] };
       break;
     }
     case 'deploy': {
@@ -581,7 +617,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--window', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--window', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 function asksForHelp(argv) {

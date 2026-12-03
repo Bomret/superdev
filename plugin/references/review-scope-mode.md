@@ -335,6 +335,13 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A refused `reviewed set`** (as with no `dod.md` in the run root) → report it in one line and go on to the step clear. The next invocation reads the whole range.
 - **A route that takes the stage write while a finding stands**: Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, or **Missing fail-to-pass run** at the cap → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` in place of `reviewed set`.
 
+**The covered tip.** Applies to every exit that judged the tip and wrote or left the review stage, after **The reviewed tip** and before the step clear (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as **The reviewed tip** names it. `/superdev:ship` merges only a covered tip, so every such exit records it, a finding standing or not.
+
+- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended or unattended, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
+- **The exits that leave it as it stands**: every other blocked stop, a refusal, a `First:` wait, and every exit with no judged tip. The standing-defect writes of the anchor check's refusal at review entry leave it too; the review continues, and its later exit records it.
+- **A refused `covered set`** → report it in one line and go on to the step clear. `/superdev:ship` then refuses on its next start and names the missing record.
+- **A conflict-free base merge** §4.1's **The moved base** makes after the verdict leaves the covered tip at the judged tip, and `covered check` accepts that merge. A conflict-resolving merge's re-review judges its `<merge-tip>`, which this write then covers.
+
 **The step clear.** Applies to every clean-verdict exit, after the stage write or the leave-alone. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`.
 
 - The clear changes nothing when no step stands.

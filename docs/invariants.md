@@ -1602,7 +1602,7 @@ Concepts: Ledger, Run root
 Statement: Every `scope.js` verb that changes a run's ledger reads it and writes it back inside one hold of the run's `digest.lock`, so two verbs changing one ledger at once each land their change and neither loses the other's row or header. A verb never waits on a hold its own process already has, and a hold is broken only when the process its token names is dead or the lock is older than `LOCK_STALE_MS` (30 s) in `plugin/lib/run-digest.js`.
 Breaks: silently
 Check: tests/scope-ledger-write.test.js — concurrent ledger writers each land their change; a planned re-init racing a `step set` loses neither; of two adopts at once one writes and one refuses; a nested hold reuses its outer hold's lock and breaks nothing; tests/scope-digest.test.js — a live holder's lock is waited for, a dead holder's fresh lock is broken at once
-Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/suite-base-get.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
+Paths: plugin/lib/ledger.js, plugin/lib/ledger-lifecycle.js, plugin/lib/run-state.js, plugin/lib/ledger-records.js, plugin/lib/reviewed-tip.js, plugin/lib/covered-tip.js, plugin/lib/suite-base-get.js, plugin/lib/run-digest.js, plugin/lib/atomic-write.js, plugin/lib/dod-merge.js
 
 ### INV-0203
 
@@ -1712,3 +1712,12 @@ Statement: The shell-write check reads no word of a Bash command, denies and cha
 Breaks: silently
 Check: tests/shell-write-note.test.js — the output is identical whatever `tool_input.command` holds; malformed stdin, a corrupt snapshot, a git call past its bound, a missing git, an unwritable run root, and each loaded module made unloadable exit 0 with no stdout; after a killed git read the stored snapshot is unchanged; the snapshot file sits under the run root's `tree-snapshots/`; an untracked file over 2 GiB, an unreadable file, a file past the budget, a file grown past the cap while read, a file swapped for a FIFO, a directory, or a symlink, and an unreadable directory each leave a later change named; a tracked file replaced by a FIFO is held as unhashed and a writer blocked opening it stays blocked; build output past the budget earlier in status order leaves a small untracked source file hashed, because the budget is spent smallest file first; where the file system holds a file name that is not valid UTF-8, an untracked file so named, a directory so named, a rename from such a name, and a tracked file so named replaced by a FIFO each leave a change to another file named, a writer blocked opening that FIFO stays blocked, the name itself is never named, changed, removed, newly ignored, or as a rename's former name, and a valid file whose name it decodes to draws no note for its unchanged content; a valid name holding U+FFFD is named; tests/run-trace-snapshot.test.js — an Edit to a file over the cap or unreadable stores it as unhashed
 Paths: plugin/hooks/shell-write-note.js, plugin/lib/tree-snapshot.js
+
+### INV-0215
+
+Class: safety
+Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Breaks: silently
+Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md

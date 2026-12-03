@@ -133,7 +133,9 @@ function adoptLines(root, body, shipped = false) {
     if (!sliceIds.includes(b)) fail(`run-state payload's **Minors:** bullet "${b}" is no id in its slice table`);
   }
   checkPrototypeRecord(payload, slug, 'run-state payload');
-  return [`# Ledger — ${slug}`, ...payload];
+  // A covered tip is never adopted: a run adopted on another machine takes one scope review there before ship merges
+  // it, whatever the snapshot claims (ADR 0299, INV-0215).
+  return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('Covered').test(l))];
 }
 
 function verbAdopt(root, body, shipped) {

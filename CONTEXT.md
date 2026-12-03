@@ -335,6 +335,9 @@ _Avoid: "last reviewed commit", "review checkpoint"_
 **Delta review**: a scope review that reads only what changed since the **Reviewed tip** and its **Reach**, a base merge read as its conflict resolution plus the reach of the base's own changes inside the scope's files. Every other criterion keeps its recorded verdict (ADR 0273, INV-0201).
 _Avoid: "incremental review", "diff review"_
 
+**Covered tip**: the ledger's record of the scope tip the chain's gates last covered. It is the tip a scope review judged, a finding standing or not, or the tip a doc pass ended at after it started from a covered tip. `/superdev:ship` merges a tip only when it equals the covered tip or every first-parent commit past the record is a clean merge of base. ADR 0299 and INV-0215 state the rule.
+_Avoid: "reviewed head", "approved tip", "gated tip"_
+
 **Sibling surface**: another place in a checkout that states the same rule or behaviour as the text a fix changes, such as a reference, a glossary entry, an ADR, a code comment, or a test. A fix that leaves one stating the old rule is incomplete. The `AGENTS.md` hierarchy and the knowledge base are exceptions: a fix reports them and the doc pass edits them. `CHANGELOG.md` is release history and is no sibling surface.
 _Avoid: "sweep" (that names `/superdev:sweep`'s whole-tree pass), "duplicate" (a sibling surface can be a deliberate restatement)_
 

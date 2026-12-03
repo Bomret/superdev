@@ -50,7 +50,7 @@ A brief is never merge consent.
 
 ## The closing message
 
-Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. Every refusal prints its command and starts nothing, whatever started this run: failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a denied merge call.
+Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a denied merge call.
 
 ## 1. Scope + run root
 
@@ -105,7 +105,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **None found** → refuse and merge nothing. Name both cases the operator tells apart. **No pull request was ever opened** (the `push-only` posture opens none) → print `/superdev:submit-pr`. **One was opened and has since merged or closed by hand** → find its number on the host, record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" pr set <n> --root <run-root>`, then run `/superdev:ship <scope>` again.
 - **Closed, and `merged` is false** → refuse: name that it was closed without merging, and merge nothing.
 - **`merged` is true** → take **Adopting a hand merge**.
-- **Open** → continue to **The deploy gate**.
+- **Open** → continue to **The covered-tip gate**.
 
 **Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write.
 
@@ -113,7 +113,19 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **No named checks, `suite reusable` with `--branch <head.sha>`, plain and never `--whole`, exits 0** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a focused-selector carry, alone or followed by Markdown-only commits, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
 - **No named checks, and it exits 1 or finds no record** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, not a commit the green suite record covers"`.
 
+**The hand merge's coverage.** Applies beside the named-checks bullet above, before the adopt's stage write (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --sha <head.sha> --base <base-ref> --root <run-root>`, `<base-ref>` as **The covered-tip gate** names it. It fetches nothing.
+
+- **`covered <sha>`** → add no bullet.
+- **`uncovered <reason>`** → add exactly one bullet with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, which carries commits no review or doc pass covered: <commits>"`, `<commits>` the commit lines the verdict lists, or, where it lists none, the reason it could not read them (a `head.sha` absent locally, as when the commits were pushed on the host, reads `missing-commit`). The adopt still writes `shipped`.
+
 **The adopt's stage write.** Applies after the adopt's bullet. Set the stage to `shipped` with `scope.js stage set shipped --root <run-root>` unless it already reads that. Go to §5.
+
+**The covered-tip gate.** Applies to an open pull request, on every start that reaches it, before **The deploy gate** and before anything merges or pushes (ADR 0299, INV-0215). `/superdev:ship` merges only a scope tip that a scope review judged or a doc pass made from a covered tip. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`: the ref review's base fetch moves, so the review that covered a tip and this gate judge base alike.
+
+- **`covered <sha>`** → continue to **The deploy gate**.
+- **`uncovered <reason>`** → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name each commit line the verdict lists, or, where it lists none, the reason: `no-record` (no scope review recorded a covered tip, a run started before this gate or adopted on another machine included), `unreadable-record`, `missing-commit`, `rewritten` (a rewritten scope branch), `git-too-old` (a base merge past the record on a git older than 2.36, which cannot show its remerge-diff), or `git-failed`. Print `/superdev:review <scope>`; a clean review covers the tip and starts ship again.
+- **§4's base merge** is ship's own merge of base, made after this gate passed; the gate never judges it again.
+- **A shipped run**, a resumed `auto` deploy included, never reaches this gate: nothing merges again.
 
 **The deploy gate.** Applies to an open pull request, before anything merges. Read the deployment document from the scope branch's tip (`git -C <run-root>/scopetree show <branch>:docs/agents/deployment.md`) and the anchor's `**Deploy:**` line per `docs/agents/issue-tracker.md`. §4 runs this gate again at the merged tip whenever its merge moves the tip.
 

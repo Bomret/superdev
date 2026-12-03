@@ -24,6 +24,8 @@ Applies to a scope-mode `/superdev:review` at the moment `${CLAUDE_PLUGIN_ROOT}/
 - Write the `**Unresolved:**` entry with a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) piped to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved add - --root <run-root>` (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Unresolved defects`).
 - **At a `submitted` stage**, also invalidate the tip's suite record with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set none <sha> --root <run-root>`, `<sha>` being the scope branch's current tip.
 - Clear the reviewed tip with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>`, so the next invocation reads the whole range (INV-0201).
+- **At the cap and at the anchor check's refusal before a stage write**, a verdict judged the tip: record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as `review-scope-mode.md`'s **The reviewed tip** names it, and handle a refusal as §4.10's **The covered tip** states (INV-0215).
+- **At the anchor check's refusal at review entry**, no verdict has judged a tip yet: leave the covered tip as it stands. The review continues, and its later exit records it.
 - Leave the stage where it is.
 
 ## At the cap
