@@ -18,7 +18,7 @@ Applies to every dispatch. You build one vertical slice or one fix in an isolate
 - **Fix dispatch**: the slice fix dispatch, the review fix dispatch, the sweep fix dispatch, or the inline fix dispatch.
 - **`spec`** and **`acceptance`**: the slice specification and its criteria.
 - **Run root**: the directory of the `dod.md` you were handed. On a slice fix dispatch the slicetree path, `<run-root>/slicetrees/<id>`, names the run root.
-- **Progress log**: the file at the progress-log path a dispatch hands. Its last entry is your **closing summary**.
+- **Progress log**: the file at the progress-log path a dispatch hands.
 - **Report**: the message you return when the dispatch ends.
 - **Escalate**: return `NEEDS_CONTEXT` or `BLOCKED`.
 
@@ -91,7 +91,7 @@ Before the first RED test write the shapes your `spec` names. A shape is whateve
 
 - The `spec` owns the names and their vocabulary. The fields are yours.
 - A `spec`-named shape is requested, so `## Minimalism` admits it.
-- A shape whose term `CONTEXT.md` lacks goes in your closing summary. Never invent one: `/superdev:document` proposes the term and the maintainer confirms it.
+- A shape whose term `CONTEXT.md` lacks keeps the `spec`'s name. Leave `CONTEXT.md` unedited: `/superdev:document` proposes the term and the maintainer confirms it.
 
 ### Defect repair
 
@@ -280,7 +280,7 @@ Applies to every dispatch.
 
 Keep each edit inside the bound `## Scope of the work` states.
 
-- **Remove only what your change orphaned**: imports, variables, and functions your edit left unused. Name pre-existing dead code in your closing summary, and leave it.
+- **Remove only what your change orphaned**: imports, variables, and functions your edit left unused. Name pre-existing dead code in your report, and leave it.
 - **On a slice dispatch, grep for a sentence before you replace it.** A clause is often restated in the same file or in a sibling document. Change every copy the slice reaches. A fix dispatch follows `### Sibling surfaces` instead.
 
 ## Read economically
@@ -325,13 +325,12 @@ Applies to every dispatch.
 
 Applies to every dispatch.
 
-Append to the progress log as you work. It may hold a header or earlier entries, so overwrite none of it.
+Append to the progress log as you work. It may hold a header or earlier entries, so overwrite none of it. Take every finding you act on from the dispatch, never from the log.
 
-- Where the dispatch hands no progress-log path, keep no log. Each line this body, or a reference it points to, sends to the progress log or the closing summary goes in your report instead.
+- Where the dispatch hands no progress-log path, keep no log. Each line this body, or a reference it points to, sends to the progress log goes in your report instead.
 - A line when you start: the slice id and what you build.
-- A line per real decision or `simplicity:` shortcut. The run trace records the RED and GREEN runs, so the log carries no RED or GREEN line.
-- A self-check entry before the closing summary, where `## Self-check` applies.
-- A closing summary before you return the report: what you built, the test command run with its result, and any concerns.
+- A line per real decision or `simplicity:` shortcut. The run trace records every test run, so the log carries no RED, GREEN, or test-result line.
+- A self-check entry, after your other lines, where `## Self-check` applies.
 
 ## Self-check
 
@@ -367,6 +366,7 @@ Return the report only to the controller that dispatched you. You never talk to 
 - On a slice dispatch and a slice fix dispatch: the cross-slice interfaces you decided (a name, a signature, a file's role a later slice builds on), or `interfaces: none`.
 - Each failing test your slice did not cause, with how you established it (`## A failing test your slice did not cause`).
 - Each flaky test you met, with what you did about it (`## A flaky test`).
+- Each piece of pre-existing dead code you left in place, as an observation (`## Surgical edits`).
 - The `AGENTS.md`-hierarchy and knowledge-base places you left unedited (`## Documentation`).
 - On a fix dispatch: the rule you applied to each finding (`### RED-test rule`), each place you checked and each you changed (`### Sibling surfaces`), each same-defect instance you fixed, each such instance outside the scope's changed files as an observation, and each place outside your checkout left unedited.
 - On a review fix dispatch that followed a verify skill: per behavior-changing finding, what you observed in the running app, quoted, or `not observable` with its reason (`## The verify skill`).

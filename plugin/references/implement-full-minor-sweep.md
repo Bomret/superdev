@@ -29,8 +29,8 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
 
 1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree. Its model follows `skills/implement/SKILL.md`'s `##
    Model selection`. Hand it only these values:
-   - the list: every collected Minor in cycle 1, and every finding the last re-review lists open in a later cycle or
-     a reopened cycle 1;
+   - the list, each finding quoted with its remedy: every collected Minor in cycle 1, and every finding the last
+     re-review lists open in a later cycle or a reopened cycle 1;
    - `<sweep-base>`, the sweep log path, and the heading of its self-check entry, `Self-check — sweep cycle <n>`;
    - the `<run-root>/dod.md` path, read-only, with no listed lines;
    - the range base from `scope.js base resolve`, for the same-defect search over `<range-base>..HEAD`;

@@ -199,7 +199,7 @@ re-review, as for a fresh dispatch.
 **The resume message.** Applies to every warm cycle's implementer resume and to every continued reviewer's resume
 message. It carries each of these, the fix duties, the test-run bound, and the report contract to the implementer alone:
 
-- The complete fix list, the RED-test rule, and the sibling-surface duty.
+- The complete fix list, each finding quoted with its remedy, the RED-test rule, and the sibling-surface duty.
 - The test-run bound: the implementer runs only the tests that verify its fix, each increment through `test path` over
   its one test file, one final run over the whole changed-path set once the fix is committed, and its fail-to-pass run
   over `<cycle-base>..HEAD`, per `test-selection.md`'s `## The changed-path set`. It never runs `test full`, `test

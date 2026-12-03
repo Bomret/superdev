@@ -61,10 +61,10 @@ The dispatch hands the sweep's range in place of a slice `spec`, with both ends 
 
 Applies to every review.
 
-Settle your verdict before you open the progress log (`## Reading the progress log`). Write the blind findings from the evidence alone.
+Settle your verdict before you open the progress log (`## Reading the progress log`). Write the blind pass from the evidence alone.
 
 - The evidence is the `spec`, the `acceptance` criteria, and the diff, read through Lens 1 and Lens 2, the recorded runs included.
-- The blind findings are Strengths, Issues, and the uncovered-input section of the output.
+- The blind pass writes every section `## Output` places above `### After reading the progress log`.
 - The slice's run-trace lines belong to the blind pass, because the tooling wrote them and the implementer's report wrote none: hooks wrote the dispatch and edit lines, and `scope.js` the `run`, `ledger`, and `fail-to-pass` lines. Read them next (`## Run-trace findings`).
 
 ## Run-trace findings
@@ -91,7 +91,7 @@ Applies to every review, after the blind pass.
 Reading the progress log can add a finding or raise a finding's severity. It never withdraws a finding and never downgrades one.
 
 - A deviation from the specification that the log explains stays a finding.
-- Weigh a green suite or a met criterion the log reports as `## Lens 2 — Independent verification` states.
+- Weigh a met criterion the log's self-check claims as `## Lens 2 — Independent verification` states.
 - The log may hold the implementer's self-check entry, its walk of the spec's acceptance items, edge cases, and invariants. Read it only here, after the blind pass, as a claim to verify against the diff and the run trace. It closes no finding and softens none, whatever it marks `covered`.
 - **A verify skill path handed.** On a `behavior` slice, a self-check that quotes no observation for an acceptance item the slice's change exercises is a finding. Judge each quoted observation as a claim against the diff and the acceptance, like every other self-check line. You never run the app yourself (`## Lens 2 — Independent verification`). With `none`, nothing here changes.
 - Apply `## Dependency verification` in `${CLAUDE_PLUGIN_ROOT}/references/dependency-verification.md` here.
@@ -168,7 +168,7 @@ Run no test and no verify skill, and start no app. Read the slice's recorded run
 - A changed behaviour that no test reaches is a test hole.
 
 - Read the actual produced artifact against intent: the generated file, the wire output, the rendered result. Tests can pass while the artifact is wrong.
-- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into the output section below.
+- Name an input the existing fixtures do not cover and reason about whether the code handles it (the checklist's happy-path-only suite smell). Read every existing assertion against the tautological test smell. Feed each gap into `### Issues`, with the specific case as what's wrong.
 
 ## Lens 3 — Over-engineering
 
@@ -198,18 +198,12 @@ This is the shape of your entry in the progress log (`## Progress-log append`). 
 ```
 <the heading your dispatch names: Review — cycle <n>, Review — sweep cycle <n>, or Review — post-merge>
 
-### Strengths
-- <specific, if any>
-
 ### Issues
 #### Critical (must fix)   — bugs, data loss, broken/missing required behavior
 #### Important (should fix) — specification gaps, missing error handling, uncovered input, test holes
 #### Minor (nice to have)
 
 For each: file:line · what's wrong · why it matters · how to fix (if not obvious).
-
-### Uncovered input I'd add a test for
-- <the specific case>
 
 ### Simplicity (first review only)
 <each cut in the line format of simplicity-lens.md, then its net line, or `Lean already. Ship.`>
