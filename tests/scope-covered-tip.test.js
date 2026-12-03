@@ -279,6 +279,13 @@ test('covered set refuses a tip off the branch, and traces only a write that cha
   assert.deepStrictEqual(coveredTraceLines(f).map((l) => l.split(' ').pop()), [f.rev('feat/demo~1'), f.rev('feat/demo')], 'each changing write traces its sha');
 });
 
+test('covered set reads --branch as the branch, never as a tag of the same name', () => {
+  const f = fresh();
+  git(f.repo, 'tag', 'feat/demo', 'feat/demo~1');
+  f.set();
+  assert.deepStrictEqual(f.check(), [`covered ${f.rev('refs/heads/feat/demo')}`], 'set and check judge the same commit');
+});
+
 test('the covered tip and the reviewed tip leave each other alone', () => {
   const f = fresh();
   assert.strictEqual(f.sc(['reviewed', 'set', '--branch', 'feat/demo', '--tip', 'feat/demo~1', '--root', f.root]).status, 0, 'reviewed set');

@@ -61,7 +61,7 @@ function judge(cwd, lines, target, base) {
       broke.push(c);
       continue;
     }
-    const ofBase = g(['merge-base', '--is-ancestor', c.parents[1], base]);
+    const ofBase = g(['merge-base', '--is-ancestor', '--end-of-options', c.parents[1], base]);
     if (!ofBase || (ofBase.status !== 0 && ofBase.status !== 1)) return uncovered('git-failed');
     if (ofBase.status === 1) {
       broke.push(c);
@@ -104,15 +104,17 @@ function record(root, commit) {
 }
 
 // `covered set`: records `--tip`, which must be the branch tip or an ancestor of it, or the branch tip, as a full commit.
+// The branch resolves through `refs/heads/<branch>`, as `covered check` reads it.
 // Returns the recorded commit, or null when the ledger already held that exact record and nothing was written.
 function verbCoveredSet(cwd, root, branch, tip) {
-  const branchTip = resolveCommit(branch, cwd);
+  const branchTip = resolveCommit(`refs/heads/${branch}`, cwd);
   if (!branchTip) fail(`covered set: branch "${branch}" does not resolve to a commit`);
   let commit = branchTip;
   if (tip !== undefined) {
     commit = resolveCommit(tip, cwd);
     if (!commit) fail(`covered set: --tip "${tip}" does not resolve to a commit`);
-    const r = gitSpawn(['merge-base', '--is-ancestor', commit, branchTip], cwd);
+    const r = gitSpawn(['merge-base', '--is-ancestor', commit, branchTip], cwd, { timeout: GIT_BOUND_MS });
+    if (r.error || r.signal) fail(`covered set: could not tell whether --tip "${tip}" is an ancestor of the tip of "${branch}"`);
     if (r.status === 1) fail(`covered set: --tip "${tip}" is no ancestor of the tip of "${branch}"`);
     if (r.status !== 0) fail(`covered set: could not tell whether --tip "${tip}" is an ancestor of the tip of "${branch}"`);
   }
