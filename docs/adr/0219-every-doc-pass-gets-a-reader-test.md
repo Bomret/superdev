@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0252](0252-a-scope-that-changes-only-test-paths-gets-no-doc-pass.md), which skips the doc pass for a scope that changes only test-path files.
+**Amended by:** [ADR 0252](0252-a-scope-that-changes-only-test-paths-gets-no-doc-pass.md), which skips the doc pass for a scope that changes only test-path files. [ADR 0301](0301-a-fresh-inline-doc-pass-spares-the-doc-writer.md) spares the writer again after an inline doc pass that still covers the scope tip, and hands the reader that pass's own list.
 
 **Amends:** [ADR 0031](0031-the-lite-tier-writes-its-own-documentation.md): an inline doc pass no longer spares the doc-writer.
 

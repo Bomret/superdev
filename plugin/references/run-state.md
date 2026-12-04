@@ -13,7 +13,7 @@ edits or parses the file directly.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
   add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite set|rerun|failed`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
-- `get`, `state`, `status`, `deploy get`, and `reviewed check` read it back.
+- `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
 **A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger
 and of the run trace in `<run-root>/digest.json`. The next verb that writes to the run reports a change made any
@@ -45,7 +45,10 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   --delete` reads it (`prototype.md`'s `## The push and its teardown`).
 - **`**Docs:**`** — that the run performed its documentation pass, and in whose context. Read with `get docs`,
   written with `docs set <value>`, and removed with `docs clear`. The value is a single whitespace-free token, which
-  `docs set` enforces.
+  `docs set` enforces. The `lite` inline pass writes `inline@<sha>`, `<sha>` the scope branch tip after its doc commit.
+  `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace line, no digest seal,
+  and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
+  <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).
 - **`**PR:** #<n>`** — the pull request `/superdev:submit-pr` opened for the scope branch. Read with `get pr`,
   written with `pr set <n>` (a bare number, `#` optional) the moment the pull request opens, and removed with `pr
   clear`.
@@ -120,9 +123,10 @@ root, derived from the id and never written into the bullet.
   bullet that is no id in the snapshot's slice table. A ledger without the line reads as an empty queue.
 
 **The docs record's writers.** Applies to `**Docs:**`. The `lite` playbook writes it for the pass it runs inline, and
-`/superdev:review` clears it when a fix cycle lands commits. `/superdev:document` takes no decision from it: it
-dispatches its doc-writer on every live run and hands its doc-reader the scope's own commits as the commit range,
-except on a scope that changes only test paths, which gets no doc pass (ADR 0252).
+`/superdev:review` clears it when a fix cycle lands commits. `/superdev:document` reads it through `docs fresh` to skip
+its writer: on a live run that is no test-only scope, a `fresh` verdict with no `docs` line open dispatches no
+doc-writer, and every other run dispatches it. Either way the doc-reader gets the scope's own commits as its commit
+range. A scope that changes only test paths gets no doc pass (ADR 0252, ADR 0301).
 
 **The PR record's reader.** Applies to `/superdev:ship` finding the pull request. Ship reads `**PR:**` back rather than
 looking the pull request up by head branch. The head-branch lookup stays only as a fallback for a `submitted` ledger

@@ -4,7 +4,7 @@
 
 **Amended by:** [ADR 0219](0219-every-doc-pass-gets-a-reader-test.md), which removes the spared writer
 below: `/superdev:document` dispatches the doc-writer after every inline doc pass, whatever the `**Docs:**`
-line reads, and every doc pass ends with a reader test.
+line reads, and every doc pass ends with a reader test. [ADR 0301](0301-a-fresh-inline-doc-pass-spares-the-doc-writer.md) restores the spared writer for an inline pass that still covers the scope tip.
 
 **Context.** The implement chain ends with `/superdev:implement`, then `/superdev:review`, then `/superdev:document`, then
 `/superdev:ship` (ADR 0013). On the `lite` tier the controller implements every slice itself, inline, in

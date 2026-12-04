@@ -73,6 +73,7 @@ const libRoute = () => require('../lib/route.js');
 const libConfig = () => require('../lib/config.js');
 const libReviewedTip = () => require('../lib/reviewed-tip.js');
 const libCoveredTip = () => require('../lib/covered-tip.js');
+const libDocsFresh = () => require('../lib/docs-fresh.js');
 const libUsage = () => require('../lib/usage.js');
 
 // --- root: the verbs over `lib/main-work-tree.js`'s run-root resolver (ADR 0080) -----------------
@@ -164,14 +165,15 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `windows`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` and `fail-to-pass` check it in their own verbs.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
-  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'minors', 'docs', 'pr', 'adopt', 'dod-merge'].includes(verb)
+  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
+    || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
@@ -255,6 +257,17 @@ function run(argv, cwd, stdinJson) {
     }
     case 'docs': {
       const root = takeRoot(args);
+      // Reads the record, git, and the judged-current list and writes nothing: no trace event, no digest seal (INV-0050).
+      if (args[0] === 'fresh') {
+        const take = (flag) => libOptions().takeOption(args, flag);
+        const branch = take('--branch');
+        const base = take('--base');
+        if (!branch) fail('docs fresh needs --branch <branch>');
+        if (!base) fail('docs fresh needs --base <base-ref>');
+        if (args.length > 1) fail(`docs fresh: unrecognized argument "${args[1]}"`);
+        libDocsFresh().verbDocsFresh(cwd, root, branch, base);
+        break;
+      }
       const changed = libLedgerRecords().verbDocs(root, args[0], args[1]);
       if (changed) ledgerEvent = { root, fields: ['docs', args[0], ...(args[1] ? [args[1]] : [])] };
       break;

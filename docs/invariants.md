@@ -425,10 +425,10 @@ Paths: plugin/agents/implementer.md, plugin/references/plan-contract.md
 
 Class: process
 Concepts: Inline doc pass, Ledger, Tier
-Statement: A `**Docs:**` record stands only for the commits its pass saw. `/superdev:document` takes no decision from the record: on every live run it dispatches the doc-writer and hands the doc-reader the scope's own commits as its commit range (ADR 0219), except a run whose every changed path is a test-path file and whose Definition of Done holds no line the doc pass settles, which gets no doc pass (ADR 0252). A review fix loop that lands commits clears it. A full-tier run never writes one.
+Statement: A `**Docs:**` record stands only for the commits its pass saw. On a live run that is no test-only scope, `/superdev:document` dispatches no doc-writer only when the record reads `inline@<sha>`, every commit after `<sha>` on the scope branch's first-parent chain is a conflict-free merge of the base branch, the inline pass's list of docs it changed or judged current is present and well-formed, and no `docs`-tagged Definition-of-Done line is open. Every other live run dispatches the doc-writer, a run whose every changed path is a test-path file and whose Definition of Done holds no line the doc pass settles excepted, which gets no doc pass (ADR 0252). A failed or unbounded read of that state dispatches the writer. A review fix loop that lands commits clears the record. A full-tier run never writes one (ADR 0301).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md
+Check: tests/scope-docs-fresh.test.js judges the freshness verdict; final-reviewer's invariant compliance judges the dispatch
+Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js, plugin/lib/docs-fresh.js
 
 ### INV-0051
 
@@ -1453,10 +1453,10 @@ Paths: plugin/references/response-shapes.md, plugin/references/review-scope-*.md
 
 Class: process
 Concepts: Doc-reader, Doc-writer, Staged page
-Statement: Every doc pass `/superdev:document` runs, ad hoc or on a live run, ends with a reader test, or with the degraded entry a denied reader writes, except the pass with an empty file list below. The reader's file list holds every doc the pass changed, every doc the writer judged current, and every page staged under the run's staging path whose action is not `delete`. A pass whose writer judged no doc relevant and that staged nothing has an empty file list: it dispatches no reader and ends with the writer's stated reason in the report. Every other doc pass ends on a reader's result, never on the writer's claim alone (ADR 0219).
+Statement: Every doc pass `/superdev:document` runs, ad hoc or on a live run, ends with a reader test, or with the degraded entry a denied reader writes, except the pass with an empty file list below. The reader's file list holds every doc the pass changed, every doc the writer judged current, and every page staged under the run's staging path whose action is not `delete`. On a pass that dispatches no writer because the inline doc pass is fresh (ADR 0301), the list holds every doc the inline pass changed or judged current, every doc the scope's own commits changed that the scope tip still holds, every non-Markdown file whose comments the inline pass rewrote, and those staged pages. A pass whose writer, or whose inline pass, judged no doc relevant and that staged nothing has an empty file list: it dispatches no reader and ends with the stated reason in the report. Every other doc pass ends on a reader's result, never on a writer's or an inline pass's claim alone (ADR 0219, ADR 0301).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/document/SKILL.md, plugin/agents/doc-reader.md, plugin/agents/doc-writer.md, plugin/references/implement-lite.md, plugin/references/doc-pass.md
+Paths: plugin/skills/document/SKILL.md, plugin/agents/doc-reader.md, plugin/agents/doc-writer.md, plugin/references/implement-lite.md, plugin/references/doc-pass.md, plugin/scripts/scope.js
 
 ### INV-0186
 
