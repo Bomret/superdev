@@ -23,6 +23,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { CHANGE_TYPES, STAGES, SLUG_RE, readLedgerHeader } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
+const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
 const { realish } = require('./discard.js');
 const { resolveRemote } = require('./remote.js');
@@ -118,7 +119,9 @@ function walkFiles(dir) {
   files.sort();
   const h = crypto.createHash('sha256');
   for (const f of files) h.update(`${path.relative(dir, f)}\0`).update(fs.readFileSync(f)).update('\0');
-  return { count: files.length, hash: h.digest('hex').slice(0, 16) };
+  // The Merge stamp is no page (INV-0211): the hash covers it, the count does not.
+  const stamp = path.join(dir, STAMP_NAME);
+  return { count: files.filter((f) => f !== stamp).length, hash: h.digest('hex').slice(0, 16) };
 }
 
 // One hash over a worktree's `status --porcelain -z` text and the content of every changed path that is not a deletion, in

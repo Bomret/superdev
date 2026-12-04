@@ -1713,6 +1713,16 @@ test('status lists every staged knowledge-base page awaiting publish, by scope, 
   assert.ok(stKb.out.includes('| broken | ledger unreadable |'), 'the rest of the report is unchanged');
 });
 
+test('status reports no stray for the Merge stamp beside a staged page (INV-0211).', () => {
+  fs.mkdirSync(path.join(kbDir, 'stamped'), { recursive: true });
+  fs.writeFileSync(path.join(kbDir, 'stamped', 'p.md'), '---\ntitle: P\naction: upsert\n---\n', 'utf8');
+  fs.writeFileSync(path.join(kbDir, 'stamped', '.merge-stamp'), 'a'.repeat(40) + '\n', 'utf8');
+  const out = call(['status']).out;
+  assert.ok(out.includes('| stamped | pending publish | 1 staged page'), 'the page counts: ' + out);
+  assert.ok(!out.includes('merge-stamp'), 'the stamp is no stray: ' + out);
+  fs.rmSync(path.join(kbDir, 'stamped'), { recursive: true });
+});
+
 // A page nobody publishes is invisible everywhere else (ADR 0023), and a shipped scope is exactly where one waits, so
 // collapsing these away would reintroduce the silent loss reporting prevents. Asserted on the collapsed header
 // specifically, not merely on the lines being present somewhere.
