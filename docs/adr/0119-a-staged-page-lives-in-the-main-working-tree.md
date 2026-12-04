@@ -30,8 +30,8 @@ scopetree and reads as true of the staging directory.
 - **A staged page lives in the main working tree.** `scope.js staging <scope>` prints the absolute
   staging directory, `<main working tree>/.superdev/kb-pending/<scope>`, from any checkout of the
   repository. It accepts `_adhoc`. It refuses a scope name that could leave the staging root and refuses
-  outside a git repository, with no fallback to the cwd. `--count` prints the number of `.md` pages
-  there. Every staging instruction gets its path from this verb, and the staged-page scan behind
+  outside a git repository, with no fallback to the cwd. `--count` prints the number of Staged pages
+  there, and an unreadable `.md` entry refuses it. Every staging instruction gets its path from this verb, and the staged-page scan behind
   `/superdev:status` resolves the same directory.
 - **The close names staged pages from a read.** One section of `references/scope-mode.md` states the
   rule. Ship's post-merge hand-off, verify-ship's end message, and wrap-up's finish cite it. A count
