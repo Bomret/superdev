@@ -8,6 +8,7 @@ const path = require('path');
 const { SLUG_RE } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { fail } = require('./refusal.js');
+const { classifyStagedEntry } = require('./kb-staged-page.js');
 
 // `<run-root>/scopetree` sits INSIDE `.superdev/`, so a checkout-relative
 // `.superdev/kb-pending/` resolves one level too deep from a scopetree's own cwd. `lib/main-work-tree.js`'s
@@ -19,7 +20,8 @@ function resolveMainCheckout(cwd) {
   return main;
 }
 
-// Each subdirectory of the staging root holding at least one `.md` file is one pending scope.
+// Each subdirectory of the staging root holding at least one Staged page (`classifyStagedEntry`) is one pending
+// scope; an unreadable or non-page `.md` entry counts as none.
 function listPendingScopes(stagingRoot) {
   const counts = new Map();
   let dirents;
@@ -37,7 +39,7 @@ function listPendingScopes(stagingRoot) {
     } catch (e) {
       return fail(`${dir} cannot be read (${e.code || e.message})`);
     }
-    const n = names.filter((f) => f.endsWith('.md')).length;
+    const n = names.filter((f) => f.endsWith('.md') && classifyStagedEntry(path.join(dir, f)).kind === 'page').length;
     if (n > 0) counts.set(d.name, n);
   }
   return counts;
@@ -45,12 +47,21 @@ function listPendingScopes(stagingRoot) {
 
 // `_adhoc` is the internal literal `/superdev:document` writes for a doc pass outside a live
 // scope, not external input, so the scope-slug charset does not apply to it.
-function resolveScope(pending, requested) {
+function resolveScope(pending, requested, stagingRoot) {
   if (requested) {
     if (requested !== '_adhoc' && !SLUG_RE.test(requested)) {
       fail(`--scope "${requested}" fails the scope-slug charset ${SLUG_RE}`);
     }
-    if (!pending.has(requested)) fail(`no staged knowledge-base pages under scope "${requested}"`);
+    if (!pending.has(requested)) {
+      let names = [];
+      try {
+        names = fs.readdirSync(path.join(stagingRoot, requested)).filter((f) => f.endsWith('.md')).sort();
+      } catch {
+        // a missing or unreadable directory names nothing
+      }
+      const named = names.length ? `; these .md entries are no staged page: ${names.join(', ')}` : '';
+      fail(`no staged knowledge-base pages under scope "${requested}"${named}`);
+    }
     return requested;
   }
   if (pending.size === 0) fail('No staged knowledge-base pages in this repo.');

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { maskFencedLines, headingKeyOf } = require('./md-sections.js');
 const { toStorage } = require('./md-to-storage.js');
-const { parseStagedPage, restageLiveHash } = require('./kb-staged-page.js');
+const { malformedReason, classifyStagedEntry, restageLiveHash } =require('./kb-staged-page.js');
 const { hashBody, publishUpsert, publishDelete, publishPatch, writeTempBody } = require('./kb-backend.js');
 const { linksHierarchy, nestingParent, parentLinkRefusal, markdownRefusal, linkIntoParent, unlinkFromParent } = require('./kb-parent-link.js');
 
@@ -80,11 +80,13 @@ function preflight(entry, templates) {
   return bad ? { filename, title: parsed.title, kind: 'not-linked', reason: bad.reason, fix: bad.fix } : null;
 }
 
-// Reads and parses one staged file without applying it.
+// Reads and classifies one staged file without applying it. `problem` carries the reason a folder, an
+// unreadable file, or a file the Staged page predicate refuses is no page.
 function readStagedEntry(filePath) {
   const filename = path.basename(filePath);
-  const raw = fs.readFileSync(filePath, 'utf8');
-  return { filename, filePath, raw, parsed: parseStagedPage(raw) };
+  const c = classifyStagedEntry(filePath);
+  if (c.kind !== 'page') return { filename, filePath, problem: c.reason };
+  return { filename, filePath, raw: c.raw, parsed: c.parsed };
 }
 
 // Applies one staged file, in isolation from any title it might share with another staged file
@@ -94,14 +96,8 @@ function readStagedEntry(filePath) {
 // file.
 function processFile(entry, templates) {
   const { filename, filePath, raw, parsed } = entry;
-  if (!parsed || !parsed.title || !['upsert', 'patch', 'delete'].includes(parsed.action)) {
-    const reason = !parsed
-      ? 'no YAML frontmatter'
-      : !parsed.title
-        ? 'no title'
-        : `unknown action "${parsed.action}"`;
-    return { filename, kind: 'malformed', reason };
-  }
+  const reason = malformedReason(parsed);
+  if (reason) return { filename, kind: 'malformed', reason };
   const refused = htmlBodyRefusal(entry) || preflight(entry, templates);
   if (refused) return refused;
   if (parsed.action === 'patch') {
@@ -249,12 +245,8 @@ function processStagedFiles(files, templates) {
   const groups = new Map();
   for (const e of entries) {
     const { filename, parsed } = e;
-    if (!parsed || !parsed.title || !['upsert', 'patch', 'delete'].includes(parsed.action)) {
-      const reason = !parsed
-        ? 'no YAML frontmatter'
-        : !parsed.title
-          ? 'no title'
-          : `unknown action "${parsed.action}"`;
+    const reason = e.problem || malformedReason(parsed);
+    if (reason) {
       results.push({ filename, kind: 'malformed', reason });
       continue;
     }

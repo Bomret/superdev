@@ -1759,7 +1759,7 @@ test('pages staged with no run root anywhere: the report is the pending blocks, 
   only = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-selftest-kbonly-'));
   made.push(only);
   fs.mkdirSync(path.join(only, '.superdev', 'kb-pending', '_adhoc'), { recursive: true });
-  fs.writeFileSync(path.join(only, '.superdev', 'kb-pending', '_adhoc', 'p.md'), 'x\n', 'utf8');
+  fs.writeFileSync(path.join(only, '.superdev', 'kb-pending', '_adhoc', 'p.md'), '---\ntitle: P\naction: upsert\n---\n', 'utf8');
   onlyLog = [];
   origOnly = console.log;
   console.log = (s) => onlyLog.push(String(s));
@@ -1795,6 +1795,41 @@ test('The report is markdown: a name read off disk is escaped, so a `|` keeps th
   assert.ok(oddOut.includes('| a\\|b\\_c | no ledger |'), 'a `|` and a `_` in a scope name are escaped in its row: ' + oddOut);
   assert.ok(oddOut.includes('| a\\|b\\_c | stray files | 1 non-`.md` file staged, ignored: `my_notes.txt`'), 'and a file name prints as code: ' + oddOut);
   fs.rmSync(odd, { recursive: true, force: true });
+});
+
+// INV-0217: status counts only files publish-kb accepts as staged pages and names every other `.md` entry.
+test('status counts only Staged pages and names a note, an unknown action, a folder, and an unreadable file on a note line.', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-selftest-kbnon-'));
+  made.push(repo);
+  const d = path.join(repo, '.superdev', 'kb-pending', 'mixed');
+  fs.mkdirSync(path.join(d, 'x.md'), { recursive: true });
+  fs.writeFileSync(path.join(d, 'page.md'), '---\ntitle: P\naction: upsert\n---\nbody\n');
+  fs.writeFileSync(path.join(d, '_notes.md'), 'just a note\n');
+  fs.writeFileSync(path.join(d, 'pub.md'), '---\ntitle: Q\naction: publish\n---\n');
+  const canLock = process.platform !== 'win32' && !(process.getuid && process.getuid() === 0);
+  if (canLock) {
+    fs.writeFileSync(path.join(d, 'y.md'), '---\ntitle: Y\naction: upsert\n---\n');
+    fs.chmodSync(path.join(d, 'y.md'), 0o000);
+  }
+  const only = path.join(repo, '.superdev', 'kb-pending', 'notes-only');
+  fs.mkdirSync(only, { recursive: true });
+  fs.writeFileSync(path.join(only, '_notes.md'), 'note\n');
+  const log = [];
+  const orig = console.log;
+  console.log = (s) => log.push(String(s));
+  try {
+    run(['status'], repo, '');
+  } finally {
+    console.log = orig;
+  }
+  const out = log.join('\n');
+  assert.ok(out.includes('| mixed | pending publish | 1 staged page — '), 'only the real page counts: ' + out);
+  const names = out.split('\n').find((l) => l.startsWith('| mixed | non-page files |')) || '';
+  for (const n of ['_notes.md', 'pub.md', 'x.md', ...(canLock ? ['y.md'] : [])]) {
+    assert.ok(names.includes(n.replace(/_/g, '\\_')) || names.includes(n), `the note line names ${n}: ${names}`);
+  }
+  assert.ok(!/page\.md/.test(names), 'the real page is not named');
+  assert.ok(out.includes('| notes-only | non-page files |') && !out.includes('| notes-only | pending publish'), 'a scope of notes only is no pending scope but is named: ' + out);
 });
 
 // A repo whose every run is closed with no note left prints one line saying no run is open.
