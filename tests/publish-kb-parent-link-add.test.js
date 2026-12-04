@@ -181,7 +181,7 @@ test('a new page that ends not linked records the hash of the body it sent, so a
 
     putHome(stateFile, HOME, { Child: { id: 'id-child', body: 'human edit\n' } });
     const res = call(['--scope', 'demo'], repo);
-    assert.match(res.out, /not linked: Child — .*live-hash mismatch/);
+    assert.match(res.out, /left staged: Child — .*live-hash mismatch/);
     assert.equal(readState(stateFile).Child.body, 'human edit\n', 'the human edit survives');
   });
 });
