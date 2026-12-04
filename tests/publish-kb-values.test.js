@@ -113,3 +113,140 @@ test('a command that still names the old variables is refused before any backend
   oldContractCase('parent-link edit', linksDoc().replace('### update\n\n```sh\n', `### update\n\n\`\`\`sh\n: "$${OLD}ID"\n`), (repo) => call(['--scope', 'demo'], repo));
 });
 
+
+// --- Configuration values and fenced text in docs/agents/knowledge-base.md (INV-0218)
+const BACKEND = '- **Backend:** Some Wiki.';
+const configCase = (label, doc, run, check) => {
+  withCapture((stateFile, dir) => {
+    const repo = makeRepo();
+    writeKbDoc(repo, doc);
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    stagePage(repo, 'demo', 'b.md', 'title: B\naction: upsert');
+    const res = run(repo);
+    check(res, repo, { stateFile, dir });
+    assert.equal(captures(dir, 'find').length + captures(dir, 'create').length + captures(dir, 'read').length, 0, `${label}: no backend call`);
+    assert.ok(staged(repo, 'a.md') && staged(repo, 'b.md'), `${label}: every staged page kept`);
+  });
+};
+const refused = (setting, value, accepted) => (res) => {
+  assert.equal(res.ok, false);
+  assert.ok(res.configRefusal, 'a configuration refusal carries configRefusal');
+  assert.ok(res.err.includes(`the ${setting} setting reads "${value}"`), res.err);
+  assert.ok(res.err.includes(`accepted: ${accepted}`), res.err);
+};
+const publish = (repo) => call(['--scope', 'demo'], repo);
+const withBullet = (bullet) => commandsDoc(`${BACKEND}\n${bullet}`);
+
+test('an unrecognized Hierarchy value refuses before any backend call, naming the setting, the value, and the accepted values', () => {
+  configCase('hierarchy', withBullet('- **Hierarchy:** link'), publish, refused('Hierarchy', 'link', 'nested, links'));
+});
+
+test('an unrecognized Body format value refuses the same way', () => {
+  configCase('body format', withBullet('- **Body format:** storag'), publish, refused('Body format', 'storag', 'markdown, storage'));
+});
+
+test('an empty Hierarchy bullet refuses as an empty value, also when the next line is another bullet', () => {
+  configCase('empty', withBullet('- **Hierarchy:**\n- **Body format:** markdown'), publish, refused('Hierarchy', '', 'nested, links'));
+});
+
+test('publish-kb.js --read refuses an unrecognized value the same way', () => {
+  configCase('read', withBullet('- **Hierarchy:** link'), (repo) => call(['--read', 'A'], repo), refused('Hierarchy', 'link', 'nested, links'));
+});
+
+for (const [what, bullet] of [
+  ['trailing prose', '- **Hierarchy:** links. A Forgejo wiki nests no pages.'],
+  ['backticks', '- **Hierarchy:** `links`'],
+  ['backticks and a period', '- **Hierarchy:** `links`.'],
+  ['upper case', '- **Hierarchy:** Links'],
+]) {
+  test(`a Hierarchy bullet with ${what} reads as links`, () => {
+    withCapture((stateFile) => {
+      const repo = makeRepo();
+      writeKbDoc(repo, commandsDoc(`${BACKEND}\n${bullet}`).replace(': parentId\n', ''));
+      stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+      fs.writeFileSync(stateFile, JSON.stringify({}));
+      const res = publish(repo);
+      assert.ok(res.ok, res.err);
+      assert.ok(!res.err);
+    });
+  });
+}
+
+test('a bogus Hierarchy bullet inside a fenced example above the real bullet is ignored', () => {
+  withCapture(() => {
+    const repo = makeRepo();
+    const doc = commandsDoc(`${BACKEND}\n\n\`\`\`\n- **Hierarchy:** bogus\n\`\`\`\n\n- **Hierarchy:** links`).replace(': parentId\n', '');
+    writeKbDoc(repo, doc);
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    assert.ok(publish(repo).ok);
+  });
+});
+
+test('no Hierarchy or Body format bullet publishes under nested and markdown', () => {
+  withCapture((stateFile) => {
+    const repo = makeRepo();
+    writeKbDoc(repo, commandsDoc(BACKEND));
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    const res = publish(repo);
+    assert.ok(res.ok, res.err);
+    assert.ok(Object.hasOwn(JSON.parse(fs.readFileSync(stateFile, 'utf8')), 'A'));
+  });
+});
+
+for (const kind of ['local', 'none']) {
+  test(`a ${kind} backend keeps its outcome whatever its bullets and fences hold`, () => {
+    const repo = makeRepo();
+    writeKbDoc(repo, `- **Backend:** ${kind}\n- **Hierarchy:** bogus\n- **Body format:** bogus\n\n\`\`\`\nnever closed\n`);
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    const res = publish(repo);
+    assert.equal(res.ok, false);
+    assert.match(res.err, new RegExp(`backend is ${kind}`));
+    assert.ok(!res.configRefusal);
+  });
+}
+
+test('a document with no ## Commands validates no bullet', () => {
+  const repo = makeRepo();
+  writeKbDoc(repo, '- **Backend:** Some Wiki.\n- **Hierarchy:** bogus\n');
+  stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+  const res = publish(repo);
+  assert.equal(res.ok, false);
+  assert.match(res.err, /carries no "## Commands" section/);
+});
+
+test('a template holding ### and ## lines reads whole, and the next verb keeps its own template', () => {
+  withCapture((stateFile, dir) => {
+    const repo = makeRepo();
+    const doc = commandsDoc(BACKEND, ['find', 'create']).replace(/### find\n\n```sh\n/, (m) => `${m}: <<'X'\n### x\n## y\nX\n`);
+    writeKbDoc(repo, doc);
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    assert.ok(call(['--scope', 'demo'], repo).ok);
+    assert.equal(captures(dir, 'find').length, 1, 'find ran whole');
+    assert.equal(captures(dir, 'create').length, 1, 'create kept its own template');
+  });
+});
+
+test('a ## Commands or ### create heading inside an earlier fenced example is no section', () => {
+  withCapture((stateFile, dir) => {
+    const repo = makeRepo();
+    const example = '## Example\n\n```md\n## Commands\n\n### create\n\n```sh\nexit 7\n```\n';
+    writeKbDoc(repo, commandsDoc(BACKEND).replace('## Configuration', `${example.replace('```sh\nexit 7\n```\n', 'exit 7\n')}\`\`\`\n\n## Configuration`));
+    stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
+    const res = publish(repo);
+    assert.ok(res.ok, res.err);
+    assert.equal(captures(dir, 'create').length, 1);
+  });
+});
+
+test('a fenced block left open refuses naming the document, with or without a ## Commands section', () => {
+  for (const [label, doc] of [
+    ['with commands', `${commandsDoc(BACKEND)}\n\`\`\`sh\nopen\n`],
+    ['without commands', `${BACKEND}\n\n\`\`\`sh\nopen\n`],
+  ]) {
+    configCase(label, doc, publish, (res) => {
+      assert.equal(res.ok, false);
+      assert.ok(res.configRefusal);
+      assert.match(res.err, /docs\/agents\/knowledge-base\.md has an unterminated fenced code block/);
+    });
+  }
+});
