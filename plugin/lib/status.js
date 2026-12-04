@@ -254,16 +254,9 @@ function verbStaging(cwd, args) {
     return;
   }
   let pages = 0;
+  let kinds = [];
   try {
-    const kinds = fs.readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => [n, classifyStagedEntry(path.join(dir, n))]);
-    // An unreadable `.md` entry may be a page, so no count is printed that could be short.
-    const unreadable = kinds.find(([, c]) => c.kind === 'unreadable');
-    if (unreadable) {
-      if (!line) fail(`staging: cannot read ${path.join(dir, unreadable[0])}: ${unreadable[1].reason}`);
-      console.log('The staged knowledge-base page count could not be read.');
-      return;
-    }
-    pages = kinds.filter(([, c]) => c.kind === 'page').length;
+    kinds = fs.readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => [n, classifyStagedEntry(path.join(dir, n))]);
   } catch (e) {
     if (e.code !== 'ENOENT') {
       if (!line) fail(`staging: cannot read ${dir}: ${e.code || e.message}`);
@@ -271,6 +264,14 @@ function verbStaging(cwd, args) {
       return;
     }
   }
+  // An unreadable `.md` entry may be a page, so no count is printed that could be short.
+  const unreadable = kinds.find(([, c]) => c.kind === 'unreadable');
+  if (unreadable) {
+    if (!line) fail(`staging: cannot read ${path.join(dir, unreadable[0])}: ${unreadable[1].reason}`);
+    console.log('The staged knowledge-base page count could not be read.');
+    return;
+  }
+  pages = kinds.filter(([, c]) => c.kind === 'page').length;
   if (!line) console.log(String(pages));
   else if (pages > 0) console.log(`${pages} staged knowledge-base page(s) wait in ${dir}. /superdev:wrap-up keeps them.`);
 }

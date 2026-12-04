@@ -111,7 +111,8 @@ test('An unreadable .md beside a page: --count refuses naming it, --line prints 
   assert.ok(couldNot.test(l.out) && !/\d/.test(l.out), 'the could-not-read line, no count: ' + l.out);
   const c = callIn(['staging', 'unread', '--count'], wt);
   assert.ok(!c.ok && c.out === '', '--count refuses');
-  assert.match(c.err, /cannot read .*[\\/]y\.md: /, '--count names the unreadable entry, not the directory');
+  assert.match(c.err, /^staging: cannot read \S*[\\/]y\.md: could not be read \(/, '--count names the unreadable entry, not the directory: ' + c.err);
+  assert.doesNotMatch(c.err, /cannot read .*cannot read/, 'the refusal is not wrapped twice');
 });
 
 test('Strict arguments: an unknown flag, a second positional, a missing scope, and both forms are refused.', () => {
