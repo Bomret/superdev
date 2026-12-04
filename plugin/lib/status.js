@@ -9,6 +9,7 @@ const { mainWorkTree, mainTreePath } = require('./main-work-tree.js');
 const { fail } = require('./refusal.js');
 const { scanRunRoots } = require('./run-roots.js');
 const { classifyStagedEntry } = require('./kb-staged-page.js');
+const { STAMP_NAME, isFullSha, writeStamp } = require('./kb-merge-stamp.js');
 
 // Staged knowledge-base pages wait under .superdev/kb-pending/<scope>/ until /superdev:publish-kb sends
 // them (ADR 0023). Nothing else in the chain reports them, and the safe failure this design chose — a
@@ -50,7 +51,7 @@ function stagedPageCounts(cwd) {
     const kinds = mdNames.map((f) => classifyStagedEntry(path.join(dir, scope, f)).kind);
     const pages = kinds.filter((k) => k === 'page').length;
     const nonPages = mdNames.filter((f, i) => kinds[i] !== 'page');
-    const other = entries.filter((f) => !f.endsWith('.md'));
+    const other = entries.filter((f) => !f.endsWith('.md') && f !== STAMP_NAME);
     if (pages > 0) counts.set(scope, pages);
     if (other.length > 0) strays.set(scope, other);
     if (nonPages.length > 0) nonPageNames.set(scope, nonPages);
@@ -220,13 +221,31 @@ function verbStatus(cwd) {
 function verbStaging(cwd, args) {
   // The scope comes first; a leading flag is no scope.
   const positional = args.slice(0, 1).filter((a) => !a.startsWith('-'));
-  const flags = args.slice(positional.length);
+  let flags = args.slice(positional.length);
+  const stampAt = flags.indexOf('--stamp');
+  let sha = null;
+  if (stampAt >= 0) {
+    sha = flags[stampAt + 1];
+    if (!isFullSha(sha)) fail(`staging: --stamp needs a full commit sha (40 or 64 hex characters), got ${sha === undefined ? 'nothing' : sha}`);
+    if (flags.length !== 2) fail('staging: --stamp takes no other flag');
+    flags = [];
+  }
   const unknown = flags.find((f) => f !== '--count' && f !== '--line');
-  if (unknown) fail(`staging: unknown argument ${unknown}; expected <scope> [--count|--line]`);
+  if (unknown) fail(`staging: unknown argument ${unknown}; expected <scope> [--count|--line|--stamp <sha>]`);
   const count = flags.includes('--count');
   const line = flags.includes('--line');
   if (count && line) fail('staging: --count and --line are exclusive');
   const dir = mainTreePath(cwd, 'staging', 'kb-pending', positional[0]);
+  if (sha) {
+    let wrote;
+    try {
+      wrote = writeStamp(dir, sha);
+    } catch (e) {
+      fail(`staging: cannot write the merge stamp in ${dir}: ${e.code || e.message}`);
+    }
+    console.log(wrote ? `wrote ${path.join(dir, STAMP_NAME)}` : 'no staged page; merge stamp not written');
+    return;
+  }
   if (!count && !line) {
     console.log(dir);
     return;

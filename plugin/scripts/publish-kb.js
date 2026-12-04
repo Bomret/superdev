@@ -39,6 +39,7 @@ const { addParentLink, removeParentLink } = require('../lib/kb-parent-link.js');
 const { checkGate } = require('../lib/kb-gate.js');
 const { runReadEntry } = require('../lib/kb-read.js');
 const { renderReport } = require('../lib/kb-report.js');
+const { removeStampIfEmptied } = require('../lib/kb-merge-stamp.js');
 
 // --- CLI ---------------------------------------------------------------------------------------
 
@@ -113,6 +114,7 @@ function run(argv, cwd) {
     templates,
   );
 
+  removeStampIfEmptied(scopeDir);
   try {
     if (fs.readdirSync(scopeDir).length === 0) fs.rmdirSync(scopeDir);
   } catch {

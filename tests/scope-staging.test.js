@@ -122,3 +122,48 @@ test('Strict arguments: an unknown flag, a second positional, a missing scope, a
   assert.strictEqual(callIn(['--line', 'staging', 'demo'], wt).ok, false, 'a flag before the verb is no scope');
 });
 
+
+const SHA = 'a'.repeat(40);
+const stampFile = (d) => path.join(d, '.merge-stamp');
+
+test('--stamp writes .merge-stamp holding the sha beside a staged page and prints that it wrote it.', () => {
+  const d = path.join(pending, 'stamped');
+  fs.mkdirSync(d);
+  fs.writeFileSync(path.join(d, 'p.md'), PAGE);
+  const r = callIn(['staging', 'stamped', '--stamp', SHA], wt);
+  assert.ok(r.ok, 'the stamp call exits 0');
+  assert.match(r.out, /wrote/);
+  assert.strictEqual(fs.readFileSync(stampFile(d), 'utf8'), SHA + '\n');
+  assert.deepStrictEqual(fs.readdirSync(d).sort(), ['.merge-stamp', 'p.md'], 'no temp file is left behind');
+  assert.strictEqual(callIn(['staging', 'stamped', '--count'], wt).out, '1', 'the stamp counts as no page');
+});
+
+test('--stamp accepts a 64-hex sha and overwrites an earlier stamp.', () => {
+  const d = path.join(pending, 'stamped');
+  const sha256 = 'b'.repeat(64);
+  assert.ok(callIn(['staging', 'stamped', '--stamp', sha256], wt).ok);
+  assert.strictEqual(fs.readFileSync(stampFile(d), 'utf8'), sha256 + '\n');
+});
+
+test('--stamp writes nothing for an absent directory, an empty one, and one with no staged page.', () => {
+  fs.mkdirSync(path.join(pending, 'nopage'));
+  fs.writeFileSync(path.join(pending, 'nopage', '_notes.md'), 'just a note\n');
+  for (const scope of ['stampabsent', 'nopage']) {
+    const r = callIn(['staging', scope, '--stamp', SHA], wt);
+    assert.ok(r.ok, `${scope} exits 0`);
+    assert.match(r.out, /not written/);
+    assert.ok(!fs.existsSync(stampFile(path.join(pending, scope))), `${scope} holds no stamp`);
+  }
+  assert.ok(!fs.existsSync(path.join(pending, 'stampabsent')), 'an absent directory is not created');
+});
+
+test('--stamp refuses a sha that is not 40 or 64 hex characters, and a missing or flag-like value; nothing is written.', () => {
+  const d = path.join(pending, 'refuse');
+  fs.mkdirSync(d);
+  fs.writeFileSync(path.join(d, 'p.md'), PAGE);
+  for (const bad of [['--stamp', 'abc'], ['--stamp', '-x'], ['--stamp'], ['--stamp', 'g'.repeat(40)], ['--stamp', 'a'.repeat(41)], ['--stamp', SHA, '--count']]) {
+    const r = callIn(['staging', 'refuse', ...bad], wt);
+    assert.ok(!r.ok && r.out === '', `refuses ${JSON.stringify(bad)}`);
+    assert.ok(!fs.existsSync(stampFile(d)), 'nothing written');
+  }
+});

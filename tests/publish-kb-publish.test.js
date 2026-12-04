@@ -43,6 +43,20 @@ test('end-to-end: upsert creates when find reports absent (exit 3)', () => {
   });
 });
 
+test('end-to-end: clearing the last page removes the Merge stamp and the scope directory', () => {
+  withState(() => {
+    const repo = makeRepo();
+    writeKbDoc(repo, commandsDoc('- **Backend:** Some Wiki.'));
+    stagePage(repo, 'demo', 'new-page.md', 'title: New Page\naction: upsert', 'first body.\n');
+    const dir = path.join(repo, '.superdev', 'kb-pending', 'demo');
+    fs.writeFileSync(path.join(dir, '.merge-stamp'), 'a'.repeat(40) + '\n');
+
+    const res = call(['--scope', 'demo'], repo);
+    assert.ok(res.ok, `expected success, got: ${res.err}`);
+    assert.ok(!fs.existsSync(dir), 'no staging directory is left behind');
+  });
+});
+
 test('end-to-end: upsert updates, never duplicates, when find locates the page', () => {
   withState((stateFile) => {
     const repo = makeRepo();
