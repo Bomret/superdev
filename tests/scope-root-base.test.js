@@ -171,7 +171,7 @@ test('root: the run-root path resolver, anchored to the main working tree (ADR 0
   const ng = callIn(['staging', 'demo'], stagingNoGit);
   assert.ok(!ng.ok && ng.out === '' && /not inside a git repository/.test(ng.err), 'staging refuses outside a git repository: ' + (ng.err || ''));
   fs.rmSync(stagingNoGit, { recursive: true, force: true });
-  fs.writeFileSync(path.join(expectedStaging, 'second.md'), 'x\n');
+  fs.writeFileSync(path.join(expectedStaging, 'second.md'), '---\ntitle: Second\naction: upsert\n---\nbody\n');
   fs.writeFileSync(path.join(expectedStaging, 'stray.txt'), 'x\n');
   assert.strictEqual(callIn(['staging', 'demo', '--count'], stagingWt).out, '2', '--count counts only the .md pages');
   assert.strictEqual(callIn(['staging', 'absent', '--count'], stagingWt).out, '0', '--count prints 0 for a missing directory');
