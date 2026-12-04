@@ -77,11 +77,11 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
   && <producer> < "$b" > "$f" && [ -s "$f" ] && tea issues edit <index> --description-file "$f"`.
-  `<producer>` builds the new body from `"$b"`: `scope.js dod-line`, the run-state merge, or a line
-  append. Name each file with `mktemp`. A failed read, a response without a `body` field, a failed
-  producer, or an empty result stops the chain before the edit, and the body stays as it was. Every body
-  edit goes through this rule. Stdin from a pipe is never an edit's body source: `tea` takes empty input
-  as a new, empty body. A create keeps its heredoc stdin.
+  `<producer>` builds the new body from `"$b"`, the current body the chain read. The step that calls
+  this rule says what its producer changes. Name each file with `mktemp`. A failed read, a response
+  without a `body` field, a failed producer, or an empty result stops the chain before the edit, and the
+  body stays as it was. Every body edit goes through this rule. Stdin from a pipe is never an edit's
+  body source: `tea` takes empty input as a new, empty body. A create keeps its heredoc stdin.
 - **Set labels and status:** labels by id (above), and **Close an issue** to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its status labels, then
   close it. Read it with `tea issues <index> -o json`. Remove each of `ready`, `in-progress`, `in-review`,
