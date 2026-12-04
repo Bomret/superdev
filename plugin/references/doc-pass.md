@@ -11,9 +11,11 @@ alone.
 
 **The callers.** Applies to every pass.
 
-- **`agents/doc-writer.md`**, dispatched by `/superdev:document` on every live run of either tier, a `lite` run whose
-  inline pass already ran included, plus audit mode, bootstrap mode, any fix round, and every ad-hoc invocation. A
-  scope that changes only test paths gets no pass (ADR 0252).
+- **`agents/doc-writer.md`**, dispatched by `/superdev:document` on every live run of either tier, plus audit mode,
+  bootstrap mode, any fix round, and every ad-hoc invocation. Two live runs dispatch no writer:
+  - A scope that changes only test paths gets no pass (ADR 0252).
+  - A `lite` run whose inline pass `scope.js docs fresh` reads `fresh`, with no `docs` line open, has its list
+    reader-tested instead (ADR 0301).
 - **`references/implement-lite.md`**, where the `lite` controller performs the pass in its own context as the last
   step of the run.
 
@@ -120,8 +122,9 @@ file the pass read and left unchanged because it agrees with the code, beside th
 judged no doc relevant to the range, state that reason in one line instead.
 
 - `/superdev:document`'s doc-reader tests the judged-current docs as it tests the changed ones.
-- **The `lite` inline pass** records no such list: the doc-writer `/superdev:document` dispatches after it names
-  them.
+- **The `lite` inline pass** writes the same names to the run root's judged-current list, as `implement-lite.md`'s
+  **Write the judged-current list** states, and `/superdev:document` hands that list to its doc-reader while the pass
+  stays fresh.
 
 **Reconcile the comments in the code the range changed.** Applies to a git range. List its changed files with `git
 diff --name-only BASE..HEAD`. In every non-Markdown file among them, bring each comment and docstring into agreement
