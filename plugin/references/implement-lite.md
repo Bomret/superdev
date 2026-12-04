@@ -157,8 +157,7 @@ in that section's second shape. Leave alone any entry a later command of the cha
 ## Document, before you hand off
 
 **The inline doc pass.** Applies once every slice is committed. You run the documentation pass yourself, in this
-scopetree, while the scope is in your context. `/superdev:document` still dispatches its `doc-writer` and `doc-reader`
-after this pass, whatever it changed. The `full` tier runs no inline pass.
+scopetree, while the scope is in your context. The `full` tier runs no inline pass.
 
 - **The pass.** Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform both passes it states over
   `<range-base>..<branch>`, this scope's own commits, `<range-base>` per `scope-mode.md`'s `## The scope's range base`.
@@ -172,12 +171,25 @@ after this pass, whatever it changed. The `full` tier runs no inline pass.
   `commit-messages.md` with the change type and the scope anchor's store reference. A refused commit stops as
   **Commit and record** states.
 
-**Record the pass.** Applies once the pass ran. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs set inline
---root <run-root>` after the pass, never before. A pass that changed nothing still records.
+**Write the judged-current list.** Applies once the pass's commit is in, or once the pass found nothing to commit.
+Write `<run-root>/docs-current` with `Write`, overwriting any earlier list, so a list from an earlier or interrupted
+pass never vouches for this one (ADR 0301). One repository-relative path per line, no blank line, LF line ends:
+
+- every doc the pass changed, every doc the scope's own commits changed, every doc the pass judged current, and every
+  non-Markdown file whose comments it rewrote, each judged by `doc-pass.md`'s own lens and named as its **Name every
+  doc you judged current** directs;
+- or exactly one line `none: <reason>`, when the pass judged no doc relevant and the scope's own commits changed no
+  doc.
+
+**Record the pass.** Applies once the list is written, never before. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
+docs set inline@<sha> --root <run-root>`, `<sha>` the full commit `git rev-parse <branch>` prints in the scopetree: the
+scope branch tip after the doc commit, or the unchanged tip when the pass committed nothing. A pass that changed
+nothing still writes its list and records. `/superdev:document` reads the record through `scope.js docs fresh` to
+decide whether its doc-writer runs (`run-state.md`'s **The docs record's writers**).
 
 - **A knowledge-base pass you cannot stage** is a degraded pass, the second shape in `scope-findings.md`'s `##
-  Degraded passes`: record it with `scope.js degraded add` and continue, attended or unattended alike. Record the doc
-  pass as well.
+  Degraded passes`: record it with `scope.js degraded add` and continue, attended or unattended alike. Write the list
+  and record the doc pass as well.
 - Nothing in this step asks a question, so `--unattended` changes nothing here.
 
 ## Resume
