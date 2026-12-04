@@ -50,13 +50,13 @@ Applies to every refusal outside §2. Relay the script's stderr reason and stop,
 
 ## 4. Report
 
-**The success report.** Applies when the script succeeds. It prints on stdout the scope, the backend it reached, every page published, every page removed, and every page left staged with its reason, plus an `unmerged:` line when §2's unmerged stop was confirmed. Relay that report as the result.
+**The success report.** Applies when the script succeeds. It prints on stdout the scope, the backend it reached, every page published, every page removed, and every page left staged with its reason (an upsert whose body opens with an HTML element stays staged, because staged bodies are markdown), plus an `unmerged:` line when §2's unmerged stop was confirmed. Relay that report as the result.
 
 **A page left staged for its hash.** Applies to a page left staged for carrying no recorded `live-hash` and no `created-by-publish` marker, or for a recorded hash that no longer matches the live page. Relay the reason and take no other action: re-running `/superdev:document` re-reads the live page and re-stages it with a fresh hash.
 
 **The create marker.** Applies to a page carrying the `created-by-publish` marker. With no recorded `live-hash`, it is the script's retry of a create a killed run landed, and publishes as an update. A recorded `live-hash` is checked regardless of the marker.
 
-**Parent links.** Applies to a knowledge base whose configuration declares `- **Hierarchy:** links`. The script links each published page into its parent's live body and unlinks a staged `delete` from its parent, per the cases below. A `not linked` or `not unlinked` page keeps its staged file, and the next publish after the fix retries it; relay every `not linked:` and `not unlinked:` line with its reason and fix, and every `link kept in parent` line as printed.
+**Parent links.** Applies to a knowledge base whose configuration declares `- **Hierarchy:** links`. The script links each published page into its parent's live body and unlinks a staged `delete` from its parent, per the cases below. A `not linked` or `not unlinked` page keeps its staged file, and the next publish after the fix retries it; relay every `not linked:` and `not unlinked:` line with its reason and fix, and every `link kept in parent` line as printed. These two lines report a page whose parent link could not be written. A page whose own upsert, patch, or delete call failed reports `left staged: <title> — <reason>` under every hierarchy.
 
 | Case | Outcome |
 |------|---------|

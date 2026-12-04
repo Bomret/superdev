@@ -73,7 +73,8 @@ test('an absent parent, an unreadable parent, a failed parent update, and a fail
       stageLinked(repo, 'child.md', 'Child');
 
       const res = call(['--scope', 'demo'], repo);
-      assert.match(res.out, new RegExp(`not linked: Child — .*${reason.source}.* — fix: `), verb);
+      const kind = verb === 'create' ? 'left staged: Child — ' : 'not linked: Child — ';
+      assert.match(res.out, new RegExp(`${kind}.*${reason.source}.*${verb === 'create' ? '' : ' — fix: '}`), verb);
       assert.ok(isStaged(repo, 'child.md'), `${verb}: stays staged`);
       assert.equal(readState(stateFile).Home.body, HOME, `${verb}: the parent keeps its body`);
       if (verb === 'create') assert.equal(captures(dir, 'update').length, 0, 'no link is written for a page that did not land');

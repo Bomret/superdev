@@ -34,25 +34,31 @@ function firstHeadingKey(body) {
 function settle(entry, templates, landed) {
   const { filePath, filename, parsed } = entry;
   const title = parsed.title;
-  if (!(linksHierarchy(templates) && parsed.parent)) {
-    return landed.ok
-      ? clearStagedFile(filePath, filename, title, landed.action)
-      : { filename, title, kind: 'left-staged', reason: landed.reason, timedOut: landed.timedOut };
-  }
-  if (!landed.ok) {
-    return {
-      filename,
-      title,
-      kind: 'not-linked',
-      reason: `the page itself was not published (${landed.reason}), so no link was written`,
-      fix: 'fix that cause and run publish again',
-      timedOut: landed.timedOut,
-    };
-  }
+  // a page whose own write failed is left staged under every hierarchy: no link was attempted, so it is no `not linked`
+  if (!landed.ok) return { filename, title, kind: 'left-staged', reason: landed.reason, timedOut: landed.timedOut };
+  if (!(linksHierarchy(templates) && parsed.parent)) return clearStagedFile(filePath, filename, title, landed.action);
   const linked = linkIntoParent(parsed, templates, landed.fields);
   if (linked.ok) return clearStagedFile(filePath, filename, title, landed.action);
   if (parsed.action === 'upsert') restageLiveHash(filePath, hashBody(landed.sent));
   return { filename, title, kind: 'not-linked', reason: linked.reason, fix: linked.fix, timedOut: linked.timedOut };
+}
+
+// Staged bodies are markdown. A body whose first non-blank line opens an HTML element (up to three
+// leading spaces, `<` or `</`, an ASCII letter, then letters, digits, `-`, or `:`, then whitespace, `/>`,
+// or `>`) would reach the backend as raw markup, so the page stays staged. A comment, a declaration, a
+// processing instruction, CDATA, an autolink, and an indented code line open no element.
+const HTML_ELEMENT_OPENER = /^ {0,3}<\/?[A-Za-z][A-Za-z0-9:-]*(?:\s|\/>|>|$)/;
+function htmlBodyRefusal(entry) {
+  const { filename, parsed } = entry;
+  if (parsed.action !== 'upsert') return null;
+  const first = String(parsed.body).split(/\r?\n/).find((l) => l.trim() !== '');
+  if (first === undefined || !HTML_ELEMENT_OPENER.test(first)) return null;
+  return {
+    filename,
+    title: parsed.title,
+    kind: 'left-staged',
+    reason: 'the body opens with an HTML element, and staged bodies are markdown — restage the page through /superdev:document, or delete the file',
+  };
 }
 
 // A refusal before the page is sent: a staged page under `links` whose parent fields cannot be linked
@@ -96,7 +102,7 @@ function processFile(entry, templates) {
         : `unknown action "${parsed.action}"`;
     return { filename, kind: 'malformed', reason };
   }
-  const refused = preflight(entry, templates);
+  const refused = htmlBodyRefusal(entry) || preflight(entry, templates);
   if (refused) return refused;
   if (parsed.action === 'patch') {
     return settle(entry, templates, publishPatch(parsed.title, raw, templates, false, nestingParent(parsed, templates)));
