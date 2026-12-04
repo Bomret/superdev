@@ -39,6 +39,37 @@ test('the bidi overrides, embeddings, isolates, and marks are stripped', () => {
   assert.strictEqual(printable(`a${bidi}b`), 'ab');
 });
 
+// Each default-ignorable group as code point ranges, inclusive.
+const IGNORABLE = [
+  ['the soft hyphen and the combining grapheme joiner', [[0xad, 0xad], [0x34f, 0x34f]]],
+  ['the Hangul fillers', [[0x115f, 0x1160], [0x3164, 0x3164]]],
+  ['the Mongolian free variation selectors and vowel separator', [[0x180b, 0x180f]]],
+  ['the zero-width space, non-joiner, and joiner', [[0x200b, 0x200d]]],
+  ['the word joiner and the invisible operators', [[0x2060, 0x2064]]],
+  ['the variation selectors, supplementary ones included', [[0xfe00, 0xfe0f], [0xe0100, 0xe01ef]]],
+  ['the byte order mark', [[0xfeff, 0xfeff]]],
+  ['the tag characters', [[0xe0000, 0xe007f]]],
+];
+for (const [name, ranges] of IGNORABLE) {
+  test(`default-ignorable, stripped: ${name}`, () => {
+    let s = '';
+    for (const [lo, hi] of ranges) for (let c = lo; c <= hi; c++) s += String.fromCodePoint(c);
+    assert.strictEqual(printable(`a${s}b`), 'ab');
+  });
+}
+
+test('text built with invisible joiners or selectors shows without them', () => {
+  assert.strictEqual(printable('👨‍👩‍👧'), '👨👩👧');
+  assert.strictEqual(printable('🏴\u{e0067}\u{e0062}\u{e0073}\u{e0063}\u{e0074}\u{e007f}'), '🏴');
+  assert.strictEqual(printable('a‌b'), 'ab');
+});
+
+test('the filter is idempotent', () => {
+  for (const x of ['a\u001b]0;x\u001b[31m​b', 'café\u{e0041}日本﻿🚀', '­\u001b\u0007']) {
+    assert.strictEqual(printable(printable(x)), printable(x));
+  }
+});
+
 test('printable text, ASCII or not, passes unchanged', () => {
   assert.strictEqual(printable('café 日本 🚀 ! [remote rejected]'), 'café 日本 🚀 ! [remote rejected]');
 });

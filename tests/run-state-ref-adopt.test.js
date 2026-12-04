@@ -233,7 +233,18 @@ test('#refuse-entries: a symlink, a submodule, an absolute path, or a `..` path 
   }
 });
 
-test('#hung-worktree: a remote that outlasts the bound ends within it, and adopt reports it, with `info.json` only in the main checkout, read by an adopt run from a linked worktree.', () => {
+test('#entry-name-printable: a refused remote tree entry is named without the escape sequences and default-ignorable characters its path holds.', () => {
+  const blobSha = (f, text) => git(['hash-object', '-w', '--stdin'], f.origin, text);
+  const odd = 'x\u001b[2J​\u{e0041}y';
+  const unclean = /[\u001b]|\p{Default_Ignorable_Code_Point}/u;
+  const refused = fixture();
+  plant(refused, [`100644 blob ${blobSha(refused, 'x\n')}\ttrace.log`, `120000 blob ${blobSha(refused, 'x\n')}\t${odd}`]);
+  const r = run(['adopt', '--root', refused.rootB], refused.b, refused.body);
+  assert.match(r.stdout, /run-state: not fetched, refused tree entry xy: mode 120000/, JSON.stringify(r.stdout));
+  assert.doesNotMatch(r.stdout, unclean, JSON.stringify(r.stdout));
+});
+
+test('#hung-worktree:a remote that outlasts the bound ends within it, and adopt reports it, with `info.json` only in the main checkout, read by an adopt run from a linked worktree.', () => {
   const f = fixture();
   const { body } = f;
   const hang = path.join(f.b, 'hang.sh');
