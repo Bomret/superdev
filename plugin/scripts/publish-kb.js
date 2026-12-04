@@ -49,6 +49,8 @@ const USAGE = [
   '  --scope <slug>     publishes that pending scope; needed when more than one scope is pending',
   '  --allow-unmerged   publishes a scope whose ledger does not record it as shipped or closed',
   '  --read <title>     prints {"title","exists","body","hash"} for one live page; writes nothing',
+  '                     exits 3 when the configuration in docs/agents/knowledge-base.md caused the refusal (fix it with',
+  '                     /superdev:setup), and 1 for any other refusal (a missing credential, no reach, a timeout)',
   '  --help, -h         this text; reads and publishes nothing',
 ].join('\n');
 
@@ -128,7 +130,7 @@ function main() {
   } catch (e) {
     if (!e.isRefusal) throw e;
     process.stderr.write(`publish-kb: ${e.message}\n`);
-    process.exit(1);
+    process.exit(e.exitStatus ?? 1);
   }
 }
 

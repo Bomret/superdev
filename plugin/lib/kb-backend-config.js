@@ -133,6 +133,7 @@ function assertCurrentContract(templates) {
   fail(
     `the ${stale.join(', ')} command(s) in docs/agents/knowledge-base.md still name SUPERDEV_KB_ ` +
       'variables, which superdev no longer passes — nothing published, every staged page kept; run /superdev:setup to rewrite the commands from the seed',
+    { configRefusal: true },
   );
 }
 
