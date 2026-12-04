@@ -462,21 +462,27 @@ through `printable` from `plugin/lib/printable.js` and is trimmed, and the lines
 control characters, bidi controls, and every Unicode default-ignorable character. `kb-report.js`
 applies it to the knowledge-base report. `lib/route.js` keeps its own definition for routing. The filter runs before any URL is replaced, so a control character spliced into a
 credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as
-`shownRemote` prints it, and reads `git exited <status>` where no line is left. `statusLine` is git's own status line for
-a one-ref push: the first stderr line, cut at `\r` and `\n`, that opens with `!`. Git prints it before any line a
-remote's reason adds. `remoteRejection` returns that line where it opens with `! [remote rejected]`, filtered and with
-its URLs replaced the same way, or null. A failure line quotes that line where git printed one, else git's last line. These failure lines are the
-`push-failed` line, the `prototype push` failure line, the run-state `not sent` and `not deleted` lines, and the remote
-delete's `failed` line. `branch-delete.js`,
-`run-state-ref.js`, `prototype-branch.js`, `abandon.js`, and `abandon-apply.js` quote git output only through these
-two functions. Every outcome word, exit status, and verdict reads git's raw stderr, never the filtered lines. A push
-verdict reads only `statusLine`. `leaseRejected` is true only where it opens with `! [rejected]` and names
-`stale info` or `fetch first`. A run-state push reads `refused` and a remote delete reads `kept-moved` only when it
-holds, and `prototype push` reads `refused` only where `statusLine` opens with `! [rejected]`. `remoteDeclined` is true
-where `statusLine` opens with `! [remote rejected]`. It settles the outcome as declined before any pattern over the
-rest of stderr names a rejected credential, an unreachable remote, or an absent ref. `gitOwnText` is that rest: stderr
-cut at `\r` and `\n`, without each line that opens with `remote:`, and each such pattern reads only it. So no text a
-remote writes reads as a moved or refused ref, a credential failure, an unreachable remote, or an absent ref. No line `push`, `branch delete`, or `prototype push` prints shows a remote URL or a credential.
+`shownRemote` prints it, and reads `git exited <status>` where no line is left.
+
+`statusLine` is git's own status line for a one-ref push: the first stderr line, cut at `\r` and `\n`, whose first
+non-blank character is `!`. Git prints it before any line a remote's reason adds. `remoteRejection` returns that line
+where it opens with `! [remote rejected]`, filtered and with its URLs replaced the same way, or null. A failure line
+quotes that line where git printed one, else git's last line. These failure lines are the `push-failed` line, the
+`prototype push` failure line, the run-state `not sent` and `not deleted` lines, and the remote delete's `failed` line.
+`branch-delete.js`, `run-state-ref.js`, `prototype-branch.js`, `abandon.js`, and `abandon-apply.js` quote git's stderr
+only through `lastLine` and `remoteRejection`. `run-state-ref.js` also passes a remote tree-entry name through
+`printable` directly.
+
+Every outcome word, exit status, and verdict reads git's raw stderr, never the filtered lines. A push verdict reads only
+`statusLine`. `leaseRejected` is true only where `statusLine` opens with `! [rejected]` and names `stale info` or
+`fetch first`. A run-state push reads `refused`, and a remote delete reads `kept-moved`, only when `leaseRejected` holds.
+`prototype push` reads `refused` only where `statusLine` opens with `! [rejected]`. `remoteDeclined` is true where
+`statusLine` opens with `! [remote rejected]`. It settles the outcome as declined before any pattern over the rest of
+stderr names a rejected credential, an unreachable remote, or an absent ref. `gitOwnText` is that rest: stderr cut at
+`\r` and `\n`, without each line that opens with `remote:`, and each such pattern reads only it. So no text a remote
+writes reads as a moved or refused ref, a credential failure, an unreachable remote, or an absent ref in a push, a
+branch delete, a run-state delete, or a prototype push. The fetch paths read raw stderr (Bomret/superdev#715).
+No line `push`, `branch delete`, or `prototype push` prints shows a remote URL or a credential.
 
 `prototype push --root <run-root> --remote <remote> <branch>…` pushes a run's prototype branches (ADR 0287, INV-0210).
 Each `<branch>` is a local `prototype/<slug>` or its pushed spelling `prototype/<scope>/<slug>`.
