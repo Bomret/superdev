@@ -1721,3 +1721,13 @@ Statement: `/superdev:ship` merges an open pull request only when the scope tip 
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
 Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md
+
+### INV-0216
+
+Class: safety
+Concepts: Code host, Knowledge base, Scope branch, Run-state ref
+Statement: Text a remote or a knowledge-base backend chose (git's stderr from a fetch, push, or delete, and a backend's reply) reaches the operator's output only through the one shared printable filter, which strips terminal escape sequences (CSI and OSC), the C0 and C1 control characters, DEL, U+2028 and U+2029, and the bidirectional overrides, embeddings, isolates, and marks. A git line is filtered before any URL in it is replaced, and the filter decides no outcome word, exit status, or verdict: those read git's raw stderr.
+Breaks: silently
+Check: tests/printable.test.js — each stripped class; tests/scope-push.test.js — a proc-receive hook declining with escapes in its reason, and a credential URL split by a whitespace-class control, reach no output line
+Symbols: printable, lastLine, remoteRejection
+Paths: plugin/lib/printable.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js
