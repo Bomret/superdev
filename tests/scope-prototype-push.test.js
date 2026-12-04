@@ -198,6 +198,19 @@ test('#declined-outcome-reason: a declined push whose reason names a credential 
   }
 });
 
+test('#remote-text-outcome: a failed push whose `remote:` line names a credential failure or an unresolvable host, under a status line other than `! [remote rejected]`, reads push-failed (INV-0216).', () => {
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  for (const reason of ['Authentication failed for you', 'Could not resolve host: nowhere']) {
+    const f = fixture();
+    const bin = tmp('scope-proto-remote-text-');
+    const stderr = `remote: ${reason}\\nTo origin\\n ! [remote failure]   prototype/a -> prototype/${SCOPE}/a (remote failed to report status)\\nerror: failed to push some refs\\n`;
+    fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then printf '${stderr}' >&2; exit 1; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+    const r = protoPush(f, ['prototype/a'], { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+    assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^push-failed prototype/${SCOPE}/a: `, 'm'), `${reason}: ${r.out}`);
+  }
+});
+
 // A git on PATH that leaves a marker for every call, so a refusal shows it started no git process.
 const markingGit = (marker) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
