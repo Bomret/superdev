@@ -129,7 +129,7 @@ header is read from the headers each call already captures, its name case-insens
 carriage return stripped. A title found on the page just answered exits 0 whatever the header holds. A
 full listing, every page answering 200, that lacks the title reads as absent, and a total of 0 on a 200
 answer is absent too. A page that lacks the title and whose header is missing, empty, or not a
-non-negative integer answers exit 2. The empty-wiki rule above is the one other
+non-negative integer, or longer than 15 digits, answers exit 2. The empty-wiki rule above is the one other
 absent outcome: a 404 first page, then a repository read that answers 200 with `has_wiki: true` and
 `external_wiki: null`. A disabled wiki, an external wiki, or a failed repository read answers exit 2 with
 its cause on stderr. Any other non-200 page answers exit 2, and so does a 404 on a page after the first,

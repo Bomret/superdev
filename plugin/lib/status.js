@@ -259,9 +259,9 @@ function verbStaging(cwd, args) {
     // An unreadable `.md` entry may be a page, so no count is printed that could be short.
     const unreadable = kinds.find(([, c]) => c.kind === 'unreadable');
     if (unreadable) {
-      const e = new Error(`${unreadable[0]} ${unreadable[1].reason}`);
-      e.code = e.message;
-      throw e;
+      if (!line) fail(`staging: cannot read ${path.join(dir, unreadable[0])}: ${unreadable[1].reason}`);
+      console.log('The staged knowledge-base page count could not be read.');
+      return;
     }
     pages = kinds.filter(([, c]) => c.kind === 'page').length;
   } catch (e) {

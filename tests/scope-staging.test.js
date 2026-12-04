@@ -111,6 +111,7 @@ test('An unreadable .md beside a page: --count refuses naming it, --line prints 
   assert.ok(couldNot.test(l.out) && !/\d/.test(l.out), 'the could-not-read line, no count: ' + l.out);
   const c = callIn(['staging', 'unread', '--count'], wt);
   assert.ok(!c.ok && c.out === '', '--count refuses');
+  assert.match(c.err, /cannot read .*[\\/]y\.md: /, '--count names the unreadable entry, not the directory');
 });
 
 test('Strict arguments: an unknown flag, a second positional, a missing scope, and both forms are refused.', () => {
@@ -156,6 +157,7 @@ test('--stamp refuses an unreadable .md entry, naming it, and writes nothing.', 
   fs.chmodSync(path.join(d, 'y.md'), 0o000);
   const r = callIn(['staging', 'stampunread', '--stamp', SHA], wt);
   assert.ok(!r.ok, 'the stamp call exits non-zero');
+  assert.match(r.err, /y\.md/, 'the refusal names the unreadable entry');
   assert.ok(!fs.existsSync(stampFile(d)), 'nothing written');
 });
 
