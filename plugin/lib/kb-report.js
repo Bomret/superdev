@@ -4,14 +4,8 @@
 
 // A page's body never appears here — every line names a filename/title/reason, never stdout a
 // backend returned. Every field that carries outside text (reason, title, filename, fix, parent, kept) passes through
-// `printable`, this report's one definition of what text may reach the terminal: it strips terminal escape sequences (CSI and OSC),
-// the C0 and C1 control characters, DEL, U+2028 and U+2029, and the bidirectional overrides, embeddings, isolates, and marks.
-// Routing keeps its own definition (`lib/route.js`).
-const printable = (v) =>
-  String(v ?? '')
-    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?/g, '')
-    .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '');
+// `printable`, the shared definition of what text may reach the terminal (`lib/printable.js`, INV-0216).
+const { printable } = require('./printable.js');
 function renderReport(scope, backendKind, results, unmerged = false) {
   const lines = [`scope: ${scope}`, `backend: ${backendKind}`];
   if (unmerged) lines.push('unmerged: the ledger does not record this scope as shipped or closed — published with --allow-unmerged');
