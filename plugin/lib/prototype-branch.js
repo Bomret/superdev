@@ -13,7 +13,7 @@ const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
-const { gitCall, lastLine, remoteRejection, shownRemote, boundEnded, CREDENTIAL_RE, gitLineMatches } = require('./push.js');
+const { gitCall, lastLine, remoteRejection, shownRemote, boundEnded, CREDENTIAL_RE, statusLine, remoteDeclined } = require('./push.js');
 
 const HEADER = 'Prototypes';
 
@@ -118,10 +118,12 @@ function remoteTipOf(cwd, remote, ref) {
   return hit ? hit[0].trim() : null;
 }
 
-// A plain push the remote rejects as no fast-forward means a remote branch of that name at another commit.
+// A plain push git rejects as no fast-forward means a remote branch of that name at another commit. Only git's own
+// status line decides it, and a push the remote declined reads as failed whatever its reason names (INV-0216).
 function failedWord(r) {
   const stderr = r.stderr || '';
-  if (gitLineMatches(stderr, /^[ \t]*! \[rejected\]/)) return 'refused';
+  if (/^[ \t]*! \[rejected\]/.test(statusLine(stderr) || '')) return 'refused';
+  if (remoteDeclined(stderr)) return 'push-failed';
   if (CREDENTIAL_RE.test(stderr)) return 'credential-rejected';
   if (/unable to access|Could not read from remote repository|does not appear to be a git repository|Could not resolve host|Connection (refused|timed out)/i.test(stderr)) return 'unreachable';
   return 'push-failed';
