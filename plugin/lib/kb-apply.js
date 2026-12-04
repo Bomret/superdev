@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { maskFencedLines, headingKeyOf } = require('./md-sections.js');
 const { toStorage } = require('./md-to-storage.js');
-const { malformedReason, classifyStagedEntry, restageLiveHash } =require('./kb-staged-page.js');
+const { malformedReason, classifyStagedEntry, restageLiveHash } = require('./kb-staged-page.js');
 const { hashBody, publishUpsert, publishDelete, publishPatch, writeTempBody } = require('./kb-backend.js');
 const { linksHierarchy, nestingParent, parentLinkRefusal, markdownRefusal, linkIntoParent, unlinkFromParent } = require('./kb-parent-link.js');
 
@@ -44,10 +44,11 @@ function settle(entry, templates, landed) {
 }
 
 // Staged bodies are markdown. A body whose first non-blank line opens an HTML element (up to three
-// leading spaces, `<` or `</`, an ASCII letter, then letters, digits, `-`, or `:`, then whitespace, `/>`,
-// or `>`) would reach the backend as raw markup, so the page stays staged. A comment, a declaration, a
-// processing instruction, CDATA, an autolink, and an indented code line open no element.
-const HTML_ELEMENT_OPENER = /^ {0,3}<\/?[A-Za-z][A-Za-z0-9:-]*(?:\s|\/>|>|$)/;
+// leading spaces, `<` or `</`, an ASCII letter, then letters, digits, or `-`, with at most one
+// `prefix:name` colon, then whitespace, `/>`, or `>`) would reach the backend as raw markup, so the page
+// stays staged. A comment, a declaration, a processing instruction, CDATA, an autolink (a scheme such as
+// `<tel:123>` or `<urn:isbn:0451>` included), and an indented code line open no element.
+const HTML_ELEMENT_OPENER = /^ {0,3}<\/?[A-Za-z][A-Za-z0-9-]*(?::[A-Za-z][A-Za-z0-9-]*)?(?:\s|\/>|>|$)/;
 function htmlBodyRefusal(entry) {
   const { filename, parsed } = entry;
   if (parsed.action !== 'upsert') return null;
@@ -96,8 +97,6 @@ function readStagedEntry(filePath) {
 // file.
 function processFile(entry, templates) {
   const { filename, filePath, raw, parsed } = entry;
-  const reason = malformedReason(parsed);
-  if (reason) return { filename, kind: 'malformed', reason };
   const refused = htmlBodyRefusal(entry) || preflight(entry, templates);
   if (refused) return refused;
   if (parsed.action === 'patch') {

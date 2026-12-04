@@ -65,7 +65,7 @@ Applies to every refusal outside §2. Relay the script's stderr reason and stop,
 
 ## 4. Report
 
-**The success report.** Applies when the script succeeds. It prints on stdout the scope, the backend it reached, every page published, every page removed, and every page left staged with its reason (an upsert whose body opens with an HTML element stays staged, because staged bodies are markdown), plus an `unmerged:` line when §2's unmerged stop was confirmed. Relay that report as the result.
+**The success report.** Applies when the script succeeds. It prints on stdout the scope, the backend it reached, every page published, every page removed, and every page left staged with its reason, plus an `unmerged:` line when §2's unmerged stop was confirmed. An upsert whose body opens with an HTML element stays staged, because staged bodies are markdown. Relay that report as the result.
 
 **A page left staged for its hash.** Applies to a page left staged for carrying no recorded `live-hash` and no `created-by-publish` marker, or for a recorded hash that no longer matches the live page. Relay the reason and take no other action: re-running `/superdev:document` re-reads the live page and re-stages it with a fresh hash.
 

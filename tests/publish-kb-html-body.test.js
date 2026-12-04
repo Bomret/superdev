@@ -24,7 +24,7 @@ const PLAIN = '- **Backend:** Some Wiki.';
 const STORAGE = '- **Backend:** Confluence.\n- **Body format:** storage';
 
 const opens = ['<p>x</p>\n', '</div>\n', '<ac:layout>\n', '<ac:structured-macro ac:name="toc"/>\n', '\n\n  <p>x\n', '<br/>\n', '<h1\n'];
-const plain = ['<!-- note -->\nbody\n', '<https://example.com>\n', '<user@example.com>\n', '    <p>\n', '<!DOCTYPE html>\n', '<?xml version="1.0"?>\n', '<![CDATA[x]]>\n', 'text <p>\n'];
+const plain = ['<!-- note -->\nbody\n', '<https://example.com>\n', '<user@example.com>\n', '<tel:123>\n', '<urn:isbn:0451>\n', '    <p>\n', '<!DOCTYPE html>\n', '<?xml version="1.0"?>\n', '<![CDATA[x]]>\n', 'text <p>\n'];
 
 for (const format of [PLAIN, STORAGE]) {
   for (const body of opens) {
@@ -80,13 +80,14 @@ test('under links with storage, a parented upsert opening with <p> reports left 
 });
 
 test('a preflight refusal still reports not linked (a parented page missing parent-section)', () => {
-  withCapture((stateFile) => {
+  withCapture((stateFile, dir) => {
     const repo = makeRepo();
     writeKbDoc(repo, commandsDoc('- **Backend:** Some Wiki.\n- **Hierarchy:** links', PATCH_VERBS).replace(': parentId\n', ''));
     putHome(stateFile);
     stagePage(repo, 'demo', 'child.md', 'title: Child\naction: upsert\nparent: Home\nparent-link: - [Child](Child) — desc');
     const res = call(['--scope', 'demo'], repo);
-    assert.match(res.out, /not linked: Child — /, res.out);
+    assert.match(res.out, /not linked: Child — .*no parent-section.* — fix: /, res.out);
+    assert.equal(captures(dir, 'create').length, 0, 'no create call');
     assert.equal(readState(stateFile).Child, undefined);
   });
 });
