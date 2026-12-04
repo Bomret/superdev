@@ -456,15 +456,16 @@ a missing ledger, a ledger with no `**Branch:**` line, or a `**Branch:**` line t
 `--end-of-options` ahead of a remote or revision argument, and every network call carries a time bound of 60000 ms, or whatever `code-host.pushTimeoutMs` of the operator configuration (`### The operator configuration`) names, and a
 kill signal, the refetch of `<base-ref>` inside the containment test included. The code lives in `plugin/lib/push.js`, and
 `tests/scope-push.test.js` holds its cases. `push.js`'s `shownRemote` prints a remote as its name, or as `<remote>` where
-it holds `://` or `@`. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`, each passed
-through `printable` from `plugin/lib/printable.js` and trimmed, with the lines left empty dropped (INV-0216).
-`printable` is the one terminal-text filter, stripping the classes INV-0216 names. `kb-report.js` applies it to
-the knowledge-base report. The filter runs before any URL is replaced, so a control character spliced into a
+it holds `://` or `@`. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`. Each line passes
+through `printable` from `plugin/lib/printable.js` and is trimmed, and the lines left empty are dropped (INV-0216).
+`printable` is the one filter for git and knowledge-base text, stripping the classes INV-0216 names. `kb-report.js`
+applies it to the knowledge-base report. `lib/route.js` keeps its own definition for routing. The filter runs before any URL is replaced, so a control character spliced into a
 credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as
 `shownRemote` prints it, and reads `git exited <status>` where no line is left. `remoteRejection` returns the first
 such line that opens with git's own `! [remote rejected] <ref> (<reason>)`, with its URLs replaced the same way, or
-null. A `push-failed` line, a `prototype push` failure line, a run-state `not sent` or `not deleted` line, and a remote
-delete's `failed` line quote that line where git printed one, else git's last line. `branch-delete.js`,
+null. A failure line quotes that line where git printed one, else git's last line. These failure lines are the
+`push-failed` line, the `prototype push` failure line, the run-state `not sent` and `not deleted` lines, and the remote
+delete's `failed` line. `branch-delete.js`,
 `run-state-ref.js`, `prototype-branch.js`, `abandon.js`, and `abandon-apply.js` quote git output only through these
 two functions. Every outcome word, exit status, and verdict reads git's raw stderr, never the filtered lines. `leaseRejected` is true only for git's own lease rejection, a line
 that opens with `! [rejected]` and names `stale info` or `fetch first`. A run-state push reads `refused` and a remote
