@@ -1282,7 +1282,7 @@ Paths: plugin/skills/review-tests/SKILL.md, plugin/agents/test-*.md
 
 Class: architecture
 Concepts: Parent link, Backend command contract
-Statement: A parent-link edit reads the live parent through the `read` command at publish time and changes exactly one list-item line of it: it adds the child's `parent-link` line, with the blank lines that set it apart in a section whose own content, ahead of any subsection, holds no list item yet, or removes the child's own link line, with the blank line above it when it is the only list item of the section's own content, nested items counted. Every other byte of the parent stays as read, line endings included. The edit never replaces a section or the whole page, and the `update` it sends carries the parent's own title (ADR 0168).
+Statement: A parent-link edit reads the live parent through the `read` command at publish time and changes exactly one list-item line of it: it adds the child's `parent-link` line, with the blank lines that set it apart in a section whose own content, ahead of any subsection, holds no list item yet, and with one blank line after it when the line below is non-blank and not carried by the list item above, or removes the child's own link line, with the blank line above it when it is the only list item of the section's own content, nested items counted. Every other byte of the parent stays as read, line endings included. The edit never replaces a section or the whole page, and the `update` it sends carries the parent's own title (ADR 0168).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/lib/kb-parent-link.js
@@ -1731,3 +1731,30 @@ Breaks: silently
 Check: tests/printable.test.js — each stripped class; tests/scope-push.test.js — a proc-receive hook declining with escapes in its reason, and a credential URL split by a whitespace-class control, reach no output line
 Symbols: printable, lastLine, remoteRejection
 Paths: plugin/lib/printable.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js, plugin/lib/branch-delete.js, plugin/lib/run-state-ref.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js
+
+### INV-0217
+
+Class: correctness
+Concepts: Staged page, Knowledge base
+Statement: Every count of staged knowledge-base pages, the `/superdev:status` count, the staged-pages line ship, verify-ship, and wrap-up print, and publish-kb's pending-scope listing, counts exactly the files `/superdev:publish-kb` would accept as a staged page: a regular `.md` file whose frontmatter carries a `title` and an `action` of `upsert`, `patch`, or `delete`. Another `.md` file in a staging directory is no staged page and is never counted as one.
+Breaks: silently
+Check: tests/scope-staging.test.js — an operator note with no frontmatter beside one staged page counts one; tests/publish-kb-scope.test.js — a scope holding only such a note is no pending scope
+Paths: plugin/lib/status.js, plugin/lib/kb-staging.js, plugin/lib/kb-staged-page.js
+
+### INV-0218
+
+Class: safety
+Concepts: Knowledge base, Backend command contract
+Statement: publish-kb publishes nothing under a knowledge-base configuration value it does not recognize. A `- **Hierarchy:**` or `- **Body format:**` bullet whose value is not one the script knows refuses the run before any backend call, naming the bullet, the value, and the accepted values, and keeps every staged page. An absent bullet keeps its default.
+Breaks: silently
+Check: tests/publish-kb-values.test.js — an unrecognized Hierarchy value and an unrecognized Body format value each refuse with no backend call and every page kept
+Paths: plugin/lib/kb-backend-config.js
+
+### INV-0219
+
+Class: safety
+Concepts: Staged page, Merge stamp, Knowledge base
+Statement: publish-kb sends no staged page of a scope whose merge stamp the base has moved past, or whose comparison with the base it cannot make (an unreadable or malformed stamp, a stamp or base ref the checkout cannot resolve, a configuration or git read that fails), unless the operator answered the staleness stop with the override. The stop comes before any backend call and keeps every staged page. A staging directory with no merge stamp takes no staleness check (ADR 0302).
+Breaks: silently
+Check: tests/publish-kb-gate.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it
+Paths: plugin/scripts/publish-kb.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md
