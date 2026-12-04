@@ -11,8 +11,7 @@ const { fenceOpener, fenceCloses, maskFencedLines } = require('./md-sections.js'
 const VERBS = ['find', 'read', 'create', 'update', 'delete'];
 const KB_DOC = 'docs/agents/knowledge-base.md';
 
-// A refusal caused by what the configuration document says: `configRefusal` is true on it, so a caller can tell it from
-// a failure of a backend call (`publish-kb.js --read` reports the two apart).
+// A refusal caused by the configuration document itself: `configRefusal` is true on it.
 const configFail = (msg) => fail(msg, { configRefusal: true });
 
 // The document's lines with every fenced line blanked, index for index with `lines`. A fenced block left open anywhere

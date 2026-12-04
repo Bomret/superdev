@@ -47,6 +47,12 @@ test('parseCommandsTemplates: a fence never closed refuses as a configuration re
   );
 });
 
+test('parseCommandsTemplates: a template that drops its closer is closed by the next verb\'s closer, which swallows that verb', () => {
+  const t = parseCommandsTemplates('### find\n\n```sh\nFIND_CMD\n\n### read\n\n```sh\nREAD_CMD\n```\n');
+  assert.equal(t.find, 'FIND_CMD\n\n### read\n\n```sh\nREAD_CMD', 'find holds the text up to the next closer');
+  assert.equal(t.read, undefined, 'the swallowed read heading is fenced text, so read has no template');
+});
+
 test('parseStagedPage: frontmatter + quoting', () => {
   const p = parseStagedPage('---\ntitle: Plain title\naction: upsert\n---\nbody.\n');
   assert.equal(p.title, 'Plain title');

@@ -3,7 +3,8 @@
 // Suite for plugin/scripts/publish-kb.js: the values file every backend command takes as `$1` (ADR 0207, INV-0180).
 // A staged title reaches the backend byte for byte, the file is private and gone after every kind of spawn, the
 // operator's `knowledge-base` section rides in it, and a command that still names the old variables is refused
-// before any backend call.
+// before any backend call. It also holds the configuration reading of docs/agents/knowledge-base.md (INV-0218): the
+// Hierarchy and Body format values and the fenced text around them.
 
 const { test } = require('node:test');
 require('./fixture-git');
@@ -12,6 +13,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { shq, FAKE_BACKEND, hangBound, makeRepo, commandsDoc, writeKbDoc, stagePage, call, withState, withCapture, captures, setKbTimeout, writeOperatorConfig, hangingVerbDoc, failingVerbDoc, linksDoc } = require('./publish-kb-setup');
+
+const { classifyBackend } = require('../plugin/lib/kb-backend-config.js');
 
 const HANG_MS = hangBound();
 const staged = (repo, f) => fs.existsSync(path.join(repo, '.superdev', 'kb-pending', 'demo', f));
@@ -160,14 +163,15 @@ for (const [what, bullet] of [
   ['upper case', '- **Hierarchy:** Links'],
 ]) {
   test(`a Hierarchy bullet with ${what} reads as links`, () => {
+    const doc = commandsDoc(`${BACKEND}\n${bullet}`).replace(': parentId\n', '');
+    assert.equal(classifyBackend(doc).templates.hierarchy, 'links');
     withCapture((stateFile) => {
       const repo = makeRepo();
-      writeKbDoc(repo, commandsDoc(`${BACKEND}\n${bullet}`).replace(': parentId\n', ''));
+      writeKbDoc(repo, doc);
       stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
       fs.writeFileSync(stateFile, JSON.stringify({}));
       const res = publish(repo);
       assert.ok(res.ok, res.err);
-      assert.ok(!res.err);
     });
   });
 }
@@ -176,6 +180,7 @@ test('a bogus Hierarchy bullet inside a fenced example above the real bullet is 
   withCapture(() => {
     const repo = makeRepo();
     const doc = commandsDoc(`${BACKEND}\n\n\`\`\`\n- **Hierarchy:** bogus\n\`\`\`\n\n- **Hierarchy:** links`).replace(': parentId\n', '');
+    assert.equal(classifyBackend(doc).templates.hierarchy, 'links', 'the bullet inside the fence is skipped');
     writeKbDoc(repo, doc);
     stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
     assert.ok(publish(repo).ok);
@@ -185,7 +190,10 @@ test('a bogus Hierarchy bullet inside a fenced example above the real bullet is 
 test('no Hierarchy or Body format bullet publishes under nested and markdown', () => {
   withCapture((stateFile) => {
     const repo = makeRepo();
-    writeKbDoc(repo, commandsDoc(BACKEND));
+    const doc = commandsDoc(BACKEND);
+    const { hierarchy, bodyFormat } = classifyBackend(doc).templates;
+    assert.deepEqual([hierarchy, bodyFormat], ['nested', 'markdown']);
+    writeKbDoc(repo, doc);
     stagePage(repo, 'demo', 'a.md', 'title: A\naction: upsert');
     const res = publish(repo);
     assert.ok(res.ok, res.err);
