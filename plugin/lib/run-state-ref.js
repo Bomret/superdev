@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { gitSpawn } = require('./git-spawn.js');
-const { gitCall, lastLine, boundEnded, leaseRejected, remoteRejection, remoteDeclined } = require('./push.js');
+const { gitCall, lastLine, boundEnded, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 const { parseRemote } = require('./remote.js');
 const { printable } = require('./printable.js');
 const { readDocFile } = require('./config-doc.js');
@@ -252,7 +252,7 @@ function deleteRunState(root, cwd) {
     if (!remote) return `run-state: not deleted, ${note}`;
     const sent = gitCall(['push', '--delete', '--end-of-options', remote, ref], repo, true);
     if (sent.signal != null) return `run-state: not deleted, the call was ${boundEnded(repo, sent.signal)}`;
-    const absent = sent.status !== 0 && !remoteDeclined(sent.stderr) && /remote ref does not exist/i.test(sent.stderr || '');
+    const absent = sent.status !== 0 && !remoteDeclined(sent.stderr) && /remote ref does not exist/i.test(gitOwnText(sent.stderr));
     if (sent.status !== 0 && !absent) return `run-state: not deleted: ${remoteRejection(sent) || lastLine(sent)}`;
     gitCall(['update-ref', '-d', seenRef(remote, scope)], repo);
     return absent ? `run-state: no ref ${ref} on ${remote}` : `run-state: deleted ${remote} ${ref}`;
