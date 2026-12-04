@@ -162,6 +162,17 @@ test('#remote-declined: a push the remote\'s pre-receive hook declines reads pus
   assert.strictEqual(remoteTip(f), null, 'nothing landed');
 });
 
+const { lastLine, remoteRejection } = require('../plugin/lib/push.js');
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
+
+test('#quoted-escapes: lastLine and remoteRejection strip a remote\'s escape sequences and control characters from the line they quote.', () => {
+  const stderr = 'remote: hi\nremote: \u001b[2J\u001b]0;pwned\u0007boom\n! [remote rejected] main -> main (pre-receive hook declined \u001b[31mred\u001b[0m)\nerror: failed to push some refs to x\n';
+  assert.strictEqual(remoteRejection({ stderr, status: 1 }, 'origin'), '! [remote rejected] main -> main (pre-receive hook declined red)');
+  const last = lastLine({ stderr: 'remote: \u001b[2Jcleared\n', status: 1 }, 'origin');
+  assert.strictEqual(last, 'remote: cleared');
+  assert.doesNotMatch(last, CONTROL_RE);
+});
+
 let foreignRemote;
 test('#foreign-remote-tip: the remote branch carries content base does not hold, so the verb pushes nothing and lists the remote tip\'s commits ahead of base.', () => {
   foreignRemote = () => {
