@@ -14,6 +14,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { assertSpawnDecided } = require('./spawn-verdict');
+const { declineWithReason } = require('./proc-receive-hook');
 
 const made = [];
 after(() => {
@@ -165,6 +166,16 @@ test('#declined-reason: a push the remote\'s pre-receive hook declines quotes gi
   assert.doesNotMatch(r.out, /failed to push some refs/, r.out);
 });
 
+test('#declined-escapes: a proc-receive hook declining with escape sequences in its reason quotes the reason\'s text with no control character.', () => {
+  const f = fixture();
+  declineWithReason(f.origin, 'policy \u001b[2J\u001b]0;pwned\u0007says \u001b[31mno\u001b[0m');
+  const r = protoPush(f, ['prototype/a']);
+  assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+  const name = `prototype/${SCOPE}/a`;
+  assert.strictEqual(r.out.split('\n')[0], `push-failed ${name}: ! [remote rejected] prototype/a -> ${name} (policy says no); run by hand: git push origin refs/heads/prototype/a:refs/heads/${name}`, JSON.stringify(r.out));
+  assert.doesNotMatch(r.out, /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/, JSON.stringify(r.out));
+});
+
 // A git on PATH that leaves a marker for every call, so a refusal shows it started no git process.
 const markingGit = (marker) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
@@ -173,6 +184,16 @@ const markingGit = (marker) => {
   fs.chmodSync(path.join(bin, 'git'), 0o755);
   return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
 };
+
+test('#credential-rejected: a push git fails with an authentication message reads credential-rejected and exits 3.', () => {
+  const f = fixture();
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = tmp('scope-proto-auth-');
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then echo "fatal: Authentication failed for 'https://example.com/r.git/'" >&2; exit 128; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const r = protoPush(f, ['prototype/a'], { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^credential-rejected prototype/${SCOPE}/a: fatal: Authentication failed for 'origin'; run by hand: `, 'm'), r.out);
+});
 
 test('#refused-names: a name whose slug carries a slash, a leading dash, a plus, or a colon is refused with no git process started, and the remote is unchanged.', () => {
   const f = fixture();
