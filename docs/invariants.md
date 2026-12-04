@@ -1756,5 +1756,5 @@ Class: safety
 Concepts: Staged page, Merge stamp, Knowledge base
 Statement: publish-kb sends no staged page of a scope whose merge stamp the base has moved past, or whose comparison with the base it cannot make (an unreadable or malformed stamp, a stamp or base ref the checkout cannot resolve, a configuration or git read that fails), unless the operator answered the staleness stop with the override. The stop comes before any backend call and keeps every staged page. A staging directory with no merge stamp takes no staleness check (ADR 0302).
 Breaks: silently
-Check: tests/publish-kb-gate.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it
+Check: tests/kb-staleness.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it
 Paths: plugin/scripts/publish-kb.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md

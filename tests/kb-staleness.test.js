@@ -38,13 +38,15 @@ after(() => {
   for (const d of tmp) fs.rmSync(d, { recursive: true, force: true });
 });
 
-// Replaces `git` on PATH with a script that logs its arguments, one call per line, then runs the real one.
-function withGitLog(fn) {
+// Replaces `git` on PATH with a script that logs its arguments, one call per line, then runs the real one. A `killOn`
+// case pattern over the arguments ends the script by SIGKILL instead, as the local-read bound does to a git that outlasts it.
+function withGitLog(fn, killOn) {
   const real = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split('\n')[0].trim();
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-gitlog-'));
   tmp.push(dir);
   const log = path.join(dir, 'calls.log');
-  fs.writeFileSync(path.join(dir, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${real}' "$@"\n`, { mode: 0o755 });
+  const kill = killOn ? `case "$*" in ${killOn}) kill -KILL $$;; esac\n` : '';
+  fs.writeFileSync(path.join(dir, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\n${kill}exec '${real}' "$@"\n`, { mode: 0o755 });
   const prev = process.env.PATH;
   process.env.PATH = `${dir}${path.delimiter}${prev}`;
   try {
@@ -129,9 +131,28 @@ for (const bad of ['--all', 'HEAD', 'main', 'abc123', `${'a'.repeat(40)} --all`,
         assert.equal(res.ok, false);
         assert.match(res.err, /could not check/);
         assert.match(res.err, /not a full commit sha/);
-        const seen = calls().filter((c) => bad && c.split(/\s+/).includes(bad.split(' ')[0]) && bad.split(' ')[0] !== 'main');
-        assert.deepStrictEqual(seen, [], 'the stamp text reached no git call');
+        const stampCalls = calls().filter((c) => /^rev-list\b/.test(c) || /^rev-parse\b.*--verify/.test(c));
+        assert.deepStrictEqual(stampCalls, [], 'no git call that takes the stamp ran');
       });
+      assert.ok(fs.existsSync(pagePath(repo)));
+      assert.ok(!fs.existsSync(stateFile));
+    });
+  });
+}
+
+// The kill shim is a POSIX script, so these cases run where `sh` is the git stand-in.
+for (const [verb, pattern] of [['rev-parse', 'rev-parse*--verify*'], ['rev-list', 'rev-list*'], ['show', 'show*']]) {
+  test(`a git ${verb} ended by a signal stops as could-not-check naming the signal, never an absence`, { skip: process.platform === 'win32' }, () => {
+    withState((stateFile) => {
+      const repo = stampedRepo();
+      commit(repo, 'feat: later change');
+      withGitLog(() => {
+        const res = call(['--scope', SCOPE], repo);
+        assert.equal(res.ok, false);
+        assert.match(res.err, /could not check/);
+        assert.match(res.err, /ended by signal SIGKILL/);
+        assert.doesNotMatch(res.err, /is not in this checkout/);
+      }, pattern);
       assert.ok(fs.existsSync(pagePath(repo)));
       assert.ok(!fs.existsSync(stateFile));
     });

@@ -1217,7 +1217,7 @@ After the gate, `kb-staleness.js`'s `checkStaleness` reads the scope's Merge sta
 (`config base`, an absent base reading as `main`) (ADR 0302, INV-0219). A staging directory with no stamp takes no check. Any commit
 past the stamp stops the run before any backend call with every page kept, listing up to ten commits (short sha and subject through
 `printable.js`) and a count of the rest. An unreadable stamp, a stamp that is no full hex sha (it reaches git as no argument), a
-stamp commit or comparison ref the checkout lacks, a refused `config` read, and a failed `git rev-list` each stop the run as
+stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
 "could not check", naming the fetch (`git fetch <remote> <base>`) where a remote is configured. `--allow-stale` lifts both stops.
 
 The module guards its CLI entry with `require.main === module`. It exports `resolveMainCheckout`, `classifyBackend`,

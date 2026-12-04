@@ -43,17 +43,22 @@ function checkStaleness(mainCheckout, scopeDir) {
   const ref = remote.value ? `${remote.value}/${branch}` : branch;
   const fetch = remote.value ? `git fetch ${printable(remote.value)} ${printable(branch)}` : null;
 
-  const resolves = (rev) => {
-    const r = localRead(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`], mainCheckout);
-    return r.status === 0;
-  };
-  if (!resolves(stamp.sha)) return cannot(`the merge stamp commit ${stamp.sha} is not in this checkout`, fetch);
-  if (!resolves(ref)) return cannot(`${printable(ref)} is not in this checkout`, fetch);
+  // A read a signal ended carries no verdict (INV-0009): it reads as a failed check, never as an absence.
+  const ended = (verb, r) => (r.status === null && r.signal != null ? cannot(`git ${verb} ended by signal ${r.signal}`) : null);
+  const resolves = (rev) => localRead(['rev-parse', '--verify', '--quiet', `${rev}^{commit}`], mainCheckout);
+  const stampRead = resolves(stamp.sha);
+  if (ended('rev-parse', stampRead)) return ended('rev-parse', stampRead);
+  if (stampRead.status !== 0) return cannot(`the merge stamp commit ${stamp.sha} is not in this checkout`, fetch);
+  const refRead = resolves(ref);
+  if (ended('rev-parse', refRead)) return ended('rev-parse', refRead);
+  if (refRead.status !== 0) return cannot(`${printable(ref)} is not in this checkout`, fetch);
   const list = localRead(['rev-list', `${stamp.sha}..${ref}`], mainCheckout);
+  if (ended('rev-list', list)) return ended('rev-list', list);
   if (list.status !== 0) return cannot(`git rev-list ${stamp.sha.slice(0, 12)}..${printable(ref)} failed`);
   const shas = list.stdout.split('\n').filter(Boolean);
   if (shas.length === 0) return null;
   const shown = localRead(['show', '-s', '--format=%h %s', ...shas.slice(0, LISTED)], mainCheckout);
+  if (ended('show', shown)) return ended('show', shown);
   if (shown.status !== 0) return cannot(`git show of the commits past the stamp failed`);
   const lines = shown.stdout.split('\n').filter(Boolean).map((l) => `  ${printable(l)}`);
   const rest = shas.length - LISTED;
