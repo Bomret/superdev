@@ -94,6 +94,59 @@ test('the link follows every line the last top-level item carries: a nested item
   );
 });
 
+test('a line that opens an HTML block of types 1 to 6 is no lazy continuation: the link lands directly below the item and the HTML block stays its own block', () => {
+  const { addParentLink } = require(publishKbPath);
+  const lineFor = () => ({ ok: true, line: '- [C](c)' });
+  const add = (body) => addParentLink(body, 'Guides', lineFor, 'C').body;
+  assert.equal(add('## Guides\n\n- A\n<div>\n</div>'), '## Guides\n\n- A\n- [C](c)\n<div>\n</div>', 'a block tag (type 6) opens its own block');
+  for (const opener of ['<script>', '<PRE class="x">', '<style', '<!-- note', '<?php', '<!DOCTYPE html>', '<![CDATA[', '</div>', '<table/>']) {
+    assert.equal(add(`## Guides\n\n- A\n${opener}\n`), `## Guides\n\n- A\n- [C](c)\n${opener}\n`, `${opener} opens an HTML block`);
+  }
+  assert.equal(add('## Guides\n\n- A\n<span>x</span>\n'), '## Guides\n\n- A\n<span>x</span>\n- [C](c)\n', 'an inline tag (type 7) cannot interrupt a paragraph, so the line is lazy');
+});
+
+test('one blank line follows the added link when the line below is non-blank and not carried by the item above, and none follows it otherwise', () => {
+  const { addParentLink } = require(publishKbPath);
+  const lineFor = () => ({ ok: true, line: '- [C](c)' });
+  const add = (body) => addParentLink(body, 'Guides', lineFor, 'C').body;
+  assert.equal(
+    add('## Guides\n\n- A\n  ```\n  x\n  ```\nafter\n'),
+    '## Guides\n\n- A\n  ```\n  x\n  ```\n- [C](c)\n\nafter\n',
+    'a paragraph below a closing fence gets a blank line, so it renders outside the new item',
+  );
+  assert.equal(
+    add('## Guides\n\n- A\n  ```\n  x\n  ```\r\nafter\r\n'),
+    '## Guides\n\n- A\n  ```\n  x\n  ```\r\n- [C](c)\r\n\r\nafter\r\n',
+    'the blank line takes the anchor line\'s line ending',
+  );
+  for (const [what, below] of [
+    ['a blank line', '\nafter\n'],
+    ['the end of the body', ''],
+    ['a heading', '## Other\n'],
+    ['a thematic break', '***\n'],
+    ['a block quote', '> q\n'],
+    ['a fence opener', '```\ncode\n```\n'],
+    ['an HTML block', '<div>\n'],
+  ]) {
+    const head = '## Guides\n\n- A\n  ```\n  x\n  ```\n';
+    assert.equal(add(head + below), `${head}- [C](c)\n${below}`, `${what} below the link takes no added blank line`);
+  }
+});
+
+test('a delete removes an item directly followed by an HTML block line, which is no carried line, and leaves the blank line the add wrote', () => {
+  const { removeParentLink } = require(publishKbPath);
+  assert.equal(
+    removeParentLink('## Guides\n\n- [Child](x)\n<div>\n</div>\n', 'Guides', 'Child').body,
+    '## Guides\n<div>\n</div>\n',
+    'the HTML line no longer counts as a lazy continuation',
+  );
+  assert.equal(
+    removeParentLink('## Guides\n\n- A\n- [Child](x)\n\nafter\n', 'Guides', 'Child').body,
+    '## Guides\n\n- A\n\nafter\n',
+    'the blank line below the removed item stays',
+  );
+});
+
 test('a parent that links the page under another section already links it: the add writes nothing (ADR 0168)', () => {
   const { addParentLink } = require(publishKbPath);
   const out = addParentLink('## Other\n\n- [C](c)\n\n## Guides\n\n- [A](a)\n', 'Guides', () => ({ ok: true, line: '- [C](c)' }), 'C');
