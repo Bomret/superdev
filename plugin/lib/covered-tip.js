@@ -26,7 +26,12 @@ function judge(cwd, lines, target, base) {
   if (raw === null) return { reason: 'no-record', commits: [] };
   const rec = raw.match(RECORD_RE);
   if (!rec) return { reason: 'unreadable-record', commits: [] };
-  const recorded = rec[1];
+  return judgeFrom(cwd, rec[1], target, base);
+}
+
+// The chain walk alone, from `recorded`, a full commit read off any record: `docs fresh` walks it from the inline doc
+// pass's commit (`docs-fresh.js`, ADR 0301). Same verdict shape and reasons as `judge`, less the two record reasons.
+function judgeFrom(cwd, recorded, target, base) {
   const uncovered = (reason, commits = []) => ({ reason, commits });
   // A git answer: `{ status, out }`, or null where the call could not start, was ended by a signal, or outlasted its bound.
   const g = (args) => {
@@ -150,4 +155,4 @@ function verbCoveredAdvance(cwd, root, start, branch, base) {
   return changed ? branchTip : null;
 }
 
-module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck };
+module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judgeFrom, RECORD_RE };

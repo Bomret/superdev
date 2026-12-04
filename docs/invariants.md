@@ -428,7 +428,7 @@ Concepts: Inline doc pass, Ledger, Tier
 Statement: A `**Docs:**` record stands only for the commits its pass saw. On a live run that is no test-only scope, `/superdev:document` dispatches no doc-writer only when the record reads `inline@<sha>`, every commit after `<sha>` on the scope branch's first-parent chain is a conflict-free merge of the base branch, the inline pass's list of docs it changed or judged current is present and well-formed, and no `docs`-tagged Definition-of-Done line is open. Every other live run dispatches the doc-writer, a run whose every changed path is a test-path file and whose Definition of Done holds no line the doc pass settles excepted, which gets no doc pass (ADR 0252). A failed or unbounded read of that state dispatches the writer. A review fix loop that lands commits clears the record. A full-tier run never writes one (ADR 0301).
 Breaks: silently
 Check: the scope.js suite's `docs fresh` cases judge the freshness verdict; final-reviewer's invariant compliance judges the dispatch
-Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js
+Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js, plugin/lib/docs-fresh.js
 
 ### INV-0051
 
