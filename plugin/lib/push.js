@@ -8,6 +8,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
+const { printable } = require('./printable.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -35,10 +36,10 @@ const gitLineMatches = (stderr, re) => (stderr || '').split(/[\r\n]/).some((line
 // A caller tests a call its bound ended before this, because such a call carries no verdict (INV-0009).
 const leaseRejected = (stderr) => gitLineMatches(stderr, /^[ \t]*! \[rejected\].*\((stale info|fetch first)\)/);
 
-// The remote's own refusal: git's first `! [remote rejected] <ref> (<reason>)` line, trimmed, with every URL in it
-// replaced as `lastLine` replaces it, or null where git printed none.
+// The remote's own refusal: git's first `! [remote rejected] <ref> (<reason>)` line among `quotedLines`, with every URL
+// in it replaced as `lastLine` replaces it, or null where git printed none.
 function remoteRejection(result, remote) {
-  const line = (result.stderr || '').split('\n').map((l) => l.trim()).find((l) => l.startsWith('! [remote rejected]'));
+  const line = quotedLines(result).find((l) => l.startsWith('! [remote rejected]'));
   return line ? line.replace(URL_RE, shownRemote(remote)) : null;
 }
 
@@ -142,11 +143,15 @@ function failedFetchWord(result) {
 // or a credential: a remote may be given as a URL, and a URL may carry a token.
 const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
 
-// Git's last stderr line names why a call failed, with every URL in it replaced by the remote as it prints: git
-// prints the URL it could not reach.
+// The filter (`lib/printable.js`, INV-0216) runs before any URL is replaced, so a control character spliced into a
+// credential URL cannot hide it from `URL_RE`.
+const quotedLines = (result) => (result.stderr || '').split(/[\r\n]/).map((l) => printable(l).trim()).filter(Boolean);
+
+// Git's last stderr line among `quotedLines` names why a call failed, with every URL in it replaced by the remote as
+// it prints: git prints the URL it could not reach.
 const URL_RE = /[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s'"]+|[^\s'"@/]+@[^\s'":/]+:[^\s'"]+/g;
 function lastLine(result, remote) {
-  const lines = (result.stderr || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = quotedLines(result);
   if (!lines.length) return `git exited ${result.status}`;
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }

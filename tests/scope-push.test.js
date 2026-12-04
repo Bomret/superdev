@@ -14,6 +14,7 @@ const { scopePath, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { verbPush } = require('../plugin/lib/push.js');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { assertSpawnDecided } = require('./spawn-verdict');
+const { declineWithReason } = require('./proc-receive-hook');
 
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -160,6 +161,63 @@ test('#remote-declined: a push the remote\'s pre-receive hook declines reads pus
   assert.strictEqual(r.word, 'push-failed', r.out);
   assert.strictEqual(r.out.split('\n')[1], `! [remote rejected] ${BRANCH} -> ${BRANCH} (pre-receive hook declined)`, r.out);
   assert.strictEqual(remoteTip(f), null, 'nothing landed');
+});
+
+test('#proc-receive-escapes: a push the remote declines with escapes in its reason prints push-failed with the reason\'s text and no control character, and exits 3.', () => {
+  const f = fixture();
+  declineWithReason(f.origin,'policy \u001b[2J\u001b]0;pwned\u0007says \u001b[31mno\u001b[0m');
+  const r = push(f);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.strictEqual(r.word, 'push-failed', r.out);
+  assert.strictEqual(r.out.split('\n')[1], `! [remote rejected] ${BRANCH} -> ${BRANCH} (policy says no)`, JSON.stringify(r.out));
+  assert.doesNotMatch(r.out, /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/, JSON.stringify(r.out));
+  assert.strictEqual(remoteTip(f), null, 'nothing landed');
+});
+
+const { lastLine, remoteRejection } = require('../plugin/lib/push.js');
+const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f]/;
+
+test('#quoted-escapes: lastLine and remoteRejection strip a remote\'s escape sequences and control characters from the line they quote.', () => {
+  const stderr = 'remote: hi\nremote: \u001b[2J\u001b]0;pwned\u0007boom\n! [remote rejected] main -> main (pre-receive hook declined \u001b[31mred\u001b[0m)\nerror: failed to push some refs to x\n';
+  assert.strictEqual(remoteRejection({ stderr, status: 1 }, 'origin'), '! [remote rejected] main -> main (pre-receive hook declined red)');
+  const last = lastLine({ stderr: 'remote: \u001b[2Jcleared\n', status: 1 }, 'origin');
+  assert.strictEqual(last, 'remote: cleared');
+  assert.doesNotMatch(last, CONTROL_RE);
+});
+
+test('#quoted-split-credential: a credential URL split by a whitespace-class control shows as the remote prints, through both functions.', () => {
+  for (const sep of ['\v', '\t', '\f', String.fromCharCode(0x2028)]) {
+    const url = `https://user:SECRET${sep}TOKEN@example.com/r.git`;
+    const line = `! [remote rejected] main -> main (see ${url} first)`;
+    for (const [remote, shown] of [['origin', 'origin'], ['https://user:x@example.com/r.git', '<remote>']]) {
+      const rejected = remoteRejection({ stderr: `${line}\n`, status: 1 }, remote);
+      const last = lastLine({ stderr: `fatal: unable to access '${url}': denied\n`, status: 128 }, remote);
+      assert.strictEqual(rejected, `! [remote rejected] main -> main (see ${shown} first)`, JSON.stringify(sep));
+      assert.strictEqual(last, `fatal: unable to access '${shown}': denied`, JSON.stringify(sep));
+    }
+  }
+});
+
+test('#quoted-printable: non-ASCII printable text passes unchanged, and a tab is removed.', () => {
+  assert.strictEqual(lastLine({ stderr: 'remote: café 日本 🚀\n', status: 1 }, 'origin'), 'remote: café 日本 🚀');
+  assert.strictEqual(lastLine({ stderr: 'remote: a\tb\n', status: 1 }, 'origin'), 'remote: ab');
+});
+
+test('#quoted-empty: a last line of escapes alone is skipped for the line before it, and stderr of escapes alone quotes the exit status.', () => {
+  assert.strictEqual(lastLine({ stderr: 'remote: real reason\n\u001b[2J\u001b]0;t\u0007\n', status: 1 }, 'origin'), 'remote: real reason');
+  assert.strictEqual(lastLine({ stderr: '\u001b[2J\n\u001b[0m\u0007\n', status: 7 }, 'origin'), 'git exited 7');
+});
+
+test('#quoted-carriage-return: CRLF stderr and a carriage return inside a line each quote one segment, never two joined.', () => {
+  assert.strictEqual(lastLine({ stderr: 'remote: first\r\nremote: second\r\n', status: 1 }, 'origin'), 'remote: second');
+  assert.strictEqual(lastLine({ stderr: 'remote: one\rremote: two\n', status: 1 }, 'origin'), 'remote: two');
+  assert.strictEqual(remoteRejection({ stderr: 'remote: x\r! [remote rejected] main -> main (no)\r\n', status: 1 }, 'origin'), '! [remote rejected] main -> main (no)');
+});
+
+test('#quoted-remote-line: a `remote: ! [remote rejected]` line reads as no rejection, with or without escapes in it.', () => {
+  assert.strictEqual(remoteRejection({ stderr: 'remote: ! [remote rejected] x (y)\nerror: failed\n', status: 1 }, 'origin'), null);
+  assert.strictEqual(remoteRejection({ stderr: 'remote: \u001b[2K\u001b[31m! [remote rejected] x (y)\u001b[0m\nerror: failed\n', status: 1 }, 'origin'), null);
+  assert.strictEqual(remoteRejection({ stderr: '\u001b[2Kremote: ! [remote rejected] x (y)\n', status: 1 }, 'origin'), null);
 });
 
 let foreignRemote;

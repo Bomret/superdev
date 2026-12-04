@@ -13,7 +13,7 @@ const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
-const { gitCall, lastLine, shownRemote, boundEnded, CREDENTIAL_RE, gitLineMatches } = require('./push.js');
+const { gitCall, lastLine, remoteRejection, shownRemote, boundEnded, CREDENTIAL_RE, gitLineMatches } = require('./push.js');
 
 const HEADER = 'Prototypes';
 
@@ -106,7 +106,7 @@ function pushOne(cwd, remote, scope, slug) {
     return { line: `timed-out ${name}: ${ended}; its outcome is unknown and nothing is recorded; ${byHand}` };
   }
   if (r.status === 0) return { line: `pushed ${name} ${commit}`, commit };
-  return { line: `${failedWord(r)} ${name}: ${lastLine(r, remote)}; ${byHand}` };
+  return { line: `${failedWord(r)} ${name}: ${remoteRejection(r, remote) || lastLine(r, remote)}; ${byHand}` };
 }
 
 // The remote's tip of `ref` through one ls-remote under the push's own bound, or null where the call ended without an
