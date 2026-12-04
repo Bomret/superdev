@@ -92,9 +92,12 @@ not used: it reads a disabled wiki's 404 as an empty listing.
   `title` as a rename to `unnamed`. A titleless update therefore destroys the page it meant to edit, and a
   second titleless `PATCH` overwrites the same `unnamed` slot. The wiki's git history recovers a page lost
   this way.
-- **Find an existing page:** `tea api '/repos/<owner>/<repo>/wiki/pages?page=<p>&limit=50'`, paged until a
-  page returns fewer than 50 entries. It returns metadata only (`title`, `html_url`, `sub_url`,
-  `last_commit`), and no body.
+- **Find an existing page:** `tea api '/repos/<owner>/<repo>/wiki/pages?page=<p>&limit=50'`, paged until
+  `<p> × 50` reaches the `X-Total-Count` response header. The host counts every root entry of the wiki tree
+  in the window and returns only the `.md` pages, so a page can hold fewer than 50 entries and still not be
+  the last, and the header is the number of root entries (Forgejo `routers/api/v1/repo/wiki.go`
+  `ListWikiPages` and `services/context/base.go` `SetTotalCountHeader`; Gitea's handler likewise; read
+  2026-12-04). It returns metadata only (`title`, `html_url`, `sub_url`, `last_commit`), and no body.
 - **`sub_url` comes from the listing, never from the title slugged by hand.** A title's `sub_url` diverges
   in ways a slugger cannot guess (`ADR 0023: The knowledge-base publish is its own command` becomes
   `ADR+0023%3A+The-knowledge-base-publish-is-its-own-command.-`).
@@ -121,8 +124,12 @@ file with `jq`. `find` lists every wiki page and filters by title, emitting the 
 `update` always sends `title`, for the reason the wiki API conventions above state. `find` maps
 `jq -e`'s exit 1 (a genuine no-match) to exit 3, the only outcome `scripts/publish-kb.js` reads as positive
 absence; any other `jq` exit maps to exit 2, "could not answer". `find` reads page after page until one
-holds the title, or until a page returns fewer than 50 entries, which ends the listing. A full listing,
-every page answering 200, that lacks the title reads as absent. The empty-wiki rule above is the one other
+holds the title, or until `<p> × 50` reaches the `X-Total-Count` header, which ends the listing. The
+header is read from the headers each call already captures, its name case-insensitive and a trailing
+carriage return stripped. A title found on the page just answered exits 0 whatever the header holds. A
+full listing, every page answering 200, that lacks the title reads as absent, and a total of 0 on a 200
+answer is absent too. A page that lacks the title and whose header is missing, empty, or not a
+non-negative integer answers exit 2. The empty-wiki rule above is the one other
 absent outcome: a 404 first page, then a repository read that answers 200 with `has_wiki: true` and
 `external_wiki: null`. A disabled wiki, an external wiki, or a failed repository read answers exit 2 with
 its cause on stderr. Any other non-200 page answers exit 2, and so does a 404 on a page after the first,
@@ -149,7 +156,8 @@ while :; do
   hdr=$(mktemp) || exit 2
   pages=$(tea api --login "$login" --repo <owner>/<repo> -i \
     "/repos/<owner>/<repo>/wiki/pages?page=$p&limit=50" 2>"$hdr") || { rm -f "$hdr"; exit 2; }
-  code=$(head -1 "$hdr" | cut -d' ' -f2); rm -f "$hdr"
+  code=$(head -1 "$hdr" | cut -d' ' -f2)
+  total=$(tr -d '\r' < "$hdr" | grep -i '^x-total-count:' | head -1 | cut -d: -f2 | tr -d ' \t'); rm -f "$hdr"
   if [ "$code" = 404 ] && [ "$p" = 1 ]; then
     hdr=$(mktemp) || exit 2
     repo=$(tea api --login "$login" --repo <owner>/<repo> -i /repos/<owner>/<repo> 2>"$hdr") || { rm -f "$hdr"; echo "superdev: wiki listing answered 404 and the repository read failed" >&2; exit 2; }
@@ -163,12 +171,13 @@ while :; do
     esac
   fi
   [ "$code" = 200 ] || exit 2
-  count=$(printf '%s' "$pages" | jq 'length') || exit 2
   page=$(printf '%s' "$pages" | jq -e --slurpfile in "$1" '[.[] | select(.title == $in[0].title)][0]')
   status=$?
   [ "$status" -eq 0 ] && { printf '%s' "$page" | jq -c '{sub_url}'; exit 0; }
   [ "$status" -eq 1 ] || exit 2
-  [ "$count" -lt 50 ] && exit 3
+  case "$total" in ''|*[!0-9]*) exit 2 ;; esac
+  [ "${#total}" -le 15 ] || exit 2
+  [ "$((p * 50))" -ge "$total" ] && exit 3
   p=$((p + 1))
 done
 ```
