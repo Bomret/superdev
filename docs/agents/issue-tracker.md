@@ -64,10 +64,11 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
   by path only when every step succeeded: `gh issue view <n> --repo Bomret/superdev --json body > "$r" &&
   jq -je .body "$r" > "$b" && <producer> < "$b" > "$f" && [ -s "$f" ] && gh issue edit <n> --repo
   Bomret/superdev --body-file "$f"`. `<producer>` builds the new body from `"$b"`,
-  the current body the chain read. The step that calls this rule says what its producer changes. Name each file with `mktemp`. A failed read, a response without a
-  `body` field, a failed producer, or an empty result stops the chain before the edit, and the body stays
-  as it was. Every body edit goes through this rule. Stdin from a pipe is never an edit's body source:
-  GitHub takes empty input as a new, empty body.
+  the current body the chain read. The step that calls this rule says what its producer changes.
+  Name each file with `mktemp`. A failed read, a response without a `body` field, a failed producer,
+  or an empty result stops the chain before the edit, and the body stays as it was. Every body edit
+  goes through this rule. Stdin from a pipe is never an edit's body source: GitHub takes empty input
+  as a new, empty body.
 - **Set labels and status:** `gh issue edit <n> --repo Bomret/superdev --add-label "<labels>"
   --remove-label "<labels>"`, read back (above), and **Close an issue** (below) to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its
