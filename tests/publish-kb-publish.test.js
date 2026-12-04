@@ -446,6 +446,7 @@ test('malformed frontmatter: no title, or an unknown action, is reported, skippe
     writeKbDoc(repo, commandsDoc('- **Backend:** Some Wiki.'));
     stagePage(repo, 'demo', 'no-title.md', 'action: upsert');
     stagePage(repo, 'demo', 'bad-action.md', 'title: Bad\naction: nonsense');
+    stagePage(repo, 'demo', 'good.md', 'title: Good\naction: upsert'); // a scope of only such files is no pending scope (INV-0217)
 
     const res = call(['--scope', 'demo'], repo);
     assert.ok(res.ok, `expected success, got: ${res.err}`);

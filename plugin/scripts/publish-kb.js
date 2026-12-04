@@ -82,7 +82,7 @@ function run(argv, cwd) {
   const mainCheckout = resolveMainCheckout(cwd);
   const stagingRoot = path.join(mainCheckout, '.superdev', 'kb-pending');
   const pending = listPendingScopes(stagingRoot);
-  const resolvedScope = resolveScope(pending, scope);
+  const resolvedScope = resolveScope(pending, scope, stagingRoot);
 
   const docPath = path.join(mainCheckout, 'docs', 'agents', 'knowledge-base.md');
   const docText = readPresent(docPath, 'utf8');

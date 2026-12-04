@@ -54,6 +54,33 @@ function parseStagedPage(text) {
   };
 }
 
+// The one **Staged page** predicate (CONTEXT.md → *Staged page*, INV-0217). `malformedReason` is `null` for a
+// parsed page that carries a `title` and an `action` of `upsert`, `patch`, or `delete`, else the reason it is none.
+function malformedReason(parsed) {
+  if (!parsed) return 'no YAML frontmatter';
+  if (!parsed.title) return 'no title';
+  if (!['upsert', 'patch', 'delete'].includes(parsed.action)) return `unknown action "${parsed.action}"`;
+  return null;
+}
+
+// Classifies one `.md` entry of a staging directory by its path: `{ kind: 'page', raw, parsed }` for a regular file the
+// predicate accepts, `{ kind: 'not-page', reason }` for a folder, another non-regular entry, or a file that fails
+// `malformedReason`, and `{ kind: 'unreadable', reason }` for an entry whose read fails. Never throws.
+function classifyStagedEntry(filePath) {
+  let raw;
+  try {
+    const st = fs.lstatSync(filePath);
+    if (st.isDirectory()) return { kind: 'not-page', reason: 'a folder, not a page' };
+    if (!st.isFile()) return { kind: 'not-page', reason: 'not a regular file' };
+    raw = fs.readFileSync(filePath, 'utf8');
+  } catch (e) {
+    return { kind: 'unreadable', reason: `could not be read (${e.code || e.message})` };
+  }
+  const parsed = parseStagedPage(raw);
+  const reason = malformedReason(parsed);
+  return reason ? { kind: 'not-page', reason } : { kind: 'page', raw, parsed };
+}
+
 // A line this module adds to a staged file's frontmatter takes the line ending of the file's opening line.
 function lineEnding(raw) {
   return raw.startsWith('---\r\n') ? '\r\n' : '\n';
@@ -110,4 +137,4 @@ function restageLiveHash(filePath, hash) {
   }
 }
 
-module.exports = { parseStagedPage, markStagedCreate, restageLiveHash };
+module.exports = { parseStagedPage, malformedReason, classifyStagedEntry, markStagedCreate, restageLiveHash };
