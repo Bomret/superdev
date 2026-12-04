@@ -54,13 +54,19 @@ const indentWidth = (l) => columnOf(l.match(/^\s*/)[0]);
 const contentColumn = (l) => columnOf(l.match(NESTED_ITEM_RE)[0]);
 const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 // A line that opens a CommonMark HTML block of types 1 to 6: a raw-text element (`script`, `pre`, `style`,
-// `textarea`), a comment, a processing instruction, a declaration, CDATA, or a block-level tag. Each of these can
-// interrupt a paragraph, so such a line is no lazy continuation. Type 7 (any other tag) cannot, and is not listed.
+// `textarea`), a comment, a processing instruction, a declaration, or a block-level tag, all case-insensitive, and
+// CDATA, which is case-sensitive. Each of these can interrupt a paragraph, so such a line is no lazy continuation.
+// Type 7 (any other tag) cannot, and is not listed.
 const BLOCK_TAGS = 'address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul';
 const HTML_BLOCK_1_TO_6 = new RegExp(
-  `^ {0,3}(?:<(?:script|pre|style|textarea)(?:[ \\t>]|$)|<!--|<\\?|<![A-Za-z]|<!\\[CDATA\\[|</?(?:${BLOCK_TAGS})(?:[ \\t>]|/>|$))`,
+  `^ {0,3}(?:<(?:script|pre|style|textarea)(?:[ \\t>]|$)|<!--|<\\?|<![A-Za-z]|</?(?:${BLOCK_TAGS})(?:[ \\t>]|/>|$))`,
   'i',
 );
+const HTML_BLOCK_5 = /^ {0,3}<!\[CDATA\[/;
+// A line that opens a block of its own and so is no lazy continuation of the paragraph above it, and that the
+// link line must not run into: a list item, a thematic break, an ATX heading, a block quote, an HTML block of
+// types 1 to 6, or a fence.
+const opensOwnBlock = (l) => ATX_HEADING.test(l) || ANY_LIST_ITEM(l) || NESTED_BREAK.test(l) || /^ {0,3}>/.test(l) || HTML_BLOCK_1_TO_6.test(l) || HTML_BLOCK_5.test(l) || fenceOpener(l);
 
 // The index of the last line the list item at `at` carries before `end`, or `at` when it carries none. A carried
 // line is a nested item, a continuation line, or a fenced code block opened at least at the item's content column,
@@ -89,7 +95,7 @@ function carriedEnd(masked, raw, at, end) {
       paragraph = false;
       continue;
     }
-    const lazy = j === last + 1 && paragraph && !ANY_LIST_ITEM(l) && !NESTED_BREAK.test(l) && !ATX_HEADING.test(l) && !/^ {0,3}>/.test(l) && !HTML_BLOCK_1_TO_6.test(l);
+    const lazy = j === last + 1 && paragraph && !opensOwnBlock(l);
     if (!lazy && indentWidth(l) < column) break;
     last = j;
     paragraph = true;
@@ -253,8 +259,7 @@ function addParentLink(body, section, lineFor, title) {
   if (eolOf(lines[at])) {
     // the line below, when non-blank and no block of its own, would run into the new item: one blank line sets it apart
     const next = raw[at + 1];
-    const opensBlock = next !== undefined && (ATX_HEADING.test(next) || ANY_LIST_ITEM(next) || NESTED_BREAK.test(next) || /^ {0,3}>/.test(next) || fenceOpener(next) || HTML_BLOCK_1_TO_6.test(next));
-    const gap = next !== undefined && next.trim() && !opensBlock ? eolOf(lines[at]) : '';
+    const gap = next !== undefined && next.trim() && !opensOwnBlock(next) ? eolOf(lines[at]) : '';
     lines.splice(at + 1, 0, linkLine + eolOf(lines[at]) + gap);
   } else {
     // the anchor is the unterminated last line: the new last line stays unterminated too

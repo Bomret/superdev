@@ -103,6 +103,7 @@ test('a line that opens an HTML block of types 1 to 6 is no lazy continuation: t
     assert.equal(add(`## Guides\n\n- A\n${opener}\n`), `## Guides\n\n- A\n- [C](c)\n${opener}\n`, `${opener} opens an HTML block`);
   }
   assert.equal(add('## Guides\n\n- A\n<span>x</span>\n'), '## Guides\n\n- A\n<span>x</span>\n- [C](c)\n', 'an inline tag (type 7) cannot interrupt a paragraph, so the line is lazy');
+  assert.equal(add('## Guides\n\n- A\n<![cdata[x]]>\n'), '## Guides\n\n- A\n<![cdata[x]]>\n- [C](c)\n', 'CDATA (type 5) is case-sensitive, so a lowercase opener is a lazy continuation');
 });
 
 test('one blank line follows the added link when the line below is non-blank and not carried by the item above, and none follows it otherwise', () => {
