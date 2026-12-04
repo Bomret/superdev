@@ -11,7 +11,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
-const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection } = require('./push.js');
+const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -147,7 +147,7 @@ function deleteRemote(cwd, remote, branch, tested) {
   const byHand = (tip) => `run by hand: git push --force-with-lease=${ref}:${tip} --delete ${shown} ${ref}`;
   const failed = (call, result, tip) => {
     if (result.signal != null) return `remote timed-out ${shown} ${branch}: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand(tip)}`;
-    const word = CREDENTIAL_RE.test(result.stderr || '') ? 'credential-rejected' : 'failed';
+    const word = !remoteDeclined(result.stderr) && CREDENTIAL_RE.test(gitOwnText(result.stderr)) ? 'credential-rejected' : 'failed';
     return `remote ${word} ${shown} ${branch}: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand(tip)}`;
   };
   const read = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);

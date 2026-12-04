@@ -58,12 +58,12 @@ written from `references/issue-tracker-github-plan.md`.
   `gh api repos/<owner>/<repo>/issues/<number> > "$r" && jq -je .body "$r" > "$b" && <producer> < "$b" >
   "$f" && [ -s "$f" ] && jq -n --rawfile body "$f" '{body: $body}' > "$p" && gh api -X PATCH
   repos/<owner>/<repo>/issues/<number> --input "$p"`. Over plain REST, the same chain sends the payload
-  file as the `PATCH` request body (`--data @"$p"`). `<producer>` builds the new body from `"$b"`:
-  `scope.js dod-line`, the run-state merge, or a line append. Name each file with `mktemp`. A failed
-  read, a response without a `body` field, a failed producer, an empty result, or a failed payload build
-  stops the chain before the edit, and the body stays as it was. Every body edit goes through this rule.
-  A producer's stdout is never spliced into the payload inline: GitHub takes an empty `body` as a new,
-  empty body.
+  file as the `PATCH` request body (`--data @"$p"`). `<producer>` builds the new body from `"$b"`,
+  the current body the chain read. The step that calls this rule says what its producer changes.
+  Name each file with `mktemp`. A failed read, a response without a `body` field, a failed producer,
+  an empty result, or a failed payload build stops the chain before the edit, and the body stays as it
+  was. Every body edit goes through this rule. A producer's stdout is never spliced into the payload
+  inline: GitHub takes an empty `body` as a new, empty body.
 - **Set labels / status:** `POST .../issues/<number>/labels` (add), `PUT .../issues/<number>/labels`
   (replace), and **Close an issue** to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its

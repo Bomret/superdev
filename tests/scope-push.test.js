@@ -186,7 +186,7 @@ test('#quoted-escapes: lastLine and remoteRejection strip a remote\'s escape seq
 });
 
 test('#quoted-split-credential: a credential URL split by a whitespace-class control shows as the remote prints, through both functions.', () => {
-  for (const sep of ['\v', '\t', '\f', String.fromCharCode(0x2028)]) {
+  for (const sep of ['\v', '\t', '\f', String.fromCharCode(0x2028), '​', '\u{e0041}']) {
     const url = `https://user:SECRET${sep}TOKEN@example.com/r.git`;
     const line = `! [remote rejected] main -> main (see ${url} first)`;
     for (const [remote, shown] of [['origin', 'origin'], ['https://user:x@example.com/r.git', '<remote>']]) {
