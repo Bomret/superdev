@@ -6,6 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { printable } = require('../plugin/lib/printable.js');
+const { timePair } = require('./linear-time');
 
 test('a CSI escape sequence is stripped, its parameters and final byte with it', () => {
   assert.strictEqual(printable('a\u001b[2Jb\u001b[31mred\u001b[0m'), 'abred');
@@ -72,6 +73,13 @@ test('the filter is idempotent', () => {
 
 test('printable text, ASCII or not, passes unchanged', () => {
   assert.strictEqual(printable('café 日本 🚀 ! [remote rejected]'), 'café 日本 🚀 ! [remote rejected]');
+});
+
+test('Linear time (ADR 0086, ADR 0149): a run of default-ignorable characters four times as long takes about four times as long to filter when linear, sixteen times when quadratic; the ceiling sits at nine, between them.', () => {
+  const run = String.fromCodePoint(0x200b, 0xe0041, 0xfe00, 0xad);
+  const make = (n) => `a${run.repeat(n)}b`;
+  const [base, big] = timePair(printable, make(5000), make(20000), 9);
+  assert.ok(big < 9 * base, `filtering stays about linear: ${base}ns at 5000 runs, four times the input ${big}ns`);
 });
 
 test('null and undefined read as an empty string, and a number as its text', () => {

@@ -7,10 +7,10 @@ const printable = (v) =>
   String(v ?? '')
     .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)?/g, '')
     .replace(/\u001b\[[0-?]*[ -/]*[@-~]/g, '')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u200e\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, '')
-    // Every Unicode default-ignorable code point: zero-width characters, the byte order mark, the soft hyphen, word
-    // joiners, variation selectors, and the tag characters. The tag block and the supplementary selectors are astral,
-    // so the class needs the `u` flag.
+    .replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, '')
+    // Every Unicode default-ignorable code point: zero-width characters, the bidirectional marks, embeddings,
+    // overrides, and isolates, the byte order mark, the soft hyphen, word joiners, variation selectors, and the tag
+    // characters. The tag block and the supplementary selectors are astral, so the class needs the `u` flag.
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '');
 
 module.exports = { printable };

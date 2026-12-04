@@ -244,7 +244,7 @@ test('#entry-name-printable: a refused remote tree entry is named without the es
   assert.doesNotMatch(r.stdout, unclean, JSON.stringify(r.stdout));
 });
 
-test('#hung-worktree:a remote that outlasts the bound ends within it, and adopt reports it, with `info.json` only in the main checkout, read by an adopt run from a linked worktree.', () => {
+test('#hung-worktree: a remote that outlasts the bound ends within it, and adopt reports it, with `info.json` only in the main checkout, read by an adopt run from a linked worktree.', () => {
   const f = fixture();
   const { body } = f;
   const hang = path.join(f.b, 'hang.sh');
