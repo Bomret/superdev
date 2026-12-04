@@ -51,7 +51,7 @@ test('end-to-end: clearing the last page removes the Merge stamp and the scope d
     const dir = path.join(repo, '.superdev', 'kb-pending', 'demo');
     fs.writeFileSync(path.join(dir, '.merge-stamp'), 'a'.repeat(40) + '\n');
 
-    const res = call(['--scope', 'demo'], repo);
+    const res = call(['--scope', 'demo', '--allow-stale'], repo);
     assert.ok(res.ok, `expected success, got: ${res.err}`);
     assert.ok(!fs.existsSync(dir), 'no staging directory is left behind');
   });
@@ -66,7 +66,7 @@ test('end-to-end: a page that stays staged keeps the Merge stamp beside it', () 
     const dir = path.join(repo, '.superdev', 'kb-pending', 'demo');
     fs.writeFileSync(path.join(dir, '.merge-stamp'), 'a'.repeat(40) + '\n');
 
-    const res = call(['--scope', 'demo'], repo);
+    const res = call(['--scope', 'demo', '--allow-stale'], repo);
     assert.ok(res.ok, `expected success, got: ${res.err}`);
     assert.ok(fs.existsSync(path.join(dir, 'bad.md')), 'the failing page stays staged');
     assert.strictEqual(fs.readFileSync(path.join(dir, '.merge-stamp'), 'utf8'), 'a'.repeat(40) + '\n', 'the stamp stays beside it');
