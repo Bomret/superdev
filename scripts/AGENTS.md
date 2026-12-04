@@ -1041,7 +1041,7 @@ directory, a scopetree or a submodule included, through `mainWorkTree` from `plu
 `kb-staging.js` holds the staging root and scope selection, `kb-backend-config.js` the backend classification and command templates (`parseBullet` reads the `Body format` and `Hierarchy` bullets),
 `kb-frontmatter.js` the one frontmatter splitter, `kb-staged-page.js` the staged-page parse, the `created-by-publish` marker, and the `live-hash` rewrite (`restageLiveHash`), `kb-backend.js` the template runner and the
 `upsert`, `delete`, and `patch` of one page, `kb-apply.js` the per-file application by title group, `kb-parent-link.js` the parent-link
-edit under `- **Hierarchy:** links`, `kb-gate.js` the publish gate, `kb-merge-stamp.js` the Merge stamp's write and its removal once publish clears the last page,
+edit under `- **Hierarchy:** links`, `kb-gate.js` the publish gate, `kb-merge-stamp.js` the Merge stamp's write, read, and removal once publish clears the last page, `kb-staleness.js` the staleness check against the stamp,
 `kb-read.js` the `--read` entry, and `kb-report.js` the report, whose outside text passes through `printable.js`'s filter. They take `SLUG_RE`, `STAGES`, and `readLedgerHeader` from `plugin/lib/ledger.js`
 and `fail` from `plugin/lib/refusal.js`, and carry no copy of any of them.
 This is what makes `.superdev/kb-pending/` resolve against the repository root, not one level too
@@ -1212,6 +1212,14 @@ ENOENT, refuses naming the error, and `--allow-unmerged` does not override it. T
 `/superdev:document` writes for a doc pass outside a live scope, skips the gate entirely. The report
 a run prints never carries a page's body, only filenames, titles, and reasons.
 
+After the gate, `kb-staleness.js`'s `checkStaleness` reads the scope's Merge stamp (`kb-merge-stamp.js`'s `readStamp`) and counts
+`git rev-list <stamp>..<ref>`, `<ref>` being `<remote>/<base>` where `scope.js config remote` names a remote and `<base>` otherwise
+(`config base`, an absent base reading as `main`) (ADR 0302, INV-0219). A staging directory with no stamp takes no check. Any commit
+past the stamp stops the run before any backend call with every page kept, listing up to ten commits (short sha and subject through
+`printable.js`) and a count of the rest. An unreadable stamp, a stamp that is no full hex sha (it reaches git as no argument), a
+stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
+"could not check", naming the fetch (`git fetch <remote> <base>`) where a remote is configured. `--allow-stale` lifts both stops.
+
 The module guards its CLI entry with `require.main === module`. It exports `resolveMainCheckout`, `classifyBackend`,
 `parseCommandsTemplates`, `parseStagedPage`, `runFind`, `addParentLink`,
 `removeParentLink`,
@@ -1220,7 +1228,7 @@ The module guards its CLI entry with `require.main === module`. It exports `reso
 (ADR 0151): `publish-kb` (the pure readers and the pin that the publish code keeps no copy of what `lib/` owns), `publish-kb-scope` (backend
 configuration refusals and scope selection), `publish-kb-publish` (`upsert` and `delete` end to end), `publish-kb-patch`, `publish-kb-guard` (the live-hash
 guard, the storage body, and `parent:`), `publish-kb-parent-link-<topic>` (the parent link under `- **Hierarchy:** links`: add, delete, hang-add, hang-delete, placeholder, pure, and refused;
-`pure` calls `addParentLink` and `removeParentLink` directly to pin the link-line readers), `publish-kb-gate` (the publish gate), `publish-kb-read`, `publish-kb-timeout`, and `publish-kb-templates` (the backend templates this repository ships).
+`pure` calls `addParentLink` and `removeParentLink` directly to pin the link-line readers), `publish-kb-gate` (the publish gate), `kb-staleness` (the staleness stop, through the same `run()`), `publish-kb-read`, `publish-kb-timeout`, and `publish-kb-templates` (the backend templates this repository ships).
 
 ### run-tests.js, the suite runner
 

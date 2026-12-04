@@ -8,16 +8,17 @@ argument-hint: "[<scope>  (empty = the only scope with staged pages)]"
 
 ## Role and terms
 
-Applies to every start. You send a scope's **staged pages**, the knowledge-base pages `/superdev:document` writes instead of sending them, through the script, the only path from superdev to a remote knowledge-base backend and the owner of every mechanical rule of a publish. You dispatch no subagent: you invoke the script, answer the two questions only a human can answer, and relay what it reports.
+Applies to every start. You send a scope's **staged pages**, the knowledge-base pages `/superdev:document` writes instead of sending them, through the script, the only path from superdev to a remote knowledge-base backend and the owner of every mechanical rule of a publish. You dispatch one subagent, `superdev:doc-reader`, and only on a staleness stop (§2). You invoke the script, put to the operator the questions only a human can answer, and relay what it reports.
 
 - **The script**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js"`.
-- **A human stop**: one of the two refusals in §2, the only ones you answer by asking the operator.
+- **A human stop**: one of the refusals in §2, the only ones you answer by asking the operator.
+- **A staleness stop**: the script's refusal because the base moved past the scope's **Merge stamp**, or because it could not compare the stamp with the base (ADR 0302).
 - **`parent-section`**: an ATX heading of the parent, a line opened by `#`; a setext heading is not read.
 - **`sub_url`**: an optional key a `find` template may emit (the backend command contract).
 
 ## No unattended run
 
-Applies to every start. This command takes no `--unattended` flag. The two human stops in §2 are unconditional, never a default an automation caller can skip.
+Applies to every start. This command takes no `--unattended` flag. The human stops in §2 are unconditional, never a default an automation caller can skip.
 
 ## 1. Invoke the script
 
@@ -27,9 +28,11 @@ Applies to every start. Run the script with `--scope <value>` when `$ARGUMENTS` 
 node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 ```
 
-## 2. The two human stops
+**Fetch the base first.** Applies before the first call of the script. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and the base with `config base`, an `absent` base reading as `main`. Where the remote reads a name, run `git fetch <remote> <base>` in the main working tree, so the script counts against the current base. An `absent` remote fetches nothing. A failed fetch goes into the report, and the script decides from what the checkout holds.
 
-**Flags follow a refusal.** Applies to every invocation of the script. Add a `--scope` that `$ARGUMENTS` did not name, or `--allow-unmerged`, only after the script has refused for that flag's reason and the operator has answered. The first call never carries `--allow-unmerged`.
+## 2. The human stops
+
+**Flags follow a refusal.** Applies to every invocation of the script. Add a `--scope` that `$ARGUMENTS` did not name, `--allow-unmerged`, or `--allow-stale`, only after the script has refused for that flag's reason and the operator has answered. The first call never carries `--allow-unmerged` or `--allow-stale`.
 
 **More than one pending scope.** Applies when no `--scope` was given and the script exits nonzero listing every pending scope with its page count on stderr. Relay that list and ask which one to publish, without guessing. Once the operator answers, re-invoke the script with `--scope <the chosen slug>`.
 
@@ -38,6 +41,18 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 - **A stage below `shipped`** → offer `/superdev:ship <scope>` first, the step that records the merge, and `--allow-unmerged` as the alternative.
 - **`--allow-unmerged` confirmed** → re-invoke the same command with `--allow-unmerged` added.
 - **Declined** → publish nothing, delete nothing, and report that.
+
+**A stale scope.** Applies when the refusal ends with `nothing published, every page kept (pass --allow-stale to publish anyway)` and opens with `<ref> holds <n> commits past the merge stamp` or with `could not check`. The script keeps every page staged. Dispatch `superdev:doc-reader` with an explicit `model` (`sonnet`) as a **publish-time dispatch**, handing it:
+
+- the staged page paths of the scope: every `.md` file under `.superdev/kb-pending/<scope>/` in the main working tree whose frontmatter `action` is not `delete`
+- the base ref, `<remote>/<base>` where a remote is configured and `<base>` otherwise, as §1 read them
+- the commit list the refusal printed, or the `could not check` reason it printed
+
+The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line. A reader with no finding says so, and you relay that. Then ask the operator once:
+
+- **Publish anyway** → re-invoke the same command with `--allow-stale` added.
+- **Keep the pages staged** → publish nothing, delete nothing, and report that the operator corrects the staged pages by hand and re-runs `/superdev:publish-kb`. A re-run reaches the same stop, because the base is still past the stamp: dispatch the reader again over the corrected pages and ask once more.
+- **A denied `doc-reader`** → relay the refusal's reason, say the pages went unread, and ask the same question.
 
 ## 3. Every other refusal
 

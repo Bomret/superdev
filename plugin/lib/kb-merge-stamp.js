@@ -2,8 +2,8 @@
 
 // kb-merge-stamp.js: the Merge stamp, the `.merge-stamp` file in a scope's staging directory that records the
 // commit the scope's squash merge landed as (CONTEXT.md's Merge stamp, ADR 0302). It is no page and no stray
-// (INV-0211). `/superdev:ship` writes it through `scope.js staging <scope> --stamp <sha>`, and publish-kb removes
-// it when it clears the scope's last staged page (INV-0122).
+// (INV-0211). `/superdev:ship` writes it through `scope.js staging <scope> --stamp <sha>`, publish-kb reads it before
+// it publishes (`kb-staleness.js`), and removes it when it clears the scope's last staged page (INV-0122).
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -43,6 +43,20 @@ function writeStamp(dir, sha) {
   return true;
 }
 
+// Reads the stamp: `{ kind: 'absent' }`, `{ kind: 'sha', sha }` (lowercased), `{ kind: 'malformed', text }` for content
+// that is no full hex sha, or `{ kind: 'unreadable', reason }` for any read error other than the file's absence.
+function readStamp(dir) {
+  let text;
+  try {
+    text = fs.readFileSync(path.join(dir, STAMP_NAME), 'utf8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return { kind: 'absent' };
+    return { kind: 'unreadable', reason: e.code || e.message };
+  }
+  const value = text.trim();
+  return isFullSha(value) ? { kind: 'sha', sha: value.toLowerCase() } : { kind: 'malformed', text: value };
+}
+
 // Removes the stamp once the directory holds no `.md` entry. Returns true when it removed one.
 function removeStampIfEmptied(dir) {
   try {
@@ -54,4 +68,4 @@ function removeStampIfEmptied(dir) {
   }
 }
 
-module.exports = { STAMP_NAME, isFullSha, writeStamp, removeStampIfEmptied };
+module.exports = { STAMP_NAME, isFullSha, readStamp, writeStamp, removeStampIfEmptied };
