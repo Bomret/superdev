@@ -161,17 +161,13 @@ test('an exhausted bound refuses the read entry, naming the timeout', () => {
 
 // --- the exit status that tells a configuration cause from any other read failure ------------------
 
-const { spawnSync } = require('node:child_process');
-const { cliBound } = require('./publish-kb-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
-// The CLI's exit status for `--read` against `doc`, spawned under twelve times the refused-spawn bound, which lets a backend spawn finish.
+// The CLI's exit status for `--read` against `doc`, spawned under the suite's qualitative spawn ceiling.
 function readStatus(doc, title = 'Any Page') {
   const repo = makeRepo();
   writeKbDoc(repo, doc);
-  const r = spawnSync(process.execPath, [publishKbPath, '--read', title], { cwd: repo, encoding: 'utf8', timeout: cliBound() * 12 });
-  assertSpawnDecided(r, `publish-kb --read ${title}`);
-  return r.status;
+  return spawnDecided(process.execPath, [publishKbPath, '--read', title], { cwd: repo, encoding: 'utf8' }).status;
 }
 const readDoc = (readBody) => `# KB\n\n## Configuration\n\n- **Backend:** Some Wiki.\n\n## Commands\n\n### find\n\n\`\`\`sh\necho '{"id": "id-1"}'\n\`\`\`\n\n### read\n\n\`\`\`sh\n${readBody}\n\`\`\`\n`;
 

@@ -150,7 +150,7 @@ function usage() {
     '  run-state delete --root <run-root>  deletes refs/superdev/<scope> from the Remote: remote, no lease, and the local seen ref;',
     '                                     prints one run-state: line on stdout; a ref already gone, no Remote:, an unreadable code-management.md (named), or an unreachable remote exits 0',
     '  root <slug>                        prints <main-worktree>/.superdev/scopes/<slug>, resolved via git',
-    '  staging <scope> [--count|--line|--stamp <sha>]   prints <main-worktree>/.superdev/kb-pending/<scope>, or its .md page count, or (--line) the',
+    '  staging <scope> [--count|--line|--stamp <sha>]   prints <main-worktree>/.superdev/kb-pending/<scope>, or its staged-page count, or (--line) the',
     '                                     close steps\' staged-pages line: nothing for no page, a could-not-read line for a failed read;',
     '                                     --stamp writes .merge-stamp holding the full commit sha beside a staged page (none: written nowhere)',
     '  dod-line --match-file <path> --verdict met|not-met|ceiling|accepted',

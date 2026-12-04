@@ -231,7 +231,8 @@ exists. Read it: `node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" --read <tit
   your report on an ad-hoc pass with no run root. The exit status picks the line.
   - **Exit status 3** (a configuration cause: no `### read` subsection, no `## Commands` section, a command naming
     retired environment variables, an unrecognized setting value, or an open fenced block) → `<line>` is
-    `<title> not reconciled — the knowledge-base configuration blocks the backend read: <reason>; run /superdev:setup`.
+    `<title> not reconciled — the knowledge-base configuration blocks the backend read: <reason>`, with
+    `; run /superdev:setup` appended only when `<reason>` does not already name it.
   - **Any other status** (no credential, no reach, a timeout) → `<line>` is
     `<title> not reconciled — the backend read was unavailable: <reason>`.
 - **A local file backend** reads its page straight off disk and needs none of this.

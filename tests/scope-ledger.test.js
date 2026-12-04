@@ -1824,6 +1824,15 @@ test('status counts only Staged pages and names a note, an unknown action, a fol
   const only = path.join(repo, '.superdev', 'kb-pending', 'notes-only');
   fs.mkdirSync(only, { recursive: true });
   fs.writeFileSync(path.join(only, '_notes.md'), 'note\n');
+  const ledgeredRoot = path.join(repo, '.superdev', 'scopes', 'ledgered');
+  fs.mkdirSync(ledgeredRoot, { recursive: true });
+  fs.writeFileSync(
+    path.join(ledgeredRoot, 'ledger.md'),
+    '# Ledger — ledgered\n\n**Stage:** implementing\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 01 | #20 | one | behavior | — | todo | a..b |\n',
+  );
+  const ledgeredStaging = path.join(repo, '.superdev', 'kb-pending', 'ledgered');
+  fs.mkdirSync(ledgeredStaging, { recursive: true });
+  fs.writeFileSync(path.join(ledgeredStaging, '_notes.md'), 'note\n');
   const log = [];
   const orig = console.log;
   console.log = (s) => log.push(String(s));
@@ -1840,6 +1849,8 @@ test('status counts only Staged pages and names a note, an unknown action, a fol
   }
   assert.ok(!/page\.md/.test(names), 'the real page is not named');
   assert.ok(out.includes('| notes-only | non-page files |') && !out.includes('| notes-only | pending publish'), 'a scope of notes only is no pending scope but is named: ' + out);
+  assert.strictEqual(out.split('\n').filter((l) => l.startsWith('| ledgered | non-page files |')).length, 1, 'a ledgered scope with a note carries one non-page files note: ' + out);
+  assert.ok(!out.includes('| ledgered | no ledger |'), 'and no duplicate no-ledger row: ' + out);
 });
 
 // A repo whose every run is closed with no note left prints one line saying no run is open.

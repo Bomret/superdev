@@ -274,8 +274,8 @@ nothing. The base step runs it after the renumber commit and before the merge.
 prints a scope's staging directory, `<main-worktree>/.superdev/kb-pending/<scope>`, resolved the same way
 `root` resolves a run root, so a page staged from a scopetree or a slicetree lands in the main working
 tree and survives that checkout's removal. It accepts `_adhoc`, and refuses what `root` refuses, outside a
-git repository included. `--count` prints the number of `.md` pages in that directory instead, `0` when
-it is missing. `--line` prints the close steps' staged-pages line: nothing for no page, a could-not-read line where the read fails. `--stamp <sha>` takes a full commit sha (40 or 64 hex characters) and no other flag. It writes the Merge stamp, `.merge-stamp` in that directory, atomically and lowercased, only where the directory holds a staged page, and prints whether it wrote. An absent directory or one with no page writes nothing and exits 0. A malformed sha, another flag beside it, an unreadable `.md` entry (named), and a failed read or write exit 1. The stamp is no page and no stray (INV-0211). The staged-page scan behind `status` resolves its staging root through the same main
+git repository included. `--count` prints the number of Staged pages in that directory instead (a note, an unknown action, a folder, and an
+unreadable `.md` entry count none), `0` when it is missing; an unreadable `.md` entry refuses it, naming the entry. `--line` prints the close steps' staged-pages line: nothing for no page, a could-not-read line where the read fails. `--stamp <sha>` takes a full commit sha (40 or 64 hex characters) and no other flag. It writes the Merge stamp, `.merge-stamp` in that directory, atomically and lowercased, only where the directory holds a staged page, and prints whether it wrote. An absent directory or one with no page writes nothing and exits 0. A malformed sha, another flag beside it, an unreadable `.md` entry (named), and a failed read or write exit 1. The stamp is no page and no stray (INV-0211). The staged-page scan behind `status` resolves its staging root through the same main
 working tree.
 
 `test full|whole|timing`, `test focused [<path>…]`, `test focused --since <ref>`, `test path <file>… -- <command>`, and
@@ -947,7 +947,8 @@ adopted ledger could never move its stage), when the run root's directory name
 does not match the Branch line's slug, or when a ledger already exists at that root.
 
 `status` also reports every scope's **staged knowledge-base pages** under `.superdev/kb-pending/`
-(ADR 0023): a `pending publish:` note per scope, a scope with no run root as a row whose stage reads `no ledger`, a
+(ADR 0023): a `pending publish:` note per scope that counts only Staged pages, a `non-page files` note naming each
+`.md` entry that is no Staged page, a scope with no run root as a row whose stage reads `no ledger`, a
 non-`.md` file staged and ignored, and a `.md` file staged directly under `.superdev/kb-pending`
 outside any scope directory. Each is a page `/superdev:publish-kb` would otherwise silently miss.
 
@@ -1178,7 +1179,8 @@ under the same bound as every other call, and never writes to it or moves a stag
 stdout, normalised for CRLF and a trailing newline, so two reads of an unchanged page agree — and a
 page `find` does not find prints `exists: false` and exits 0, never as a refusal. A backend
 declaring no `read` template, a failed call, or an exhausted bound each refuse with a one-line
-reason, the same shape `main()`'s `isRefusal` catch already gives every other refusal.
+reason, the same shape `main()`'s `isRefusal` catch already gives every other refusal. A refusal caused by the
+configuration exits 3 and every other refusal exits 1; `kb-read.js` owns that split.
 
 A staged `upsert`'s frontmatter may carry the `live-hash` key: the hash of the live body the page
 was staged against. Before an `upsert` replaces a page `find` reports as already existing,

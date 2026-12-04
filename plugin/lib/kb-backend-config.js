@@ -130,10 +130,9 @@ function classifyBackend(docText) {
 function assertCurrentContract(templates) {
   const stale = VERBS.filter((verb) => templates[verb] && templates[verb].includes('SUPERDEV_KB_'));
   if (stale.length === 0) return;
-  fail(
+  configFail(
     `the ${stale.join(', ')} command(s) in docs/agents/knowledge-base.md still name SUPERDEV_KB_ ` +
       'variables, which superdev no longer passes — nothing published, every staged page kept; run /superdev:setup to rewrite the commands from the seed',
-    { configRefusal: true },
   );
 }
 
