@@ -1,8 +1,7 @@
 'use strict';
 
-// printable.js: the one definition of what outside text may reach the terminal (INV-0216). It strips terminal escape
-// sequences (CSI and OSC), the C0 and C1 control characters, DEL, U+2028 and U+2029, and the bidirectional overrides,
-// embeddings, isolates, and marks. Routing keeps its own definition (`lib/route.js`).
+// printable.js: the one definition of what outside text may reach the terminal (INV-0216). Routing keeps its own
+// definition (`lib/route.js`).
 
 const printable = (v) =>
   String(v ?? '')

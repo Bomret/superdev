@@ -458,8 +458,7 @@ kill signal, the refetch of `<base-ref>` inside the containment test included. T
 `tests/scope-push.test.js` holds its cases. `push.js`'s `shownRemote` prints a remote as its name, or as `<remote>` where
 it holds `://` or `@`. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`, each passed
 through `printable` from `plugin/lib/printable.js` and trimmed, with the lines left empty dropped (INV-0216).
-`printable` is the one terminal-text filter: it strips CSI and OSC escape sequences, the C0 and C1 control characters,
-DEL, U+2028 and U+2029, and the bidirectional overrides, embeddings, isolates, and marks. `kb-report.js` applies it to
+`printable` is the one terminal-text filter, stripping the classes INV-0216 names. `kb-report.js` applies it to
 the knowledge-base report. The filter runs before any URL is replaced, so a control character spliced into a
 credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as
 `shownRemote` prints it, and reads `git exited <status>` where no line is left. `remoteRejection` returns the first
@@ -478,8 +477,7 @@ Each `<branch>` is a local `prototype/<slug>` or its pushed spelling `prototype/
 charset is refused with exit 1 before any git process starts. Each branch is resolved to its commit, then pushed as
 `refs/heads/prototype/<slug>:refs/heads/prototype/<scope>/<slug>` with no force and no lease. It prints one line per
 branch: `pushed`, `missing`, `refused` (a remote branch of that name at another commit), `credential-rejected`,
-`unreachable`, `timed-out`, or `push-failed`. A failure line quotes git's `! [remote rejected]` line where the remote
-declined the push, else git's last line, both through `push.js`'s filter. Every line that pushed nothing names the command to run by hand. A push
+`unreachable`, `timed-out`, or `push-failed`. Every line that pushed nothing names the command to run by hand. A push
 its bound ended is followed by one `ls-remote` of the target ref under the same bound. Where that reads the remote
 branch at the pushed commit, the line reads `pushed`, names the bound and the confirmation, and the branch is recorded.
 Otherwise it reads `timed-out`, records nothing, and says its outcome is unknown. A branch read with no verdict (ADR 0290) stops the

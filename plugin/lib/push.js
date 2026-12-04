@@ -143,9 +143,8 @@ function failedFetchWord(result) {
 // or a credential: a remote may be given as a URL, and a URL may carry a token.
 const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
 
-// The stderr lines a failure line may quote: cut at `\r` and `\n` as `gitLineMatches` cuts them, each passed through
-// the shared `printable` filter (`lib/printable.js`, INV-0216) and trimmed, the lines left empty dropped. The filter
-// runs before any URL is replaced, so a control character spliced into a credential URL cannot hide it from `URL_RE`.
+// The filter (`lib/printable.js`, INV-0216) runs before any URL is replaced, so a control character spliced into a
+// credential URL cannot hide it from `URL_RE`.
 const quotedLines = (result) => (result.stderr || '').split(/[\r\n]/).map((l) => printable(l).trim()).filter(Boolean);
 
 // Git's last stderr line among `quotedLines` names why a call failed, with every URL in it replaced by the remote as

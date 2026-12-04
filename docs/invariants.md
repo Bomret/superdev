@@ -1730,4 +1730,4 @@ Statement: Text a remote or a knowledge-base backend chose (git's stderr from a 
 Breaks: silently
 Check: tests/printable.test.js — each stripped class; tests/scope-push.test.js — a proc-receive hook declining with escapes in its reason, and a credential URL split by a whitespace-class control, reach no output line
 Symbols: printable, lastLine, remoteRejection
-Paths: plugin/lib/printable.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js
+Paths: plugin/lib/printable.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js, plugin/lib/branch-delete.js, plugin/lib/run-state-ref.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js

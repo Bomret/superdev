@@ -106,7 +106,6 @@ function pushOne(cwd, remote, scope, slug) {
     return { line: `timed-out ${name}: ${ended}; its outcome is unknown and nothing is recorded; ${byHand}` };
   }
   if (r.status === 0) return { line: `pushed ${name} ${commit}`, commit };
-  // A push the remote declines quotes git's `! [remote rejected]` line naming the cause, as `push.js` does.
   return { line: `${failedWord(r)} ${name}: ${remoteRejection(r, remote) || lastLine(r, remote)}; ${byHand}` };
 }
 
