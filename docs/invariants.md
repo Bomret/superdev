@@ -1336,7 +1336,7 @@ Paths: plugin/lib/**, plugin/scripts/scope.js, plugin/skills/plan/SKILL.md, plug
 
 Class: architecture
 Concepts: Staged page, Parent link, Knowledge base
-Statement: On a knowledge base whose configuration declares `- **Hierarchy:** links`, `/superdev:publish-kb` reports a staged page that names a `parent` as published only once the live parent body links it. A page whose link cannot be written is reported as not linked with its reason, its staged file stays, and the next run retries the link without refusing the page because of this run's own write to it. No link is written before the page itself has landed (ADR 0168).
+Statement: On a knowledge base whose configuration declares `- **Hierarchy:** links`, `/superdev:publish-kb` reports a staged page that names a `parent` as published only once the live parent body links it. A page whose parent link cannot be written (a preflight refusal, or a landed page whose link edit failed) is reported as not linked with its reason, and a page whose own write failed is reported as left staged; either way its staged file stays, and the next run retries the link without refusing the page because of this run's own write to it. No link is written before the page itself has landed (ADR 0168).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/lib/kb-apply.js, plugin/lib/kb-parent-link.js, plugin/skills/publish-kb/**
