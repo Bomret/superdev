@@ -139,16 +139,31 @@ test('--stamp writes .merge-stamp holding the sha beside a staged page and print
 });
 
 test('--stamp accepts a 64-hex sha and overwrites an earlier stamp.', () => {
-  const d = path.join(pending, 'stamped');
+  const d = path.join(pending, 'stamped64');
   const sha256 = 'b'.repeat(64);
-  assert.ok(callIn(['staging', 'stamped', '--stamp', sha256], wt).ok);
+  fs.mkdirSync(d);
+  fs.writeFileSync(path.join(d, 'p.md'), PAGE);
+  fs.writeFileSync(stampFile(d), SHA + '\n');
+  assert.ok(callIn(['staging', 'stamped64', '--stamp', sha256], wt).ok);
   assert.strictEqual(fs.readFileSync(stampFile(d), 'utf8'), sha256 + '\n');
+});
+
+test('--stamp refuses an unreadable .md entry, naming it, and writes nothing.', { skip: !canLock }, () => {
+  const d = path.join(pending, 'stampunread');
+  fs.mkdirSync(d);
+  fs.writeFileSync(path.join(d, 'p.md'), PAGE);
+  fs.writeFileSync(path.join(d, 'y.md'), PAGE);
+  fs.chmodSync(path.join(d, 'y.md'), 0o000);
+  const r = callIn(['staging', 'stampunread', '--stamp', SHA], wt);
+  assert.ok(!r.ok, 'the stamp call exits non-zero');
+  assert.ok(!fs.existsSync(stampFile(d)), 'nothing written');
 });
 
 test('--stamp writes nothing for an absent directory, an empty one, and one with no staged page.', () => {
   fs.mkdirSync(path.join(pending, 'nopage'));
   fs.writeFileSync(path.join(pending, 'nopage', '_notes.md'), 'just a note\n');
-  for (const scope of ['stampabsent', 'nopage']) {
+  fs.mkdirSync(path.join(pending, 'stampempty'));
+  for (const scope of ['stampabsent', 'stampempty', 'nopage']) {
     const r = callIn(['staging', scope, '--stamp', SHA], wt);
     assert.ok(r.ok, `${scope} exits 0`);
     assert.match(r.out, /not written/);

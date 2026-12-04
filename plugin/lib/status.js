@@ -217,7 +217,10 @@ function verbStatus(cwd) {
 // directory; an unreadable `.md` entry refuses it, as a directory read failure does. `--line` prints
 // the close steps' staged-pages line: nothing for no page, one could-not-read line (no count) for a read
 // that fails for any reason (INV-0121, INV-0123). The scope is the one positional argument; an unknown
-// flag, a second positional, and `--line` with `--count` are refused.
+// flag, a second positional, and `--line` with `--count` are refused. `--stamp <sha>` writes the Merge stamp
+// (`.merge-stamp`, atomically) beside a staged page and prints whether it wrote; it prints that it wrote none, and exits 0,
+// for an absent directory or one with no page. It is refused for a sha that is not 40 or 64 hex characters, for any
+// other flag beside it, for an unreadable `.md` entry (named), and for a failed directory read or write.
 function verbStaging(cwd, args) {
   // The scope comes first; a leading flag is no scope.
   const positional = args.slice(0, 1).filter((a) => !a.startsWith('-'));
