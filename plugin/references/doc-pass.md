@@ -12,9 +12,10 @@ alone.
 **The callers.** Applies to every pass.
 
 - **`agents/doc-writer.md`**, dispatched by `/superdev:document` on every live run of either tier, plus audit mode,
-  bootstrap mode, any fix round, and every ad-hoc invocation. Two live runs dispatch no writer: a scope that changes
-  only test paths gets no pass (ADR 0252), and a `lite` run whose inline pass `scope.js docs fresh` reads `fresh`, with
-  no `docs` line open, has its list reader-tested instead (ADR 0301).
+  bootstrap mode, any fix round, and every ad-hoc invocation. Two live runs dispatch no writer:
+  - A scope that changes only test paths gets no pass (ADR 0252).
+  - A `lite` run whose inline pass `scope.js docs fresh` reads `fresh`, with no `docs` line open, has its list
+    reader-tested instead (ADR 0301).
 - **`references/implement-lite.md`**, where the `lite` controller performs the pass in its own context as the last
   step of the run.
 
