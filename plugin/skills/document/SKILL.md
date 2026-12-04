@@ -62,7 +62,7 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 **The fresh inline pass.** Applies to every live run that is no test-only scope, after `.gitignore` below. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs fresh --root <run-root> --branch <branch> --base <base-ref>`, `<base-ref>` exactly as §8's **The covered advance** defines it, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` (ADR 0301, INV-0050).
 
 - **The first prints `fresh` and the second exits 0 with no open line** → the **fresh path**: make no writer dispatch. Keep the lines after `fresh`, the judged-current list, for §4 and §5. Say in one line that the doc-writer was skipped because the inline doc pass still covers the scope tip.
-- **Any `stale` verdict, a refused `dod-open`, or an open `docs` line** → make the writer dispatch below, the open lines as its targets. Say in one line which of these sent it there.
+- **Any `stale` verdict, a refused `docs fresh`, a refused `dod-open`, or an open `docs` line** → make the writer dispatch below, the open lines as its targets. Say in one line which of these sent it there.
 
 **The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope and not on the fresh path. Make a writer dispatch, `haiku` for a tiny focused range. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
 

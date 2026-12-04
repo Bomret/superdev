@@ -23,8 +23,9 @@ conflict-resolving base merge leaves it standing over commits no doc pass saw.
 
 The inline doc pass writes to `<run-root>/docs-current` every doc it changed, every doc the scope's own commits
 changed, every doc it judged current, and every non-Markdown file whose comments it rewrote, the same docs the
-writer's report names, one repository-relative path per line. It writes one `none: <reason>` line instead when it
-judged no doc relevant and the scope's commits changed none. It writes that file
+writer's report names, one repository-relative path per line, each a file the scope tip still holds. It writes one
+`none: <reason>` line instead when it judged no doc relevant and the scope's commits changed none the tip still holds.
+It writes that file
 first, then records `**Docs:** inline@<sha>`, `<sha>` being the scope tip after its doc commit.
 
 `scope.js docs fresh` judges the record read-only. It prints `fresh` when every first-parent commit after `<sha>`

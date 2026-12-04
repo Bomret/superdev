@@ -177,15 +177,16 @@ pass never vouches for this one (ADR 0301). One repository-relative path per lin
 
 - every doc the pass changed, every doc the scope's own commits changed, every doc the pass judged current, and every
   non-Markdown file whose comments it rewrote, each judged by `doc-pass.md`'s own lens and named as its **Name every
-  doc you judged current** directs;
+  doc you judged current** directs, and each one a file the scope tip still holds, so a doc the scope deleted or
+  renamed away goes unlisted;
 - or exactly one line `none: <reason>`, when the pass judged no doc relevant and the scope's own commits changed no
-  doc.
+  doc the scope tip still holds.
 
 **Record the pass.** Applies once the list is written, never before. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 docs set inline@<sha> --root <run-root>`, `<sha>` the full commit `git rev-parse <branch>` prints in the scopetree: the
 scope branch tip after the doc commit, or the unchanged tip when the pass committed nothing. A pass that changed
-nothing still writes its list and records. `/superdev:document` reads the record through `scope.js docs fresh` to
-decide whether its doc-writer runs (`run-state.md`'s **The docs record's writers**).
+nothing still writes its list and records. `run-state.md`'s **The docs record's writers** states who reads the
+record.
 
 - **A knowledge-base pass you cannot stage** is a degraded pass, the second shape in `scope-findings.md`'s `##
   Degraded passes`: record it with `scope.js degraded add` and continue, attended or unattended alike. Write the list
