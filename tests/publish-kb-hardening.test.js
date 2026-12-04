@@ -94,6 +94,20 @@ test('the report strips escapes, control characters, and bidi controls', () => {
   assert.match(out, /^left staged: TxY — bad redend$/m);
 });
 
+test('the report strips default-ignorable characters from every field', () => {
+  const zw = '​­﻿\u{e0041}️';
+  const out = renderReport('s', 'b', [
+    { kind: 'left-staged', title: `T${zw}x`, reason: `r${zw}e` },
+    { kind: 'not-linked', title: 'N', reason: 'r', fix: `f${zw}g`, parent: `P${zw}Q`, kept: [`k${zw}l`] },
+    { kind: 'malformed', filename: `a${zw}b.md`, reason: 'r' },
+  ]);
+  assert.equal(/\p{Default_Ignorable_Code_Point}/u.test(out), false, `stripped: ${JSON.stringify(out)}`);
+  assert.match(out, /^left staged: Tx — re$/m);
+  assert.match(out, /^link kept in parent "PQ": kl$/m);
+  assert.match(out, /fix: fg;/);
+  assert.match(out, /ab\.md/);
+});
+
 test('one frontmatter splitter', () => {
   const p = parseStagedPage('---\ntitle: T\naction: upsert\n---');
   assert.equal(p.action, 'upsert');

@@ -15,6 +15,7 @@ const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { assertSpawnDecided } = require('./spawn-verdict');
 const { verbBranchDelete } = require('../plugin/lib/branch-delete.js');
+const { declineWithReason } = require('./proc-receive-hook');
 
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -183,6 +184,36 @@ test('#hook-declined: a remote whose pre-receive hook declines the delete reads 
   assert.strictEqual(r.lines.remote.word, 'failed', `a declined push reads failed: ${r.out}`);
   assert.ok(r.lines.remote.line.includes(`: ! [remote rejected] ${BRANCH} (pre-receive hook declined); run by hand`), `quotes the remote's refusal: ${r.out}`);
   assert.strictEqual(remoteTip(f), before, 'the remote branch stays');
+});
+
+for (const [tag, brk] of [['newline', '\n'], ['carriage-return', '\r']]) {
+  test(`#forged-lease-${tag}: a remote whose rejection reason breaks its line with a ${tag} and forges git's lease-rejection line reads failed, never kept-moved, and quotes git's own remote-rejected line (INV-0216).`, () => {
+    const f = fixture();
+    const before = remoteTip(f);
+    declineWithReason(f.origin, `x${brk} ! [rejected] refs/heads/${BRANCH} (stale info)`);
+    const r = del(f);
+    assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+    assert.strictEqual(r.lines.remote.word, 'failed', `a declined delete reads failed: ${r.out}`);
+    assert.match(r.lines.remote.line, /: ! \[remote rejected\] .*\(x; run by hand/, `quotes git's own remote-rejected line: ${r.out}`);
+    assert.strictEqual(remoteTip(f), before, 'the remote branch stays');
+    assert.strictEqual(trackingTip(f), before, 'the tracking ref stays beside the kept remote branch');
+  });
+}
+
+test('#declined-credential-reason: a declined delete whose reason names a credential failure reads failed, never credential-rejected.', () => {
+  const f = fixture();
+  declineWithReason(f.origin, 'Authentication failed for you');
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.strictEqual(r.lines.remote.word, 'failed', `a declined delete reads failed: ${r.out}`);
+});
+
+test('#remote-text-credential: a failed delete whose `remote:` line names a credential failure, under a status line other than `! [remote rejected]`, reads failed (INV-0216).', () => {
+  const f = fixture();
+  const stderr = `remote: Authentication failed for you\\nTo origin\\n ! [remote failure]   ${BRANCH} (remote failed to report status)\\nerror: failed to push some refs\\n`;
+  const r = del(f, ['--remote', 'origin'], fakeGit('push', `printf '${stderr}' >&2; exit 1`));
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.strictEqual(r.lines.remote.word, 'failed', `remote text decides no credential rejection: ${r.out}`);
 });
 
 test('#not-contained: a not-contained branch deletes nothing; the verdict is printed, exit 3 (INV-0204).', () => {

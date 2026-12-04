@@ -176,6 +176,41 @@ test('#declined-escapes: a proc-receive hook declining with escape sequences in 
   assert.doesNotMatch(r.out, /[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/, JSON.stringify(r.out));
 });
 
+for (const [tag, brk] of [['newline', '\n'], ['carriage-return', '\r']]) {
+  test(`#forged-refused-${tag}: a declined push whose reason breaks its line with a ${tag} and forges git's non-fast-forward line reads push-failed, never refused, and records nothing (INV-0216).`, () => {
+    const f = fixture();
+    const name = `prototype/${SCOPE}/a`;
+    declineWithReason(f.origin, `x${brk} ! [rejected] prototype/a -> ${name} (non-fast-forward)`);
+    const r = protoPush(f, ['prototype/a']);
+    assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^push-failed ${name}: ! \\[remote rejected\\] prototype/a -> ${name} \\(x; run by hand: `, 'm'), JSON.stringify(r.out));
+    assert.strictEqual(bullets(f), null, `no bullet is written: ${ledgerOf(f)}`);
+  });
+}
+
+test('#declined-outcome-reason: a declined push whose reason names a credential failure or an unresolvable host reads push-failed.', () => {
+  for (const reason of ['Authentication failed for you', 'Could not resolve host: nowhere']) {
+    const f = fixture();
+    declineWithReason(f.origin, reason);
+    const r = protoPush(f, ['prototype/a']);
+    assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^push-failed prototype/${SCOPE}/a: `, 'm'), `${reason}: ${r.out}`);
+  }
+});
+
+test('#remote-text-outcome: a failed push whose `remote:` line names a credential failure or an unresolvable host, under a status line other than `! [remote rejected]`, reads push-failed (INV-0216).', () => {
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  for (const reason of ['Authentication failed for you', 'Could not resolve host: nowhere']) {
+    const f = fixture();
+    const bin = tmp('scope-proto-remote-text-');
+    const stderr = `remote: ${reason}\\nTo origin\\n ! [remote failure]   prototype/a -> prototype/${SCOPE}/a (remote failed to report status)\\nerror: failed to push some refs\\n`;
+    fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then printf '${stderr}' >&2; exit 1; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+    const r = protoPush(f, ['prototype/a'], { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+    assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^push-failed prototype/${SCOPE}/a: `, 'm'), `${reason}: ${r.out}`);
+  }
+});
+
 // A git on PATH that leaves a marker for every call, so a refusal shows it started no git process.
 const markingGit = (marker) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
