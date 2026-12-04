@@ -64,9 +64,8 @@ function verdict(cwd, root, branch, base) {
   const list = readList(root);
   if (list.reason) return [`stale ${list.reason}`];
   if (list.none) return ['fresh', list.none];
-  const tipRead = gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', `refs/heads/${branch}^{commit}`], cwd, { timeout: GIT_BOUND_MS });
-  if (tipRead.error || tipRead.signal || tipRead.status !== 0) return ['stale git-failed'];
-  const absent = absentAtTip(cwd, tipRead.stdout.trim(), list.paths);
+  // The tip the coverage walk judged, so coverage and path presence are read at one commit.
+  const absent = absentAtTip(cwd, v.tip, list.paths);
   if (!absent) return ['stale git-failed'];
   if (absent.length) return ['stale missing-path', ...absent];
   return ['fresh', ...list.paths];

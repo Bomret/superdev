@@ -16,7 +16,7 @@ const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
 // The oldest git whose `show --remerge-diff` shows a merge's conflict resolution.
 const REMERGE_MIN = [2, 36];
 
-// The verdict on one commit: `{ covered: <recorded sha> }`, or `{ reason, commits }` where `commits` lists, oldest first,
+// The verdict on one commit: `{ covered: <recorded sha>, tip: <judged commit> }`, or `{ reason, commits }` where `commits` lists, oldest first,
 // each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
 // through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
 // merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
@@ -44,7 +44,7 @@ function judgeFrom(cwd, recorded, target, base) {
   if (tipRead.status === 1) return uncovered('missing-commit');
   if (tipRead.status !== 0) return uncovered('git-failed');
   const tip = tipRead.out.trim();
-  if (tip === recorded) return { covered: recorded };
+  if (tip === recorded) return { covered: recorded, tip };
   const anc = g(['merge-base', '--is-ancestor', recorded, tip]);
   if (!anc) return uncovered('git-failed');
   if (anc.status === 128) return uncovered('missing-commit');
@@ -83,7 +83,7 @@ function judgeFrom(cwd, recorded, target, base) {
     if (!remerge || remerge.status !== 0) return uncovered('git-failed');
     if (remerge.out.trim()) broke.push(c);
   }
-  if (!broke.length) return { covered: recorded };
+  if (!broke.length) return { covered: recorded, tip };
   return uncovered('commits', broke.map((c) => `${c.sha} ${c.subject}`));
 }
 
