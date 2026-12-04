@@ -155,6 +155,16 @@ test('#hook-declined: a pre-receive hook that declines the push reads push-faile
   assert.strictEqual(remoteTip(f, `prototype/${SCOPE}/a`), null, 'nothing landed');
 });
 
+test('#declined-reason: a push the remote\'s pre-receive hook declines quotes git\'s `! [remote rejected]` line, never its generic failed-to-push line.', () => {
+  const f = fixture();
+  fs.writeFileSync(path.join(f.origin, 'hooks', 'pre-receive'), '#!/bin/sh\necho "branch is protected" >&2\nexit 1\n', { mode: 0o755 });
+  const r = protoPush(f, ['prototype/a']);
+  assert.strictEqual(r.status, 3, `none pushed exits 3: ${r.out} ${r.err}`);
+  const name = `prototype/${SCOPE}/a`;
+  assert.match(r.out, new RegExp(`^push-failed ${name}: ! \\[remote rejected\\] prototype/a -> ${name} \\(pre-receive hook declined\\); run by hand: `, 'm'), r.out);
+  assert.doesNotMatch(r.out, /failed to push some refs/, r.out);
+});
+
 // A git on PATH that leaves a marker for every call, so a refusal shows it started no git process.
 const markingGit = (marker) => {
   const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
