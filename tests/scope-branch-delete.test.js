@@ -208,6 +208,14 @@ test('#declined-credential-reason: a declined delete whose reason names a creden
   assert.strictEqual(r.lines.remote.word, 'failed', `a declined delete reads failed: ${r.out}`);
 });
 
+test('#remote-text-credential: a failed delete whose `remote:` line names a credential failure, under a status line other than `! [remote rejected]`, reads failed (INV-0216).', () => {
+  const f = fixture();
+  const stderr = `remote: Authentication failed for you\\nTo origin\\n ! [remote failure]   ${BRANCH} (remote failed to report status)\\nerror: failed to push some refs\\n`;
+  const r = del(f, ['--remote', 'origin'], fakeGit('push', `printf '${stderr}' >&2; exit 1`));
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.strictEqual(r.lines.remote.word, 'failed', `remote text decides no credential rejection: ${r.out}`);
+});
+
 test('#not-contained: a not-contained branch deletes nothing; the verdict is printed, exit 3 (INV-0204).', () => {
   const f = fixture();
   notContained(f);
