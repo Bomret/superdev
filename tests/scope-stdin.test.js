@@ -138,6 +138,9 @@ cases.route = [[['route', '--root', root], '- [ ] a criterion the dod.md lacks\n
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];
 
+// gate check reads one slice body on stdin.
+cases.gate = [[['gate', 'check', '--blocker', '#5=API'], '**Gate:** base #5\n', () => assert.strictEqual(pipedOut, 'open base #5\nunsatisfied\n', 'gate check read the piped body')]];
+
 for (const verb of stdinVerbs) {
   test(`Every verb that reads piped input has a case in this suite (${verb})`, () => {
     assert.ok(cases[verb], `verb "${verb}" reads piped input and has a case in this suite`);

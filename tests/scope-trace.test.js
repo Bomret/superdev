@@ -99,7 +99,9 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       // abandon inventory writes nothing (ADR 0288).
       'abandon',
       // conduct writes the conductor's record under .superdev/conduct/, no run root, so it has no trace to append to (ADR 0303).
-      'conduct']);
+      'conduct',
+      // gate decides from stdin and writes nothing (ADR 0305).
+      'gate']);
     const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;
     const usageVerbs = new Set(usageText.split('\n').slice(1)
       .filter((l) => /^ {2}[^-\s]/.test(l) && !readOnlySub.test(l))

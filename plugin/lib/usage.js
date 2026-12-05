@@ -310,6 +310,8 @@ function usage() {
     '  conduct get <type>/<slug> [--component <c>]   one field per line: "mode <m>", "<component> <field> <value>", "gate <key> <field> <value>"; an empty field is left out',
     '  conduct remove <type>/<slug>       deletes the record; an absent record is no error',
     '  conduct classify --exit <code>     stdin: one claude -p --output-format json result; prints completed <stage>, relayed <question>, ship-question <question>, waiting, or failed <reason>, then session <id> where the result carries one',
+    '  gate check [--blocker <key>=<component>]...   stdin: one slice body; prints "cleared|open <kind> <key>" per **Gate:** line, then satisfied or unsatisfied; refuses a Gate line naming no --blocker key, an unknown kind, a release gate with no target, a malformed or misplaced **Gate:** or **Gate cleared:** line',
+    '  gate cycle                         stdin: one "<from> <to>" blocker edge per line; prints none, or "cycle <key> <key> ..." from the cycle\'s smallest key',
   ].join('\n');
 }
 
