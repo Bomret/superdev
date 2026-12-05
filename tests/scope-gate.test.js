@@ -58,6 +58,11 @@ test('A Gate line with a tab or double space, or a marker off the line start, is
   refused(check('  **Gate cleared:** base API\n', '#5=API'), /does not start with/);
 });
 
+test('A Gate marker mentioned mid-line, inside backticks for example, is left unread.', () => {
+  const body = 'A gate line starts with `**Gate:** base <key>` and is cleared by `**Gate cleared:** base <component>`.\n**Gate:** base #5\n';
+  assert.strictEqual(check(body, '#5=API').out, 'open base #5\nunsatisfied');
+});
+
 test('A slice body with no Gate line prints satisfied.', () => {
   assert.strictEqual(check('## Spec\n\nplain\n').out, 'satisfied');
 });

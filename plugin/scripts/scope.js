@@ -666,8 +666,8 @@ function helpTarget(argv) {
   return [argv[0]];
 }
 
-// True for `conduct classify` and `conduct set … -` (the question), the two `conduct` calls that read stdin.
-const isConductStdinInvocation = (argv) => argv[0] === 'conduct' && (argv[1] === 'classify' || (argv[1] === 'set' && argv[argv.length - 1] === '-'));
+// True for `conduct classify` and `conduct set … question -` (`-` anywhere after the field), the two `conduct` calls that read stdin.
+const isConductStdinInvocation = (argv) => argv[0] === 'conduct' && (argv[1] === 'classify' || (argv[1] === 'set' && argv.includes('question') && argv.includes('-')));
 
 // The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`.
 const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod-merge', 'ci', 'section', 'route'];

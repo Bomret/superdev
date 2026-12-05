@@ -96,6 +96,15 @@ test('a question argument, a command outside its set, a non-UUID session, a bad 
   assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}`);
 });
 
+test('a question read from stdin is stored when flags follow the dash', () => {
+  const cwd = started();
+  const p = other();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  const cli = (argv, input) => cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8', timeout: 20000 });
+  assert.strictEqual(cli(['set', 'feat/x', 'question', '-', '--component', 'alpha'], 'which db?\n').status, 0);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha question which db\?/);
+});
+
 test('a question read from stdin, a gate field, and clear round-trip through get', () => {
   const cwd = started();
   assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
@@ -145,7 +154,7 @@ test('remove deletes the record and get then refuses', () => {
 
 const result = (text, extra) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, session_id: UUID, result: text, ...extra });
 const classify = (stdin, exit = '0') => {
-  const r = conduct(repo(), ['classify', '--exit', exit], stdin);
+  const r = conduct(scratch, ['classify', '--exit', exit], stdin);
   assert.ok(r.ok, r.err);
   return r.out.split('\n');
 };

@@ -53,11 +53,11 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 - its Repository component matches none of the anchor's slices;
 - it resolves to the main working tree another participant's path resolves to, a worktree or a link to one repository counting once.
 
-An accepted path is held until **A closed feature** below passes, and then recorded with `scope.js conduct add <L> --component <component> --path <main working tree>`.
+An accepted path is held until **A cycle** and **A closed feature** below pass, and then recorded with `scope.js conduct add <L> --component <component> --path <main working tree>`.
 
-**A closed feature.** Applies once every participant has an accepted path, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing to an absent record, and running `scope.js conduct remove <L>` for a present one. Otherwise run `scope.js conduct init <L> --mode <mode>` where the record is absent, then each held `conduct add`.
+**A cycle.** Applies once every participant has a path, before any write to the record. Collect every blocker edge between slices of different participants, each as one `<from> <to>` line (`<from>` blocked by `<to>`), through the store document's `## When a skill says "load slices from the store"` **A sibling blocker** call, and pipe the lines to `scope.js gate cycle`. Any output other than `none` refuses, naming the keys it prints.
 
-**A cycle.** Applies once every participant has a path. Collect every blocker edge between slices of different participants, each as one `<from> <to>` line (`<from>` blocked by `<to>`), through the store document's `## When a skill says "load slices from the store"` **A sibling blocker** call, and pipe the lines to `scope.js gate cycle`. Any output other than `none` refuses, naming the keys it prints.
+**A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 4's refusal, and a present record takes each held `conduct add` once §1 passes.
 
 ## 2. A rerun
 
@@ -66,7 +66,7 @@ Applies when §1 found the record. The record holds what the conductor last saw,
 1. Re-validate every recorded path as §1 does. A path that no longer exists refuses, naming it and its participant. A path that fails another test refuses with that reason.
 2. For each participant, read its ledger from its own checkout: `cd '<path>' && node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names the run root, and `scope.js state --json --root <run-root>` run from there prints its stage. An absent run root means no run yet.
 3. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question and session with `scope.js conduct clear`. A recorded `waiting` whose blocker and gates read satisfied is re-weighed by §3.
-4. Every participant's run at `closed` → refuse as §1's closed feature does, and run `scope.js conduct remove <L>`.
+4. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
 5. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question`, before §3 weighs the participant.
 6. A participant whose record holds a pending question is asked it again (§3's relay).
 
@@ -90,7 +90,7 @@ Record the start with `scope.js conduct set <L> --component <component> command 
 cd '<path>' && claude -p --resume '<session>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
-**An end.** Applies to each background session that exits. Run `scope.js conduct classify --exit "$(cat '<dir>/exit')" < '<dir>/out'`. It prints one verdict and a session id. Record the id with `scope.js conduct set <L> --component <component> session <id>`, and the verdict word as `last-end`.
+**An end.** Applies to each background session that exits. Run `scope.js conduct classify --exit "$(cat '<dir>/exit')" < '<dir>/out'`. It prints one verdict and a session id. Record the id with `scope.js conduct set <L> --component <component> session '<id>'`, and the verdict word as `last-end`.
 
 - **`completed <stage>`** → the only verdict that reads as completed, with the stage it reached. Go to §5.
 - **`relayed <question>`** → relay it as below.
@@ -117,10 +117,10 @@ Applies to a gated slice, one whose body carries a `**Gate:** <kind> <key> …` 
 
 **A release gate.** Applies to a `release` gate, cleared only by a version the producer's feed newly prints. The `**Gate:**` line names the row. Its read-only `Version` cell is the version read, found in `docs/agents/deployment.md` in the producer's checkout, and it is a feed read the producer configured beside its deploy commands, never one of them.
 
-1. **Before the merge.** On the producer's `ship-question` end, before relaying it, read the version from the producer's checkout and run `scope.js conduct set <L> --gate <key> version-before <version>`. A command that fails or prints no well-formed version is a gate the conductor cannot clear: ask the operator how to proceed, and write nothing for the gate.
-2. **After the merge.** When a later end of that session leaves the producer's ledger at `shipped` or beyond, run `scope.js conduct set <L> --gate <key> wait-start <now>`, `<now>` in UTC ISO-8601.
+1. **Before the merge.** On the producer's `ship-question` end, before relaying it, read the version from the producer's checkout and run `scope.js conduct set <L> --gate '<key>' version-before '<version>'`. A command that fails or prints no well-formed version is a gate the conductor cannot clear: ask the operator how to proceed, and write nothing for the gate.
+2. **After the merge.** When a later end of that session leaves the producer's ledger at `shipped` or beyond, run `scope.js conduct set <L> --gate '<key>' wait-start '<now>'`, `<now>` in UTC ISO-8601.
 3. **The poll.** Read the version at 2, 5, 10, and 15 minutes after `wait-start`, then every 15 minutes up to 2 hours after it. Run each interval as a background Bash call that holds only `sleep <seconds>`, `<seconds>` being the time to the next poll time from `date -u`, and continue when it exits. Other participants' ends are handled as they arrive, and a rerun resumes the schedule from the recorded `wait-start`. The poll reads the producer's feed and no pipeline or host report.
-4. **A release.** The first output that differs from `version-before` and matches the version form `scope.js conduct set <L> --gate <key> version <version>` accepts is the released version. A differing output the verb refuses is no release, and the poll goes on.
+4. **A release.** The first output that differs from `version-before` and matches the version form `scope.js conduct set <L> --gate '<key>' version '<version>'` accepts is the released version. A differing output the verb refuses is no release, and the poll goes on.
 5. **The cap.** Two hours past `wait-start` with no release → ask whether to wait another 2 hours or stop conducting the gate. Waiting resets `wait-start` and repeats step 3. Stopping reports the gate as unsatisfied and leaves the consumer unstarted.
 
 **Writing the line.** Applies to a cleared gate. For each gated slice naming it, make the store document's `## Scope anchor` **Write a Gate cleared line** call, handing it the slice key, the kind, the producer's component, and the version for a `release` gate alone. Its read-back must print `cleared`. A failed write is reported with its output, and the gate stays open. Then resume the consumer's waiting session, or start it where it has none (§3).

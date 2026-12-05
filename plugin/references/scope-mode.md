@@ -193,7 +193,7 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
   while it works.
 - A session end: its closing trace lines leave the lock fresh for an hour after the session stopped.
 - Another session's work in the run's trees: its trace lines keep the run's lock fresh too.
-- An identity scheme: the lock's content stays freeform text a human reads to judge self from another session.
+- An identity scheme: this check reads the lock's mtime and never its content, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.
 
