@@ -15,7 +15,7 @@ The removed `/superdev:afk` went unused because it stopped at the same point. Pu
 detail before the merge, so the stop rarely adds assurance.
 
 **Decision.** The operator-typed `/superdev:afk [<label filter>]` returns, with `disable-model-invocation: true`. It
-freezes and prints the **Afk set**, and typing the command is the merge consent for exactly that set. It takes the set's anchors one at a time, in dependency order and then oldest first. Each runs in a fresh headless `claude -p` session. The session starts with `/superdev:implement <label> --unattended` and the one permission mode the operator picked for the run. afk surveys again after each anchor and skips the dependents of an anchor that blocked or failed. It ends with a report.
+freezes and prints the **Afk set**, and typing the command is the merge consent for exactly that set. It takes the set's anchors one at a time, in dependency order and then oldest first. Each runs in a fresh headless `claude -p` session. The session starts with `/superdev:implement <label> --unattended`. It runs under the one permission mode the operator picked for the run. The afk driver surveys again after each anchor. It skips the dependents of an anchor that blocked or failed, and it ends with a report.
 
 The consent is machine-checked and bound to one child. afk records a generated session id as the anchor's child session. It then starts the child with `claude -p --session-id`.
 
@@ -47,5 +47,6 @@ The post-merge asks take standing answers that leave the anchor open. A `not met
 
 **Consequences.** An afk ship merges a pull request nobody reviewed, under consent the operator gave when the run
 started. Three starts read no consent: a ship typed by hand, a ship from an external loop, and a session started after a crash. None of them is the recorded child session. A deploy under posture `auto` waits for the operator unless the repository opts in.
-The children depend on `claude -p --session-id` naming the session, and on a background Bash call re-invoking a
-headless session when it exits, which ship's CI wait needs (probed 2026-12-05 on Claude Code 2.1.327).
+The children depend on two platform behaviours. `claude -p --session-id` names the session, and a background Bash call
+re-invokes a headless session when it exits. Ship's CI wait needs the second. Both were probed on 2026-12-05 on Claude
+Code 2.1.327.
