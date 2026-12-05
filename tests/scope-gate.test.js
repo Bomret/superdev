@@ -59,6 +59,7 @@ test('A Gate line with a tab or double space, or a marker off the line start, is
   refused(check('> **Gate:** base #5\n', '#5=API'), /does not start with/);
   refused(check('>> **Gate cleared:** base API\n', '#5=API'), /does not start with/);
   refused(check('### **Gate:** base #5\n', '#5=API'), /does not start with/);
+  refused(check('- > **Gate:** base #5\n', '#5=API'), /does not start with/);
 });
 
 test('A Gate marker mentioned mid-line, inside backticks for example, is left unread.', () => {

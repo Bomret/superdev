@@ -11,7 +11,7 @@ const CLEARED_PREFIX = '**Gate cleared:** ';
 // A marker that starts its line after leading whitespace, a blockquote run, a heading prefix, or a list bullet but is no
 // valid line: a mid-line mention (in backticks, say) is prose.
 const startsWithMarker = (line) => {
-  const rest = line.replace(/^\s*(?:>\s*)*(?:#{1,6}\s+)?(?:(?:[-*+]|\d+[.)])\s+)?/, '');
+  const rest = line.replace(/^\s*(?:(?:>\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+))*/, '');
   return rest.startsWith('**Gate:**') || rest.startsWith('**Gate cleared:**');
 };
 

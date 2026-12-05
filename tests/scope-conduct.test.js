@@ -107,13 +107,18 @@ test('a question read from stdin is stored when flags follow the dash', () => {
 
 test('a component named question with a command set to a dash reads no stdin', async () => {
   const cwd = started();
-  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'ignore'] });
+  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'pipe'] });
+  let err = '';
+  child.stderr.on('data', (c) => (err += c));
+  // The bound is the suite's own spawnSync bound: a run that waits on stdin never ends within it.
   const ended = await Promise.race([
-    new Promise((resolve) => child.on('exit', () => resolve('exited'))),
-    new Promise((resolve) => setTimeout(() => resolve('blocked'), 5000).unref()),
+    new Promise((resolve) => child.on('close', (code) => resolve({ code }))),
+    new Promise((resolve) => setTimeout(() => resolve('blocked'), 20000).unref()),
   ]);
   child.kill();
-  assert.strictEqual(ended, 'exited');
+  assert.notStrictEqual(ended, 'blocked');
+  assert.strictEqual(ended.code, 1);
+  assert.match(err, /command/);
 });
 
 test('a question read from stdin, a gate field, and clear round-trip through get', () => {
