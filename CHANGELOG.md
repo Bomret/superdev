@@ -1,3 +1,10 @@
+# [0.133.0](https://github.com/Bomret/superdev/compare/v0.132.0...v0.133.0) (2026-12-05)
+
+
+### Features
+
+* **afk:** drive each planned anchor through merge and close, unattended ([#757](https://github.com/Bomret/superdev/issues/757)) ([a26f669](https://github.com/Bomret/superdev/commit/a26f669c2fb5e7e800770ce10ab3d6089d6d0ba0)), closes [#751](https://github.com/Bomret/superdev/issues/751) [#750](https://github.com/Bomret/superdev/issues/750) [#750](https://github.com/Bomret/superdev/issues/750) [#750](https://github.com/Bomret/superdev/issues/750) [#753](https://github.com/Bomret/superdev/issues/753) [#753](https://github.com/Bomret/superdev/issues/753) [#753](https://github.com/Bomret/superdev/issues/753) [#754](https://github.com/Bomret/superdev/issues/754) [#754](https://github.com/Bomret/superdev/issues/754) [#754](https://github.com/Bomret/superdev/issues/754) [#752](https://github.com/Bomret/superdev/issues/752) [#752](https://github.com/Bomret/superdev/issues/752) [#749](https://github.com/Bomret/superdev/issues/749) [#749](https://github.com/Bomret/superdev/issues/749)
+
 # [0.132.0](https://github.com/Bomret/superdev/compare/v0.131.0...v0.132.0) (2026-12-05)
 
 
