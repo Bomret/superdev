@@ -224,6 +224,42 @@ test('At a full-SHA merge commit, route routes by the posture config posture --a
   assert.match(res.err, /git cannot read docs\/agents\/deployment\.md/, 'with the same reason');
 });
 
+test('config unattended-deploy prints allowed for the opt-in line, plain or backticked, and absent for no document, no line, another value, and the seed.', () => {
+  const r = repo();
+  assert.equal(value(r, 'unattended-deploy'), 'absent', 'a document with no line');
+  write(r, 'deployment.md', DEPLOY + '\nUnattended deploy: allowed\n');
+  assert.equal(value(r, 'unattended-deploy'), 'allowed', 'the plain value');
+  write(r, 'deployment.md', DEPLOY + '\nUnattended deploy: `allowed`\n');
+  assert.equal(value(r, 'unattended-deploy'), 'allowed', 'the backticked value');
+  write(r, 'deployment.md', DEPLOY + '\nUnattended deploy: `<allowed, or remove this line>`\n\nUnattended deploy: allowed\n');
+  assert.equal(value(r, 'unattended-deploy'), 'allowed', 'a placeholder line before it');
+  write(r, 'deployment.md', DEPLOY + '\n```\nUnattended deploy: allowed\n```\n');
+  assert.equal(value(r, 'unattended-deploy'), 'allowed', 'a fenced line counts, as for posture');
+  for (const text of ['Unattended deploy: denied\n', 'Unattended deploy: `<allowed, or remove this line>`\n', 'Unattended deploy: allowed now\n']) {
+    write(r, 'deployment.md', DEPLOY + '\n' + text);
+    assert.equal(value(r, 'unattended-deploy'), 'absent', text);
+  }
+  fs.rmSync(path.join(r, 'docs'), { recursive: true });
+  assert.equal(value(r, 'unattended-deploy'), 'absent', 'no document');
+  const seed = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'deployment.md'), 'utf8');
+  const s = repo();
+  write(s, 'deployment.md', seed);
+  assert.equal(value(s, 'unattended-deploy'), 'absent', 'the seed read as a deployment document');
+});
+
+test('config unattended-deploy --at reads the line at that commit and refuses as posture does.', () => {
+  const r = repo();
+  git(['branch', 'old'], r);
+  write(r, 'deployment.md', DEPLOY + '\nUnattended deploy: allowed\n');
+  git(['commit', '-qam', 'opt in'], r);
+  assert.equal(value(r, 'unattended-deploy', '--at', 'old'), 'absent', 'before the line');
+  assert.equal(value(r, 'unattended-deploy', '--at', 'HEAD'), 'allowed', 'at the commit that added it');
+  assert.match(refusal(r, 'unattended-deploy', '--at', '0'.repeat(40)), /not in this repository/, 'an unheld commit');
+  fs.rmSync(doc(r, 'deployment.md'));
+  fs.mkdirSync(doc(r, 'deployment.md'));
+  assert.match(refusal(r, 'unattended-deploy'), /cannot be read/, 'an unreadable document');
+});
+
 test('config --help lists the verb, its keys, --at, and the absent and refusal rules.', () => {
   const cp = require('node:child_process');
   const res = cp.spawnSync(process.execPath, [require('./scope-setup').scopePath, 'config', '--help'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
