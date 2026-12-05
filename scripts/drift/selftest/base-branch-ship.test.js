@@ -171,6 +171,33 @@ module.exports = ({ assert, fixture, found }) => {
     1,
     'the setup admission wording outside setup is no excuse',
   );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': 'Run `git merge --ff-only <remote>/<base>` in the producer checkout, the base branch included (INV-0001, ADR 0305).\n' }).length,
+    0,
+    "the conductor's base-gate fast-forward is admitted (ADR 0305)",
+  );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': 'Merge the producer branch into the base branch.\n' }).length,
+    1,
+    "conduct's file is not itself an excuse — only the ADR 0305 citation is",
+  );
+  assert.equal(
+    noBase({ 'skills/plan/SKILL.md': 'Run a merge into the base branch (INV-0001, ADR 0305).\n' }).length,
+    1,
+    'the conduct admission wording outside conduct is no excuse',
+  );
+  const conductHead = 'Merge into the base branch ';
+  const conductCite = (startAt) => `${conductHead}${'x'.repeat(startAt - conductHead.length)}(ADR 0305).\n`;
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': conductCite(190) }).length,
+    0,
+    'the conduct admission holds where the ADR 0305 citation ends inside its 200-character reach',
+  );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': conductCite(200) }).length,
+    1,
+    'the conduct admission reaches 200 characters like its siblings, no further',
+  );
 
   // --- ship-no-opens-pr: no shipped surface pairs `/superdev:ship` with opening the pull request
   // (ADR 0096) ---

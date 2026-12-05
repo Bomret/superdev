@@ -394,3 +394,50 @@ triggers. A hook cannot create or change an alert, and no hook output raises one
 Verified 2026-11-21, on Claude Code 2.1.327 in the desktop app, against code.claude.com/docs (`hooks.md#notification`,
 `tools-reference.md`): the `Notification` hook's triggers name no pending `AskUserQuestion`, and no hook output
 raises an alert.
+
+## A nested `claude -p` starts inside a Claude Code session
+
+`/superdev:conduct` starts each repository's chain as a headless `claude -p` from inside the conductor's own session
+(ADR 0303), so the conductor's Bash call must be able to start one.
+
+**Mitigation (implemented):** the conductor starts each headless session through its Bash tool and classifies the JSON
+it prints with `scope.js conduct classify`. A start that fails reads as a `failed` end and is reported with its repository.
+
+**Fix required at:** none. The behaviour is what the conductor needs.
+
+Verified 2026-12-05, on Claude Code 2.1.327, from inside a Claude Code session: `claude -p --model haiku
+--output-format json --permission-mode default "Reply with exactly the word PONG. …"` run from a Bash call exited with
+one JSON object whose `subtype` was `success`, `is_error` was `false`, `terminal_reason` was `completed`, and `session_id`
+was set, and whose `result` began `PONG`.
+
+## `AskUserQuestion` is absent in `claude -p`
+
+A headless session has no operator to answer a question. The conductor therefore relays each question a conducted
+command asks, as the session's last line (`conducted: question …`), and asks the operator itself with `AskUserQuestion`
+in the conductor session (ADR 0304).
+
+**Mitigation (implemented):** a conducted command makes a relayed stop where an attended run would ask
+(`references/scope-mode.md`'s `## Conducted`) and calls no `AskUserQuestion`.
+
+**Fix required at:** none.
+
+Verified 2026-12-05, on Claude Code 2.1.327 with superdev 0.131.0 installed from the marketplace: the `init` event of
+`claude -p --model haiku --output-format stream-json --verbose --permission-mode default` run from an empty git
+repository listed 359 tools, none of them `AskUserQuestion`, and listed `superdev@superdev` among its plugins.
+
+## A plugin skill sent as a `claude -p` prompt runs in the directory the session starts in
+
+The conductor starts `/superdev:implement <label> --conducted` as the prompt of a `claude -p` session started from
+another repository's checkout (ADR 0303). superdev reads its configuration, run roots, and hook inputs from the
+session's own directory.
+
+**Mitigation (implemented):** the conductor changes into the participant's checkout in the same Bash call that starts or
+resumes its session, and starts it with the plugin loaded by the operator's own installation.
+
+**Fix required at:** none. The behaviour is what the conductor needs.
+
+Verified 2026-12-05, on Claude Code 2.1.327 with superdev 0.131.0 installed from the marketplace: `claude -p --model haiku
+--output-format json --permission-mode default "/superdev:status"` run, with no `--plugin-dir`, from an empty git
+repository outside this checkout returned `subtype` `success` and a `result` reading "No superdev runs found in this repo.
+The slice store is not configured: `docs/agents/issue-tracker.md` is absent." The skill ran against the empty
+repository's directory, which holds no `docs/agents/`, and not against this checkout, which does.
