@@ -216,7 +216,8 @@ the run finishes. The lock spans the whole chain, and `/superdev:wrap-up` remove
 
 **Every other caller only refreshes.** Applies to `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`,
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up`. Each refreshes the lock's mtime at its own step.
-Never create the lock: a missing lock there means no live run to refresh.
+Never create the lock: a missing lock there means no live run to refresh. A conducted caller's refresh also writes the
+lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
 chain, and a lock older than an hour is dead. Every line written to the run's `trace.log` refreshes it too, from the
@@ -302,8 +303,9 @@ classify` reads:
 - `conducted: completed <stage>` ends the last conducted command of a chain, `<stage>` being the ledger stage the
   command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
 
-**The run lock.** Applies to a conducted command that writes `run.lock`. It writes the content as `conducted
-<session id>`, the session id its command's `--conducted` concept names.
+**The run lock.** Applies to every conducted command, at its lock write or its lock refresh alike. It writes the
+content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
+lock creates none.
 
 **Resuming.** Applies to a conducted session the conductor resumes with the operator's answer as the prompt.
 
