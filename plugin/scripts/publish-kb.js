@@ -97,7 +97,16 @@ function run(argv, cwd) {
 
   const docPath = path.join(mainCheckout, 'docs', 'agents', 'knowledge-base.md');
   const docText = readPresent(docPath, 'utf8');
-  const backend = classifyBackend(docText);
+  // A configuration refusal names its cause only; on a publish run it also says what the run kept.
+  const kept = (read) => {
+    try {
+      return read();
+    } catch (e) {
+      if (e.isRefusal && e.configRefusal) e.message += ' — nothing published, every staged page kept';
+      throw e;
+    }
+  };
+  const backend = kept(() => classifyBackend(docText));
   if (backend.kind === 'local' || backend.kind === 'none') fail(backend.reason);
   if (backend.kind === 'unconfigured') {
     fail(
@@ -105,7 +114,7 @@ function run(argv, cwd) {
     );
   }
 
-  const templates = liveTemplates(backend.templates, cwd);
+  const templates = kept(() => liveTemplates(backend.templates, cwd));
 
   let unmerged = false;
   const gate = checkGate(mainCheckout, resolvedScope);

@@ -11,7 +11,8 @@ const { fenceOpener, fenceCloses, maskFencedLines } = require('./md-sections.js'
 const VERBS = ['find', 'read', 'create', 'update', 'delete'];
 const KB_DOC = 'docs/agents/knowledge-base.md';
 
-// A refusal caused by the configuration document itself: `configRefusal` is true on it.
+// A refusal caused by the configuration document itself: `configRefusal` is true on it. Its message names the cause
+// only, since `--read` and the doc pass share it; a publish run appends what it kept.
 const configFail = (msg) => fail(msg, { configRefusal: true });
 
 // The document's lines with every fenced line blanked, index for index with `lines`. A fenced block left open anywhere
@@ -20,7 +21,7 @@ function maskDocument(lines) {
   try {
     return maskFencedLines(lines, KB_DOC, 'published');
   } catch (e) {
-    if (e.isRefusal) configFail(`${KB_DOC} has an unterminated fenced code block — nothing is published, every staged page kept`);
+    if (e.isRefusal) configFail(`${KB_DOC} has an unterminated fenced code block`);
     throw e;
   }
 }
@@ -86,7 +87,7 @@ function parseBullet(masked, label, fallback, accepted) {
   const value = (line[1].trim().split(/\s+/)[0] ?? '').toLowerCase().replace(/^`+/, '').replace(/[`.,;:]+$/, '');
   if (!accepted.includes(value)) {
     configFail(
-      `${KB_DOC}: the ${label} setting reads "${value}", which is not recognized (accepted: ${accepted.join(', ')}) — nothing is published, every staged page kept`,
+      `${KB_DOC}: the ${label} setting reads "${value}", which is not recognized (accepted: ${accepted.join(', ')})`,
     );
   }
   return value;
@@ -126,13 +127,13 @@ function classifyBackend(docText) {
 
 // A backend command that still names `SUPERDEV_KB_` reads the environment variables superdev no longer passes (ADR 0207).
 // Publishing, `--read`, and the parent-link edit (which runs inside a publish) reach this through `liveTemplates` before any backend call, so a stale
-// command publishes nothing, leaves every staged page where it is, and tells the operator what to run.
+// command reaches no backend and tells the operator what to run.
 function assertCurrentContract(templates) {
   const stale = VERBS.filter((verb) => templates[verb] && templates[verb].includes('SUPERDEV_KB_'));
   if (stale.length === 0) return;
   configFail(
     `the ${stale.join(', ')} command(s) in docs/agents/knowledge-base.md still name SUPERDEV_KB_ ` +
-      'variables, which superdev no longer passes — nothing published, every staged page kept; run /superdev:setup to rewrite the commands from the seed',
+      'variables, which superdev no longer passes; run /superdev:setup to rewrite the commands from the seed',
   );
 }
 

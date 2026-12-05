@@ -156,8 +156,23 @@ test('publish-kb.js --read refuses an unrecognized value the same way', () => {
   configCase('read', withBullet('- **Hierarchy:** link'), (repo) => call(['--read', 'A'], repo), refused('Hierarchy', 'link', 'nested, links'));
 });
 
+test('a configuration refusal claims nothing published and every staged page kept on a publish run only, never on --read', () => {
+  const unterminated = `${commandsDoc(BACKEND)}\n\`\`\`sh\nopen\n`;
+  const oldContract = commandsDoc(BACKEND).replace(/(### read\n\n```sh\n)/, '$1: "$SUPERDEV_KB_TITLE"\n');
+  for (const [label, doc] of [['hierarchy', withBullet('- **Hierarchy:** link')], ['unterminated fence', unterminated], ['old contract', oldContract]]) {
+    configCase(`${label}, publish`, doc, publish, (res) => {
+      assert.equal(res.ok, false);
+      assert.match(res.err, /nothing published, every staged page kept/, `${label}: ${res.err}`);
+    });
+    configCase(`${label}, --read`, doc, (repo) => call(['--read', 'A'], repo), (res) => {
+      assert.equal(res.ok, false);
+      assert.doesNotMatch(res.err, /published|kept/, `${label}: ${res.err}`);
+    });
+  }
+});
+
 for (const [what, bullet] of [
-  ['trailing prose', '- **Hierarchy:** links. A Forgejo wiki nests no pages.'],
+  ['trailing prose','- **Hierarchy:** links. A Forgejo wiki nests no pages.'],
   ['backticks', '- **Hierarchy:** `links`'],
   ['backticks and a period', '- **Hierarchy:** `links`.'],
   ['upper case', '- **Hierarchy:** Links'],
