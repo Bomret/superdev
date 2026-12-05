@@ -166,6 +166,28 @@ stage it reached. A closed anchor stays closed, and an anchor blocked in the sto
 shipped but stays open becomes waiting. An anchor at any earlier stage was mid-chain, so the resume marks it failed
 and blocks it.
 
+#### When an anchor blocks
+
+This subsection applies to an anchor the report lists as blocked, and to one it lists as failed. Both anchors carry
+the blocked status in the slice store.
+
+The reason sits on the anchor in the slice store. It is the comment that the Blocked and Failed outcomes above
+describe. A store with no comments writes the reason into the anchor's body instead. The comment write is best effort,
+so the comment can be missing. A blocked anchor's report detail comes from its latest block comment, so it then shows
+an older reason or none. A failed anchor's detail comes from the run itself.
+
+For up to an hour after the session ends, `/superdev:status` still shows the anchor's run as running. After that, it
+lists the anchor in the blocked row, whose act is for a human and names no command. The status report of the anchor's
+run shows the stage the run reached. Where a step stands, the report also shows the step that stopped.
+
+You continue the anchor by typing the chain command that step names, or the chain command the stage has not reached
+yet. That command runs attended from there and asks its questions as usual. The afk run removes the headless
+session's output, so no next command that session printed waits for you.
+
+A later `/superdev:afk` leaves the anchor out while it carries the blocked status. Once its run has gone past the
+`planned` stage, afk leaves it out even after you clear the status. An anchor blocked while its run was still
+`planned` becomes eligible again once you clear the status.
+
 #### Example
 
 The example below is illustrative. Its keys and titles are invented, and the exact wording and layout may differ.
