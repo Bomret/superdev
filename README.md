@@ -55,6 +55,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 /superdev:verify-ship  → check the Definition of Done on the deployed system
 /superdev:wrap-up      → close the scope and take the run down
 /superdev:conduct      → drive a feature shared by several repositories, one headless chain per repository
+/superdev:afk          → while you are away, take every released scope anchor through merge and close, one headless session each
 /superdev:abandon      → drop an intent file, an intent record, or a run before it ships
 /superdev:status       → read-only: every run's progress and what to do next
 /superdev:publish-kb   → send staged knowledge-base pages to the configured backend

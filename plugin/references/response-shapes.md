@@ -55,7 +55,7 @@ next, and the block carries that answer.
 successor, and only that one. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
-- submit-pr starts ship on the yes to its ship question.
+- submit-pr starts ship on the yes to its ship question, or with `--unattended` where `scope.js afk consent` covers its scope.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there

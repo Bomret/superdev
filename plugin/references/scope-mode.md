@@ -255,6 +255,8 @@ range with no run root has no record, so `merge-base(<base>, <branch>)` is its b
 Whoever invokes a chain command passes it, and it is an argument, never a run-root field. The next command a
 maintainer types after an interrupted unattended run asks its questions as usual.
 
+**Where it ends.** Applies to an unattended run. It ends at `/superdev:submit-pr` unless `scope.js afk consent <scope> --session <session id>` prints `consent` for its scope: submit-pr then starts `/superdev:ship <scope> --unattended`, and ship, verify-ship, and wrap-up run unattended (INV-0225). Every other unattended start, a typed one, one from an external loop, or one after an afk crash, ends at submit-pr.
+
 **Take it out before parsing anything else.** Applies to every command that accepts the token. The token is never part
 of the range, the area path, or the scope slug a command resolves from its remaining arguments.
 
@@ -271,7 +273,7 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
 2. Comment on the anchor naming the stop reached and why. A store with no comment concept records the same reason in
    the anchor's body. **A block at the denial cap names `scope.js degraded reset-denials` in that comment**, beside the
    quoted refusal (`scope-findings.md`'s `## Degraded passes`).
-3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`.
+3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`. A ship that afk consent started runs `scope.js step clear` instead, so carried consent never stands after its refusal (INV-0227).
 4. Stop, leaving the scope branch standing and unshipped.
 
 Both store writes are best-effort: a failed write is logged, and the block still holds.

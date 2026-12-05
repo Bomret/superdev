@@ -27,7 +27,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. It is never part of the scope slug.
 
-**A `--conducted` argument.** Applies before anything else in this file, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. It is never part of the scope slug. Every `--unattended` rule below applies under `--conducted`, and each block is a relayed stop, except that **The conducted ship question** replaces **No ship question** for an unattended run. The session id is `${CLAUDE_SESSION_ID}`.
+**A `--conducted` argument.** Applies before anything else in this file, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. It is never part of the scope slug. Every `--unattended` rule below applies under `--conducted`, and each block is a relayed stop, except that **The conducted ship question** replaces **No ship question** for an unattended run, and **The afk ship start** applies to `--unattended` alone. The session id is `${CLAUDE_SESSION_ID}`.
 
 **The run root.** Applies to every start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section.
 
@@ -122,7 +122,13 @@ Put the explicit yes option first and a no option second.
 - **A yes to this question** → start `/superdev:ship <scope> --conducted` per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; the yes is the merge consent.
 - **Any other answer** → start nothing, and print `conducted: completed submitted` as the last line.
 
-**No ship question.** Applies where §4 found the configuration error, where no pull request number was recorded, and to an unattended run. Ask nothing, start nothing, and print the next command below. A `--conducted` run follows **The conducted ship question** wherever §4 found no configuration error and a number was recorded. Where it found the error or none was recorded, the run asks nothing and prints `conducted: completed submitted` as its last line.
+**The afk ship start.** Applies to an `--unattended` run, after the stage write and its publish. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}` and read its one word (INV-0225).
+
+- **`none`, or a refusal of the call (read as `none`)** → take **No ship question**, as an unattended run without afk does.
+- **`consent`, §4 found no configuration error, and the open recorded a pull request number** → start `/superdev:ship <scope> --unattended` per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; afk consent is the merge consent, and the started ship asks `scope.js afk consent` again itself.
+- **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why no ship started. The stage write has ended the step, so the stop runs no `step block`.
+
+**No ship question.** Applies where §4 found the configuration error, where no pull request number was recorded, and to an unattended run without afk consent. Ask nothing, start nothing, and print the next command below. A `--conducted` run follows **The conducted ship question** wherever §4 found no configuration error and a number was recorded. Where it found the error or none was recorded, the run asks nothing and prints `conducted: completed submitted` as its last line.
 
 **The next command.** Applies to every run that reaches the stage write. Print `/superdev:ship <scope>` as the next command, with one line on what it does: it merges the pull request once an operator has reviewed it and applies the repository's deploy posture to the merge. It then starts `/superdev:verify-ship <scope>`, or `/superdev:wrap-up <scope>` when nothing is left to verify.
 

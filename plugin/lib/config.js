@@ -1,7 +1,7 @@
 'use strict';
 
 // config.js: the `config` verb, one configuration value of `docs/agents/*.md` per call (INV-0213, INV-0196): the remote, the
-// base branch, the deploy posture, or which test commands are configured, each read the way the plugin's own code reads it.
+// base branch, the deploy posture, the unattended-deploy opt-in, or which test commands are configured, each read the way the plugin's own code reads it.
 // It prints one line, the value or `absent`, and writes nothing.
 
 const { fail } = require('./refusal.js');
@@ -27,6 +27,10 @@ function commandsOf(docText) {
   return [full && 'full', focused && 'focused'].filter(Boolean).join(' ') || 'none';
 }
 
+// The unattended-deploy opt-in: `allowed` where any line of `deployment.md` reads `Unattended deploy: allowed` (the value plain or
+// in backticks), read as `posture` is read (INV-0228). Any other value, the seed's placeholder included, is no opt-in.
+const UNATTENDED_RE = /^Unattended deploy:\s*`?allowed`?\s*$/m;
+
 // A key's reader over one document: the document's text at `at`, or at the top level, parsed, or null where it is absent.
 const fromDoc = (doc, parse) => (cwd, at) => {
   const text = readConfigDoc(cwd, doc, at, 'config');
@@ -39,6 +43,7 @@ const KEYS = {
   remote: { read: fromDoc('code-management.md', parseRemote), option: true },
   base: { read: fromDoc('code-management.md', parseBase), option: true },
   posture: { read: (cwd, at) => readPosture(cwd, at, 'config') },
+  'unattended-deploy': { read: fromDoc('deployment.md', (text) => (UNATTENDED_RE.test(text) ? 'allowed' : null)) },
   commands: { read: fromDoc('verification.md', commandsOf) },
 };
 const NAMES = Object.keys(KEYS);

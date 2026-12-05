@@ -9,6 +9,9 @@ was shown.
 **Amended by:** [ADR 0106](0106-verifying-and-closing-a-shipped-scope-are-separate-human-only-commands.md),
 which ends ship after the deploy and moves the close and the cleanup into `/superdev:wrap-up`.
 
+**Amended by:** [ADR 0306](0306-afk-drives-each-anchor-through-its-close.md), under which a ship that afk consent
+started deploys under `auto` only where `docs/agents/deployment.md` carries the unattended-deploy opt-in.
+
 **Context.** `/superdev:ship` merges the pull request, pinned to the tested head (ADR 0096). Nothing in
 superdev deploys the merged commit. In a repository whose features only prove themselves once deployed,
 such as infrastructure, services or releases, the deploy happened outside superdev or at the wrong point

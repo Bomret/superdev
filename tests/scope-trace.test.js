@@ -100,6 +100,8 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       'abandon',
       // conduct writes the conductor's record under .superdev/conduct/, no run root, so it has no trace to append to (ADR 0303).
       'conduct',
+      // afk writes the afk record under .superdev/afk/, no run root, so it has no trace to append to (ADR 0306).
+      'afk',
       // gate decides from stdin and writes nothing (ADR 0305).
       'gate']);
     const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;

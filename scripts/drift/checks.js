@@ -194,7 +194,7 @@ module.exports = [
   },
   {
     id: 'past-pr-skills',
-    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, neither verify-ship nor wrap-up names `--unattended`, no `--from-ship` remains, and every start of ship in review-scope-mode.md and document names `scope.js consent` (INV-0066, INV-0093, ADR 0268)',
+    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, a verify-ship or wrap-up that names `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`, no `--from-ship` remains, and every start of ship in review-scope-mode.md and document names `scope.js consent`, and every line of submit-pr that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0268)',
     run: scanPastPrSkills,
     format: contractGap,
   },
@@ -218,9 +218,9 @@ module.exports = [
   },
   {
     id: 'conduct-permission-modes',
-    ok: 'the conduct skill names neither `bypassPermissions` nor `dontAsk` (INV-0224)',
+    ok: 'the conduct skill and the afk skill name neither `bypassPermissions` nor `dontAsk` (INV-0224, INV-0226)',
     run: scanConductPermissionModes,
-    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor offers only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224)`,
+    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor and the afk driver offer only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224, INV-0226)`,
   },
   {
     id: 'no-base-branch-commit',

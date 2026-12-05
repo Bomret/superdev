@@ -485,17 +485,23 @@ function scanRetiredScopeTerms(root) {
   return gaps;
 }
 
-// scanConductPermissionModes(): the `conduct-permission-modes` check (INV-0224). The conduct skill offers only `auto`,
-// `acceptEdits`, and `default`, so it names neither `bypassPermissions` nor `dontAsk`, in any case. It reads that one file.
-const CONDUCT_SKILL = path.join('skills', 'conduct', 'SKILL.md').split(path.sep).join('/');
+// scanConductPermissionModes(): the `conduct-permission-modes` check (INV-0224, INV-0226). The conduct skill and the afk
+// skill offer only `auto`, `acceptEdits`, and `default`, so each names neither `bypassPermissions` nor `dontAsk`, in any
+// case. It reads those two files.
+const HEADLESS_DRIVER_SKILLS = ['conduct', 'afk'].map((name) => path.join('skills', name, 'SKILL.md').split(path.sep).join('/'));
 const CONDUCT_FORBIDDEN_MODES = /bypassPermissions|dontAsk/i;
 function scanConductPermissionModes(root) {
-  const text = readDoc(root, CONDUCT_SKILL);
-  if (text === null) return [missingDoc(CONDUCT_SKILL)];
   const gaps = [];
-  text.split('\n').forEach((line, i) => {
-    if (CONDUCT_FORBIDDEN_MODES.test(line)) gaps.push({ source: CONDUCT_SKILL, line: i + 1 });
-  });
+  for (const skill of HEADLESS_DRIVER_SKILLS) {
+    const text = readDoc(root, skill);
+    if (text === null) {
+      gaps.push(missingDoc(skill));
+      continue;
+    }
+    text.split('\n').forEach((line, i) => {
+      if (CONDUCT_FORBIDDEN_MODES.test(line)) gaps.push({ source: skill, line: i + 1 });
+    });
+  }
   return gaps;
 }
 

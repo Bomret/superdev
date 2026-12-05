@@ -294,7 +294,8 @@ module.exports = ({ assert, fixture, found }) => {
   );
 
   // --- past-pr-skills (ADR 0253, INV-0066, INV-0093): every skill a chain start reaches, and publish-kb,
-  // is model-invocable, verify-ship and wrap-up name no `--unattended`, and no `--from-ship` remains ---
+  // is model-invocable, verify-ship and wrap-up gate `--unattended` in a paragraph naming scope.js afk consent
+  // (INV-0225), and no `--from-ship` remains ---
 
   const humanSkill = (extra) => ['---', 'name: x', 'disable-model-invocation: true', '---', '', extra, ''].join('\n');
   const openSkill = (extra) => ['---', 'name: x', '---', '', extra, ''].join('\n');
@@ -315,7 +316,28 @@ module.exports = ({ assert, fixture, found }) => {
   );
   assert.equal(pastPr({ 'skills/ship/SKILL.md': openSkill('It refuses an `--unattended` argument.') }).length, 0, 'ship may name --unattended to refuse it');
   for (const name of ['verify-ship', 'wrap-up']) {
-    assert.equal(pastPr({ [`skills/${name}/SKILL.md`]: openSkill('Pass --unattended.') }).length, 1, `${name} naming --unattended is caught`);
+    const rel = `skills/${name}/SKILL.md`;
+    assert.equal(pastPr({ [rel]: openSkill('Pass --unattended.') }).length, 1, `${name} naming --unattended with no gating paragraph is caught`);
+    assert.equal(
+      pastPr({ [rel]: openSkill('**An `--unattended` argument.** Take it out of `$ARGUMENTS`. Refuse it.') }).length,
+      1,
+      `${name}: an --unattended paragraph that names no scope.js afk consent is caught`,
+    );
+    assert.equal(
+      pastPr({ [rel]: openSkill('**An `--unattended` argument.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope>`.\n\nStart wrap-up with `--unattended`.') }).length,
+      0,
+      `${name}: a paragraph naming scope.js afk consent is clean, and other --unattended lines are not checked`,
+    );
+    assert.equal(
+      pastPr({ [rel]: openSkill('Run scope.js afk consent <scope>. Pass --unattended.') }).length,
+      1,
+      `${name}: the verb outside the paragraph does not count`,
+    );
+    assert.equal(
+      pastPr({ [rel]: openSkill('**An `--unattended` argument.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent <scope>`.') }).length,
+      1,
+      `${name}: the carried-consent verb scope.js consent is no afk consent`,
+    );
   }
   for (const rel of ['skills/ship/SKILL.md', 'skills/verify-ship/SKILL.md', 'references/response-shapes.md']) {
     assert.equal(pastPr({ [rel]: openSkill('Add `--from-ship` to the call.') }).length, 1, `${rel} naming --from-ship is caught`);
@@ -331,6 +353,15 @@ module.exports = ({ assert, fixture, found }) => {
     );
     assert.equal(pastPr({ [rel]: openSkill('- **Submitted** → print `/superdev:ship <scope>`.') }).length, 0, `${rel}: a printed ship is no start`);
   }
+  // Submit-pr's unattended ship start names the afk consent verb on the same line (INV-0225).
+  const afkRel = 'skills/submit-pr/SKILL.md';
+  assert.equal(pastPr({ [afkRel]: openSkill('`consent` → start `/superdev:ship <scope> --unattended`.') }).length, 1, 'an unattended ship start without scope.js afk consent is caught');
+  assert.equal(
+    pastPr({ [afkRel]: openSkill('Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope>`; `consent` → start `/superdev:ship <scope> --unattended`.') }).length,
+    0,
+    'an unattended ship start beside scope.js afk consent is clean',
+  );
+  assert.equal(pastPr({ [afkRel]: openSkill('The yes → start `/superdev:ship <scope>` per the chain start.') }).length, 0, 'the attended ship start needs no afk consent verb');
 
   // --- no-offer-start (ADR 0253): no shipped file names the session tool or the offer's marker line;
   // the bare word "offer" stays free ---

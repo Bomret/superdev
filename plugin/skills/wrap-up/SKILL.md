@@ -1,7 +1,7 @@
 ---
 name: wrap-up
-description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
+description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it, an afk ship or verify-ship passing `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
 # superdev wrap-up
@@ -18,19 +18,33 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+
+- **`consent`** → this is **The afk start**: continue with §1.
+- **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
+
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own beyond **The afk start**. Every gate and every ask below holds on every start, except where **The afk start** answers an ask. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
 
 - The operator typed the command.
 - The operator asked for it.
 - `/superdev:ship`'s wrap-up route started it.
 - Another session's brief asked for it.
 - `/superdev:verify-ship`'s settled exit started it.
+- An afk ship's wrap-up route or an afk verify-ship's settled exit started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
+
+## The afk start
+
+Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0093, INV-0225, ADR 0306). Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked.
+
+- **Unresolved entries** (§4) → keep open: §4's refusal applies and nothing else changes.
+- **An absorbed record whose citing criterion reads `accepted:`** (§5) → keep it open: run the `## Triage record` **Comment on it** call with the comment naming the scope anchor, and close nothing.
+- **The branch question** (§6) → on a first line of `contained`, delete the scope branch now, locally and on the remote the `remote <name>` line names: run **The answer**'s yes call. Every other verdict keeps the branch, as an attended run does.
 
 ## No extra question
 
-Applies to every start. Ask no extra question. §6's branch question is the one exception: it holds on every start, and no carried consent answers it.
+Applies to every start. Ask no extra question. §6's branch question is the one exception: it holds on every start except **The afk start**, which answers it, and no carried consent answers it.
 
 ## The closing message
 
@@ -152,7 +166,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **The prototype teardown.** Applies to cleanup step 4, on every cleanup, whatever the branch question's verdict or answer. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prototype push --delete --root <run-root>`, with no `--remote`, so it resolves the `Remote:` value itself (`${CLAUDE_PLUGIN_ROOT}/references/prototype.md`'s `## The push and its teardown`). It deletes each recorded remote branch under a lease on its recorded commit, and the local `prototype/<slug>` only in this clone and only at that commit. Ask nothing. Print its lines, and report each kept or failed branch with the command to run by hand that the verb printed. Whatever it exits, 0, 4, or 1, continue the cleanup and §7. A sibling repository on a shared anchor holds no record of its own, so its teardown deletes nothing.
 
-**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch unless the operator answers yes to the branch question.
+**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch unless the operator answers yes to the branch question, or **The afk start** answers it.
 
 ## 7. Finish
 

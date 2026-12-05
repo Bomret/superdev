@@ -551,7 +551,7 @@ Paths: plugin/skills/status/SKILL.md
 
 Class: architecture
 Concepts: Model-invocable surface, Unattended run
-Statement: Every chain step (`/superdev:implement`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`) stays model-invocable, carrying no `disable-model-invocation: true` key, and so do `/superdev:setup`, `/superdev:plan`, `/superdev:verify-ship`, `/superdev:wrap-up`, and `/superdev:publish-kb`. `/superdev:plan` and `/superdev:implement` start setup and plan through the Skill tool. At its clean exit, `/superdev:implement` starts `/superdev:review` through it. Review starts `/superdev:document` through it. Document starts `/superdev:submit-pr` through it. Submit-pr starts `/superdev:ship` through it on the operator's yes to its ship question. Ship starts `/superdev:verify-ship` through it on its verify-ship route and `/superdev:wrap-up` on its wrap-up route. Verify-ship starts wrap-up through it at its exit where every line is settled, no line waits for a hand-sync, and the anchor's lines were read. A start the Skill tool refuses or fails ends on the starting command's Next block, which prints the command it could not start (ADR 0132, ADR 0157, ADR 0224, ADR 0253).
+Statement: Every chain step (`/superdev:implement`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`) stays model-invocable, carrying no `disable-model-invocation: true` key, and so do `/superdev:setup`, `/superdev:plan`, `/superdev:verify-ship`, `/superdev:wrap-up`, and `/superdev:publish-kb`. `/superdev:plan` and `/superdev:implement` start setup and plan through the Skill tool. At its clean exit, `/superdev:implement` starts `/superdev:review` through it. Review starts `/superdev:document` through it. Document starts `/superdev:submit-pr` through it. Submit-pr starts `/superdev:ship` through it on the operator's yes to its ship question, or under afk consent (INV-0225). Ship starts `/superdev:verify-ship` through it on its verify-ship route and `/superdev:wrap-up` on its wrap-up route. Verify-ship starts wrap-up through it at its exit where every line is settled, no line waits for a hand-sync, and the anchor's lines were read. A start the Skill tool refuses or fails ends on the starting command's Next block, which prints the command it could not start (ADR 0132, ADR 0157, ADR 0224, ADR 0253).
 Breaks: silently
 Check: scripts/drift-check.js `past-pr-skills` (review, document, submit-pr, ship, verify-ship, wrap-up, publish-kb); final-reviewer's invariant compliance judges the other skills
 Paths: plugin/skills/ship/SKILL.md, plugin/skills/setup/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**, plugin/skills/publish-kb/SKILL.md
@@ -776,9 +776,9 @@ Paths: plugin/skills/ship/**, plugin/references/code-management-*.md, plugin/scr
 
 Class: process
 Concepts: Unattended run, Stage
-Statement: Only the operator's answer moves a scope past its open pull request: the operator types `/superdev:ship`, asks for it, or answers yes to the one ship question `/superdev:submit-pr` asks, which it asks only where `docs/agents/verification.md` at the tip holds no `## CI` configuration error and the open recorded a pull request number (ADR 0255, ADR 0280). The ship question names the pull request, says nobody has reviewed it, and says a yes merges it now, or, where the tip names CI checks, once every named check is green. Where `docs/agents/code-management.md` at the tip carries the check-status read script, ship waits up to 60 minutes for those checks, and without it ship refuses while a check is pending. Every unattended run ends at `/superdev:submit-pr`, which asks no ship question on it. `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` each carry no unattended mode, and ship refuses an `--unattended` argument. No model starts any of the three unless the operator typed the command, asked for it, or answered yes to submit-pr's ship question, or another session's brief asked for it, or, for ship, a clean scope review or a document pass on a scope at `submitted` started it where the run trace shows carried consent (the latest ship step after the scope's last submit step ended blocked, which a declined question whether to merge with unresolved entries standing never leaves), or, for verify-ship and wrap-up, ship started it on its route, or, for wrap-up, verify-ship started it at its exit where every Definition-of-Done line is settled, no line waits for a hand-sync of the anchor's criterion text, and the anchor's lines were read. Ship started from another session's brief asks the operator one yes confirming the command before any write, and a brief is never merge consent. A started command keeps every gate and every ask it has when typed, and none of the three asks an extra question on any other start, except the one deploy-gate ask a ship started under carried consent makes where its deploy gate shows a changed posture, target, or named-check list (ADR 0268). The three skills' descriptions and their own gates carry that bound, because the platform does not (ADR 0096, ADR 0106, ADR 0132, ADR 0157, ADR 0224, ADR 0230, ADR 0253, ADR 0268).
+Statement: Only the operator's answer moves a scope past its open pull request. The operator types `/superdev:ship`, asks for it, answers yes to the one ship question `/superdev:submit-pr` asks, or types `/superdev:afk`, which consents for its whole afk set (INV-0225). Submit-pr asks the ship question only where `docs/agents/verification.md` at the tip holds no `## CI` configuration error and the open recorded a pull request number (ADR 0255, ADR 0280). The ship question names the pull request, says nobody has reviewed it, and says a yes merges it now, or, where the tip names CI checks, once every named check is green. Where `docs/agents/code-management.md` at the tip carries the check-status read script, ship waits up to 60 minutes for those checks, and without it ship refuses while a check is pending. Every unattended run ends at `/superdev:submit-pr`, which asks no ship question on it, unless afk consent covers its scope (INV-0225). Without that consent, `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` each run no unattended start, and ship refuses an `--unattended` argument. No model starts any of the three unless the operator typed the command, asked for it, or answered yes to submit-pr's ship question, or another session's brief asked for it, or, under afk consent, submit-pr started ship and ship started verify-ship and wrap-up on its route (INV-0225), or, for ship, a clean scope review or a document pass on a scope at `submitted` started it where the run trace shows carried consent (the latest ship step after the scope's last submit step ended blocked, which a declined question whether to merge with unresolved entries standing never leaves), or, for verify-ship and wrap-up, ship started it on its route, or, for wrap-up, verify-ship started it at its exit where every Definition-of-Done line is settled, no line waits for a hand-sync of the anchor's criterion text, and the anchor's lines were read. Ship started from another session's brief asks the operator one yes confirming the command before any write, and a brief is never merge consent. A started command keeps every gate and every ask it has when typed, and none of the three asks an extra question on any other start, except the one deploy-gate ask a ship started under carried consent makes where its deploy gate shows a changed posture, target, or named-check list (ADR 0268). A start under afk consent asks no question at all. Ship, verify-ship, and wrap-up take a standing answer, and ship's refusal blocks the anchor and closes its step with `step clear` (INV-0227, ADR 0306). The three skills' descriptions and their own gates carry that bound, because the platform does not (ADR 0096, ADR 0106, ADR 0132, ADR 0157, ADR 0224, ADR 0230, ADR 0253, ADR 0268).
 Breaks: silently
-Check: scripts/drift-check.js `past-pr-skills` — neither verify-ship nor wrap-up names `--unattended`, and none of ship, verify-ship, and `plugin/references/response-shapes.md` names `--from-ship`; final-reviewer's invariant compliance judges ship's refusal, the ship question, and the start conditions; partial: nothing stops a model that ignores a description
+Check: scripts/drift-check.js `past-pr-skills` — none of ship, verify-ship, and `plugin/references/response-shapes.md` names `--from-ship`; final-reviewer's invariant compliance judges ship's refusal, the ship question, and the start conditions; partial: nothing stops a model that ignores a description
 Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/references/review-scope-mode.md, plugin/skills/document/**, plugin/skills/ship/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**
 
 ### INV-0094
@@ -812,7 +812,7 @@ Paths: plugin/skills/plan/**, plugin/agents/final-reviewer.md
 
 Class: process
 Concepts: Deploy posture, Deploy target, Scope anchor
-Statement: Only `/superdev:ship` runs a deploy target's command. It runs one only under the repository's `auto` deploy posture, only after the pull request has merged, and only in a tree checked out at the merge commit. No other command and no unattended run deploys (ADR 0101).
+Statement: Only `/superdev:ship` runs a deploy target's command. It runs one only under the repository's `auto` deploy posture, only after the pull request has merged, and only in a tree checked out at the merge commit. No other command deploys, and no unattended run deploys, except a ship that afk consent started where the deployment document carries the unattended-deploy opt-in (ADR 0101, ADR 0306, INV-0228).
 Breaks: silently
 Check: scripts/drift-check.js `deploy-runner-exclusivity` — no skill, agent, or reference names a deploy target's command as something it runs, unless ship is the subject running it, and ship's skill and plugin/references/deployment.md are excepted; final-reviewer's invariant compliance judges the auto, after-merge, and merge-commit conditions
 Paths: plugin/skills/ship/**, plugin/references/deployment.md, plugin/skills/verify-ship/**
@@ -1802,3 +1802,39 @@ Statement: Every headless session the conductor starts or resumes carries the on
 Breaks: silently
 Check: scripts/drift-check.js `conduct-permission-modes` — the conduct skill names neither `bypassPermissions` nor `dontAsk`
 Paths: plugin/skills/conduct/SKILL.md
+
+### INV-0225
+
+Class: safety
+Concepts: Afk consent, Afk set, Unattended run
+Statement: Under `--unattended`, `/superdev:submit-pr` starts `/superdev:ship`, and ship, `/superdev:verify-ship`, and `/superdev:wrap-up` run an unattended start, only where the afk record is `running`, lists the scope's anchor in its afk set with that anchor's own state `running`, and records the invoking session's id as that anchor's child session. Any other unattended start of the three refuses before any write. An anchor outside the set the operator saw printed at the start of the afk run never gains that consent during the run.
+Breaks: silently
+Check: tests/scope-afk.test.js — `afk consent` prints `consent` only for a scope whose anchor a `running` record lists as `running` under the given child session; final-reviewer's invariant compliance judges the four skills' gates
+Paths: plugin/lib/afk-record.js, plugin/scripts/scope.js, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+
+### INV-0226
+
+Class: safety
+Concepts: Afk run, Afk record
+Statement: Every headless session an afk run starts or resumes carries the one permission mode the operator picked for that run, from `auto`, `acceptEdits`, and `default` only. No afk path passes `bypassPermissions` or `dontAsk`.
+Breaks: silently
+Check: scripts/drift-check.js `conduct-permission-modes` — the afk skill names neither `bypassPermissions` nor `dontAsk`
+Paths: plugin/skills/afk/SKILL.md
+
+### INV-0227
+
+Class: safety
+Concepts: Afk consent, Carried consent
+Statement: A ship that afk consent started and that refuses the merge blocks the scope anchor in the slice store with a comment naming the reason, and closes its ledger step with `step clear`, never `step block`. No afk ship refusal leaves carried consent, so the next attended review at `submitted` starts no ship without the operator.
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it
+Paths: plugin/skills/ship/SKILL.md
+
+### INV-0228
+
+Class: safety
+Concepts: Afk consent, Deploy posture
+Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line and the merge commit itself never read, carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, runs no target, and leaves the scope anchor open and unblocked, so the anchor and its dependents wait for the operator.
+Breaks: silently
+Check: tests/scope-config.test.js — `config unattended-deploy` prints `allowed` only for that line; final-reviewer's invariant compliance judges ship's deploy step
+Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md

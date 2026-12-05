@@ -13,6 +13,9 @@ which has `/superdev:submit-pr` run the whole-repo command before it opens the p
 **Amended by:** [ADR 0106](0106-verifying-and-closing-a-shipped-scope-are-separate-human-only-commands.md),
 which moves the anchor close and the cleanup out of ship into `/superdev:wrap-up`.
 
+**Amended by:** [ADR 0306](0306-afk-drives-each-anchor-through-its-close.md), under which an unattended run that afk
+consent covers goes past the open pull request through ship, verify-ship, and wrap-up.
+
 **Context.** `/superdev:ship` (ADR 0013) opened the pull request, closed the scope anchor, and set the
 stage to `shipped`, so the chain ended while nothing had landed. The merge happened outside superdev, and
 superdev never saw it. The merge was untested whenever base had moved since review. A dependent feature
