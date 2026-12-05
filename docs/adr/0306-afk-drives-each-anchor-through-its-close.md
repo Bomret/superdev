@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amends:** [ADR 0096](0096-opening-the-pull-request-and-merging-it-are-separate-commands.md), whose unattended chain
-ends at the open pull request; [ADR 0108](0108-afk-is-removed.md), which removed afk;
+ends at the open pull request; [ADR 0101](0101-ship-applies-the-deploy-posture-after-the-merge.md), whose deploy
+posture an afk ship applies under `auto` only with the unattended-deploy opt-in; [ADR 0108](0108-afk-is-removed.md), which removed afk;
 [ADR 0268](0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md), whose carried consent an afk refusal never
 leaves.
 
