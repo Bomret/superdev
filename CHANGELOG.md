@@ -1,3 +1,10 @@
+## [0.133.1](https://github.com/Bomret/superdev/compare/v0.133.0...v0.133.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **afk-repair:** document restarts the scope review once, and unattended doc stops block the anchor ([ea862eb](https://github.com/Bomret/superdev/commit/ea862eb4f5fcd9b9855bd8e87683f0444e459733)), closes [#764](https://github.com/Bomret/superdev/issues/764) [#765](https://github.com/Bomret/superdev/issues/765) [#763](https://github.com/Bomret/superdev/issues/763)
+
 # [0.133.0](https://github.com/Bomret/superdev/compare/v0.132.0...v0.133.0) (2026-12-05)
 
 
