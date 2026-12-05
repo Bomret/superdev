@@ -456,7 +456,13 @@ session stop and report a takeover, so a changed id would stop the run, never wr
 Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --model haiku --output-format json --permission-mode default
 "Reply with exactly the word ONE."` printed `session_id` `eface43e-5cd7-4da4-9525-f1eb096fe8de`, and `claude -p --model
 haiku --output-format json --permission-mode default --resume eface43e-5cd7-4da4-9525-f1eb096fe8de "Reply with exactly
-the word TWO, then the word you replied with before."` printed the same `session_id` and the `result` `TWO ONE`. The
-probe read the id from the JSON output. It did not observe the `${CLAUDE_SESSION_ID}` skill substitution inside the
-resumed session: `CLAUDE_SESSION_ID` is no environment variable of the session's Bash tool, where `printenv` printed
-nothing.
+the word TWO, then the word you replied with before."` printed the same `session_id` and the `result` `TWO ONE`.
+
+Verified 2026-12-05, on Claude Code 2.1.327, for the `${CLAUDE_SESSION_ID}` skill substitution: a scratch git repository
+outside this checkout held one project skill, `.claude/skills/sid/SKILL.md`, whose body asked for the reply
+`SID=${CLAUDE_SESSION_ID}`. `claude -p --model haiku --output-format json --permission-mode default "/sid"` printed
+`session_id` `6126982c-7511-47c3-bb1d-930bd32f3a71` and the `result` `SID=6126982c-7511-47c3-bb1d-930bd32f3a71`. The
+same command with `--resume 6126982c-7511-47c3-bb1d-930bd32f3a71` printed the same `session_id` and `result`. The
+session's transcript holds the skill body the resumed call injected as its own meta user message, and that message reads
+`SID=6126982c-7511-47c3-bb1d-930bd32f3a71`: the substitution ran again in the resumed session and gave the original id.
+`CLAUDE_SESSION_ID` is no environment variable of the session's Bash tool, where `printenv` printed nothing.
