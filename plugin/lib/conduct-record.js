@@ -90,10 +90,10 @@ function serialize(label, rec) {
   return out.join('\n') + '\n';
 }
 
-// The record's path and its parsed content; an absent record refuses.
-function load(cwd, label) {
+// The record's path in the resolved conduct directory and its parsed content; an absent record refuses.
+function load(dir, label) {
   const { file } = parseLabel(label);
-  const target = path.join(conductDir(cwd), file);
+  const target = path.join(dir, file);
   const text = readPresent(target, 'utf8');
   if (text === null) fail(`conduct: no conduct record for ${label}`);
   return { target, rec: parseRecord(text, target) };
@@ -102,8 +102,9 @@ function load(cwd, label) {
 // Reads the record, applies `change` to it under the lock, and writes it back whole.
 function update(cwd, label, change) {
   parseLabel(label);
-  return withRunLock(conductDir(cwd), () => {
-    const { target, rec } = load(cwd, label);
+  const dir = conductDir(cwd);
+  return withRunLock(dir, () => {
+    const { target, rec } = load(dir, label);
     const result = change(rec);
     writeFileAtomic(target, serialize(label, rec));
     return result;
@@ -111,7 +112,8 @@ function update(cwd, label, change) {
 }
 
 function readRecord(cwd, label) {
-  return load(cwd, label).rec;
+  parseLabel(label);
+  return load(conductDir(cwd), label).rec;
 }
 
 function noExtra(verb, args) {
