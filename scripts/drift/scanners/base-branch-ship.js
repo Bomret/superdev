@@ -192,8 +192,8 @@ function scanShipNoOpensPr(root) {
 
 // scanPastPrSkills(): the skills a chain start reaches (ADR 0253), plus publish-kb. Three facts and
 // forbidden forms, no wording (ADR 0153): each of MODEL_INVOCABLE_SKILLS carries no `disable-model-invocation: true`
-// in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); verify-ship and wrap-up name no
-// `--unattended` start outside an **An `--unattended` argument.** paragraph that names `scope.js afk consent`
+// in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); a verify-ship or wrap-up that names
+// `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`
 // (INV-0093, INV-0225); the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
 // review-scope-mode.md and document's skill that starts `/superdev:ship` also names `scope.js consent` (ADR 0268), and
 // every line of submit-pr's skill that starts `/superdev:ship` with `--unattended` also names `scope.js afk consent`
@@ -248,8 +248,9 @@ function scanPastPrSkills(root) {
   }
   for (const name of AFK_GATED_SKILLS) {
     const source = path.join('skills', name, 'SKILL.md');
-    if (!present(source) || !/--unattended/.test(read(source))) continue;
-    const paragraph = read(source).split('\n').find((text) => UNATTENDED_PARAGRAPH.test(text));
+    const text = present(source) && read(source);
+    if (!text || !/--unattended/.test(text)) continue;
+    const paragraph = text.split('\n').find((text) => UNATTENDED_PARAGRAPH.test(text));
     if (paragraph === undefined || !AFK_CONSENT_VERB.test(paragraph)) {
       gaps.push({
         source,

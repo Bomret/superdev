@@ -16,12 +16,12 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
-**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits; it is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
+
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
 
 - **`consent`** → this is **The afk start**: continue with §1.
 - **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
-
-**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
 ## Start conditions
 
@@ -166,7 +166,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **The prototype teardown.** Applies to cleanup step 4, on every cleanup, whatever the branch question's verdict or answer. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prototype push --delete --root <run-root>`, with no `--remote`, so it resolves the `Remote:` value itself (`${CLAUDE_PLUGIN_ROOT}/references/prototype.md`'s `## The push and its teardown`). It deletes each recorded remote branch under a lease on its recorded commit, and the local `prototype/<slug>` only in this clone and only at that commit. Ask nothing. Print its lines, and report each kept or failed branch with the command to run by hand that the verb printed. Whatever it exits, 0, 4, or 1, continue the cleanup and §7. A sibling repository on a shared anchor holds no record of its own, so its teardown deletes nothing.
 
-**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch unless the operator answers yes to the branch question.
+**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch unless the operator answers yes to the branch question, or **The afk start** answers it.
 
 ## 7. Finish
 

@@ -333,6 +333,11 @@ module.exports = ({ assert, fixture, found }) => {
       1,
       `${name}: the verb outside the paragraph does not count`,
     );
+    assert.equal(
+      pastPr({ [rel]: openSkill('**An `--unattended` argument.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent <scope>`.') }).length,
+      1,
+      `${name}: the carried-consent verb scope.js consent is no afk consent`,
+    );
   }
   for (const rel of ['skills/ship/SKILL.md', 'skills/verify-ship/SKILL.md', 'references/response-shapes.md']) {
     assert.equal(pastPr({ [rel]: openSkill('Add `--from-ship` to the call.') }).length, 1, `${rel} naming --from-ship is caught`);

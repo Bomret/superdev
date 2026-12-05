@@ -17,12 +17,12 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
-**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits; it is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
+
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
 
 - **`consent`** → this is **The afk start**: continue with §1.
 - **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:verify-ship <scope>` as the command an operator runs, and stop.
-
-**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
 ## Start conditions
 
@@ -40,9 +40,9 @@ Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0093,
 
 - **A `manual` target nobody confirmed** → *later*. §3's ask answers no: the target stays `pending`, `deploy set` runs for none, and §3's refusal applies.
 - **A line it cannot observe** → *later*. §4's ask answers *later*: the line stays open, and *verified*, *false*, and *accept as unverifiable* are never chosen.
-- **A line that reads `not met:`** after §5's writes, whether this run wrote it or §4's repairs read found it → block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the line, its observation, and `/superdev:plan` as the repair that plans a `fix` feature. Start nothing, and end on §6's `repair` exit.
+- **`scope.js route` answers repair** at §6 → block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the line, its observation, and `/superdev:plan` as the repair that plans a `fix` feature. Start nothing, and end on §6's `repair` exit.
 - **Every other exit** (re-verify, an unpaired line, an unreadable anchor, a refusal of §3, an open line) → end with the scope anchor open and unblocked, and name the reason in the report. Start nothing.
-- **The settled exit** → start wrap-up with `--unattended`: call the Skill tool with `superdev:wrap-up` and the resolved scope slug followed by `--unattended`.
+- **The settled exit** → **The wrap-up start**, with `--unattended`.
 
 ## No extra question
 
