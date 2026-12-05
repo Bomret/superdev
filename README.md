@@ -55,7 +55,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 /superdev:verify-ship  → check the Definition of Done on the deployed system
 /superdev:wrap-up      → close the scope and take the run down
 /superdev:conduct      → drive a feature shared by several repositories, one headless chain per repository
-/superdev:afk          → while you are away, take every released scope anchor through merge and close, one headless session each
+/superdev:afk          → while you are away, take each eligible scope anchor through merge and close, one headless session each
 /superdev:abandon      → drop an intent file, an intent record, or a run before it ships
 /superdev:status       → read-only: every run's progress and what to do next
 /superdev:publish-kb   → send staged knowledge-base pages to the configured backend
@@ -74,6 +74,8 @@ flowchart LR
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
 ask for it, or the command before them starts them. Ship also starts on your yes to submit-pr's ship question, which submit-pr asks once on an attended run, and on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
+Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
+under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
 turn. A fully verified scope then closes without another prompt.
 Wrap-up still runs every check and asks every question it asks when you type it.
@@ -98,6 +100,62 @@ through `submitted`, and a merged pull request goes to `/superdev:wrap-up` inste
 Work that would carry no `behavior` slice, such as a rename or a prose fix, can leave the chain: brainstorm at its
 hand-off and plan on a new plan offer to do it inline, in its own worktree on an `inline/<slug>` branch, with no
 slice store record, scope branch, or pull request.
+
+### Running afk
+
+`/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while
+you are away. It accepts at most one label filter: a change type such as `fix`, or a feature label such as
+`fix/lite-perf`. Each anchor runs its chain in its own headless `claude -p` session, and only one session runs at a
+time. The session starts `/superdev:implement <label> --unattended` and runs on through merge and close. The run ends
+with a report: a table of every anchor in the set, with its key, label, state, and detail.
+
+The afk run refuses to start without a configured slice store, and names `/superdev:setup`. It picks an anchor only
+when all of these conditions hold:
+
+- The anchor is open and released.
+- The anchor carries no blocked status.
+- The anchor is not shared with another repository.
+- No run of the anchor has gone past the `planned` stage.
+- The anchor's label matches the filter, where you give one.
+- The anchor's dependency is closed, or is another anchor that stays in the set.
+
+The afk run leaves out every anchor in a dependency cycle. It names each anchor it leaves out, with the reason.
+
+Before the first session starts, `/superdev:afk` prints the set in run order: by dependency, then oldest first.
+Typing the command is your merge consent for exactly that set. An anchor outside the printed set never joins the run.
+A set member whose dependency closes during the run starts later in the same run. At the start, `/superdev:afk` asks
+one question: the permission mode, `auto`, `acceptEdits`, or `default`. Every session it starts runs under that mode.
+
+Each anchor the run starts ends as closed, blocked, failed, or waiting:
+
+- **Closed.** The chain merged the pull request and closed the anchor.
+- **Blocked.** The chain stopped and blocked the anchor, with a comment that names the reason.
+- **Failed.** The session ended before the anchor reached one of the other states. The afk run tries to block the anchor
+  in the slice store, with a comment that names the failure and the session.
+- **Waiting.** The anchor merged but stays open for you. An example is an `auto` deploy posture without the
+  unattended-deploy opt-in in `docs/agents/deployment.md`: ship merges, runs no deploy target, and leaves the anchor
+  open.
+
+A blocked, failed, or waiting anchor holds back every anchor that depends on it, directly or through another anchor.
+Anchors that do not depend on it still run.
+
+An anchor the run never starts stays pending. A blocked, failed, or waiting dependency, a failed re-read of its
+status, or a version stop leaves it there. The report names the anchor it waits on, the read that failed, or where
+the version stop came.
+
+Before each session starts, the afk run reads the installed superdev version. When that version changed since the run
+started, the run stops and names the anchor it would have started next. A resume under the new version stops again,
+so only a discard lets a fresh run start under the new version.
+
+When you type `/superdev:afk` while an earlier run is still recorded as running, it offers to resume or discard that
+run. The question asks you to stop first any afk run still live in another session. Either answer makes that run's
+next write refuse. A resume also settles that run's running anchor by the stage it reached, and that anchor's session may
+still work.
+
+A resume keeps the set and the permission mode, and restarts no anchor. It settles each anchor that was running by the
+stage it reached. A closed anchor stays closed, and an anchor blocked in the store becomes blocked. An anchor that
+shipped but stays open becomes waiting. An anchor at any earlier stage was mid-chain, so the resume marks it failed
+and blocks it.
 
 ## Install
 
