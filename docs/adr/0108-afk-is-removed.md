@@ -8,6 +8,9 @@
 **Amended by:** [ADR 0303](0303-a-conductor-drives-one-native-run-per-repository.md), under which `/superdev:conduct`
 drives the chain of each repository on a shared anchor.
 
+**Amended by:** [ADR 0306](0306-afk-drives-each-anchor-through-its-close.md), under which `/superdev:afk` returns and
+drives each anchor of its set through the merge to the anchor's close.
+
 ## Context
 
 ADR 0015 made `/superdev:afk` the driver of an unattended sweep: it selects each eligible scope anchor

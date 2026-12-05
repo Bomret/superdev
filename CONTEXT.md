@@ -196,11 +196,23 @@ _Avoid: "spike" (that names exploratory work that may land in the codebase), "mo
 **Component**: a unit of a repository that acts — a module, a class, a command file, a hook, a service — named in the implementation language's own terms rather than a superdev word. What a **Design sketch** inventories. Distinct from a **Domain shape**, which is data the code declares rather than a unit that does something; a component's sketch card may name the shapes it introduces, and omits that line in a repository whose language has none.
 _Avoid: "module" (one language's rendering of the concept, and superdev must name them all), "service" (a deployment unit), "domain shape" (that is the data a component moves, not the actor)_
 
-**Unattended run**: one chain-command invocation carrying the unattended token. Nobody watches it, so it takes its standing answers and blocks where none is written. It ends at `/superdev:submit-pr` at the latest, because `/superdev:ship` carries no unattended mode (ADR 0096). superdev ships no driver that starts one: an operator or an external loop passes the token (ADR 0108). The **Conductor** starts **Conducted run**s instead, which relay their questions (ADR 0303).
+**Unattended run**: one chain-command invocation carrying the unattended token. Nobody watches it, so it takes its standing answers and blocks where none is written. It ends at `/superdev:submit-pr` at the latest, unless **Afk consent** covers its scope: then submit-pr starts `/superdev:ship`, and ship, `/superdev:verify-ship`, and `/superdev:wrap-up` run unattended through the anchor's close (ADR 0096, ADR 0306). An **Afk run** starts one per anchor, and an operator or an external loop may pass the token too (ADR 0108). The **Conductor** starts **Conducted run**s instead, which relay their questions (ADR 0303).
 _Avoid: "unattended mode" (there is no mode, only an argument on one invocation), "batch", "autopilot"_
 
 **Unattended token**: the `--unattended` argument a chain-command invocation carries, which tells that command to take its standing answers instead of asking. An invocation property, never written to the run root, so it cannot outlive the run that passed it (ADR 0016).
 _Avoid: "unattended flag" (it is an argument token, not a config setting)_
+
+**Afk run**: one `/superdev:afk` invocation, typed by the operator. It freezes the **Afk set**, then takes each anchor in it through the whole chain, one at a time, each in its own headless `claude -p` session carrying the unattended token. It builds no slice, and it ends with a report of what closed, what blocked, and what waits (ADR 0306).
+_Avoid: "driver" (the glossary avoids it for the **Conductor**), "batch", "autopilot", "nightly run"_
+
+**Afk set**: the scope anchors an **Afk run** may take, frozen and printed at its start: each open, unshared, released, not `blocked`, with no run past `planned`, matching the run's label filter, and with its **Anchor dependency** satisfied or waiting on another member. Typing `/superdev:afk` is the merge consent for exactly this set (ADR 0306).
+_Avoid: "queue" (the order is computed afresh after each anchor), "backlog" (the backlog holds anchors the set leaves out)_
+
+**Afk record**: the local record of one **Afk run**, `.superdev/afk/record.json` in the main working tree, outside every run root, written only through `scope.js afk`. It holds the **Afk set**, the permission mode, the plugin version, the run's status (`running` or `ended`), and each anchor's state and child session (ADR 0306).
+_Avoid: "afk ledger" (a ledger is one run's), "manifest"_
+
+**Afk consent**: the merge consent an unattended chain command reads from a `running` **Afk record**: its scope's anchor is the one in state `running`, and its own session is that anchor's recorded child session. It is the one thing that moves an **Unattended run** past its open pull request. A ship refusal under it closes its step without a block, so it never leaves **Carried consent** (ADR 0306).
+_Avoid: "carried consent" (that is read from the run trace and needs an attended ship first), "auto-merge"_
 
 **Standing answer**: what a command does at a stop where it would otherwise ask the maintainer, when the unattended token is present. Each is written at the stop it governs. A stop with none written blocks the scope anchor, which is the catch-all that keeps an unwritten question from stalling a run until morning.
 _Avoid: "default" (a default applies always, and a standing answer applies only unattended), "policy", "auto-answer"_
