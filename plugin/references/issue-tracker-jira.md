@@ -95,7 +95,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - **List feature slices**: `GET <base>/rest/api/3/search/jql` with the JQL
   `project = <PROJ> AND labels = "<feature-label>"` (plus the component clause) and
   `fields=summary,description,status,labels,issuetype,parent,assignee`.
-- **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,issuelinks`.
+- **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,resolution,issuelinks`.
 - **Edit an issue's body** (its `description` field): read the current description into a file, build
   the new one into a file, wrap it into the payload as a file, and send the edit only when every step
   succeeded: `curl -sf <auth> "<base>/rest/api/3/issue/<key>?fields=description" > "$r" && jq -je
@@ -192,6 +192,20 @@ repository with a *Repository component* configured makes them.
 - **Tell a shared anchor.** The anchor is shared when **List an anchor's slices in every repository** holds a
   slice whose one component is not this repository's *Repository component*. With no *Repository component*
   configured, no anchor is shared and none of these calls runs.
+- **Read a slice's gates.** Read the slice through **Read a slice** and turn its description into text, one line per
+  `paragraph` node with its text nodes joined as **A checklist line is read across all its text nodes** states. Pipe
+  that text to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check`, passing one `--blocker <key>=<component>`
+  for each sibling blocker of the slice, `<component>` being that blocker's Repository component from **List an
+  anchor's slices in every repository**. It prints `cleared|open <kind> <key>` per `**Gate:**` line and then
+  `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line prints `satisfied`. A failed read, a refusal, or
+  a missing `satisfied` line reads as `unsatisfied`, and its caller reads the gates afresh each time it weighs the slice.
+- **Write a Gate cleared line.** The conductor's call for a gate that cleared, made on the gated slice through **Edit an
+  issue's body**. Its producer appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
+  <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component
+  and `<version>` matching `[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}`, and replaces a `**Gate cleared:**` paragraph already
+  there for the same kind and component, so a gate carries one such line. A base line carries no version. Then read
+  the slice's gates through **Read a slice's gates**: a read-back that prints no `cleared` for that gate, or a
+  refusal, is a failed write, reported with the output.
 
 ## Claim
 
@@ -396,5 +410,8 @@ own `acceptance`.
 
 - **A sibling blocker.** On a shared anchor (**Tell a shared anchor**), an "is blocked by" link of the
   **`depends-on` link type** to an issue outside this repository's listing that **List an anchor's slices in
-  every repository** holds is a **sibling blocker**. Carry it with its `key`, and read its status through **Read a slice**:
-  a done status (**Done**) satisfies it. Any other blocker outside the feature's slice set stays outside it.
+  every repository** holds is a **sibling blocker**. Carry it with its `key`, and read its status and `resolution`
+  through **Read a slice**: a done status (**Done**) whose `fields.resolution.name` is not the *Abandoned resolution*
+  satisfies it. A blocker closed as abandoned never satisfies it, and a done blocker carrying no resolution does. A sibling
+  blocker the gated slice's `**Gate:**` line names is satisfied by **Read a slice's gates** alone, never by Done
+  (INV-0222). Any other blocker outside the feature's slice set stays outside it.

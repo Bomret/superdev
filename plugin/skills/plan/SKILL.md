@@ -226,6 +226,15 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Same-file conflict.** Applies to two slices with no dependency between them that **edit the same file**, such as both adding an export to one barrel file. They run in parallel and merge serially, so they will conflict. Give one a `depends-on` the other, or keep them parallel and call out the conflict in the plan, preferring a restructuring that gives parallel slices disjoint files.
 
+**A cross-repository gate.** Applies to each `depends-on` that names a slice of another participating repository on a multi-repository plan (§1's **Sibling checkouts**). Ask whether it is a gate and of which kind, each question with a recommended answer, `unmarked` where the gated slice needs only the producer's slice merged into the producer's scope branch.
+
+- **The kinds.** `base` clears once the producer's pull request has landed on the producer's own base and the conductor brought that checkout's local base up to date. `release` clears once the producer's deploy target prints a version other than the one it printed before the merge. `unmarked` marks no gate: the blocker keeps its Done meaning, and a blocker closed as abandoned never satisfies it.
+- **The line.** Write `**Gate:** <kind> <producer slice key>` into the gated slice's body, `**Gate:** release <producer slice key> <target>` for `release`, through the plan document's `## Creating issues` **Write a gate line** call (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*). A plan document that states no such call marks no gate: say so, name `/superdev:setup`, and leave the blocker unmarked.
+- **Refusal 1: a blocker inside one repository.** A blocker that is a slice of the gated slice's own repository is no gate. Refuse the mark, name that a gate crosses repositories, and keep the blocker a plain `depends-on`.
+- **Refusal 2: a `release` gate with no version reading.** Read the producer's `docs/agents/deployment.md` from the producer's checkout, its `## Targets` table's `Version` cells, and run nothing. Refuse a `release` gate when no target declares one, naming the producer, the missing cell, and the remedy: a `base` gate, or a `Version` cell the producer adds first. The target that declares one goes on the `Gate:` line, and several declaring one → ask which.
+- **Refusal 3: a cycle.** Before any store write, pipe one `<from> <to>` line per cross-repository blocker edge of the draft (`<from>` blocked by `<to>`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate cycle`. A `cycle <key> …` reply refuses the plan: name it and ask which edge to drop. `none` goes on.
+- **The gated spec.** Write it to build against the version its `**Gate cleared:**` line names, never a version typed now (`${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A gated slice's spec`).
+
 **The file list.** Applies to every plan. Keep the file structure §3 mapped. §6 writes the epic's `## Touch map` from it, marking the collisions found here, and no slice `spec` carries it.
 
 ## 5. Quiz the user
@@ -273,7 +282,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 1. Create the epic first, since slices reference its key, carrying the assignee the plan document configures.
 2. Create **all slice issues in parallel**, a single batch, applying each slice's labels (`test-applicability` + feature + ready) and the same assignee **at creation**.
-3. Once every slice key is known, apply the `depends-on` cross-references **in parallel**.
+3. Once every slice key is known, apply the `depends-on` cross-references **in parallel**, then each gated slice's `**Gate:**` line whose producer key the slice create lacked.
 
 **Anchor-only lines.** Applies to the scope anchor. Write each line below whose condition holds, through the call the plan document's `## Anchor lines` section states for it (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope anchor*). An append onto a `planned` feature revises a line already there in place.
 

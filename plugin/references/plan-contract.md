@@ -224,7 +224,15 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **The anchor closes last.** `/superdev:wrap-up` closes its own repository's slices, and closes the anchor once every
   slice in every repository is closed and every line on the anchor is settled.
 - **A sibling blocker.** A slice may wait on a slice of another repository under the same anchor. It starts only once
-  that slice is closed.
+  that slice is closed, and a slice closed as abandoned never satisfies it.
+- **A gate.** `/superdev:plan` may mark a sibling blocker as a **gate** (ADR 0305) with one line per gate in the gated
+  slice's body, beside its `spec`: `**Gate:** base <producer slice key>` or `**Gate:** release <producer slice key>
+  <target>`, the target naming one deploy target of the producer's `docs/agents/deployment.md` that declares a
+  `Version` command. The producer is a blocker in another repository, never one of the gated slice's own. The
+  conductor writes `**Gate cleared:** base <producer component>` or `**Gate cleared:** release <producer component>
+  <version>` on the gated slice when the gate clears, the version only for `release`. Only a line whose kind and
+  component match the gate satisfies it, and a sibling blocker no `Gate:` line names keeps the Done meaning.
+  `scope.js gate check` decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers.
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
 
