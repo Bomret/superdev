@@ -16,7 +16,8 @@ One of `none`, `manual`, or `auto`, for the whole repository — never one per t
   at the merge commit.
 
 **Only `/superdev:ship` ever runs a target's command, and only under the `auto` posture**. No
-other command, and no unattended run, deploys. A conducted ship, which starts only on the operator's yes to its ship
+other command deploys, and no unattended run deploys, except a ship that afk consent started where the document
+carries the unattended-deploy opt-in below. A conducted ship, which starts only on the operator's yes to its ship
 question, deploys under `auto` as an attended ship does. `/superdev:setup` proposes `manual` as the default and
 never proposes `auto`: the operator picks `auto` themselves.
 
@@ -28,6 +29,18 @@ document carrying no such line reads as posture `none`**, the same as a reposito
 no `docs/agents/deployment.md` at all.
 
 Posture: `<none | manual | auto>`
+
+### Unattended deploy
+
+An optional opt-in that matters only under posture `auto`, and only to a ship that afk consent started. Where the
+document on the base before the merge (the merge commit's first parent) carries a line reading `Unattended deploy:` followed by `allowed`, that ship runs the
+targets as an attended `auto` ship does. Without the line, it merges, records each target pending, and runs none, and the
+anchor and its dependents wait for the operator. Any other value reads as no opt-in. Ship reads the line on the base before the merge,
+so a line the scope branch itself adds never counts for that branch's own ship. `/superdev:setup` offers this rule to a document that lacks it as a seed gap
+(ADR 0107) and never writes the line itself: the operator adds it. The template line below carries a placeholder value, so
+it is no opt-in until the operator replaces the placeholder with `allowed`:
+
+Unattended deploy: `<allowed, or remove this line>`
 
 ## Targets
 

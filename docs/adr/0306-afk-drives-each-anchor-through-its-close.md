@@ -27,7 +27,7 @@ and ship, verify-ship, and wrap-up run, only when it prints `consent`. An interr
 resume settles it from its ledger.
 Without it every command behaves as before. Ship's standing answers refuse the merge on any doubt, block the anchor in
 the store, and close the step with `step clear`, so no carried consent remains. Under posture `auto` an afk ship runs
-the deploy targets only where `docs/agents/deployment.md` opts in with `Unattended deploy: allowed`. The post-merge asks
+the deploy targets only where `docs/agents/deployment.md` opts in with `Unattended deploy: allowed`, read on the base before the merge (the merge commit's first parent), so a scope branch cannot grant itself the opt-in. The post-merge asks
 take standing answers that leave the anchor open, except a `not met:` line, which blocks it.
 
 **Considered options.**
