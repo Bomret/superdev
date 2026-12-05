@@ -484,3 +484,12 @@ call and ended its turn. The session was re-invoked when the call exited and pri
 
 Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --session-id 2f0f9b2d-b757-441d-ad12-03d50eafca0c --model haiku
 --output-format json --permission-mode default` printed `session_id` `2f0f9b2d-b757-441d-ad12-03d50eafca0c`, the id it was given.
+
+The afk driver reads the plugin version a child session would run from `claude plugin list --json`, because
+`${CLAUDE_PLUGIN_ROOT}` is the versioned cache directory the driver session loaded and keeps its load-time value.
+
+Verified 2026-12-05, on Claude Code 2.1.327: `~/.claude/plugins/cache/superdev/superdev/` held one directory per
+installed version (`0.131.0`, `0.132.0`), and `claude plugin list --json` printed `superdev@superdev` with `version`
+`0.132.0` and `installPath` `.../cache/superdev/superdev/0.132.0`, the same values `installed_plugins.json` records after
+its `lastUpdated` of the same day. The listing reads that local record and made no network call. That a new `claude -p`
+session loads the recorded `installPath` was not exercised, since an update would change the installed plugin.
