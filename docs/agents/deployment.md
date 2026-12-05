@@ -16,7 +16,8 @@ One of `none`, `manual`, or `auto`, for the whole repository — never one per t
   at the merge commit.
 
 **Only `/superdev:ship` ever runs a target's command, and only under the `auto` posture** (INV-0098). No
-other command, and no unattended run, deploys. `/superdev:setup` proposes `manual` as the default and
+other command, and no unattended run, deploys. A conducted ship, which starts only on the operator's yes to its ship
+question, deploys under `auto` as an attended ship does. `/superdev:setup` proposes `manual` as the default and
 never proposes `auto`: the operator picks `auto` themselves.
 
 **A repository carrying no `docs/agents/deployment.md` reads as posture `none`.**
@@ -33,8 +34,15 @@ One row per deploy target: its name, the command that deploys it, and how to rea
 verification — never a command that changes anything. Empty under `manual` or `auto` is valid: the
 repository deploys nothing yet.
 
+| Name | Command | Read-only reach | Version |
+|---|---|---|---|
+
 None. A release (`bun run release`, see `RELEASING.md`) is repository-wide and batches every merged
 feature, so it is no feature's deploy target.
+
+The `Version` column is **optional** and **read-only**: a command that prints the version currently on the target's
+feed and changes nothing. A target with no feed to read leaves its cell empty, and a table without the column is
+valid. `/superdev:setup` offers the column to a document that lacks it as a seed gap (ADR 0107).
 
 Under `auto`, a target's command runs in a tree detached at the merge commit that can still carry ignored
 files from the run — installed dependencies, build output — so the command must not rely on their
