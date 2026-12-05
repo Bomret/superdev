@@ -74,7 +74,7 @@ flowchart LR
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
 ask for it, or the command before them starts them. Ship also starts on your yes to submit-pr's ship question, which submit-pr asks once on an attended run, and on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
-Ship also starts when you type `/superdev:afk`: submit-pr starts it for each anchor in the set the afk run printed,
+Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
 under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
 turn. A fully verified scope then closes without another prompt.
@@ -130,8 +130,8 @@ Each anchor the run starts ends as closed, blocked, failed, or waiting:
 
 - **Closed.** The chain merged the pull request and closed the anchor.
 - **Blocked.** The chain stopped and blocked the anchor, with a comment that names the reason.
-- **Failed.** The session ended before the anchor reached one of the other states. The afk run blocks the anchor in
-  the slice store, with a comment that names the failure and the session.
+- **Failed.** The session ended before the anchor reached one of the other states. The afk run tries to block the anchor
+  in the slice store, with a comment that names the failure and the session.
 - **Waiting.** The anchor merged but stays open for you. An example is an `auto` deploy posture without the
   unattended-deploy opt-in in `docs/agents/deployment.md`: ship merges, runs no deploy target, and leaves the anchor
   open.
@@ -149,7 +149,7 @@ so only a discard lets a fresh run start under the new version.
 
 When you type `/superdev:afk` while an earlier run is still recorded as running, it offers to resume or discard that
 run. The question asks you to stop first any afk run still live in another session. Either answer makes that run's
-next write refuse. A resume also settles that run's running anchor as interrupted, while the anchor's session may
+next write refuse. A resume also settles that run's running anchor by the stage it reached, and that anchor's session may
 still work.
 
 A resume keeps the set and the permission mode, and restarts no anchor. It settles each anchor that was running by the
