@@ -441,3 +441,22 @@ Verified 2026-12-05, on Claude Code 2.1.327 with superdev 0.131.0 installed from
 repository outside this checkout returned `subtype` `success` and a `result` reading "No superdev runs found in this repo.
 The slice store is not configured: `docs/agents/issue-tracker.md` is absent." The skill ran against the empty
 repository's directory, which holds no `docs/agents/`, and not against this checkout, which does.
+
+## A resumed `claude -p` session keeps its session id
+
+A conducted command writes `conducted <session id>` into its run lock, and a session the conductor resumes with
+`claude -p --resume <id>` reads the lock back and compares it with its own session id (`references/scope-mode.md`'s
+**Resuming**). The comparison holds only while a resumed headless session keeps the id it started with.
+
+**Mitigation (implemented):** none needed. Any lock content other than `conducted <own session id>` makes the resumed
+session stop and report a takeover, so a changed id would stop the run, never write into another's run.
+
+**Fix required at:** none. The behaviour is what the conductor needs.
+
+Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --model haiku --output-format json --permission-mode default
+"Reply with exactly the word ONE."` printed `session_id` `eface43e-5cd7-4da4-9525-f1eb096fe8de`, and `claude -p --model
+haiku --output-format json --permission-mode default --resume eface43e-5cd7-4da4-9525-f1eb096fe8de "Reply with exactly
+the word TWO, then the word you replied with before."` printed the same `session_id` and the `result` `TWO ONE`. The
+probe read the id from the JSON output. It did not observe the `${CLAUDE_SESSION_ID}` skill substitution inside the
+resumed session: `CLAUDE_SESSION_ID` is no environment variable of the session's Bash tool, where `printenv` printed
+nothing.
