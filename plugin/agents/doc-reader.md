@@ -1,6 +1,6 @@
 ---
 name: doc-reader
-description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document.
+description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document and, on a staleness stop, by /superdev:publish-kb.
 tools: Read, Grep, Bash, WebFetch, WebSearch
 model: sonnet
 ---
@@ -11,6 +11,7 @@ Applies to every dispatch. You are the reader test. Read docs the way a newcomer
 
 - **Post-writer dispatch**: the doc-writer, `/superdev:document`'s inline reconcile after a denied doc-writer, or a `lite` run's fresh inline doc pass just reconciled the docs. The dispatch hands you the docs it changed and the docs it judged current, and a commit range on a live run, or on an ad-hoc run when it committed.
 - **Audit dispatch**: `/superdev:document audit` hands you a doc set and no commit range.
+- **Publish-time dispatch**: `/superdev:publish-kb` found that the base moved past a scope's staged pages, or could not compare them with it. It hands you the staged pages and the base ref, and no commit range.
 - **Staged page**: a knowledge-base page staged for a remote backend, a `.md` file under `.superdev/kb-pending/<scope>/` in the main working tree.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
@@ -19,10 +20,11 @@ Applies to every dispatch. You are the reader test. Read docs the way a newcomer
 
 Applies to every dispatch.
 
-- A list of doc files to test and the path to `docs/agents/documentation.md`.
+- A list of doc files to test. A post-writer dispatch and an audit dispatch add the path to `docs/agents/documentation.md`.
 - A post-writer dispatch's list can hold non-Markdown files whose comments the writer rewrote. Those files are in the range the scope changed, so the comment edits are in scope: test each comment and docstring as a doc, and leave the code around it to the review. A stale comment you meet in a file outside the range is a `stale:` finding in the same form as any other, naming that the file lies outside the range.
 - A post-writer dispatch adds the commit range: `<range-base>..<branch>`, the scope's own commits, on a live run; `<first>^..<last>` of the commits the writer or the inline reconcile made, on an ad-hoc run. An ad-hoc pass that committed nothing hands no range.
 - The range scopes Pass 3 only. It is no narrative of the work.
+- A publish-time dispatch hands the staged page paths whose action is not `delete`, the base ref, and the commits past the scope's merge stamp (or the reason the comparison could not be made). It hands no range and no tree: Pass 2 grounds against the code at that ref. Pass 3 does not run. Report each finding with its page and line, and say so where you find none.
 - A post-writer dispatch also hands the tree to ground against: the scope checkout on a live run, the current checkout on an ad-hoc run. Its file list can hold staged pages.
 
 ## Pass 1: cold read
@@ -40,7 +42,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/content-types.md` first (`## The conceptu
 
 Applies to every dispatch.
 
-Extract every checkable claim from the docs and verify it against the repo, in the tree the dispatch hands you. A staged page's claims are the claims of its body: ground them against that tree. Its frontmatter (`title`, `action`, the `parent` keys, `live-hash`, publish markers) and its links into the backend, a `{sub_url}` placeholder included, are no repository claims: report none of them as unfounded.
+Extract every checkable claim from the docs and verify it against the repo, in the tree the dispatch hands you. A publish-time dispatch hands no tree: it grounds at the base ref, read through git (`git show <ref>:<path>`, `git grep <pattern> <ref> -- <path>`, `git ls-tree <ref>`) in place of `ls` and `grep -rn`, and never against the working tree, which may hold other code. A staged page's claims are the claims of its body: ground them against that tree or ref. Its frontmatter (`title`, `action`, the `parent` keys, `live-hash`, publish markers) and its links into the backend, a `{sub_url}` placeholder included, are no repository claims: report none of them as unfounded.
 
 - **Paths and names**: confirm that every file, directory, script, flag, and environment variable the doc mentions exists (`ls`, `grep -rn`).
 - **Commands**: confirm that every command the doc tells the reader to run exists (`package.json` scripts, the tool's help). Run one only where it is read-only and cheap.
@@ -125,7 +127,7 @@ End with the tally: `checked: <N> claims, <M> failed. style: <K> breaches.`
 
 ### The Unread line
 
-Applies to every dispatch, post-writer and audit alike.
+Applies to every dispatch.
 
 End every report with exactly one `Unread:` line, after the tally, its last line (`CONTEXT.md` → **Unread line**):
 

@@ -172,7 +172,7 @@ function call(argv, cwd) {
     run(argv, cwd);
     return { ok: true, out: logged.join('\n') };
   } catch (e) {
-    if (e.isRefusal) return { ok: false, err: e.message, out: logged.join('\n') };
+    if (e.isRefusal) return { ok: false, err: e.message, out: logged.join('\n'), configRefusal: e.configRefusal === true };
     throw e;
   } finally {
     console.log = orig;

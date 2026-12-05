@@ -8,6 +8,8 @@ const { readLines, getHeader, readBullets, tableRowIndexes, splitRow } = require
 const { mainWorkTree, mainTreePath } = require('./main-work-tree.js');
 const { fail } = require('./refusal.js');
 const { scanRunRoots } = require('./run-roots.js');
+const { classifyStagedEntry } = require('./kb-staged-page.js');
+const { STAMP_NAME, isFullSha, writeStamp } = require('./kb-merge-stamp.js');
 
 // Staged knowledge-base pages wait under .superdev/kb-pending/<scope>/ until /superdev:publish-kb sends
 // them (ADR 0023). Nothing else in the chain reports them, and the safe failure this design chose — a
@@ -16,20 +18,23 @@ const { scanRunRoots } = require('./run-roots.js');
 // A non-`.md` file under a scope's staging directory (a page written as `overview` or
 // `overview.markdown` instead of `overview.md`) is invisible to `/superdev:publish-kb`'s file glob, so
 // counting it as staged would be wrong and dropping it silently would be the exact loss this contract
-// exists to prevent. `strays` carries it instead, so `verbStatus` can surface it.
+// exists to prevent. `strays` carries it instead, so `verbStatus` can surface it. A `.md` entry that is no
+// Staged page (INV-0217: no frontmatter, no title, an unknown action, a folder, or a file that cannot be read)
+// counts as none and goes to `nonPageNames` for the same reason.
 function stagedPageCounts(cwd) {
   // Through the main working tree, as the scope scan is (ADR 0080): a staged page lives there whichever
   // checkout staged it (ADR 0119), so a scan from a scopetree or slicetree sees the same pages.
   const dir = path.join(mainWorkTree(cwd) || cwd, '.superdev', 'kb-pending');
   const counts = new Map();
   const strays = new Map();
+  const nonPageNames = new Map();
   const loose = [];
   let dirents;
   try {
     dirents = fs.readdirSync(dir, { withFileTypes: true });
   } catch (e) {
     if (e.code !== 'ENOENT') throw e;
-    return { counts, strays, loose };
+    return { counts, strays, loose, nonPageNames };
   }
   // A file written straight into the staging root, not under a <scope>/ subdirectory, matches no
   // scope's page count and no publish-kb glob — the same silent loss `strays` closes one level down.
@@ -42,12 +47,16 @@ function stagedPageCounts(cwd) {
     } catch {
       continue; // unreadable → report nothing rather than guess
     }
-    const pages = entries.filter((f) => f.endsWith('.md')).length;
-    const other = entries.filter((f) => !f.endsWith('.md'));
+    const mdNames = entries.filter((f) => f.endsWith('.md'));
+    const kinds = mdNames.map((f) => classifyStagedEntry(path.join(dir, scope, f)).kind);
+    const pages = kinds.filter((k) => k === 'page').length;
+    const nonPages = mdNames.filter((f, i) => kinds[i] !== 'page');
+    const other = entries.filter((f) => !f.endsWith('.md') && f !== STAMP_NAME);
     if (pages > 0) counts.set(scope, pages);
     if (other.length > 0) strays.set(scope, other);
+    if (nonPages.length > 0) nonPageNames.set(scope, nonPages);
   }
-  return { counts, strays, loose };
+  return { counts, strays, loose, nonPageNames };
 }
 
 // The report is markdown. A name read off disk or out of a ledger row is escaped, so a `|` keeps its table
@@ -73,16 +82,20 @@ function strayLine(files) {
   return `${files.length} non-\`.md\` file${files.length === 1 ? '' : 's'} staged, ignored: ${code(files)} — rename to \`.md\` so \`/superdev:publish-kb\` finds it`;
 }
 
+function nonPageLine(files) {
+  return `${files.length} \`.md\` entr${files.length === 1 ? 'y' : 'ies'} counted as no staged page: ${code(files)} — a staged page is a readable file whose frontmatter carries a \`title\` and an \`action\` of \`upsert\`, \`patch\`, or \`delete\``;
+}
+
 function looseLine(files) {
   return `${files.length} file${files.length === 1 ? '' : 's'} staged directly under \`.superdev/kb-pending\`, not in a scope directory: ${code(files)} — move each under a \`<scope>/\` subdirectory, named \`<title-slug>.md\` (or \`<title-slug>--<section-slug>.md\` for a patch), so \`/superdev:publish-kb\` finds it`;
 }
 
 function verbStatus(cwd) {
-  const { counts: pending, strays, loose } = stagedPageCounts(cwd);
+  const { counts: pending, strays, loose, nonPageNames } = stagedPageCounts(cwd);
   const pendingShown = new Set();
   const straysShown = new Set();
   const { scopesDir, names: entries } = scanRunRoots(cwd);
-  if (entries.length === 0 && pending.size === 0 && strays.size === 0 && loose.length === 0) {
+  if (entries.length === 0 && pending.size === 0 && strays.size === 0 && nonPageNames.size === 0 && loose.length === 0) {
     console.log('No superdev runs found in this repo.');
     return;
   }
@@ -111,6 +124,11 @@ function verbStatus(cwd) {
     const strayFiles = strays.get(scope);
     if (strayFiles) {
       note(scope, 'stray files', strayLine(strayFiles));
+      straysShown.add(scope);
+    }
+    const nonPages = nonPageNames.get(scope);
+    if (nonPages) {
+      note(scope, 'non-page files', nonPageLine(nonPages));
       straysShown.add(scope);
     }
   }
@@ -174,13 +192,15 @@ function verbStatus(cwd) {
   // A pending scope with no readable ledger still has pages (or stray files) waiting: `_adhoc` never has
   // a run root, and a pruned or unreadable run leaves one behind too. Reporting only the scopes above
   // would hide exactly the pages, and the stray files, least likely to be remembered.
-  const unreported = new Set([...pending.keys(), ...strays.keys()].filter((s) => !pendingShown.has(s) && !straysShown.has(s)));
+  const unreported = new Set([...pending.keys(), ...strays.keys(), ...nonPageNames.keys()].filter((s) => !pendingShown.has(s) && !straysShown.has(s)));
   for (const scope of [...unreported].sort()) {
     row(scope, 'no ledger');
     const pages = pending.get(scope);
     if (pages) note(scope, 'pending publish', pendingLine(scope, pages));
     const strayFiles = strays.get(scope);
     if (strayFiles) note(scope, 'stray files', strayLine(strayFiles));
+    const nonPages = nonPageNames.get(scope);
+    if (nonPages) note(scope, 'non-page files', nonPageLine(nonPages));
   }
   if (loose.length > 0) notes.push(`|  | loose files | ${looseLine(loose)} |`);
   const out = [];
@@ -193,28 +213,50 @@ function verbStatus(cwd) {
 }
 
 // A scope's staging directory, where its staged knowledge-base pages wait for /superdev:publish-kb
-// (ADR 0023, ADR 0119). `--count` prints the number of `.md` pages there instead, 0 for a missing
-// directory: regular `.md` files only, which is stricter than `stagedPageCounts`, whose count takes any entry named `*.md`. `--line` prints
+// (ADR 0023, ADR 0119). `--count` prints the number of Staged pages there instead (`classifyStagedEntry`), 0 for a missing
+// directory; an unreadable `.md` entry refuses it, as a directory read failure does. `--line` prints
 // the close steps' staged-pages line: nothing for no page, one could-not-read line (no count) for a read
 // that fails for any reason (INV-0121, INV-0123). The scope is the one positional argument; an unknown
-// flag, a second positional, and `--line` with `--count` are refused.
+// flag, a second positional, and `--line` with `--count` are refused. `--stamp <sha>` writes the Merge stamp
+// (`.merge-stamp`, atomically) beside a staged page and prints whether it wrote; it prints that it wrote none, and exits 0,
+// for an absent directory or one with no page. It is refused for a sha that is not 40 or 64 hex characters, for any
+// other flag beside it, for an unreadable `.md` entry (named), and for a failed directory read or write.
 function verbStaging(cwd, args) {
   // The scope comes first; a leading flag is no scope.
   const positional = args.slice(0, 1).filter((a) => !a.startsWith('-'));
-  const flags = args.slice(positional.length);
+  let flags = args.slice(positional.length);
+  const stampAt = flags.indexOf('--stamp');
+  let sha = null;
+  if (stampAt >= 0) {
+    sha = flags[stampAt + 1];
+    if (!isFullSha(sha)) fail(`staging: --stamp needs a full commit sha (40 or 64 hex characters), got ${sha === undefined ? 'nothing' : sha}`);
+    if (flags.length !== 2) fail('staging: --stamp takes no other flag');
+    flags = [];
+  }
   const unknown = flags.find((f) => f !== '--count' && f !== '--line');
-  if (unknown) fail(`staging: unknown argument ${unknown}; expected <scope> [--count|--line]`);
+  if (unknown) fail(`staging: unknown argument ${unknown}; expected <scope> [--count|--line|--stamp <sha>]`);
   const count = flags.includes('--count');
   const line = flags.includes('--line');
   if (count && line) fail('staging: --count and --line are exclusive');
   const dir = mainTreePath(cwd, 'staging', 'kb-pending', positional[0]);
+  if (sha) {
+    let wrote;
+    try {
+      wrote = writeStamp(dir, sha);
+    } catch (e) {
+      fail(`staging: cannot write the merge stamp in ${dir}: ${e.code || e.message}`);
+    }
+    console.log(wrote ? `wrote ${path.join(dir, STAMP_NAME)}` : 'no staged page; merge stamp not written');
+    return;
+  }
   if (!count && !line) {
     console.log(dir);
     return;
   }
   let pages = 0;
+  let kinds = [];
   try {
-    pages = fs.readdirSync(dir, { withFileTypes: true }).filter((d) => d.isFile() && d.name.endsWith('.md')).length;
+    kinds = fs.readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => [n, classifyStagedEntry(path.join(dir, n))]);
   } catch (e) {
     if (e.code !== 'ENOENT') {
       if (!line) fail(`staging: cannot read ${dir}: ${e.code || e.message}`);
@@ -222,6 +264,14 @@ function verbStaging(cwd, args) {
       return;
     }
   }
+  // An unreadable `.md` entry may be a page, so no count is printed that could be short.
+  const unreadable = kinds.find(([, c]) => c.kind === 'unreadable');
+  if (unreadable) {
+    if (!line) fail(`staging: cannot read ${path.join(dir, unreadable[0])}: ${unreadable[1].reason}`);
+    console.log('The staged knowledge-base page count could not be read.');
+    return;
+  }
+  pages = kinds.filter(([, c]) => c.kind === 'page').length;
   if (!line) console.log(String(pages));
   else if (pages > 0) console.log(`${pages} staged knowledge-base page(s) wait in ${dir}. /superdev:wrap-up keeps them.`);
 }

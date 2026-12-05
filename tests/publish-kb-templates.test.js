@@ -58,8 +58,9 @@ function pinForgejoTemplates(realDoc, HOST) {
     'if [ -n "$TEA_STUB_PAGE_DIR" ]; then for a; do url=$a; done\n' +
     '  p=$(printf "%s" "$url" | sed -n "s/.*[?&]page=\\([0-9]*\\).*/\\1/p")\n' +
     '  printf "HTTP/2.0 %s\\n" "$(cat "$TEA_STUB_PAGE_DIR/$p.status" 2>/dev/null || echo 200 OK)" >&2\n' +
+    '  cat "$TEA_STUB_PAGE_DIR/$p.headers" >&2 2>/dev/null\n' +
     '  cat "$TEA_STUB_PAGE_DIR/$p.body"; exit 0; fi\n' +
-    'printf "HTTP/2.0 %s\\n" "$TEA_STUB_STATUS" >&2\nprintf "%s" "$TEA_STUB_BODY"\n', { mode: 0o755 });
+    'printf "HTTP/2.0 %s\\n" "$TEA_STUB_STATUS" >&2\n[ -n "$TEA_STUB_HEADERS" ] && printf "%b\\n" "$TEA_STUB_HEADERS" >&2\nprintf "%s" "$TEA_STUB_BODY"\n', { mode: 0o755 });
 
   const oneLogin = JSON.stringify([
     { name: 'other', url: 'https://example.org', user: 'x' },
@@ -80,7 +81,7 @@ function pinForgejoTemplates(realDoc, HOST) {
     });
   }
 
-  const notThere = runFindTemplate(JSON.stringify([{ title: 'Other Page', sub_url: 'x' }]));
+  const notThere = runFindTemplate(JSON.stringify([{ title: 'Other Page', sub_url: 'x' }]), '200 OK', oneLogin, { TEA_STUB_HEADERS: 'X-Total-Count: 1' });
   assert.equal(notThere.status, 3, 'a listing that plainly lacks the title answers absent (3)');
 
   const there = runFindTemplate(JSON.stringify([{ title: 'Missing Page', sub_url: 'missing-page' }]));
@@ -133,30 +134,46 @@ function pinForgejoTemplates(realDoc, HOST) {
   const malformed = runFindTemplate('not json at all');
   assert.equal(malformed.status, 2, 'a jq parse failure is not absence — must answer 2, never 3');
 
-  // A full page of 50 is never the last page: find reads the next one, and only a short page ends
-  // the listing. Every page must answer 200, or the whole find answers 2.
+  // Paging runs until page x 50 reaches the X-Total-Count header, because the host counts non-page
+  // root entries in the window and returns only pages, so a page can hold fewer than 50 entries and
+  // not be the last. Every page must answer 200, or the whole find answers 2. A page entry is
+  // [body, status, headers].
   function runPagedFind(pages) {
     const dir = fs.mkdtempSync(path.join(stubDir, 'pages-'));
-    pages.forEach(([body, status], i) => {
+    pages.forEach(([body, status, headers], i) => {
       fs.writeFileSync(path.join(dir, `${i + 1}.body`), body);
       if (status) fs.writeFileSync(path.join(dir, `${i + 1}.status`), status);
+      if (headers) fs.writeFileSync(path.join(dir, `${i + 1}.headers`), headers);
     });
     return runFindTemplate('', '200 OK', oneLogin, { TEA_STUB_PAGE_DIR: dir });
   }
-  const fullPage = JSON.stringify(Array.from({ length: 50 }, (_, i) => ({ title: `Page ${i}`, sub_url: `s${i}` })));
-  const onPageTwo = runPagedFind([[fullPage], [JSON.stringify([{ title: 'Missing Page', sub_url: 'on-two' }])]]);
-  assert.equal(onPageTwo.status, 0, 'a title on the second listing page answers found (0)');
+  const mkPage = (n, tag) => JSON.stringify(Array.from({ length: n }, (_, i) => ({ title: `${tag} ${i}`, sub_url: `s${i}` })));
+  const fullPage = mkPage(50, 'Page');
+  const total120 = 'X-Total-Count: 120\r\n';
+  const onPageTwo = runPagedFind([[mkPage(48, 'Page'), '', total120], [JSON.stringify([{ title: 'Missing Page', sub_url: 'on-two' }]), '', total120]]);
+  assert.equal(onPageTwo.status, 0, 'a title on the second page after a 48-entry first page answers found (0)');
   assert.deepEqual(JSON.parse(onPageTwo.stdout), { sub_url: 'on-two' });
-  const absentAfterTwo = runPagedFind([[fullPage], [JSON.stringify([{ title: 'Other Page', sub_url: 'x' }])]]);
-  assert.equal(absentAfterTwo.status, 3, 'a title on no page, ended by a short page, answers absent (3)');
-  const emptyPageTwo = runPagedFind([[fullPage], ['[]']]);
-  assert.equal(emptyPageTwo.status, 3, 'an empty page after a full one ends the listing as absent (3)');
-  const pageTwoFails = runPagedFind([[fullPage], [JSON.stringify({ message: 'boom' }), '500 Internal Server Error']]);
+  const absentAfterThree = runPagedFind([[mkPage(48, 'A'), '', 'x-total-count: 120\r\n'], [mkPage(48, 'B'), '', 'x-total-count: 120\r\n'], [mkPage(10, 'C'), '', 'x-total-count: 120\r\n']]);
+  assert.equal(absentAfterThree.status, 3, 'a title on no page of a 120-entry listing answers absent (3) after page 3');
+  const absentAtTwo = runPagedFind([[mkPage(50, 'A'), '', 'X-Total-Count: 100\r\n'], [mkPage(50, 'B'), '', 'X-Total-Count: 100\r\n']]);
+  assert.equal(absentAtTwo.status, 3, 'paging ends when page x 50 reaches the total');
+  const zeroTotal = runPagedFind([['[]', '', 'X-Total-Count: 0\r\n']]);
+  assert.equal(zeroTotal.status, 3, 'a total of 0 answers absent (3)');
+  for (const [headers, what] of [['', 'a missing total-count header'], ['X-Total-Count: \r\n', 'an empty total-count header'], ['X-Total-Count: abc\r\n', 'a non-numeric total-count header'], ['X-Total-Count: -3\r\n', 'a negative total-count header']]) {
+    const noVerdict = runPagedFind([[mkPage(3, 'Other'), '', headers]]);
+    assert.equal(noVerdict.status, 2, `a 200 page without the title and with ${what} answers no verdict (2)`);
+  }
+  const foundNoHeader = runPagedFind([[JSON.stringify([{ title: 'Missing Page', sub_url: 'hit' }])]]);
+  assert.equal(foundNoHeader.status, 0, 'a page holding the title answers found (0) with no total-count header');
+  assert.deepEqual(JSON.parse(foundNoHeader.stdout), { sub_url: 'hit' });
+  const foundBadHeader = runPagedFind([[JSON.stringify([{ title: 'Missing Page', sub_url: 'hit' }]), '', 'X-Total-Count: abc\r\n']]);
+  assert.equal(foundBadHeader.status, 0, 'a page holding the title answers found (0) whatever the header holds');
+  const pageTwoFails = runPagedFind([[fullPage, '', total120], [JSON.stringify({ message: 'boom' }), '500 Internal Server Error']]);
   assert.equal(pageTwoFails.status, 2, 'a failed later page must answer 2, never 3');
   fs.rmSync(repoLog, { force: true });
   const pageTwoNotFound = runFindTemplate('', '200 OK', oneLogin, {
     TEA_STUB_PAGE_DIR: (() => { const d = fs.mkdtempSync(path.join(stubDir, 'pages-'));
-      fs.writeFileSync(path.join(d, '1.body'), fullPage);
+      fs.writeFileSync(path.join(d, '1.body'), fullPage); fs.writeFileSync(path.join(d, '1.headers'), total120);
       fs.writeFileSync(path.join(d, '2.body'), notFound); fs.writeFileSync(path.join(d, '2.status'), '404 Not Found'); return d; })(),
     TEA_STUB_REPO_LOG: repoLog, TEA_STUB_REPO_STATUS: 'HTTP/2.0 200 OK',
     TEA_STUB_REPO_BODY: JSON.stringify({ has_wiki: true, external_wiki: null }),
@@ -193,7 +210,7 @@ function pinForgejoTemplates(realDoc, HOST) {
 
   // `knowledge-base.teaLogin` picks one of the several matching logins; a name matching none answers 2.
   const twoLogins = JSON.stringify([{ name: 'a', url: HOST }, { name: 'b', url: HOST }, { name: 'z', url: 'https://example.org' }]);
-  const picked = runFindTemplate(missPage, '200 OK', twoLogins, {}, { teaLogin: 'b' });
+  const picked = runFindTemplate(missPage, '200 OK', twoLogins, { TEA_STUB_HEADERS: 'X-Total-Count: 1' }, { teaLogin: 'b' });
   assert.equal(picked.status, 3, 'a named login among several matches resolves, so the listing answers absent (3)');
   const unknown = runFindTemplate(missPage, '200 OK', twoLogins, {}, { teaLogin: 'nope' });
   assert.equal(unknown.status, 2, 'a named login matching none answers 2');
