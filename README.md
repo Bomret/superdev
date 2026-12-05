@@ -160,8 +160,8 @@ and blocks it.
 #### Example
 
 The example below is illustrative. Its keys and titles are invented, and the exact wording and layout may differ.
-You type the command with the change type `docs`, which is your merge consent for the set it prints, and you answer
-the permission question with `auto`. Anchor `#9002` depends on `#9001`, so the set lists `#9002` second, and the
+You type the command with the change type `docs`. Typing the command is your merge consent for the set the command
+prints. You answer the permission question with `auto`. Anchor `#9002` depends on `#9001`, so the set lists `#9002` second, and the
 session for `#9002` starts only after `#9001` closes.
 
 ```text
