@@ -67,6 +67,11 @@ test('A Gate marker mentioned mid-line, inside backticks for example, is left un
   assert.strictEqual(check(body, '#5=API').out, 'open base #5\nunsatisfied');
 });
 
+test('A Gate or Gate-cleared line inside a fenced code block is a quoted example and left unread.', () => {
+  const body = '```\n**Gate:** base #9\n**Gate cleared:** base API\n- **Gate:** base #5\n```\n**Gate:** base #5\n';
+  assert.strictEqual(check(body, '#5=API').out, 'open base #5\nunsatisfied');
+});
+
 test('A slice body with no Gate line prints satisfied.', () => {
   assert.strictEqual(check('## Spec\n\nplain\n').out, 'satisfied');
 });

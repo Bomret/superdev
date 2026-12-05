@@ -4,6 +4,7 @@
 
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');
+const { maskFencedLines } = require('./md-sections.js');
 
 const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
@@ -68,7 +69,8 @@ function check(args, stdin) {
   const gates = [];
   const cleared = [];
   const components = new Set(blockers.values());
-  for (const line of linesOf(stdin)) {
+  // A line inside a fenced code block is a quoted example, never a marker.
+  for (const line of maskFencedLines(linesOf(stdin), 'gate check: the slice body', 'read')) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
     else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
     else if (startsWithMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
