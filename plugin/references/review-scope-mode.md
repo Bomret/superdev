@@ -14,7 +14,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The test command.** Applies to every test run of a scope review. The review starts no full-suite or whole-repo run (ADR 0255, INV-0193). Its fix cycles run focused, path, and fail-to-pass runs, and the scope's full-suite evidence is taken at `/superdev:ship`, through the named checks or a local run. Before the first reviews, see §4.2's red evidence.
 
-**The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` included.
+**The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` and `--conducted` included.
 
 ## 1. Range
 
@@ -100,7 +100,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 **The Unread line.** Applies to the `Unread:` line the skill's §3 ends a scope review's report with. Relay it naming the range it covers, `Unread (<base>..<head>): …`, as `final-reviewer` wrote it, so a warm or delta re-review's `none` never reads as covering the whole scope.
 
 - **The `unchanged <sha>` route** dispatches no reviewer → `Unread: not run — the recorded verdict stands at <sha>`.
-- **The line gates nothing.** §4's fix list, the combined verdict, the unattended stop, and the re-tick read nothing from it.
+- **The line gates nothing.** §4's fix list, the combined verdict, the unattended and conducted stops, and the re-tick read nothing from it.
 - Nothing records an earlier review's line. Each report relays the line of its own last reviewer, so a report after a fix cycle shows the last re-review's line over that cycle's range only, and the entry review's line is not repeated.
 
 **Fixes.** Applies to the findings of a scope review. Apply them through §4 over §4.6's fix list. This departs from the skill's apply-nothing rule. The reviewers stay read-only.
@@ -127,13 +127,13 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The base.** Applies at a stage before `shipped`, `submitted` included, read from the `stage` field of the skill's `scope.js state` call. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Bringing the scope branch to base` after the scope checkout and the run lock. It runs before §4.2's red evidence. Its own rules apply unchanged.
 
-- The unchanged rules: conflict, numbering-collision, citation, unattended-block, and degraded-fetch.
+- The unchanged rules: conflict, numbering-collision, citation, unattended-block, conducted relayed-stop, and degraded-fetch.
 - A stop there ends the review with the scopetree clean.
 - An unreachable remote records a degraded pass, and the review continues.
 - It runs no suite. Ship's full-suite evidence covers its merge together with implement's.
 - The base step records the range base `final-reviewer` starts from. Resolve `<range-base>` with `scope.js base resolve --branch <branch> --base <base> --root <run-root>` after it, and hand every dispatch the range from that value.
 
-**The preparation.** Applies at a stage before `shipped`, `submitted` included, after the base step and before §4.2's red evidence, so the tree is ready before the first fix cycle runs a test in it. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <run-root>/scopetree` in the background and wait for its end, per `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Preparing a worktree`: a merged slice or the base step can add a dependency. A failing preparation stops the review, naming the command and its exit. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+**The preparation.** Applies at a stage before `shipped`, `submitted` included, after the base step and before §4.2's red evidence, so the tree is ready before the first fix cycle runs a test in it. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <run-root>/scopetree` in the background and wait for its end, per `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Preparing a worktree`: a merged slice or the base step can add a dependency. A failing preparation stops the review, naming the command and its exit. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 
 **The reviewed-tip check.** Applies on every invocation, after the base step and the `<range-base>` resolve where they run, and before §4.2's red evidence. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed check --root <run-root> --branch <branch> --base <base>` and route on its one line (ADR 0273, INV-0201).
 
@@ -236,7 +236,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.6 The fix list
 
-**The fix list.** Applies when `final-reviewer` returned any finding, a Minor-only verdict included, the entry review warranted a cut, a set of warranted cuts alone included, a criterion is broken, or §4.2 found red evidence. Report them per §3 first. The fix list is every finding, attended and `--unattended` alike: Critical, Important, and Minor findings, warranted cuts, broken criteria, and red-evidence findings. §4.7 runs over it without asking whether to fix.
+**The fix list.** Applies when `final-reviewer` returned any finding, a Minor-only verdict included, the entry review warranted a cut, a set of warranted cuts alone included, a criterion is broken, or §4.2 found red evidence. Report them per §3 first. The fix list is every finding, attended, `--unattended`, and `--conducted` alike: Critical, Important, and Minor findings, warranted cuts, broken criteria, and red-evidence findings. §4.7 runs over it without asking whether to fix.
 
 - **A warranted cut is a Minor here**, and joins the fix list. A declined cut never joins it: the report names it with the rule it would break.
 - **A Minor-only fix list**, warranted cuts included, runs a fix cycle, a warm cycle by §4.7's **A warm cycle**, under the 3-cycle cap.
@@ -249,6 +249,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **Accepted** (the criterion's own reason) → write `accepted: <reason> (operator, <date>)` as that line's note, through `scope.js dod-line --match-file <path> --verdict accepted --note-file <path>` on `<run-root>/dod.md` and the anchor's checklist, through the store's `## Definition of Done ticks` section (controller-only). That criterion drops out of the fix list. Every other finding stays in it.
 - **A fix list the answers leave empty** → take the clean-verdict path of §4.10.
 - **`--unattended`** → never ask it and never write `accepted:`. An unmet criterion there follows the ordinary fix-or-block path.
+- **`--conducted`** → never ask it either. An unmet criterion follows the fix-or-relayed-stop path, and an answer the operator relays verbatim counts as the operator's own decision (`dod-ticks.md`'s `## The mapping gate`).
 
 ### 4.7 Fix cycles
 
@@ -286,11 +287,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 **The re-review and the cap.** Applies after the implementer returns. Re-review per §2's **The warm re-review** after each cycle.
 
 - The loop ends when the re-review lists no finding in the fix list, when its only remaining Critical or Important findings are unclosable or deferred, or when the **3-strike cap** is reached.
-- **The early escape: only unclosable Pass-to-pass findings remain among the Critical or Important ones, beside any deferred ones**, at any cycle the first verdict included → the scope proceeds under §3's combined verdict, with no further cycle. This holds attended and unattended, and neither blocks nor asks. Minors beside them are still fixed first, per §4.6.
+- **The early escape: only unclosable Pass-to-pass findings remain among the Critical or Important ones, beside any deferred ones**, at any cycle the first verdict included → the scope proceeds under §3's combined verdict, with no further cycle. This holds attended, unattended, and conducted, and none blocks or asks. Minors beside them are still fixed first, per §4.6.
 - The cap is **3 cycles in total, every cycle counting**, whichever findings drove it, a cycle driven by warranted cuts alone included. §4.1's **The moved base** states what its merge counts.
-- **A re-review whose only findings left are Minor Prompt-concept overlap or Prompt-prose form findings, in any mix** (`${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md`'s `## Prompt-concept overlap` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md`'s `## Prompt-prose form`), with no criterion standing broken → the loop ends there, attended or `--unattended`. It takes the clean-verdict path of §4.10 as a Minor remainder at the cap does.
+- **A re-review whose only findings left are Minor Prompt-concept overlap or Prompt-prose form findings, in any mix** (`${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md`'s `## Prompt-concept overlap` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md`'s `## Prompt-prose form`), with no criterion standing broken → the loop ends there, attended, `--unattended`, or `--conducted`. It takes the clean-verdict path of §4.10 as a Minor remainder at the cap does.
 - **At the cap, a finding in the fix list still stands** → take `review-scope-holds.md`'s `## At the cap`.
-- **A clean verdict** ends the loop, attended or unattended, and takes §4.10. A finding it leaves standing outside the fix list is a follow-up, never a fourth cycle.
+- **A clean verdict** ends the loop, attended, unattended, or conducted, and takes §4.10. A finding it leaves standing outside the fix list is a follow-up, never a fourth cycle.
 
 ### 4.8 Degraded fix dispatch and advisory notes
 
@@ -299,7 +300,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 **Advisory notes.** Applies to `final-reviewer`'s `### Ceiling` section. It gates nothing. Carry it into the report. A warranted cut is no advisory note: it is a Minor finding of §4.6.
 
 - It holds up no handoff, starts no fix cycle, and changes no stage.
-- That holds attended and unattended alike.
+- That holds attended, unattended, and conducted alike.
 
 **The verification-ceiling case.** Applies to a criterion only a deploy or another outward-facing change can verify (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Verification ceiling`). Carry it into §3's report as unmet with a one-line note on why. Its `dod.md` line carries a `ceiling:` note, written by §4.5's **A `ceiling` verdict** where the line lacked one, or keeps an operator's `accepted:` note. Never fold it into the fix loop.
 
@@ -337,7 +338,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The covered tip.** Applies to every exit that judged the tip and wrote or left the review stage, after **The reviewed tip** and before the step clear (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as **The reviewed tip** names it. `/superdev:ship` merges only a covered tip, so every such exit records it, a finding standing or not.
 
-- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended or unattended, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
+- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended, unattended, or conducted, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
 - **The exits that leave it as it stands**: every other blocked stop, a refusal, a `First:` wait, and every exit with no judged tip. The standing-defect writes of the anchor check's refusal at review entry leave it too; the review continues, and its later exit records it.
 - **A refused `covered set`** → report it in one line and go on to the step clear. `/superdev:ship` then refuses on its next start and names the missing record.
 - **A conflict-free base merge** §4.1's **The moved base** makes after the verdict leaves the covered tip at the judged tip, and `covered check` accepts that merge. A conflict-resolving merge's re-review judges its `<merge-tip>`, which this write then covers.
@@ -361,5 +362,5 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **A stop that made the standing-defect writes of `review-scope-holds.md`**, the cap of §4.7, or the anchor check of the anchor re-sync at a stage before `shipped`, a failed re-read included → put `Blocked: <reason>` before the fence, and print `/superdev:review <scope-slug>` in it as the command that resumes the run.
 - **The `docs` untick wrote an `**Unresolved:**` entry** → on a scope at `submitted`, start `/superdev:document <range>`, carrying the concrete range §1 resolved. Below `submitted`, and where the start is refused or fails, print it, and say in one line that it re-judges the unticked `docs` lines. `/superdev:submit-pr` and `/superdev:ship` wait for it.
-- **The stage reads `submitted`** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first. `carried` on an attended run → start `/superdev:ship <scope>`. `none`, an unattended run, an ad-hoc review, and a start that is refused or fails → print `/superdev:ship <scope>`, and say in one line that it merges the pull request `/superdev:submit-pr` opened. Where this review merged base or landed a fix commit, say in one more line that the merged tip is local and `/superdev:ship` pushes it.
+- **The stage reads `submitted`** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first. `carried` on an attended run → start `/superdev:ship <scope>`. A conducted run starts no ship and relays the ship question, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted` (INV-0221). `none`, an unattended run, an ad-hoc review, and a start that is refused or fails → print `/superdev:ship <scope>`, and say in one line that it merges the pull request `/superdev:submit-pr` opened. Where this review merged base or landed a fix commit, say in one more line that the merged tip is local and `/superdev:ship` pushes it.
 - **Otherwise** → start `/superdev:document <range>`, carrying the concrete range §1 resolved. Where the start is refused or fails, print it, and say in one line that it reconciles the in-repo docs and the knowledge base with the merged state.

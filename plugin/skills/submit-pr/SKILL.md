@@ -1,7 +1,7 @@
 ---
 name: submit-pr
 description: Submit a pull request for a superdev scope — the stage gate, the Unresolved ask-once, and the pull request body. The last step of the implement chain; run it after /superdev:review and /superdev:document.
-argument-hint: "[<scope>  (empty = the only run in this repo)]  [--unattended]"
+argument-hint: "[<scope>  (empty = the only run in this repo)]  [--unattended | --conducted]"
 ---
 
 # superdev submit-pr
@@ -14,7 +14,7 @@ Applies to every start. You open a pull request for a run whose slices are on th
 - **`<branch>`**: the scope branch, the ledger's `**Branch:**` line, the `branch` field of the one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call this entry makes. §3 reads the `stage` and `pr` fields of that same output.
 - **`<sha>`**: `git rev-parse <branch>`, run in the scope checkout.
 - **The publish**: the run's one snapshot publish, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section. It is the last act of the exit that ends the run, after the closer §3's **The step** lists. No write site publishes.
-- **An unattended block**: a stop that counts as a block under `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
+- **An unattended block**: a stop that counts as a block under `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. Under `--conducted` the same stop is a relayed stop, per its **Conducted** section.
 - **The body**: the pull request body §5 builds.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
@@ -26,6 +26,8 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 ## 1. Scope + run root
 
 **An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. It is never part of the scope slug.
+
+**A `--conducted` argument.** Applies before anything else in this file, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. It is never part of the scope slug. Every `--unattended` rule below applies under `--conducted`, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`.
 
 **The run root.** Applies to every start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section.
 
@@ -47,7 +49,7 @@ Applies to every start past §1. Find the scope checkout.
 - **`submitted`** → report that the scope is already submitted. Print the pull request the `pr` field of that same `state` output names; on `absent`, print the existing pull request if the code host still lists one. Stop, and open no second one.
 - **Any other stage** → take **An unattended stage** and then **The step**.
 
-**An unattended stage.** Applies under `--unattended` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
+**An unattended stage.** Applies under `--unattended` or `--conducted` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
 
 **The step.** Applies to every other run at any other stage. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set submit --root <run-root>` before any other ledger or store write. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
@@ -67,7 +69,7 @@ Applies to every start past §1. Find the scope checkout.
 
 - **No output** → proceed silently.
 - **Output present, attended** → name every bullet and ask once whether to submit with it standing. Declined → stop, open no pull request, and write nothing further. Confirmed → proceed, and record in the report that the scope was submitted with the defect standing.
-- **Output present, `--unattended`** → refuse. Name what stands, open no pull request, and stop.
+- **Output present, `--unattended` or `--conducted`** → refuse. Name what stands, open no pull request, and stop.
 
 **A criterion that holds no stage.** Applies to a `dod.md` criterion noted `accepted:` or `ceiling:`. It holds no stage and is no defect; a `ceiling:` line stays open until `/superdev:verify-ship` observes it (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`). It writes no `**Unresolved:**` bullet and never reaches this gate.
 

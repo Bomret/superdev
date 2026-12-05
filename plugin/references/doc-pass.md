@@ -165,7 +165,7 @@ title, plus its parent page and parent section where the configuration's hierarc
 
 - The entry goes in the same doc commit as the page's text, and the commit message and the report each state why no
   existing topic fit.
-- This asks no question and blocks no `--unattended` run. An ad-hoc pass commits the entry on the current branch.
+- This asks no question and blocks no `--unattended` or `--conducted` run. An ad-hoc pass commits the entry on the current branch.
 
 **Keep what other features wrote.** Applies to every topic page you rewrite. Rewrite it from the live body you read,
 or from the local file, keep every still-true passage on it, and change only what this range affects.

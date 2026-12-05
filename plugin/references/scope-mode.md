@@ -10,7 +10,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
 
 - **`scope-mode.md`** — `## The scope slug`, `## The change type`, `## A live scope run`, `## Resolving an empty
   argument`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
-  `## Unattended`, `## Verification ceiling`, and `## The stage never moves backwards`.
+  `## Unattended`, `## Conducted`, `## Verification ceiling`, and `## The stage never moves backwards`.
 - **`scope-branch.md`** — `## Containment`, `## Cutting the scope branch`, `## Preparing a worktree`,
   `## Pushing the scope branch`, and `## Bringing the scope branch to base`.
 - **`run-state.md`** — `## The ledger` and `## Publishing run state`.
@@ -30,7 +30,8 @@ names the file that holds the sections it maps. Read a mapped section from the f
 | `/superdev:implement`, `/superdev:review`, `/superdev:submit-pr`, on an empty argument | `scope-mode.md`'s `## Resolving an empty argument` |
 | `/superdev:plan`, for its own cut | `scope-branch.md`'s `## Cutting the scope branch` and `## Containment`; `scope-mode.md`'s `## The run lock` |
 
-A run is unattended from its first command, so every reader applies `## Unattended` from that command on.
+A run is unattended from its first command, so every reader applies `## Unattended` from that command on. A conducted
+command applies `## Conducted` beside it.
 
 ## The scope slug
 
@@ -77,7 +78,8 @@ artifact by that absolute path: `<run-root>/ledger.md`, `<run-root>/dod.md`, `<r
 
 - **Exactly one candidate** → use it.
 - **Several candidates** → list each one with its stage, and ask the operator which one to use. **`--unattended`** →
-  block instead of asking, per `## Unattended`, naming the candidates found.
+  block instead of asking, per `## Unattended`, naming the candidates found. **`--conducted`** → a relayed stop
+  instead, per `## Conducted`.
 - **No candidate** → report that none exists, with every run root the repository holds and its stage, and stop. Never
   guess at a subject nothing named.
 
@@ -93,7 +95,7 @@ verdict:
 
 - **`one <slug> <stage>`** → exactly one candidate. Use it.
 - **`several`** → one `<slug> <stage>` line per candidate follows. List them and ask the operator, or block under
-  `--unattended`, per the cascade.
+  `--unattended` or relay under `--conducted`, per the cascade.
 - **`none`** → one `<slug> <stage>` line per run root the repository holds follows, the stage reading `absent` where
   the ledger names none and `unreadable` where it cannot be read or names a stage outside the ledger's stages. Report
   them and stop.
@@ -176,7 +178,7 @@ nearest and written `<n>m`:
   Proceed.
 - **`live <age> <stage> <lock content>`** → a lock under an hour old at any other stage, a lock dated in the future
   included: a live implement run (`CONTEXT.md`). Attended: name the lock's age and content and the ledger's stage, and
-  ask whether to continue. Unattended: block, per `## Unattended`.
+  ask whether to continue. Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
 - **A lock that is no regular file, or cannot be read**, at any stage, `planned` included → the verb refuses with one
   line naming it. Surface that line and stop.
 
@@ -203,7 +205,11 @@ stops with `locked` on a lock under an hour old that names another nonce: with n
 **Writing the lock.** Applies to the execution playbooks and `/superdev:plan`, right after their own cut. Write
 `<run-root>/run.lock` into the run root once `scope-branch.md`'s `## Cutting the scope branch` has cut or reused the
 scopetree, at both tiers, using the absolute run-init `<run-root>` path in the invoking checkout. Refresh the file if
-it already exists, the case a `resumed` run finds, once implement's liveness check has passed.
+it already exists, the case a `resumed` run finds, once implement's liveness check has passed. Implement writes the
+lock's content on every write, a refresh of an existing lock included: a conducted implement writes `conducted
+<session id>` (`## Conducted`'s **The run lock**), and any other implement writes `implement <nonce>`, a text of its own
+that never begins with `conducted`. A takeover of a conducted run's lock then always changes what **Resuming** step 1
+reads.
 
 - Plan's `scope.js open` writes the lock, refreshes it on plan's §6 call, and checks it itself.
 - On a `resumed` run, the liveness check at run init is the one lock read. The playbook's own **Resume** step makes
@@ -214,7 +220,8 @@ the run finishes. The lock spans the whole chain, and `/superdev:wrap-up` remove
 
 **Every other caller only refreshes.** Applies to `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`,
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up`. Each refreshes the lock's mtime at its own step.
-Never create the lock: a missing lock there means no live run to refresh.
+Never create the lock: a missing lock there means no live run to refresh. A conducted caller's refresh also writes the
+lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
 chain, and a lock older than an hour is dead. Every line written to the run's `trace.log` refreshes it too, from the
@@ -269,8 +276,61 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
 
 Both store writes are best-effort: a failed write is logged, and the block still holds.
 
-**Without the token nothing changes.** Applies to every command run without `--unattended`. It asks exactly what it
+**Without the token nothing changes.** Applies to every command run without `--unattended` or `--conducted`. It asks exactly what it
 asks attended, in the same words.
+
+## Conducted
+
+**The token.** Applies to `--conducted` in a command's arguments, which the conductor passes to every chain command
+it starts (`CONTEXT.md` → *Conducted run*). Take it out of `$ARGUMENTS` before parsing anything else, as `## Unattended`
+does for its token, and keep it out of the range, the area path, and the scope slug. `--conducted` together with
+`--unattended` is refused before any write, naming both tokens. `/superdev:setup` and `/superdev:plan` take no
+`--conducted`.
+
+**A conducted command runs every rule of `## Unattended`.** Applies to a command carrying the token. It takes each
+standing answer that section's stops write, and it makes a relayed stop at each point where that section blocks.
+
+**The relayed stop.** Applies to every point where a conducted command would block. Run these steps instead of
+`## Unattended`'s **Blocking**, in this order:
+
+1. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`.
+2. Write no blocked status and no block comment to the slice store (INV-0223). The slice and the scope anchor keep
+   their status.
+3. Print `conducted: question <one-line question>` as the session's last line, naming what the operator must decide,
+   and stop. The scope branch stays standing and unshipped.
+
+**The marker lines.** Applies to the last line a conducted session prints, which the conductor's `scope.js conduct
+classify` reads:
+
+- `conducted: question <one-line question>` ends a relayed stop.
+- `conducted: waiting` ends a wait on a sibling repository's blocker or on a gate.
+- `conducted: completed <stage>` ends the last conducted command of a chain, `<stage>` being the ledger stage the
+  command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
+
+**The run lock.** Applies to every conducted command, at its lock write or its lock refresh alike. It writes the
+content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
+lock creates none.
+
+**Resuming.** Applies to a conducted session the conductor resumes with the operator's answer as the prompt.
+
+1. Read `<run-root>/run.lock`. Any content other than exactly `conducted <own session id>`, an absent lock included,
+   means the run was taken over: make a relayed stop without its step 1 saying so, and write nothing.
+2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
+   the anchor`, then print `conducted: completed <stage>`.
+3. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
+   run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
+   operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).
+
+**An interview command.** Applies to a conducted command that would start `/superdev:setup` or `/superdev:plan`, ship's
+repair route included. Make a relayed stop whose question names the command to run in that checkout, and start
+nothing.
+
+**A relay wait.** Applies to the operator reading a conducted run. A relay wait longer than an hour leaves the run lock
+stale, so an implement typed in that checkout can take the run over. `/superdev:status` shows a run at a relayed stop
+as in flight, because the stop writes nothing to the store.
+
+**Denials.** Applies to a denied dispatch. `scope.js denial <pass> --conducted --root <run-root>` prints `relay`
+wherever `--unattended` prints a `block …` verdict, and a reader turns `relay` into a relayed stop.
 
 ## Verification ceiling
 

@@ -1,7 +1,7 @@
 ---
 name: review
 description: Review a change — a commit range, a branch, a path, or the working tree — for correctness, architecture, security, and over-engineering. Read-only on an ad-hoc range, except an inline fix of Minors on the operator's yes; on a live superdev scope it reviews against the DoD and can drive the fix loop.
-argument-hint: "[BASE..HEAD | branch | path | scope-slug | (empty, or the top-level path = changes, else a scope run, else the whole repo)]  [--unattended]  [--chained]  [-- what it should do]"
+argument-hint: "[BASE..HEAD | branch | path | scope-slug | (empty, or the top-level path = changes, else a scope run, else the whole repo)]  [--unattended | --conducted]  [--chained]  [-- what it should do]"
 ---
 
 # superdev review
@@ -18,7 +18,7 @@ Review a change end to end. §1 decides the mode.
 - A scope review starts or prints its next command per `review-scope-mode.md`'s closing message and integration bar.
 - A run under `--chained` prints no Next block, and an ad-hoc review starts nothing.
 - An ad-hoc review's block names `/superdev:plan` where a Critical or Important finding or a failed focused run stands, the state after an inline fix included.
-- Any other ad-hoc review's block says no command follows: a clean review, a Minor-only remainder fixed, declined, unoffered, or left under `--unattended`. After an inline fix it names the fix branch.
+- Any other ad-hoc review's block says no command follows: a clean review, a Minor-only remainder fixed, declined, unoffered, or left under `--unattended` or `--conducted`. After an inline fix it names the fix branch.
 
 ## 0. Config (optional)
 
@@ -33,6 +33,7 @@ Review a change end to end. §1 decides the mode.
 **The flags.** Applies to `$ARGUMENTS` before any parsing. Neither flag is ever part of the range or the trailing description.
 
 - **`--unattended`** comes out first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
+- **`--conducted`** comes out beside it, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and is refused together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`.
 - **`--chained`** comes out the same way. It marks a run `/superdev:sweep` dispatched as its code leg, in the **chained posture** (CONTEXT.md). The concepts below state what it changes.
 
 **The parse.** Applies after the flags. Parse `$ARGUMENTS` into a **range** and an optional trailing description of what the change should do.
@@ -98,11 +99,11 @@ Review a change end to end. §1 decides the mode.
 2. **`merge-base(base, HEAD)..HEAD` is non-empty** → review that. When HEAD is a branch a live run root names, the range base per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base` replaces the merge-base: `<range-base>..HEAD`. Any other HEAD keeps `merge-base(base, HEAD)`.
 3. **Not under `--chained`** → run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over the run roots at stage `merged` or `documented-unreviewed`, the stages the chain hands to this review.
    - Its resolved candidate is a scope slug. Resolve its range as the scope-branch concept below states.
-   - Several candidates still put the question, and block under `--unattended`, as `## Resolving an empty argument` states.
+   - Several candidates still put the question, and block under `--unattended` or relay under `--conducted`, as `## Resolving an empty argument` states.
    - **No candidate** → go on to step 4. This review adds step 3 after the shared cascade, so the cascade's own **No candidate** stop does not apply here.
 4. **Otherwise** → **standing code of the whole repository**: the files at `HEAD`, the standing-code shape applied to the top level.
    - Before any reviewer starts, the range announcement lists every run root with its stage (the `none` lines of `scope.js candidates --stage merged,documented-unreviewed`, which step 3 already printed when it ran, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument`, *Run-root enumeration*) and adds a `/superdev:review <scope-slug>` line for the operator who meant a run. A repository with no run root says so.
-   - The review is ad-hoc, attended or unattended: no ledger write, no run lock, no fix loop.
+   - The review is ad-hoc, attended, unattended, or conducted: no ledger write, no run lock, no fix loop.
    - No files at `HEAD` → say there is nothing to review and dispatch nobody.
 
 **A scope slug.** Applies to an argument that fails every shape above: no `..`, no ref (the ref shape test or the quoted commit peel fails), and no path on disk. Validate it against `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug` charset (`[a-zA-Z0-9][a-zA-Z0-9_-]*`, the test `lib/ledger.js`'s `SLUG_RE` applies) first. Address `.superdev/scopes/<arg>/` only after the slug passes.
@@ -175,8 +176,8 @@ Review a change end to end. §1 decides the mode.
 
 **A denied `final-reviewer` dispatch.** Applies when the permission classifier denies the dispatch. The denial is a degraded pass. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section.
 
-- **An ad-hoc run** → attended or unattended, review inline yourself and say so in §3's report. An ad-hoc run has no run root, records no denial, and asks no verdict.
-- **A live scope run** → take the writes of `${CLAUDE_PLUGIN_ROOT}/references/review-scope-denials.md`'s `## A denied final-reviewer dispatch`, then ask `scope.js denial final-reviewer [--unattended] --root <run-root>` for the verdict, passing `--unattended` on an unattended run: `inline` → review inline yourself and say so in §3's report, and a `block …` verdict blocks.
+- **An ad-hoc run** → attended, unattended, or conducted, review inline yourself and say so in §3's report. An ad-hoc run has no run root, records no denial, and asks no verdict.
+- **A live scope run** → take the writes of `${CLAUDE_PLUGIN_ROOT}/references/review-scope-denials.md`'s `## A denied final-reviewer dispatch`, then ask `scope.js denial final-reviewer [--unattended | --conducted] --root <run-root>` for the verdict, passing `--unattended` on an unattended run and `--conducted` on a conducted run: `inline` → review inline yourself and say so in §3's report, a `block …` verdict blocks, and `relay` makes a relayed stop.
 
 ## 3. Report
 
@@ -221,7 +222,7 @@ Unread: [none | <path>, … | not reported | not run — <reason>]
 
 **The inline-fix gate**. Applies to an ad-hoc review once its report is out. Offer the inline fix only when every condition below holds.
 
-- The run is attended, with neither `--chained` nor `--unattended`.
+- The run is attended, with none of `--chained`, `--unattended`, and `--conducted`.
 - No Critical or Important finding stands.
 - The focused run did not come back `fail`. A `not run` passes.
 - At least one Minor finding or warranted cut stands (§2's warranted-cut concept).

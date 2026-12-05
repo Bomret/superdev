@@ -96,11 +96,12 @@ execution playbook. `/superdev:plan`'s `scope.js open` computes the same value f
   worktree holds the branch, the same stop `resumed` takes. Then check the scopetree is clean: `git -C
   <run-root>/scopetree status --porcelain` returns nothing.
   - **Dirty** → name what `status --porcelain` reported and stop, cutting nothing. **`--unattended` → block**, per
-    `scope-mode.md`'s `## Unattended`.
+    `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
   - **Clean** → re-point it to `<base>` with `git reset --hard <base>` inside it. `git merge --ff-only <base>` exits
     128 on a squash-merged branch.
 - **Present and not contained** → print `git log <base>..<branch> --oneline` for the operator, ask, and print `git
-  branch -m <branch> <branch>-<date>` as the remedy. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+  branch -m <branch> <branch>-<date>` as the remedy. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
+  `## Conducted`.
 
 **Plan's cut.** Applies to `/superdev:plan`. Its cut is `scope.js open`, which applies the `fresh` rule in
 `lib/plan-open.js` and prints `not-contained`, `dirty`, or `held` where the rule stops. Plan acts on the printed
@@ -120,7 +121,7 @@ test. A `planned` ledger's branch was already cut, and where the name was taken,
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints). Then verify the fetch's own ref, `git rev-parse --verify <remote>/<branch>`,
    never the bare name a second time. `absent` → fetch nothing and take step 3's stop.
 3. A remote-tracking ref that still does not verify is a stop, naming the branch it looked for. **`--unattended` →
-   block**, per `scope-mode.md`'s `## Unattended`.
+   block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 4. Create or reattach the scopetree with `git worktree add <run-root>/scopetree <branch>`, naming the bare branch, at
    both tiers, whenever it is absent. Otherwise work in the one already there. The run's own lock stays as it is.
 
@@ -150,7 +151,8 @@ The verb runs the **Prepare command** (CONTEXT.md) that
   repeat it once in the run's report. A `prepare: skipped` note means the tree was already prepared.
 - **Exit 3** → the command failed, was ended by a signal, could not start, or changed a tracked file; a tracked edit
   the tree held before the command is no such change. Stop the step, naming the command and the reason the verb
-  printed, and dispatch nothing into that tree. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+  printed, and dispatch nothing into that tree. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
+  relayed stop**, per its `## Conducted`.
 - **Exit 1** → the verb refused the path. Stop the same way, naming its message.
 
 ## Pushing the scope branch
@@ -213,12 +215,12 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
 - Every commit this step makes, a renumber, a citation fix, or a merge, takes its message per `commit-messages.md`, with
   the change type and the scope anchor's store reference. A renumber or citation commit git refuses is reported with
   git's own output and stops the step, dispatching no slice. **`--unattended` → block**, per `scope-mode.md`'s
-  `## Unattended`.
+  `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 
 1. **Check the scopetree first.** `git -C <run-root>/scopetree status --porcelain` returns nothing, and `git -C
    <run-root>/scopetree rev-parse -q --verify MERGE_HEAD` finds no unfinished merge.
    - **Anything else** → name what you found and stop, discarding nothing and dispatching no slice. **`--unattended`
-     → block**, per `scope-mode.md`'s `## Unattended`.
+     → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
    - **The lite exception** (`scope.js tier --root <run-root>` prints `tier: lite`): the scopetree is dirty, no merge
      is unfinished, and a slice is `in-progress` → skip the whole base step, name the skip in the report, and leave
      the work to the playbook's `## Resume`. The next invocation brings the base in. At the full tier any dirty
@@ -243,9 +245,10 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
       <ref>`.
       - Exit 0 → nothing collides.
       - Exit 1 → renumber each printed line per `merge-conflicts.md`'s numbering-collision rule, and commit it in the
-        scopetree. A renumber asks nothing, so an unattended run renumbers the same way.
+        scopetree. A renumber asks nothing, so an unattended or conducted run renumbers the same way.
       - Exit 2 → the check could not run. Name its message and stop, dispatching no slice; never read it as no
-        collision. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+        collision. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per
+        its `## Conducted`.
    2. **Find the citations the renumber missed.** Only after a renumber commit, and before the merge, run `node
       "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" citations --range-base <range-base> --branch <branch> <id>…` with every
       old id the renumber moved, each as `collisions` printed it. It prints one `<path>:<line> <id>` line per line the
@@ -253,9 +256,10 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
       - Exit 0 → none.
       - Exit 1 → fix each named line to the new number, commit, and run it again, until it exits 0 or prints only kept
         lines. A line you judge a legitimate citation of the old number goes to the attended operator, who fixes or
-        keeps it. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+        keeps it. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
+        `## Conducted`.
       - Exit 2 → the check could not run. Name its message and stop, dispatching no slice. **`--unattended` →
-        block**, per `scope-mode.md`'s `## Unattended`.
+        block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
    3. **Merge.** `git -C <run-root>/scopetree merge-base --is-ancestor <tip> <branch>` succeeds → nothing to merge.
       Otherwise compose the merge commit's message and write its file per `commit-messages.md`, its body naming
       `<tip>`, and run `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> <tip>`, `<run-root>` spelled
@@ -270,7 +274,7 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
       range base` reads the record.
    5. **Go on.** Go to the first slice, or, for `/superdev:review`, to its preparation and then its first dispatch,
       whatever the suite record reads. A red, denied, or absent suite record asks nothing, stops nothing, and blocks no
-      unattended run.
+      unattended or conducted run.
 
 **A base that cannot be fetched is a degraded pass.** Applies to no `<remote>` configured, a failed or killed fetch, or
 a remote that does not carry `<base>`. Skip steps 2 and 3, and run step 4 with the local `<base>` in place of `<tip>`,
@@ -278,5 +282,5 @@ resolved to a full sha with `git rev-parse <base>` first, so the merge commit's 
 `**Base:**` line. Record the reason with `scope.js degraded add` after `scope.js get degraded --root
 <run-root>` shows no entry for the same reason, the second shape in `scope-findings.md`'s `## Degraded passes`.
 
-- Record and continue, attended or unattended alike.
+- Record and continue, attended, unattended, or conducted alike.
 - `/superdev:submit-pr` carries the entry into the pull request body.
