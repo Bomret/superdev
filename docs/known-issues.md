@@ -421,9 +421,9 @@ in the conductor session (ADR 0304).
 
 **Fix required at:** none.
 
-Verified 2026-12-05, on Claude Code 2.1.327: a `claude -p --model haiku --output-format json --permission-mode default`
-session asked to list its available tools whose name contains `AskUser` answered `PONG` and `NONE`. The evidence is the
-model's own report of its tool list, not a tool-registry dump.
+Verified 2026-12-05, on Claude Code 2.1.327 with superdev 0.131.0 installed from the marketplace: the `init` event of
+`claude -p --model haiku --output-format stream-json --verbose --permission-mode default` run from an empty git
+repository listed 359 tools, none of them `AskUserQuestion`, and listed `superdev@superdev` among its plugins.
 
 ## A plugin skill sent as a `claude -p` prompt runs in the directory the session starts in
 
@@ -436,8 +436,8 @@ resumes its session, and starts it with the plugin loaded by the operator's own 
 
 **Fix required at:** none. The behaviour is what the conductor needs.
 
-Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --model haiku --output-format json --permission-mode default
---plugin-dir <this checkout's plugin directory> "/superdev:status"` run from an empty git repository outside this
-checkout returned `subtype` `success` and a `result` reading "No superdev runs found in this repo. The slice store is not
-configured: `docs/agents/issue-tracker.md` does not exist." The skill ran against the empty repository's directory, which
-holds no `docs/agents/`, and not against the checkout that supplied the plugin, which does.
+Verified 2026-12-05, on Claude Code 2.1.327 with superdev 0.131.0 installed from the marketplace: `claude -p --model haiku
+--output-format json --permission-mode default "/superdev:status"` run, with no `--plugin-dir`, from an empty git
+repository outside this checkout returned `subtype` `success` and a `result` reading "No superdev runs found in this repo.
+The slice store is not configured: `docs/agents/issue-tracker.md` is absent." The skill ran against the empty
+repository's directory, which holds no `docs/agents/`, and not against this checkout, which does.

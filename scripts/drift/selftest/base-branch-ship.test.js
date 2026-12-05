@@ -186,6 +186,18 @@ module.exports = ({ assert, fixture, found }) => {
     1,
     'the conduct admission wording outside conduct is no excuse',
   );
+  const conductHead = 'Merge into the base branch ';
+  const conductCite = (startAt) => `${conductHead}${'x'.repeat(startAt - conductHead.length)}(ADR 0305).\n`;
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': conductCite(190) }).length,
+    0,
+    'the conduct admission holds where the ADR 0305 citation ends inside its 200-character reach',
+  );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': conductCite(200) }).length,
+    1,
+    'the conduct admission reaches 200 characters like its siblings, no further',
+  );
 
   // --- ship-no-opens-pr: no shipped surface pairs `/superdev:ship` with opening the pull request
   // (ADR 0096) ---

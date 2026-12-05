@@ -41,6 +41,8 @@ const SETUP_PUSH_ADMIT_FILE = path.join('skills', 'setup', 'SKILL.md');
 const SETUP_PUSH_ADMIT_PATTERN = /\bADR 0282\b/;
 // The third admitted site: `/superdev:conduct`'s clearing of a `base` gate, a fast-forward of a producer checkout's
 // local base (ADR 0305, INV-0001). Admitted the same way, by file AND by the ADR citation within reach forward.
+// The shipped sentence is admitted defensively: its `<remote>/<base>` target is no base-branch target this scanner
+// recognises, so the admission excuses a future wording rather than one the scanner flags today.
 const CONDUCT_FF_ADMIT_FILE = path.join('skills', 'conduct', 'SKILL.md');
 const CONDUCT_FF_ADMIT_PATTERN = /\bADR 0305\b/;
 const CODE_MANAGEMENT_DOC = path.join('docs', 'agents', 'code-management.md');
@@ -138,7 +140,7 @@ function scanNoBaseBranchCommit(root) {
             // against `window` alone: the admission wording can sit just past the window's edge.
             if (isShipMergeAdmitFile && SHIP_MERGE_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
             if (isSetupPushAdmitFile && SETUP_PUSH_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
-            if (isConductFfAdmitFile && CONDUCT_FF_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 400))) continue;
+            if (isConductFfAdmitFile && CONDUCT_FF_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
             reportedAt.add(targetEnd);
             const lineOffset = window.slice(0, match.index).split('\n').length - 1;
             gaps.push({ source, line: i + 1 + lineOffset });

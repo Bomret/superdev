@@ -316,13 +316,15 @@ classify` reads:
 content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
 lock creates none.
 
-**Resuming.** Applies to a conducted session the conductor resumes with the operator's answer as the prompt.
+**Resuming.** Applies to a conducted session the conductor resumes, with the operator's answer, `conducted: resync`, or `conducted: continue` as the prompt.
 
 1. Read `<run-root>/run.lock`. Any content other than exactly `conducted <own session id>`, an absent lock included,
    means the run was taken over: make a relayed stop without its step 1 saying so, and write nothing.
 2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
    the anchor`, then print `conducted: completed <stage>`.
-3. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
+3. The prompt `conducted: continue` follows a `conducted: waiting` end. It is no operator answer: re-weigh what the
+   command waited on, continue where it can, and otherwise end `conducted: waiting` again.
+4. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
    run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
    operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).
 
