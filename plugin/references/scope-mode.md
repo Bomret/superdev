@@ -303,6 +303,11 @@ standing answer that section's stops write, and it makes a relayed stop at each 
 classify` reads:
 
 - `conducted: question <one-line question>` ends a relayed stop.
+- `conducted: ship-question <question>` ends submit-pr's relayed ship question, naming the scope, the repository's
+  component, and the pull request. Only the operator's yes to it, typed in the conductor for that repository, starts
+  `/superdev:ship <scope> --conducted`, and submit-pr's resume starts it. A conducted submit-pr's ship question
+  replaces the attended one and the unattended **No ship question**. It is the one relayed stop that offers a merge, and
+  carried consent starts no conducted ship (INV-0221).
 - `conducted: waiting` ends a wait on a sibling repository's blocker or on a gate.
 - `conducted: completed <stage>` ends the last conducted command of a chain, `<stage>` being the ledger stage the
   command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
