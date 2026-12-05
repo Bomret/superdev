@@ -1,7 +1,7 @@
 ---
 name: verify-ship
-description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
+description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it, or an afk child session typed it with `--unattended`: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
 # superdev verify-ship
@@ -19,14 +19,30 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+
+- **`consent`** → this is **The afk start**: continue with §1.
+- **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:verify-ship <scope>` as the command an operator runs, and stop.
+
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own beyond **The afk start**. Every gate and every ask below holds on every start, except where **The afk start** answers an ask. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
 
 - The operator typed the command.
 - The operator asked for it.
 - `/superdev:ship`'s verify-ship route started it.
 - Another session's brief asked for it.
+- An afk child session started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
+
+## The afk start
+
+Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0093, INV-0225, ADR 0306). Every gate of this file holds under it. Each ask it names takes the standing answer below, with no question asked, and no standing answer accepts a verdict on the operator's behalf.
+
+- **A `manual` target nobody confirmed** → *later*. §3's ask answers no: the target stays `pending`, `deploy set` runs for none, and §3's refusal applies.
+- **A line it cannot observe** → *later*. §4's ask answers *later*: the line stays open, and *verified*, *false*, and *accept as unverifiable* are never chosen.
+- **`scope.js route` answers repair** at §6 → block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the line, its observation, and `/superdev:plan` as the repair that plans a `fix` feature. Start nothing, and end on §6's `repair` exit.
+- **Every other exit** (re-verify, an unpaired line, an unreadable anchor, a refusal of §3, an open line) → end with the scope anchor open and unblocked, and name the reason in the report. Start nothing.
+- **The settled exit** → **The wrap-up start**, with `--unattended`.
 
 ## No extra question
 
@@ -115,7 +131,7 @@ Applies to each verdict. Write it at once, before the next line, into `<run-root
 - **`scope.js route` answers repair** per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` → name each observed `not met:` line with its observation. Print `/superdev:plan` as the next command, with one line: its repair choice plans a `fix` feature for this scope. For each open anchor among the repairs §4 read whose `**Repairs:**` line names this scope's anchor, print that section's open-repair line too. Print `/superdev:verify-ship <scope>` on an `Or:` line, for an observation that was transient.
 - **Otherwise** → name each open line, an unobserved `not met:` line among them, and say running `/superdev:verify-ship <scope>` again is safe.
 
-**The wrap-up start.** Applies to the settled exit that reaches it, after the summary and its one line. Call the Skill tool with `superdev:wrap-up` and the resolved scope slug, in the same turn, and ask no question first. Print no Next block and no staged-pages lines on this exit, and print nothing after wrap-up returns. Wrap-up's last message ends the chain on its Next block: it names the staged pages on every exit, a refusal or a stop included.
+**The wrap-up start.** Applies to the settled exit that reaches it, after the summary and its one line. Call the Skill tool with `superdev:wrap-up` and the resolved scope slug (followed by `--unattended` under **The afk start**), in the same turn, and ask no question first. Print no Next block and no staged-pages lines on this exit, and print nothing after wrap-up returns. Wrap-up's last message ends the chain on its Next block: it names the staged pages on every exit, a refusal or a stop included.
 
 - **A wrap-up that started and then refused or stopped** → its message stands as the chain's last, unchanged.
 - **The Skill tool refuses the start, errors, or finds no such skill** → print `/superdev:wrap-up <scope>` as the next command, with the staged-pages lines below.
