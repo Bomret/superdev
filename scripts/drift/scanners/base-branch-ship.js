@@ -193,8 +193,8 @@ function scanShipNoOpensPr(root) {
 // scanPastPrSkills(): the skills a chain start reaches (ADR 0253), plus publish-kb. Three facts and
 // forbidden forms, no wording (ADR 0153): each of MODEL_INVOCABLE_SKILLS carries no `disable-model-invocation: true`
 // in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); verify-ship and wrap-up name no
-// `--unattended` token, since every unattended run ends at submit-pr (INV-0093) — ship names it only to
-// refuse it; the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
+// `--unattended` token, since every unattended run ends at submit-pr (INV-0093) — ship names it for the
+// afk start; the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
 // review-scope-mode.md and document's skill that starts `/superdev:ship` also names `scope.js consent` (ADR 0268), and
 // every line of submit-pr's skill that starts `/superdev:ship` with `--unattended` also names `scope.js afk consent`
 // (INV-0225).

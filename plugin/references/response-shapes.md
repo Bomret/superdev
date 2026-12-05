@@ -56,7 +56,6 @@ successor, and only that one. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
 - submit-pr starts ship on the yes to its ship question, or with `--unattended` where `scope.js afk consent` covers its scope.
-- An unattended run carries `--unattended` to each start and ends at submit-pr unless afk consent covers it.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
@@ -66,7 +65,7 @@ an attended run. Under `--conducted` the loop starts no ship and relays the ship
 
 - **Review** → starts document when it unticked the `docs` line, and ship otherwise.
 - **Document** → starts ship.
-- **`none`, or an unattended run** → print ship instead of starting it. Under afk the loop prints too: it starts no `/superdev:plan`.
+- **`none`, or an unattended run** → print ship instead of starting it.
 - **A conducted run** → relay the ship question per `scope-mode.md`'s `## Conducted`, and start nothing.
 
 **When it starts.** Applies to every exit of a chain command. It starts only when every condition holds. Every other

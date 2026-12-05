@@ -47,7 +47,6 @@ Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0225,
 - **No blocked step before a wait.** An afk start runs no `step block` before **The CI wait**'s or **The refused-merge wait**'s verb starts, so a wait the session never returns from leaves no blocked ship step.
 - **The deploy opt-in.** Under posture `auto`, §5 runs the targets only where the opt-in read there prints `allowed`.
 - **An adopted hand merge** follows every rule above.
-- **The routes.** The verify-ship and wrap-up starts carry `--unattended`.
 
 ## No extra question
 
@@ -155,6 +154,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **The pull request's diff changes the `## CI` section** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/verification.md` touches it) → print the named checks before and after the change here, before anything merges.
 - **A start under carried consent, with either print above** → a fix cycle made the change after the consent, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, and write nothing further.
 - **A `--conducted` start, with either print above** → ask the same question as a relayed stop (**The relayed asks**). A decline takes the declined branch above.
+- **An afk start, with either print above** → decline with no question, since the consent that started the run named none of the changes (**The standing answers**). The decline takes the declined branch above and **Every refusal blocks the anchor**.
 
 **The suite gate.** Applies after the deploy gate. It takes the full-suite evidence for the exact head ship merges.
 
@@ -316,7 +316,7 @@ On the re-invocation of step 4, act on the verb's exit status as follows:
 - **`manual`** → print each listed target's command not already recorded `deployed`, in listed order. Record each with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> pending --root <run-root>`, and go to **Hand off**.
 - **`auto`** (a conducted ship included: it deploys under `auto` as an attended ship does) → run `git -C <run-root>/scopetree fetch <remote> <base>`, then `git -C <run-root>/scopetree checkout --detach <merge-commit-sha>`. Never switch or pull the invoking checkout. An afk start takes **The afk deploy gate** first; every other start takes **The unshown deployment document**.
 
-**The afk deploy gate.** Applies to an afk start under `auto`, before any target runs (INV-0228). Read the opt-in on the base before the merge, the merge commit's first parent, from `<run-root>/scopetree`: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config unattended-deploy --at <merge-commit-sha>^1`. Never read it at the merge commit or the tip, so a scope branch cannot grant itself the opt-in.
+**The afk deploy gate.** Applies to an afk start under `auto`, before any target runs (INV-0228). Read the opt-in on the base before the merge, from `<run-root>/scopetree`: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config unattended-deploy --at "<merge-commit-sha>^1"`, the merge commit's first parent. For an adopted hand merge read it at `git -C <run-root>/scopetree merge-base <tested-head> <merge-commit-sha>` instead, since a rebase merge's first parent is a scope commit. Never read it at the merge commit or the tip, so a scope branch cannot grant itself the opt-in.
 
 - **`allowed`** → take **The unshown deployment document**, and run the targets as an attended ship does.
 - **`absent`, or a refused read** → run no target. Record `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> pending --root <run-root>` for every listed target the deploy record does not yet name, run `step clear`, and block the scope anchor per **The afk start**, the comment naming the pending targets and the missing opt-in. Stop before **Hand off**: no verify-ship or wrap-up starts, and the anchor and its dependents wait for the operator.
