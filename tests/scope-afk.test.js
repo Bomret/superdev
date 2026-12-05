@@ -32,7 +32,10 @@ const started = () => {
   assert.ok(afk(cwd, INIT).ok);
   return cwd;
 };
-const running = (cwd, key = '#1', session = S1) => assert.ok(afk(cwd, ['anchor', key, '--state', 'running', '--session', session]).ok);
+// The run id `afk get` prints; every anchor and end write passes it.
+const runOf = (cwd) => /^run (\S+)$/m.exec(afk(cwd, ['get']).out)[1];
+const write = (cwd, argv) => afk(cwd, [...argv, '--run', runOf(cwd)]);
+const running = (cwd, key = '#1', session = S1) => assert.ok(write(cwd, ['anchor', key, '--state', 'running', '--session', session]).ok);
 const refused = (r, word) => {
   assert.strictEqual(r.ok, false);
   assert.match(r.err, word);
@@ -72,11 +75,11 @@ test('consent prints none for another session, a different slug, a pending ancho
 test('consent prints none for a terminal anchor, an ended record, and no record', () => {
   const cwd = started();
   running(cwd);
-  assert.ok(afk(cwd, ['anchor', '#1', '--state', 'closed']).ok);
+  assert.ok(write(cwd, ['anchor', '#1', '--state', 'closed']).ok);
   assert.strictEqual(consent(cwd, 'alpha').out, 'none');
   const other = started();
   running(other);
-  assert.ok(afk(other, ['end']).ok);
+  assert.ok(write(other, ['end']).ok);
   assert.strictEqual(consent(other, 'alpha').out, 'none');
   assert.match(afk(other, ['get']).out, /status ended/);
   assert.match(afk(other, ['get']).out, /anchor #1 feat\/alpha running/);
@@ -88,7 +91,7 @@ test('init refuses a second record while one is running, and writes nothing', ()
   const before = fs.readFileSync(recordFile(cwd), 'utf8');
   refused(afk(cwd, INIT), /running/);
   assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
-  assert.ok(afk(cwd, ['end']).ok);
+  assert.ok(write(cwd, ['end']).ok);
   assert.ok(afk(cwd, INIT).ok);
 });
 
@@ -134,31 +137,61 @@ test('anchor refuses a second running anchor and an anchor outside the set, writ
   const cwd = started();
   running(cwd);
   const before = fs.readFileSync(recordFile(cwd), 'utf8');
-  refused(afk(cwd, ['anchor', '#2', '--state', 'running', '--session', S2]), /already running/);
-  refused(afk(cwd, ['anchor', '#9', '--state', 'closed']), /outside the afk set/);
+  refused(write(cwd, ['anchor', '#2', '--state', 'running', '--session', S2]), /already running/);
+  refused(write(cwd, ['anchor', '#9', '--state', 'closed']), /outside the afk set/);
   assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
 });
 
 test('anchor refuses on an ended record, writing nothing', () => {
   const cwd = started();
-  assert.ok(afk(cwd, ['end']).ok);
+  assert.ok(write(cwd, ['end']).ok);
   const before = fs.readFileSync(recordFile(cwd), 'utf8');
-  refused(afk(cwd, ['anchor', '#1', '--state', 'running', '--session', S1]), /not running/);
+  refused(write(cwd, ['anchor', '#1', '--state', 'running', '--session', S1]), /not running/);
   assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+});
+
+test('init prints the run id that get prints, beside the start time', () => {
+  const cwd = repo();
+  const r = afk(cwd, INIT);
+  const out = afk(cwd, ['get']).out;
+  assert.match(r.out, /^run [0-9a-f-]{36}$/);
+  assert.match(out, new RegExp(`^${r.out}$`, 'm'));
+  assert.match(out, /^started \d{4}-\d\d-\d\dT/m);
+});
+
+test('anchor and end refuse a mismatched run id, a stale run after a fresh init included, writing nothing', () => {
+  const cwd = started();
+  const stale = runOf(cwd);
+  for (const argv of [['anchor', '#1', '--state', 'closed', '--run', S2], ['end', '--run', S2]]) {
+    const before = fs.readFileSync(recordFile(cwd), 'utf8');
+    refused(afk(cwd, argv), /run id/);
+    assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+  }
+  assert.ok(write(cwd, ['end']).ok);
+  assert.ok(afk(cwd, INIT).ok);
+  refused(afk(cwd, ['anchor', '#1', '--state', 'running', '--session', S1, '--run', stale]), /run id/);
+  refused(afk(cwd, ['end', '--run', stale]), /run id/);
+  assert.match(afk(cwd, ['get']).out, /status running/);
+});
+
+test('anchor and end refuse a write with no run id', () => {
+  const cwd = started();
+  refused(afk(cwd, ['anchor', '#1', '--state', 'closed']), /--run/);
+  refused(afk(cwd, ['end']), /--run/);
 });
 
 test('anchor refuses a bad state, a bad UUID, a multi-line reason, and running without a session', () => {
   const cwd = started();
-  refused(afk(cwd, ['anchor', '#1', '--state', 'done']), /--state/);
-  refused(afk(cwd, ['anchor', '#1', '--state', 'running', '--session', 'nope']), /UUID/);
-  refused(afk(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'a\nb']), /one line/);
-  refused(afk(cwd, ['anchor', '#1', '--state', 'running']), /--session/);
+  refused(write(cwd, ['anchor', '#1', '--state', 'done']), /--state/);
+  refused(write(cwd, ['anchor', '#1', '--state', 'running', '--session', 'nope']), /UUID/);
+  refused(write(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'a\nb']), /one line/);
+  refused(write(cwd, ['anchor', '#1', '--state', 'running']), /--session/);
 });
 
 test('anchor records its reason, keeps the label, and the running anchor can move on', () => {
   const cwd = started();
   running(cwd);
-  assert.ok(afk(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'merge refused']).ok);
+  assert.ok(write(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'merge refused']).ok);
   running(cwd, '#2', S2);
   const out = afk(cwd, ['get']).out;
   assert.match(out, /anchor #1 feat\/alpha blocked - merge refused/);
@@ -170,7 +203,7 @@ test('a damaged record makes every subverb refuse naming the file', () => {
   for (const text of damages) {
     const cwd = started();
     fs.writeFileSync(recordFile(cwd), text);
-    for (const argv of [['get'], ['end'], ['anchor', '#1', '--state', 'closed'], ['consent', 'alpha', '--session', S1], INIT]) {
+    for (const argv of [['get'], ['end', '--run', S2], ['anchor', '#1', '--state', 'closed', '--run', S2], ['consent', 'alpha', '--session', S1], INIT]) {
       refused(afk(cwd, argv), /record\.json is damaged/);
     }
   }
@@ -188,10 +221,11 @@ test('anchor writes wait for the record lock, then both land', async () => {
   const cwd = started();
   // A lock held by this live process: a write that takes no lock exits at once and leaves the record changed.
   const lock = path.join(cwd, '.superdev', 'afk', 'digest.lock');
+  const run = runOf(cwd);
   fs.writeFileSync(lock, `${process.pid}-held`);
   let exited = 0;
   const writes = [['#1', 'blocked'], ['#2', 'waiting']].map(([key, state]) => new Promise((resolve) => {
-    cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r'], { cwd, stdio: 'ignore' })
+    cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r', '--run', run], { cwd, stdio: 'ignore' })
       .on('exit', (code) => { exited++; resolve(code); });
   }));
   await new Promise((resolve) => setTimeout(resolve, 500));

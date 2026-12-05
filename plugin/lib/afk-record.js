@@ -2,6 +2,7 @@
 
 // afk-record.js: the `afk` verb of scope.js, the afk record (ADR 0306) written under a lock, and the consent verdict INV-0225 reads from it.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
@@ -13,7 +14,8 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE } = require('./ledger.js');
 const { VERSION_RE } = require('./conduct-record.js');
 
-// The record is `<main working tree>/.superdev/afk/record.json`: `{ status, mode, version, filter?, anchors: [{ key, label, state, session?, reason? }] }`.
+// The record is `<main working tree>/.superdev/afk/record.json`: `{ run, started, status, mode, version, filter?, anchors: [{ key, label, state, session?, reason? }] }`.
+// `run` is the UUID init generates and prints; every anchor and end write passes it, so a driver whose run was discarded or replaced writes nothing.
 // Only this module reads and writes it. A file that does not parse, or holds a field outside this form, refuses every subverb.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const STATES = ['pending', 'running', 'closed', 'blocked', 'failed', 'waiting'];
@@ -44,7 +46,9 @@ function parseRecord(text, file) {
   const bad = (why) => fail(`afk: ${file} is damaged (${why}); inspect it, or delete it only after checking no afk run is live`);
   let rec;
   try { rec = JSON.parse(text); } catch { return bad('not JSON'); }
-  if (!isPlain(rec) || !onlyKeys(rec, ['status', 'mode', 'version', 'filter', 'anchors'])) return bad('not a record');
+  if (!isPlain(rec) || !onlyKeys(rec, ['run', 'started', 'status', 'mode', 'version', 'filter', 'anchors'])) return bad('not a record');
+  if (typeof rec.run !== 'string' || !UUID_RE.test(rec.run)) bad('run');
+  if (typeof rec.started !== 'string' || Number.isNaN(Date.parse(rec.started))) bad('started');
   if (!STATUSES.includes(rec.status)) bad('status');
   if (!MODES.includes(rec.mode)) bad('mode');
   if (typeof rec.version !== 'string' || !VERSION_RE.test(rec.version)) bad('version');
@@ -128,10 +132,19 @@ function init(cwd, args) {
   withRunLock(dir, () => {
     const { target, rec } = load(dir);
     if (rec && rec.status === 'running') fail('afk init: an afk run is recorded as running; resume or discard it first');
-    const next = { status: 'running', mode, version, anchors };
+    const next = { run: crypto.randomUUID(), started: new Date().toISOString(), status: 'running', mode, version, anchors };
     if (filter !== undefined) next.filter = filter;
     write(target, next);
+    console.log(`run ${next.run}`);
   });
+}
+
+// Takes `--run <id>`; `check(rec)` refuses where the record's run is another one.
+function takeRun(verb, args) {
+  const run = need(verb, '--run', takeOption(args, '--run', `afk ${verb}: `));
+  return (rec) => {
+    if (rec.run !== run.toLowerCase()) fail(`afk ${verb}: run id "${run}" is not the recorded run ${rec.run}; this driver's run was discarded or replaced`);
+  };
 }
 
 function get(cwd, args) {
@@ -141,7 +154,7 @@ function get(cwd, args) {
     console.log('absent');
     return;
   }
-  const lines = [`status ${rec.status}`, `mode ${rec.mode}`, `version ${rec.version}`];
+  const lines = [`run ${rec.run}`, `started ${rec.started}`, `status ${rec.status}`, `mode ${rec.mode}`, `version ${rec.version}`];
   if (rec.filter !== undefined) lines.push(`filter ${rec.filter}`);
   for (const a of rec.anchors) lines.push(`anchor ${a.key} ${a.label} ${a.state} ${a.session || '-'} ${a.reason || '-'}`);
   console.log(lines.join('\n'));
@@ -152,6 +165,7 @@ function anchor(cwd, args) {
   const state = need('anchor', '--state', takeOption(args, '--state', 'afk anchor: '));
   const session = takeOption(args, '--session', 'afk anchor: ');
   const reason = takeOption(args, '--reason', 'afk anchor: ');
+  const checkRun = takeRun('anchor', args);
   const [key, ...extra] = args;
   noExtra('anchor', extra);
   if (key === undefined) fail('afk anchor needs an anchor key');
@@ -164,6 +178,7 @@ function anchor(cwd, args) {
   withRunLock(dir, () => {
     const { target, rec } = load(dir);
     if (rec === null) fail('afk anchor: no afk record');
+    checkRun(rec);
     if (rec.status !== 'running') fail('afk anchor: the afk record is not running');
     const a = rec.anchors.find((x) => x.key === key);
     if (!a) fail(`afk anchor: "${key}" is outside the afk set`);
@@ -178,12 +193,14 @@ function anchor(cwd, args) {
 }
 
 function end(cwd, args) {
+  const checkRun = takeRun('end', args);
   noExtra('end', args);
   const dir = afkDir(cwd);
   fs.mkdirSync(dir, { recursive: true });
   withRunLock(dir, () => {
     const { target, rec } = load(dir);
     if (rec === null) fail('afk end: no afk record');
+    checkRun(rec);
     rec.status = 'ended';
     write(target, rec);
   });
