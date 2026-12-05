@@ -83,7 +83,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 **A deploy target is not `deployed`.** Applies when the pull request is merged; otherwise skip this read. Read the posture, the anchor's `**Deploy:**` line, and the deploy record per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`.
 
-- **Posture `none`, a `**Deploy:** none` or missing line, or a ledger with no `**PR:**` header** → no reason.
+- **Posture `none`, a `**Deploy:** none` or missing line on an anchor that is not shared, or a ledger with no `**PR:**` header** → no reason. On a shared anchor read only this repository's `**Deploy (<component>):**` line; a missing own line is reported as a gap to fix on the anchor, never read as `none`, and gives no reason.
 - **Otherwise, each listed target not recorded `deployed`** → name it, with `/superdev:verify-ship` for a `manual` posture and `/superdev:ship` for `auto`.
 
 **A run checkout holds a staged file.** Applies to every gate. List every file, of any extension, under `<run-root>/scopetree/.superdev/kb-pending/` and `<run-root>/slicetrees/*/.superdev/kb-pending/`. A missing directory holds no reason.

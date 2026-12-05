@@ -128,7 +128,7 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | Line | Value | Records |
 |---|---|---|
 | `**Blocked by feature:**` | `<blocker-key>` | the feature this one waits for |
-| `**Deploy:**` | `<target>[, <target>]` in the operator's answer order, or `none` | `docs/agents/deployment.md`'s targets |
+| `**Deploy:**` | `<target>[, <target>]` in the operator's answer order, or `none`; on a shared anchor `**Deploy (<component>):**`, one line per repository | `docs/agents/deployment.md`'s targets |
 | `**Repairs:**` | `<original-key>` | the scope anchor of the feature this one repairs; blocks nothing |
 | `**Absorbs:**` | `<key>[, <key>]` | every open triage record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
@@ -156,7 +156,9 @@ allows is skipped by every listing below.
   a done status (**Done**) means closed. A consumer holds the dependency against the blocker's own label
   and status.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own description. No such line
-  means the feature deploys nothing.
+  means the feature deploys nothing. On a shared anchor (**A shared anchor** below), read the `**Deploy
+  (<component>):**` line carrying this repository's Repository component and no other. A shared anchor with no such
+  line is a missing own line: the call returns that gap, never `none`.
 - **Read an anchor's Repairs line.** The `**Repairs:**` line off the anchor's own description. No such line
   means no repair link. A value that does not match `[A-Z][A-Z0-9_]+-[0-9]+` reads as no Repairs line and
   reaches no store call. **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,status`:

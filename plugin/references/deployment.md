@@ -35,9 +35,13 @@ One row per deploy target: its name, the command that deploys it, and how to rea
 verification — never a command that changes anything. Empty under `manual` or `auto` is valid: the
 repository deploys nothing yet.
 
-| Name | Command | Read-only reach |
-|---|---|---|
-| `<target>` | `<the command that deploys it>` | `<a URL, health check, or status command that confirms it landed>` |
+| Name | Command | Read-only reach | Version |
+|---|---|---|---|
+| `<target>` | `<the command that deploys it>` | `<a URL, health check, or status command that confirms it landed>` | `<optional: a read-only command printing the version currently on the target's feed>` |
+
+The `Version` column is **optional** and **read-only**: a command that prints the version currently on the target's
+feed and changes nothing. A target with no feed to read leaves its cell empty, and a table without the column is
+valid. `/superdev:setup` offers the column to a document that lacks it as a seed gap (ADR 0107).
 
 Under `auto`, a target's command runs in a tree detached at the merge commit that can still carry ignored
 files from the run — installed dependencies, build output — so the command must not rely on their

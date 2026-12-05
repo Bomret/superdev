@@ -49,7 +49,10 @@ issue's body**, never an issue link.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** <blocker-anchor-key>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
-  or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
+  or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question. On a
+  shared anchor (`plan-contract.md` → *A shared anchor*) append `**Deploy (<component>):** <target>[, <target>]` or
+  `**Deploy (<component>):** none` instead, one line per participating repository, `<component>` that repository's
+  Repository component, each revised in place on its own answer.
 - **Record the Repairs line:** append `**Repairs:** <original-anchor-key>` when `/superdev:plan` creates a
   repair, and never edit it afterwards. Nothing is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** <key>[, <key>]` (every absorbed record's key),
