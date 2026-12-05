@@ -124,7 +124,7 @@ Put the explicit yes option first and a no option second.
 
 **The afk ship start.** Applies to an `--unattended` run, after the stage write and its publish. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}` and read its one word (INV-0225).
 
-- **`none`** → take **No ship question**, as an unattended run without afk does.
+- **`none`, or a refusal of the call (read as `none`)** → take **No ship question**, as an unattended run without afk does.
 - **`consent`, §4 found no configuration error, and the open recorded a pull request number** → start `/superdev:ship <scope> --unattended` per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; afk consent is the merge consent, and the started ship asks `scope.js afk consent` again itself.
 - **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why no ship started. The stage write has ended the step, so the stop runs no `step block`.
 

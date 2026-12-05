@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it, or an afk child session typed it with `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
+description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it, an afk ship or verify-ship passing `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
 argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
@@ -21,7 +21,7 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 **An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
 
 - **`consent`** → this is **The afk start**: continue with §1.
-- **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
+- **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
 
 ## Start conditions
 
@@ -32,7 +32,7 @@ Applies to every start. Start this command only on one of the starts below. The 
 - `/superdev:ship`'s wrap-up route started it.
 - Another session's brief asked for it.
 - `/superdev:verify-ship`'s settled exit started it.
-- An afk child session started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
+- An afk ship's wrap-up route or an afk verify-ship's settled exit started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
 
 ## The afk start
 
@@ -44,7 +44,7 @@ Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0093,
 
 ## No extra question
 
-Applies to every start. Ask no extra question. §6's branch question is the one exception: it holds on every start, and no carried consent answers it. Afk consent answers it (**The afk start**).
+Applies to every start. Ask no extra question. §6's branch question is the one exception: it holds on every start except **The afk start**, which answers it, and no carried consent answers it.
 
 ## The closing message
 

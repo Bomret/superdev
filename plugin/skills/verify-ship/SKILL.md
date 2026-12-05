@@ -1,6 +1,6 @@
 ---
 name: verify-ship
-description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it, or an afk child session typed it with `--unattended`: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
+description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it, an afk ship's route passing `--unattended`: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
 argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
@@ -22,7 +22,7 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 **An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
 
 - **`consent`** → this is **The afk start**: continue with §1.
-- **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:verify-ship <scope>` as the command an operator runs, and stop.
+- **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:verify-ship <scope>` as the command an operator runs, and stop.
 
 ## Start conditions
 
@@ -32,7 +32,7 @@ Applies to every start. Start this command only on one of the starts below. The 
 - The operator asked for it.
 - `/superdev:ship`'s verify-ship route started it.
 - Another session's brief asked for it.
-- An afk child session started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
+- An afk ship's verify-ship route started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**).
 
 ## The afk start
 

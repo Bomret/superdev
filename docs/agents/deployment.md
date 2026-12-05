@@ -16,7 +16,8 @@ One of `none`, `manual`, or `auto`, for the whole repository — never one per t
   at the merge commit.
 
 **Only `/superdev:ship` ever runs a target's command, and only under the `auto` posture** (INV-0098). No
-other command, and no unattended run, deploys. A conducted ship, which starts only on the operator's yes to its ship
+other command deploys, and no unattended run deploys, except a ship that afk consent started where the document
+carries the unattended-deploy opt-in. A conducted ship, which starts only on the operator's yes to its ship
 question, deploys under `auto` as an attended ship does. `/superdev:setup` proposes `manual` as the default and
 never proposes `auto`: the operator picks `auto` themselves.
 

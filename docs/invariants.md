@@ -1807,7 +1807,7 @@ Paths: plugin/skills/conduct/SKILL.md
 
 Class: safety
 Concepts: Afk consent, Afk set, Unattended run
-Statement: Under `--unattended`, `/superdev:submit-pr` starts `/superdev:ship`, and ship, `/superdev:verify-ship`, and `/superdev:wrap-up` run an unattended start, only where the afk record is `running`, lists the scope's anchor in its afk set with that anchor's own state `running`, and records the invoking session's id as that anchor's child session. Any other unattended start of the three refuses before any write, as ship refuses one today. An anchor outside the set the operator saw printed at the start of the afk run never gains that consent during the run.
+Statement: Under `--unattended`, `/superdev:submit-pr` starts `/superdev:ship`, and ship, `/superdev:verify-ship`, and `/superdev:wrap-up` run an unattended start, only where the afk record is `running`, lists the scope's anchor in its afk set with that anchor's own state `running`, and records the invoking session's id as that anchor's child session. Any other unattended start of the three refuses before any write. An anchor outside the set the operator saw printed at the start of the afk run never gains that consent during the run.
 Breaks: silently
 Check: tests/scope-afk.test.js — `afk consent` prints `consent` only for a scope whose anchor a `running` record lists as `running` under the given child session; final-reviewer's invariant compliance judges the four skills' gates
 Paths: plugin/lib/afk-record.js, plugin/scripts/scope.js, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
@@ -1834,7 +1834,7 @@ Paths: plugin/skills/ship/SKILL.md
 
 Class: safety
 Concepts: Afk consent, Deploy posture
-Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line and the merge commit itself never read, carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, and runs no target.
+Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line and the merge commit itself never read, carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, runs no target, and leaves the scope anchor open and unblocked, so the anchor and its dependents wait for the operator.
 Breaks: silently
 Check: tests/scope-config.test.js — `config unattended-deploy` prints `allowed` only for that line; final-reviewer's invariant compliance judges ship's deploy step
 Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md
