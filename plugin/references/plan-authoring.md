@@ -217,6 +217,18 @@ slice, directly or through other slices. This dependency is the one exception to
 - **A `fix` feature with no `behavior` slice** → its first slice's `spec` states why no command reproduces the defect,
   and the feature carries no red-capable criterion.
 
+### A gated slice's spec
+
+**The gated spec.** Applies to a slice carrying a `**Gate:**` line (`plan-contract.md` → *A shared anchor*). Write its
+`spec` against what the gate delivers, never against a version typed in advance.
+
+- **A `release` gate** → the `spec` says to build against the producer version the slice's `**Gate cleared:**` line
+  names, and carries no version literal of its own: the conductor learns the version only once the gate clears.
+- **A `base` gate** → the `spec` says to build against the producer's base branch as that checkout's local base holds it
+  once the gate clears.
+- **The line** → the `**Gate:**` line sits in the slice body beside the `spec`, as `plan-contract.md` states, and the
+  `spec` neither repeats it nor names a `Gate cleared:` line it does not need.
+
 ### Wide refactors (expand–contract)
 
 **Expand–contract.** Applies to a **wide refactor**, one mechanical change whose blast radius fans across the codebase

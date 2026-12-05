@@ -103,8 +103,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
 1. **Compute the runnable set**: the slices whose `depends-on` are all `merged` and which are still `todo`. Roots have
    empty `depends-on`. A slice carrying a sibling blocker (`skills/implement/SKILL.md`'s **The slices**) is runnable
-   only once that blocker reads closed through the store document's **Read a slice**, read afresh each time the loop
-   weighs the slice; a failed read counts as open. When every remaining slice waits on an open sibling blocker, stop:
+   only once that blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time the loop
+   weighs the slice; a failed read counts as open. A slice carrying a `**Gate:**` line is runnable only once the store document's **Read a slice's gates** prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one; a failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits on an open sibling blocker or an open gate, stop:
    run `scope.js step block --root <run-root>`, and name each open blocker with its repository. A later `/superdev:implement` reads them again.
    **`--unattended` → block** the same way, per `scope-mode.md`'s `## Unattended` (INV-0038). **`--conducted`** → the
    same `step block`, no store write, and `conducted: waiting` as the last line, per `scope-mode.md`'s `## Conducted`.
