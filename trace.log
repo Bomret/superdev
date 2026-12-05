@@ -1,0 +1,427 @@
+2026-12-05T14:13:39.519Z scope main ledger init feat/afk planned
+2026-12-05T14:13:39.522Z scope main ledger step set plan
+2026-12-05T14:14:19.859Z scope main edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T14:14:30.655Z scope main edit impl docs/adr/0108-afk-is-removed.md
+2026-12-05T14:14:30.802Z scope main edit impl docs/adr/0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md
+2026-12-05T14:14:34.523Z scope main edit impl docs/adr/0096-opening-the-pull-request-and-merging-it-are-separate-commands.md
+2026-12-05T14:14:41.267Z scope main edit impl docs/invariants.md
+2026-12-05T14:14:54.504Z scope main edit impl docs/invariants.md
+2026-12-05T14:14:54.644Z scope main edit impl docs/invariants.md
+2026-12-05T14:14:59.709Z scope main edit impl docs/invariants.md
+2026-12-05T14:19:00.408Z scope main edit impl docs/invariants.md
+2026-12-05T14:19:00.548Z scope main edit impl docs/invariants.md
+2026-12-05T14:19:00.695Z scope main edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T14:19:00.829Z scope main edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T14:19:00.965Z scope main edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T14:19:03.872Z scope main edit impl CONTEXT.md
+2026-12-05T14:21:55.119Z scope main dispatch superdev:slice-readiness-reviewer toolu_01S6WbwTdoHspSBw3SPN5Xc3 Readiness\x20check\x20of\x20afk\x20slices 130106e8-38c3-41e2-b4fa-4e4372bb4279
+2026-12-05T14:21:55.255Z scope main dispatch-bind superdev:slice-readiness-reviewer toolu_01S6WbwTdoHspSBw3SPN5Xc3 a0b478a49ae66f0a5
+2026-12-05T14:24:15.818Z scope main dispatch-end superdev:slice-readiness-reviewer toolu_01S6WbwTdoHspSBw3SPN5Xc3 completed
+2026-12-05T14:27:23.225Z scope main ledger init feat/afk planned
+2026-12-05T14:28:44.720Z scope main ledger step clear
+2026-12-05T14:30:51.676Z scope main ledger stage set implementing
+2026-12-05T14:30:51.732Z scope main ledger step set implement
+2026-12-05T14:31:49.048Z scope main ledger base set 4a1b29943a8cc07ab3ee502e3b8411ee6725be7c
+2026-12-05T14:32:06.404Z 01 main ledger slice 01 in-progress
+2026-12-05T14:32:32.911Z 01 main dispatch superdev:implementer toolu_01EMpqd8T8nnLgSwJaLXciPM Implement\x20slice\x2001\x20afk\x20record 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:32:33.117Z 01 main dispatch-bind superdev:implementer toolu_01EMpqd8T8nnLgSwJaLXciPM a2e221ec769747f0c
+2026-12-05T14:33:19.218Z 01 a2e221ec769747f0c edit impl plugin/lib/afk-record.js
+2026-12-05T14:33:29.759Z 01 a2e221ec769747f0c edit impl plugin/scripts/scope.js
+2026-12-05T14:33:30.016Z 01 a2e221ec769747f0c edit impl plugin/scripts/scope.js
+2026-12-05T14:33:30.291Z 01 a2e221ec769747f0c edit impl plugin/scripts/scope.js
+2026-12-05T14:33:30.473Z 01 a2e221ec769747f0c edit impl plugin/scripts/scope.js
+2026-12-05T14:33:30.655Z 01 a2e221ec769747f0c edit impl plugin/lib/usage.js
+2026-12-05T14:33:51.834Z 01 a2e221ec769747f0c edit test tests/scope-afk.test.js
+2026-12-05T14:35:53.931Z 01 a2e221ec769747f0c edit test tests/scope-trace.test.js
+2026-12-05T14:38:15.042Z 01 main run path pass dafd8b1a00f2211909a6e03d59c91335420ddcba clean tests/scope-afk.test.js,tests/scope-trace.test.js 2710 node\x20--test\x20tests/scope-afk.test.js\x20tests/scope-trace.test.js .
+2026-12-05T14:38:16.830Z 01 main fail-to-pass 0fd12567fdbccfbf35a5467e5aee1b0326d85da3..dafd8b1a00f2211909a6e03d59c91335420ddcba fail-to-pass control=0,put-back=1 node\x20--test\x20tests/scope-afk.test.js\x20tests/scope-trace.test.js
+2026-12-05T14:38:33.330Z 01 main dispatch-end superdev:implementer toolu_01EMpqd8T8nnLgSwJaLXciPM completed
+2026-12-05T14:38:45.623Z 01 main ledger slice 01 in-review
+2026-12-05T14:39:06.066Z 01 main dispatch superdev:slice-reviewer toolu_013143J59GvwpQ7FyMoa9eWo Review\x20slice\x2001\x20afk\x20record 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:39:06.240Z 01 main dispatch-bind superdev:slice-reviewer toolu_013143J59GvwpQ7FyMoa9eWo ac82136b99cae5a31
+2026-12-05T14:41:22.101Z 01 main dispatch-end superdev:slice-reviewer toolu_013143J59GvwpQ7FyMoa9eWo completed
+2026-12-05T14:41:35.026Z scope main ledger minors add
+2026-12-05T14:41:48.357Z 01 main ledger slice 01 merged 0fd12567fdbccfbf35a5467e5aee1b0326d85da3..dafd8b1a00f2211909a6e03d59c91335420ddcba
+2026-12-05T14:42:06.035Z 02 main ledger slice 02 in-progress
+2026-12-05T14:42:22.363Z 02 main dispatch superdev:implementer toolu_01Dk7Q1o1ahqpv7pJEEYYAd9 Implement\x20slice\x2002\x20deploy\x20opt-in 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:42:22.591Z 02 main dispatch-bind superdev:implementer toolu_01Dk7Q1o1ahqpv7pJEEYYAd9 a19a29c4f18abd21f
+2026-12-05T14:43:06.479Z 02 a19a29c4f18abd21f edit impl plugin/lib/config.js
+2026-12-05T14:43:09.666Z 02 a19a29c4f18abd21f edit impl plugin/lib/config.js
+2026-12-05T14:43:14.960Z 02 a19a29c4f18abd21f edit impl plugin/lib/usage.js
+2026-12-05T14:43:15.121Z 02 a19a29c4f18abd21f edit impl plugin/lib/usage.js
+2026-12-05T14:43:15.290Z 02 a19a29c4f18abd21f edit test tests/scope-config.test.js
+2026-12-05T14:43:15.456Z 02 a19a29c4f18abd21f edit impl plugin/lib/config.js
+2026-12-05T14:43:21.524Z 02 a19a29c4f18abd21f edit impl plugin/references/deployment.md
+2026-12-05T14:43:21.840Z 02 a19a29c4f18abd21f edit impl plugin/references/deployment.md
+2026-12-05T14:45:30.202Z 02 main run path pass 39f48aa67255bfa304a1ae76f9e6bd6c61be90ce clean tests/scope-config.test.js 2342 node\x20tests/scope-config.test.js .
+2026-12-05T14:45:32.660Z 02 main fail-to-pass 5070a85fa70c7b28a02fa41653de35bf7df9e551..39f48aa67255bfa304a1ae76f9e6bd6c61be90ce fail-to-pass control=0,put-back=1 node\x20tests/scope-config.test.js
+2026-12-05T14:45:57.399Z 02 main dispatch-end superdev:implementer toolu_01Dk7Q1o1ahqpv7pJEEYYAd9 completed
+2026-12-05T14:46:12.922Z 02 main ledger slice 02 in-review
+2026-12-05T14:46:27.091Z 02 main dispatch superdev:slice-reviewer toolu_01GLuRUosCC35gy17nuG4awp Review\x20slice\x2002\x20deploy\x20opt-in 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:46:27.256Z 02 main dispatch-bind superdev:slice-reviewer toolu_01GLuRUosCC35gy17nuG4awp a2ef84c53eee2b800
+2026-12-05T14:48:33.513Z 02 main dispatch-end superdev:slice-reviewer toolu_01GLuRUosCC35gy17nuG4awp completed
+2026-12-05T14:50:27.912Z 02 main dispatch superdev:implementer toolu_016mH8hWYXoKrrNJpeahCAVc Fix\x20slice\x2002\x20opt-in\x20read\x20point 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:50:28.269Z 02 main dispatch-bind superdev:implementer toolu_016mH8hWYXoKrrNJpeahCAVc aa14bbf5d6fdf2955
+2026-12-05T14:50:49.812Z 02 aa14bbf5d6fdf2955 edit impl plugin/references/deployment.md
+2026-12-05T14:50:50.169Z 02 aa14bbf5d6fdf2955 edit impl plugin/references/deployment.md
+2026-12-05T14:50:50.482Z 02 aa14bbf5d6fdf2955 edit impl docs/invariants.md
+2026-12-05T14:50:50.844Z 02 aa14bbf5d6fdf2955 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T14:51:14.791Z 02 main dispatch-end superdev:implementer toolu_016mH8hWYXoKrrNJpeahCAVc completed
+2026-12-05T14:51:29.809Z 02 main dispatch-resume toolu_016mH8hWYXoKrrNJpeahCAVc aa14bbf5d6fdf2955 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_019rz6qbpzSTWE4qrXaiU5Vn
+2026-12-05T14:51:41.986Z 02 main dispatch-end superdev:implementer toolu_016mH8hWYXoKrrNJpeahCAVc completed
+2026-12-05T14:52:09.771Z 02 main dispatch superdev:slice-reviewer toolu_01RvazSqJaUdJK8kSvP8pXav Re-review\x20slice\x2002\x20fix\x20cycle\x201 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:52:10.073Z 02 main dispatch-bind superdev:slice-reviewer toolu_01RvazSqJaUdJK8kSvP8pXav abfd3c3dd02e8034b
+2026-12-05T14:53:22.470Z 02 main dispatch-end superdev:slice-reviewer toolu_01RvazSqJaUdJK8kSvP8pXav completed
+2026-12-05T14:53:34.023Z 02 main ledger slice 02 merged 5070a85fa70c7b28a02fa41653de35bf7df9e551..b8d0f049bc3ea04c8cbb20dc94f521d35a99c73b
+2026-12-05T14:53:46.030Z 03 main ledger slice 03 in-progress
+2026-12-05T14:54:10.963Z 03 main dispatch superdev:implementer toolu_014MfmB1BEDeSWwjhANx198Z Implement\x20slice\x2003\x20submit-pr\x20and\x20ship 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:54:11.245Z 03 main dispatch-bind superdev:implementer toolu_014MfmB1BEDeSWwjhANx198Z a47a095cdd8c02185
+2026-12-05T14:54:48.804Z 03 a47a095cdd8c02185 edit test scripts/drift/selftest/base-branch-ship.test.js
+2026-12-05T14:54:48.983Z 03 a47a095cdd8c02185 edit impl scripts/drift/checks.js
+2026-12-05T14:54:49.162Z 03 a47a095cdd8c02185 edit impl scripts/AGENTS.md
+2026-12-05T14:55:04.933Z 03 a47a095cdd8c02185 edit impl plugin/skills/submit-pr/SKILL.md
+2026-12-05T14:55:05.121Z 03 a47a095cdd8c02185 edit impl plugin/skills/submit-pr/SKILL.md
+2026-12-05T14:55:29.602Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:29.795Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:29.978Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:30.153Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:30.338Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:37.985Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:46.480Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:46.847Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:47.234Z 03 a47a095cdd8c02185 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T14:55:55.182Z 03 a47a095cdd8c02185 edit impl plugin/references/scope-mode.md
+2026-12-05T14:55:55.378Z 03 a47a095cdd8c02185 edit impl plugin/references/scope-mode.md
+2026-12-05T14:55:55.613Z 03 a47a095cdd8c02185 edit impl plugin/references/response-shapes.md
+2026-12-05T14:55:55.820Z 03 a47a095cdd8c02185 edit impl plugin/references/response-shapes.md
+2026-12-05T14:56:37.072Z 03 main dispatch-end superdev:implementer toolu_014MfmB1BEDeSWwjhANx198Z completed
+2026-12-05T14:56:49.503Z 03 main dispatch-resume toolu_014MfmB1BEDeSWwjhANx198Z a47a095cdd8c02185 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01NjDhW5pZdzecrfdHPAgaxc
+2026-12-05T14:56:57.903Z 03 main run path pass 75ba7811cac63e09a67e09ceebef1988a89017a5 clean scripts/drift/selftest/base-branch-ship.test.js 1437 node\x20scripts/drift-check.js\x20--selftest .
+2026-12-05T14:56:59.162Z 03 main fail-to-pass 2c173507df4fb18504e4e2b93fb2a0c65acdf0fc..75ba7811cac63e09a67e09ceebef1988a89017a5 fail-to-pass control=0,put-back=1 node\x20scripts/drift-check.js\x20--selftest
+2026-12-05T14:58:43.208Z 03 main dispatch-end superdev:implementer toolu_014MfmB1BEDeSWwjhANx198Z completed
+2026-12-05T14:58:55.782Z 03 main ledger slice 03 in-review
+2026-12-05T14:59:15.919Z 03 main dispatch superdev:slice-reviewer toolu_01JmXuzzYUESNVK4s1727CUV Review\x20slice\x2003\x20submit-pr\x20and\x20ship 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T14:59:16.118Z 03 main dispatch-bind superdev:slice-reviewer toolu_01JmXuzzYUESNVK4s1727CUV a69a6babb417c3b20
+2026-12-05T15:02:42.550Z 03 main dispatch-end superdev:slice-reviewer toolu_01JmXuzzYUESNVK4s1727CUV completed
+2026-12-05T15:03:15.848Z 03 main dispatch superdev:implementer toolu_01KeNvfYrdPsWXp82zkcq5qD Fix\x20slice\x2003\x20review\x20findings 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:03:16.025Z 03 main dispatch-bind superdev:implementer toolu_01KeNvfYrdPsWXp82zkcq5qD a9b920daabf3e1439
+2026-12-05T15:03:40.391Z 03 a9b920daabf3e1439 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:03:40.722Z 03 a9b920daabf3e1439 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:03:41.061Z 03 a9b920daabf3e1439 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:03:41.367Z 03 a9b920daabf3e1439 edit impl plugin/references/response-shapes.md
+2026-12-05T15:03:41.730Z 03 a9b920daabf3e1439 edit impl plugin/references/response-shapes.md
+2026-12-05T15:03:42.126Z 03 a9b920daabf3e1439 edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:04:03.007Z 03 main dispatch-end superdev:implementer toolu_01KeNvfYrdPsWXp82zkcq5qD completed
+2026-12-05T15:04:30.729Z 03 main dispatch superdev:slice-reviewer toolu_01TGkS4v4oRp1NVLK2Uodpyr Re-review\x20slice\x2003\x20fix\x20cycle\x201 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:04:30.963Z 03 main dispatch-bind superdev:slice-reviewer toolu_01TGkS4v4oRp1NVLK2Uodpyr ae80445e59f17b0b5
+2026-12-05T15:06:44.593Z 03 main dispatch-end superdev:slice-reviewer toolu_01TGkS4v4oRp1NVLK2Uodpyr completed
+2026-12-05T15:07:09.196Z 03 main dispatch superdev:implementer toolu_01KGAeGUP7PUS9AHZjWj2GHu Fix\x20slice\x2003\x20cycle\x202\x20opt-in\x20read 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:07:09.450Z 03 main dispatch-bind superdev:implementer toolu_01KGAeGUP7PUS9AHZjWj2GHu ad895ba4ac00ae24d
+2026-12-05T15:07:36.852Z 03 ad895ba4ac00ae24d edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:07:37.035Z 03 ad895ba4ac00ae24d edit impl plugin/references/deployment.md
+2026-12-05T15:07:37.215Z 03 ad895ba4ac00ae24d edit impl docs/invariants.md
+2026-12-05T15:07:37.384Z 03 ad895ba4ac00ae24d edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T15:07:58.627Z 03 main dispatch-end superdev:implementer toolu_01KGAeGUP7PUS9AHZjWj2GHu completed
+2026-12-05T15:08:03.820Z 03 main dispatch-resume toolu_01KGAeGUP7PUS9AHZjWj2GHu ad895ba4ac00ae24d 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01DNEqn85UrGK21V4FPWXKTP
+2026-12-05T15:08:15.519Z 03 main dispatch-end superdev:implementer toolu_01KGAeGUP7PUS9AHZjWj2GHu completed
+2026-12-05T15:08:45.996Z 03 main dispatch superdev:slice-reviewer toolu_01HSKcMYzwgxgTVKkCoq7MFD Re-review\x20slice\x2003\x20fix\x20cycle\x202 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:08:46.178Z 03 main dispatch-bind superdev:slice-reviewer toolu_01HSKcMYzwgxgTVKkCoq7MFD af7fb98c9dcaac2fe
+2026-12-05T15:10:30.927Z 03 main dispatch-end superdev:slice-reviewer toolu_01HSKcMYzwgxgTVKkCoq7MFD completed
+2026-12-05T15:10:45.089Z scope main ledger minors add
+2026-12-05T15:10:59.456Z 03 main ledger slice 03 merged 2c173507df4fb18504e4e2b93fb2a0c65acdf0fc..66eea540c866e3c7b54055fb00e80db65e1abaec
+2026-12-05T15:11:11.793Z 04 main ledger slice 04 in-progress
+2026-12-05T15:11:31.307Z 04 main dispatch superdev:implementer toolu_012KrzyuwXDQRdhJ7SPAWsPx Implement\x20slice\x2004\x20verify-ship\x20wrap-up 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:11:31.472Z 04 main dispatch-bind superdev:implementer toolu_012KrzyuwXDQRdhJ7SPAWsPx affd77e319fb9f34a
+2026-12-05T15:12:01.151Z 04 affd77e319fb9f34a edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:12:01.348Z 04 affd77e319fb9f34a edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:12:01.540Z 04 affd77e319fb9f34a edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:12:08.996Z 04 affd77e319fb9f34a edit test scripts/drift/selftest/base-branch-ship.test.js
+2026-12-05T15:12:09.169Z 04 affd77e319fb9f34a edit test scripts/drift/selftest/base-branch-ship.test.js
+2026-12-05T15:12:09.353Z 04 affd77e319fb9f34a edit impl scripts/drift/checks.js
+2026-12-05T15:12:09.528Z 04 affd77e319fb9f34a edit impl scripts/AGENTS.md
+2026-12-05T15:12:41.572Z 04 affd77e319fb9f34a edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:12:43.458Z 04 affd77e319fb9f34a edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:12:47.608Z 04 affd77e319fb9f34a edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:12:53.780Z 04 affd77e319fb9f34a edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:12:56.042Z 04 affd77e319fb9f34a edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:12:58.360Z 04 affd77e319fb9f34a edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:13:03.601Z 04 affd77e319fb9f34a edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:13:03.783Z 04 affd77e319fb9f34a edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:13:08.975Z 04 affd77e319fb9f34a edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:13:09.139Z 04 affd77e319fb9f34a edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:13:18.400Z 04 main run path pass f34e6742eaa1aadae9f816ca4a4152ea5666f26a clean scripts/drift/selftest/base-branch-ship.test.js 1377 node\x20scripts/drift-check.js\x20--selftest .
+2026-12-05T15:13:19.316Z 04 main fail-to-pass 2b9b43c37ba0f48b984be2f28f2cae092630665b..f34e6742eaa1aadae9f816ca4a4152ea5666f26a fail-to-pass control=0,put-back=1 node\x20scripts/drift-check.js\x20--selftest
+2026-12-05T15:13:41.214Z 04 main dispatch-end superdev:implementer toolu_012KrzyuwXDQRdhJ7SPAWsPx completed
+2026-12-05T15:13:51.213Z 04 main ledger slice 04 in-review
+2026-12-05T15:14:07.305Z 04 main dispatch superdev:slice-reviewer toolu_01JiCBaWuNPD3FzZa7dJGHH9 Review\x20slice\x2004\x20verify-ship\x20wrap-up 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:14:07.471Z 04 main dispatch-bind superdev:slice-reviewer toolu_01JiCBaWuNPD3FzZa7dJGHH9 a031cd39677cf90f8
+2026-12-05T15:17:22.351Z 04 main dispatch-end superdev:slice-reviewer toolu_01JiCBaWuNPD3FzZa7dJGHH9 completed
+2026-12-05T15:17:51.586Z 04 main dispatch superdev:implementer toolu_015HeTg7XKRAw3Bzq7DC2sVh Fix\x20slice\x2004\x20review\x20findings 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:17:51.774Z 04 main dispatch-bind superdev:implementer toolu_015HeTg7XKRAw3Bzq7DC2sVh ac2effa743064d454
+2026-12-05T15:18:18.288Z 04 ac2effa743064d454 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:18:18.471Z 04 ac2effa743064d454 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:18:18.646Z 04 ac2effa743064d454 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T15:18:18.815Z 04 ac2effa743064d454 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:18:18.987Z 04 ac2effa743064d454 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T15:18:24.963Z 04 ac2effa743064d454 edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:18:25.131Z 04 ac2effa743064d454 edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:18:25.317Z 04 ac2effa743064d454 edit impl scripts/AGENTS.md
+2026-12-05T15:18:31.350Z 04 ac2effa743064d454 edit test scripts/drift/selftest/base-branch-ship.test.js
+2026-12-05T15:18:39.006Z 04 main run focused fail 45dba7dee320b8f6e7d8d52814978469333c8dc7 clean plugin/skills/verify-ship/SKILL.md,plugin/skills/wrap-up/SKILL.md,scripts/AGENTS.md,scripts/drift/checks.js,scripts/drift/scanners/base-branch-ship.js,scripts/drift/selftest/base-branch-ship.test.js 818 node\x20scripts/run-tests.js\x20--related\x20plugin/skills/verify-ship/SKILL.md\x20plugin/skills/wrap-up/SKILL.md\x20scripts/AGENTS.md\x20scripts/drift/checks.js\x20scripts/drift/scanners/base-branch-ship.js\x20scripts/drift/selftest/base-branch-ship.test.js .
+2026-12-05T15:20:22.566Z 04 main run path pass 45dba7dee320b8f6e7d8d52814978469333c8dc7 clean scripts/drift/selftest/base-branch-ship.test.js 1344 node\x20scripts/drift-check.js\x20--selftest .
+2026-12-05T15:20:28.846Z 04 ac2effa743064d454 edit impl scripts/drift/checks.js
+2026-12-05T15:20:34.475Z 04 main run path pass fea19e14c94739c7b0f56dd26bdbc25b4abacec6 clean scripts/drift/selftest/base-branch-ship.test.js 1354 node\x20scripts/drift-check.js\x20--selftest .
+2026-12-05T15:20:35.296Z 04 main fail-to-pass 2b9b43c37ba0f48b984be2f28f2cae092630665b..fea19e14c94739c7b0f56dd26bdbc25b4abacec6 fail-to-pass control=0,put-back=1 node\x20scripts/drift-check.js\x20--selftest
+2026-12-05T15:20:50.688Z 04 main dispatch-end superdev:implementer toolu_015HeTg7XKRAw3Bzq7DC2sVh completed
+2026-12-05T15:21:11.964Z 04 main dispatch superdev:slice-reviewer toolu_017Z991FWo9HYQF7bXASgC58 Re-review\x20slice\x2004\x20fix\x20cycle\x201 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:21:12.162Z 04 main dispatch-bind superdev:slice-reviewer toolu_017Z991FWo9HYQF7bXASgC58 ab548519408cbf39c
+2026-12-05T15:22:44.215Z 04 main dispatch-end superdev:slice-reviewer toolu_017Z991FWo9HYQF7bXASgC58 completed
+2026-12-05T15:23:01.084Z scope main ledger minors add
+2026-12-05T15:23:01.380Z 04 main ledger slice 04 merged 2b9b43c37ba0f48b984be2f28f2cae092630665b..fea19e14c94739c7b0f56dd26bdbc25b4abacec6
+2026-12-05T15:23:13.657Z 05 main ledger slice 05 in-progress
+2026-12-05T15:23:44.027Z 05 main dispatch superdev:implementer toolu_01HAQahhyExbJ4XaYyVuFfBw Implement\x20slice\x2005\x20afk\x20command 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:23:44.254Z 05 main dispatch-bind superdev:implementer toolu_01HAQahhyExbJ4XaYyVuFfBw a2e358d14ec2de5be
+2026-12-05T15:25:05.635Z 05 a2e358d14ec2de5be edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:25:10.379Z 05 a2e358d14ec2de5be edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:25:30.508Z 05 a2e358d14ec2de5be edit impl docs/known-issues.md
+2026-12-05T15:25:50.545Z 05 a2e358d14ec2de5be edit impl scripts/drift/scanners/prose-avoid.js
+2026-12-05T15:25:50.713Z 05 a2e358d14ec2de5be edit impl scripts/drift/checks.js
+2026-12-05T15:25:50.882Z 05 a2e358d14ec2de5be edit test scripts/drift/selftest/checks.test.js
+2026-12-05T15:25:51.050Z 05 a2e358d14ec2de5be edit test scripts/drift/selftest/prose-avoid.test.js
+2026-12-05T15:25:58.228Z 05 a2e358d14ec2de5be edit impl scripts/AGENTS.md
+2026-12-05T15:25:58.391Z 05 a2e358d14ec2de5be edit impl CONTEXT.md
+2026-12-05T15:26:01.170Z 05 a2e358d14ec2de5be edit impl docs/invariants.md
+2026-12-05T15:26:06.147Z 05 a2e358d14ec2de5be edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:26:34.715Z 05 main run focused pass c0edc0d468a69143be75da5292cc9974df467a1f clean CONTEXT.md,docs/invariants.md,docs/known-issues.md,plugin/skills/afk/SKILL.md,scripts/AGENTS.md,scripts/drift/checks.js,scripts/drift/scanners/prose-avoid.js,scripts/drift/selftest/checks.test.js,scripts/drift/selftest/prose-avoid.test.js 16653 node\x20scripts/run-tests.js\x20--related\x20CONTEXT.md\x20docs/invariants.md\x20docs/known-issues.md\x20plugin/skills/afk/SKILL.md\x20scripts/AGENTS.md\x20scripts/drift/checks.js\x20scripts/drift/scanners/prose-avoid.js\x20scripts/drift/selftest/checks.test.js\x20scripts/drift/selftest/prose-avoid.test.js .
+2026-12-05T15:28:02.787Z 05 main run path pass c0edc0d468a69143be75da5292cc9974df467a1f clean scripts/drift/selftest/checks.test.js,scripts/drift/selftest/prose-avoid.test.js 1310 node\x20scripts/drift-check.js\x20--selftest .
+2026-12-05T15:28:03.495Z 05 main fail-to-pass cb4ae434383950238a38fe5e7a180d3317a7a813..c0edc0d468a69143be75da5292cc9974df467a1f fail-to-pass control=0,put-back=1 node\x20scripts/drift-check.js\x20--selftest
+2026-12-05T15:29:17.419Z 05 main dispatch-end superdev:implementer toolu_01HAQahhyExbJ4XaYyVuFfBw completed
+2026-12-05T15:29:30.131Z 05 main ledger slice 05 in-review
+2026-12-05T15:29:53.441Z 05 main dispatch superdev:slice-reviewer toolu_01EyatACgqRD9b2vsmK7sqdk Review\x20slice\x2005\x20afk\x20command 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:29:53.587Z 05 main dispatch-bind superdev:slice-reviewer toolu_01EyatACgqRD9b2vsmK7sqdk aaad341658e14f668
+2026-12-05T15:33:10.980Z 05 main dispatch-end superdev:slice-reviewer toolu_01EyatACgqRD9b2vsmK7sqdk completed
+2026-12-05T15:33:47.470Z 05 main dispatch superdev:implementer toolu_01JsnhKfVLUc26rTRLV3gzHd Fix\x20slice\x2005\x20review\x20findings 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:33:47.593Z 05 main dispatch-bind superdev:implementer toolu_01JsnhKfVLUc26rTRLV3gzHd a3c0c580b1561c3e0
+2026-12-05T15:34:11.615Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:11.787Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:11.943Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:12.099Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:12.253Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:12.405Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:34:12.556Z 05 a3c0c580b1561c3e0 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:35:25.221Z 05 main dispatch-end superdev:implementer toolu_01JsnhKfVLUc26rTRLV3gzHd completed
+2026-12-05T15:35:47.871Z 05 main dispatch superdev:slice-reviewer toolu_016osEp2X63V41REDjkbJojQ Re-review\x20slice\x2005\x20fix\x20cycle\x201 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:35:47.992Z 05 main dispatch-bind superdev:slice-reviewer toolu_016osEp2X63V41REDjkbJojQ a555412fd32fdbe94
+2026-12-05T15:37:51.331Z 05 main dispatch-end superdev:slice-reviewer toolu_016osEp2X63V41REDjkbJojQ completed
+2026-12-05T15:38:15.789Z scope main ledger minors add
+2026-12-05T15:38:16.013Z 05 main ledger slice 05 merged cb4ae434383950238a38fe5e7a180d3317a7a813..0ad9fe3d4c53b22e468aebb84597de917ede250d
+2026-12-05T15:39:09.356Z scope main dispatch superdev:implementer toolu_01WGBDj9UtXiUeGMLukoaNWL Minor\x20sweep\x20cycle\x201\x20for\x20afk 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:39:09.480Z scope main dispatch-bind superdev:implementer toolu_01WGBDj9UtXiUeGMLukoaNWL a6f920ac18ef55268
+2026-12-05T15:39:35.217Z scope a6f920ac18ef55268 edit test tests/scope-afk.test.js
+2026-12-05T15:39:44.643Z scope a6f920ac18ef55268 edit impl plugin/lib/afk-record.js
+2026-12-05T15:39:44.803Z scope a6f920ac18ef55268 edit impl plugin/lib/usage.js
+2026-12-05T15:39:44.964Z scope a6f920ac18ef55268 edit impl scripts/AGENTS.md
+2026-12-05T15:39:56.755Z scope a6f920ac18ef55268 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:39:56.911Z scope a6f920ac18ef55268 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:39:57.064Z scope a6f920ac18ef55268 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T15:39:57.220Z scope a6f920ac18ef55268 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T15:40:02.816Z scope a6f920ac18ef55268 edit impl plugin/references/deployment.md
+2026-12-05T15:40:02.969Z scope a6f920ac18ef55268 edit impl plugin/references/deployment.md
+2026-12-05T15:40:03.120Z scope a6f920ac18ef55268 edit impl plugin/references/deployment.md
+2026-12-05T15:40:07.423Z scope a6f920ac18ef55268 edit impl docs/invariants.md
+2026-12-05T15:40:12.033Z scope a6f920ac18ef55268 edit impl scripts/drift/scanners/base-branch-ship.js
+2026-12-05T15:40:24.434Z scope a6f920ac18ef55268 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T15:40:24.592Z scope a6f920ac18ef55268 edit impl docs/known-issues.md
+2026-12-05T15:43:03.941Z scope main run path fail bf8d089f0fa8049b887da6ceaca7850cc6c9ea9b dirty tests/scope-afk.test.js 154028 node\x20--test .
+2026-12-05T15:43:14.545Z scope main run path pass 2077e167c6b47eebef9bf8e9e7ab1d886de0c358 clean tests/scope-afk.test.js 2769 node\x20tests/scope-afk.test.js .
+2026-12-05T15:43:24.927Z scope main fail-to-pass bf8d089f0fa8049b887da6ceaca7850cc6c9ea9b..2077e167c6b47eebef9bf8e9e7ab1d886de0c358 pass-to-pass control=0,put-back=0 node\x20tests/scope-afk.test.js
+2026-12-05T15:44:04.667Z scope main dispatch-end superdev:implementer toolu_01WGBDj9UtXiUeGMLukoaNWL completed
+2026-12-05T15:44:26.519Z scope main dispatch superdev:slice-reviewer toolu_01TwRnHaajNEMchg7ZfKFnJr Re-review\x20afk\x20Minor\x20sweep\x20cycle\x201 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:44:26.650Z scope main dispatch-bind superdev:slice-reviewer toolu_01TwRnHaajNEMchg7ZfKFnJr aea4f8805a9c8ac97
+2026-12-05T15:46:34.887Z scope main dispatch-end superdev:slice-reviewer toolu_01TwRnHaajNEMchg7ZfKFnJr completed
+2026-12-05T15:46:51.093Z scope main dispatch-resume toolu_01WGBDj9UtXiUeGMLukoaNWL a6f920ac18ef55268 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_011p59SZwZoX8QQL3QhLSGq7
+2026-12-05T15:46:55.999Z scope a6f920ac18ef55268 edit impl plugin/lib/usage.js
+2026-12-05T15:46:56.157Z scope a6f920ac18ef55268 edit impl docs/known-issues.md
+2026-12-05T15:49:09.448Z scope main run focused pass 6029be4719311ce68550023b84ac08a54e44b7fa clean docs/adr/0306-afk-drives-each-anchor-through-its-close.md,docs/invariants.md,docs/known-issues.md,plugin/lib/afk-record.js,plugin/lib/usage.js,plugin/references/deployment.md,plugin/skills/afk/SKILL.md,plugin/skills/ship/SKILL.md,scripts/AGENTS.md,scripts/drift/scanners/base-branch-ship.js,tests/scope-afk.test.js 127054 node\x20scripts/run-tests.js\x20--related\x20docs/adr/0306-afk-drives-each-anchor-through-its-close.md\x20docs/invariants.md\x20docs/known-issues.md\x20plugin/lib/afk-record.js\x20plugin/lib/usage.js\x20plugin/references/deployment.md\x20plugin/skills/afk/SKILL.md\x20plugin/skills/ship/SKILL.md\x20scripts/AGENTS.md\x20scripts/drift/scanners/base-branch-ship.js\x20tests/scope-afk.test.js .
+2026-12-05T15:49:22.719Z scope main dispatch-end superdev:implementer toolu_01WGBDj9UtXiUeGMLukoaNWL completed
+2026-12-05T15:49:37.335Z scope main dispatch superdev:slice-reviewer toolu_01CFAPfsRLWQCXiwUEy3GCin Re-review\x20afk\x20Minor\x20sweep\x20cycle\x202 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:49:37.482Z scope main dispatch-bind superdev:slice-reviewer toolu_01CFAPfsRLWQCXiwUEy3GCin a46780878fccbb0a4
+2026-12-05T15:49:59.691Z scope main dispatch-end superdev:slice-reviewer toolu_01CFAPfsRLWQCXiwUEy3GCin completed
+2026-12-05T15:50:04.541Z scope main ledger minors clear
+2026-12-05T15:50:16.357Z scope main ledger step clear
+2026-12-05T15:50:16.358Z scope main ledger stage set merged
+2026-12-05T15:51:40.603Z scope main ledger step set review
+2026-12-05T15:52:40.135Z scope main ledger base set 4a1b29943a8cc07ab3ee502e3b8411ee6725be7c
+2026-12-05T15:53:04.547Z scope main dispatch superdev:final-reviewer toolu_018vBsVaGYZWDGTLp6xXyuFE Final\x20review\x20of\x20feat/afk\x20scope 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:53:04.762Z scope main dispatch-bind superdev:final-reviewer toolu_018vBsVaGYZWDGTLp6xXyuFE a9ec4549c7ad9c3cb
+2026-12-05T15:58:14.497Z scope main dispatch-end superdev:final-reviewer toolu_018vBsVaGYZWDGTLp6xXyuFE completed
+2026-12-05T15:58:51.587Z scope main ledger deferred add
+2026-12-05T15:59:20.626Z scope main dispatch superdev:implementer toolu_01T97yFqcG4aSCRTortTwGyW Scope\x20review\x20fix\x20cycle\x201\x20(afk) 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T15:59:20.716Z scope main dispatch-bind superdev:implementer toolu_01T97yFqcG4aSCRTortTwGyW afb73676267be8139
+2026-12-05T16:00:07.020Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:14.810Z scope main run path fail 6029be4719311ce68550023b84ac08a54e44b7fa dirty tests/scope-afk.test.js 2838 node\x20tests/scope-afk.test.js .
+2026-12-05T16:00:23.701Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:00:50.346Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:50.509Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:50.668Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:50.825Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:50.981Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:51.139Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:00:54.843Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:01:05.110Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:01:06.839Z scope main run path fail c83c5881dbd18c7009828ac7b370bc20735619db dirty tests/scope-afk.test.js 1443 node\x20tests/scope-afk.test.js .
+2026-12-05T16:01:25.344Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:01:25.507Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:01:25.665Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:01:25.822Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:01:25.978Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:01:35.302Z scope afb73676267be8139 edit impl plugin/lib/usage.js
+2026-12-05T16:01:35.460Z scope afb73676267be8139 edit impl plugin/lib/usage.js
+2026-12-05T16:01:45.532Z scope afb73676267be8139 edit impl plugin/lib/usage.js
+2026-12-05T16:02:00.706Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:02:04.743Z scope main run path pass 40796af1dbfcc48fa9008bc3caf17861b8024dd6 dirty tests/scope-afk.test.js 3752 node\x20tests/scope-afk.test.js .
+2026-12-05T16:02:42.522Z scope afb73676267be8139 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T16:02:42.687Z scope afb73676267be8139 edit impl docs/invariants.md
+2026-12-05T16:02:42.844Z scope afb73676267be8139 edit impl docs/invariants.md
+2026-12-05T16:03:01.824Z scope afb73676267be8139 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:03:01.986Z scope afb73676267be8139 edit impl CONTEXT.md
+2026-12-05T16:03:06.525Z scope afb73676267be8139 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:03:30.939Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.097Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.253Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.416Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.572Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.726Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:31.882Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.036Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.191Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.351Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.506Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.663Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:32.827Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:03:49.463Z scope afb73676267be8139 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T16:03:49.622Z scope afb73676267be8139 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T16:03:53.366Z scope afb73676267be8139 edit impl plugin/skills/ship/SKILL.md
+2026-12-05T16:03:58.041Z scope afb73676267be8139 edit impl plugin/skills/submit-pr/SKILL.md
+2026-12-05T16:04:13.253Z scope afb73676267be8139 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T16:04:13.410Z scope afb73676267be8139 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T16:04:13.566Z scope afb73676267be8139 edit impl plugin/skills/verify-ship/SKILL.md
+2026-12-05T16:04:13.724Z scope afb73676267be8139 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T16:04:13.880Z scope afb73676267be8139 edit impl plugin/skills/wrap-up/SKILL.md
+2026-12-05T16:04:23.336Z scope afb73676267be8139 edit impl README.md
+2026-12-05T16:04:23.501Z scope afb73676267be8139 edit impl docs/agents/deployment.md
+2026-12-05T16:04:40.628Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:04:45.852Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:04:46.010Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:04:52.258Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:07:10.506Z scope main run focused pass 7242b76ffbe2ea73e47a723711b4b562cad2850f clean CONTEXT.md,README.md,docs/adr/0306-afk-drives-each-anchor-through-its-close.md,docs/agents/deployment.md,docs/invariants.md,plugin/lib/afk-record.js,plugin/lib/usage.js,plugin/skills/afk/SKILL.md,plugin/skills/ship/SKILL.md,plugin/skills/submit-pr/SKILL.md,plugin/skills/verify-ship/SKILL.md,plugin/skills/wrap-up/SKILL.md,tests/scope-afk.test.js 127801 node\x20scripts/run-tests.js\x20--related\x20CONTEXT.md\x20README.md\x20docs/adr/0306-afk-drives-each-anchor-through-its-close.md\x20docs/agents/deployment.md\x20docs/invariants.md\x20plugin/lib/afk-record.js\x20plugin/lib/usage.js\x20plugin/skills/afk/SKILL.md\x20plugin/skills/ship/SKILL.md\x20plugin/skills/submit-pr/SKILL.md\x20plugin/skills/verify-ship/SKILL.md\x20plugin/skills/wrap-up/SKILL.md\x20tests/scope-afk.test.js .
+2026-12-05T16:07:23.262Z scope main run path pass 7242b76ffbe2ea73e47a723711b4b562cad2850f clean tests/scope-afk.test.js 3728 node\x20tests/scope-afk.test.js .
+2026-12-05T16:07:24.883Z scope main fail-to-pass 6029be4719311ce68550023b84ac08a54e44b7fa..7242b76ffbe2ea73e47a723711b4b562cad2850f fail-to-pass control=0,put-back=1 node\x20tests/scope-afk.test.js
+2026-12-05T16:08:08.967Z scope main dispatch-end superdev:implementer toolu_01T97yFqcG4aSCRTortTwGyW completed
+2026-12-05T16:08:20.501Z scope main dispatch-resume toolu_01T97yFqcG4aSCRTortTwGyW afb73676267be8139 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01BDvRKLubZqnXZhgTQkc9F1
+2026-12-05T16:08:29.821Z scope afb73676267be8139 edit impl docs/invariants.md
+2026-12-05T16:08:43.284Z scope main dispatch-end superdev:implementer toolu_01T97yFqcG4aSCRTortTwGyW completed
+2026-12-05T16:08:58.586Z scope main dispatch-resume toolu_018vBsVaGYZWDGTLp6xXyuFE a9ec4549c7ad9c3cb 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01LAAyqW2fF2LQdUTcG5ac9z
+2026-12-05T16:10:32.485Z scope main dispatch-end superdev:final-reviewer toolu_018vBsVaGYZWDGTLp6xXyuFE completed
+2026-12-05T16:10:41.635Z scope main dispatch-resume toolu_01T97yFqcG4aSCRTortTwGyW afb73676267be8139 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_017UwzqhWv9FydyEPFkJtQpJ
+2026-12-05T16:11:02.323Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:11:06.444Z scope main run path pass 85b3a75f18cc3114a97f063ece5091cb51b97059 dirty tests/scope-afk.test.js 3831 node\x20tests/scope-afk.test.js .
+2026-12-05T16:11:19.432Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:11:23.533Z scope main run path fail 85b3a75f18cc3114a97f063ece5091cb51b97059 dirty tests/scope-afk.test.js 3814 node\x20tests/scope-afk.test.js .
+2026-12-05T16:11:28.821Z scope afb73676267be8139 edit impl plugin/scripts/scope.js
+2026-12-05T16:11:38.161Z scope afb73676267be8139 edit test tests/scope-afk.test.js
+2026-12-05T16:11:42.405Z scope main run path fail 3a1c520c317b0623c4e8918354c7c850c0d2c951 dirty tests/scope-afk.test.js 3956 node\x20tests/scope-afk.test.js .
+2026-12-05T16:11:51.016Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:11:51.177Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:11:51.342Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:11:58.308Z scope afb73676267be8139 edit impl plugin/lib/afk-record.js
+2026-12-05T16:11:58.467Z scope afb73676267be8139 edit impl plugin/lib/usage.js
+2026-12-05T16:12:10.299Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:12:20.654Z scope afb73676267be8139 edit impl plugin/skills/afk/SKILL.md
+2026-12-05T16:12:20.817Z scope afb73676267be8139 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:12:20.979Z scope afb73676267be8139 edit impl CONTEXT.md
+2026-12-05T16:14:47.354Z scope main run focused pass 4cc8c717fa0f84de1a4b43faa913d0d0e34d00cf clean CONTEXT.md,docs/adr/0306-afk-drives-each-anchor-through-its-close.md,plugin/lib/afk-record.js,plugin/lib/usage.js,plugin/scripts/scope.js,plugin/skills/afk/SKILL.md,tests/scope-afk.test.js 136551 node\x20scripts/run-tests.js\x20--related\x20CONTEXT.md\x20docs/adr/0306-afk-drives-each-anchor-through-its-close.md\x20plugin/lib/afk-record.js\x20plugin/lib/usage.js\x20plugin/scripts/scope.js\x20plugin/skills/afk/SKILL.md\x20tests/scope-afk.test.js .
+2026-12-05T16:14:54.226Z scope main fail-to-pass 85b3a75f18cc3114a97f063ece5091cb51b97059..4cc8c717fa0f84de1a4b43faa913d0d0e34d00cf fail-to-pass settled-from-trace node\x20tests/scope-afk.test.js
+2026-12-05T16:15:16.523Z scope main dispatch-end superdev:implementer toolu_01T97yFqcG4aSCRTortTwGyW completed
+2026-12-05T16:15:28.041Z scope main dispatch-resume toolu_018vBsVaGYZWDGTLp6xXyuFE a9ec4549c7ad9c3cb 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01YJBqyCe46jbfvMT66ASJWA
+2026-12-05T16:16:06.260Z scope main dispatch-end superdev:final-reviewer toolu_018vBsVaGYZWDGTLp6xXyuFE completed
+2026-12-05T16:16:19.962Z scope main ledger step clear
+2026-12-05T16:16:19.963Z scope main ledger stage set reviewed
+2026-12-05T16:16:22.576Z scope main ledger covered set 4cc8c717fa0f84de1a4b43faa913d0d0e34d00cf
+2026-12-05T16:16:54.785Z scope main ledger step set document
+2026-12-05T16:17:01.451Z scope main dispatch superdev:doc-writer toolu_01RRaeW4ofhMt24xgZaLGQBT Doc\x20pass\x20for\x20feat/afk\x20scope 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:17:02.077Z scope main dispatch-bind superdev:doc-writer toolu_01RRaeW4ofhMt24xgZaLGQBT a30eb51f1ef63947f
+2026-12-05T16:17:30.207Z scope main dispatch-end superdev:doc-writer toolu_01RRaeW4ofhMt24xgZaLGQBT completed
+2026-12-05T16:17:38.396Z scope main dispatch superdev:doc-reader toolu_016cM5gBA7mJirKVch78wh8j Cold\x20reader\x20test\x20of\x20afk\x20docs 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:17:38.670Z scope main dispatch-bind superdev:doc-reader toolu_016cM5gBA7mJirKVch78wh8j acec522858d6836cb
+2026-12-05T16:18:53.843Z scope main dispatch-end superdev:doc-reader toolu_016cM5gBA7mJirKVch78wh8j completed
+2026-12-05T16:19:04.220Z scope main dispatch-resume toolu_01RRaeW4ofhMt24xgZaLGQBT a30eb51f1ef63947f 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01YUrdTwvzx75nbRqwM89MuQ
+2026-12-05T16:19:25.873Z scope main dispatch-end superdev:doc-writer toolu_01RRaeW4ofhMt24xgZaLGQBT completed
+2026-12-05T16:19:42.702Z scope main dispatch-resume toolu_01RRaeW4ofhMt24xgZaLGQBT a30eb51f1ef63947f 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01LpLy1Pq1wpu8bAoC1gfHwY
+2026-12-05T16:19:59.176Z scope a30eb51f1ef63947f edit impl docs/invariants.md
+2026-12-05T16:19:59.310Z scope a30eb51f1ef63947f edit impl docs/invariants.md
+2026-12-05T16:19:59.436Z scope a30eb51f1ef63947f edit impl docs/invariants.md
+2026-12-05T16:20:09.601Z scope main dispatch-end superdev:doc-writer toolu_01RRaeW4ofhMt24xgZaLGQBT completed
+2026-12-05T16:20:34.351Z scope main ledger covered set 9376f02b3d6405c5646c08a9af835afb4d768cfe
+2026-12-05T16:20:34.405Z scope main ledger step clear
+2026-12-05T16:20:34.407Z scope main ledger stage set documented
+2026-12-05T16:27:36.275Z scope main ledger step set submit
+2026-12-05T16:28:24.300Z scope main ledger pr set 757
+2026-12-05T16:28:24.361Z scope main ledger step clear
+2026-12-05T16:28:24.363Z scope main ledger stage set submitted
+2026-12-05T16:31:58.949Z scope main ledger step set ship
+2026-12-05T16:32:19.700Z scope main ledger step block ship
+2026-12-05T16:32:36.271Z scope main ledger step set ship
+2026-12-05T16:32:41.263Z scope main ledger step block ship
+2026-12-05T16:33:30.340Z scope main ledger step set review
+2026-12-05T16:33:31.955Z scope main ledger base set 4a1b29943a8cc07ab3ee502e3b8411ee6725be7c
+2026-12-05T16:33:52.861Z scope main dispatch superdev:final-reviewer toolu_014hW5qg1XhixP4szPoidCqW Final\x20review\x20of\x20feat/afk\x20(re-entry) 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:33:52.958Z scope main dispatch-bind superdev:final-reviewer toolu_014hW5qg1XhixP4szPoidCqW ae3f4552d80953d57
+2026-12-05T16:38:40.735Z scope main dispatch-end superdev:final-reviewer toolu_014hW5qg1XhixP4szPoidCqW completed
+2026-12-05T16:39:25.511Z scope main ledger deferred add
+2026-12-05T16:39:41.991Z scope main dispatch superdev:implementer toolu_01357EfcuBhR3pyiZDqzedrZ Scope\x20review\x20fix\x20cycle\x20(red\x20CI) 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:39:42.119Z scope main dispatch-bind superdev:implementer toolu_01357EfcuBhR3pyiZDqzedrZ a61daecbaa32196fb
+2026-12-05T16:40:03.438Z scope a61daecbaa32196fb edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:40:31.507Z scope a61daecbaa32196fb edit test tests/scope-afk.test.js
+2026-12-05T16:40:31.726Z scope a61daecbaa32196fb edit test tests/scope-afk.test.js
+2026-12-05T16:40:39.835Z scope a61daecbaa32196fb edit test tests/scope-afk.test.js
+2026-12-05T16:40:39.998Z scope a61daecbaa32196fb edit test tests/scope-afk.test.js
+2026-12-05T16:41:05.839Z scope a61daecbaa32196fb edit impl plugin/skills/ship/SKILL.md
+2026-12-05T16:41:06.026Z scope a61daecbaa32196fb edit impl plugin/skills/ship/SKILL.md
+2026-12-05T16:41:11.351Z scope a61daecbaa32196fb edit impl plugin/skills/ship/SKILL.md
+2026-12-05T16:43:52.081Z scope main run focused pass 791f24432a98bc3766784a0a34b146bf4f94b265 clean CONTEXT.md,README.md,docs/adr/0096-opening-the-pull-request-and-merging-it-are-separate-commands.md,docs/adr/0101-ship-applies-the-deploy-posture-after-the-merge.md,docs/adr/0108-afk-is-removed.md,docs/adr/0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md,docs/adr/0306-afk-drives-each-anchor-through-its-close.md,docs/agents/deployment.md,docs/invariants.md,docs/known-issues.md,plugin/lib/afk-record.js,plugin/lib/config.js,plugin/lib/usage.js,plugin/references/deployment.md,plugin/references/response-shapes.md,plugin/references/scope-mode.md,plugin/scripts/scope.js,plugin/skills/afk/SKILL.md,plugin/skills/ship/SKILL.md,plugin/skills/submit-pr/SKILL.md,plugin/skills/verify-ship/SKILL.md,plugin/skills/wrap-up/SKILL.md,scripts/AGENTS.md,scripts/drift/checks.js,scripts/drift/scanners/base-branch-ship.js,scripts/drift/scanners/prose-avoid.js,scripts/drift/selftest/base-branch-ship.test.js,scripts/drift/selftest/checks.test.js,scripts/drift/selftest/prose-avoid.test.js,tests/scope-afk.test.js,tests/scope-config.test.js,tests/scope-trace.test.js 144779 node\x20scripts/run-tests.js\x20--related\x20CONTEXT.md\x20README.md\x20docs/adr/0096-opening-the-pull-request-and-merging-it-are-separate-commands.md\x20docs/adr/0101-ship-applies-the-deploy-posture-after-the-merge.md\x20docs/adr/0108-afk-is-removed.md\x20docs/adr/0268-the-repair-loop-after-a-ship-refusal-chains-to-ship.md\x20docs/adr/0306-afk-drives-each-anchor-through-its-close.md\x20docs/agents/deployment.md\x20docs/invariants.md\x20docs/known-issues.md\x20plugin/lib/afk-record.js\x20plugin/lib/config.js\x20plugin/lib/usage.js\x20plugin/references/deployment.md\x20plugin/references/response-shapes.md\x20plugin/references/scope-mode.md\x20plugin/scripts/scope.js\x20plugin/skills/afk/SKILL.md\x20plugin/skills/ship/SKILL.md\x20plugin/skills/submit-pr/SKILL.md\x20plugin/skills/verify-ship/SKILL.md\x20plugin/skills/wrap-up/SKILL.md\x20scripts/AGENTS.md\x20scripts/drift/checks.js\x20scripts/drift/scanners/base-branch-ship.js\x20scripts/drift/scanners/prose-avoid.js\x20scripts/drift/selftest/base-branch-ship.test.js\x20scripts/drift/selftest/checks.test.js\x20scripts/drift/selftest/prose-avoid.test.js\x20tests/scope-afk.test.js\x20tests/scope-config.test.js\x20tests/scope-trace.test.js .
+2026-12-05T16:44:12.274Z scope main run path pass 791f24432a98bc3766784a0a34b146bf4f94b265 clean tests/scope-afk.test.js 4480 node\x20tests/scope-afk.test.js .
+2026-12-05T16:44:16.822Z scope main fail-to-pass 9376f02b3d6405c5646c08a9af835afb4d768cfe..791f24432a98bc3766784a0a34b146bf4f94b265 pass-to-pass control=0,put-back=0 node\x20tests/scope-afk.test.js
+2026-12-05T16:44:50.459Z scope main dispatch-end superdev:implementer toolu_01357EfcuBhR3pyiZDqzedrZ completed
+2026-12-05T16:45:12.394Z scope main dispatch-resume toolu_014hW5qg1XhixP4szPoidCqW ae3f4552d80953d57 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_017hiEZPbBQFEVPrM6pTnwNK
+2026-12-05T16:46:11.250Z scope main dispatch-end superdev:final-reviewer toolu_014hW5qg1XhixP4szPoidCqW completed
+2026-12-05T16:46:25.561Z scope main ledger covered set 791f24432a98bc3766784a0a34b146bf4f94b265
+2026-12-05T16:46:25.617Z scope main ledger step clear
+2026-12-05T16:46:39.198Z scope main ledger unresolved add
+2026-12-05T16:46:54.866Z scope main ledger step set document
+2026-12-05T16:47:00.997Z scope main dispatch superdev:doc-writer toolu_0179vXz1SUr3BNKiQsPDqd1G Doc\x20pass\x20after\x20review\x20fix\x20cycle 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:47:01.536Z scope main dispatch-bind superdev:doc-writer toolu_0179vXz1SUr3BNKiQsPDqd1G af06bb2870980c8a5
+2026-12-05T16:47:47.211Z scope af06bb2870980c8a5 edit impl docs/agents/deployment.md
+2026-12-05T16:49:34.607Z scope main dispatch-end superdev:doc-writer toolu_0179vXz1SUr3BNKiQsPDqd1G completed
+2026-12-05T16:49:42.941Z scope main dispatch superdev:doc-reader toolu_01923FpSpsRg8FaZTB39DV2Z Cold\x20reader\x20test\x20after\x20doc\x20pass 7e3bccf1-6720-4a17-b964-c489a5c78a4c
+2026-12-05T16:49:43.237Z scope main dispatch-bind superdev:doc-reader toolu_01923FpSpsRg8FaZTB39DV2Z a972572ba22cf49bf
+2026-12-05T16:51:11.184Z scope main dispatch-end superdev:doc-reader toolu_01923FpSpsRg8FaZTB39DV2Z completed
+2026-12-05T16:51:20.037Z scope main dispatch-resume toolu_0179vXz1SUr3BNKiQsPDqd1G af06bb2870980c8a5 7e3bccf1-6720-4a17-b964-c489a5c78a4c toolu_01BGE7pGMC6uvF7dvVriiwk7
+2026-12-05T16:51:44.475Z scope af06bb2870980c8a5 edit impl CONTEXT.md
+2026-12-05T16:51:44.601Z scope af06bb2870980c8a5 edit impl CONTEXT.md
+2026-12-05T16:51:48.467Z scope af06bb2870980c8a5 edit impl docs/agents/deployment.md
+2026-12-05T16:51:56.715Z scope af06bb2870980c8a5 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:51:56.839Z scope af06bb2870980c8a5 edit impl docs/adr/0306-afk-drives-each-anchor-through-its-close.md
+2026-12-05T16:52:04.937Z scope main dispatch-end superdev:doc-writer toolu_0179vXz1SUr3BNKiQsPDqd1G completed
+2026-12-05T16:52:18.474Z scope main ledger unresolved clear
+2026-12-05T16:52:18.620Z scope main ledger covered set a87e04a06f9eccfb2d8bee9cf5874666b0ad2a18
+2026-12-05T16:52:18.677Z scope main ledger step clear
+2026-12-05T16:52:38.790Z scope main ledger step set ship
+2026-12-05T16:53:09.897Z scope main ledger step block ship
+2026-12-05T16:56:04.703Z scope main ledger step set ship
+2026-12-05T16:56:12.671Z scope main ledger step clear
+2026-12-05T16:56:12.672Z scope main ledger stage set shipped
+2026-12-05T16:56:37.854Z scope main ledger step set verify-ship
+2026-12-05T16:57:53.428Z scope main ledger step clear
+2026-12-05T20:47:05.950Z scope main ledger step set verify-ship
+2026-12-05T20:48:41.371Z scope main ledger step clear
