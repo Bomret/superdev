@@ -15,7 +15,7 @@ const { CHANGE_TYPES, SLUG_RE } = require('./ledger.js');
 const { VERSION_RE } = require('./conduct-record.js');
 
 // The record is `<main working tree>/.superdev/afk/record.json`: `{ run, started, status, mode, version, filter?, anchors: [{ key, label, state, session?, reason? }] }`.
-// `run` is the UUID init generates and prints; every anchor and end write passes it, so a driver whose run was discarded or replaced writes nothing.
+// `run` is the UUID init generates and prints, and resume replaces; every anchor, end, and resume write passes it, so a driver whose run was discarded, replaced, or resumed elsewhere writes nothing.
 // Only this module reads and writes it. A file that does not parse, or holds a field outside this form, refuses every subverb.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const STATES = ['pending', 'running', 'closed', 'blocked', 'failed', 'waiting'];
@@ -206,6 +206,23 @@ function end(cwd, args) {
   });
 }
 
+// Hands a running record to a resuming driver: a fresh run id replaces `--run`'s, so the driver that held the old id refuses its next write.
+function resume(cwd, args) {
+  const checkRun = takeRun('resume', args);
+  noExtra('resume', args);
+  const dir = afkDir(cwd);
+  fs.mkdirSync(dir, { recursive: true });
+  withRunLock(dir, () => {
+    const { target, rec } = load(dir);
+    if (rec === null) fail('afk resume: no afk record');
+    checkRun(rec);
+    if (rec.status !== 'running') fail('afk resume: the afk record is not running');
+    rec.run = crypto.randomUUID();
+    write(target, rec);
+    console.log(`run ${rec.run}`);
+  });
+}
+
 // `consent` where the scope's anchor is the one `running` anchor of a `running` record under `--session`, else `none`.
 function consent(cwd, args) {
   const session = need('consent', '--session', takeOption(args, '--session', 'afk consent: '));
@@ -220,12 +237,12 @@ function consent(cwd, args) {
   console.log(ok ? 'consent' : 'none');
 }
 
-const SUBS = { init, get, anchor, end, consent };
+const SUBS = { init, get, anchor, end, resume, consent };
 
 function verbAfk(cwd, args) {
   const argv = args.slice();
   const sub = argv.shift();
-  if (!Object.prototype.hasOwnProperty.call(SUBS, sub)) fail(`unknown afk subcommand "${sub || ''}" — use init|get|anchor|end|consent`);
+  if (!Object.prototype.hasOwnProperty.call(SUBS, sub)) fail(`unknown afk subcommand "${sub || ''}" — use init|get|anchor|end|resume|consent`);
   return SUBS[sub](cwd, argv);
 }
 

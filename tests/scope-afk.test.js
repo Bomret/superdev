@@ -189,6 +189,33 @@ test('anchor and end refuse a write with no run id', () => {
   refused(afk(cwd, ['end']), /--run/);
 });
 
+test('resume prints a fresh run id that get prints, and the old id\'s anchor and end writes refuse', () => {
+  const cwd = started();
+  const old = runOf(cwd);
+  const r = afk(cwd, ['resume', '--run', old]);
+  assert.match(r.out, /^run [0-9a-f-]{36}$/);
+  assert.notStrictEqual(r.out, `run ${old}`);
+  assert.strictEqual(runOf(cwd), r.out.slice(4));
+  refused(afk(cwd, ['anchor', '#1', '--state', 'closed', '--run', old]), /run id/);
+  refused(afk(cwd, ['end', '--run', old]), /run id/);
+  assert.ok(write(cwd, ['anchor', '#1', '--state', 'closed']).ok);
+});
+
+test('resume refuses a mismatched id, an ended record, no record, and a damaged record, writing nothing', () => {
+  const cwd = started();
+  const before = fs.readFileSync(recordFile(cwd), 'utf8');
+  refused(afk(cwd, ['resume', '--run', S2]), /run id/);
+  assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+  const run = runOf(cwd);
+  assert.ok(write(cwd, ['end']).ok);
+  const ended = fs.readFileSync(recordFile(cwd), 'utf8');
+  refused(afk(cwd, ['resume', '--run', run]), /not running/);
+  assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), ended);
+  refused(afk(repo(), ['resume', '--run', S1]), /no afk record/);
+  fs.writeFileSync(recordFile(cwd), '{}');
+  refused(afk(cwd, ['resume', '--run', run]), /damaged/);
+});
+
 test('a --run value that reads like a help flag is a run id, refused as a mismatch, not a help request', () => {
   const cwd = started();
   // The help check runs in scope.js's main(), so the case spawns the CLI.
