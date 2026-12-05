@@ -264,16 +264,21 @@ test('a hand-edited record with two running anchors refuses', () => {
 test('anchor writes wait for the record lock, then both land', async () => {
   const cwd = started();
   // A lock held by this live process: a write that takes no lock exits at once and leaves the record changed.
+  // The wait is ten times this run's own healthy spawn, so a slow spawn under load cannot outlast it, and stays
+  // under the lock's 30 s staleness, past which a waiter breaks the held lock.
   const lock = path.join(cwd, '.superdev', 'afk', 'digest.lock');
+  const spawnStart = Date.now();
   const run = runOf(cwd);
+  const wait = Math.min(15000, Math.max(500, 10 * (Date.now() - spawnStart)));
+  const before = fs.readFileSync(recordFile(cwd), 'utf8');
   fs.writeFileSync(lock, `${process.pid}-held`);
   let exited = 0;
   const writes = [['#1', 'blocked'], ['#2', 'waiting']].map(([key, state]) => new Promise((resolve) => {
     cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r', '--run', run], { cwd, stdio: 'ignore' })
       .on('exit', (code) => { exited++; resolve(code); });
   }));
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  assert.strictEqual(exited, 0);
+  await new Promise((resolve) => setTimeout(resolve, wait));
+  assert.deepStrictEqual([exited, fs.readFileSync(recordFile(cwd), 'utf8')], [0, before]);
   fs.rmSync(lock);
   assert.ok((await Promise.all(writes)).every((code) => code === 0));
   const out = afk(cwd, ['get']).out;
