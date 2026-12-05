@@ -139,6 +139,14 @@ test('anchor refuses a second running anchor and an anchor outside the set, writ
   assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
 });
 
+test('anchor refuses on an ended record, writing nothing', () => {
+  const cwd = started();
+  assert.ok(afk(cwd, ['end']).ok);
+  const before = fs.readFileSync(recordFile(cwd), 'utf8');
+  refused(afk(cwd, ['anchor', '#1', '--state', 'running', '--session', S1]), /not running/);
+  assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+});
+
 test('anchor refuses a bad state, a bad UUID, a multi-line reason, and running without a session', () => {
   const cwd = started();
   refused(afk(cwd, ['anchor', '#1', '--state', 'done']), /--state/);

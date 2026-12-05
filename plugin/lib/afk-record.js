@@ -164,6 +164,7 @@ function anchor(cwd, args) {
   withRunLock(dir, () => {
     const { target, rec } = load(dir);
     if (rec === null) fail('afk anchor: no afk record');
+    if (rec.status !== 'running') fail('afk anchor: the afk record is not running');
     const a = rec.anchors.find((x) => x.key === key);
     if (!a) fail(`afk anchor: "${key}" is outside the afk set`);
     if (state === 'running' && rec.anchors.some((x) => x !== a && x.state === 'running')) fail('afk anchor: another anchor is already running');
