@@ -556,7 +556,7 @@ _Avoid: "multi-repo epic" (an anchor need not be an epic), "cross-repo scope" (e
 **Conductor**: the session running `/superdev:conduct` for a feature on a **Shared anchor**. It starts every participating repository's chain as a headless `claude -p` session inside that repository's checkout, relays each session's questions to the operator, and clears **Gate**s. It builds no slice and writes no run root (ADR 0303).
 _Avoid: "orchestrator" (the glossary avoids it for the **Controller**), "driver"_
 
-**Conduct record**: the conductor's local state for one feature, kept git-ignored in the conductor's checkout and written only through a `scope.js` verb. Per repository it holds the checkout path, the Repository component, the running command, the headless session id, a pending relayed question, and a released version. Each repository's ledger and the slice store win over it (ADR 0303).
+**Conduct record**: the conductor's local state for one feature, kept git-ignored in the conductor's checkout and written only through a `scope.js` verb. Per repository it holds six values. They are the checkout path, the Repository component, the running command, the headless session id, a pending relayed question, and a released version. Each repository's ledger and the slice store win over it (ADR 0303).
 _Avoid: "conductor ledger" (the ledger is one run's), "manifest"_
 
 **Conducted run**: one chain-command invocation carrying `--conducted`. It runs as an **Unattended run** does, standing answers included, except that where an unattended run would block it makes a **Relayed stop** (ADR 0304).
@@ -565,7 +565,7 @@ _Avoid: "headless run" (that names the process, not the posture)_
 **Relayed stop**: the end of a conducted session at a question: one line naming the question, no blocked status or block comment in the slice store, and the ledger step closed as a block closes it. The conductor shows the question to the operator and resumes the same session with the answer verbatim (ADR 0304).
 _Avoid: "block" (a block writes the store), "pause"_
 
-**Gate**: a cross-repository blocker `/superdev:plan` marks with a kind on the gated slice. A `base` gate clears once the producer's pull request merged into the producer's own base branch and the conductor fast-forwarded that checkout's local base; a `release` gate clears once the producer's deploy-target `Version:` command prints a version other than the one it printed before the producer's merge. An unmarked cross-repository blocker is no gate (ADR 0305).
+**Gate**: a cross-repository blocker `/superdev:plan` marks with a kind on the gated slice. A `base` gate clears once the producer's pull request merged into the producer's own base branch. The conductor then fast-forwards that checkout's local base. A `release` gate clears once the producer's deploy-target `Version:` command prints a version other than the one it printed before the producer's merge. An unmarked cross-repository blocker is no gate (ADR 0305).
 _Avoid: "release gate" for every kind, "hard dependency"_
 
 **Gate-cleared line**: the `**Gate cleared:** <kind> <producer component> [<version>]` line the conductor writes on a gated slice when its **Gate** clears, the version only for `release`. It is the one thing that satisfies a gate (ADR 0305).

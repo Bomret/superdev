@@ -79,14 +79,16 @@ Wrap-up still runs every check and asks every question it asks when you type it.
 
 `/superdev:conduct <feature-label>` starts only when you type it. It serves a feature whose scope anchor several
 repositories share. The conductor starts each repository's chain as a headless `claude -p` session in that
-repository's checkout, passing `--conducted`. A conducted session runs as an unattended one does, except that where it
-would block it ends on one line naming its question. The conductor shows you that question and resumes the same session
+repository's checkout, passing `--conducted`. A conducted session runs as an unattended one does. Where it would
+block, it ends on one line naming its question. The conductor shows you that question and resumes the same session
 with your answer. A conducted submit-pr relays its ship question the same way, and only your yes starts that
-repository's ship. A **gate** is a cross-repository blocker `/superdev:plan` marks, `base` or `release`: a `base` gate
-clears when the producer's pull request merges into its base, and a `release` gate when the producer's deploy target
-prints a new version from its optional `Version` command. The conductor writes a `Gate cleared:` line on the gated
-slice, and only that line satisfies the gate. The conductor supports Jira anchors, keeps its state in a git-ignored
-conduct record, and writes no repository's run root.
+repository's ship.
+
+A **gate** is a cross-repository blocker that `/superdev:plan` marks as `base` or `release`. A `base` gate clears when
+the producer's pull request merges into its base. A `release` gate clears when the producer's deploy target prints a
+new version from its optional `Version` command. The conductor then writes a `Gate cleared:` line on the gated slice,
+and only that line satisfies the gate. Only a Jira store is supported. The conductor keeps its state in a git-ignored
+conduct record and writes no repository's run root.
 
 `/superdev:abandon` starts only when you type it. It lists everything a target owns, including what would lose work, asks one question,
 then closes the pull request and records as abandoned and deletes the branches, worktrees, and run root. It covers a run from `planned`
