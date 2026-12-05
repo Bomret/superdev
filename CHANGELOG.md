@@ -1,3 +1,22 @@
+# [0.131.0](https://github.com/Bomret/superdev/compare/v0.130.2...v0.131.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* **body-edit-producers:** state the Edit an issue's body producer as a rule, not a list ([0901dd1](https://github.com/Bomret/superdev/commit/0901dd1f7c8ee92745a0c6b79c33a020ccc1e2a3)), closes [#709](https://github.com/Bomret/superdev/issues/709)
+* **remote-stderr-escapes:** strip terminal controls from remote-chosen git stderr in failure lines ([80ad38b](https://github.com/Bomret/superdev/commit/80ad38b6424642ed07a85ef3f8bdde06f9022c55)), closes [#703](https://github.com/Bomret/superdev/issues/703) [#704](https://github.com/Bomret/superdev/issues/704) [#704](https://github.com/Bomret/superdev/issues/704) [#704](https://github.com/Bomret/superdev/issues/704) [#705](https://github.com/Bomret/superdev/issues/705) [#705](https://github.com/Bomret/superdev/issues/705) [#703](https://github.com/Bomret/superdev/issues/703) [#703](https://github.com/Bomret/superdev/issues/703) [#703](https://github.com/Bomret/superdev/issues/703)
+* **remote-text-hardening:** remote-chosen text decides no push verdict and hides no invisible characters ([5819da8](https://github.com/Bomret/superdev/commit/5819da83ddb04ade6ab163d9be019d3308efee9e)), closes [#712](https://github.com/Bomret/superdev/issues/712) [#713](https://github.com/Bomret/superdev/issues/713) [#711](https://github.com/Bomret/superdev/issues/711) [#hung-worktree](https://github.com/Bomret/superdev/issues/hung-worktree)
+
+
+### Features
+
+* **publish-kb-parsing-reporting:** fix publish-kb parsing and reporting, and add staged-page checks ([9cb9dbf](https://github.com/Bomret/superdev/commit/9cb9dbf01aca65625c88efbd903cf723088b0f53)), closes [#721](https://github.com/Bomret/superdev/issues/721) [#725](https://github.com/Bomret/superdev/issues/725) [#727](https://github.com/Bomret/superdev/issues/727) [#729](https://github.com/Bomret/superdev/issues/729) [#726](https://github.com/Bomret/superdev/issues/726) [#724](https://github.com/Bomret/superdev/issues/724) [#728](https://github.com/Bomret/superdev/issues/728) [#722](https://github.com/Bomret/superdev/issues/722) [#723](https://github.com/Bomret/superdev/issues/723)
+
+
+### Performance Improvements
+
+* **doc-writer-skip:** spare the doc-writer when the inline doc pass is still fresh ([55e6623](https://github.com/Bomret/superdev/commit/55e66237649ea005ff9056a8e12b84f836a3859e)), closes [#717](https://github.com/Bomret/superdev/issues/717) [#719](https://github.com/Bomret/superdev/issues/719) [#718](https://github.com/Bomret/superdev/issues/718)
+
 ## [0.130.2](https://github.com/Bomret/superdev/compare/v0.130.1...v0.130.2) (2026-12-03)
 
 
