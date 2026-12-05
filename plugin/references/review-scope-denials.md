@@ -6,7 +6,7 @@ Applies to a scope-mode `/superdev:review` when the permission classifier denies
 
 **The entry.** Applies beside the skill's degraded-pass step, on a live run. Write the `**Degraded:**` entry per `## Degraded passes` with `scope.js degraded add-denial -`. Pipe the classifier's refusal through a quoted heredoc and never a shell argument.
 
-- Ask `scope.js denial final-reviewer [--unattended]` for the verdict, per that section's `**The verdict**`: `inline` → review inline as §3's report says, and a `block …` verdict blocks instead of reviewing inline again.
+- Ask `scope.js denial final-reviewer [--unattended | --conducted]` for the verdict, per that section's `**The verdict**`: `inline` → review inline as §3's report says, a `block …` verdict blocks instead of reviewing inline again, and `relay` makes a relayed stop per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted`.
 - **An inline review records no reviewed tip.** Its exit runs `scope.js reviewed clear --root <run-root>` in place of §4.10's `reviewed set`, so the next invocation reads the whole range (INV-0201). It still records the covered tip at the tip it judged, per §4.10's **The covered tip** (INV-0215).
 
 ## A denied simplicity-reviewer dispatch
@@ -21,3 +21,4 @@ Applies to a scope-mode `/superdev:review` when the permission classifier denies
   (`final-reviewer`, `slice-reviewer`, `doc-reader`).
 - **Attended** → apply the fix inline yourself and say so in §3's report. Follow `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## Following the skill` with the path §0 read, as the dispatched fixer would.
 - **Unattended** → `scope.js denial fix --unattended` prints `block implementer`: **block there** instead of fixing the list §4.6 builds "attended and `--unattended` alike".
+- **Conducted** → `scope.js denial fix --conducted` prints `relay`: make a relayed stop there, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted`.

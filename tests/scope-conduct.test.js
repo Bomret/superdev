@@ -1,0 +1,215 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `conduct` verb (ADR 0303): the conduct record's writes, reads, and refusals, and the
+// verdict `classify` prints for one headless session's result. Each case copies one fixture repository whose `.gitignore`
+// ignores `.superdev/`.
+
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { test, after } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const cp = require('node:child_process');
+const { call, scopePath } = require('./scope-setup');
+const { VERSION_RE } = require('../plugin/lib/conduct-record.js');
+
+const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
+const fixture = templateOnce((dir) => {
+  git(dir, 'init', '-q');
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'init');
+}, 'scope-conduct-template-');
+const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-conduct-')));
+after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+const checkouts = [];
+const repo = () => { const d = copyFixture(fixture(), 'scope-conduct-'); checkouts.push(d); return d; };
+after(() => checkouts.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
+const UUID = '123e4567-e89b-42d3-a456-426614174000';
+const conduct = (cwd, argv, stdin) => call(['conduct', ...argv], stdin, cwd);
+const recordOf = (cwd, label = 'feat/x') => path.join(cwd, '.superdev', 'conduct', label.replace('/', '-') + '.md');
+const started = (label = 'feat/x') => {
+  const cwd = repo();
+  assert.ok(conduct(cwd, ['init', label, '--mode', 'auto']).ok);
+  return cwd;
+};
+const other = () => fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p-')));
+const refused = (r, word) => {
+  assert.strictEqual(r.ok, false);
+  assert.match(r.err, word);
+};
+
+test('a fix/x and a feat/x record are distinct files', () => {
+  const cwd = repo();
+  assert.ok(conduct(cwd, ['init', 'fix/x', '--mode', 'auto']).ok);
+  assert.ok(conduct(cwd, ['init', 'feat/x', '--mode', 'default']).ok);
+  assert.ok(fs.existsSync(recordOf(cwd, 'fix/x')) && fs.existsSync(recordOf(cwd, 'feat/x')));
+  assert.strictEqual(conduct(cwd, ['get', 'fix/x']).out, 'mode auto');
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode default');
+});
+
+test('init refuses where .superdev/ is not ignored and writes nothing', () => {
+  const cwd = repo();
+  fs.writeFileSync(path.join(cwd, '.gitignore'), '');
+  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto']), /\.superdev\/ is not git-ignored/);
+  assert.ok(!fs.existsSync(path.join(cwd, '.superdev')));
+});
+
+test('init refuses an existing record and a mode outside its set', () => {
+  const cwd = started();
+  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto']), /exists/);
+  refused(conduct(repo(), ['init', 'feat/y', '--mode', 'yolo']), /--mode/);
+});
+
+test('two set calls started together on one record both persist', async () => {
+  const cwd = started();
+  const a = other();
+  const b = other();
+  for (const [c, p] of [['alpha', a], ['beta', b]]) assert.ok(conduct(cwd, ['add', 'feat/x', '--component', c, '--path', p]).ok);
+  const sets = [];
+  for (let i = 0; i < 6; i++) {
+    for (const [c, field, value] of [['alpha', 'command', 'review'], ['beta', 'last-end', 'waiting'], ['alpha', 'session', UUID]]) {
+      sets.push(new Promise((resolve) => cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', c, field, value], { cwd, stdio: 'ignore' }).on('exit', resolve)));
+    }
+  }
+  assert.ok((await Promise.all(sets)).every((code) => code === 0));
+  const out = conduct(cwd, ['get', 'feat/x']).out;
+  assert.match(out, /alpha command review/);
+  assert.match(out, new RegExp(`alpha session ${UUID}`));
+  assert.match(out, /beta last-end waiting/);
+});
+
+test('a question argument, a command outside its set, a non-UUID session, a bad version, and a relative path are refused naming the field', () => {
+  const cwd = started();
+  const p = other();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'question', 'why?']), /question/);
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'command', 'plan']), /command/);
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'session', 'abc']), /session/);
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'question', '-'], 'a\nb\n'), /question/);
+  refused(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'version', '1.2 3']), /version/);
+  refused(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'version-before', '1.2\n3']), /version-before/);
+  refused(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'wait-start', 'yesterday']), /wait-start/);
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', 'relative/dir']), /--path/);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}`);
+});
+
+test('a question read from stdin is stored when flags follow the dash', () => {
+  const cwd = started();
+  const p = other();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  const cli = (argv, input) => cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8', timeout: 20000 });
+  assert.strictEqual(cli(['set', 'feat/x', 'question', '-', '--component', 'alpha'], 'which db?\n').status, 0);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha question which db\?/);
+});
+
+test('a component named question with a command set to a dash reads no stdin', async () => {
+  const cwd = started();
+  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'pipe'] });
+  let err = '';
+  child.stderr.on('data', (c) => (err += c));
+  // The bound is the suite's own spawnSync bound: a run that waits on stdin never ends within it.
+  const ended = await Promise.race([
+    new Promise((resolve) => child.on('close', (code) => resolve({ code }))),
+    new Promise((resolve) => setTimeout(() => resolve('blocked'), 20000).unref()),
+  ]);
+  child.kill();
+  assert.notStrictEqual(ended, 'blocked');
+  assert.strictEqual(ended.code, 1);
+  assert.match(err, /command/);
+});
+
+test('a question read from stdin, a gate field, and clear round-trip through get', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'question', '-'], 'which db?\n').ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'version', '1.2.3']).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'wait-start', '2026-12-05T10:00:00Z']).ok);
+  let out = conduct(cwd, ['get', 'feat/x']).out;
+  assert.match(out, /alpha question which db\?/);
+  assert.match(out, /gate PROJ-1 version 1\.2\.3/);
+  assert.match(out, /gate PROJ-1 wait-start 2026-12-05T10:00:00Z/);
+  assert.ok(conduct(cwd, ['clear', 'feat/x', '--component', 'alpha', 'question']).ok);
+  assert.ok(conduct(cwd, ['clear', 'feat/x', '--gate', 'PROJ-1', 'version']).ok);
+  out = conduct(cwd, ['get', 'feat/x']).out;
+  assert.doesNotMatch(out, /question|version/);
+  assert.doesNotMatch(conduct(cwd, ['get', 'feat/x', '--component', 'alpha']).out, /mode|gate/);
+});
+
+test('the exported version form accepts a release version and refuses a space or newline', () => {
+  assert.ok(VERSION_RE.test('1.2.3-rc.1+b5'));
+  assert.ok(!VERSION_RE.test('1.2 3') && !VERSION_RE.test('1.2\n') && !VERSION_RE.test(''));
+});
+
+test('add refuses a component breaking the name rule, a duplicate, and the same path again', () => {
+  const cwd = started();
+  const p = other();
+  for (const bad of ['a,b', 'a (b)', 'a — b', 'a\nb']) refused(conduct(cwd, ['add', 'feat/x', '--component', bad, '--path', p]), /component/);
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]), /already recorded/);
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', p]), /same repository/);
+});
+
+test('a linked worktree of a recorded participant is refused as the same repository', () => {
+  const cwd = started();
+  const main = repo();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', main]).ok);
+  const linked = path.join(scratch, 'linked-' + path.basename(main));
+  git(main, 'worktree', 'add', '-q', linked, '-b', 'side');
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', linked]), /same repository as component "alpha"/);
+});
+
+test('one path spelled in another letter case is refused as the same repository on a case-insensitive filesystem', (t) => {
+  const cwd = started();
+  const p = other();
+  const upper = path.join(path.dirname(p), path.basename(p).toUpperCase());
+  if (!fs.existsSync(upper)) return t.skip('the filesystem is case-sensitive');
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', upper]), /same repository as component "alpha"/);
+});
+
+test('remove deletes the record and get then refuses', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['remove', 'feat/x']).ok);
+  assert.ok(!fs.existsSync(recordOf(cwd)));
+  refused(conduct(cwd, ['get', 'feat/x']), /no conduct record/);
+});
+
+const result = (text, extra) => JSON.stringify({ type: 'result', subtype: 'success', is_error: false, session_id: UUID, result: text, ...extra });
+const classify = (stdin, exit = '0') => {
+  const r = conduct(scratch, ['classify', '--exit', exit], stdin);
+  assert.ok(r.ok, r.err);
+  return r.out.split('\n');
+};
+
+test('classify prints each verdict then the session id for a well-formed result', () => {
+  const cases = [
+    ['all done\nconducted: completed submitted\n', 'completed submitted'],
+    ['conducted: question which database?', 'relayed which database?'],
+    ['conducted: ship-question merge now?', 'ship-question merge now?'],
+    ['text\n\nconducted: waiting\n\n', 'waiting'],
+  ];
+  for (const [text, verdict] of cases) assert.deepStrictEqual(classify(result(text)), [verdict, `session ${UUID}`]);
+});
+
+test('classify prints failed with a reason for every malformed end', () => {
+  const noSession = JSON.stringify({ subtype: 'success', is_error: false, result: 'conducted: waiting' });
+  const cases = [
+    [classify(''), ['failed empty']],
+    [classify('{not json'), ['failed malformed']],
+    [classify(result('conducted: waiting'), '1'), ['failed exit', `session ${UUID}`]],
+    [classify(result('conducted: waiting', { is_error: true })), ['failed error', `session ${UUID}`]],
+    [classify(result('', { subtype: 'error_max_turns' })), ['failed turn-limit', `session ${UUID}`]],
+    [classify(noSession), ['failed no-session']],
+    [classify(result('Which database should I use?')), ['failed no-marker', `session ${UUID}`]],
+    [classify(result('conducted: completed nowhere')), ['failed bad-stage', `session ${UUID}`]],
+  ];
+  for (const [got, want] of cases) assert.deepStrictEqual(got, want);
+});
+
+test('classify refuses a missing or non-numeric --exit', () => {
+  refused(conduct(repo(), ['classify'], result('x')), /--exit/);
+  refused(conduct(repo(), ['classify', '--exit', 'x'], result('x')), /--exit/);
+});

@@ -10,9 +10,11 @@ denies one of its dispatches: an implementer, a slice-reviewer, or a fix, in a s
 on judgment.
 
 **A denied implementer or fix.** Applies to a denied authoring dispatch. Write it with `scope.js degraded add`, then ask
-`scope.js denial implementer` (or `fix`), with `--unattended` on an unattended run, for the verdict.
+`scope.js denial implementer` (or `fix`), with `--unattended` on an unattended run and `--conducted` on a conducted
+run, for the verdict.
 
 - `block implementer` → block.
+- `relay` → a relayed stop, per `scope-mode.md`'s `## Conducted`.
 - `inline` → build the work yourself by the `agents/implementer.md` sections `implement-full.md`'s **A tiny slice is
   yours** names, with `### RED-test rule` and `### Sibling surfaces` for a fix. `### The loop` applies to a `behavior`
   slice and to a fix whose finding names failing behavior. On a `behavior` slice build or slice fix, or a sweep fix, with a
@@ -26,9 +28,10 @@ on judgment.
 
 **A denied `slice-reviewer`.** Applies to this tier's one verification dispatch. Write it with `scope.js degraded
 add-denial -`, the classifier's refusal piped through a quoted heredoc, then ask `scope.js denial slice-reviewer`, with
-`--unattended` on an unattended run, for the verdict.
+`--unattended` on an unattended run and `--conducted` on a conducted run, for the verdict.
 
 - `block …` → block.
+- `relay` → a relayed stop, per `scope-mode.md`'s `## Conducted`.
 - `inline` → review the slice inline and carry on. You hold the implementer's report, so the review is not blind.
   Apply `dependency-verification.md`'s `## Dependency verification`, and `agents/slice-reviewer.md`'s `## Reading the
   progress log` one-way rule: reading the log can add a finding or raise its severity, and never withdraws or

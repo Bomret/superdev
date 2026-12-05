@@ -21,7 +21,7 @@ Report a failed create once per run and write the ledger bullet regardless.
 
 ## Re-entry
 
-**Re-entry.** Applies to a deferred finding that `final-reviewer` names a guard-rail remedy for at the scope review, attended or unattended alike.
+**Re-entry.** Applies to a deferred finding that `final-reviewer` names a guard-rail remedy for at the scope review, attended, unattended, or conducted alike.
 
 - **The remedy adds no capability** → the finding joins the next cycle's fix list. The dispatch asks the fix implementer for the fixing commit. Resolve the finding by `scope-findings.md`'s `## Deferred findings` procedure, in its order, once that report names the commit and a later re-review no longer lists the finding.
 - **The remedy still adds a capability** → the finding stays deferred.

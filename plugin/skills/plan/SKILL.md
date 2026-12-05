@@ -125,6 +125,8 @@ A new-feature plan loads neither reference.
 
 **The deploy question.** Applies once the label is picked. Read the posture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture`, which prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md`; `absent` asks no target question here and takes the no-recorded-posture row of the release-risk table below. Under `manual` or `auto` with a non-empty `## Targets` table, ask which recorded targets this feature deploys to, offering only those targets plus `none`, and the answer order becomes the deploy order. Under `none`, or with the `## Targets` table empty, ask nothing.
 
+**A deploy question per repository.** Applies to a multi-repository plan on one shared anchor (**Sibling checkouts**). Ask the deploy question once per participating repository, this one included, against that repository's own `docs/agents/deployment.md`: read its posture with `scope.js config posture` run from that repository's checkout, and offer only that repository's targets. A repository whose posture is `none` or `absent`, or whose `## Targets` table is empty, is asked nothing and gets no line. Each answer becomes that repository's own `**Deploy (<component>):**` line (**Anchor-only lines**). A single-repository plan asks once and keeps the plain `**Deploy:**` line.
+
 **The release-risk criteria.** Applies once the deploy question is answered. Emit them into the Definition of Done per `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s *The release-risk criterion*, which owns the categories, the line shape, and which plans carry them. Read the code first for what it shows (a schema or migration change, a name or format another surface consumes, a new request, event, or schedule handler), and ask the operator only what the code cannot answer, each question with a recommended answer.
 
 | Deploy state | The deploy-dependent categories (rollback, deploy-window data compatibility, production visibility) |
@@ -224,6 +226,15 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Same-file conflict.** Applies to two slices with no dependency between them that **edit the same file**, such as both adding an export to one barrel file. They run in parallel and merge serially, so they will conflict. Give one a `depends-on` the other, or keep them parallel and call out the conflict in the plan, preferring a restructuring that gives parallel slices disjoint files.
 
+**A cross-repository gate.** Applies to each `depends-on` that names a slice of another participating repository on a multi-repository plan (§1's **Sibling checkouts**). Ask whether it is a gate and of which kind, each question with a recommended answer, `unmarked` where the gated slice needs only the producer's slice merged into the producer's scope branch.
+
+- **The kinds.** `base` clears once the producer's pull request has landed on the producer's own base and the conductor brought that checkout's local base up to date. `release` clears once the producer's deploy target prints a version other than the one it printed before the merge. `unmarked` marks no gate: the blocker keeps its Done meaning, and a blocker closed as abandoned never satisfies it.
+- **The line.** Write `**Gate:** <kind> <producer slice key>` into the gated slice's body, `**Gate:** release <producer slice key> <target>` for `release`, through the plan document's `## Creating issues` **Write a gate line** call (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*). A plan document that states no such call marks no gate: say so, name `/superdev:setup`, and leave the blocker unmarked.
+- **Refusal 1: a blocker inside one repository.** A blocker that is a slice of the gated slice's own repository is no gate. Refuse the mark, name that a gate crosses repositories, and keep the blocker a plain `depends-on`.
+- **Refusal 2: a `release` gate with no version reading.** Read the producer's `docs/agents/deployment.md` from the producer's checkout, its `## Targets` table's `Version` cells, and run nothing. Refuse a `release` gate when no target declares one, naming the producer, the missing cell, and the remedy: a `base` gate, or a `Version` cell the producer adds first. The target that declares one goes on the `Gate:` line, and several declaring one → ask which.
+- **Refusal 3: a cycle.** Before any store write, pipe the draft's blocker edges, one `<from> <to>` line each (`<from>` blocked by `<to>`), to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate cycle`. A gate clears only after the producer's pull request merges, which waits on every slice of the producer's repository, so a gate waits on that whole repository. The edges are every `depends-on` of the draft, within one repository and across repositories, and for each gate one line from the gated slice to every slice of the producer's repository. A `cycle <key> …` reply refuses the plan: name it and ask which edge to drop. `none` goes on.
+- **The gated spec.** Write it to build against the version its `**Gate cleared:**` line names, never a version typed now (`${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s `### A gated slice's spec`).
+
 **The file list.** Applies to every plan. Keep the file structure §3 mapped. §6 writes the epic's `## Touch map` from it, marking the collisions found here, and no slice `spec` carries it.
 
 ## 5. Quiz the user
@@ -271,14 +282,14 @@ A triage record already written is amended instead, through the store's own `## 
 
 1. Create the epic first, since slices reference its key, carrying the assignee the plan document configures.
 2. Create **all slice issues in parallel**, a single batch, applying each slice's labels (`test-applicability` + feature + ready) and the same assignee **at creation**.
-3. Once every slice key is known, apply the `depends-on` cross-references **in parallel**.
+3. Once every slice key is known, apply the `depends-on` cross-references **in parallel**, then each gated slice's `**Gate:**` line whose producer key the slice create lacked.
 
 **Anchor-only lines.** Applies to the scope anchor. Write each line below whose condition holds, through the call the plan document's `## Anchor lines` section states for it (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope anchor*). An append onto a `planned` feature revises a line already there in place.
 
 | Line | Condition and content |
 |---|---|
 | Anchor dependency | The interview established that this feature cannot be built until another one has landed: name the other feature's anchor, and `/superdev:status` groups this feature as `waiting` until it closes. Ask nothing new for it, since a prerequisite surfaces as a constraint during §1 or not at all. Record one only where this feature cannot be built first, the honesty rule slice-level `depends-on` carries. |
-| `**Deploy:** <target>[, <target>]` or `**Deploy:** none` | §1 asked the deploy question; targets in the operator's answer order. |
+| `**Deploy:** <target>[, <target>]` or `**Deploy:** none` | §1 asked the deploy question; targets in the operator's answer order. On a shared anchor, one `**Deploy (<component>):**` line per repository asked, each in place of the plain line. |
 | `**Repairs:** #<original anchor>` | The repair choice planned this feature: through the plan document's `## Anchor lines` **Record the Repairs line** call, in the store's key notation, the key `plan-repair.md` read with `scope.js get anchor`. Write nothing to the original anchor, its `dod.md`, or its ledger. |
 | `**Absorbs:** #<n>[, #<n>]` | The operator picked records to absorb: through the plan document's `## Anchor lines` **Record the Absorbs line** call, naming every pick. An append that absorbs more keeps the records the line already names. |
 | `**Intent:** #<n>[, #<n>]` | §1 seeded this plan from an intent record: name that record, through the plan document's `## Anchor lines` **Record the Intent line** call, whether or not the intent turns out fully planned. A plan seeded from a local file or from nothing writes none. An append seeded from another record keeps the records the line already names. |

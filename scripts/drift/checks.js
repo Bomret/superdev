@@ -50,6 +50,7 @@ const {
   scanNoOfferStart,
   scanRetiredScopeTerms,
   scanNoCiWait,
+  scanConductPermissionModes,
   scanDeriveNoDod,
   scanInvariantRegisterJoin,
   scanRootNoInventory,
@@ -214,6 +215,12 @@ module.exports = [
     ok: 'no shipped prose names a wait or a poll on CI: no `--watch`, no `gh run watch`, no sleep over a check or a status (INV-0192)',
     run: scanNoCiWait,
     format: (g) => `plugin/${g.source}:${g.line} names a wait or a poll on CI — the only wait on a check is \`scope.js ci --wait\`, bounded (INV-0192, ADR 0280)`,
+  },
+  {
+    id: 'conduct-permission-modes',
+    ok: 'the conduct skill names neither `bypassPermissions` nor `dontAsk` (INV-0224)',
+    run: scanConductPermissionModes,
+    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor offers only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224)`,
   },
   {
     id: 'no-base-branch-commit',

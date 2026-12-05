@@ -1,7 +1,7 @@
 ---
 name: wrap-up
 description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]"
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
 ---
 
 # superdev wrap-up
@@ -16,9 +16,11 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
+
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
 
 - The operator typed the command.
 - The operator asked for it.
@@ -81,7 +83,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 **A deploy target is not `deployed`.** Applies when the pull request is merged; otherwise skip this read. Read the posture, the anchor's `**Deploy:**` line, and the deploy record per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`.
 
-- **Posture `none`, a `**Deploy:** none` or missing line, or a ledger with no `**PR:**` header** → no reason.
+- **Posture `none`, a `**Deploy:** none` or missing line on an anchor that is not shared, or a ledger with no `**PR:**` header** → no reason. On a shared anchor read only this repository's `**Deploy (<component>):**` line; a missing own line is reported as a gap to fix on the anchor, never read as `none`, and gives no reason.
 - **Otherwise, each listed target not recorded `deployed`** → name it, with `/superdev:verify-ship` for a `manual` posture and `/superdev:ship` for `auto`.
 
 **A run checkout holds a staged file.** Applies to every gate. List every file, of any extension, under `<run-root>/scopetree/.superdev/kb-pending/` and `<run-root>/slicetrees/*/.superdev/kb-pending/`. A missing directory holds no reason.

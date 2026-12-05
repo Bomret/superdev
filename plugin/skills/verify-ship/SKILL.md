@@ -1,7 +1,7 @@
 ---
 name: verify-ship
 description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]"
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
 ---
 
 # superdev verify-ship
@@ -17,9 +17,11 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
+
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
 
 - The operator typed the command.
 - The operator asked for it.
@@ -71,7 +73,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 **The deploy read.** Applies to a ledger that carries a `**PR:**` header, before its first observation. Read the posture, the anchor's `**Deploy:**` line, and the deploy record per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`.
 
-- **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line** → ask nothing and go to §4.
+- **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line on an anchor that is not shared** → ask nothing and go to §4. On a shared anchor read only this repository's `**Deploy (<component>):**` line; a missing own line is reported as a gap to fix on the anchor, never read as `none`, and asks nothing.
 - **`auto`, and a listed target not recorded `deployed`** → refuse and observe nothing. Name each such target and print `/superdev:ship <scope>`.
 - **`manual`, and a listed target recorded `pending` or carrying no record** → ask the operator once per such target whether it deployed. Yes → `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> deployed --root <run-root>`. Any no → refuse, name the undeployed targets, and observe nothing. The Next block puts `First: deploy <targets>` before the fence, and prints `/superdev:verify-ship <scope>` in it. A recorded yes stands when a later target is answered no.
 - **Every listed target `deployed`** → go to §4.

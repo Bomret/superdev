@@ -36,6 +36,13 @@ Every create sends its payload file through the **Transport** rule.
   `"labels": ["<feature-label>"]`, and the `assignee` and `components` fields as the slice create carries
   them. On a multi-repository plan `components` carries every participating repository's component, one
   `{"name":"<component>"}` entry each. It carries no ready label, no `test-applicability` label, and no `parent`.
+- **Write a gate line** (a gated slice, `plan-contract.md` → *A shared anchor*): the slice's description carries one
+  ADF `paragraph` (**ADF lines**) per gate, `**Gate:** base <producer-key>` or `**Gate:** release <producer-key>
+  <target>`, `<producer-key>` the producer slice's Jira key and `<target>` the name of its deploy target, after the
+  specification and before the acceptance checklist. The slice create carries each line whose producer key exists
+  by then. A producer created in the same batch has no key until that batch ends, so its line is appended through
+  **Edit an issue's body** once every key is known, in the step that links the dependencies, and read back there
+  through **Read a slice's gates**: a `Gate` line it prints no `open` or `cleared` for is a failed write.
 - **A label-refused create** is retried once without `labels`, as `docs/agents/issue-tracker.md` states.
 - **Link a dependency** (`depends-on`):
   `POST <base>/rest/api/3/issueLink` with
@@ -49,7 +56,10 @@ issue's body**, never an issue link.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** <blocker-anchor-key>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
-  or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
+  or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question. On a
+  shared anchor (`plan-contract.md` → *A shared anchor*) append `**Deploy (<component>):** <target>[, <target>]` or
+  `**Deploy (<component>):** none` instead, one line per participating repository, `<component>` that repository's
+  Repository component, each revised in place on its own answer.
 - **Record the Repairs line:** append `**Repairs:** <original-anchor-key>` when `/superdev:plan` creates a
   repair, and never edit it afterwards. Nothing is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** <key>[, <key>]` (every absorbed record's key),

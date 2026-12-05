@@ -39,6 +39,8 @@ next, and the block carries that answer.
   the block.
 - **An unattended run** prints the same block. The caller that passed `--unattended` reads the output an operator
   reads.
+- **A conducted run** prints the same block before its marker line, and the marker line (`scope-mode.md`'s
+  `## Conducted`) stays the session's last line.
 - **The chained posture** prints no block. A command run as a `/superdev:sweep` leg returns its findings to
   `/superdev:sweep`, which is its reader.
 - **A turn that stops on an `AskUserQuestion` call** has not ended the command. The block closes the message the
@@ -58,11 +60,13 @@ successor, and only that one. Its own skill names the exit that starts.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
 asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried` in
-an attended run.
+an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
+(INV-0221).
 
 - **Review** → starts document when it unticked the `docs` line, and ship otherwise.
 - **Document** → starts ship.
 - **`none`, or an unattended run** → print ship instead of starting it.
+- **A conducted run** → relay the ship question per `scope-mode.md`'s `## Conducted`, and start nothing.
 
 **When it starts.** Applies to every exit of a chain command. It starts only when every condition holds. Every other
 exit prints its Next block and starts nothing.
@@ -80,7 +84,7 @@ as one its predecessor started.
 
 1. Close its own step, with `step clear` or the stage write its skill names, then publish its run state.
 2. Call the Skill tool with the successor's skill and the arguments the Next block would print, plus `--unattended`
-   when its own run is unattended.
+   when its own run is unattended and `--conducted` when its own run is conducted.
 
 **After the start.** Applies once the successor is started. The started command owns the last message. The starter
 prints no Next block on that exit and nothing after the started command returns.

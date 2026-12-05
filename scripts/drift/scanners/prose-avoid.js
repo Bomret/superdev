@@ -485,7 +485,22 @@ function scanRetiredScopeTerms(root) {
   return gaps;
 }
 
+// scanConductPermissionModes(): the `conduct-permission-modes` check (INV-0224). The conduct skill offers only `auto`,
+// `acceptEdits`, and `default`, so it names neither `bypassPermissions` nor `dontAsk`, in any case. It reads that one file.
+const CONDUCT_SKILL = path.join('skills', 'conduct', 'SKILL.md').split(path.sep).join('/');
+const CONDUCT_FORBIDDEN_MODES = /bypassPermissions|dontAsk/i;
+function scanConductPermissionModes(root) {
+  const text = readDoc(root, CONDUCT_SKILL);
+  if (text === null) return [missingDoc(CONDUCT_SKILL)];
+  const gaps = [];
+  text.split('\n').forEach((line, i) => {
+    if (CONDUCT_FORBIDDEN_MODES.test(line)) gaps.push({ source: CONDUCT_SKILL, line: i + 1 });
+  });
+  return gaps;
+}
+
 module.exports = {
+  scanConductPermissionModes,
   scanRetiredScopeTerms,
   scanScopeReviewNoFullRun,
   scanKbNoBackendCall,

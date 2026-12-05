@@ -39,11 +39,12 @@ already marks `merged`. A slice the store already reports as merged seeds `merge
 built.
 
 **A sibling blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
-starts only once its sibling blocker reads closed through the store document's **Read a slice**, read afresh each time
-the loop weighs the slice. A failed read counts as open. When every remaining slice waits on an open sibling blocker, stop: run
+starts only once its sibling blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time
+the loop weighs the slice. A failed read counts as open. A slice carrying a `**Gate:**` line starts only once the store document's **Read a slice's gates** prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits on an open sibling blocker or an open gate, stop: run
 `scope.js step block --root <run-root>`, and name each open blocker with its repository. A later
 `/superdev:implement` reads them again. **`--unattended` → block** the same way, per `scope-mode.md`'s
-`## Unattended` (INV-0038).
+`## Unattended` (INV-0038). **`--conducted`** → the same `step block`, no store write, and `conducted: waiting` as the
+last line, per `scope-mode.md`'s `## Conducted`.
 
 **The change type.** Applies to a feature whose change type is `fix`, the prefix of the ledger's `**Branch:**` line
 (`scope.js get branch --root <run-root>`). Start each `behavior` slice at `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md`:
@@ -98,7 +99,7 @@ it now, per `scope-findings.md`'s `## Observations`.
 
 **Escalation.** Applies to a slice you cannot get green after reasonable effort. It is a **wrong cut**: move the slice
 → `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,
-per `scope-mode.md`'s `## Unattended`.
+per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 
 **Commit and record.** Applies to every slice as it goes green. Commit on the scope branch in the scopetree, the
 message per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md` with the change type and the slice's store reference,
@@ -107,7 +108,8 @@ and move the ledger with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <i
 status too, skipping `in-review`.
 
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
-  `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+  `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
+  relayed stop**, per its `## Conducted`.
 
 **A `behavior` slice's range and fail-to-pass run.** Applies to every `behavior` slice. Its `merged` write carries
 `--range <base>..<tip>`, both full commits: `<base>` the scope branch's tip before the slice's first commit, `<tip>`
@@ -189,9 +191,9 @@ nothing still writes its list and records. `run-state.md`'s **The docs record's 
 record.
 
 - **A knowledge-base pass you cannot stage** is a degraded pass, the second shape in `scope-findings.md`'s `##
-  Degraded passes`: record it with `scope.js degraded add` and continue, attended or unattended alike. Write the list
+  Degraded passes`: record it with `scope.js degraded add` and continue, attended, unattended, or conducted alike. Write the list
   and record the doc pass as well.
-- Nothing in this step asks a question, so `--unattended` changes nothing here.
+- Nothing in this step asks a question, so `--unattended` and `--conducted` change nothing here.
 
 ## Resume
 

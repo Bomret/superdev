@@ -1,0 +1,284 @@
+'use strict';
+
+// conduct-record.js: the `conduct` verb of scope.js, the conduct record (ADR 0303) written under a lock, and the verdict on one headless session's end.
+
+const fs = require('fs');
+const path = require('path');
+const { fail, readPresent } = require('./refusal.js');
+const { takeOption } = require('./options.js');
+const { drivePath } = require('./drive-path.js');
+const { localRead, refuseKilled } = require('./git-spawn.js');
+const { mainWorkTree } = require('./main-work-tree.js');
+const { withRunLock } = require('./run-digest.js');
+const { writeFileAtomic } = require('./atomic-write.js');
+const { CHANGE_TYPES, SLUG_RE, STAGES } = require('./ledger.js');
+
+// The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
+// record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
+// gate, each holding `<field>: <value>` lines (an empty field has no line). Only this module reads and writes it.
+const MODES = ['auto', 'acceptEdits', 'default'];
+const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
+const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'failed'];
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The form of a released version, owned here: the gate's `version-before` and `version` hold it.
+const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
+const GATE_KEY_RE = /^[#0-9A-Za-z][0-9A-Za-z._#-]{0,63}$/;
+const ISO_UTC_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+const ONE_LINE_RE = /^[^\r\n]+$/;
+
+// field -> its check, returning the stored value or null where the value is outside the form.
+const COMPONENT_FIELDS = {
+  command: (v) => (COMMANDS.includes(v) ? v : null),
+  session: (v) => (UUID_RE.test(v) ? v.toLowerCase() : null),
+  question: (v) => (ONE_LINE_RE.test(v) ? v : null),
+  'last-end': (v) => (LAST_ENDS.includes(v) ? v : null),
+};
+const GATE_FIELDS = {
+  'version-before': (v) => (VERSION_RE.test(v) ? v : null),
+  version: (v) => (VERSION_RE.test(v) ? v : null),
+  'wait-start': (v) => (ISO_UTC_RE.test(v) && !Number.isNaN(Date.parse(v)) ? v : null),
+};
+const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end'];
+const GATE_ORDER = ['version-before', 'version', 'wait-start'];
+
+// references/issue-tracker-jira.md `The name rule`, and one line without surrounding space.
+function checkComponent(c) {
+  if (!c || !ONE_LINE_RE.test(c) || c !== c.trim() || /[,()]| — /.test(c)) {
+    fail(`conduct: component "${c}" is not a valid component name (a line with no ",", "(", ")" or " — ")`);
+  }
+}
+
+function parseLabel(label) {
+  const m = /^([^/]+)\/([^/]+)$/.exec(label || '');
+  if (!m || !CHANGE_TYPES.includes(m[1]) || !SLUG_RE.test(m[2])) fail(`conduct needs a <type>/<slug> feature label, got "${label || ''}"`);
+  return { label, file: `${m[1]}-${m[2]}.md` };
+}
+
+function conductDir(cwd) {
+  const mwt = mainWorkTree(cwd);
+  if (mwt === null) fail(`conduct: not inside a git repository (cwd: ${cwd})`);
+  return path.join(mwt, '.superdev', 'conduct');
+}
+
+function parseRecord(text, file) {
+  const rec = { mode: '', components: new Map(), gates: new Map() };
+  let section = null;
+  for (const line of text.split('\n')) {
+    let m;
+    if (line === '' || line.startsWith('# ')) continue;
+    if ((m = /^## (component|gate): (.+)$/.exec(line))) {
+      const map = m[1] === 'component' ? rec.components : rec.gates;
+      section = map.get(m[2]) || map.set(m[2], {}).get(m[2]);
+    } else if ((m = /^([a-z-]+): (.+)$/.exec(line))) {
+      (section || rec)[m[1]] = m[2];
+    } else {
+      fail(`conduct: ${file} holds a line this module does not write: ${line}`);
+    }
+  }
+  return rec;
+}
+
+function serialize(label, rec) {
+  const out = [`# Conduct record: ${label}`, '', `mode: ${rec.mode}`];
+  const sections = [['component', rec.components, COMPONENT_ORDER], ['gate', rec.gates, GATE_ORDER]];
+  for (const [kind, map, order] of sections) {
+    for (const [name, fields] of map) {
+      out.push('', `## ${kind}: ${name}`);
+      for (const f of order) if (fields[f]) out.push(`${f}: ${fields[f]}`);
+    }
+  }
+  return out.join('\n') + '\n';
+}
+
+// The record's path in the resolved conduct directory and its parsed content; an absent record refuses.
+function load(dir, label) {
+  const { file } = parseLabel(label);
+  const target = path.join(dir, file);
+  const text = readPresent(target, 'utf8');
+  if (text === null) fail(`conduct: no conduct record for ${label}`);
+  return { target, rec: parseRecord(text, target) };
+}
+
+// Reads the record, applies `change` to it under the lock, and writes it back whole.
+function update(cwd, label, change) {
+  parseLabel(label);
+  const dir = conductDir(cwd);
+  return withRunLock(dir, () => {
+    const { target, rec } = load(dir, label);
+    const result = change(rec);
+    writeFileAtomic(target, serialize(label, rec));
+    return result;
+  });
+}
+
+function readRecord(cwd, label) {
+  parseLabel(label);
+  return load(conductDir(cwd), label).rec;
+}
+
+function noExtra(verb, args) {
+  if (args.length) fail(`conduct ${verb}: unrecognized argument "${args[0]}"`);
+}
+
+function need(verb, flag, value) {
+  if (value === undefined) fail(`conduct ${verb} needs ${flag} <value>`);
+  return value;
+}
+
+function init(cwd, args) {
+  const mode = need('init', '--mode', takeOption(args, '--mode', 'conduct init: '));
+  const label = args.shift();
+  noExtra('init', args);
+  const { file } = parseLabel(label);
+  if (!MODES.includes(mode)) fail(`conduct init: --mode "${mode}" is none of ${MODES.join('|')}`);
+  const dir = conductDir(cwd);
+  const ignored = localRead(['check-ignore', '-q', '--', '.superdev/conduct/x'], path.dirname(path.dirname(dir)));
+  refuseKilled('check-ignore', ignored);
+  if (ignored.status !== 0) fail('conduct init: .superdev/ is not git-ignored in this checkout; add ".superdev/" to .gitignore first');
+  fs.mkdirSync(dir, { recursive: true });
+  withRunLock(dir, () => {
+    const target = path.join(dir, file);
+    if (fs.existsSync(target)) fail(`conduct init: a conduct record for ${label} exists`);
+    writeFileAtomic(target, serialize(label, { mode, components: new Map(), gates: new Map() }));
+  });
+}
+
+// The directory a recorded or offered path belongs to: its repository's main working tree, else the path itself, as one spelling (ADR 0150).
+// The native realpath returns the filesystem's own letter case, so a case-insensitive filesystem yields one spelling per directory.
+function repositoryOf(p) {
+  const abs = path.resolve(drivePath(p));
+  const tree = mainWorkTree(abs) || abs;
+  try { return fs.realpathSync.native(tree); } catch { return path.resolve(tree); }
+}
+
+function add(cwd, args) {
+  const component = need('add', '--component', takeOption(args, '--component', 'conduct add: '));
+  const given = need('add', '--path', takeOption(args, '--path', 'conduct add: '));
+  const label = args.shift();
+  noExtra('add', args);
+  checkComponent(component);
+  const p = drivePath(given);
+  if (!path.isAbsolute(p) || !ONE_LINE_RE.test(p)) fail(`conduct add: --path "${given}" is not an absolute path`);
+  update(cwd, label, (rec) => {
+    if (rec.components.has(component)) fail(`conduct add: component "${component}" is already recorded`);
+    const repo = repositoryOf(p);
+    for (const [name, fields] of rec.components) {
+      if (repositoryOf(fields.path) === repo) fail(`conduct add: --path "${given}" is the same repository as component "${name}"`);
+    }
+    rec.components.set(component, { path: p });
+  });
+}
+
+// The `--component <c>` or `--gate <key>` target of `set` and `clear`: the fields map and check table it uses, and its entry.
+function target(verb, args) {
+  const component = takeOption(args, '--component', `conduct ${verb}: `);
+  const gate = takeOption(args, '--gate', `conduct ${verb}: `);
+  if ((component === undefined) === (gate === undefined)) fail(`conduct ${verb} needs exactly one of --component <c> or --gate <key>`);
+  if (gate !== undefined && !GATE_KEY_RE.test(gate)) fail(`conduct ${verb}: --gate "${gate}" is not a gate key`);
+  return component !== undefined ? { kind: 'component', name: component, checks: COMPONENT_FIELDS } : { kind: 'gate', name: gate, checks: GATE_FIELDS };
+}
+
+function entryOf(rec, t, create) {
+  const map = t.kind === 'component' ? rec.components : rec.gates;
+  if (!map.has(t.name)) {
+    if (t.kind === 'component' || !create) fail(`conduct: no ${t.kind} "${t.name}" in the record`);
+    map.set(t.name, {});
+  }
+  return map.get(t.name);
+}
+
+function set(cwd, args, stdin) {
+  const t = target('set', args);
+  const [label, field, value, ...extra] = args;
+  noExtra('set', extra);
+  const check = t.checks[field];
+  if (!check) fail(`conduct set: "${field}" is no ${t.kind} field (${Object.keys(t.checks).join('|')})`);
+  if (value === undefined) fail(`conduct set: ${field} needs a value`);
+  let raw = value;
+  if (field === 'question') {
+    if (value !== '-') fail('conduct set: question is read from stdin only; pass "-"');
+    raw = stdin.replace(/\r?\n$/, '');
+  }
+  const stored = check(raw);
+  if (stored === null) fail(`conduct set: "${field}" value is outside its form`);
+  update(cwd, label, (rec) => { entryOf(rec, t, true)[field] = stored; });
+}
+
+function clear(cwd, args) {
+  const t = target('clear', args);
+  const [label, field, ...extra] = args;
+  noExtra('clear', extra);
+  if (!t.checks[field]) fail(`conduct clear: "${field}" is no ${t.kind} field (${Object.keys(t.checks).join('|')})`);
+  update(cwd, label, (rec) => { delete entryOf(rec, t, false)[field]; });
+}
+
+function get(cwd, args) {
+  const component = takeOption(args, '--component', 'conduct get: ');
+  const [label, ...extra] = args;
+  noExtra('get', extra);
+  const rec = readRecord(cwd, label);
+  if (component !== undefined && !rec.components.has(component)) fail(`conduct: no component "${component}" in the record`);
+  const lines = [];
+  if (component === undefined && rec.mode) lines.push(`mode ${rec.mode}`);
+  for (const [name, fields] of rec.components) {
+    if (component !== undefined && name !== component) continue;
+    for (const f of COMPONENT_ORDER) if (fields[f]) lines.push(`${name} ${f} ${fields[f]}`);
+  }
+  if (component === undefined) {
+    for (const [key, fields] of rec.gates) for (const f of GATE_ORDER) if (fields[f]) lines.push(`gate ${key} ${f} ${fields[f]}`);
+  }
+  if (lines.length) console.log(lines.join('\n'));
+}
+
+function remove(cwd, args) {
+  const [label, ...extra] = args;
+  noExtra('remove', extra);
+  const { file } = parseLabel(label);
+  const dir = conductDir(cwd);
+  withRunLock(dir, () => fs.rmSync(path.join(dir, file), { force: true }));
+}
+
+// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result.
+function classify(args, stdin) {
+  const exit = takeOption(args, '--exit', 'conduct classify: ');
+  noExtra('classify', args);
+  if (exit === undefined || !/^-?\d+$/.test(exit)) fail('conduct classify needs --exit <code>');
+  let result = null;
+  let verdict = null;
+  const bad = (reason) => { verdict = verdict || `failed ${reason}`; };
+  if (!stdin.trim()) bad('empty');
+  else {
+    try { result = JSON.parse(stdin); } catch { bad('malformed'); }
+    if (result !== null && (typeof result !== 'object' || Array.isArray(result))) { result = null; bad('malformed'); }
+  }
+  const session = result && typeof result.session_id === 'string' && /^\S+$/.test(result.session_id) ? result.session_id : null;
+  if (exit !== '0') bad('exit');
+  if (result && result.is_error === true) bad('error');
+  if (result && result.subtype !== 'success') bad(result.subtype === 'error_max_turns' ? 'turn-limit' : 'subtype');
+  if (result && !session) bad('no-session');
+  if (!verdict) verdict = markerVerdict(result.result);
+  console.log(verdict);
+  if (session) console.log(`session ${session}`);
+}
+
+function markerVerdict(text) {
+  const last = (typeof text === 'string' ? text.split('\n') : []).map((l) => l.trim()).filter(Boolean).pop() || '';
+  let m;
+  if ((m = /^conducted: completed (\S+)$/.exec(last))) return STAGES.includes(m[1]) ? `completed ${m[1]}` : 'failed bad-stage';
+  if ((m = /^conducted: question (.+)$/.exec(last))) return `relayed ${m[1]}`;
+  if ((m = /^conducted: ship-question (.+)$/.exec(last))) return `ship-question ${m[1]}`;
+  if (last === 'conducted: waiting') return 'waiting';
+  return 'failed no-marker';
+}
+
+const SUBS = { init, add, set, clear, get, remove };
+
+function verbConduct(cwd, args, stdin) {
+  const argv = args.slice();
+  const sub = argv.shift();
+  if (sub === 'classify') return classify(argv, stdin || '');
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|classify`);
+  return SUBS[sub](cwd, argv, stdin || '');
+}
+
+module.exports = { verbConduct, VERSION_RE };

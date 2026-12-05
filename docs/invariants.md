@@ -10,10 +10,10 @@ joined by hyphens there as a check id, and fails an id that the registry does no
 ### INV-0001
 
 Class: architecture
-Statement: No superdev command commits to the base branch, with two exceptions: `/superdev:ship`'s merge of the pull request through the host's merge API, pinned to the tested head (ADR 0096), and `/superdev:setup`'s push offer, which commits and pushes only the configuration files that run wrote, and only when the operator chooses the current branch (ADR 0282). Every other write a run makes lands on that run's own scope branch, in its own scopetree, except a prototype detour's commit, which lands on its own `prototype/<slug>` branch (INV-0210). No other command merges or pushes to the base branch with local git. The only local-git write to the base branch is implement's ref-only fast-forward of the local base ref to the fetched remote tip, `git fetch . <tip>:refs/heads/<base>`, which git refuses when the base is checked out in any worktree or the update is not a fast-forward (ADR 0120).
+Statement: No superdev command commits to the base branch, with two exceptions: `/superdev:ship`'s merge of the pull request through the host's merge API, pinned to the tested head (ADR 0096), and `/superdev:setup`'s push offer, which commits and pushes only the configuration files that run wrote, and only when the operator chooses the current branch (ADR 0282). Every other write a run makes lands on that run's own scope branch, in its own scopetree, except a prototype detour's commit, which lands on its own `prototype/<slug>` branch (INV-0210). No other command merges or pushes to the base branch with local git. The only local-git writes to the base branch are implement's ref-only fast-forward of the local base ref to the fetched remote tip, `git fetch . <tip>:refs/heads/<base>`, which git refuses when the base is checked out in any worktree or the update is not a fast-forward (ADR 0120), and the conductor's clearing of a `base` gate, `git merge --ff-only <remote>/<base>` in a producer checkout that is on that base branch with a clean working tree and no running session of its own (ADR 0305).
 Concepts: Base branch, Scope branch, Scopetree, Run root
 Breaks: silently
-Check: scripts/drift-check.js `no-base-branch-commit` — no shipped prose instructs a commit to the base branch, other than the two admitted sites
+Check: scripts/drift-check.js `no-base-branch-commit` — no shipped prose instructs a commit to the base branch, other than the two admitted sites: ship's host-API merge and setup's push offer. Conduct's base-gate fast-forward names its target `<remote>/<base>`, which the check does not read as the base branch
 Paths: plugin/skills/**, plugin/references/**
 
 ### INV-0002
@@ -1758,3 +1758,47 @@ Statement: publish-kb sends no staged page of a scope whose merge stamp the base
 Breaks: silently
 Check: tests/kb-staleness.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it; tests/scope-ledger.test.js and tests/scope-abandon.test.js — a stamp beside a staged page is no stray and no counted page
 Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-merge-stamp.js, plugin/lib/status.js, plugin/lib/abandon.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md
+
+### INV-0220
+
+Class: architecture
+Concepts: Conductor, Conduct record, Run root
+Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, through the `scope.js` verb that owns it, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it
+
+### INV-0221
+
+Class: safety
+Concepts: Conductor, Conducted run, Carried consent
+Statement: Under `--conducted`, a repository's `/superdev:ship` starts only on the operator's yes to that repository's own submit-pr ship question, typed in the conductor session and relayed verbatim. A yes for another repository or to any other question is no merge consent, and carried consent never starts a conducted ship.
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it
+Paths: plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md
+
+### INV-0222
+
+Class: safety
+Concepts: Gate, Gate-cleared line, Shared anchor
+Statement: A cross-repository blocker marked as a gate is satisfied only by a `**Gate cleared:**` line on the gated slice whose kind and producer component match that gate, read afresh each time the slice is weighed. Jira Done alone never satisfies a marked gate, and a blocker closed with the Abandoned resolution never satisfies an unmarked one.
+Breaks: silently
+Check: tests/scope-gate.test.js — a Gate-cleared line clears a gate only where its kind and producer component match
+Paths: plugin/lib/gate.js, plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
+
+### INV-0223
+
+Class: architecture
+Concepts: Conducted run, Relayed stop, Shared anchor
+Statement: A conducted stop writes no blocked status and no block comment to the slice store. It stops the session with one line naming the question and closes the ledger step as a block does.
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it
+Paths: plugin/references/scope-mode.md
+
+### INV-0224
+
+Class: safety
+Concepts: Conductor, Conducted run
+Statement: Every headless session the conductor starts or resumes carries the one permission mode the operator picked for that conduct run, from `auto`, `acceptEdits`, and `default` only. No conductor path passes `bypassPermissions` or `dontAsk`.
+Breaks: silently
+Check: scripts/drift-check.js `conduct-permission-modes` — the conduct skill names neither `bypassPermissions` nor `dontAsk`
+Paths: plugin/skills/conduct/SKILL.md

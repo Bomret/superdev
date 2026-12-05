@@ -11,13 +11,17 @@ const VERIFICATION = ['final-reviewer', 'slice-reviewer', 'doc-reader'];
 // The recorded denial count at which an unattended verification denial blocks whoever authored the work.
 const BLOCK_AT = 2;
 
+// `--conducted` (refused with `--unattended`) applies the unattended rules and prints `relay` wherever `--unattended` prints a `block …` verdict.
 // `denial <pass> [--unattended] --root` prints one verdict: `inline`, `block implementer`, `block unknown-tier`, `block authored`, or
 // `block second-denial`. Attended, every denial is `inline`. Unattended, a denied implementer or fix blocks; a verification pass
 // blocks on an unknown tier (INV-0056), on work the controller authored (a lite run, or a full run with a `docs` or `mechanical`
 // row; never for a slice review, which verifies a `behavior` slice a dispatched implementer built), and from the second denial since the last reset. A verification pass with no recorded denial since the last reset is refused.
 function verbDenial(root, args) {
-  const unattended = args.includes('--unattended');
-  const rest = args.filter((a) => a !== '--unattended');
+  const conducted = args.includes('--conducted');
+  if (conducted && args.includes('--unattended')) fail('denial: --conducted and --unattended exclude each other');
+  const unattended = args.includes('--unattended') || conducted;
+  const blocks = (reason) => (conducted ? 'relay' : `block ${reason}`);
+  const rest = args.filter((a) => a !== '--unattended' && a !== '--conducted');
   const [pass, ...extra] = rest;
   if (pass === undefined) fail('denial needs a pass: implementer, fix, final-reviewer, slice-reviewer, or doc-reader');
   if (extra.length) fail(`denial: unrecognized argument "${extra[0]}"`);
@@ -25,7 +29,7 @@ function verbDenial(root, args) {
     fail(`denial: "${pass}" is no known pass; the passes are ${[...AUTHORING, ...VERIFICATION].join(', ')}`);
   }
   if (AUTHORING.includes(pass)) {
-    console.log(unattended ? 'block implementer' : 'inline');
+    console.log(unattended ? blocks('implementer') : 'inline');
     return;
   }
   const count = denialCount(root);
@@ -38,7 +42,7 @@ function verbDenial(root, args) {
   const verdict = t.tier === 'unknown' ? 'unknown-tier'
     : pass !== 'slice-reviewer' && (t.tier === 'lite' || !t.allBehavior) ? 'authored'
       : count >= BLOCK_AT ? 'second-denial' : '';
-  console.log(verdict ? `block ${verdict}` : 'inline');
+  console.log(verdict ? blocks(verdict) : 'inline');
 }
 
 module.exports = { verbDenial };
