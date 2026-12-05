@@ -17,7 +17,7 @@ or Important finding outside the deferred and unclosable ones.
   the Minors included, each with its remedy. It carries every finding added or raised after reading the progress log,
   and every earlier finding a re-review reports still open.
 - **The cap, the exits, the RED test, the sibling surfaces, and the sibling check** follow `skills/implement/SKILL.md`'s
-  `## Invariants (both playbooks)`. The loop asks the operator nothing, attended or unattended.
+  `## Invariants (both playbooks)`. The loop asks the operator nothing, attended, unattended, or conducted.
 - **The model** follows `skills/implement/SKILL.md`'s `## Model selection`.
 
 **The fix dispatch.** Applies to every slice fix dispatch. Hand it only these values:
@@ -41,7 +41,7 @@ test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Rep
 **Exits from the loop** state.
 
 - A remaining Critical or Important finding no exit lets through → a wrong cut: move the slice → `blocked` and
-  escalate. **`--unattended` → block**.
+  escalate. **`--unattended` → block**; **`--conducted` → relayed stop**, per `scope-mode.md`'s `## Conducted`.
 - Only **Pass-to-pass** or **Missing fail-to-pass run** findings left among the Critical and Important ones → the slice
   merges, its Minors join the Minor queue as `implement-full.md`'s **A Minor-only verdict merges the slice into the
   Minor queue** states, and the run's final report names each of those findings with its slice.

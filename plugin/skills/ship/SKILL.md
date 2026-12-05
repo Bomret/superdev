@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Start only when the operator typed it, asked for it, said yes to submit-pr's ship question, or a clean review or document pass at `submitted` started it under carried consent: merge a superdev scope's pull request, pinned to the tested head, through the host's merge API — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair, starting verify-ship or wrap-up on those routes. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
-argument-hint: "[<scope>  (empty = the only run in this repo)]"
+argument-hint: "[<scope>  (empty = the only run in this repo)]  [--conducted]"
 ---
 
 # superdev ship
@@ -53,6 +53,8 @@ A brief is never merge consent.
 Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a denied merge call.
 
 ## 1. Scope + run root
+
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug.
 
 **An `--unattended` argument.** Applies before anything else in this file. Say that every unattended run ends at `/superdev:submit-pr`, print `/superdev:ship <scope>` as the command an operator runs, and stop. `<scope>` is the slug the arguments carry beside `--unattended`; with none, print the bare `/superdev:ship`.
 

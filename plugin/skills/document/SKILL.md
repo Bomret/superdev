@@ -1,7 +1,7 @@
 ---
 name: document
 description: Reconcile the project's docs and optional knowledge base with the current state of the code, removing stale text. Third step of the implement chain, after /superdev:review; also runs standalone.
-argument-hint: "[BASE..HEAD | area/path | audit [--chained] | (empty = full reconcile)]  [--unattended]"
+argument-hint: "[BASE..HEAD | area/path | audit [--chained] | (empty = full reconcile)]  [--unattended | --conducted]"
 ---
 
 # superdev document
@@ -37,6 +37,8 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 ## 2. Range
 
 **`--unattended`.** Applies before anything else in this section. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. That section governs every stop this command reaches.
+
+**`--conducted`.** Applies before anything else in this section, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop.
 
 **`--chained`.** Applies to an argument carrying it. Take it out the same way. It marks this run as `/superdev:sweep`'s doc leg in the **chained posture** (CONTEXT.md), and only `audit` (§6) reads it.
 
@@ -98,8 +100,8 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **A denied dispatch.** Applies when the permission classifier denies a `doc-writer` or a `doc-reader`. It is a degraded pass: read and follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section. Say so in §5's report.
 
-- **A denied `doc-writer`** → reconcile inline, and name the docs you changed and every doc you judged current, or your reason when you judged no doc relevant, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s `## Pass 1 — in-repo docs` directs. On a live run, write the entry with `scope.js degraded add`. Under `--unattended`, block instead.
-- **A denied `doc-reader`** → the docs went unread by fresh eyes. Off a live run, read the docs yourself and say so in §5's report: no run root exists, no denial is recorded, and no verdict is asked. On a live run, write the entry with `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc. Then ask `scope.js denial doc-reader [--unattended] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → read the docs yourself, and a `block …` verdict blocks.
+- **A denied `doc-writer`** → reconcile inline, and name the docs you changed and every doc you judged current, or your reason when you judged no doc relevant, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s `## Pass 1 — in-repo docs` directs. On a live run, write the entry with `scope.js degraded add`. Under `--unattended`, block instead; under `--conducted`, make a relayed stop.
+- **A denied `doc-reader`** → the docs went unread by fresh eyes. Off a live run, read the docs yourself and say so in §5's report: no run root exists, no denial is recorded, and no verdict is asked. On a live run, write the entry with `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc. Then ask `scope.js denial doc-reader [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → read the docs yourself, a `block …` verdict blocks, and `relay` makes a relayed stop.
 
 **A pass the writer could not stage.** Applies to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
 
@@ -205,7 +207,7 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 |---|---|
 | An open `docs` line the settle judged stands (never at `shipped` or `closed`) | `Blocked:` naming each such criterion, and `/superdev:document <range>` in the fence; an attended operator may instead accept the line (`accepted:`) |
 | This pass unticked a line, or `get unresolved` printed one | `/superdev:review <range>`, naming the unmet criterion and that review's fix loop (`review-scope-mode.md`'s `### 4.9 The re-tick`) re-ticks it; no `/superdev:submit-pr` |
-| The stage read `submitted` | `/superdev:ship <scope>`. Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first: `carried` on an attended run starts `/superdev:ship <scope>`; `none` and an unattended run print it |
+| The stage read `submitted` | `/superdev:ship <scope>`. Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first: `carried` on an attended run starts `/superdev:ship <scope>`; `none` and an unattended run print it; a conducted run starts no ship and relays the ship question (INV-0221) |
 | The stage read `shipped` | the command `scope.js route` picks, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states: `/superdev:plan` (its repair choice, with the route's open-repair line for each open repair and `/superdev:verify-ship <scope>` on the `Or:` line), `/superdev:verify-ship <scope>`, or `/superdev:wrap-up <scope>` (re-verify adds `/superdev:plan`'s repair choice on the `Or:` line); `/superdev:verify-ship <scope>` when the anchor cannot be read |
 | The stage read `closed` | no command follows |
 | Any other | `/superdev:submit-pr <scope>`, with one line: it opens the pull request against the scope's current Definition of Done |

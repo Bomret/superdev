@@ -37,7 +37,7 @@ when every remaining element is load-bearing.
 one of them. Show the ranked list to the user, and proceed with your own ranking without blocking on a reply.
 
 - **Testing** → in rank order, cheapest evidence first.
-- **Unattended** → proceed the same way.
+- **Unattended, conducted** → proceed the same way.
 
 ## Tagged instrumentation
 

@@ -9,18 +9,18 @@ not finish. Read the cited section. `scope-mode.md` holds the run basics.
 is never a stage value and never a failure of the code. Two shapes occur:
 
 - **A dispatch the permission classifier denies**: a permission refusal naming the classifier. Record the entry first
-  (**Recording a denial**), then **The verdict** decides, attended and unattended alike. A timeout, a network error,
+  (**Recording a denial**), then **The verdict** decides, attended, unattended, and conducted alike. A timeout, a network error,
   or any other tool failure is an ordinary error to retry or report.
 - **A pass that cannot complete its own work**, such as a knowledge-base pass whose writer could not stage → write the
-  entry and continue, attended or unattended.
+  entry and continue, attended, unattended, or conducted.
 
 **A skippable pass.** Applies to a pass the command was already free to skip on judgment, such as `/superdev:review`'s
 §2 `simplicity-reviewer`. A denial of it records nothing.
 
 **The verdict.** Applies to a denied dispatch on a live scope run, after the denial is recorded. Run `node
-"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" denial <pass> [--unattended] --root <run-root>`, with `<pass>` one of
-`implementer`, `fix`, `final-reviewer`, `slice-reviewer`, or `doc-reader`, and `--unattended` on an unattended run. It
-prints one verdict line:
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" denial <pass> [--unattended | --conducted] --root <run-root>`, with `<pass>` one of
+`implementer`, `fix`, `final-reviewer`, `slice-reviewer`, or `doc-reader`, `--unattended` on an unattended run, and
+`--conducted` on a conducted run. It prints one verdict line:
 
 - `inline` → do the pass inline, say so in the report, and continue. An attended run gets `inline` for every denial,
   with no cap.
@@ -29,15 +29,18 @@ prints one verdict line:
   `scope-mode.md`'s `## Unattended`: the tier is unknown (INV-0056), the controller authored what the pass verifies (a
   lite run, or a full run with a `docs` or `mechanical` row; never a `slice-reviewer`, which verifies a slice a
   dispatched implementer built), or the run's second denial since the last reset arrived.
+- `relay` → a conducted run prints it wherever an unattended run prints a `block …` verdict, and the reader makes a
+  relayed stop, per `scope-mode.md`'s `## Conducted`.
 - A refusal → the pass name is outside the known set, or no denial of a verification pass is recorded since the last
   reset. Record it, then ask again.
 
-A block comment names the denied dispatch, and the entry is written either way.
+A block comment names the denied dispatch, and the entry is written either way. A relayed stop writes no block
+comment: its question line names the denied dispatch.
 
 **Off a live run.** Applies to a denial in an ad-hoc review or document pass. No ledger records it and no verdict is
 asked. Do a denied verification pass (`final-reviewer`, `doc-reader`) inline and say so in the report, attended and
 unattended alike. A denied authoring dispatch (`doc-writer`) follows its skill's bullet, which blocks it under
-`--unattended`.
+`--unattended` and makes a relayed stop under `--conducted`.
 
 **Recording a denial.** Applies to a denied verification dispatch on a live run. Pipe the bullet through a quoted
 heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add-denial - --root
@@ -72,7 +75,7 @@ creates the line or appends to it. Each bullet names the pass, why it degraded, 
 
 **What counts.** Applies to a defect the run finds in the code and leaves standing, an **unresolved defect**: a
 red-evidence finding still standing at the three-strike cap, a finding the operator declines to fix, an unattended
-block reached at that cap, a Definition-of-Done criterion the doc pass's own re-check unticks (`dod-ticks.md`'s
+block or a conducted relayed stop reached at that cap, a Definition-of-Done criterion the doc pass's own re-check unticks (`dod-ticks.md`'s
 *Document's case*), or a `docs` criterion left unmet after the doc pass.
 
 - A **blocked slice** is no unresolved defect: its `blocked` status in the ledger's slice table (`plan-contract.md`) is
@@ -127,8 +130,8 @@ whatever the finding's severity.
    that sibling's Repository component, the component its slices on the anchor carry (the store document's **List an
    anchor's slices in every repository**), passed to the create in place of the configured one. That repository's
    status and plan then offer it. When the run cannot tell which sibling the fix belongs in, ask the operator.
-   **`--unattended`** → keep the record under this repository's own component, and name the finding and the open
-   question in the run's report (INV-0038).
+   **`--unattended` and `--conducted`** → keep the record under this repository's own component, and name the finding
+   and the open question in the run's report (INV-0038).
 4. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deferred add - --root <run-root>`, which creates the `**Deferred:**` line in
    `<run-root>/ledger.md` or appends to it. The bullet names the finding, why no criterion covers it, the triage
@@ -144,7 +147,7 @@ whatever the finding's severity.
 no verb clears the line. A bullet stands until `/superdev:submit-pr` copies it into the pull-request body, unless the
 run resolves it (**A deferred finding the run fixes after all**).
 
-**A deferred finding the run fixes after all.** Applies at the scope review only, attended or unattended alike. A
+**A deferred finding the run fixes after all.** Applies at the scope review only, attended, unattended, or conducted alike. A
 deferred finding re-enters a fix loop when `final-reviewer` names a guard-rail remedy for it; a remedy that still adds
 a capability keeps it deferred. Once the fix implementer's report names the fixing commit and a later re-review no
 longer lists the finding, resolve it in this order:

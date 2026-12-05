@@ -33,7 +33,8 @@ reads the command text alone.
 **A failed merge with no `MERGE_HEAD`.** Applies to a controller's merge in the scopetree that exited non-zero and
 left no `MERGE_HEAD` (`git -C <run-root>/scopetree rev-parse -q --verify MERGE_HEAD` finds none). It recorded
 nothing. Relay git's output, check that `git -C <run-root>/scopetree status --porcelain` shows the scopetree
-unchanged, and stop and escalate. **`--unattended` → block** (`scope-mode.md`'s `## Unattended`).
+unchanged, and stop and escalate. **`--unattended` → block** (`scope-mode.md`'s `## Unattended`); **`--conducted` →
+relayed stop** (its `## Conducted`).
 
 **A refusal is no conflict.** Applies to a merge that exited non-zero and left `MERGE_HEAD` set, before any branch
 reads it as a conflict. Run `git -C <run-root>/scopetree diff --name-only --diff-filter=U`. An empty listing means a
@@ -41,7 +42,8 @@ hook or git refused to record the merge commit, so take **A refused merge**. A l
 escalated above.
 
 **A refused merge.** Applies to a refusal (`references/commit-messages.md`'s `## A refused commit or merge`). Report
-git's own output, stop, and escalate to the operator. **`--unattended` → block** (`scope-mode.md`'s `## Unattended`).
+git's own output, stop, and escalate to the operator. **`--unattended` → block** (`scope-mode.md`'s `## Unattended`); **`--conducted` → relayed
+stop** (its `## Conducted`).
 
 - **A refused first attempt** → run `git -C <run-root>/scopetree merge --abort` before you stop. The scopetree is clean
   again.
@@ -60,4 +62,4 @@ honouring one spec violates the other. Compatible intents on the same lines comp
 1. List the conflicting files: `git -C <run-root>/scopetree diff --name-only --diff-filter=U`.
 2. Run `git -C <run-root>/scopetree merge --abort`. The scopetree is clean again.
 3. Stop, dispatching no slice, and escalate to the operator, who resolves the conflict. **`--unattended` → block**
-   (`scope-mode.md`'s `## Unattended`).
+   (`scope-mode.md`'s `## Unattended`); **`--conducted` → relayed stop** (its `## Conducted`).

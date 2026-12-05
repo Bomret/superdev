@@ -1,7 +1,7 @@
 ---
 name: wrap-up
 description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]"
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
 ---
 
 # superdev wrap-up
@@ -19,6 +19,8 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 ## Start conditions
 
 Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start.
+
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug.
 
 - The operator typed the command.
 - The operator asked for it.

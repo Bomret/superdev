@@ -12,7 +12,8 @@ Applies to `/superdev:implement`'s run opening. Run the steps below in order, fr
 command already resolved. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <scope>` names the path; a `ledger.md`
 there makes this a `resumed` run. Call `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" lock --root <run-root>` and act
 on its verdict as `scope-mode.md`'s `## The run lock` states, before any later step writes. No existing run root →
-continue; step 4 creates a `fresh` run's root.
+continue; step 4 creates a `fresh` run's root. A conducted session resumed from a relayed stop runs no liveness check
+and reads the lock as `scope-mode.md`'s `## Conducted` states.
 
 ### 2. The shipped-route stop
 
@@ -46,7 +47,7 @@ step 8 writes the claim once the ledger stands, as step 7's **Read the claim aga
 
 - **Claimed by someone else** → stop before this run creates a run root or a branch, name the assignees, and ask
   whether to implement the feature anyway. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`, naming
-  them. An empty argument whose one candidate is claimed reaches the same stop.
+  them; **`--conducted` → relayed stop**, per its `## Conducted`, naming them. An empty argument whose one candidate is claimed reaches the same stop.
 - **The operator among the assignees** → step 8 writes nothing. Continue.
 - **Unassigned, or a yes to take it over** → carry it to step 8, subject to step 7's **Read the claim again**, and
   continue.
@@ -78,11 +79,13 @@ docs/adr/ docs/invariants.md` in the invoking checkout. Nothing dirty or untrack
    playbook's branch-model step has cut or reused it. `<run-root>/scopetree` present, a `planned` ledger's included →
    do them now.
 3. **Check for a conflicting capture.** A captured path that already differs in `<run-root>/scopetree` → name both
-   versions and stop instead of choosing. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+   versions and stop instead of choosing. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
+   relayed stop**, per its `## Conducted`.
 4. **Copy and commit.** Copy the captured content into `<run-root>/scopetree` at the same relative paths, and commit
    it there on the scope branch, the message per `commit-messages.md` with the change type and the scope anchor's
    store reference. A commit git refuses stops the run with git's own output, before the revert, and leaves the
-   invoking checkout as it was. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`.
+   invoking checkout as it was. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
+   relayed stop**, per its `## Conducted`.
 5. **Revert.** Revert the invoking checkout one path at a time, only for a path whose content still matches the
    capture: `git checkout -- <path>` for a tracked modification, `rm <path>` for an untracked file. A path that no
    longer matches stays exactly as found, dirty and uncommitted; report which path and move on.
@@ -119,7 +122,8 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
 - **A refusal.** `dod-own` refuses, printing nothing, naming each line whose owner it cannot tell and its fix on the
   anchor, or the missing `Reachable:` or `Release risk:` line. Stop run init, print its lines and fixes, and write
   nothing to `dod.md`. On a resume with the implement step standing, end with `scope.js step block`. **`--unattended`
-  → block**, per `scope-mode.md`'s `## Unattended`, naming the lines.
+  → block**, per `scope-mode.md`'s `## Unattended`, naming the lines; **`--conducted` → relayed stop**, per its
+  `## Conducted`, naming the lines.
 
 ### 7. Create the ledger
 
@@ -132,7 +136,7 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
 - **The set step 3 judged, or unassigned** → step 8 writes as step 3 carried it. Continue.
 - **The operator among the assignees** → step 8 writes nothing. Continue.
 - **Someone else, in a set step 3 did not judge** → step 3's **Claimed by someone else** question, or its
-  `--unattended` block. A yes carries to step 8 with no third read. A no or a block stops before this step touches the
+  `--unattended` block or `--conducted` relayed stop. A yes carries to step 8 with no third read. A no or a block stops before this step touches the
   ledger, and names what steps 4 to 6 left: the run root, `dod.md`, and any design-doc commit step 5 made. A later
   implement on the feature reaches step 3 again.
 - **A failed read** → `assignee.md`'s **A gap means no check**: step 8 writes nothing. Continue.

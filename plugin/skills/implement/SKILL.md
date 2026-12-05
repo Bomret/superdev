@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Execute a superdev plan — drive its vertical slices to merge as a dependency-ordered DAG, with an execution tier sized to its `behavior` slices, then hand off to the next command in the chain. Use when a plan exists in the slice store; run /superdev:plan first if not.
-argument-hint: "[<feature-label>  (empty = the only plan in the store)]  [--unattended]"
+argument-hint: "[<feature-label>  (empty = the only plan in the store)]  [--unattended | --conducted]"
 ---
 
 # superdev implement
@@ -14,7 +14,7 @@ Applies to every start. You are the **controller**: you drive a plan's slices to
 - **The playbook**: `${CLAUDE_PLUGIN_ROOT}/references/implement-full.md` for `full`, `${CLAUDE_PLUGIN_ROOT}/references/implement-lite.md` for `lite`. Each ends by reading `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md`.
 - **The scope anchor**: the epic, or the lone slice on a single-slice plan, per the store's `## Scope anchor` contract (`docs/agents/issue-tracker.md`).
 - **The publish**: the snapshot publish, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section. It runs twice: right after the entry's write of `**Stage:** implementing` (`init` or `stage set`), and as the last act of the exit that ends the run, after run handoff's `merged` stage write, or after the `step clear` or `step block` of an earlier exit. No other write site publishes.
-- **A block**: a stop under `--unattended`, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
+- **A block**: a stop under `--unattended`, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. Under `--conducted` the same point is a relayed stop, per its **Conducted** section.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
@@ -74,13 +74,15 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 - **An authoring dispatch** (implementer, fix) → `scope.js degraded add`.
 - **A verification dispatch** → `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc rather than a shell argument.
-- **Then, for either** → ask `scope.js denial <pass> [--unattended] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → do the pass inline, and a `block …` verdict blocks. On the `full` tier, `implement-full-denied.md` owns the inline pass, the verify skill on a `behavior` slice included.
+- **Then, for either** → ask `scope.js denial <pass> [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → do the pass inline, a `block …` verdict blocks, and `relay` makes a relayed stop. On the `full` tier, `implement-full-denied.md` owns the inline pass, the verify skill on a `behavior` slice included.
 
 **Agents carry their own discipline.** Applies to every dispatch. Pass specifics, not lectures. A `mechanical` or `docs` slice invents no tests: the loop's runs and the full-suite evidence `/superdev:ship` takes, from the named CI checks or a local run (a full run, or the carry or recorded rerun `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` admits), are the net.
 
 ## Config + input
 
 **`--unattended`.** Applies before anything else. Take it out of `$ARGUMENTS`, wherever it sits. Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section and follow it wherever this command or its playbook asks a question or starts an interview command (`/superdev:setup`, `/superdev:plan`). The playbook reads that file's `## The run lock`, `## The scope checkout`, and `## The scope's range base` where it cites them.
+
+**`--conducted`.** Applies before anything else, beside `--unattended`. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it: every `--unattended` rule applies, and each point where this command or its playbook says "Under `--unattended`, block" or "**`--unattended` → block**" is a relayed stop. A start of `/superdev:setup` or `/superdev:plan` is a relayed stop naming that command to run in this checkout. A resumed conducted session runs no run-lock entry check.
 
 **The config.** Applies to every start. Read `docs/agents/issue-tracker.md` (slice store), `docs/agents/code-management.md` (code host), `docs/agents/documentation.md` (documentation convention), `docs/agents/knowledge-base.md` (optional KB), and `docs/agents/verification.md` (test command).
 

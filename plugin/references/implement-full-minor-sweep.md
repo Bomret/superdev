@@ -7,7 +7,7 @@ slices are all `merged`.
 ## Minor sweep
 
 **One sweep.** Applies to a non-empty Minor queue. Run one sweep once every slice is `merged` and before run handoff,
-in the scopetree (`<run-root>/scopetree`), under slice rules. It asks the operator nothing, attended or unattended.
+in the scopetree (`<run-root>/scopetree`), under slice rules. It asks the operator nothing, attended, unattended, or conducted.
 
 **The sweep log.** Applies to `<run-root>/sweep.md`, the sweep's progress log: git-ignored, append-only scratch you
 own. Seed it once, with a header and `sweep-base <full commit>`, the scope branch's tip at that moment (`git -C
@@ -83,7 +83,8 @@ re-review lists none or the cap arrives.
   way a merged slice's are, and the queue clears.
 - **At the cap, a Critical or Important finding left** (a deferred or unclosable one excluded, and the findings **At
   the cap, Minors left** names excluded) → block the run as a blocked slice does, per `scope-mode.md`'s `## Unattended`,
-  attended or unattended, asking no question. The anchor comment names each remaining finding and the way back: an
+  attended or unattended, asking no question, and as a relayed stop under `--conducted`, per `scope-mode.md`'s
+  `## Conducted`. The anchor comment names each remaining finding and the way back: an
   attended `/superdev:implement` run on the scope reopens the sweep (`## A resumed sweep`). The Next block's `Blocked:`
   line names the sweep's cap, and its fence holds that command without `--unattended`. The queue stays.
 - **A denied dispatch** of the sweep's implementer or reviewer → read `implement-full-denied.md` and follow its `## A
@@ -106,4 +107,5 @@ scopetree's commits since that base and the log's last entry to see which of its
 - **Attended** → reopen the sweep with no question asked. Append `reopen base <full commit>`, the scope branch's
   current tip, to the log, and start cycle 1 again from that tip. Its fix carries every finding the last re-review
   listed open, and the cap of 3 counts the cycles after that line.
-- **`--unattended`** → block again as the cap outcome does. No standing answer reopens a sweep.
+- **`--unattended`** → block again as the cap outcome does. No standing answer reopens a sweep. **`--conducted`** →
+  the relayed stop again, on the same ground.

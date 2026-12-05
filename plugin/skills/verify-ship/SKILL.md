@@ -1,7 +1,7 @@
 ---
 name: verify-ship
 description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]"
+argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--conducted]"
 ---
 
 # superdev verify-ship
@@ -20,6 +20,8 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 ## Start conditions
 
 Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start.
+
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug.
 
 - The operator typed the command.
 - The operator asked for it.
