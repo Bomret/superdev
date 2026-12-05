@@ -90,6 +90,15 @@ test('Edges A1 B1, B1 B2, B2 A1 print the cycle from its smallest key; a diamond
   assert.strictEqual(cycle('A B\nA C\nB D\nC D\n').out, 'none');
 });
 
+// A gate waits on the producer's whole repository, so the skills feed each gated edge as one edge to every slice of the
+// producer's repository, beside the same-repository depends-on edges. Gates A1 release B1 and B2 release A2 have no cycle
+// over the slices alone, and their repository-expanded form with B1 depends-on B2 and A2 depends-on A1 does.
+test('The repository-expanded edges of two crossed gates print the cycle; the gate edges alone print none.', () => {
+  assert.strictEqual(cycle('A1 B1\nB2 A2\n').out, 'none');
+  assert.strictEqual(cycle('A1 B1\nA1 B2\nB2 A1\nB2 A2\nB1 B2\nA2 A1\n').out, 'cycle A1 B1 B2');
+  assert.strictEqual(cycle('A1 B1\nB2 A2\nB1 B2\nA2 A1\n').out, 'cycle A1 B1 B2 A2');
+});
+
 test('A cycle reached through a tail starts at its own smallest key.', () => {
   assert.strictEqual(cycle('A B\nB D\nD C\nC B\n').out, 'cycle B D C');
 });

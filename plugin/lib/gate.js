@@ -1,6 +1,6 @@
 'use strict';
 
-// gate.js: the `gate` verb of scope.js, the one place a marked gate's satisfaction is decided (INV-0222, ADR 0305), and the cycle check over cross-repository blockers.
+// gate.js: the `gate` verb of scope.js, the one place a marked gate's satisfaction is decided (INV-0222, ADR 0305), and the cycle check over the blocker edges the skills feed it.
 
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');

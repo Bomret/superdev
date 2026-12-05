@@ -232,7 +232,8 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   conductor writes `**Gate cleared:** base <producer component>` or `**Gate cleared:** release <producer component>
   <version>` on the gated slice when the gate clears, the version only for `release`. Only a line whose kind and
   component match the gate satisfies it, and a sibling blocker no `Gate:` line names keeps the Done meaning.
-  `scope.js gate check` decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers.
+  `scope.js gate check` decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
+  producer's repository.
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
 
