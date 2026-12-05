@@ -189,6 +189,14 @@ test('anchor and end refuse a write with no run id', () => {
   refused(afk(cwd, ['end']), /--run/);
 });
 
+test('a --run value that reads like a help flag is a run id, refused as a mismatch, not a help request', () => {
+  const cwd = started();
+  // The help check runs in scope.js's main(), so the case spawns the CLI.
+  const r = cp.spawnSync(process.execPath, [scopePath, 'afk', 'end', '--run', '-h'], { cwd, encoding: 'utf8' });
+  assert.notStrictEqual(r.status, 0);
+  assert.match(r.stderr, /run id/);
+});
+
 test('anchor refuses a bad state, a bad UUID, a multi-line reason, and running without a session', () => {
   const cwd = started();
   refused(write(cwd, ['anchor', '#1', '--state', 'done']), /--state/);
