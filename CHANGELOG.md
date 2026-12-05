@@ -1,3 +1,10 @@
+# [0.132.0](https://github.com/Bomret/superdev/compare/v0.131.0...v0.132.0) (2026-12-05)
+
+
+### Features
+
+* **conduct:** conduct a shared-anchor feature across repositories from one session ([171ba13](https://github.com/Bomret/superdev/commit/171ba133ae231a9cee8e6d2363dfb5add9d4437c)), closes [#733](https://github.com/Bomret/superdev/issues/733) [#732](https://github.com/Bomret/superdev/issues/732) [#734](https://github.com/Bomret/superdev/issues/734) [#734](https://github.com/Bomret/superdev/issues/734) [#736](https://github.com/Bomret/superdev/issues/736) [#737](https://github.com/Bomret/superdev/issues/737) [#738](https://github.com/Bomret/superdev/issues/738) [#739](https://github.com/Bomret/superdev/issues/739) [Bomret/superdev#732](https://github.com/Bomret/superdev/issues/732)
+
 # [0.131.0](https://github.com/Bomret/superdev/compare/v0.130.2...v0.131.0) (2026-12-05)
 
 
