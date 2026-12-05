@@ -42,7 +42,7 @@ Applies to every start. Start this command only on one of the starts below. The 
 
 Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0225, INV-0227, INV-0228, ADR 0306). Afk consent is the merge consent. Every rule of this file holds under it, and each rule below replaces the one it names.
 
-- **The standing answers.** The entries-standing ask, the changed-posture ask of the deploy gate, and the unshown deployment document's ask each take the answer decline, with no question asked.
+- **The standing answers.** The entries-standing ask, the changed-posture ask of the deploy gate, and the unshown deployment document's ask each take the answer decline, with no question asked, since the consent that started the run named none of what they ask.
 - **Every refusal blocks the anchor.** Applies to every refusal an attended ship has (a refusal that runs no step included), to every stop that runs `step block`, and to a decline of a standing answer. An afk start ends the step with `step clear` where this file names `step block`, and blocks the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the reason. The refusal leaves the pull request unmerged and carried consent unset: `scope.js consent --root <run-root>` reads `none`, so a later clean review starts no ship without the operator's yes.
 - **No blocked step before a wait.** An afk start runs no `step block` before **The CI wait**'s or **The refused-merge wait**'s verb starts, so a wait the session never returns from leaves no blocked ship step.
 - **The deploy opt-in.** Under posture `auto`, §5 runs the targets only where the opt-in read there prints `allowed`.
@@ -154,7 +154,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **The pull request's diff changes the `## CI` section** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/verification.md` touches it) → print the named checks before and after the change here, before anything merges.
 - **A start under carried consent, with either print above** → a fix cycle made the change after the consent, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, and write nothing further.
 - **A `--conducted` start, with either print above** → ask the same question as a relayed stop (**The relayed asks**). A decline takes the declined branch above.
-- **An afk start, with either print above** → decline with no question, since the consent that started the run named none of the changes (**The standing answers**). The decline takes the declined branch above and **Every refusal blocks the anchor**.
+- **An afk start, with either print above** → **The standing answers**.
 
 **The suite gate.** Applies after the deploy gate. It takes the full-suite evidence for the exact head ship merges.
 
@@ -251,7 +251,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 **The CI wait.** Applies to the CI path where the code-management document carries **the read script**.
 
 1. Write the read script, `<sha>` left in place, to a file named with `mktemp`.
-2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves. An afk start skips this step (**The afk start**).
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves. An afk start takes **No blocked step before a wait**.
 3. Start `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --wait --read <file> --timeout 3600 --root <run-root>/scopetree` through the Bash tool with `run_in_background: true`. Tell the operator that ship waits up to 60 minutes for the named checks on `<tip>`, and end the turn. The Bash tool re-invokes the session when the verb exits.
 4. On that re-invocation, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root>` again, remove the read-script file, read the verb's output, and act on its exit status:
 
