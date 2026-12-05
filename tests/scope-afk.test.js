@@ -1,0 +1,191 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `afk` verb (ADR 0306): the afk record's writes, reads, and refusals, and the consent
+// verdict INV-0225 rests on. Each case copies one fixture repository whose `.gitignore` ignores `.superdev/`.
+
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { test, after } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const cp = require('node:child_process');
+const { call, scopePath } = require('./scope-setup');
+
+const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
+const fixture = templateOnce((dir) => {
+  git(dir, 'init', '-q');
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'init');
+}, 'scope-afk-template-');
+const checkouts = [];
+const repo = () => { const d = copyFixture(fixture(), 'scope-afk-'); checkouts.push(d); return d; };
+after(() => checkouts.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
+const S1 = '123e4567-e89b-42d3-a456-426614174000';
+const S2 = '223e4567-e89b-42d3-a456-426614174000';
+const afk = (cwd, argv) => call(['afk', ...argv], '', cwd);
+const recordFile = (cwd) => path.join(cwd, '.superdev', 'afk', 'record.json');
+const INIT = ['init', '--mode', 'auto', '--version', '0.132.0', '--anchor', '#1:feat/alpha', '--anchor', '#2:fix/beta'];
+const started = () => {
+  const cwd = repo();
+  assert.ok(afk(cwd, INIT).ok);
+  return cwd;
+};
+const running = (cwd, key = '#1', session = S1) => assert.ok(afk(cwd, ['anchor', key, '--state', 'running', '--session', session]).ok);
+const refused = (r, word) => {
+  assert.strictEqual(r.ok, false);
+  assert.match(r.err, word);
+};
+const consent = (cwd, scope, session = S1) => afk(cwd, ['consent', scope, '--session', session]);
+
+test('init writes a running record that get prints, each anchor pending', () => {
+  const cwd = started();
+  const out = afk(cwd, ['get']).out;
+  assert.match(out, /status running/);
+  assert.match(out, /mode auto/);
+  assert.match(out, /anchor #1 feat\/alpha pending - -/);
+  assert.match(out, /anchor #2 fix\/beta pending - -/);
+});
+
+test('get prints absent with no record', () => {
+  assert.strictEqual(afk(repo(), ['get']).out, 'absent');
+});
+
+test('consent prints consent for the running anchor under its own session, by bare slug and by label', () => {
+  const cwd = started();
+  running(cwd);
+  assert.strictEqual(consent(cwd, 'alpha').out, 'consent');
+  assert.strictEqual(consent(cwd, 'feat/alpha').out, 'consent');
+});
+
+test('consent prints none for another session, a different slug, a pending anchor, and an anchor outside the set', () => {
+  const cwd = started();
+  assert.strictEqual(consent(cwd, 'alpha').out, 'none');
+  running(cwd);
+  assert.strictEqual(consent(cwd, 'alpha', S2).out, 'none');
+  assert.strictEqual(consent(cwd, 'alph').out, 'none');
+  assert.strictEqual(consent(cwd, 'beta').out, 'none');
+  assert.strictEqual(consent(cwd, 'gamma').out, 'none');
+});
+
+test('consent prints none for a terminal anchor, an ended record, and no record', () => {
+  const cwd = started();
+  running(cwd);
+  assert.ok(afk(cwd, ['anchor', '#1', '--state', 'closed']).ok);
+  assert.strictEqual(consent(cwd, 'alpha').out, 'none');
+  const other = started();
+  running(other);
+  assert.ok(afk(other, ['end']).ok);
+  assert.strictEqual(consent(other, 'alpha').out, 'none');
+  assert.match(afk(other, ['get']).out, /status ended/);
+  assert.match(afk(other, ['get']).out, /anchor #1 feat\/alpha running/);
+  assert.strictEqual(consent(repo(), 'alpha').out, 'none');
+});
+
+test('init refuses a second record while one is running, and writes nothing', () => {
+  const cwd = started();
+  const before = fs.readFileSync(recordFile(cwd), 'utf8');
+  refused(afk(cwd, INIT), /running/);
+  assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+  assert.ok(afk(cwd, ['end']).ok);
+  assert.ok(afk(cwd, INIT).ok);
+});
+
+test('init refuses an unignored .superdev/, and writes nothing', () => {
+  const cwd = repo();
+  fs.writeFileSync(path.join(cwd, '.gitignore'), '');
+  refused(afk(cwd, INIT), /not git-ignored/);
+  assert.ok(!fs.existsSync(path.join(cwd, '.superdev')));
+});
+
+test('init refuses a mode outside the three, and writes nothing', () => {
+  for (const mode of ['bypassPermissions', 'dontAsk', 'plan']) {
+    const cwd = repo();
+    refused(afk(cwd, ['init', '--mode', mode, '--version', '1', '--anchor', '#1:feat/a']), /--mode/);
+    assert.ok(!fs.existsSync(recordFile(cwd)));
+  }
+});
+
+test('init accepts a change-type filter and a label filter, and refuses malformed ones', () => {
+  for (const f of ['feat', 'feat/afk']) {
+    const cwd = repo();
+    assert.ok(afk(cwd, [...INIT, '--filter', f]).ok);
+    assert.match(afk(cwd, ['get']).out, new RegExp(`filter ${f}`));
+  }
+  for (const f of ['feat/', 'nope', 'feat/Bad Slug']) {
+    const cwd = repo();
+    refused(afk(cwd, [...INIT, '--filter', f]), /--filter/);
+    assert.ok(!fs.existsSync(recordFile(cwd)));
+  }
+});
+
+test('init refuses an empty list, a repeated key, and a malformed anchor or label', () => {
+  const base = ['init', '--mode', 'auto', '--version', '1'];
+  const cases = [[], ['--anchor', '#1:feat/a', '--anchor', '#1:feat/b'], ['--anchor', 'feat/a'], ['--anchor', 'a:b:feat/a'], ['--anchor', '#1:nope/a'], ['--anchor', ':feat/a']];
+  for (const extra of cases) {
+    const cwd = repo();
+    assert.strictEqual(afk(cwd, [...base, ...extra]).ok, false);
+    assert.ok(!fs.existsSync(recordFile(cwd)));
+  }
+});
+
+test('anchor refuses a second running anchor and an anchor outside the set, writing nothing', () => {
+  const cwd = started();
+  running(cwd);
+  const before = fs.readFileSync(recordFile(cwd), 'utf8');
+  refused(afk(cwd, ['anchor', '#2', '--state', 'running', '--session', S2]), /already running/);
+  refused(afk(cwd, ['anchor', '#9', '--state', 'closed']), /outside the afk set/);
+  assert.strictEqual(fs.readFileSync(recordFile(cwd), 'utf8'), before);
+});
+
+test('anchor refuses a bad state, a bad UUID, a multi-line reason, and running without a session', () => {
+  const cwd = started();
+  refused(afk(cwd, ['anchor', '#1', '--state', 'done']), /--state/);
+  refused(afk(cwd, ['anchor', '#1', '--state', 'running', '--session', 'nope']), /UUID/);
+  refused(afk(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'a\nb']), /one line/);
+  refused(afk(cwd, ['anchor', '#1', '--state', 'running']), /--session/);
+});
+
+test('anchor records its reason, keeps the label, and the running anchor can move on', () => {
+  const cwd = started();
+  running(cwd);
+  assert.ok(afk(cwd, ['anchor', '#1', '--state', 'blocked', '--reason', 'merge refused']).ok);
+  running(cwd, '#2', S2);
+  const out = afk(cwd, ['get']).out;
+  assert.match(out, /anchor #1 feat\/alpha blocked - merge refused/);
+  assert.match(out, new RegExp(`anchor #2 fix/beta running ${S2} -`));
+});
+
+test('a damaged record makes every subverb refuse naming the file', () => {
+  const damages = ['{"status":"running"', '{}', JSON.stringify({ status: 'running', mode: 'bypassPermissions', version: '1', anchors: [{ key: 'a', label: 'feat/a', state: 'pending' }] }), 'null'];
+  for (const text of damages) {
+    const cwd = started();
+    fs.writeFileSync(recordFile(cwd), text);
+    for (const argv of [['get'], ['end'], ['anchor', '#1', '--state', 'closed'], ['consent', 'alpha', '--session', S1], INIT]) {
+      refused(afk(cwd, argv), /record\.json is damaged/);
+    }
+  }
+});
+
+test('a hand-edited record with two running anchors refuses', () => {
+  const cwd = started();
+  const rec = JSON.parse(fs.readFileSync(recordFile(cwd), 'utf8'));
+  rec.anchors.forEach((a) => { a.state = 'running'; a.session = S1; });
+  fs.writeFileSync(recordFile(cwd), JSON.stringify(rec));
+  refused(afk(cwd, ['get']), /damaged/);
+});
+
+test('anchor writes started together on different anchors both land', async () => {
+  const cwd = started();
+  const writes = [];
+  for (let i = 0; i < 4; i++) {
+    for (const [key, state] of [['#1', 'blocked'], ['#2', 'waiting']]) {
+      writes.push(new Promise((resolve) => cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r'], { cwd, stdio: 'ignore' }).on('exit', resolve)));
+    }
+  }
+  assert.ok((await Promise.all(writes)).every((code) => code === 0));
+  const out = afk(cwd, ['get']).out;
+  assert.match(out, /anchor #1 feat\/alpha blocked/);
+  assert.match(out, /anchor #2 fix\/beta waiting/);
+});
