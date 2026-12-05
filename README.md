@@ -130,7 +130,7 @@ one question: the permission mode, `auto`, `acceptEdits`, or `default`. Every se
 Each anchor the run starts ends as closed, blocked, failed, or waiting:
 
 - **Closed.** The chain merged the pull request and closed the anchor.
-- **Blocked.** The chain stopped and blocked the anchor, with a comment that names the reason.
+- **Blocked.** The chain stopped and blocked the anchor. It tries to add a comment that names the reason.
 - **Failed.** The session ended before the anchor reached one of the other states. The afk run tries to block the anchor
   in the slice store, with a comment that names the failure and the session.
 - **Waiting.** The anchor merged but stays open for you. An example is an `auto` deploy posture without the
@@ -141,8 +141,8 @@ An anchor's documentation pass can break a Definition-of-Done criterion that the
 met. `/superdev:document` then starts that scope review again itself, in the same session. It does so at most once for
 that anchor's scope run. The chain continues from that review, whose fix loop repairs the criterion. A second such
 break for that anchor starts no review. Before the pull request merges, that break blocks the anchor, and so does every
-other unattended documentation stop that starts no next command. The anchor's block comment names the stop and its
-reason. The afk report then lists the anchor as blocked with that reason. A documentation stop after the pull request
+other unattended documentation stop that starts no next command. Where its write succeeds, the anchor's block comment
+names the stop and its reason. The afk report then lists the anchor as blocked with that reason. A documentation stop after the pull request
 merged leaves the anchor as it is.
 
 A blocked, failed, or waiting anchor holds back every anchor that depends on it, directly or through another anchor.
@@ -168,20 +168,27 @@ and blocks it.
 
 #### When an anchor blocks
 
-This subsection applies to an anchor the report lists as blocked, and to one it lists as failed. Both anchors carry
-the blocked status in the slice store.
+This subsection applies to an anchor the report lists as blocked, and to one it lists as failed. A blocked anchor
+carries the blocked status in the slice store. A failed anchor carries it only where the afk run's status write
+succeeded.
 
 The reason sits on the anchor in the slice store. It is the comment that the Blocked and Failed outcomes above
-describe. A store with no comments writes the reason into the anchor's body instead. The comment write is best effort,
-so the comment can be missing. A blocked anchor's report detail comes from its latest block comment, so it then shows
-an older reason or none. A failed anchor's detail comes from the run itself.
+describe. Where the store has no comments, the command that blocks the anchor records the reason in the anchor's body
+instead. Both store writes are best effort, so the status or the comment can be missing. A blocked anchor's report
+detail comes from its latest block comment, so it then shows an older reason or none. A failed anchor's detail comes
+from the run itself.
+
+The afk run can also find an anchor blocked before its session starts. That anchor never had a session, and its run
+may still be `planned`. The next two paragraphs apply to an anchor whose session ran.
 
 For up to an hour after the session ends, `/superdev:status` still shows the anchor's run as running. After that, it
-lists the anchor in the blocked row, whose act is for a human and names no command. The status report of the anchor's
-run shows the stage the run reached. Where a step stands, the report also shows the step that stopped.
+lists an anchor that carries the blocked status in the blocked row. That row's act is for a human and names no
+command. The status report of the anchor's run shows the stage the run reached. Where a step stands, the report also
+shows the step that stopped.
 
-You continue the anchor by typing the chain command that step names, or the chain command the stage has not reached
-yet. That command runs attended from there and asks its questions as usual. The afk run removes the headless
+You continue the anchor by typing the chain command for that step, or the chain command the stage has not reached yet.
+For the `submit` step, that command is `/superdev:submit-pr`. That command runs attended from there and asks its
+questions as usual. The afk run removes the headless
 session's output, so no next command that session printed waits for you.
 
 A later `/superdev:afk` leaves the anchor out while it carries the blocked status. Once its run has gone past the
