@@ -200,7 +200,7 @@ repository with a *Repository component* configured makes them.
   `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line prints `satisfied`. A failed read, a refusal, or
   a missing `satisfied` line reads as `unsatisfied`, and its caller reads the gates afresh each time it weighs the slice.
 - **Write a Gate cleared line.** The conductor's call for a gate that cleared, made on the gated slice through **Edit an
-  issue's body**. Its producer appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
+  issue's body**. The call appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
   <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component
   and `<version>` matching `[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}`, and replaces a `**Gate cleared:**` paragraph already
   there for the same kind and component, so a gate carries one such line. A base line carries no version. Then read

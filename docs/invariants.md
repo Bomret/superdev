@@ -1782,8 +1782,8 @@ Class: safety
 Concepts: Gate, Gate-cleared line, Shared anchor
 Statement: A cross-repository blocker marked as a gate is satisfied only by a `**Gate cleared:**` line on the gated slice whose kind and producer component match that gate, read afresh each time the slice is weighed. Jira Done alone never satisfies a marked gate, and a blocker closed with the Abandoned resolution never satisfies an unmarked one.
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
+Check: tests/scope-gate.test.js — a Gate-cleared line clears a gate only where its kind and producer component match
+Paths: plugin/lib/gate.js, plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
 
 ### INV-0223
 
