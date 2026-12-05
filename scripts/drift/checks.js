@@ -194,7 +194,7 @@ module.exports = [
   },
   {
     id: 'past-pr-skills',
-    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, verify-ship and wrap-up name `--unattended` only with an **An `--unattended` argument.** paragraph that names `scope.js afk consent`, no `--from-ship` remains, and every start of ship in review-scope-mode.md and document names `scope.js consent`, and every line of submit-pr that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0268)',
+    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, a verify-ship or wrap-up that names `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`, no `--from-ship` remains, and every start of ship in review-scope-mode.md and document names `scope.js consent`, and every line of submit-pr that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0268)',
     run: scanPastPrSkills,
     format: contractGap,
   },
