@@ -35,9 +35,13 @@ Applies to every start. Start this command only on one of the starts below. The 
 - Another session's brief asked for it, confirmed by the one yes `## A brief started` asks first.
 - A clean scope review or a document pass on a scope at `submitted` started it where `scope.js consent --root <run-root>` printed `carried`: the latest ship step after the scope's last submit step ended blocked. It takes no `## A brief started` path.
 
+**A conducted start.** Applies to a `--conducted` argument. The only start is the one `/superdev:submit-pr`'s resumed session makes on the operator's yes to that repository's own ship question (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The marker lines**, INV-0221). A typed command, a brief, carried consent, and a repair loop's start (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`) are none of it, and none takes `## A brief started`. Each runs no `step set`, merges nothing, and relays the ship question: a relayed stop whose last line is `conducted: ship-question <question>`, naming the scope, this repository's component, and the pull request.
+
 ## No extra question
 
-Applies to a typed start, a start the operator asked for, the start submit-pr's ship question made on its yes, and a start under carried consent. Ask no extra question beyond the asks this file names: that yes, or the earlier ship start the carried consent records, is the merge consent.
+Applies to a typed start, a start the operator asked for, the start submit-pr's ship question made on its yes (a conducted start included), and a start under carried consent. Ask no extra question beyond the asks this file names: that yes, or the earlier ship start the carried consent records, is the merge consent.
+
+**The relayed asks.** Applies to a `--conducted` start. Each ask this file names is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`: the entries-standing ask, the changed-posture ask of the deploy gate, and the unshown deployment document's ask. The operator's answer reaches the resumed session verbatim, and a decline there withdraws the merge consent exactly as the same decline does in an attended run. Under `--conducted` the changed posture, target, or named checks always take that ask, since the yes that started this run named none of them. Carried consent starts no conducted ship, and every repair loop that reaches `submitted` again relays the ship question anew.
 
 ## A brief started
 
@@ -135,6 +139,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **The pull request's diff touches the deployment document** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/deployment.md` finds anything) → print the changed posture and target lines here, before anything merges. Calling ship is the consent to exactly the commands it is about to run.
 - **The pull request's diff changes the `## CI` section** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/verification.md` touches it) → print the named checks before and after the change here, before anything merges.
 - **A start under carried consent, with either print above** → a fix cycle made the change after the consent, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, and write nothing further.
+- **A `--conducted` start, with either print above** → ask the same question as a relayed stop (**The relayed asks**). A decline takes the declined branch above.
 
 **The suite gate.** Applies after the deploy gate. It takes the full-suite evidence for the exact head ship merges.
 
@@ -292,7 +297,7 @@ On the re-invocation of step 4, act on the verb's exit status as follows:
 
 - **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line** → deploy nothing. Say so in one line and go to **Hand off**.
 - **`manual`** → print each listed target's command not already recorded `deployed`, in listed order. Record each with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> pending --root <run-root>`, and go to **Hand off**.
-- **`auto`** → run `git -C <run-root>/scopetree fetch <remote> <base>`, then `git -C <run-root>/scopetree checkout --detach <merge-commit-sha>`. Never switch or pull the invoking checkout. Take **The unshown deployment document**.
+- **`auto`** (a conducted ship included: it deploys under `auto` as an attended ship does) → run `git -C <run-root>/scopetree fetch <remote> <base>`, then `git -C <run-root>/scopetree checkout --detach <merge-commit-sha>`. Never switch or pull the invoking checkout. Take **The unshown deployment document**.
 
 **The unshown deployment document.** Applies under `auto`, before any target runs. Diff `git -C <run-root>/scopetree diff <tested-head> <merge-commit-sha> -- docs/agents/deployment.md`, with `<tested-head>` the `head.sha` just read, to catch a base change landing between §4's gate and the squash.
 

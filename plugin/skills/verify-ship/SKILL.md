@@ -21,7 +21,7 @@ Applies to every start. You settle the open Definition-of-Done criteria of a shi
 
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own. Every gate and every ask below holds on every start. Under `--conducted`, each ask below is a relayed stop (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section) whose last line is `conducted: question <one-line question>`.
 
 - The operator typed the command.
 - The operator asked for it.
