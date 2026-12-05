@@ -24,9 +24,9 @@ session before it starts the child with `claude -p --session-id`. `scope.js afk 
 **Afk record** outside every run root, and prints `consent` only where the record is `running`, the scope's anchor is
 the one in state `running`, and the id is that anchor's child session. Under `--unattended`, submit-pr starts ship,
 and ship, verify-ship, and wrap-up run, only when it prints `consent`. An interrupted anchor is never restarted: a
-resume settles it from its ledger. Every write to the record names the run id `afk init` generated. A write naming
-another run refuses, and so does an anchor write to a record no longer `running`, so a driver whose run was discarded
-or replaced stops.
+resume settles it from its ledger. Every write to the record names the run id `afk init` generated, and a resume
+replaces that id with a fresh one. A write naming another run refuses, and so does an anchor write to a record no longer
+`running`, so a driver whose run was discarded, replaced, or resumed by another session stops.
 Without it every command behaves as before. Ship's standing answers refuse the merge on any doubt, block the anchor in
 the store, and close the step with `step clear`, so no carried consent remains. Under posture `auto` an afk ship runs
 the deploy targets only where `docs/agents/deployment.md` opts in with `Unattended deploy: allowed`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line, so a scope branch cannot grant itself the opt-in. The post-merge asks
