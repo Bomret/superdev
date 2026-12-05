@@ -77,6 +77,7 @@ const libConfig = () => require('../lib/config.js');
 const libReviewedTip = () => require('../lib/reviewed-tip.js');
 const libCoveredTip = () => require('../lib/covered-tip.js');
 const libDocsFresh = () => require('../lib/docs-fresh.js');
+const libDocsRestart = () => require('../lib/docs-restart.js');
 const libUsage = () => require('../lib/usage.js');
 
 // --- root: the verbs over `lib/main-work-tree.js`'s run-root resolver (ADR 0080) -----------------
@@ -269,6 +270,12 @@ function run(argv, cwd, stdinJson) {
         if (!base) fail('docs fresh needs --base <base-ref>');
         if (args.length > 1) fail(`docs fresh: unrecognized argument "${args[1]}"`);
         libDocsFresh().verbDocsFresh(cwd, root, branch, base);
+        break;
+      }
+      // Claims the run's one doc-pass review restart; the verb appends its own claim line, so no ledgerEvent (INV-0229).
+      if (args[0] === 'restart') {
+        if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
+        libDocsRestart().verbDocsRestart(root);
         break;
       }
       const changed = libLedgerRecords().verbDocs(root, args[0], args[1]);

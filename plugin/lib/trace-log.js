@@ -14,7 +14,7 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //   dispatch <agent_type> <tool_use_id> <description> <session_id|-> / dispatch-bind <agent_type> <tool_use_id> <agent_id> /
 //   dispatch-end <agent_type> <tool_use_id> <completed|failed|denied|stopped|unknown|session-end>   (an end with no outcome reads completed, ADR 0140)
 //   dispatch-resume <tool_use_id> <agent_id> <session_id|-> <sendmessage_tool_use_id|->   (a SendMessage resumed the dispatch's subagent: a new run, with its own dispatch-end)
-//   ledger <verb> <args>     (written only by the ledger-writing verbs of this CLI, after they succeed)
+//   ledger <verb> <args>     (written only by the ledger-writing verbs of this CLI, after they succeed, and by `docs restart`, whose `ledger docs restart` line is the run's one doc-pass review restart claim, INV-0229)
 //   fail-to-pass <base>..<tip> <fail-to-pass|pass-to-pass|unknown> <reason> <command>     (written only by `fail-to-pass`, which derives the first three fields and records its caller's command, ADR 0188; no test run)
 //   tamper <ledger.md|trace.log>     (written only by a scope.js verb that writes to a run, when the file no longer matches the run's digest, ADR 0227)
 // A trace an older release wrote can also hold `verdict` and `final-verdict` lines (ADR 0197), and `revert <paths>` and
