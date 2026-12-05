@@ -183,8 +183,7 @@ may still be `planned`. The next two paragraphs apply to an anchor whose session
 
 For up to an hour after the session ends, `/superdev:status` still shows the anchor's run as running. After that, it
 lists an anchor that carries the blocked status in the blocked row. That row's act is for a human and names no
-command. The status report of the anchor's run shows the stage the run reached. Where a step stands, the report also
-shows the step that stopped.
+command. Above that table, status also reports each run with the stage it reached and, where one stands, its step.
 
 You continue the anchor by typing the chain command for that step, or the chain command the stage has not reached yet.
 For the `submit` step, that command is `/superdev:submit-pr`. That command runs attended from there and asks its
