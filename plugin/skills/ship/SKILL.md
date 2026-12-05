@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Start only when the operator typed it, asked for it, said yes to submit-pr's ship question, or a clean review or document pass at `submitted` started it under carried consent: merge a superdev scope's pull request, pinned to the tested head, through the host's merge API — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair, starting verify-ship or wrap-up on those routes. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
+description: Start only when the operator typed it, asked for it, said yes to submit-pr's ship question, a clean review or document pass at `submitted` started it under carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the host's merge API — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair, starting verify-ship or wrap-up on those routes. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
 argument-hint: "[<scope>  (empty = the only run in this repo)]  [--conducted]"
 ---
 
@@ -25,7 +25,7 @@ Applies to every start. You merge the pull request `/superdev:submit-pr` opened,
 
 ## Start conditions
 
-Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own.
+Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own beyond **The afk start**.
 
 - Calling it is the consent to merge: ask no question after the gate passes beyond the asks this file names.
 
@@ -34,8 +34,19 @@ Applies to every start. Start this command only on one of the starts below. The 
 - The operator said yes to `/superdev:submit-pr`'s ship question, which started it.
 - Another session's brief asked for it, confirmed by the one yes `## A brief started` asks first.
 - A clean scope review or a document pass on a scope at `submitted` started it where `scope.js consent --root <run-root>` printed `carried`: the latest ship step after the scope's last submit step ended blocked. It takes no `## A brief started` path.
+- `/superdev:submit-pr` started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**). It takes no `## A brief started` path.
 
 **A conducted start.** Applies to a `--conducted` argument. The only start is the one `/superdev:submit-pr`'s resumed session makes on the operator's yes to that repository's own ship question (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The marker lines**, INV-0221). A typed command, a brief, carried consent, and a repair loop's start (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`) are none of it, and none takes `## A brief started`. Each runs no `step set`, merges nothing, and relays the ship question: a relayed stop whose last line is `conducted: ship-question <question>`, naming the scope, this repository's component, and the pull request.
+
+## The afk start
+
+Applies to an `--unattended` start that `scope.js afk consent` covers (INV-0225, INV-0227, INV-0228, ADR 0306). Afk consent is the merge consent. Every rule of this file holds under it, and each rule below replaces the one it names.
+
+- **The standing answers.** The entries-standing ask, the changed-posture ask of the deploy gate, and the unshown deployment document's ask each take the answer decline, with no question asked.
+- **Every refusal blocks the anchor.** Applies to every refusal an attended ship has (a refusal that runs no step included), to every stop that runs `step block`, and to a decline of a standing answer. An afk start ends the step with `step clear` where this file names `step block`, and blocks the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the reason. The refusal leaves the pull request unmerged and carried consent unset: `scope.js consent --root <run-root>` reads `none`, so a later clean review starts no ship without the operator's yes.
+- **No blocked step before a wait.** An afk start runs no `step block` before **The CI wait**'s or **The refused-merge wait**'s verb starts, so a wait the session never returns from leaves no blocked ship step.
+- **The deploy opt-in.** Under posture `auto`, §5 runs the targets only where the opt-in read there prints `allowed`.
+- **An adopted hand merge** follows every rule above.
 
 ## No extra question
 
@@ -60,7 +71,10 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
-**An `--unattended` argument.** Applies before anything else in this file. Say that every unattended run ends at `/superdev:submit-pr`, print `/superdev:ship <scope>` as the command an operator runs, and stop. `<scope>` is the slug the arguments carry beside `--unattended`; with none, print the bare `/superdev:ship`.
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`; it is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+
+- **`consent`** → this is **The afk start**: continue with **The run root**.
+- **`none`, or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:ship <scope>` as the command an operator runs (the bare `/superdev:ship` with no slug), and stop.
 
 **The run root.** Applies to every other start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section. Capture `<run-root>` and refresh `<run-root>/run.lock` now per that file.
 
@@ -140,6 +154,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **The pull request's diff changes the `## CI` section** (`git -C <run-root>/scopetree diff <range-base>..<branch> -- docs/agents/verification.md` touches it) → print the named checks before and after the change here, before anything merges.
 - **A start under carried consent, with either print above** → a fix cycle made the change after the consent, so ask once whether to merge with the changed posture, target, or named checks, after the prints and before anything merges. Declined → run `step clear`, stop, merge nothing, and write nothing further.
 - **A `--conducted` start, with either print above** → ask the same question as a relayed stop (**The relayed asks**). A decline takes the declined branch above.
+- **An afk start, with either print above** → decline with no question, since the consent that started the run named none of the changes (**The standing answers**). The decline takes the declined branch above and **Every refusal blocks the anchor**.
 
 **The suite gate.** Applies after the deploy gate. It takes the full-suite evidence for the exact head ship merges.
 
@@ -236,7 +251,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 **The CI wait.** Applies to the CI path where the code-management document carries **the read script**.
 
 1. Write the read script, `<sha>` left in place, to a file named with `mktemp`.
-2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves.
+2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves. An afk start skips this step (**The afk start**).
 3. Start `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --wait --read <file> --timeout 3600 --root <run-root>/scopetree` through the Bash tool with `run_in_background: true`. Tell the operator that ship waits up to 60 minutes for the named checks on `<tip>`, and end the turn. The Bash tool re-invokes the session when the verb exits.
 4. On that re-invocation, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root>` again, remove the read-script file, read the verb's output, and act on its exit status:
 
@@ -299,7 +314,12 @@ On the re-invocation of step 4, act on the verb's exit status as follows:
 
 - **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line on an anchor that is not shared** → deploy nothing. A shared anchor lacking this repository's `**Deploy (<component>):**` line deploys nothing and reports the gap, never read as `none`. Say so in one line and go to **Hand off**.
 - **`manual`** → print each listed target's command not already recorded `deployed`, in listed order. Record each with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> pending --root <run-root>`, and go to **Hand off**.
-- **`auto`** (a conducted ship included: it deploys under `auto` as an attended ship does) → run `git -C <run-root>/scopetree fetch <remote> <base>`, then `git -C <run-root>/scopetree checkout --detach <merge-commit-sha>`. Never switch or pull the invoking checkout. Take **The unshown deployment document**.
+- **`auto`** (a conducted ship included: it deploys under `auto` as an attended ship does) → run `git -C <run-root>/scopetree fetch <remote> <base>`, then `git -C <run-root>/scopetree checkout --detach <merge-commit-sha>`. Never switch or pull the invoking checkout. An afk start takes **The afk deploy gate** first; every other start takes **The unshown deployment document**.
+
+**The afk deploy gate.** Applies to an afk start under `auto`, before any target runs (INV-0228). Read the opt-in on the base before the merge, from `<run-root>/scopetree`, at two commits: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config unattended-deploy --at "<merge-commit-sha>^1"`, and the same read `--at` the commit `git -C <run-root>/scopetree merge-base <tested-head> <merge-commit-sha>` prints. Both are base commits for a squash merge. A merge-commit merge has the base side as its first parent and the tested tip as its merge-base, and a rebase merge has a scope commit as its first parent and the fork point on the base as its merge-base, so each method puts a scope-only line before one of the two reads. Treat the opt-in as `allowed` only where both reads print `allowed`. Never read it at the merge commit or the tip, so a scope branch cannot grant itself the opt-in.
+
+- **`allowed`** → take **The unshown deployment document**, and run the targets as an attended ship does.
+- **`absent`, or a refused read** → run no target. Record `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> pending --root <run-root>` for every listed target the deploy record does not yet name, run `step clear`, and block the scope anchor per **The afk start**, the comment naming the pending targets and the missing opt-in. Stop before **Hand off**: no verify-ship or wrap-up starts, and the anchor and its dependents wait for the operator.
 
 **The unshown deployment document.** Applies under `auto`, before any target runs. Diff `git -C <run-root>/scopetree diff <tested-head> <merge-commit-sha> -- docs/agents/deployment.md`, with `<tested-head>` the `head.sha` just read, to catch a base change landing between §4's gate and the squash.
 
@@ -329,4 +349,4 @@ On the re-invocation of step 4, act on the verb's exit status as follows:
 
 **The staged pages.** Applies to every route that prints its command, a failed start included. Name the scope's staged pages with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. On a started route, the chain's last message names them, whichever command ends it and whether it finishes, refuses, or stops.
 
-**The start.** Applies to the verify-ship and wrap-up routes. Start that command per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`, after the `step clear` above and the publish; its **After the start** decides what ship prints. The re-verify, repair, and unreadable-anchor routes print their command and start nothing; a refusal follows **The closing message**. A started verify-ship starts wrap-up itself at its settled exit.
+**The start.** Applies to the verify-ship and wrap-up routes. An afk start passes `--unattended` to that command. Start that command per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`, after the `step clear` above and the publish; its **After the start** decides what ship prints. The re-verify, repair, and unreadable-anchor routes print their command and start nothing; a refusal follows **The closing message**. A started verify-ship starts wrap-up itself at its settled exit.
