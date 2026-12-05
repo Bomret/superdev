@@ -14,7 +14,7 @@ Any such commit, or a comparison it cannot make (an unreadable or malformed stam
 naming the commits or the unresolved stamp. `/superdev:publish-kb` then dispatches the doc-reader over the staged
 pages against the current base, relays each finding with its page and line, and asks the operator once: publish
 anyway, through an override flag, or keep the pages staged for a hand correction and a re-run. A staging directory
-with no stamp (an `_adhoc` pass, a scope published with `--allow-unmerged`, a scope shipped before this decision) gets
+with no stamp (an `_adhoc` pass, a scope never shipped, so unstamped, a scope shipped before this decision) gets
 no staleness check. The stamp is no staged page and no stray, so no page count and no stray report includes it. The publish gate stays a ledger-stage check that runs no git command (ADR 0278); the staleness
 count is a separate step after it.
 
@@ -23,4 +23,4 @@ count is a separate step after it.
 - *A `stale:` warning line after a normal publish.* Rejected: the false text goes live, and the operator learns of it
   only afterward.
 - *The skill dispatches the doc-writer to correct the staged pages on a yes.* Rejected: publish-kb sends what a doc
-  pass staged and writes no page prose itself; the operator corrects the staged files by hand.
+  pass staged and writes no page prose itself. The operator corrects the staged files by hand.
