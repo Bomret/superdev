@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, config, conduct; `main()` also runs test, fail-to-pass, and prepare. Exit
+// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, config, conduct, gate; `main()` also runs test, fail-to-pass, and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -37,6 +37,7 @@ const libDodTags = () => require('../lib/dod-tags.js');
 const libDodCheck = () => require('../lib/dod-check.js');
 const libDodOwn = () => require('../lib/dod-own.js');
 const libConduct = () => require('../lib/conduct-record.js');
+const libGate = () => require('../lib/gate.js');
 const libSuiteBaseGet = () => require('../lib/suite-base-get.js');
 const libRunState = () => require('../lib/run-state.js');
 const libStatus = () => require('../lib/status.js');
@@ -614,6 +615,10 @@ function run(argv, cwd, stdinJson) {
     case 'conduct':
       libConduct().verbConduct(cwd, args, stdinJson);
       break;
+    // No --root: gate decides on stdin whether a slice body's marked gates are cleared, and finds a cycle among blocker edges (ADR 0305, INV-0222).
+    case 'gate':
+      libGate().verbGate(args, stdinJson);
+      break;
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());
   }
@@ -676,7 +681,7 @@ function main() {
   }
   // `ci --wait` reads its check status through its read script, never stdin, so it runs with stdin left open.
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv);
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate';
   const go = (stdinJson) => {
     // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
     const settle = (e) => {
