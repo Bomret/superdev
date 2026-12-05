@@ -33,10 +33,10 @@ Posture: `<none | manual | auto>`
 ### Unattended deploy
 
 An optional opt-in that matters only under posture `auto`, and only to a ship that afk consent started. Where the
-document at the merge commit carries a line reading `Unattended deploy:` followed by `allowed`, that ship runs the
+document on the base before the merge (the merge commit's first parent) carries a line reading `Unattended deploy:` followed by `allowed`, that ship runs the
 targets as an attended `auto` ship does. Without the line, it merges, records each target pending, and runs none, and the
-anchor and its dependents wait for the operator. Any other value reads as no opt-in. The line is read at the merge, so a
-scope branch cannot grant itself the opt-in. `/superdev:setup` offers this rule to a document that lacks it as a seed gap
+anchor and its dependents wait for the operator. Any other value reads as no opt-in. Ship reads the line on the base before the merge,
+so a line the scope branch itself adds never counts for that branch's own ship. `/superdev:setup` offers this rule to a document that lacks it as a seed gap
 (ADR 0107) and never writes the line itself: the operator adds it. The template line below carries a placeholder value, so
 it is no opt-in until the operator replaces the placeholder with `allowed`:
 
