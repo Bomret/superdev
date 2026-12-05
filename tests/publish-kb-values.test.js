@@ -172,7 +172,7 @@ test('a configuration refusal claims nothing published and every staged page kep
 });
 
 for (const [what, bullet] of [
-  ['trailing prose','- **Hierarchy:** links. A Forgejo wiki nests no pages.'],
+  ['trailing prose', '- **Hierarchy:** links. A Forgejo wiki nests no pages.'],
   ['backticks', '- **Hierarchy:** `links`'],
   ['backticks and a period', '- **Hierarchy:** `links`.'],
   ['upper case', '- **Hierarchy:** Links'],
