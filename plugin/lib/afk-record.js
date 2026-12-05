@@ -147,6 +147,7 @@ function get(cwd, args) {
   console.log(lines.join('\n'));
 }
 
+// Each write replaces the anchor's state, session, and reason: a field the call omits is dropped, so a caller that keeps the session passes `--session` on every write.
 function anchor(cwd, args) {
   const state = need('anchor', '--state', takeOption(args, '--state', 'afk anchor: '));
   const session = takeOption(args, '--session', 'afk anchor: ');

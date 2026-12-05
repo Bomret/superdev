@@ -250,7 +250,7 @@ function scanPastPrSkills(root) {
     const source = path.join('skills', name, 'SKILL.md');
     const text = present(source) && read(source);
     if (!text || !/--unattended/.test(text)) continue;
-    const paragraph = text.split('\n').find((text) => UNATTENDED_PARAGRAPH.test(text));
+    const paragraph = text.split('\n').find((line) => UNATTENDED_PARAGRAPH.test(line));
     if (paragraph === undefined || !AFK_CONSENT_VERB.test(paragraph)) {
       gaps.push({
         source,

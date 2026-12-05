@@ -1834,7 +1834,7 @@ Paths: plugin/skills/ship/SKILL.md
 
 Class: safety
 Concepts: Afk consent, Deploy posture
-Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md` on the base before the merge (read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line, never the merged tip) carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, and runs no target.
+Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line and the merge commit itself never read, carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, and runs no target.
 Breaks: silently
 Check: tests/scope-config.test.js — `config unattended-deploy` prints `allowed` only for that line; final-reviewer's invariant compliance judges ship's deploy step
 Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md

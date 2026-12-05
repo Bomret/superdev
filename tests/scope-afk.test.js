@@ -176,14 +176,19 @@ test('a hand-edited record with two running anchors refuses', () => {
   refused(afk(cwd, ['get']), /damaged/);
 });
 
-test('anchor writes started together on different anchors both land', async () => {
+test('anchor writes wait for the record lock, then both land', async () => {
   const cwd = started();
-  const writes = [];
-  for (let i = 0; i < 4; i++) {
-    for (const [key, state] of [['#1', 'blocked'], ['#2', 'waiting']]) {
-      writes.push(new Promise((resolve) => cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r'], { cwd, stdio: 'ignore' }).on('exit', resolve)));
-    }
-  }
+  // A lock held by this live process: a write that takes no lock exits at once and leaves the record changed.
+  const lock = path.join(cwd, '.superdev', 'afk', 'digest.lock');
+  fs.writeFileSync(lock, `${process.pid}-held`);
+  let exited = 0;
+  const writes = [['#1', 'blocked'], ['#2', 'waiting']].map(([key, state]) => new Promise((resolve) => {
+    cp.spawn(process.execPath, [scopePath, 'afk', 'anchor', key, '--state', state, '--reason', 'r'], { cwd, stdio: 'ignore' })
+      .on('exit', (code) => { exited++; resolve(code); });
+  }));
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  assert.strictEqual(exited, 0);
+  fs.rmSync(lock);
   assert.ok((await Promise.all(writes)).every((code) => code === 0));
   const out = afk(cwd, ['get']).out;
   assert.match(out, /anchor #1 feat\/alpha blocked/);
