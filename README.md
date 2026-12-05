@@ -142,8 +142,8 @@ met. `/superdev:document` then starts that scope review again itself, in the sam
 that anchor's scope run. The chain continues from that review, whose fix loop repairs the criterion. A second such
 break for that anchor starts no review. Before the pull request merges, that break blocks the anchor, and so does every
 other unattended documentation stop that starts no next command. The anchor's block comment names the stop and its
-reason. The afk report then lists the anchor as blocked with that reason, and its dependents stay pending. A
-documentation stop after the pull request merged leaves the anchor as it is.
+reason. The afk report then lists the anchor as blocked with that reason. A documentation stop after the pull request
+merged leaves the anchor as it is.
 
 A blocked, failed, or waiting anchor holds back every anchor that depends on it, directly or through another anchor.
 Anchors that do not depend on it still run.
