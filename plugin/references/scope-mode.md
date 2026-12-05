@@ -205,7 +205,11 @@ stops with `locked` on a lock under an hour old that names another nonce: with n
 **Writing the lock.** Applies to the execution playbooks and `/superdev:plan`, right after their own cut. Write
 `<run-root>/run.lock` into the run root once `scope-branch.md`'s `## Cutting the scope branch` has cut or reused the
 scopetree, at both tiers, using the absolute run-init `<run-root>` path in the invoking checkout. Refresh the file if
-it already exists, the case a `resumed` run finds, once implement's liveness check has passed.
+it already exists, the case a `resumed` run finds, once implement's liveness check has passed. Implement writes the
+lock's content on every write, a refresh of an existing lock included: a conducted implement writes `conducted
+<session id>` (`## Conducted`'s **The run lock**), and any other implement writes `implement <nonce>`, a text of its own
+that never begins with `conducted`. A takeover of a conducted run's lock then always changes what **Resuming** step 1
+reads.
 
 - Plan's `scope.js open` writes the lock, refreshes it on plan's §6 call, and checks it itself.
 - On a `resumed` run, the liveness check at run init is the one lock read. The playbook's own **Resume** step makes
