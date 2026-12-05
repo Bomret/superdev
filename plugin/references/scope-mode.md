@@ -271,7 +271,7 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
 
 Both store writes are best-effort: a failed write is logged, and the block still holds.
 
-**Without the token nothing changes.** Applies to every command run without `--unattended`. It asks exactly what it
+**Without the token nothing changes.** Applies to every command run without `--unattended` or `--conducted`. It asks exactly what it
 asks attended, in the same words.
 
 ## Conducted
@@ -303,17 +303,17 @@ classify` reads:
   command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
 
 **The run lock.** Applies to a conducted command that writes `run.lock`. It writes the content as `conducted
-<session id>`, the id `${CLAUDE_SESSION_ID}` carries.
+<session id>`, the session id its command's `--conducted` concept names.
 
 **Resuming.** Applies to a conducted session the conductor resumes with the operator's answer as the prompt.
 
-1. Read `<run-root>/run.lock`. A lock naming another session means the run was taken over: make a relayed stop saying
-   so and write nothing.
-2. Otherwise continue from the answer, taken verbatim, reopen the step the stop blocked, and run no run-lock entry check
-   (`## The run lock`'s **Implement's liveness check**). The answer counts as the operator's own attended decision
-   (`dod-ticks.md`'s `## The mapping gate`).
-3. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
+1. Read `<run-root>/run.lock`. Any content other than exactly `conducted <own session id>`, an absent lock included,
+   means the run was taken over: make a relayed stop without its step 1 saying so, and write nothing.
+2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
    the anchor`, then print `conducted: completed <stage>`.
+3. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
+   run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
+   operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).
 
 **An interview command.** Applies to a conducted command that would start `/superdev:setup` or `/superdev:plan`, ship's
 repair route included. Make a relayed stop whose question names the command to run in that checkout, and start

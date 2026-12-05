@@ -54,7 +54,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 ## 1. Scope + run root
 
-**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug.
+**A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
 **An `--unattended` argument.** Applies before anything else in this file. Say that every unattended run ends at `/superdev:submit-pr`, print `/superdev:ship <scope>` as the command an operator runs, and stop. `<scope>` is the slug the arguments carry beside `--unattended`; with none, print the bare `/superdev:ship`.
 

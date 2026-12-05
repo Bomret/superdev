@@ -84,7 +84,8 @@ re-review lists none or the cap arrives.
 - **At the cap, a Critical or Important finding left** (a deferred or unclosable one excluded, and the findings **At
   the cap, Minors left** names excluded) → block the run as a blocked slice does, per `scope-mode.md`'s `## Unattended`,
   attended or unattended, asking no question, and as a relayed stop under `--conducted`, per `scope-mode.md`'s
-  `## Conducted`. The anchor comment names each remaining finding and the way back: an
+  `## Conducted`. Under `--conducted` the question line names each remaining finding and no anchor comment is written
+  (INV-0223). Otherwise the anchor comment names each remaining finding and the way back: an
   attended `/superdev:implement` run on the scope reopens the sweep (`## A resumed sweep`). The Next block's `Blocked:`
   line names the sweep's cap, and its fence holds that command without `--unattended`. The queue stays.
 - **A denied dispatch** of the sweep's implementer or reviewer → read `implement-full-denied.md` and follow its `## A

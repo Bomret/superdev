@@ -110,5 +110,10 @@ test('Conducted, a verdict that blocks unattended prints relay, an inline verdic
   assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(2))), 'relay', 'the second denial relays');
   assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(1))), 'inline', 'the first denial of an all-behavior full run is inline');
   assert.ok(refused(['denial', 'final-reviewer', '--conducted', '--unattended', '--root', rootWith(FULL, lots(2))]).includes('--conducted'));
+  assert.ok(refused(['denial', 'final-reviewer', '--unattended', '--conducted', '--root', rootWith(FULL, lots(2))]).includes('--conducted'));
+  assert.ok(refused(['denial', 'implementer', '--unattended', '--conducted', '--root', rootWith(FULL)]).includes('--conducted'));
+  assert.strictEqual(conducted('slice-reviewer', rootWith([B, B], lots(1))), 'inline', 'a first slice-review denial on a lite run is inline');
+  assert.strictEqual(conducted('slice-reviewer', rootWith([B, B], lots(2))), 'relay', 'a second slice-review denial relays');
+  assert.strictEqual(conducted('doc-reader', rootWith(FULL, lots(2))), 'relay', 'a second doc-reader denial relays');
 });
 

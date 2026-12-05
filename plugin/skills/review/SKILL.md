@@ -33,7 +33,7 @@ Review a change end to end. §1 decides the mode.
 **The flags.** Applies to `$ARGUMENTS` before any parsing. Neither flag is ever part of the range or the trailing description.
 
 - **`--unattended`** comes out first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
-- **`--conducted`** comes out beside it, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and is refused together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop.
+- **`--conducted`** comes out beside it, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and is refused together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`.
 - **`--chained`** comes out the same way. It marks a run `/superdev:sweep` dispatched as its code leg, in the **chained posture** (CONTEXT.md). The concepts below state what it changes.
 
 **The parse.** Applies after the flags. Parse `$ARGUMENTS` into a **range** and an optional trailing description of what the change should do.

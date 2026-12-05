@@ -38,7 +38,7 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 
 **`--unattended`.** Applies before anything else in this section. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. That section governs every stop this command reaches.
 
-**`--conducted`.** Applies before anything else in this section, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop.
+**`--conducted`.** Applies before anything else in this section, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`.
 
 **`--chained`.** Applies to an argument carrying it. Take it out the same way. It marks this run as `/superdev:sweep`'s doc leg in the **chained posture** (CONTEXT.md), and only `audit` (§6) reads it.
 
