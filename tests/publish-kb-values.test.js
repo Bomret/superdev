@@ -158,7 +158,7 @@ test('publish-kb.js --read refuses an unrecognized value the same way', () => {
 
 test('a configuration refusal claims nothing published and every staged page kept on a publish run only, never on --read', () => {
   const unterminated = `${commandsDoc(BACKEND)}\n\`\`\`sh\nopen\n`;
-  const oldContract = commandsDoc(BACKEND).replace(/(### read\n\n```sh\n)/, '$1: "$SUPERDEV_KB_TITLE"\n');
+  const oldContract = commandsDoc(BACKEND, ['find', 'read', 'create', 'update', 'delete']).replace(/(### read\n\n```sh\n)/, '$1: "$SUPERDEV_KB_TITLE"\n');
   for (const [label, doc] of [['hierarchy', withBullet('- **Hierarchy:** link')], ['unterminated fence', unterminated], ['old contract', oldContract]]) {
     configCase(`${label}, publish`, doc, publish, (res) => {
       assert.equal(res.ok, false);
