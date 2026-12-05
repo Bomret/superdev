@@ -2,7 +2,7 @@
 
 // kb-merge-stamp.js: the Merge stamp, the `.merge-stamp` file in a scope's staging directory that records the
 // commit the scope's squash merge landed as (CONTEXT.md's Merge stamp, ADR 0302). It is no page and no stray
-// (INV-0211). `/superdev:ship` writes it through `scope.js staging <scope> --stamp <sha>`, publish-kb reads it before
+// (INV-0219). `/superdev:ship` writes it through `scope.js staging <scope> --stamp <sha>`, publish-kb reads it before
 // it publishes (`kb-staleness.js`), and removes it when it clears the scope's last staged page (INV-0122).
 
 const fs = require('node:fs');

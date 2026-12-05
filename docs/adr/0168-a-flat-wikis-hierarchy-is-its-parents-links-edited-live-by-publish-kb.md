@@ -57,7 +57,8 @@ item above it. The line follows every line that item carries: a nested item, a c
 block indented to its content column, blank lines between them included, and a lazy continuation line directly below
 the item's text. A carried fenced code block is carried to its closing fence. A line that opens a CommonMark HTML
 block of types 1 to 6 is no lazy continuation, because such a block interrupts a paragraph. When the line below the
-inserted link is non-blank and not carried, one blank line follows the link, so that line does not render inside the
+inserted link is non-blank, not carried, and opens no block of its own (a heading, a list item, a thematic break, a
+block quote, a fence, or an HTML block of types 1 to 6), one blank line follows the link, so that line does not render inside the
 new link item. A list
 under a deeper heading inside the section is not that list. A section whose own content holds no list item yet
 gets the line as its first list item, one blank line below the heading. A parent that already links it gets no

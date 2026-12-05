@@ -1282,7 +1282,7 @@ Paths: plugin/skills/review-tests/SKILL.md, plugin/agents/test-*.md
 
 Class: architecture
 Concepts: Parent link, Backend command contract
-Statement: A parent-link edit reads the live parent through the `read` command at publish time and changes exactly one list-item line of it: it adds the child's `parent-link` line, with the blank lines that set it apart in a section whose own content, ahead of any subsection, holds no list item yet, and with one blank line after it when the line below is non-blank and not carried by the list item above, or removes the child's own link line, with the blank line above it when it is the only list item of the section's own content, nested items counted. Every other byte of the parent stays as read, line endings included. The edit never replaces a section or the whole page, and the `update` it sends carries the parent's own title (ADR 0168).
+Statement: A parent-link edit reads the live parent through the `read` command at publish time and changes exactly one list-item line of it: it adds the child's `parent-link` line, with the blank lines that set it apart in a section whose own content, ahead of any subsection, holds no list item yet, and with one blank line after it when the line below is non-blank, not carried by the list item above, and opens no block of its own (a heading, a list item, a thematic break, a block quote, a fence, or an HTML block of types 1 to 6), or removes the child's own link line, with the blank line above it when it is the only list item of the section's own content, nested items counted. Every other byte of the parent stays as read, line endings included. The edit never replaces a section or the whole page, and the `update` it sends carries the parent's own title (ADR 0168).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/lib/kb-parent-link.js
@@ -1754,7 +1754,7 @@ Paths: plugin/lib/kb-backend-config.js
 
 Class: safety
 Concepts: Staged page, Merge stamp, Knowledge base
-Statement: publish-kb sends no staged page of a scope whose merge stamp the base has moved past, or whose comparison with the base it cannot make (an unreadable or malformed stamp, a stamp or base ref the checkout cannot resolve, a configuration or git read that fails), unless the operator answered the staleness stop with the override. The stop comes before any backend call and keeps every staged page. A staging directory with no merge stamp takes no staleness check (ADR 0302).
+Statement: publish-kb sends no staged page of a scope whose merge stamp the base has moved past, or whose comparison with the base it cannot make (an unreadable or malformed stamp, a stamp or base ref the checkout cannot resolve, a configuration or git read that fails), unless the operator answered the staleness stop with the override. The stop comes before any backend call and keeps every staged page. A staging directory with no merge stamp takes no staleness check. The merge stamp is no staged page and no stray: `scope.js status` reports no stray for it, and the abandon inventory's page count leaves it out (ADR 0302).
 Breaks: silently
-Check: tests/kb-staleness.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it
-Paths: plugin/scripts/publish-kb.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md
+Check: tests/kb-staleness.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it; tests/scope-ledger.test.js and tests/scope-abandon.test.js — a stamp beside a staged page is no stray and no counted page
+Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-merge-stamp.js, plugin/lib/status.js, plugin/lib/abandon.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md

@@ -106,7 +106,7 @@ test('a line that opens an HTML block of types 1 to 6 is no lazy continuation: t
   assert.equal(add('## Guides\n\n- A\n<![cdata[x]]>\n'), '## Guides\n\n- A\n<![cdata[x]]>\n- [C](c)\n', 'CDATA (type 5) is case-sensitive, so a lowercase opener is a lazy continuation');
 });
 
-test('one blank line follows the added link when the line below is non-blank and not carried by the item above, and none follows it otherwise', () => {
+test('one blank line follows the added link when the line below is non-blank, not carried by the item above, and opens no block of its own, and none follows it otherwise', () => {
   const { addParentLink } = require(publishKbPath);
   const lineFor = () => ({ ok: true, line: '- [C](c)' });
   const add = (body) => addParentLink(body, 'Guides', lineFor, 'C').body;

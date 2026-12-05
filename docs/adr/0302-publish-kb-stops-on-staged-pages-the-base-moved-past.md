@@ -15,7 +15,7 @@ naming the commits or the unresolved stamp. `/superdev:publish-kb` then dispatch
 pages against the current base, relays each finding with its page and line, and asks the operator once: publish
 anyway, through an override flag, or keep the pages staged for a hand correction and a re-run. A staging directory
 with no stamp (an `_adhoc` pass, a scope published with `--allow-unmerged`, a scope shipped before this decision) gets
-no staleness check. The publish gate stays a ledger-stage check that runs no git command (ADR 0278); the staleness
+no staleness check. The stamp is no staged page and no stray, so no page count and no stray report includes it. The publish gate stays a ledger-stage check that runs no git command (ADR 0278); the staleness
 count is a separate step after it.
 
 ## Considered options

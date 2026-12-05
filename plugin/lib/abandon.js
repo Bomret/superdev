@@ -119,7 +119,7 @@ function walkFiles(dir) {
   files.sort();
   const h = crypto.createHash('sha256');
   for (const f of files) h.update(`${path.relative(dir, f)}\0`).update(fs.readFileSync(f)).update('\0');
-  // The Merge stamp is no page (INV-0211): the hash covers it, the count does not.
+  // The Merge stamp is no page (INV-0219): the hash covers it, the count does not.
   const stamp = path.join(dir, STAMP_NAME);
   return { count: files.filter((f) => f !== stamp).length, hash: h.digest('hex').slice(0, 16) };
 }
