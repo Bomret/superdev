@@ -1838,3 +1838,12 @@ Statement: Under posture `auto`, a ship that afk consent started runs a deploy t
 Breaks: silently
 Check: tests/scope-config.test.js — `config unattended-deploy` prints `allowed` only for that line; final-reviewer's invariant compliance judges ship's deploy step
 Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md
+
+### INV-0229
+
+Class: process
+Concepts: Unattended run, Chain start, Afk run
+Statement: When a doc pass at a stage before `shipped` lands a commit that breaks a Definition-of-Done line a scope review had met, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run root. The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, unsealed, or tampered reads as the restart spent. A later doc pass in that run that breaks a met line again starts no review: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
+Breaks: silently
+Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run root and `spent` after, and on an untrusted trace; final-reviewer's invariant compliance judges document's exits
+Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
