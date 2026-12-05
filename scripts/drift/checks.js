@@ -50,6 +50,7 @@ const {
   scanNoOfferStart,
   scanRetiredScopeTerms,
   scanNoCiWait,
+  scanConductPermissionModes,
   scanDeriveNoDod,
   scanInvariantRegisterJoin,
   scanRootNoInventory,
@@ -216,8 +217,14 @@ module.exports = [
     format: (g) => `plugin/${g.source}:${g.line} names a wait or a poll on CI — the only wait on a check is \`scope.js ci --wait\`, bounded (INV-0192, ADR 0280)`,
   },
   {
+    id: 'conduct-permission-modes',
+    ok: 'the conduct skill names neither `bypassPermissions` nor `dontAsk` (INV-0224)',
+    run: scanConductPermissionModes,
+    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor offers only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224)`,
+  },
+  {
     id: 'no-base-branch-commit',
-    ok: 'no shipped prose instructs a commit, a push, or a merge to the base branch, other than ship\'s own admitted host-API merge and setup\'s push offer (INV-0001, ADR 0282)',
+    ok: 'no shipped prose instructs a commit, a push, or a merge to the base branch, other than ship\'s own admitted host-API merge, setup\'s push offer, and the conductor\'s base-gate fast-forward (INV-0001, ADR 0282, ADR 0305)',
     run: scanNoBaseBranchCommit,
     format: (g) => `${g.source}:${g.line} instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)`,
   },

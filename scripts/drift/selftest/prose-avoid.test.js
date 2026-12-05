@@ -24,9 +24,10 @@ const {
   scanMergeMessageRequired,
   scanCommitFormatOwner,
   scanRetiredScopeTerms,
+  scanConductPermissionModes,
 } = require('../scanners');
 
-module.exports = ({ assert, path, fixture, found }) => {
+module.exports = ({ assert, path, fixture, found, realRoot }) => {
   // --- agent-tool-agnostic: shipped agent prose names no concrete toolchain command ---
 
   assert.equal(
@@ -810,5 +811,34 @@ module.exports = ({ assert, path, fixture, found }) => {
     }).length,
     0,
     'retired-scope-terms: lowercase mlp, the plural MLPs, a backticked rejected, clean prose, and shipped code pass',
+  );
+
+  // --- conduct-permission-modes (INV-0224): the conduct skill names neither bypassPermissions nor dontAsk ---
+
+  const conductModes = (body) => found(scanConductPermissionModes(fixture({ 'plugin/skills/conduct/SKILL.md': body })));
+  assert.deepEqual(
+    conductModes('Pass `--permission-mode bypassPermissions` to the session.\n').map((g) => g.line),
+    [1],
+    'conduct-permission-modes: bypassPermissions is caught, by line',
+  );
+  assert.deepEqual(
+    conductModes('Offer the modes.\nPass `--permission-mode dontAsk`.\n').map((g) => g.line),
+    [2],
+    'conduct-permission-modes: dontAsk is caught, by line',
+  );
+  assert.equal(
+    conductModes('Offer `auto`, `acceptEdits`, and `default` only. Pass `--permission-mode <mode>`.\n').length,
+    0,
+    'conduct-permission-modes: a skill naming only the three offered modes passes',
+  );
+  assert.equal(
+    found(scanConductPermissionModes(fixture({ 'plugin/skills/plan/SKILL.md': 'bypassPermissions\n' }))).length,
+    0,
+    'conduct-permission-modes: another skill is outside the check',
+  );
+  assert.equal(
+    found(scanConductPermissionModes(realRoot)).length,
+    0,
+    'conduct-permission-modes: the shipped conduct skill passes',
   );
 };

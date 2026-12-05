@@ -110,6 +110,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
       { source: 'skills/x/SKILL.md', line: 9 },
       'skills/x/SKILL.md:9 instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)',
     ],
+    'conduct-permission-modes': [
+      { source: 'skills/conduct/SKILL.md', line: 4 },
+      'plugin/skills/conduct/SKILL.md:4 names `bypassPermissions` or `dontAsk` — the conductor offers only `auto`, `acceptEdits`, and `default` (INV-0224)',
+    ],
     'unterminated-fence': [
       { source: 'plugin/references/x.md', line: 3 },
       'plugin/references/x.md:3 opens a fenced code block that never closes — every fence-masking drift check reads nothing below it',

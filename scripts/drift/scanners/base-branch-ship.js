@@ -39,6 +39,10 @@ const SHIP_MERGE_ADMIT_PATTERN = /host'?s merge API/i;
 // AND by the ADR citation within reach forward of the match.
 const SETUP_PUSH_ADMIT_FILE = path.join('skills', 'setup', 'SKILL.md');
 const SETUP_PUSH_ADMIT_PATTERN = /\bADR 0282\b/;
+// The third admitted site: `/superdev:conduct`'s clearing of a `base` gate, a fast-forward of a producer checkout's
+// local base (ADR 0305, INV-0001). Admitted the same way, by file AND by the ADR citation within reach forward.
+const CONDUCT_FF_ADMIT_FILE = path.join('skills', 'conduct', 'SKILL.md');
+const CONDUCT_FF_ADMIT_PATTERN = /\bADR 0305\b/;
 const CODE_MANAGEMENT_DOC = path.join('docs', 'agents', 'code-management.md');
 // Sticky (`y`): the scan sets `lastIndex` to each verb position in turn and matches there, so every verb
 // in a window is tried as a start, one inside an earlier match's lazy span included.
@@ -98,6 +102,7 @@ function scanNoBaseBranchCommit(root) {
       const source = path.join(dir, rel).split(path.sep).join('/');
       const isShipMergeAdmitFile = source === SHIP_MERGE_ADMIT_FILE;
       const isSetupPushAdmitFile = source === SETUP_PUSH_ADMIT_FILE;
+      const isConductFfAdmitFile = source === CONDUCT_FF_ADMIT_FILE;
       const text = fs.readFileSync(path.join(dirPath, rel), 'utf8');
       const masked = maskFences(text);
       const lines = masked.split('\n');
@@ -133,6 +138,7 @@ function scanNoBaseBranchCommit(root) {
             // against `window` alone: the admission wording can sit just past the window's edge.
             if (isShipMergeAdmitFile && SHIP_MERGE_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
             if (isSetupPushAdmitFile && SETUP_PUSH_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 200))) continue;
+            if (isConductFfAdmitFile && CONDUCT_FF_ADMIT_PATTERN.test(masked.slice(absIndex, absIndex + 400))) continue;
             reportedAt.add(targetEnd);
             const lineOffset = window.slice(0, match.index).split('\n').length - 1;
             gaps.push({ source, line: i + 1 + lineOffset });

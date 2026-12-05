@@ -171,6 +171,21 @@ module.exports = ({ assert, fixture, found }) => {
     1,
     'the setup admission wording outside setup is no excuse',
   );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': 'Run `git merge --ff-only <remote>/<base>` in the producer checkout, the base branch included (INV-0001, ADR 0305).\n' }).length,
+    0,
+    "the conductor's base-gate fast-forward is admitted (ADR 0305)",
+  );
+  assert.equal(
+    noBase({ 'skills/conduct/SKILL.md': 'Merge the producer branch into the base branch.\n' }).length,
+    1,
+    "conduct's file is not itself an excuse — only the ADR 0305 citation is",
+  );
+  assert.equal(
+    noBase({ 'skills/plan/SKILL.md': 'Run a merge into the base branch (INV-0001, ADR 0305).\n' }).length,
+    1,
+    'the conduct admission wording outside conduct is no excuse',
+  );
 
   // --- ship-no-opens-pr: no shipped surface pairs `/superdev:ship` with opening the pull request
   // (ADR 0096) ---
