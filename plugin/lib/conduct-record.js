@@ -90,15 +90,20 @@ function serialize(label, rec) {
   return out.join('\n') + '\n';
 }
 
+// The record's path and its parsed content; an absent record refuses.
+function load(cwd, label) {
+  const { file } = parseLabel(label);
+  const target = path.join(conductDir(cwd), file);
+  const text = readPresent(target, 'utf8');
+  if (text === null) fail(`conduct: no conduct record for ${label}`);
+  return { target, rec: parseRecord(text, target) };
+}
+
 // Reads the record, applies `change` to it under the lock, and writes it back whole.
 function update(cwd, label, change) {
-  const { file } = parseLabel(label);
-  const dir = conductDir(cwd);
-  const target = path.join(dir, file);
-  return withRunLock(dir, () => {
-    const text = readPresent(target, 'utf8');
-    if (text === null) fail(`conduct: no conduct record for ${label}`);
-    const rec = parseRecord(text, target);
+  parseLabel(label);
+  return withRunLock(conductDir(cwd), () => {
+    const { target, rec } = load(cwd, label);
     const result = change(rec);
     writeFileAtomic(target, serialize(label, rec));
     return result;
@@ -106,11 +111,7 @@ function update(cwd, label, change) {
 }
 
 function readRecord(cwd, label) {
-  const { file } = parseLabel(label);
-  const target = path.join(conductDir(cwd), file);
-  const text = readPresent(target, 'utf8');
-  if (text === null) fail(`conduct: no conduct record for ${label}`);
-  return parseRecord(text, target);
+  return load(cwd, label).rec;
 }
 
 function noExtra(verb, args) {
