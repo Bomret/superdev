@@ -30,6 +30,7 @@ docs to a knowledge base. It needs no other plugin.
   Where the host refuses the merge while a reported check is still pending, and `docs/agents/code-management.md`
   carries the check-status read script, ship waits up to 60 minutes for the reported checks.
   It then retries the same merge once.
+  Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
 - Deterministic hooks hold the rules a prompt cannot. A subagent's command that merges or pushes is denied.
   A deliberately obfuscated command, such as `G=git; $G push`, gets through. An implementer's Edit, Write, or
@@ -135,6 +136,14 @@ Each anchor the run starts ends as closed, blocked, failed, or waiting:
 - **Waiting.** The anchor merged but stays open for you. An example is an `auto` deploy posture without the
   unattended-deploy opt-in in `docs/agents/deployment.md`: ship merges, runs no deploy target, and leaves the anchor
   open.
+
+An anchor's documentation pass can break a Definition-of-Done criterion that the anchor's scope review had already
+met. `/superdev:document` then starts that scope review again itself, in the same session. It does so at most once for
+that anchor's scope run. The chain continues from that review, whose fix loop repairs the criterion. A second such
+break for that anchor starts no review. Before the pull request merges, that break blocks the anchor, and so does every
+other unattended documentation stop that starts no next command. The anchor's block comment names the stop and its
+reason. The afk report then lists the anchor as blocked with that reason. A documentation stop after the pull request
+merged leaves the anchor as it is.
 
 A blocked, failed, or waiting anchor holds back every anchor that depends on it, directly or through another anchor.
 Anchors that do not depend on it still run.
