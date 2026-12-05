@@ -7,8 +7,9 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { gitSpawn } = require('./git-spawn.js');
-const { gitCall, lastLine, boundEnded, leaseRejected, remoteRejection } = require('./push.js');
+const { gitCall, lastLine, boundEnded, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 const { parseRemote } = require('./remote.js');
+const { printable } = require('./printable.js');
 const { readDocFile } = require('./config-doc.js');
 const { mergeDod } = require('./dod-merge.js');
 const { readBytes, stateOf, readSide, writeSide, withRunLock } = require('./run-digest.js');
@@ -186,7 +187,7 @@ function fetchRunState(root, cwd) {
     });
     for (const e of listed) {
       const why = entryRefusal(e);
-      if (why) return `run-state: not fetched, refused tree entry ${why}`;
+      if (why) return `run-state: not fetched, refused tree entry ${printable(why)}`;
     }
     const keptInterfaces = lstatOrNull(path.join(root, 'interfaces.md')) !== null;
     const wanted = listed
@@ -195,7 +196,7 @@ function fetchRunState(root, cwd) {
     let dodNote = '';
     const blobs = wanted.map((e) => {
       const r = gitSpawn(['cat-file', 'blob', e.sha], repo, { encoding: 'buffer', stdio: ['ignore', 'pipe', 'pipe'] });
-      if (r.status !== 0) throw new Error(`cannot read ${e.name}`);
+      if (r.status !== 0) throw new Error(`cannot read ${printable(e.name)}`);
       if (e.name !== 'dod.md') return { name: e.name, data: r.stdout };
       // The local dod.md, written from the anchor, decides the criteria; the ref's copy fills its noteless lines.
       const localDod = lstatOrNull(path.join(root, 'dod.md')) ? fs.readFileSync(path.join(root, 'dod.md'), 'utf8') : null;
@@ -251,7 +252,7 @@ function deleteRunState(root, cwd) {
     if (!remote) return `run-state: not deleted, ${note}`;
     const sent = gitCall(['push', '--delete', '--end-of-options', remote, ref], repo, true);
     if (sent.signal != null) return `run-state: not deleted, the call was ${boundEnded(repo, sent.signal)}`;
-    const absent = sent.status !== 0 && /remote ref does not exist/i.test(sent.stderr || '');
+    const absent = sent.status !== 0 && !remoteDeclined(sent.stderr) && /remote ref does not exist/i.test(gitOwnText(sent.stderr));
     if (sent.status !== 0 && !absent) return `run-state: not deleted: ${remoteRejection(sent) || lastLine(sent)}`;
     gitCall(['update-ref', '-d', seenRef(remote, scope)], repo);
     return absent ? `run-state: no ref ${ref} on ${remote}` : `run-state: deleted ${remote} ${ref}`;

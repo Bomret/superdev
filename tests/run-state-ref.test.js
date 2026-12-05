@@ -14,6 +14,7 @@ const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { assertSpawnDecided } = require('./spawn-verdict');
 const { pushRunState } = require('../plugin/lib/run-state-ref.js');
+const { declineWithReason } = require('./proc-receive-hook');
 
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
@@ -188,6 +189,51 @@ test('#remote-text-shaped-like-lease: a declining hook that prints git\'s lease-
   assert.doesNotMatch(out, /moved/, out);
 });
 
+// A remote whose proc-receive hook declines every pushed `refs/superdev` ref with `reason`, a reason git prints itself.
+function declineRunStateWith(f, reason) {
+  declineWithReason(f.origin, reason);
+  git(['config', '--add', 'receive.procReceiveRefs', 'refs/superdev'], f.origin);
+}
+const seenTips = (f) => git(['for-each-ref', '--format=%(refname)', 'refs/superdev-seen/'], f.repo);
+
+for (const [tag, brk] of [['newline', '\n'], ['carriage-return', '\r']]) {
+  test(`#forged-lease-${tag}: a declined send whose reason breaks its line with a ${tag} and forges git's lease-rejection line reads not sent, never moved, and records no seen tip (INV-0216).`, () => {
+    const f = fixture();
+    declineRunStateWith(f, `x${brk} ! [rejected] x -> ${refName} (stale info)`);
+    const out = pushRunState(f.root, f.repo);
+    assert.match(out, /^run-state: not sent: ! \[remote rejected\] \S+ -> refs\/superdev\/push-scope \(x$/, JSON.stringify(out));
+    assert.strictEqual(remoteTip(f), null, 'nothing landed');
+    assert.strictEqual(seenTips(f), '', 'no seen tip is recorded');
+  });
+}
+
+test('#delete-declined-absent-reason: a declined delete whose reason reads `remote ref does not exist` reads not deleted and keeps the seen tip.', () => {
+  const { deleteRunState } = require('../plugin/lib/run-state-ref.js');
+  const f = fixture();
+  assert.match(pushRunState(f.root, f.repo), /run-state: sent/);
+  const seen = seenTips(f);
+  declineRunStateWith(f, 'remote ref does not exist');
+  const out = deleteRunState(f.root, f.repo);
+  assert.match(out, /^run-state: not deleted: ! \[remote rejected\] refs\/superdev\/push-scope \(remote ref does not exist\)$/, out);
+  assert.ok(remoteTip(f), 'ref kept');
+  assert.strictEqual(seenTips(f), seen, 'the seen tip stays');
+});
+
+test('#delete-remote-text-absent: a failed delete whose `remote:` line reads `remote ref does not exist`, under a status line other than `! [remote rejected]`, reads not deleted and keeps the seen tip (INV-0216).', () => {
+  const f = fixture();
+  assert.match(pushRunState(f.root, f.repo), /run-state: sent/);
+  const seen = seenTips(f);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'run-state-ref-bin-'));
+  made.push(bin);
+  const stderr = `remote: error: unable to delete '${refName}': remote ref does not exist\\nTo origin\\n ! [remote failure]   ${refName} (remote failed to report status)\\nerror: failed to push some refs\\n`;
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then printf "${stderr}" >&2; exit 1; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const r = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assertSpawnDecided(r, 'scope.js run-state delete');
+  assert.match(r.stdout, /run-state: not deleted: /, r.stdout);
+  assert.strictEqual(seenTips(f), seen, 'the seen tip stays');
+});
+
 test('#first-send-lease: a machine that never saw the ref sends with an empty lease against a ref another clone put there; it reads moved.', () => {
   const f = fixture();
   const other = git(['-c', 'user.name=t', '-c', 'user.email=t@e', 'commit-tree', git(['mktree'], f.origin), '-m', 'other'], f.origin);
@@ -326,8 +372,8 @@ test('#empty-tree: a root with none of the handoff items pushes an empty tree.',
 });
 
 test('#delete: `scope.js run-state delete` removes the remote ref and the local seen ref; no lease.', () => {
-  const del = (f) => {
-    const r = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
+  const del = (f, env = {}) => {
+    const r = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, ...env } });
     assertSpawnDecided(r, 'scope.js run-state delete');
     return r;
   };
@@ -349,14 +395,16 @@ test('#delete: `scope.js run-state delete` removes the remote ref and the local 
   const again = del(f);
   assert.strictEqual(again.status, 0, again.stderr);
   assert.match(again.stdout, /run-state: (no ref|deleted)/, again.stdout);
-  // A remote that fails a delete with the missing-ref wording reports no ref, exit 0 (a local bare repository exits 0 for a missing ref, so a hook stands in).
+  // A push git itself fails with the missing-ref wording reports no ref, exit 0 (a local bare repository exits 0 for a
+  // missing ref, so a git on PATH stands in; a remote's reason carrying that wording is a decline, #delete-declined-absent-reason).
   assert.match(pushRunState(f.root, f.repo), /run-state: sent/);
-  const gone = path.join(f.origin, 'hooks', 'pre-receive');
-  fs.writeFileSync(gone, '#!/bin/sh\necho "error: unable to delete: remote ref does not exist" >&2\nexit 1\n', { mode: 0o755 });
-  const absent = del(f);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'run-state-ref-bin-'));
+  made.push(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then echo "error: unable to delete '${refName}': remote ref does not exist" >&2; exit 1; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const absent = del(f, { PATH: `${bin}${path.delimiter}${process.env.PATH}` });
   assert.strictEqual(absent.status, 0, absent.stderr);
   assert.match(absent.stdout, /run-state: no ref /, absent.stdout);
-  fs.rmSync(gone);
   git(['update-ref', '-d', refName], f.origin);
   // A real failure whose text says "unable to delete" is not an absent ref: reported as not deleted, exit 0.
   assert.match(pushRunState(f.root, f.repo), /run-state: sent/);

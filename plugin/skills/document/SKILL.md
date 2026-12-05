@@ -8,7 +8,7 @@ argument-hint: "[BASE..HEAD | area/path | audit [--chained] | (empty = full reco
 
 ## Role and terms
 
-Applies to every start. You bring the docs and the knowledge base into agreement with the code. The **`superdev:doc-writer`** does the work, and the fresh-context **`superdev:doc-reader`** reader-tests it. You scope, relay, and report, and you redo none of the writer's work.
+Applies to every start. You bring the docs and the knowledge base into agreement with the code. The **`superdev:doc-writer`** does the work, or a `lite` run's fresh inline doc pass already did it (§3), and the fresh-context **`superdev:doc-reader`** reader-tests it. You scope, relay, and report, and you redo none of the writer's work.
 
 - **A live run**: a range `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` finds to be a live superdev run. Every other start is **ad-hoc**, and an ad-hoc start writes no stage.
 - **`<run-root>`**: the **absolute** path to the live run's scope directory. The run's artifacts are `<run-root>/ledger.md`, `<run-root>/run.lock`, and `<run-root>/dod.md`.
@@ -57,9 +57,14 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 - a stage write
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`
 
-**The skip.** Applies to a test-only scope, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths (ADR 0252). Skip §4, and take §5's report as that one line. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, takes the writer dispatch.
+**The skip.** Applies to a test-only scope, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths (ADR 0252). Skip §4, and take §5's report as that one line. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, goes on to **The fresh inline pass**.
 
-**The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope. Make a writer dispatch, `haiku` for a tiny focused range. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
+**The fresh inline pass.** Applies to every live run that is no test-only scope, after `.gitignore` below. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs fresh --root <run-root> --branch <branch> --base <base-ref>`, `<base-ref>` exactly as §8's **The covered advance** defines it, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` (ADR 0301, INV-0050).
+
+- **The first prints `fresh` and the second exits 0 with no open line** → the **fresh path**: make no writer dispatch. Keep the lines after `fresh`, the judged-current list, for §4 and §5. Say in one line that the doc-writer was skipped because the inline doc pass still covers the scope tip.
+- **Any `stale` verdict, a refused `docs fresh`, a refused `dod-open`, or an open `docs` line** → make the writer dispatch below, the open lines as its targets. Say in one line which of these sent it there.
+
+**The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope and not on the fresh path. Make a writer dispatch, `haiku` for a tiny focused range. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
 
 - the range: the git range, the area, or "full"; for a range, a reminder to start from `git diff --stat` and `git log` over it
 - the two config file paths
@@ -73,21 +78,23 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
-**`.gitignore`.** Applies before this section's skip and writer dispatch. Add `.superdev/` to the repository's `.gitignore` when it is absent.
+**`.gitignore`.** Applies before this section's skip, its freshness check, and its writer dispatch. Add `.superdev/` to the repository's `.gitignore` when it is absent.
 
 ## 4. Reader test
 
 **The reader dispatch.** Applies to every doc pass, also one whose writer changed nothing, and to no skipped pass. Make a reader dispatch: it reads the docs cold and read-only. Hand no narrative and no summary of the work.
 
-- the file list: in-repo docs and **local** KB pages the writer changed, every non-Markdown file whose comments it rewrote, and every doc its report names as judged current; after a denied writer, the docs your inline reconcile changed and every doc it judged current, named the same way
-- the staged pages, after the writer and after a denied writer's inline reconcile alike: every `.md` file under the staging path whose frontmatter `action` is not `delete`. A KB config with no remote backend, or a staging directory that is absent or empty, adds no page and reports no gap
+- the file list: in-repo docs and **local** KB pages the writer changed, every non-Markdown file whose comments it rewrote, and every doc its report names as judged current; after a denied writer, the docs your inline reconcile changed and every doc it judged current, named the same way; on the fresh path, exactly the paths `docs fresh` printed after `fresh`
+- the staged pages, after the writer, after a denied writer's inline reconcile, and on the fresh path alike: every `.md` file under the staging path whose frontmatter `action` is not `delete`. A KB config with no remote backend, or a staging directory that is absent or empty, adds no page and reports no gap
 - the tree to ground against: the scope checkout on a live run, the current checkout on an ad-hoc run. The staging path lies in the main working tree, which may not hold the scope's code
 - the `docs/agents/documentation.md` path
 - the commit range: on a live run, the scope's own commits, which hold the writer's commits too, so the reader's writing-standard pass judges every doc line the scope added. On an ad-hoc run, `<first>^..<last>` of the writer's commits, or of your inline reconcile's after a denied writer, covering both passes. An ad-hoc pass that committed nothing has no range: say in the dispatch that it carries none.
 
 **An empty file list.** Applies when the writer judged no doc relevant and the file list holds no doc and no staged page. Make no reader dispatch. §5 relays the writer's reason and says the reader had no in-repo doc to test.
 
-**The fix round.** Applies when the reader reports findings. Make one writer dispatch as in §3 with the findings, in the reader's most-severe-first order, and tell the writer that order is its priority. Run one round only, and re-dispatch no reader. A finding on a staged page goes to the same round: the dispatch carries the staging path, and the writer corrects the staged file, never the backend. Findings left unresolved go in §5's report.
+**A `none:` list.** Applies to the fresh path when `docs fresh` printed a `none: <reason>` line after `fresh`. With no staged page, make no reader dispatch, and §5 relays that reason with `Unread: not run — <reason>`. With staged pages, the reader tests the staged pages alone.
+
+**The fix round.** Applies when the reader reports findings. Make one writer dispatch as in §3 with the findings, on the fresh path with every input §3's writer dispatch lists, in the reader's most-severe-first order, and tell the writer that order is its priority. Run one round only, and re-dispatch no reader. A finding on a staged page goes to the same round: the dispatch carries the staging path, and the writer corrects the staged file, never the backend. Findings left unresolved go in §5's report.
 
 **A denied dispatch.** Applies when the permission classifier denies a `doc-writer` or a `doc-reader`. It is a degraded pass: read and follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section. Say so in §5's report.
 
@@ -108,7 +115,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - **A pass that dispatches no reader** (§4's empty file list) → `Unread: not run — <reason>`.
 - **A docs pass you read inline** after a denied `doc-reader` dispatch states its own line over the file list it read, the same way.
 
-**The relay.** Applies to every report except a chained audit and a skipped pass. Relay what the writer changed and any concerns.
+**The relay.** Applies to every report except a chained audit and a skipped pass. Relay what the writer changed and any concerns. On the fresh path, relay §3's one line and the inline pass's judged-current list in place of a writer report.
 
 - the `AGENTS.md` files and docs updated, and the stale text removed
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped

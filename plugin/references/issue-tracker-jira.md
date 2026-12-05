@@ -101,11 +101,11 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   succeeded: `curl -sf <auth> "<base>/rest/api/3/issue/<key>?fields=description" > "$r" && jq -je
   .fields.description < "$r" > "$b" && <producer> < "$b" > "$f" && [ -s "$f" ] && jq '{fields:
   {description: .}}' < "$f" > "$p" && curl -s --fail-with-body <auth> -X PUT --data-binary @-
-  "<base>/rest/api/3/issue/<key>" < "$p" > "$o"`. `<producer>` builds the new description from `"$b"`:
-  the tick, the criterion-tag rewrite, an anchor line's append, revision, or removal, or append mode's fold
-  of new criteria and parked-question delete. Name each file with `mktemp`. A failed step, a response
-  without a description, or an empty result stops the chain before the edit. Every description edit goes
-  through this rule, and a producer's stdout is never spliced into the payload inline.
+  "<base>/rest/api/3/issue/<key>" < "$p" > "$o"`. `<producer>` builds the new description from `"$b"`,
+  the current description the chain read. The step that calls this rule says what its producer changes.
+  Name each file with `mktemp`. A failed step, a response without a description, or an empty result
+  stops the chain before the edit. Every description edit goes through this rule, and a producer's
+  stdout is never spliced into the payload inline.
 - **Update status**: the transition ids of *Status workflow* below.
 
 ## Field mapping (plan-contract → Jira)

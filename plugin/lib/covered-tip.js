@@ -16,7 +16,7 @@ const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
 // The oldest git whose `show --remerge-diff` shows a merge's conflict resolution.
 const REMERGE_MIN = [2, 36];
 
-// The verdict on one commit: `{ covered: <recorded sha> }`, or `{ reason, commits }` where `commits` lists, oldest first,
+// The verdict on one commit: `{ covered: <recorded sha>, tip: <judged commit> }`, or `{ reason, commits }` where `commits` lists, oldest first,
 // each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
 // through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
 // merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
@@ -26,7 +26,12 @@ function judge(cwd, lines, target, base) {
   if (raw === null) return { reason: 'no-record', commits: [] };
   const rec = raw.match(RECORD_RE);
   if (!rec) return { reason: 'unreadable-record', commits: [] };
-  const recorded = rec[1];
+  return judgeFrom(cwd, rec[1], target, base);
+}
+
+// The chain walk alone, from `recorded`, a full commit read off any record: `docs fresh` walks it from the inline doc
+// pass's commit (`docs-fresh.js`, ADR 0301). Same verdict shape and reasons as `judge`, less the two record reasons.
+function judgeFrom(cwd, recorded, target, base) {
   const uncovered = (reason, commits = []) => ({ reason, commits });
   // A git answer: `{ status, out }`, or null where the call could not start, was ended by a signal, or outlasted its bound.
   const g = (args) => {
@@ -39,7 +44,7 @@ function judge(cwd, lines, target, base) {
   if (tipRead.status === 1) return uncovered('missing-commit');
   if (tipRead.status !== 0) return uncovered('git-failed');
   const tip = tipRead.out.trim();
-  if (tip === recorded) return { covered: recorded };
+  if (tip === recorded) return { covered: recorded, tip };
   const anc = g(['merge-base', '--is-ancestor', recorded, tip]);
   if (!anc) return uncovered('git-failed');
   if (anc.status === 128) return uncovered('missing-commit');
@@ -78,7 +83,7 @@ function judge(cwd, lines, target, base) {
     if (!remerge || remerge.status !== 0) return uncovered('git-failed');
     if (remerge.out.trim()) broke.push(c);
   }
-  if (!broke.length) return { covered: recorded };
+  if (!broke.length) return { covered: recorded, tip };
   return uncovered('commits', broke.map((c) => `${c.sha} ${c.subject}`));
 }
 
@@ -150,4 +155,4 @@ function verbCoveredAdvance(cwd, root, start, branch, base) {
   return changed ? branchTip : null;
 }
 
-module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck };
+module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judgeFrom, RECORD_RE };

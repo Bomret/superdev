@@ -27,20 +27,28 @@ const boundEnded = (cwd, signal) => `ended by its own bound of ${pushTimeoutMs(c
 // reads as an unreachable remote.
 const CREDENTIAL_RE = /Authentication failed|could not read (Username|Password)|terminal prompts disabled|returned error: 40[13]|Permission denied \(|Access denied/i;
 
-// Whether a line of git's stderr matches `re`. Lines split at `\n` and `\r` only: git opens the remote's text after
-// each of them with `remote: `, so no other break a remote writes (U+2028, U+2029) starts a line git itself wrote.
-const gitLineMatches = (stderr, re) => (stderr || '').split(/[\r\n]/).some((line) => re.test(line));
+// Git's own status line for a one-ref push or delete: the first line of raw stderr, cut at `\n` and `\r`, whose first
+// non-blank character is `!`, or null where git printed none. Git prints it before any line a remote's rejection reason
+// adds, and opens the remote's other text with `remote: `, so every verdict reads this line alone (INV-0216).
+const statusLine = (stderr) => (stderr || '').split(/[\r\n]/).find((line) => /^[ \t]*!/.test(line)) ?? null;
 
-// Git's own lease rejection: a line that opens with `! [rejected]` and names `stale info` or `fetch first`. A `! [remote
-// rejected]` line and a `remote:` line are text the remote chose, so neither reads as a moved ref, whatever it holds.
-// A caller tests a call its bound ended before this, because such a call carries no verdict (INV-0009).
-const leaseRejected = (stderr) => gitLineMatches(stderr, /^[ \t]*! \[rejected\].*\((stale info|fetch first)\)/);
+// Git's own lease rejection: a status line that opens with `! [rejected]` and names `stale info` or `fetch first`. A
+// caller tests a call its bound ended before this, because such a call carries no verdict (INV-0009).
+const leaseRejected = (stderr) => /^[ \t]*! \[rejected\].*\((stale info|fetch first)\)/.test(statusLine(stderr) || '');
 
-// The remote's own refusal: git's first `! [remote rejected] <ref> (<reason>)` line among `quotedLines`, with every URL
-// in it replaced as `lastLine` replaces it, or null where git printed none.
+// The remote declined the push: git's status line opens with `! [remote rejected]`. It settles the outcome as declined
+// before any pattern over the rest of stderr, which the remote's reason may have written, names another.
+const remoteDeclined = (stderr) => /^[ \t]*! \[remote rejected\]/.test(statusLine(stderr) || '');
+
+// The stderr lines git wrote itself: raw stderr cut at `\n` and `\r`, without each line git opens with `remote: `, so
+// a pattern naming a credential, an unreachable remote, or an absent ref never matches the remote's own text (INV-0216).
+const gitOwnText = (stderr) => (stderr || '').split(/[\r\n]/).filter((line) => !line.startsWith('remote:')).join('\n');
+
+// The remote's own refusal: git's status line where it opens with `! [remote rejected] <ref> (<reason>)`, filtered as
+// `quotedLines` filters a line and with every URL in it replaced as `lastLine` replaces it, or null otherwise.
 function remoteRejection(result, remote) {
-  const line = quotedLines(result).find((l) => l.startsWith('! [remote rejected]'));
-  return line ? line.replace(URL_RE, shownRemote(remote)) : null;
+  if (!remoteDeclined(result.stderr)) return null;
+  return printable(statusLine(result.stderr)).trim().replace(URL_RE, shownRemote(remote));
 }
 
 // Every git call: no credential prompt, and the C locale, so the stderr the outcome is read from is git's own
@@ -156,4 +164,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitLineMatches };
+module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
