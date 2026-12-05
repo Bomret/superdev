@@ -112,7 +112,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     ],
     'conduct-permission-modes': [
       { source: 'skills/conduct/SKILL.md', line: 4 },
-      'plugin/skills/conduct/SKILL.md:4 names `bypassPermissions` or `dontAsk` — the conductor offers only `auto`, `acceptEdits`, and `default` (INV-0224)',
+      'plugin/skills/conduct/SKILL.md:4 names `bypassPermissions` or `dontAsk` — the conductor and the afk driver offer only `auto`, `acceptEdits`, and `default` (INV-0224, INV-0226)',
     ],
     'unterminated-fence': [
       { source: 'plugin/references/x.md', line: 3 },

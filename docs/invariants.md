@@ -1818,7 +1818,7 @@ Class: safety
 Concepts: Afk run, Afk record
 Statement: Every headless session an afk run starts or resumes carries the one permission mode the operator picked for that run, from `auto`, `acceptEdits`, and `default` only. No afk path passes `bypassPermissions` or `dontAsk`.
 Breaks: silently
-Check: scripts/drift-check.js — the afk skill names neither `bypassPermissions` nor `dontAsk`
+Check: scripts/drift-check.js `conduct-permission-modes` — the afk skill names neither `bypassPermissions` nor `dontAsk`
 Paths: plugin/skills/afk/SKILL.md
 
 ### INV-0227
