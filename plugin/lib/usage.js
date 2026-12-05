@@ -311,6 +311,11 @@ function usage() {
     '  conduct get <type>/<slug> [--component <c>]   one field per line: "mode <m>", "<component> <field> <value>", "gate <key> <field> <value>"; an empty field is left out',
     '  conduct remove <type>/<slug>       deletes the record; an absent record is no error',
     '  conduct classify --exit <code>     stdin: one claude -p --output-format json result; prints completed <stage>, relayed <question>, ship-question <question>, waiting, or failed <reason>, then session <id> where the result carries one',
+    '  afk init --mode auto|acceptEdits|default --version <v> [--filter <type>|<type>/<slug>] --anchor <key>:<type>/<slug>...   writes the afk record (ADR 0306) under the main working tree\'s .superdev/afk/, status running, each anchor pending; refuses where .superdev/ is not git-ignored, a record is running, a mode, filter, label is malformed, the list is empty, or a key repeats',
+    '  afk get                            prints status, mode, version, filter, and one "anchor <key> <label> <state> <session|-> <reason|->" line per anchor; absent with no record',
+    '  afk anchor <key> --state pending|running|closed|blocked|failed|waiting [--session <uuid>] [--reason <one line>]   sets one anchor\'s state; refuses a key outside the set, a second running anchor, and running without --session',
+    '  afk end                            sets the record\'s status to ended and leaves each anchor\'s state',
+    '  afk consent <scope> --session <uuid>   prints consent only where the record is running, exactly one anchor is running, its label\'s slug is the scope\'s slug (bare or <type>/<slug>), and its session is --session; else none',
     '  gate check [--blocker <key>=<component>]...   stdin: one slice body; prints "cleared|open <kind> <key>" per **Gate:** line, then satisfied or unsatisfied; a line inside a fenced code block is no marker; refuses a Gate line naming no --blocker key, an unknown kind, a release gate with no target, a malformed or misplaced **Gate:** or **Gate cleared:** line',
     '  gate cycle                         stdin: one "<from> <to>" blocker edge per line; prints none, or "cycle <key> <key> ..." from the cycle\'s smallest key',
   ].join('\n');
