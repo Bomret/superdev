@@ -31,7 +31,7 @@ authenticated through its own login (`gh auth status`): a subcommand where one p
 - **A `draft` override** is marked ready with `gh pr ready <number> --repo Bomret/superdev` before merge.
 - **Read the PR:** `gh pr view <number> --repo Bomret/superdev --json
   number,url,state,title,body,headRefName,headRefOid`.
-- **Report:** print the PR URL that `gh pr create` prints.
+- **Report:** print the PR URL (`gh pr view <scope-branch> --repo Bomret/superdev --json url --jq .url`).
 
 ## Commit messages
 
@@ -173,3 +173,7 @@ branch that genuinely is unmerged. Delete a branch this test calls landed, and i
 A conflicting `merge-tree` answers nothing on its own: `plugin/lib/containment.js`'s `testContainment`
 settles that case from base's own history (ADR 0053, ADR 0082), and `references/scope-branch.md`'s
 `## Containment` states the full contract superdev's own checks follow.
+
+## Seed deviations
+
+- Seed deviation: the REST read and close in "Close it" (*Close the pull request*) — this repository reaches GitHub through the `gh` CLI and its own login only (2026-12-05)
