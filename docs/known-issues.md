@@ -466,3 +466,21 @@ same command with `--resume 6126982c-7511-47c3-bb1d-930bd32f3a71` printed the sa
 session's transcript holds the skill body the resumed call injected as its own meta user message, and that message reads
 `SID=6126982c-7511-47c3-bb1d-930bd32f3a71`: the substitution ran again in the resumed session and gave the original id.
 `CLAUDE_SESSION_ID` is no environment variable of the session's Bash tool, where `printenv` printed nothing.
+
+## A headless `claude -p` session is re-invoked when its background Bash call exits
+
+`/superdev:afk` starts each anchor's chain as a headless `claude -p` session (ADR 0306), and that chain's ship waits on
+CI through a background Bash call. A headless session that ends its turn on such a call finishes only if the platform
+re-invokes it when the call exits.
+
+**Mitigation (implemented):** ship's CI wait runs as a background Bash call, and the afk driver waits on the session's
+own exit. `--session-id` names the session the driver starts, so the driver records the id before the session runs, and
+`scope.js afk consent` compares that recorded id with the invoking session's own.
+
+**Fix required at:** none. The behaviour is what afk needs.
+
+Verified 2026-12-05, on Claude Code 2.1.327: a headless `claude -p` session started an 8 s `sleep` as a background Bash
+call and ended its turn. The session was re-invoked when the call exited and printed `REINVOKED` 14 s after the start.
+
+Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --session-id 2f0f9b2d-b757-441d-ad12-03d50eafca0c --model haiku
+--output-format json --permission-mode default` printed `session_id` `2f0f9b2d-b757-441d-ad12-03d50eafca0c`, the id it was given.

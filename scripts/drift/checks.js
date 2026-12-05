@@ -218,9 +218,9 @@ module.exports = [
   },
   {
     id: 'conduct-permission-modes',
-    ok: 'the conduct skill names neither `bypassPermissions` nor `dontAsk` (INV-0224)',
+    ok: 'the conduct skill and the afk skill name neither `bypassPermissions` nor `dontAsk` (INV-0224, INV-0226)',
     run: scanConductPermissionModes,
-    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor offers only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224)`,
+    format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor and the afk driver offer only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224, INV-0226)`,
   },
   {
     id: 'no-base-branch-commit',

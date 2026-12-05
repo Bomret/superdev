@@ -836,9 +836,25 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     0,
     'conduct-permission-modes: another skill is outside the check',
   );
+  const afkModes = (body) => found(scanConductPermissionModes(fixture({ 'plugin/skills/afk/SKILL.md': body })));
+  assert.deepEqual(
+    afkModes('Offer the modes.\nPass `--permission-mode bypassPermissions`.\n').map((g) => [g.source, g.line]),
+    [['skills/afk/SKILL.md', 2]],
+    'conduct-permission-modes: the afk skill naming bypassPermissions is caught, by file and line',
+  );
+  assert.deepEqual(
+    afkModes('Pass `--permission-mode dontAsk`.\n').map((g) => g.line),
+    [1],
+    'conduct-permission-modes: the afk skill naming dontAsk is caught',
+  );
+  assert.equal(
+    afkModes('Offer `auto`, `acceptEdits`, and `default` only. Pass `--permission-mode <mode>`.\n').length,
+    0,
+    'conduct-permission-modes: an afk skill naming only the three offered modes passes',
+  );
   assert.equal(
     found(scanConductPermissionModes(realRoot)).length,
     0,
-    'conduct-permission-modes: the shipped conduct skill passes',
+    'conduct-permission-modes: the shipped conduct skill and afk skill pass',
   );
 };
