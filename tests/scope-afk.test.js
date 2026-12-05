@@ -62,6 +62,15 @@ test('consent prints consent for the running anchor under its own session, by ba
   assert.strictEqual(consent(cwd, 'feat/alpha').out, 'consent');
 });
 
+test('consent from a linked worktree reads the main working tree\'s record', () => {
+  const cwd = started();
+  running(cwd);
+  const linked = path.join(cwd, '.superdev', 'scopes', 'alpha', 'scopetree');
+  git(cwd, 'worktree', 'add', '-q', '--detach', linked);
+  assert.strictEqual(consent(linked, 'alpha').out, 'consent');
+  assert.ok(!fs.existsSync(recordFile(linked)));
+});
+
 test('consent prints none for another session, a different slug, a pending anchor, and an anchor outside the set', () => {
   const cwd = started();
   assert.strictEqual(consent(cwd, 'alpha').out, 'none');
