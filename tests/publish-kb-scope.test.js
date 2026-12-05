@@ -117,6 +117,43 @@ test('a page-less scope folder alone reports no staged pages; a staging root tha
   });
 });
 
+test('a scope holding only a note is no pending scope; --scope refuses naming the note (INV-0217)', () => {
+  withState(() => {
+    const repo = makeRepo();
+    writeKbDoc(repo, commandsDoc('- **Backend:** Some Wiki.'));
+    const dir = path.join(repo, '.superdev', 'kb-pending', 'notes');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, '_notes.md'), 'just a note\n');
+    const none = call([], repo);
+    assert.equal(none.ok, false);
+    assert.match(none.err, /No staged knowledge-base pages in this repo\./);
+    const named = call(['--scope', 'notes'], repo);
+    assert.equal(named.ok, false);
+    assert.match(named.err, /no staged knowledge-base pages under scope "notes".*_notes\.md/);
+    assert.ok(fs.existsSync(path.join(dir, '_notes.md')), 'the note is untouched');
+  });
+});
+
+for (const withScope of [false, true]) {
+  test(`a folder named x.md and an unreadable y.md beside a page stop nothing; each is reported as malformed (${withScope ? '--scope' : 'no flag'})`, { skip: process.platform === 'win32' || (process.getuid && process.getuid() === 0) }, () => {
+    withState((stateFile) => {
+      const repo = makeRepo();
+      writeKbDoc(repo, commandsDoc('- **Backend:** Some Wiki.'));
+      stagePage(repo, 'demo', 'p.md', 'title: Demo Page\naction: upsert');
+      const dir = path.join(repo, '.superdev', 'kb-pending', 'demo');
+      fs.mkdirSync(path.join(dir, 'x.md'));
+      fs.writeFileSync(path.join(dir, 'y.md'), 'x\n');
+      fs.chmodSync(path.join(dir, 'y.md'), 0o000);
+      const res = call(withScope ? ['--scope', 'demo'] : [], repo);
+      assert.ok(res.ok, `the run goes on: ${res.err}`);
+      assert.ok(Object.hasOwn(JSON.parse(fs.readFileSync(stateFile, 'utf8')), 'Demo Page'), 'the page is published');
+      assert.match(res.out, /malformed frontmatter, left untouched: x\.md — a folder/);
+      assert.match(res.out, /malformed frontmatter, left untouched: y\.md — could not be read \(EACCES\)/);
+      assert.ok(fs.existsSync(path.join(dir, 'x.md')) && fs.existsSync(path.join(dir, 'y.md')), 'both stay');
+    });
+  });
+}
+
 test('--scope naming a slug with no staged pages says so and stops; an invalid slug names why', () => {
   withState(() => {
     const repo = makeRepo();

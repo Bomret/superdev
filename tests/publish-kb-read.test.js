@@ -158,3 +158,47 @@ test('an exhausted bound refuses the read entry, naming the timeout', () => {
   });
 });
 
+
+// --- the exit status that tells a configuration cause from any other read failure ------------------
+
+const { spawnDecided } = require('./spawn-verdict');
+
+// The CLI's exit status for `--read` against `doc`, spawned under the suite's qualitative spawn ceiling.
+function readStatus(doc, title = 'Any Page') {
+  const repo = makeRepo();
+  writeKbDoc(repo, doc);
+  return spawnDecided(process.execPath, [publishKbPath, '--read', title], { cwd: repo, encoding: 'utf8' }).status;
+}
+const readDoc = (readBody) => `# KB\n\n## Configuration\n\n- **Backend:** Some Wiki.\n\n## Commands\n\n### find\n\n\`\`\`sh\necho '{"id": "id-1"}'\n\`\`\`\n\n### read\n\n\`\`\`sh\n${readBody}\n\`\`\`\n`;
+
+test('--read exits 3 for a configuration with no ### read subsection', () => {
+  withState(() => {
+    assert.equal(readStatus(commandsDoc('- **Backend:** Some Wiki.', ['find', 'create', 'update', 'delete'])), 3);
+  });
+});
+
+test('--read exits 3 for an unrecognized Hierarchy value', () => {
+  withState(() => {
+    assert.equal(readStatus(commandsDoc('- **Backend:** Some Wiki.\n- **Hierarchy:** sideways', ['find', 'read', 'create'])), 3);
+  });
+});
+
+test('--read exits 3 for a configured backend with no ## Commands section', () => {
+  assert.equal(readStatus('# Knowledge base\n\n## Configuration\n\n- **Backend:** Some Wiki, old style.\n'), 3);
+});
+
+test('--read exits 3 for a command still naming SUPERDEV_KB_ variables', () => {
+  assert.equal(readStatus(readDoc('echo "$SUPERDEV_KB_TOKEN"')), 3);
+});
+
+test('--read exits 3 for a fenced block left open', () => {
+  assert.equal(readStatus('# KB\n\n- **Backend:** Some Wiki.\n\n## Commands\n\n### find\n\n```sh\necho hi\n'), 3);
+});
+
+test('--read exits 1 where the read command fails for a missing credential', () => {
+  assert.equal(readStatus(readDoc('echo "no credential" >&2; exit 7')), 1);
+});
+
+test('--read exits 1 for a local backend', () => {
+  assert.equal(readStatus('# Knowledge base\n\n## Configuration\n\n- **Backend:** local file storage.\n'), 1);
+});

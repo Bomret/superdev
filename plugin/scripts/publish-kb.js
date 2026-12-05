@@ -22,6 +22,10 @@
 // always wins over the marker: the marker only ever substitutes for a live-hash that was never
 // recorded, never overrides one that was.
 //
+// After the ledger gate and before any backend call, `lib/kb-staleness.js` counts the base commits past the scope's Merge
+// stamp and stops the run, with every page kept, on any such commit or on a comparison it cannot make; `--allow-stale`
+// lifts that stop (ADR 0302, INV-0219).
+//
 // `--help` / `-h` prints the usage and exits 0, reading no repository and calling no backend, except as the
 // value of `--read` or `--scope`, where it is data. The argument after `--read` or `--scope` is always that flag's
 // value, another flag's name included, so `--scope --read` selects the scope `--read`. Any other argument it does
@@ -39,16 +43,21 @@ const { addParentLink, removeParentLink } = require('../lib/kb-parent-link.js');
 const { checkGate } = require('../lib/kb-gate.js');
 const { runReadEntry } = require('../lib/kb-read.js');
 const { renderReport } = require('../lib/kb-report.js');
+const { removeStampIfEmptied } = require('../lib/kb-merge-stamp.js');
+const { checkStaleness } = require('../lib/kb-staleness.js');
 
 // --- CLI ---------------------------------------------------------------------------------------
 
 const USAGE = [
-  'usage: node publish-kb.js [--scope <slug>] [--allow-unmerged]',
+  'usage: node publish-kb.js [--scope <slug>] [--allow-unmerged] [--allow-stale]',
   '       node publish-kb.js --read <title>',
   '  (no flag)          publishes the staged pages of the one pending scope to the configured backend',
   '  --scope <slug>     publishes that pending scope; needed when more than one scope is pending',
   '  --allow-unmerged   publishes a scope whose ledger does not record it as shipped or closed',
+  '  --allow-stale      publishes a scope whose merge stamp the base has moved past, or that cannot be compared with the base',
   '  --read <title>     prints {"title","exists","body","hash"} for one live page; writes nothing',
+  '                     exits 3 when the configuration in docs/agents/knowledge-base.md caused the refusal (fix it with',
+  '                     /superdev:setup), and 1 for any other refusal (a missing credential, no reach, a timeout)',
   '  --help, -h         this text; reads and publishes nothing',
 ].join('\n');
 
@@ -67,6 +76,7 @@ function run(argv, cwd) {
   let read = null;
   let scope = null;
   let allowUnmerged = false;
+  let allowStale = false;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--read' || a === '--scope') {
@@ -75,6 +85,7 @@ function run(argv, cwd) {
       if (a === '--read') read ??= value;
       else scope ??= value;
     } else if (a === '--allow-unmerged') allowUnmerged = true;
+    else if (a === '--allow-stale') allowStale = true;
     else fail(`unrecognized argument "${a}"\n${USAGE}`);
   }
   if (read !== null) return runReadEntry(cwd, read);
@@ -82,11 +93,20 @@ function run(argv, cwd) {
   const mainCheckout = resolveMainCheckout(cwd);
   const stagingRoot = path.join(mainCheckout, '.superdev', 'kb-pending');
   const pending = listPendingScopes(stagingRoot);
-  const resolvedScope = resolveScope(pending, scope);
+  const resolvedScope = resolveScope(pending, scope, stagingRoot);
 
   const docPath = path.join(mainCheckout, 'docs', 'agents', 'knowledge-base.md');
   const docText = readPresent(docPath, 'utf8');
-  const backend = classifyBackend(docText);
+  // A configuration refusal names its cause only; on a publish run it also says what the run kept.
+  const kept = (read) => {
+    try {
+      return read();
+    } catch (e) {
+      if (e.isRefusal && e.configRefusal) e.message += ' — nothing published, every staged page kept';
+      throw e;
+    }
+  };
+  const backend = kept(() => classifyBackend(docText));
   if (backend.kind === 'local' || backend.kind === 'none') fail(backend.reason);
   if (backend.kind === 'unconfigured') {
     fail(
@@ -94,7 +114,7 @@ function run(argv, cwd) {
     );
   }
 
-  const templates = liveTemplates(backend.templates, cwd);
+  const templates = kept(() => liveTemplates(backend.templates, cwd));
 
   let unmerged = false;
   const gate = checkGate(mainCheckout, resolvedScope);
@@ -105,6 +125,10 @@ function run(argv, cwd) {
   }
 
   const scopeDir = path.join(stagingRoot, resolvedScope);
+  if (!allowStale) {
+    const stop = checkStaleness(mainCheckout, scopeDir);
+    if (stop) fail(`${stop}\nnothing published, every page kept (pass --allow-stale to publish anyway)`);
+  }
   const files = fs.readdirSync(scopeDir)
     .filter((f) => f.endsWith('.md'))
     .sort();
@@ -113,6 +137,7 @@ function run(argv, cwd) {
     templates,
   );
 
+  removeStampIfEmptied(scopeDir);
   try {
     if (fs.readdirSync(scopeDir).length === 0) fs.rmdirSync(scopeDir);
   } catch {
@@ -128,7 +153,7 @@ function main() {
   } catch (e) {
     if (!e.isRefusal) throw e;
     process.stderr.write(`publish-kb: ${e.message}\n`);
-    process.exit(1);
+    process.exit(e.exitStatus ?? 1);
   }
 }
 

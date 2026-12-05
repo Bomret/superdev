@@ -53,13 +53,27 @@ const indentWidth = (l) => columnOf(l.match(/^\s*/)[0]);
 // The column a list item's content starts at: its indent, marker, and the whitespace after the marker.
 const contentColumn = (l) => columnOf(l.match(NESTED_ITEM_RE)[0]);
 const ATX_HEADING = /^ {0,3}#{1,6}(?:[ \t]|$)/;
+// A line that opens a CommonMark HTML block of types 1 to 6: a raw-text element (`script`, `pre`, `style`,
+// `textarea`), a comment, a processing instruction, a declaration, or a block-level tag, all case-insensitive, and
+// CDATA, which is case-sensitive. Each of these can interrupt a paragraph, so such a line is no lazy continuation.
+// Type 7 (any other tag) cannot, and is not listed.
+const BLOCK_TAGS = 'address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul';
+const HTML_BLOCK_1_TO_6 = new RegExp(
+  `^ {0,3}(?:<(?:script|pre|style|textarea)(?:[ \\t>]|$)|<!--|<\\?|<![A-Za-z]|</?(?:${BLOCK_TAGS})(?:[ \\t>]|/>|$))`,
+  'i',
+);
+const HTML_BLOCK_5 = /^ {0,3}<!\[CDATA\[/;
+// A line that opens a block of its own and so is no lazy continuation of the paragraph above it, and that the
+// link line must not run into: a list item, a thematic break, an ATX heading, a block quote, an HTML block of
+// types 1 to 6, or a fence.
+const opensOwnBlock = (l) => ATX_HEADING.test(l) || ANY_LIST_ITEM(l) || NESTED_BREAK.test(l) || /^ {0,3}>/.test(l) || HTML_BLOCK_1_TO_6.test(l) || HTML_BLOCK_5.test(l) || fenceOpener(l);
 
 // The index of the last line the list item at `at` carries before `end`, or `at` when it carries none. A carried
 // line is a nested item, a continuation line, or a fenced code block opened at least at the item's content column,
 // blank lines between them included; a carried fence is carried whole, to its closing fence, so nothing lands inside
 // it. `raw` holds the unmasked lines, where `masked` blanks every fence line. A non-blank line right below the
 // item's paragraph text continues it too, as a lazy continuation, when it opens no heading, list item, thematic
-// break, block quote, or fence. One pass from `at`, so the read stays linear.
+// break, block quote, fence, or HTML block of types 1 to 6. One pass from `at`, so the read stays linear.
 function carriedEnd(masked, raw, at, end) {
   const column = contentColumn(masked[at]);
   let last = at;
@@ -81,7 +95,7 @@ function carriedEnd(masked, raw, at, end) {
       paragraph = false;
       continue;
     }
-    const lazy = j === last + 1 && paragraph && !ANY_LIST_ITEM(l) && !NESTED_BREAK.test(l) && !ATX_HEADING.test(l) && !/^ {0,3}>/.test(l);
+    const lazy = j === last + 1 && paragraph && !opensOwnBlock(l);
     if (!lazy && indentWidth(l) < column) break;
     last = j;
     paragraph = true;
@@ -191,7 +205,9 @@ function sectionRange(masked, section) {
 
 // The live parent body with the line `lineFor()` gives after the last top-level list item of the section headed `section` and
 // every line that item carries, in its own content ahead of any subsection heading (below the heading as the section's first list item when its
-// own content holds none), or the same body unchanged (`changed: false`) when a list item outside fenced code already links
+// own content holds none), followed by one blank line when the line below is non-blank and opens no block of its own
+// (a blank line, heading, list item, thematic break, block quote, fence, or HTML block of types 1 to 6, or the end of the body,
+// takes none), or the same body unchanged (`changed: false`) when a list item outside fenced code already links
 // `title`. A link counts by its text, whatever its target spelling (ADR 0168). `lineFor` returns
 // `{ ok: true, line }` or a refusal, and runs only once the line is to be inserted, so a parent that already
 // links the page costs no fill.
@@ -241,7 +257,10 @@ function addParentLink(body, section, lineFor, title) {
     return { ok: true, changed: true, body: lines.join('') };
   }
   if (eolOf(lines[at])) {
-    lines.splice(at + 1, 0, linkLine + eolOf(lines[at]));
+    // the line below, when non-blank and no block of its own, would run into the new item: one blank line sets it apart
+    const next = raw[at + 1];
+    const gap = next !== undefined && next.trim() && !opensOwnBlock(next) ? eolOf(lines[at]) : '';
+    lines.splice(at + 1, 0, linkLine + eolOf(lines[at]) + gap);
   } else {
     // the anchor is the unterminated last line: the new last line stays unterminated too
     lines[at] += body.includes('\r\n') ? '\r\n' : '\n';

@@ -565,6 +565,14 @@ test('a failed worktree prune reads failed and keeps the run root', () => {
   assert.ok(fs.existsSync(path.join(f.root, 'ledger.md')));
 });
 
+test('the Merge stamp beside a staged page counts as no page in the inventory', () => {
+  const f = fixture();
+  fs.writeFileSync(path.join(f.repo, '.superdev', 'kb-pending', SCOPE, '.merge-stamp'), 'a'.repeat(40) + '\n');
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(find(r, 'kb-pending').slice(3), ['pages=1', 'loss']);
+});
+
 test('items removed between the inventory and the deletes read gone and the exit is 0', () => {
   const f = fixture();
   const draft = path.join(f.repo, '.superdev', `dod-draft-${SCOPE}.md`);

@@ -39,12 +39,18 @@ test('parseCommandsTemplates: the shared fence rule (md-sections.js), tilde fenc
   assert.deepEqual([t.find, t.read], ['FIND_CMD', 'READ ```x``` CMD'], 'a tilde fence and a longer backtick opener each yield their whole template');
 });
 
-test('parseCommandsTemplates: a template fence never closed inside its verb\'s section refuses, naming that verb', () => {
+test('parseCommandsTemplates: a fence never closed refuses as a configuration refusal naming the document', () => {
   assert.throws(
-    () => parseCommandsTemplates('### find\n\n```sh\nFIND_CMD\n\n### read\n\n```sh\nREAD_CMD\n```\n'),
-    (e) => e.isRefusal && /unterminated fenced code block in ### find/.test(e.message),
+    () => parseCommandsTemplates('### find\n\n```sh\nFIND_CMD\n\n### read\n\nREAD_CMD\n'),
+    (e) => e.isRefusal && e.configRefusal === true && /docs\/agents\/knowledge-base\.md has an unterminated fenced code block/.test(e.message),
     'an unterminated template fence refuses with its own cause, not a missing verb',
   );
+});
+
+test('parseCommandsTemplates: a template that drops its closer is closed by the next verb\'s closer, which swallows that verb', () => {
+  const t = parseCommandsTemplates('### find\n\n```sh\nFIND_CMD\n\n### read\n\n```sh\nREAD_CMD\n```\n');
+  assert.equal(t.find, 'FIND_CMD\n\n### read\n\n```sh\nREAD_CMD', 'find holds the text up to the next closer');
+  assert.equal(t.read, undefined, 'the swallowed read heading is fenced text, so read has no template');
 });
 
 test('parseStagedPage: frontmatter + quoting', () => {

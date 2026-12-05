@@ -6,19 +6,34 @@
 const { fail } = require('./refusal.js');
 const { timeoutMs } = require('./kb-backend.js');
 const { operatorSection } = require('./operator-config.js');
-const { fenceOpener, fenceCloses } = require('./md-sections.js');
+const { fenceOpener, fenceCloses, maskFencedLines } = require('./md-sections.js');
 
 const VERBS = ['find', 'read', 'create', 'update', 'delete'];
+const KB_DOC = 'docs/agents/knowledge-base.md';
+
+// A refusal caused by the configuration document itself: `configRefusal` is true on it. Its message names the cause
+// only, since `--read` and the doc pass share it; a publish run appends what it kept.
+const configFail = (msg) => fail(msg, { configRefusal: true });
+
+// The document's lines with every fenced line blanked, index for index with `lines`. A fenced block left open anywhere
+// refuses, naming the document.
+function maskDocument(lines) {
+  try {
+    return maskFencedLines(lines, KB_DOC, 'published');
+  } catch (e) {
+    if (e.isRefusal) configFail(`${KB_DOC} has an unterminated fenced code block`);
+    throw e;
+  }
+}
 
 // Extracts one `## <headingText>` section's body: everything up to the next `## ` heading (or
-// EOF). Used for `## Commands` itself.
-function extractH2Section(text, headingText) {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
-  const start = lines.findIndex((l) => l.trim() === `## ${headingText}`);
+// EOF). Headings are found on `masked`, the body is read from `lines`. Used for `## Commands` itself.
+function extractH2Section(lines, masked, headingText) {
+  const start = masked.findIndex((l) => l.trim() === `## ${headingText}`);
   if (start === -1) return null;
   let end = lines.length;
   for (let i = start + 1; i < lines.length; i += 1) {
-    if (/^##\s+/.test(lines[i])) {
+    if (/^##\s+/.test(masked[i])) {
       end = i;
       break;
     }
@@ -31,19 +46,20 @@ function extractH2Section(text, headingText) {
 // which template a later verb reads (the exact hazard ADR 0069 names in reading fenced blocks by index).
 function parseCommandsTemplates(sectionText) {
   const lines = sectionText.split('\n');
+  const masked = maskDocument(lines);
   const templates = {};
   for (const verb of VERBS) {
-    const start = lines.findIndex((l) => l.trim().toLowerCase() === `### ${verb}`);
+    const start = masked.findIndex((l) => l.trim().toLowerCase() === `### ${verb}`);
     if (start === -1) continue;
     let end = lines.length;
     for (let i = start + 1; i < lines.length; i += 1) {
-      if (/^###\s+/.test(lines[i])) {
+      if (/^###\s+/.test(masked[i])) {
         end = i;
         break;
       }
     }
-    // The first closed fenced block, read through the shared fence rule (`md-sections.js`): tilde fences and longer openers too.
-    // A fence the subsection opens and never closes refuses, naming the verb, rather than reading as a verb with no template.
+    // Headings are found on fence-masked lines, so a `### x` line inside a template or an example never ends a subsection.
+    // The template is the first closed fenced block of the raw lines, read through the shared fence rule (`md-sections.js`): tilde fences and longer openers too.
     let open = null;
     const body = [];
     for (const line of lines.slice(start + 1, end)) {
@@ -56,27 +72,35 @@ function parseCommandsTemplates(sectionText) {
         body.push(line);
       }
     }
-    if (open !== null && templates[verb] === undefined) fail(`unterminated fenced code block in ### ${verb}`);
   }
   return templates;
 }
 
-// Reads one `- **<label>:**` configuration bullet the same way `classifyBackend` reads
-// `- **Backend:**` — first word, case-folded, trailing punctuation stripped — or `fallback` when the
-// bullet is absent.
-function parseBullet(docText, label, fallback) {
-  const m = docText.match(new RegExp(`^- \\*\\*${label}:\\*\\*\\s*(.+)$`, 'm'));
-  return m ? m[1].trim().split(/\s+/)[0].toLowerCase().replace(/[.,;:]+$/, '') : fallback;
+// Reads one `- **<label>:**` configuration bullet from the fence-masked lines, the first such line winning. The value is the
+// first word, case-folded, with surrounding backticks and trailing `.,;:` stripped until neither remains; an empty bullet
+// reads as the empty value, never the next line's. `fallback` stands for an absent bullet. A value outside `accepted`
+// refuses the run, naming the setting, the value read, and the accepted values.
+function parseBullet(masked, label, fallback, accepted) {
+  const re = new RegExp(`^- \\*\\*${label}:\\*\\*(.*)$`);
+  const line = masked.map((l) => re.exec(l)).find(Boolean);
+  if (!line) return fallback;
+  const value = (line[1].trim().split(/\s+/)[0] ?? '').toLowerCase().replace(/^`+/, '').replace(/[`.,;:]+$/, '');
+  if (!accepted.includes(value)) {
+    configFail(
+      `${KB_DOC}: the ${label} setting reads "${value}", which is not recognized (accepted: ${accepted.join(', ')})`,
+    );
+  }
+  return value;
 }
 
 // `- **Body format:**`. Absent means `markdown` (ADR 0027's default: `kb-patch.js` merges markdown
 // ATX headings), so only a backend storing something else (Confluence's `storage` XHTML) needs the
 // bullet at all.
-const parseBodyFormat = (docText) => parseBullet(docText, 'Body format', 'markdown');
+const parseBodyFormat = (masked) => parseBullet(masked, 'Body format', 'markdown', ['markdown', 'storage']);
 
 // `- **Hierarchy:** links`. `links` means the backend's hierarchy is body links the published page is
 // edited into (ADR 0168); absent means `nested`, today's `parentId` nesting on `create`.
-const parseHierarchy = (docText) => parseBullet(docText, 'Hierarchy', 'nested');
+const parseHierarchy = (masked) => parseBullet(masked, 'Hierarchy', 'nested', ['nested', 'links']);
 
 // Classifies `docs/agents/knowledge-base.md`. `docText === null` means the file is absent, which
 // reads the same as a configured `none` backend. `local`/`none` publish nothing (a local backend's
@@ -91,23 +115,25 @@ function classifyBackend(docText) {
   if (firstWord === 'local' || firstWord === 'none') {
     return { kind: firstWord, reason: `the knowledge-base backend is ${firstWord} — nothing to publish` };
   }
-  const commands = extractH2Section(docText, 'Commands');
+  const lines = docText.replace(/\r\n/g, '\n').split('\n');
+  const masked = maskDocument(lines);
+  const commands = extractH2Section(lines, masked, 'Commands');
   if (commands === null) return { kind: 'unconfigured' };
   // `bodyFormat` rides on the same `templates` object rather than a sibling field: every function
   // between here and `publishPatch` already threads `templates` alone, and a patch is the only
   // caller that reads it.
-  return { kind: 'remote', templates: { ...parseCommandsTemplates(commands), bodyFormat: parseBodyFormat(docText), hierarchy: parseHierarchy(docText) } };
+  return { kind: 'remote', templates: { ...parseCommandsTemplates(commands), bodyFormat: parseBodyFormat(masked), hierarchy: parseHierarchy(masked) } };
 }
 
 // A backend command that still names `SUPERDEV_KB_` reads the environment variables superdev no longer passes (ADR 0207).
 // Publishing, `--read`, and the parent-link edit (which runs inside a publish) reach this through `liveTemplates` before any backend call, so a stale
-// command publishes nothing, leaves every staged page where it is, and tells the operator what to run.
+// command reaches no backend and tells the operator what to run.
 function assertCurrentContract(templates) {
   const stale = VERBS.filter((verb) => templates[verb] && templates[verb].includes('SUPERDEV_KB_'));
   if (stale.length === 0) return;
-  fail(
+  configFail(
     `the ${stale.join(', ')} command(s) in docs/agents/knowledge-base.md still name SUPERDEV_KB_ ` +
-      'variables, which superdev no longer passes — nothing published, every staged page kept; run /superdev:setup to rewrite the commands from the seed',
+      'variables, which superdev no longer passes; run /superdev:setup to rewrite the commands from the seed',
   );
 }
 

@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { maskFencedLines, headingKeyOf } = require('./md-sections.js');
 const { toStorage } = require('./md-to-storage.js');
-const { parseStagedPage, restageLiveHash } = require('./kb-staged-page.js');
+const { malformedReason, classifyStagedEntry, restageLiveHash } = require('./kb-staged-page.js');
 const { hashBody, publishUpsert, publishDelete, publishPatch, writeTempBody } = require('./kb-backend.js');
 const { linksHierarchy, nestingParent, parentLinkRefusal, markdownRefusal, linkIntoParent, unlinkFromParent } = require('./kb-parent-link.js');
 
@@ -34,25 +34,32 @@ function firstHeadingKey(body) {
 function settle(entry, templates, landed) {
   const { filePath, filename, parsed } = entry;
   const title = parsed.title;
-  if (!(linksHierarchy(templates) && parsed.parent)) {
-    return landed.ok
-      ? clearStagedFile(filePath, filename, title, landed.action)
-      : { filename, title, kind: 'left-staged', reason: landed.reason, timedOut: landed.timedOut };
-  }
-  if (!landed.ok) {
-    return {
-      filename,
-      title,
-      kind: 'not-linked',
-      reason: `the page itself was not published (${landed.reason}), so no link was written`,
-      fix: 'fix that cause and run publish again',
-      timedOut: landed.timedOut,
-    };
-  }
+  // a page whose own write failed is left staged under every hierarchy: no link was attempted, so it is no `not linked`
+  if (!landed.ok) return { filename, title, kind: 'left-staged', reason: landed.reason, timedOut: landed.timedOut };
+  if (!(linksHierarchy(templates) && parsed.parent)) return clearStagedFile(filePath, filename, title, landed.action);
   const linked = linkIntoParent(parsed, templates, landed.fields);
   if (linked.ok) return clearStagedFile(filePath, filename, title, landed.action);
   if (parsed.action === 'upsert') restageLiveHash(filePath, hashBody(landed.sent));
   return { filename, title, kind: 'not-linked', reason: linked.reason, fix: linked.fix, timedOut: linked.timedOut };
+}
+
+// Staged bodies are markdown. A body whose first non-blank line opens an HTML element (up to three
+// leading spaces, `<` or `</`, an ASCII letter, then letters, digits, or `-`, with at most one
+// `prefix:name` colon, then whitespace, `/>`, or `>`) would reach the backend as raw markup, so the page
+// stays staged. A comment, a declaration, a processing instruction, CDATA, an autolink (a scheme such as
+// `<tel:123>` or `<urn:isbn:0451>` included), and an indented code line open no element.
+const HTML_ELEMENT_OPENER = /^ {0,3}<\/?[A-Za-z][A-Za-z0-9-]*(?::[A-Za-z][A-Za-z0-9-]*)?(?:\s|\/>|>|$)/;
+function htmlBodyRefusal(entry) {
+  const { filename, parsed } = entry;
+  if (parsed.action !== 'upsert') return null;
+  const first = String(parsed.body).split(/\r?\n/).find((l) => l.trim() !== '');
+  if (first === undefined || !HTML_ELEMENT_OPENER.test(first)) return null;
+  return {
+    filename,
+    title: parsed.title,
+    kind: 'left-staged',
+    reason: 'the body opens with an HTML element, and staged bodies are markdown — restage the page through /superdev:document, or delete the file',
+  };
 }
 
 // A refusal before the page is sent: a staged page under `links` whose parent fields cannot be linked
@@ -74,11 +81,13 @@ function preflight(entry, templates) {
   return bad ? { filename, title: parsed.title, kind: 'not-linked', reason: bad.reason, fix: bad.fix } : null;
 }
 
-// Reads and parses one staged file without applying it.
+// Reads and classifies one staged file without applying it. `problem` carries the reason a folder, an
+// unreadable file, or a file the Staged page predicate refuses is no page.
 function readStagedEntry(filePath) {
   const filename = path.basename(filePath);
-  const raw = fs.readFileSync(filePath, 'utf8');
-  return { filename, filePath, raw, parsed: parseStagedPage(raw) };
+  const c = classifyStagedEntry(filePath);
+  if (c.kind !== 'page') return { filename, filePath, problem: c.reason };
+  return { filename, filePath, raw: c.raw, parsed: c.parsed };
 }
 
 // Applies one staged file, in isolation from any title it might share with another staged file
@@ -88,15 +97,7 @@ function readStagedEntry(filePath) {
 // file.
 function processFile(entry, templates) {
   const { filename, filePath, raw, parsed } = entry;
-  if (!parsed || !parsed.title || !['upsert', 'patch', 'delete'].includes(parsed.action)) {
-    const reason = !parsed
-      ? 'no YAML frontmatter'
-      : !parsed.title
-        ? 'no title'
-        : `unknown action "${parsed.action}"`;
-    return { filename, kind: 'malformed', reason };
-  }
-  const refused = preflight(entry, templates);
+  const refused = htmlBodyRefusal(entry) || preflight(entry, templates);
   if (refused) return refused;
   if (parsed.action === 'patch') {
     return settle(entry, templates, publishPatch(parsed.title, raw, templates, false, nestingParent(parsed, templates)));
@@ -243,12 +244,8 @@ function processStagedFiles(files, templates) {
   const groups = new Map();
   for (const e of entries) {
     const { filename, parsed } = e;
-    if (!parsed || !parsed.title || !['upsert', 'patch', 'delete'].includes(parsed.action)) {
-      const reason = !parsed
-        ? 'no YAML frontmatter'
-        : !parsed.title
-          ? 'no title'
-          : `unknown action "${parsed.action}"`;
+    const reason = e.problem || malformedReason(parsed);
+    if (reason) {
       results.push({ filename, kind: 'malformed', reason });
       continue;
     }

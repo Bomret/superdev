@@ -66,7 +66,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `get stage|branch|anchor|slices|unresolved|degraded|deferred|minors|denials|docs|pr|reviewed|covered|suite|failed`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `fail-to-pass-check <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> --base <base-ref> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
-`staging <scope> [--count|--line]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `fail-to-pass <base>..<tip> -- <command>`, `prepare <tree>`, and `test`.
+`staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `fail-to-pass <base>..<tip> -- <command>`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr. `run-state` without `delete` refuses the same way.
@@ -270,12 +270,11 @@ submodule is no report. A citation inside a binary file is reported, since the v
 exits 2 when a ref resolves to no commit, a flag or an id is missing or malformed, or git fails. It writes
 nothing. The base step runs it after the renumber commit and before the merge.
 
-`staging <scope> [--count|--line]` is another verb that touches no ledger and needs no run root (ADR 0119). It
+`staging <scope> [--count|--line|--stamp <sha>]` is another verb that touches no ledger and needs no run root (ADR 0119). It
 prints a scope's staging directory, `<main-worktree>/.superdev/kb-pending/<scope>`, resolved the same way
 `root` resolves a run root, so a page staged from a scopetree or a slicetree lands in the main working
 tree and survives that checkout's removal. It accepts `_adhoc`, and refuses what `root` refuses, outside a
-git repository included. `--count` prints the number of `.md` pages in that directory instead, `0` when
-it is missing. `--line` prints the close steps' staged-pages line: nothing for no page, a could-not-read line where the read fails. The staged-page scan behind `status` resolves its staging root through the same main
+git repository included. `--count` prints the number of Staged pages in that directory instead (a note, an unknown action, and a folder count none), `0` when it is missing. An unreadable `.md` entry refuses it, naming the entry. `--line` prints the close steps' staged-pages line: nothing for no page, a could-not-read line where the read fails. `--stamp <sha>` takes a full commit sha (40 or 64 hex characters) and no other flag. It writes the Merge stamp, `.merge-stamp` in that directory, atomically and lowercased, only where the directory holds a staged page, and prints whether it wrote. An absent directory or one with no page writes nothing and exits 0. A malformed sha, another flag beside it, an unreadable `.md` entry (named), and a failed read or write exit 1. The stamp is no page and no stray (INV-0211). The staged-page scan behind `status` resolves its staging root through the same main
 working tree.
 
 `test full|whole|timing`, `test focused [<path>…]`, `test focused --since <ref>`, `test path <file>… -- <command>`, and
@@ -422,7 +421,7 @@ first-moment-term, install, kill, late-fork, record, refusals, slots, tree) and 
 concurrency, environment, interrupt, prepare, reuse, signals, slots, trace, verdict, watcher), and the `prepare` verb's over `scope-prepare` and
 `scope-prepare-slots`. The rest: `scope-ledger` (init, stage, step, slice, the bullet and header records, get, status, and the ledger-fixtures pin),
 `scope-ledger-header` (`readLedgerHeader`), `scope-suite` (the suite and base records), `scope-dod-line` (the `dod-line` verb and the dod-fixtures pin), `scope-dod-tags` (the `dod-tags` verb), `scope-dod-check` (the `dod-check` verb), `scope-dod-merge` (the `dod-merge` verb), `scope-publish-adopt` (`publish`, `adopt`, and the
-`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-windows` (the `windows` verb and `trace --window`), `scope-digest` (the digest check), `scope-untraced` (the `untraced` verb), `scope-fail-to-pass-check` (the `fail-to-pass-check` verb), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, and `scope-candidates` (the verb of each name), `scope-staging` (`staging` and its `--count` and `--line` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
+`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-windows` (the `windows` verb and `trace --window`), `scope-digest` (the digest check), `scope-untraced` (the `untraced` verb), `scope-fail-to-pass-check` (the `fail-to-pass-check` verb), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, and `scope-candidates` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
 `scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A focused run for `scope.js`, or for a module it requires, selects
 every suite that reaches it (`run-tests.js`, below).
 
@@ -947,7 +946,8 @@ adopted ledger could never move its stage), when the run root's directory name
 does not match the Branch line's slug, or when a ledger already exists at that root.
 
 `status` also reports every scope's **staged knowledge-base pages** under `.superdev/kb-pending/`
-(ADR 0023): a `pending publish:` note per scope, a scope with no run root as a row whose stage reads `no ledger`, a
+(ADR 0023): a `pending publish:` note per scope that counts only Staged pages, a `non-page files` note naming each
+`.md` entry that is no Staged page, a scope with no run root as a row whose stage reads `no ledger`, a
 non-`.md` file staged and ignored, and a `.md` file staged directly under `.superdev/kb-pending`
 outside any scope directory. Each is a page `/superdev:publish-kb` would otherwise silently miss.
 
@@ -1041,7 +1041,7 @@ directory, a scopetree or a submodule included, through `mainWorkTree` from `plu
 `kb-staging.js` holds the staging root and scope selection, `kb-backend-config.js` the backend classification and command templates (`parseBullet` reads the `Body format` and `Hierarchy` bullets),
 `kb-frontmatter.js` the one frontmatter splitter, `kb-staged-page.js` the staged-page parse, the `created-by-publish` marker, and the `live-hash` rewrite (`restageLiveHash`), `kb-backend.js` the template runner and the
 `upsert`, `delete`, and `patch` of one page, `kb-apply.js` the per-file application by title group, `kb-parent-link.js` the parent-link
-edit under `- **Hierarchy:** links`, `kb-gate.js` the publish gate,
+edit under `- **Hierarchy:** links`, `kb-gate.js` the publish gate, `kb-merge-stamp.js` the Merge stamp's write, read, and removal once publish clears the last page, `kb-staleness.js` the staleness check against the stamp,
 `kb-read.js` the `--read` entry, and `kb-report.js` the report, whose outside text passes through `printable.js`'s filter. They take `SLUG_RE`, `STAGES`, and `readLedgerHeader` from `plugin/lib/ledger.js`
 and `fail` from `plugin/lib/refusal.js`, and carry no copy of any of them.
 This is what makes `.superdev/kb-pending/` resolve against the repository root, not one level too
@@ -1178,7 +1178,8 @@ under the same bound as every other call, and never writes to it or moves a stag
 stdout, normalised for CRLF and a trailing newline, so two reads of an unchanged page agree — and a
 page `find` does not find prints `exists: false` and exits 0, never as a refusal. A backend
 declaring no `read` template, a failed call, or an exhausted bound each refuse with a one-line
-reason, the same shape `main()`'s `isRefusal` catch already gives every other refusal.
+reason, the same shape `main()`'s `isRefusal` catch already gives every other refusal. A refusal caused by the
+configuration exits 3 and every other refusal exits 1; `kb-read.js` owns that split.
 
 A staged `upsert`'s frontmatter may carry the `live-hash` key: the hash of the live body the page
 was staged against. Before an `upsert` replaces a page `find` reports as already existing,
@@ -1212,6 +1213,14 @@ ENOENT, refuses naming the error, and `--allow-unmerged` does not override it. T
 `/superdev:document` writes for a doc pass outside a live scope, skips the gate entirely. The report
 a run prints never carries a page's body, only filenames, titles, and reasons.
 
+After the gate, `kb-staleness.js`'s `checkStaleness` reads the scope's Merge stamp (`kb-merge-stamp.js`'s `readStamp`) and counts
+`git rev-list <stamp>..<ref>`, `<ref>` being `<remote>/<base>` where `scope.js config remote` names a remote and `<base>` otherwise
+(`config base`, an absent base reading as `main`) (ADR 0302, INV-0219). A staging directory with no stamp takes no check. Any commit
+past the stamp stops the run before any backend call with every page kept, listing up to ten commits (short sha and subject through
+`printable.js`) and a count of the rest. An unreadable stamp, a stamp that is no full hex sha (it reaches git as no argument), a
+stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
+"could not check", naming the fetch (`git fetch <remote> <base>`) where a remote is configured. `--allow-stale` lifts both stops.
+
 The module guards its CLI entry with `require.main === module`. It exports `resolveMainCheckout`, `classifyBackend`,
 `parseCommandsTemplates`, `parseStagedPage`, `runFind`, `addParentLink`,
 `removeParentLink`,
@@ -1220,7 +1229,7 @@ The module guards its CLI entry with `require.main === module`. It exports `reso
 (ADR 0151): `publish-kb` (the pure readers and the pin that the publish code keeps no copy of what `lib/` owns), `publish-kb-scope` (backend
 configuration refusals and scope selection), `publish-kb-publish` (`upsert` and `delete` end to end), `publish-kb-patch`, `publish-kb-guard` (the live-hash
 guard, the storage body, and `parent:`), `publish-kb-parent-link-<topic>` (the parent link under `- **Hierarchy:** links`: add, delete, hang-add, hang-delete, placeholder, pure, and refused;
-`pure` calls `addParentLink` and `removeParentLink` directly to pin the link-line readers), `publish-kb-gate` (the publish gate), `publish-kb-read`, `publish-kb-timeout`, and `publish-kb-templates` (the backend templates this repository ships).
+`pure` calls `addParentLink` and `removeParentLink` directly to pin the link-line readers), `publish-kb-gate` (the publish gate), `kb-staleness` (the staleness stop, through the same `run()`), `publish-kb-read`, `publish-kb-timeout`, and `publish-kb-templates` (the backend templates this repository ships).
 
 ### run-tests.js, the suite runner
 
