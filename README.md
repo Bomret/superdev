@@ -157,6 +157,28 @@ stage it reached. A closed anchor stays closed, and an anchor blocked in the sto
 shipped but stays open becomes waiting. An anchor at any earlier stage was mid-chain, so the resume marks it failed
 and blocks it.
 
+#### Example
+
+The example below is illustrative. Its keys and titles are invented, and the exact wording and layout may differ.
+You type the command with the change type `docs`, which gives your merge consent for the set it prints. Anchor
+`#9002` is blocked by `#9001`, so the set lists `#9002` second, and its session starts only after `#9001` closes.
+
+```text
+> /superdev:afk docs
+
+#9001  docs/install-guide  "Write the install guide"
+#9002  docs/upgrade-guide  "Write the upgrade guide"
+
+Permission mode? auto
+
+| key   | label              | state  | detail |
+|-------|--------------------|--------|--------|
+| #9001 | docs/install-guide | closed |        |
+| #9002 | docs/upgrade-guide | closed |        |
+
+Next: /superdev:afk
+```
+
 ## Install
 
 Prerequisites: Claude Code, and `node` on PATH. superdev runs on macOS, Linux, WSL, and native Windows with
