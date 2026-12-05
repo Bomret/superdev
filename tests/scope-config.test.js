@@ -265,7 +265,7 @@ test('config --help lists the verb, its keys, --at, and the absent and refusal r
   const res = cp.spawnSync(process.execPath, [require('./scope-setup').scopePath, 'config', '--help'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.equal(res.status, 0, res.stderr);
   const out = res.stdout;
-  assert.match(out, /^ {2}config <remote\|base\|posture\|commands> \[--at <commit>\]/m, 'the verb, its keys, and --at');
+  assert.match(out, /^ {2}config <remote\|base\|posture\|unattended-deploy\|commands> \[--at <commit>\]/m, 'the verb, its keys, and --at');
   assert.doesNotMatch(out, /^ {2}route /m, 'only the config entry');
   for (const word of ['absent', 'full focused', 'starts with -', 'cannot be read', 'not held', 'signal']) assert.ok(out.includes(word), `the help names ${word}`);
 });
