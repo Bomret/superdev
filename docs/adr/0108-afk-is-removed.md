@@ -5,6 +5,9 @@
 **Supersedes:** [ADR 0015](0015-afk-drives-the-chain-through-the-skill-tool.md),
 [ADR 0040](0040-the-sweep-defers-an-anchor-whose-blocker-has-not-shipped.md).
 
+**Amended by:** [ADR 0303](0303-a-conductor-drives-one-native-run-per-repository.md), under which `/superdev:conduct`
+drives the chain of each repository on a shared anchor.
+
 ## Context
 
 ADR 0015 made `/superdev:afk` the driver of an unattended sweep: it selects each eligible scope anchor
