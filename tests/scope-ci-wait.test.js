@@ -89,7 +89,7 @@ function wait(args, o = {}) {
 // Waits until the pid in a read's child file is gone: resolves `null` once the probe throws ESRCH, else a failure text
 // naming what it read. A child killed by its process group can still await its SIGKILL or its reap by init after the
 // verb exits, and the probe succeeds in both states, so the helper polls. The ceiling is 3000 polls of 10 ms, counted
-// in polls, never a clock deadline (ADR 0086). Each poll's timer fires before the next starts, so none is left behind.
+// in polls, never a clock deadline (ADR 0086).
 async function waitGone(file) {
   const text = fs.readFileSync(file, 'utf8');
   const pid = /^\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
