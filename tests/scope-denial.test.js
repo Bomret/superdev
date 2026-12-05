@@ -97,3 +97,18 @@ test('The verb writes nothing.', () => {
   assert.strictEqual(fs.readdirSync(root).sort().join() + fs.readFileSync(path.join(root, 'ledger.md'), 'utf8'), before);
 });
 
+test('Conducted, a verdict that blocks unattended prints relay, an inline verdict stays inline, and both tokens together refuse.', () => {
+  const conducted = (pass, root) => {
+    const r = call(['denial', pass, '--conducted', '--root', root]);
+    assert.ok(r.ok, `denial ${pass} --conducted should not refuse: ${r.err}`);
+    return r.out;
+  };
+  assert.strictEqual(conducted('implementer', rootWith(FULL)), 'relay');
+  assert.strictEqual(conducted('fix', rootWith([B])), 'relay');
+  assert.strictEqual(conducted('final-reviewer', rootWith([], lots(1))), 'relay', 'an unknown tier relays');
+  assert.strictEqual(conducted('final-reviewer', rootWith([B, B], lots(1))), 'relay', 'authored work relays');
+  assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(2))), 'relay', 'the second denial relays');
+  assert.strictEqual(conducted('final-reviewer', rootWith(FULL, lots(1))), 'inline', 'the first denial of an all-behavior full run is inline');
+  assert.ok(refused(['denial', 'final-reviewer', '--conducted', '--unattended', '--root', rootWith(FULL, lots(2))]).includes('--conducted'));
+});
+
