@@ -331,6 +331,15 @@ module.exports = ({ assert, fixture, found }) => {
     );
     assert.equal(pastPr({ [rel]: openSkill('- **Submitted** → print `/superdev:ship <scope>`.') }).length, 0, `${rel}: a printed ship is no start`);
   }
+  // Submit-pr's unattended ship start names the afk consent verb on the same line (INV-0225).
+  const afkRel = 'skills/submit-pr/SKILL.md';
+  assert.equal(pastPr({ [afkRel]: openSkill('`consent` → start `/superdev:ship <scope> --unattended`.') }).length, 1, 'an unattended ship start without scope.js afk consent is caught');
+  assert.equal(
+    pastPr({ [afkRel]: openSkill('Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope>`; `consent` → start `/superdev:ship <scope> --unattended`.') }).length,
+    0,
+    'an unattended ship start beside scope.js afk consent is clean',
+  );
+  assert.equal(pastPr({ [afkRel]: openSkill('The yes → start `/superdev:ship <scope>` per the chain start.') }).length, 0, 'the attended ship start needs no afk consent verb');
 
   // --- no-offer-start (ADR 0253): no shipped file names the session tool or the offer's marker line;
   // the bare word "offer" stays free ---

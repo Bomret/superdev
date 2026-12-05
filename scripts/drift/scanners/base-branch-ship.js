@@ -195,7 +195,9 @@ function scanShipNoOpensPr(root) {
 // in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); verify-ship and wrap-up name no
 // `--unattended` token, since every unattended run ends at submit-pr (INV-0093) — ship names it only to
 // refuse it; the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
-// review-scope-mode.md and document's skill that starts `/superdev:ship` also names `scope.js consent` (ADR 0268).
+// review-scope-mode.md and document's skill that starts `/superdev:ship` also names `scope.js consent` (ADR 0268), and
+// every line of submit-pr's skill that starts `/superdev:ship` with `--unattended` also names `scope.js afk consent`
+// (INV-0225).
 // MODEL_INVOCABLE_SKILLS: the chain-start targets plus publish-kb, which INV-0066 also keeps model-invocable.
 const MODEL_INVOCABLE_SKILLS = ['review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up', 'publish-kb'];
 const NO_UNATTENDED_SKILLS = ['verify-ship', 'wrap-up'];
@@ -211,6 +213,9 @@ const NO_FROM_SHIP_DOCS = [
 const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('skills', 'document', 'SKILL.md')];
 const SHIP_START = /\bstart(?:s|ed)? `\/superdev:ship\b/i;
 const CONSENT_VERB = /scope\.js"? consent\b/;
+// The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line.
+const AFK_SHIP_STARTER = path.join('skills', 'submit-pr', 'SKILL.md');
+const AFK_CONSENT_VERB = /scope\.js"? afk consent\b/;
 
 function scanPastPrSkills(root) {
   const gaps = [];
@@ -254,6 +259,13 @@ function scanPastPrSkills(root) {
     read(source).split('\n').forEach((text, i) => {
       if (SHIP_START.test(text) && !CONSENT_VERB.test(text)) {
         gaps.push({ source, line: i + 1, expectation: 'name `scope.js consent` on every line that starts `/superdev:ship`: a start needs carried consent (ADR 0268, INV-0093)' });
+      }
+    });
+  }
+  if (present(AFK_SHIP_STARTER)) {
+    read(AFK_SHIP_STARTER).split('\n').forEach((text, i) => {
+      if (SHIP_START.test(text) && /--unattended\b/.test(text) && !AFK_CONSENT_VERB.test(text)) {
+        gaps.push({ source: AFK_SHIP_STARTER, line: i + 1, expectation: 'name `scope.js afk consent` on every line that starts `/superdev:ship --unattended`: an unattended start needs afk consent (INV-0225)' });
       }
     });
   }
