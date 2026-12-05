@@ -86,6 +86,24 @@ function wait(args, o = {}) {
     });
   });
 }
+// Waits until the pid in a read's child file is gone: resolves `null` once the probe throws ESRCH, else a failure text
+// naming what it read. A child killed by its process group can still await its SIGKILL or its reap by init after the
+// verb exits, and the probe succeeds in both states, so the helper polls. The ceiling is 3000 polls of 10 ms, counted
+// in polls, never a clock deadline (ADR 0086). Each poll's timer fires before the next starts, so none is left behind.
+async function waitGone(file) {
+  const text = fs.readFileSync(file, 'utf8');
+  const pid = /^\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
+  if (pid <= 0) return `child file holds no positive integer: ${JSON.stringify(text)}`;
+  for (let i = 0; i < 3000; i++) {
+    try {
+      process.kill(pid, 0);
+    } catch (e) {
+      return e.code === 'ESRCH' ? null : `probing child ${pid} failed: ${e.stack || e}`;
+    }
+    await new Promise((r) => setTimeout(r, 10));
+  }
+  return `child ${pid} survived 3000 polls of 10 ms`;
+}
 const lines = (...pairs) => pairs.map((p) => p.join('\t')).join('\n') + '\n';
 const GREEN = lines(['test', 'success', 'https://ci/1'], ['lint', 'success', 'https://ci/2']);
 
@@ -234,8 +252,8 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
     const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '1']);
     assert.equal(r.code, 3, JSON.stringify(r));
     assert.equal(s.reads(), 2);
-    const child = Number(fs.readFileSync(path.join(s.d, 'child'), 'utf8'));
-    assert.throws(() => process.kill(child, 0), /ESRCH/);
+    const gone = await waitGone(path.join(s.d, 'child'));
+    assert.equal(gone, null, gone);
   });
 
   // The fixture's last commit, so `HEAD` names it.
@@ -279,8 +297,8 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
       assert.equal(r.code, 6, JSON.stringify(r));
       assert.match(r.out, new RegExp(`^ci: stopped ${named}$`, 'm'));
       assert.doesNotMatch(r.out, /^ci: (green|not-green|failed|cannot-judge)/m);
-      const child = Number(fs.readFileSync(childFile, 'utf8'));
-      assert.throws(() => process.kill(child, 0), /ESRCH/);
+      const gone = await waitGone(childFile);
+      assert.equal(gone, null, gone);
     });
   }
 
