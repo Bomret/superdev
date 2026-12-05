@@ -105,6 +105,17 @@ test('a question read from stdin is stored when flags follow the dash', () => {
   assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha question which db\?/);
 });
 
+test('a component named question with a command set to a dash reads no stdin', async () => {
+  const cwd = started();
+  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'ignore'] });
+  const ended = await Promise.race([
+    new Promise((resolve) => child.on('exit', () => resolve('exited'))),
+    new Promise((resolve) => setTimeout(() => resolve('blocked'), 5000).unref()),
+  ]);
+  child.kill();
+  assert.strictEqual(ended, 'exited');
+});
+
 test('a question read from stdin, a gate field, and clear round-trip through get', () => {
   const cwd = started();
   assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
