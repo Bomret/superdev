@@ -139,16 +139,17 @@ Each anchor the run starts ends as closed, blocked, failed, or waiting:
 A blocked, failed, or waiting anchor holds back every anchor that depends on it, directly or through another anchor.
 Anchors that do not depend on it still run.
 
-An anchor the run never starts stays pending. A blocked, failed, or waiting dependency, a failed re-read of its status, or
-a version stop leaves it there. The report names the anchor it waits on, the read that failed, or where the version stop came.
+An anchor the run never starts stays pending. A blocked, failed, or waiting dependency, a failed re-read of its
+status, or a version stop leaves it there. The report names the anchor it waits on, the read that failed, or where
+the version stop came.
 
 Before each session starts, the afk run reads the installed superdev version. When that version changed since the run
 started, the run stops and names the anchor it would have started next. A resume under the new version stops again,
 so only a discard lets a fresh run start under the new version.
 
 When you type `/superdev:afk` while an earlier run is still recorded as running, it offers to resume or discard that
-run. The question asks you to stop first any driver still live in another session. Either answer makes that driver's
-next write refuse. A resume also settles that driver's running anchor as interrupted, while the anchor's session may
+run. The question asks you to stop first any afk run still live in another session. Either answer makes that run's
+next write refuse. A resume also settles that run's running anchor as interrupted, while the anchor's session may
 still work.
 
 A resume keeps the set and the permission mode, and restarts no anchor. It settles each anchor that was running by the
