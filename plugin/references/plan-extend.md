@@ -26,6 +26,9 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
   --qualify <first repository's component>` as its producer, per paragraph with `--line` on Jira, through the store's
   **Edit an issue's body** rule.
+- **The deploy line.** The anchor's unqualified `**Deploy:**` line, when it holds one, belongs to the first repository:
+  qualify it as `**Deploy (<first repository's component>):**` in the same write, then ask this repository's deploy
+  question and add its own `**Deploy (<component>):**` line (`plan-contract.md` → *The deploy line*).
 - **No untagged line.** The join leaves no untagged line on the anchor, because `scope.js dod-own` refuses every
   untagged line once the anchor is shared, which stops run init in both repositories. `dod-tags --qualify` passes an
   untagged line through, so tag each one in the same drafted body before the write. A line a single-slice promotion

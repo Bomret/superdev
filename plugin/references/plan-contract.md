@@ -173,6 +173,11 @@ none`. It is optional and **anchor-only**, and an absent line reads as deploying
   the solution shape, offering the recorded targets plus `none`, and writes the answer as this line.
 - **`none` posture, or no deploy target recorded** → it asks nothing and writes no line.
 - `/superdev:ship` reads the line from the anchor after the merge.
+- **On a shared anchor** (*A shared anchor* below) the line is qualified, one per participating repository: `**Deploy
+  (<component>):** <target>[, <target>]` or `**Deploy (<component>):** none`, `<component>` that repository's Repository
+  component. `/superdev:plan` asks the deploy question once per participating repository, against that repository's own
+  `docs/agents/deployment.md`. A reader takes only its own repository's qualified line, and a missing own line is a gap
+  it reports, never a `none`. A single-repository anchor keeps the plain `**Deploy:**` line.
 
 **The Repairs line.** Applies to a repair's anchor. It reads `**Repairs:** #<original anchor>`, in the store's own key
 notation, naming the scope anchor of the shipped feature this one repairs. It is optional and **anchor-only**, and an

@@ -22,7 +22,10 @@ states what it does with the result.
    stops the same way. `scope.js route` refuses both cases rather than read them
    as `none`, which would send a `manual` run to wrap-up.
 3. **The listed targets.** Read the anchor's `**Deploy:**` line, per `docs/agents/issue-tracker.md`. No such line, or
-   `**Deploy:** none`, lists no target.
+   `**Deploy:** none`, lists no target. On a shared anchor the call returns only this repository's `**Deploy
+   (<component>):**` line (`plan-contract.md` → *The deploy line*). A shared anchor with no such own line is a gap to
+   fix on the anchor: report it, naming the component, and never read it as `none`. A single-repository anchor's plain
+   line reads as above.
 4. **The deploy record.** Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy get --root <run-root>`. A
    listed target **not recorded `deployed`**, a record of `absent` included, is undeployed.
 

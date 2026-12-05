@@ -73,7 +73,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 **The deploy read.** Applies to a ledger that carries a `**PR:**` header, before its first observation. Read the posture, the anchor's `**Deploy:**` line, and the deploy record per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`.
 
-- **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line** → ask nothing and go to §4.
+- **`none`, a `**Deploy:** none` line, or no `**Deploy:**` line on an anchor that is not shared** → ask nothing and go to §4. On a shared anchor read only this repository's `**Deploy (<component>):**` line; a missing own line is reported as a gap to fix on the anchor, never read as `none`, and asks nothing.
 - **`auto`, and a listed target not recorded `deployed`** → refuse and observe nothing. Name each such target and print `/superdev:ship <scope>`.
 - **`manual`, and a listed target recorded `pending` or carrying no record** → ask the operator once per such target whether it deployed. Yes → `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deploy set <target> deployed --root <run-root>`. Any no → refuse, name the undeployed targets, and observe nothing. The Next block puts `First: deploy <targets>` before the fence, and prints `/superdev:verify-ship <scope>` in it. A recorded yes stands when a later target is answered no.
 - **Every listed target `deployed`** → go to §4.
