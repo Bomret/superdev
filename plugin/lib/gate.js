@@ -14,16 +14,18 @@ const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 // `**Gate:** base <key>` or `**Gate:** release <key> <target>`; the target is the rest of the line after the key, trimmed.
 function parseGate(line) {
   const m = /^(\S+)(?: (\S+)(?:\s+([\s\S]*\S))?)?\s*$/.exec(line.slice(GATE_PREFIX.length).trim());
-  const [, kind, key, target] = m || [];
+  if (!m) fail(`gate: "${line}" is a malformed Gate line (<kind> <key>[ <target>], single spaces)`);
+  const [, kind, key, target] = m;
   if (!KINDS.includes(kind)) fail(`gate: unknown gate kind in "${line}" (base or release)`);
   if (!key) fail(`gate: no producer slice key in "${line}"`);
   if (kind === 'release' && !target) fail(`gate: a release gate names the producer target after the key: "${line}"`);
   if (kind === 'base' && target) fail(`gate: a base gate takes no target: "${line}"`);
-  return { kind, key };
+  return { kind, key, line };
 }
 
 // `**Gate cleared:** <kind> <producer component>[ <version>]`, single spaces, the version last and only for release.
-function parseCleared(line) {
+// `components` holds the passed blocker components: a component name may hold spaces and digits, so they decide where a name ends.
+function parseCleared(line, components) {
   const rest = line.slice(CLEARED_PREFIX.length);
   const bad = (why) => fail(`gate: "${line}" is no Gate-cleared line (${why})`);
   if (rest !== rest.trim() || rest.includes('  ')) bad('fields are separated by single spaces');
@@ -34,11 +36,11 @@ function parseCleared(line) {
   if (!tail) bad('no producer component');
   const cut = tail.lastIndexOf(' ');
   if (kind === 'base') {
-    // A component name may hold spaces, so a trailing version-like token (one with a digit) marks a version a base line must not carry.
-    if (cut >= 0 && VERSION_RE.test(tail.slice(cut + 1)) && /\d/.test(tail.slice(cut + 1))) bad('a base line carries no version');
+    // The whole tail naming a passed component is that component; a passed component plus a version-form token is a version a base line must not carry.
+    if (!components.has(tail) && cut >= 0 && components.has(tail.slice(0, cut)) && VERSION_RE.test(tail.slice(cut + 1))) bad('a base line carries no version');
     return { kind, component: tail };
   }
-  if (cut < 0) bad('a release line carries a version');
+  if (cut < 0 || components.has(tail)) bad('a release line carries a version');
   const version = tail.slice(cut + 1);
   if (!VERSION_RE.test(version)) bad('the version is outside the version form');
   return { kind, component: tail.slice(0, cut), version };
@@ -59,11 +61,13 @@ function check(args, stdin) {
   }
   const gates = [];
   const cleared = [];
+  const components = new Set(blockers.values());
   for (const line of linesOf(stdin)) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
-    else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line));
+    else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
+    else if (line.includes('**Gate:**') || line.includes('**Gate cleared:**')) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
   }
-  for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker`);
+  for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker: "${g.line}"`);
   let satisfied = true;
   for (const g of gates) {
     const ok = cleared.some((c) => c.kind === g.kind && c.component === blockers.get(g.key));

@@ -35,8 +35,27 @@ test('A release cleared line with no version, and one with a shell fragment, are
 });
 
 test('A base cleared line with a version, and a cleared line of unknown kind, are refused.', () => {
-  refused(check('**Gate cleared:** base API 1.0.0\n'), /base API 1\.0\.0/);
+  refused(check('**Gate cleared:** base API 1.0.0\n', '#5=API'), /base API 1\.0\.0/);
   refused(check('**Gate cleared:** deploy API\n'), /deploy API/);
+});
+
+test('A release cleared line naming a component and no version is refused, whatever the component holds.', () => {
+  refused(check('**Gate:** release #5 Prod\n**Gate cleared:** release API\n', '#5=API'), /Gate cleared:\*\* release API" is no Gate-cleared line/);
+  refused(check('**Gate:** release #5 Prod\n**Gate cleared:** release Billing v2\n', '#5=Billing v2'), /release Billing v2" is no Gate-cleared line/);
+});
+
+test('A base cleared line whose component ends in a version-like word clears its gate.', () => {
+  assert.strictEqual(check('**Gate:** base #5\n**Gate cleared:** base Billing v2\n', '#5=Billing v2').out, 'cleared base #5\nsatisfied');
+  assert.strictEqual(check('**Gate:** base #5\n**Gate cleared:** base Service 2\n', '#5=Service 2').out, 'cleared base #5\nsatisfied');
+  refused(check('**Gate:** base #5\n**Gate cleared:** base Billing v2 1.0.0\n', '#5=Billing v2'), /carries no version/);
+});
+
+test('A Gate line with a tab or double space, or a marker off the line start, is refused by name.', () => {
+  refused(check('**Gate:** base\t#5\n', '#5=API'), /malformed Gate line/);
+  refused(check('**Gate:** base  #5\n', '#5=API'), /malformed Gate line/);
+  refused(check('- **Gate:** base #5\n', '#5=API'), /- \*\*Gate:\*\* base #5/);
+  refused(check('**Gate:**base #5\n', '#5=API'), /does not start with/);
+  refused(check('  **Gate cleared:** base API\n', '#5=API'), /does not start with/);
 });
 
 test('A slice body with no Gate line prints satisfied.', () => {
@@ -48,7 +67,7 @@ test('A release gate line with no target is refused.', () => {
 });
 
 test('A Gate line naming a key no --blocker passes, and an unknown gate kind, are refused.', () => {
-  refused(check('**Gate:** base #9\n', '#5=API'), /#9/);
+  refused(check('**Gate:** base #9\n', '#5=API'), /#9.*"\*\*Gate:\*\* base #9"/);
   refused(check('**Gate:** weekly #5\n', '#5=API'), /unknown gate kind/);
 });
 
