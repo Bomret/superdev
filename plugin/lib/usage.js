@@ -28,6 +28,7 @@ function usage() {
     '  minors add <id>|clear   --root <run-root>   the Minor queue: one bullet per slice merged with open Minors',
     '  docs set <value>|clear   --root <run-root>   the inline doc pass records inline@<sha>, the scope branch tip after its doc commit',
     '  docs fresh --branch <b> --base <base-ref>   --root <run-root>   read-only: fresh and the judged-current list\'s lines, or stale <reason>; exits 0 either way (ADR 0301)',
+    '  docs restart   --root <run-root>   claims the run\'s one doc-pass review restart: started, recording the claim in the trace, or spent (a claim already, a tamper trace.log line, or an empty, absent, or unreadable trace); exits 0 either way (INV-0229)',
     '  pr set <n>|clear   --root <run-root>          <n> is a pull-request number, "#" optional',
     '  reviewed set --branch <b> [--tip <sha>]   --root <run-root>   records the reviewed tip (the branch tip, or --tip, an ancestor of it) and the digest of dod.md\'s criteria (ADR 0273)',
     '  reviewed clear   --root <run-root>   removes the reviewed-tip record; none is no error',

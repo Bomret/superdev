@@ -51,10 +51,11 @@ next, and the block carries that answer.
 ## The chain start
 
 **The successors.** Applies to every exit of a chain command: `/superdev:implement`, `/superdev:review`,
-`/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, and `/superdev:verify-ship`. Each starts its own
-successor, and only that one. Its own skill names the exit that starts.
+`/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, and `/superdev:verify-ship`. Each exit starts at
+most one successor, from the list below. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
+- document starts review once per run, on its untick exit, when its own doc commit broke a met line (INV-0229).
 - submit-pr starts ship on the yes to its ship question, or with `--unattended` where `scope.js afk consent` covers its scope.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
@@ -64,7 +65,7 @@ an attended run. Under `--conducted` the loop starts no ship and relays the ship
 (INV-0221).
 
 - **Review** → starts document when it unticked the `docs` line, and ship otherwise.
-- **Document** → starts ship.
+- **Document** → starts ship when this pass unticked no line. A pass that unticked one takes its untick exit, whose review start takes precedence (INV-0229).
 - **`none`, or an unattended run** → print ship instead of starting it.
 - **A conducted run** → relay the ship question per `scope-mode.md`'s `## Conducted`, and start nothing.
 
