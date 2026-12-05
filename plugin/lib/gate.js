@@ -9,7 +9,10 @@ const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
 const CLEARED_PREFIX = '**Gate cleared:** ';
 // A marker that starts its line after leading whitespace or a list bullet but is no valid line: a mid-line mention (in backticks, say) is prose.
-const MISPLACED_MARKER_RE = /^\s*(?:(?:[-*+]|\d+[.)])\s+)?\*\*Gate( cleared)?:\*\*/;
+const startsWithMarker = (line) => {
+  const rest = line.replace(/^\s*(?:(?:[-*+]|\d+[.)])\s+)?/, '');
+  return rest.startsWith('**Gate:**') || rest.startsWith('**Gate cleared:**');
+};
 
 const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 
@@ -67,7 +70,7 @@ function check(args, stdin) {
   for (const line of linesOf(stdin)) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
     else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
-    else if (MISPLACED_MARKER_RE.test(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
+    else if (startsWithMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
   }
   for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker: "${g.line}"`);
   let satisfied = true;
