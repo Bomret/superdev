@@ -161,6 +161,15 @@ test('a linked worktree of a recorded participant is refused as the same reposit
   refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', linked]), /same repository as component "alpha"/);
 });
 
+test('one path spelled in another letter case is refused as the same repository on a case-insensitive filesystem', (t) => {
+  const cwd = started();
+  const p = other();
+  const upper = path.join(path.dirname(p), path.basename(p).toUpperCase());
+  if (!fs.existsSync(upper)) return t.skip('the filesystem is case-sensitive');
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', upper]), /same repository as component "alpha"/);
+});
+
 test('remove deletes the record and get then refuses', () => {
   const cwd = started();
   assert.ok(conduct(cwd, ['remove', 'feat/x']).ok);

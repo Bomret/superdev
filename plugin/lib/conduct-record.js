@@ -141,10 +141,11 @@ function init(cwd, args) {
 }
 
 // The directory a recorded or offered path belongs to: its repository's main working tree, else the path itself, as one spelling (ADR 0150).
+// The native realpath returns the filesystem's own letter case, so a case-insensitive filesystem yields one spelling per directory.
 function repositoryOf(p) {
   const abs = path.resolve(drivePath(p));
   const tree = mainWorkTree(abs) || abs;
-  try { return fs.realpathSync(tree); } catch { return path.resolve(tree); }
+  try { return fs.realpathSync.native(tree); } catch { return path.resolve(tree); }
 }
 
 function add(cwd, args) {
