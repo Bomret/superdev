@@ -1074,9 +1074,9 @@ Paths: plugin/scripts/scope.js, plugin/lib/run-state.js, plugin/references/scope
 
 Class: process
 Concepts: Run trace, Slice-reviewer, Implementer
-Statement: Every superdev subagent dispatch a run makes, in the foreground or the background, lands in the run trace as a `dispatch` line and, once the subagent finishes, a `dispatch-end` line, both mapped to the slice its prompt names. A run that reviewed every slice therefore passes `final-reviewer`'s per-slice review check (INV-0119) on the trace alone (ADR 0127).
+Statement: Every superdev subagent dispatch the controller makes, an `Agent` call carrying no `agent_id`, in the foreground or the background, lands in the run trace as a `dispatch` line and, once the subagent finishes, a `dispatch-end` line, both mapped to the slice its prompt names. A subagent's own spawn, an `Agent` call carrying its `agent_id`, writes no `dispatch` line (ADR 0307). A run that reviewed every slice therefore passes `final-reviewer`'s per-slice review check (INV-0119) on the trace alone (ADR 0127).
 Breaks: silently
-Check: tests/run-trace-dispatch.test.js — the dispatch and dispatch-end cases
+Check: tests/run-trace-dispatch.test.js — the dispatch and dispatch-end cases, and the child-spawn cases: a subagent's PreToolUse on Agent writes no trace line, and its Agent results, SendMessage, and TaskStop leave the controller's dispatch open
 Paths: plugin/lib/dispatch.js, plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0134
@@ -1101,7 +1101,7 @@ Paths: mods/superdev-view/hooks/**
 
 Class: architecture
 Concepts: Run trace, Run root, Slicetree
-Statement: The run trace's `recordDispatch` attributes a subagent dispatch to a scope and slice: a run root counts only when it holds a ledger, exactly one run root attributes, and exactly one slice id names the slice while zero or several give the scope level. superdev-view applies no attribution rule of its own: it shows an agent under the scope whose trace records it and the slice that trace line names, so the pane and the trace never disagree about which scope and slice an agent works on (ADR 0141).
+Statement: The run trace's `recordDispatch` attributes a subagent dispatch the controller makes, a call carrying no `agent_id`, to a scope and slice, and records nothing for a subagent's own spawn (ADR 0307): a run root counts only when it holds a ledger, exactly one run root attributes, and exactly one slice id names the slice while zero or several give the scope level. superdev-view applies no attribution rule of its own: it shows an agent under the scope whose trace records it and the slice that trace line names, so the pane and the trace never disagree about which scope and slice an agent works on (ADR 0141).
 Breaks: silently
 Check: tests/run-trace-dispatch.test.js — the dispatch attribution cases; mods/superdev-view/hooks/parse.test.ts — an agent's slice is its trace line's slice field
 Symbols: recordDispatch
@@ -1852,9 +1852,9 @@ Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/refer
 
 Class: safety
 Concepts: Child agent, Guardrail
-Statement: A superdev agent spawns only `Explore`, `Plan`, or its own agent type, compared by name in every spelling the platform gives an agent type, and never with `isolation` set. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307).
+Statement: A superdev agent, a caller whose agent type carries a `superdev:`, `superdev_`, or `superdev-` prefix, spawns only `Explore`, `Plan`, or its own agent type, the child's type compared by name bare or in any of those spellings, and never with `isolation` set. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's, a caller with a bare agent type such as `implementer` included, passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307).
 Breaks: silently
-Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, `isolation` refused, the controller and non-superdev callers passing, and every agent under `plugin/agents/` covered by `OURS`
+Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, and every agent under `plugin/agents/` covered by `OURS`
 Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0231

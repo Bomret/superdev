@@ -43,7 +43,3 @@ it. Wait for every child to end before you report or commit.
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
 RED runs and the final focused and fail-to-pass runs. A child writes none of your report, your progress log, or the
 run root's `reports/` files.
-
-**An unguarded descendant.** Applies to a superdev agent spawned from inside a non-superdev subagent, such as your
-`Explore` child. No hook guards its spawns and the run trace records none of its dispatches. Its work is your child's
-work, so **Ownership** covers it.

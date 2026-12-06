@@ -10,10 +10,11 @@
 // or PermissionDenied on Agent, SubagentStop, PostToolUse on TaskStop, or the main session's Stop, UserPromptSubmit, or SessionEnd.
 // PreToolUse on SendMessage reopens an ended dispatch (`dispatch-resume`), and the resumed run ends again the same ways.
 // It also guards PreToolUse on Agent with the spawn guard (ADR 0307, INV-0230): a call carrying a non-empty agent_id whose
-// agent_type names one of superdev's agents, bare or behind a `superdev:`, `superdev_`, or `superdev-` prefix, may spawn only a
-// subagent_type of exactly `Explore`, `Plan`, or its own agent name in any of those spellings, and never with an `isolation` key
+// agent_type names one of superdev's agents behind a `superdev:`, `superdev_`, or `superdev-` prefix may spawn only a
+// subagent_type of exactly `Explore`, `Plan`, or its own agent name, bare or in any of those spellings, and never with an `isolation` key
 // in tool_input, whatever its value. A missing or empty subagent_type is refused. A refusal exits 2 with one stderr line. A call
-// without agent_id (the controller, a `claude --agent` main thread) and an agent that is not superdev's pass, and no call is
+// without agent_id (the controller, a `claude --agent` main thread) and an agent that is not superdev's, a bare agent_type such as
+// `implementer` included (Claude Code reports a plugin agent's type prefixed), pass, and no call is
 // refused for naming no model. decide() needs no module, so the refusal holds when a module fails to load.
 // Apart from that refusal, any error exits 0 silently; the hook blocks nothing else.
 
@@ -56,13 +57,14 @@ function decide(input) {
   if (!input || input.tool_name !== 'Agent') return { block: false };
   // Only a subagent's own call carries a non-empty agent_id: the controller and a `claude --agent` main thread pass.
   if (typeof input.agent_id !== 'string' || !input.agent_id) return { block: false };
+  // Claude Code reports a plugin agent's type prefixed, so a bare caller type is an adopter's own agent, not superdev's.
   const caller = typeof input.agent_type === 'string' ? OURS.exec(input.agent_type) : null;
-  if (!caller) return { block: false }; // not our agent → not our rule
+  if (!caller || !caller[1]) return { block: false }; // not our agent → not our rule
   const ti = input.tool_input || {};
   const type = typeof ti.subagent_type === 'string' ? ti.subagent_type : '';
   const own = OURS.exec(type);
   const allowed = type === 'Explore' || type === 'Plan' || (own !== null && own[2] === caller[2]);
-  if (allowed && !Object.prototype.hasOwnProperty.call(ti, 'isolation')) return { block: false };
+  if (allowed && !('isolation' in ti)) return { block: false };
   return {
     block: true,
     reason:

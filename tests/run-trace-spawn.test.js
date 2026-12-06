@@ -25,8 +25,8 @@ const agentsDir = path.join(path.dirname(hookPath), '..', 'agents');
 const spawn = (agent_type, tool_input, extra) => decide({ tool_name: 'Agent', agent_id: 'a1', agent_type, tool_input, ...extra });
 const SPELLINGS = (name) => [name, `superdev:${name}`, `superdev_${name}`, `superdev-${name}`];
 
-test('A superdev agent, in every spelling, may spawn Explore, Plan, or its own type in every spelling', () => {
-  for (const caller of SPELLINGS('implementer')) {
+test('A superdev agent, in every prefixed spelling, may spawn Explore, Plan, or its own type in every spelling, bare included', () => {
+  for (const caller of SPELLINGS('implementer').slice(1)) {
     for (const child of ['Explore', 'Plan', ...SPELLINGS('implementer')]) {
       assert.equal(spawn(caller, { subagent_type: child, prompt: 'p' }).block, false, `${caller} spawning ${child} passes`);
     }
@@ -58,14 +58,14 @@ test('A superdev agent spawning with isolation set, whatever its value, is refus
   }
 });
 
-test('The controller, a main thread started as a superdev agent, and an agent that is not superdev pass whatever they spawn', () => {
+test('The controller, a main thread started as a superdev agent, and an agent that is not superdev, a bare superdev agent name included, pass whatever they spawn', () => {
   const anyType = ['general-purpose', 'superdev:implementer', 'Explore', 'otherplugin:x', undefined];
   for (const child of anyType) {
     const ti = { prompt: 'p', isolation: 'worktree', ...(child ? { subagent_type: child } : {}) };
     assert.equal(decide({ tool_name: 'Agent', tool_input: ti }).block, false, `the controller spawning ${child} passes`);
     assert.equal(decide({ tool_name: 'Agent', agent_type: 'superdev:implementer', tool_input: ti }).block, false, `a --agent main thread spawning ${child} passes`);
     assert.equal(spawn('superdev:implementer', ti, { agent_id: '' }).block, false, `an empty agent_id spawning ${child} passes`);
-    for (const caller of ['otherplugin:implementer', 'general-purpose', 'Explore']) {
+    for (const caller of ['otherplugin:implementer', 'general-purpose', 'Explore', 'implementer', 'slice-reviewer']) {
       assert.equal(spawn(caller, ti).block, false, `${caller} spawning ${child} passes`);
     }
   }

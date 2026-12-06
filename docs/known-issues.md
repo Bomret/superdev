@@ -187,11 +187,13 @@ A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up t
 conversation. An `Agent(type)` allowlist in a subagent's definition is ignored: it restricts only a main thread
 started with `claude --agent`. A spawned subagent's model is the call's `model`, then the definition's `model`, then
 `CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. A subagent's own `Agent` call fires `PreToolUse` carrying that
-subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`.
+subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
+plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
 **Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230). On `PreToolUse` on `Agent`, a call
-carrying an `agent_id` and a superdev `agent_type` may spawn only `Explore`, `Plan`, or its own type, and never with
-`isolation` set; every other such spawn is refused with exit 2. A call with no `agent_id` passes. `lib/dispatch.js`
+carrying an `agent_id` and a superdev `agent_type`, one behind a `superdev:`, `superdev_`, or `superdev-` prefix, may
+spawn only `Explore`, `Plan`, or its own type, and never with `isolation` set; every other such spawn is refused with
+exit 2. A call with no `agent_id`, or with a bare `agent_type` such as `implementer`, passes. `lib/dispatch.js`
 records nothing for a call carrying an `agent_id`, so a subagent's own `Agent`, `SendMessage`, or `TaskStop` call opens,
 binds, resumes, or ends no dispatch, and a child's edits still land on the slice by their path.
 
@@ -205,6 +207,16 @@ Verified 2026-12-06, on Claude Code 2.1.327, with a logging hook under `claude -
 `Agent` carried that subagent's `agent_id` and `agent_type` (a `general-purpose` subagent spawning `Explore`). A
 superdev agent's `agent_type` read `superdev:doc-reader`. A nested `SubagentStop` carried the child's own `agent_id`.
 The controller's `PreToolUse` on `Agent` carried no `agent_id`.
+
+Verified 2026-12-06, against the hooks reference (`https://code.claude.com/docs/en/hooks.md`). Its "Common input
+fields" section describes `agent_id` as the identifier of the subagent or in-process teammate a hook fires in, and its
+"Configuration" section states that a plugin's hooks run inside subagents and that a tool event there carries
+`agent_id` and `agent_type`. Its "SubagentStart" section states that a plugin's subagent reports the plugin-scoped type,
+such as `my-plugin:reviewer`, not the bare frontmatter name. The reference states no rule that a main-session event
+omits `agent_id`. Only the controller's `PreToolUse` on `Agent` was observed without one: the controller's
+`PostToolUse`, `PostToolUseFailure`, and `PermissionDenied` on `Agent`, and its `SendMessage` and `TaskStop` events,
+were not captured. A controller event that carried an `agent_id` would record no dispatch, bind, resume, or end, and
+`final-reviewer`'s per-slice review check would read the slice as unreviewed, never as passed.
 
 ## A PreToolUse command rewrite reaches PostToolUse hooks
 

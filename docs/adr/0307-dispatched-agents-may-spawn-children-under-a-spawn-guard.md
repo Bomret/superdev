@@ -20,7 +20,11 @@ local transcripts between 2026-11-03 and 2026-12-06, each split sequential and d
 1. Every superdev agent lists `Agent` in `tools:` and judges itself when and how many child agents to spawn.
 2. A spawn guard in `hooks/run-trace.js` at PreToolUse(Agent) restricts a superdev agent, a call carrying `agent_id`
    and a superdev `agent_type`, to `Explore`, `Plan`, or its own type, and refuses any such spawn that sets
-   `isolation`. It sits where the model guard sat, so an `Agent` call keeps one hook process (ADR 0245's reason), and
+   `isolation`. A superdev caller's `agent_type` carries a `superdev:`, `superdev_`, or `superdev-` prefix. A bare
+   `agent_type` such as `implementer` is an adopter's own agent and passes, because Claude Code reports a plugin
+   agent's type plugin-scoped ([hooks docs](https://code.claude.com/docs/en/hooks.md), section "SubagentStart",
+   checked 2026-12-06; Claude Code 2.1.327 reported `superdev:doc-reader`). The child's `subagent_type` matches its
+   caller's name bare or in any of those spellings. It sits where the model guard sat, so an `Agent` call keeps one hook process (ADR 0245's reason), and
    it requires no module, so it holds when a `plugin/lib/` module fails to load.
 3. The run trace records no dispatch line for an `Agent` or `SendMessage` call a subagent makes, so a child opens and
    closes no slice window. A child's edits still land on the slice by their path.
@@ -41,4 +45,3 @@ local transcripts between 2026-11-03 and 2026-12-06, each split sequential and d
 ## Consequences
 
 A child is invisible to the controller: superdev-view and `/superdev:status` show only the dispatch it descends from.
-A superdev agent spawned from inside a non-superdev subagent is neither guarded nor traced.
