@@ -1,7 +1,7 @@
 ---
 name: test-gap-auditor
 description: Test-gap auditor. Reads a batch of source files against the repository's test files and reports untested symbols and missing cases. Read-only; dispatched by a test audit.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: sonnet
 ---
 
@@ -83,6 +83,12 @@ Applies to the gap-audit dispatch.
 You change no part of the working tree, index, HEAD, or branches, and run no merge, push, rebase, or pull. Read the batch, search the test files, run read-only commands such as the cited-section read, and report.
 
 - `/superdev:plan` is where a finding becomes work.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

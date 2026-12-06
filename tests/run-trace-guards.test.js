@@ -179,4 +179,20 @@ test('With trace-log.js unloadable, or a function of it throwing, the hook recor
   reset();
 });
 
+test('With each module the hook loads unloadable, the spawn guard still refuses a superdev agent spawning another type: exit 2 (INV-0230).', () => {
+  const preload = path.join(tmp, 'preload-spawn.js');
+  const marker = path.join(tmp, 'spawn-stub-loaded');
+  const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'sg1', agent_id: 'a1', agent_type: 'superdev:implementer', tool_input: { subagent_type: 'general-purpose', prompt: `${S3}` }, cwd: tmp });
+  const MODULES = ['ledger', 'trace-log', 'verification', 'main-work-tree', 'run-tree', 'dispatch', 'dispatch-lines', 'tree-snapshot'];
+  for (const mod of MODULES) {
+    fs.rmSync(marker, { force: true });
+    fs.writeFileSync(preload, `const M = require('module'); const load = M._load; M._load = function (req, ...a) { if (/^(?:\\.\\.\\/lib|\\.)\\/${mod}\\.js$/.test(req)) { require('fs').writeFileSync(${JSON.stringify(marker)}, 'x'); throw new Error('gone'); } return load.call(this, req, ...a); };`);
+    const r = cp.spawnSync(process.execPath, ['-r', preload, hookPath], { input, encoding: 'utf8', timeout: 10000 });
+    assertSpawnDecided(r, `run-trace.js with ${mod}.js unloadable`);
+    assert.ok(fs.existsSync(marker), `the stub loaded: ${mod}.js`);
+    assert.equal(r.status, 2, `${mod}.js unloadable: the spawn is still refused (${r.stderr})`);
+    assert.match(r.stderr, /may spawn only Explore, Plan/, `${mod}.js unloadable: stderr names the allowed types`);
+  }
+});
+
 

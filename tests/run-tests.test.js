@@ -575,7 +575,7 @@ test('A `.md` path under a directory a suite names reaches that suite: a suite t
   fs.writeFileSync(path.join(root, 'plugin', 'hooks', 'nobody.js'), '');
   assert.deepStrictEqual(picked(root, ['plugin/hooks/nobody.js']), discoverSuites(path.join(root, 'tests')).map((f) => path.basename(f, '.test.js')), 'a code path no rule places still runs every suite');
   const real = (md) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [md]).map((f) => path.basename(f, '.test.js'));
-  assert.ok(real(['plugin', 'agents', 'implementer.md'].join('/')).includes('run-trace-model'), 'run-trace-model lists the agents directory');
+  assert.ok(real(['plugin', 'agents', 'implementer.md'].join('/')).includes('run-trace-spawn'), 'run-trace-spawn lists the agents directory');
   assert.ok(real(['plugin', 'skills', 'plan', 'SKILL.md'].join('/')).includes('invariant-check'), 'invariant-check scans every file under plugin/');
 });
 
@@ -591,7 +591,7 @@ test('A `path.dirname(<name>)` join, where the suite assigns `<name>` a `require
   assert.deepStrictEqual(picked(root, ['plugin/agents/a.md']), ['pin'], 'the resolved directory is named');
   assert.deepStrictEqual(picked(root, ['docs/agents/b.md']), [], 'a same-named directory elsewhere is not');
   const real = (md) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [md]).map((f) => path.basename(f, '.test.js'));
-  assert.ok(!real(['docs', 'agents', ['toolchain', 'md'].join('.')].join('/')).includes(['run-trace', 'model'].join('-')), 'run-trace-model lists plugin/agents, not docs/agents');
+  assert.ok(!real(['docs', 'agents', ['toolchain', 'md'].join('.')].join('/')).includes(['run-trace', 'spawn'].join('-')), 'run-trace-spawn lists plugin/agents, not docs/agents');
 });
 
 test('A join whose leading directory is a variable or another computed value other than `path.dirname(...)` builds a path inside a fixture tree, so it names no directory of the repository.', () => {

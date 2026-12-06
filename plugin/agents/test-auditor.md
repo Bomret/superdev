@@ -1,7 +1,7 @@
 ---
 name: test-auditor
 description: Test-cost auditor. Prices a whole test tree against a duration table and reports what it costs more than it proves. Read-only; dispatched by a test audit.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: sonnet
 ---
 
@@ -95,6 +95,12 @@ You change no part of the working tree, index, HEAD, or branches. Read the files
 
 - `/superdev:plan` is where a finding becomes work.
 - Integrate nothing: run no merge, push, rebase, or pull.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

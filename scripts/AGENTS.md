@@ -191,9 +191,9 @@ the tree locator `locate` and the test-path classifier `isTestPath` (ADR 0128) f
 the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the `require`s of `trace-log.js`, `run-tree.js`, and
 `dispatch.js`. A module among them that fails to load leaves the hook recording nothing (ADR 0117, INV-0159).
 `tree-snapshot.js` loads through a `try` of its own. `refreshPath` runs after an edit line is written. A module that
-fails to load, or a refresh that throws, skips the refresh and leaves that line (ADR 0297). The hook's model guard
-denies a modelless dispatch to a superdev
-agent on PreToolUse(Agent). It requires no module, so a failed load leaves the deny in force (ADR 0245).
+fails to load, or a refresh that throws, skips the refresh and leaves that line (ADR 0297). The hook's spawn guard
+refuses a superdev agent's spawn of any type but `Explore`, `Plan`, or its own, and any spawn of its that sets `isolation`, on
+PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in force (ADR 0307, INV-0230).
 `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`. A module that
 fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`. It
 takes `writeFileAtomic` from `atomic-write.js` and `drivePath` from `drive-path.js`. It keeps each tree's snapshot in
@@ -1297,7 +1297,7 @@ join from any other value (`path.join(S3, 'docs', 'agents', 'verification.md')`)
 `tests/publish-kb-templates.test.js` runs the templates of `docs/agents/knowledge-base.md`, `tests/scope-ledger.test.js` pins a
 sentence of `plugin/references/scope-mode.md`). A `.md` path also reaches a suite whose text names a directory
 holding it, because a suite that lists or scans a directory reads every document in it
-(`tests/run-trace-model.test.js` lists `plugin/agents/`, `tests/invariant-check.test.js` scans `plugin/`). A named directory
+(`tests/run-trace-spawn.test.js` lists `plugin/agents/`, `tests/invariant-check.test.js` scans `plugin/`). A named directory
 is a `./` or `../` path string that resolves from `tests/` to a directory of the repository, or the literal segments of
 a `path.join` or `path.resolve` call. A call whose first argument is `__dirname` or a `./` or `../` literal is anchored at
 `tests/`. A bare relative literal (`'docs/agents'`, `path.join('docs', 'agents')`) names nothing, because suites build

@@ -1,7 +1,7 @@
 ---
 name: slice-readiness-reviewer
 description: Slice readiness reviewer. Reads a plan's drafted slices and Definition of Done as their implementer and reports what a slice leaves undecided or the code contradicts. Read-only; dispatched by /superdev:plan before the breakdown.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 
@@ -77,6 +77,12 @@ After the paraphrase, list every finding. Each finding names the slice and the l
 Applies to the readiness dispatch.
 
 You write nothing and change nothing. Mutate no working tree, index, HEAD, or branch, and write no file. Bash is for reading the scopetree: `git log`, `git show`, and a search.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

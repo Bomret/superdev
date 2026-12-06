@@ -1,6 +1,8 @@
 # 0245: The run-trace hook holds the model guard
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0308](0308-a-dispatcher-chooses-the-model-or-takes-the-agents-default.md)
 
 **Amended by:** [ADR 0297](0297-a-bash-calls-writes-in-a-run-tree-are-detected-by-effect-and-reported-to-the-agent.md)
 

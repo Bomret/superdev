@@ -1,7 +1,7 @@
 ---
 name: doc-reader
 description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document and, on a staleness stop, by /superdev:publish-kb.
-tools: Read, Grep, Bash, WebFetch, WebSearch
+tools: Read, Grep, Bash, WebFetch, WebSearch, Agent
 model: sonnet
 ---
 
@@ -85,6 +85,12 @@ Applies to every dispatch.
 Grep for the claim before you open a file. Read at an offset and limit, not whole files. Scan once and report once.
 
 - Re-read no doc and re-run no check already in context.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

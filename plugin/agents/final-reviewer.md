@@ -1,7 +1,7 @@
 ---
 name: final-reviewer
 description: Whole-scope reviewer. Reviews the integrated scope branch against the global Definition of Done before the PR. Read-only; dispatched by /superdev:review, in both its ad-hoc and scope modes, and by /superdev:plan in derive mode.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 
@@ -33,6 +33,12 @@ Read-only covers the reviewed tree. Mutate no working tree, index, HEAD, or bran
 
 - Inspect another revision in a throwaway worktree: `git worktree add /tmp/review-<sha> <sha>`. Remove the worktree after the review.
 - Move HEAD in no checkout of the repository.
+
+### Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ### Hygiene
 

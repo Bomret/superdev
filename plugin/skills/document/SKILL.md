@@ -17,8 +17,8 @@ Applies to every start. You bring the docs and the knowledge base into agreement
 - **An open `docs` line**: a line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints.
 - **The publish**: on a live run, the run's one snapshot publish, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section. It is the last act of the exit that ends the run, after the closer §3's **The step** lists. No write site publishes.
 - **A test-only scope**: a live run whose range `<range-base>..<branch>` holds at least one changed path, whose every changed path is a test-path file, and whose `<run-root>/dod.md` holds no `docs`-tagged line. The test paths are the `## Test paths` entries of `docs/agents/verification.md` at the branch tip, or `${CLAUDE_PLUGIN_ROOT}/lib/verification.js`'s defaults where that section is absent. An empty range is no test-only scope (ADR 0252).
-- **A writer dispatch**: dispatch `superdev:doc-writer` with an **explicit `model`** (`sonnet`).
-- **A reader dispatch**: dispatch `superdev:doc-reader` with an **explicit `model`** (`sonnet`).
+- **A writer dispatch**: a dispatch of `superdev:doc-writer`.
+- **A reader dispatch**: a dispatch of `superdev:doc-reader`.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
@@ -66,7 +66,7 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 - **The first prints `fresh` and the second exits 0 with no open line** → the **fresh path**: make no writer dispatch. Keep the lines after `fresh`, the judged-current list, for §4 and §5. Say in one line that the doc-writer was skipped because the inline doc pass still covers the scope tip.
 - **Any `stale` verdict, a refused `docs fresh`, a refused `dod-open`, or an open `docs` line** → make the writer dispatch below, the open lines as its targets. Say in one line which of these sent it there.
 
-**The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope and not on the fresh path. Make a writer dispatch, `haiku` for a tiny focused range. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
+**The writer dispatch.** Applies to an ad-hoc start and to every live run that is no test-only scope and not on the fresh path. Make a writer dispatch. Name `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` in it as the pass the writer performs, and describe the pass in no words of your own.
 
 - the range: the git range, the area, or "full"; for a range, a reminder to start from `git diff --stat` and `git log` over it
 - the two config file paths

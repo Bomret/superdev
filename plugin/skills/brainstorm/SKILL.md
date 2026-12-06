@@ -90,7 +90,7 @@ A `Rejected` needs the operator's confirmation with its durable reason, asked as
 
 **The unknowns.** Applies to the chosen direction. Name the assumptions, the risks, and the constraints (technical, organizational, timeline).
 
-**The intent challenge.** Applies once the intent file states the chosen direction. Dispatch `superdev:intent-challenger` with an explicit `model: opus`, and hand it the intent file's path and nothing else. Compare its paraphrase with the intent file, and write each finding it returns, and a paraphrase that misstates the intent as a finding of your own, into the intent file under **Still-open decisions**.
+**The intent challenge.** Applies once the intent file states the chosen direction. Dispatch `superdev:intent-challenger`, and hand it the intent file's path and nothing else. Compare its paraphrase with the intent file, and write each finding it returns, and a paraphrase that misstates the intent as a finding of your own, into the intent file under **Still-open decisions**.
 
 - The intent file gains no section for the challenge. §5's headings stay the set.
 - Keep the outcome for the report: the findings, none found, or `not run` with its reason.

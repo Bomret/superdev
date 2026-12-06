@@ -1,7 +1,7 @@
 ---
 name: doc-writer
 description: Documentation reconciler. Brings in-repo docs and the optional knowledge base into agreement with the code, removing stale text. Dispatched by /superdev:document.
-tools: Read, Edit, Write, Bash, Grep, Glob
+tools: Read, Edit, Write, Bash, Grep, Glob, Agent
 model: sonnet
 ---
 
@@ -71,6 +71,12 @@ Applies to every dispatch that changed a file. Commit your changes on the curren
 Applies to a dispatch that hands a range.
 
 Open only the `AGENTS.md` and doc files the changed areas touch. Find the section with `grep -n` and read at an offset and limit. Pipe noisy commands and edit from content already in context.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

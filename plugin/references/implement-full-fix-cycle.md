@@ -18,7 +18,8 @@ or Important finding outside the deferred and unclosable ones.
   and every earlier finding a re-review reports still open.
 - **The cap, the exits, the RED test, the sibling surfaces, and the sibling check** follow `skills/implement/SKILL.md`'s
   `## Invariants (both playbooks)`. The loop asks the operator nothing, attended, unattended, or conducted.
-- **The model** follows `skills/implement/SKILL.md`'s `## Model selection`.
+- **The model** is the one you judge right for the fix list, weighing `skills/implement/SKILL.md`'s `## A mechanical
+  finding`, or none for the agent's default.
 
 **The fix dispatch.** Applies to every slice fix dispatch. Hand it only these values:
 

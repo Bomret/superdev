@@ -1,7 +1,7 @@
 ---
 name: intent-challenger
 description: Intent challenger. Reads a brainstorm's chosen direction cold and reports false compromises and migration or rollback hazards. Read-only; dispatched by /superdev:brainstorm at its unknowns step.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 
@@ -60,6 +60,12 @@ After the paraphrase, give each lens its own heading. Each finding is one line. 
 Applies to the challenge dispatch.
 
 You write nothing and change nothing. Mutate no working tree, index, HEAD, or branch, and write no file. Bash is for reading the repository: `git log`, `git show`, and a search.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

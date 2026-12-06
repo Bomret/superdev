@@ -6,7 +6,7 @@ Applies to a scope-mode `/superdev:review` whose fix list holds an **Unreviewed 
 
 **The slice reviewer.** Applies to an **Unreviewed slice** finding in the fix list, which only a merged `behavior` slice reaches: a merged `mechanical` or `docs` slice, or one whose type cannot be read, draws no such finding and no `slice-reviewer` dispatch (`review-coverage.md`'s `## Review coverage`). Answer it yourself, with no implementer cycle. This dispatch departs from the skill's exclusion of `slice-reviewer`.
 
-- Dispatch `superdev:slice-reviewer` with an explicit `model`, handing it the slice's `spec`, `acceptance`, range, and progress-log path `<run-root>/reports/<id>/progress.md`, and tell it to run no test and read the slice's recorded runs from the run trace.
+- Dispatch `superdev:slice-reviewer`, handing it the slice's `spec`, `acceptance`, range, and progress-log path `<run-root>/reports/<id>/progress.md`, and tell it to run no test and read the slice's recorded runs from the run trace.
 - Before the dispatch, append the line `dispatch: slice-reviewer` to that progress log.
 - Tell it the report contract of `slice-reviewer.md`'s `## Report`: it appends its full findings, with their remedies, to that progress log under the heading `Review — post-merge` and returns the summary that section lists, every item of it and no remedy.
 - Read its entry under that heading below that line for any step that needs more than the summary. A review whose entry there is missing goes back to that same reviewer through SendMessage to append it before you act on the verdict.

@@ -1,7 +1,7 @@
 ---
 name: implementer
 description: Slice implementer. Builds ONE vertical slice test-first, the laziest version that works, or repairs review findings. Dispatched by /superdev:implement and /superdev:review — not for direct use.
-tools: Read, Edit, Write, Bash, Grep, Glob, WebFetch, WebSearch
+tools: Read, Edit, Write, Bash, Grep, Glob, WebFetch, WebSearch, Agent
 model: sonnet
 ---
 
@@ -292,6 +292,12 @@ Rely on what is already in context. The loop runs each increment's test file onc
 - Scope with `git diff --stat` and `git log --oneline -N`.
 - Locate a spot with `grep -n` and read it at an offset and limit.
 - Pipe noisy commands, the runner included.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 

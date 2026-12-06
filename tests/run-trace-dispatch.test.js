@@ -530,3 +530,81 @@ test('A killed mainWorkTree read is no verdict (ADR 0290): runsOf falls back to 
   assert.equal(r.stderr, '', 'nothing reaches stderr');
   assert.deepEqual(trace(A)[1], ['04', 'main', 'dispatch-end', 'superdev:implementer', 'nv1', 'completed'], 'the dispatch ends through the cwd fallback');
 });
+
+// A subagent's own Agent, SendMessage, and TaskStop calls carry its `agent_id` (ADR 0307): the hook records none of them, so a
+// child opens or closes no slice window and ends no dispatch. Each event runs through the hook as a process.
+const CHILD = { agent_id: 'kid1', agent_type: 'superdev:implementer', session_id: 'S1' };
+const childPre = (prompt, tu) => ({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: tu, tool_input: { prompt, subagent_type: 'Explore', description: 'look' }, cwd: tmp, ...CHILD });
+
+test('A subagent\'s PreToolUse on Agent whose prompt names a slicetree writes no trace line.', () => {
+  reset();
+  assert.equal(spawnOut(childPre(`Search ${A}/slicetrees/04 for the parser`, 'kt1')), '');
+  assert.deepEqual(trace(A), [], 'a child spawn writes nothing');
+});
+
+test('A subagent\'s Agent results, its SendMessage, and its TaskStop naming a bound dispatch write no line, and the controller\'s dispatch stays open.', () => {
+  reset();
+  run(agentPre(`Work in ${A}/slicetrees/04`, 'ct1', 'superdev:implementer', 'Build slice 04', undefined, 'S1'));
+  run(agentPost('ct1', { status: 'async_launched', agentId: 'kid1' }));
+  const before = trace(A);
+  const events = [
+    { hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 'ct1', tool_response: { status: 'completed', agentId: 'kid1' } },
+    { hook_event_name: 'PostToolUseFailure', tool_name: 'Agent', tool_use_id: 'ct1', tool_input: { subagent_type: 'Explore' } },
+    { hook_event_name: 'PermissionDenied', tool_name: 'Agent', tool_use_id: 'ct1', tool_input: { subagent_type: 'Explore' } },
+    { hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'ks1', tool_input: { to: 'kid1', message: 'go' } },
+    { hook_event_name: 'PostToolUseFailure', tool_name: 'SendMessage', tool_use_id: 'ks1', tool_input: { to: 'kid1', message: 'go' } },
+    { hook_event_name: 'PermissionDenied', tool_name: 'SendMessage', tool_use_id: 'ks1', tool_input: { to: 'kid1', message: 'go' } },
+    { hook_event_name: 'PostToolUse', tool_name: 'TaskStop', tool_use_id: 'kx1', tool_input: { task_id: 'kid1' }, tool_response: {} },
+  ];
+  for (const e of events) assert.equal(spawnOut({ cwd: tmp, ...CHILD, ...e }), '', `${e.hook_event_name} on ${e.tool_name}`);
+  assert.deepEqual(trace(A), before, 'no child event writes a line');
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-end'), 'the controller\'s dispatch stays open');
+});
+
+test('A subagent\'s SendMessage to an ended dispatch writes no resume, and its failure ends no run a controller resume opened.', () => {
+  reset();
+  run(agentPre(`Work in ${A}/slicetrees/04`, 'cr1', 'superdev:implementer', 'Build slice 04', undefined, 'S1'));
+  run(agentPost('cr1', { status: 'completed', agentId: 'agc1' }));
+  assert.equal(spawnOut({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'ks2', tool_input: { to: 'agc1', message: 'go' }, cwd: tmp, ...CHILD }), '');
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'), 'a child message reopens nothing');
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'cs2', tool_input: { to: 'agc1', message: 'go' }, session_id: 'S1', cwd: tmp });
+  const before = trace(A);
+  assert.equal(spawnOut({ hook_event_name: 'PostToolUseFailure', tool_name: 'SendMessage', tool_use_id: 'cs2', tool_input: { to: 'agc1', message: 'go' }, cwd: tmp, ...CHILD }), '');
+  assert.deepEqual(trace(A), before, 'a child failure carrying the resume\'s id ends nothing');
+});
+
+test('A child\'s Edit inside the slicetree, carrying an agent_id no dispatch binds, writes an edit line on that slice.', () => {
+  reset();
+  run(agentPre(`Work in ${A}/slicetrees/03`, 'ce1', 'superdev:implementer', 'Build slice 03', undefined, 'S1'));
+  run(agentPost('ce1', { status: 'async_launched', agentId: 'agp1' }));
+  const file = path.join(A, 'slicetrees', '03', 'src', 'child.js');
+  assert.equal(spawnOut({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, cwd: path.join(A, 'slicetrees', '03'), agent_id: 'kid9', agent_type: 'Explore', session_id: 'S1' }), '');
+  assert.deepEqual(trace(A).filter((l) => l[2] === 'edit'), [['03', 'kid9', 'edit', 'impl', 'src/child.js']], 'the child edit lands on slice 03');
+});
+
+test('A subagent\'s spawn between a slice\'s failing run and its later edit and passing run writes no line, and the slice still settles fail-to-pass from the trace.', () => {
+  const { f2pFixture, verif } = require('./scope-setup');
+  const { scenario, done } = f2pFixture();
+  try {
+    const CMD = 'sh tests/t.sh';
+    const s = scenario({
+      base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD, '\n## Prepare command\n\n`none`\n') },
+      tip: { 'src.txt': 'b\n', 'tests/t.sh': 'grep -q b src.txt\n' },
+    });
+    const line = (kind, fields) => appendTrace(s.root, { slice: '01', kind, fields });
+    const runLine = (outcome) => line('run', ['path', outcome, s.tipSha, 'clean', 'tests/t.sh', '40', CMD, '.']);
+    line('ledger', ['slice', '01', 'in-progress']);
+    line('edit', ['test', 'tests/t.sh']);
+    runLine('fail');
+    const out = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'kf1', tool_input: { prompt: `Search ${s.root}/slicetrees/01`, subagent_type: 'Explore', description: 'look' }, cwd: s.tree, ...CHILD }), encoding: 'utf8', timeout: 10000 });
+    assertSpawnDecided(out, 'run-trace.js');
+    assert.deepEqual([out.status, out.stderr], [0, ''], 'the spawn passes');
+    assert.ok(!s.trace().some((l) => l.split(' ')[2] === 'dispatch'), 'the child spawn writes no dispatch line');
+    line('edit', ['impl', 'src.txt']);
+    runLine('pass');
+    const r = s.run(s.range);
+    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
+  } finally {
+    done();
+  }
+});

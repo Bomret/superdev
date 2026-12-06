@@ -1,7 +1,7 @@
 ---
 name: slice-reviewer
 description: Per-slice reviewer. Verifies one slice against its specification and the run trace, and on a first review flags over-engineering. Read-only; dispatched by /superdev:implement.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 
@@ -134,6 +134,12 @@ Applies to every review.
 Scope with `git show --stat` or `git diff --stat` on the range handed. Read only the changed hunks. Locate with `grep -n` and read at an offset and limit.
 
 - Re-read no artifact already in context.
+
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
 ## Hygiene
 
