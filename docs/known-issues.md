@@ -83,7 +83,7 @@ dispatch ends on its `completed` response, and its first run's `SubagentStop` fi
 names the agent yet. A change to either field leaves a
 dispatch without an end, and `final-reviewer`'s per-slice review check then reports the review missing.
 
-**Mitigation:** the hook blocks no `Agent` event but a superdev dispatch with no explicit `model` (ADR 0245); a missing field records no end, which the check
+**Mitigation:** the hook blocks no `Agent` event but a superdev agent's spawn the spawn guard refuses (ADR 0307); a missing field records no end, which the check
 reads as an unreviewed slice, never as a passed one.
 
 Verified 2026-10-08, on Claude Code 2.1.294, against session transcripts written by Claude Code 2.1.x: an
@@ -181,6 +181,29 @@ A `SendMessage` with `tool_input.to` equal to that agent id then fired `PreToolU
 `SubagentStart` and a second `SubagentStop` for the same `agent_id` followed. The `SendMessage` tool is deferred, so
 the probe loaded it through `ToolSearch` first.
 
+## A subagent spawns subagents of its own
+
+A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up to three layers below the main
+conversation. An `Agent(type)` allowlist in a subagent's definition is ignored: it restricts only a main thread
+started with `claude --agent`. A spawned subagent's model is the call's `model`, then the definition's `model`, then
+`CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. A subagent's own `Agent` call fires `PreToolUse` carrying that
+subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`.
+
+**Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230). On `PreToolUse` on `Agent`, a call
+carrying an `agent_id` and a superdev `agent_type` may spawn only `Explore`, `Plan`, or its own type, and never with
+`isolation` set; every other such spawn is refused with exit 2. A call with no `agent_id` passes.
+
+Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
+"Let subagents spawn their own subagents" states nesting up to three layers below the main conversation, "Restrict
+which subagents can be spawned" states that an `Agent(type)` list is ignored in a subagent's definition, and "Choose
+a model" states the order: the call's `model`, the definition's `model`, `CLAUDE_CODE_SUBAGENT_MODEL`, then the
+parent's model.
+
+Verified 2026-12-06, on Claude Code 2.1.327, with a logging hook under `claude -p`. A subagent's own `PreToolUse` on
+`Agent` carried that subagent's `agent_id` and `agent_type` (a `general-purpose` subagent spawning `Explore`). A
+superdev agent's `agent_type` read `superdev:doc-reader`. A nested `SubagentStop` carried the child's own `agent_id`.
+The controller's `PreToolUse` on `Agent` carried no `agent_id`.
+
 ## A PreToolUse command rewrite reaches PostToolUse hooks
 
 A PreToolUse hook can return `updatedInput`, which replaces a tool's arguments before the tool runs.
@@ -195,7 +218,7 @@ other prefix, stands before it, so `rtk git push` and `rtk proxy git push` are d
 
 The PreToolUse hooks are out of the rewrite's reach. Claude Code runs every matching hook of one event
 in parallel, so `hooks/merge-guard.js` receives the
-command as it was written, before RTK's hook rewrites it. `hooks/run-trace.js` denies a modelless dispatch on the Agent
+command as it was written, before RTK's hook rewrites it. `hooks/run-trace.js` refuses a superdev agent's disallowed spawn on the Agent
 tool, which RTK does not rewrite. `hooks/slicetree-sweep.js` and `hooks/scope-prune.js` run on Stop and
 read no command.
 

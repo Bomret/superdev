@@ -1,7 +1,7 @@
 ---
 name: slice-reviewer
 description: Per-slice reviewer. Verifies one slice against its specification and the run trace, and on a first review flags over-engineering. Read-only; dispatched by /superdev:implement.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 

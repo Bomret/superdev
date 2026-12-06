@@ -1,7 +1,7 @@
 ---
 name: test-auditor
 description: Test-cost auditor. Prices a whole test tree against a duration table and reports what it costs more than it proves. Read-only; dispatched by a test audit.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: sonnet
 ---
 

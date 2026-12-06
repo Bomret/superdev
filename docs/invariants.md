@@ -1854,7 +1854,7 @@ Class: safety
 Concepts: Child agent, Guardrail
 Statement: A superdev agent spawns only `Explore`, `Plan`, or its own agent type, compared by name in every spelling the platform gives an agent type, and never with `isolation` set. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307).
 Breaks: silently
-Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable
+Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, `isolation` refused, the controller and non-superdev callers passing, and every agent under `plugin/agents/` covered by `OURS`
 Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0231

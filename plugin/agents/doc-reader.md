@@ -1,7 +1,7 @@
 ---
 name: doc-reader
 description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document and, on a staleness stop, by /superdev:publish-kb.
-tools: Read, Grep, Bash, WebFetch, WebSearch
+tools: Read, Grep, Bash, WebFetch, WebSearch, Agent
 model: sonnet
 ---
 

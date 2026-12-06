@@ -1,7 +1,7 @@
 ---
 name: simplicity-reviewer
 description: Over-engineering reviewer. Reviews the diff it is handed for unnecessary complexity only. Read-only; dispatched by /superdev:review.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: sonnet
 ---
 

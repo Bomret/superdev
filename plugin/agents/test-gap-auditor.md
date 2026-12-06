@@ -1,7 +1,7 @@
 ---
 name: test-gap-auditor
 description: Test-gap auditor. Reads a batch of source files against the repository's test files and reports untested symbols and missing cases. Read-only; dispatched by a test audit.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: sonnet
 ---
 

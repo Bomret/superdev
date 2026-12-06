@@ -1,7 +1,7 @@
 ---
 name: intent-challenger
 description: Intent challenger. Reads a brainstorm's chosen direction cold and reports false compromises and migration or rollback hazards. Read-only; dispatched by /superdev:brainstorm at its unknowns step.
-tools: Read, Grep, Bash
+tools: Read, Grep, Bash, Agent
 model: opus
 ---
 
