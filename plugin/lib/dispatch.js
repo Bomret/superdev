@@ -10,12 +10,17 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
 const { holds, lastRunLine } = require('./dispatch-lines.js');
 
+// A subagent's own Agent, SendMessage, or TaskStop call carries its non-empty `agent_id`; the controller's carries none. Every
+// lifecycle writer below records nothing for a subagent's call, so a child agent opens and closes no slice window (ADR 0307).
+const bySubagent = (input) => typeof input.agent_id === 'string' && input.agent_id !== '';
+
 // PreToolUse on Agent: the one run root named in the prompt (counted only with a readable ledger) and the one slice id
 // named under it (`slicetrees/<id>` or `reports/<id>/`, an id the run's ledger lists), else `scope`. No run root or two records nothing. The dispatch
 // is keyed by the call's `tool_use_id`: the platform sends SubagentStart no prompt, and a dispatch has no agent id yet.
 // Writes nothing: every writer of this module gives its line as `[runRoot, entry]`, `undefined` for none, and the hook writes the
 // lines of an event together (INV-0159).
 function recordDispatch(input) {
+  if (bySubagent(input)) return undefined;
   const ti = input.tool_input || {};
   const prompt = typeof ti.prompt === 'string' ? ti.prompt.replace(/\\/g, '/') : '';
   const roots = new Set();
@@ -101,7 +106,7 @@ function endLine(runRoot, events, d, outcome) {
 // too, then writes every line of the event together (INV-0159).
 function bindAgentResult(input, cwd) {
   const r = input.tool_response;
-  if (!r || typeof r !== 'object' || typeof input.tool_use_id !== 'string') return undefined;
+  if (bySubagent(input) || !r || typeof r !== 'object' || typeof input.tool_use_id !== 'string') return undefined;
   const f = r.status === 'completed' || r.status === 'async_launched' ? findDispatch(cwd, input.tool_use_id) : null;
   if (!f) return undefined;
   const bind = typeof r.agentId === 'string' && r.agentId && !holds(f.events, 'dispatch-bind', 1, input.tool_use_id)
@@ -112,7 +117,7 @@ function bindAgentResult(input, cwd) {
 
 // PostToolUseFailure and PermissionDenied on Agent: the call's `tool_use_id` names the dispatch it ends.
 function recordAgentEnd(input, cwd, outcome) {
-  if (typeof input.tool_use_id !== 'string') return undefined;
+  if (bySubagent(input) || typeof input.tool_use_id !== 'string') return undefined;
   const f = findDispatch(cwd, input.tool_use_id);
   return f ? endLine(f.runRoot, f.events, f.d, outcome) : undefined;
 }
@@ -120,7 +125,7 @@ function recordAgentEnd(input, cwd, outcome) {
 // PostToolUse on TaskStop: `task_id` is the stopped subagent's agent id, which a `dispatch-bind` tied to its dispatch.
 function recordTaskStop(input, cwd) {
   const id = input.tool_input && input.tool_input.task_id;
-  if (typeof id !== 'string' || !id) return undefined;
+  if (bySubagent(input) || typeof id !== 'string' || !id) return undefined;
   const f = findDispatch(cwd, id, true);
   return f ? endLine(f.runRoot, f.events, f.d, 'stopped') : undefined;
 }
@@ -131,7 +136,7 @@ function recordTaskStop(input, cwd) {
 // A running dispatch or an unbound agent id writes nothing.
 function recordSendMessage(input, cwd) {
   const to = input.tool_input && input.tool_input.to;
-  if (typeof to !== 'string' || !to) return undefined;
+  if (bySubagent(input) || typeof to !== 'string' || !to) return undefined;
   const f = findDispatch(cwd, to, true);
   const tu = f && untraceField(f.d.fields[1]);
   const last = f && lastRunLine(f.events, tu);
@@ -144,7 +149,7 @@ function recordSendMessage(input, cwd) {
 // it: a later message to the still-running resumed dispatch opened no run, so its failure leaves the live run alone.
 function recordSendMessageEnd(input, cwd, outcome) {
   const to = input.tool_input && input.tool_input.to;
-  if (typeof to !== 'string' || !to || typeof input.tool_use_id !== 'string') return undefined;
+  if (bySubagent(input) || typeof to !== 'string' || !to || typeof input.tool_use_id !== 'string') return undefined;
   const f = findDispatch(cwd, to, true);
   const last = f && lastRunLine(f.events, untraceField(f.d.fields[1]));
   return last && last.kind === 'dispatch-resume' && last.fields[3] !== undefined && untraceField(last.fields[3]) === input.tool_use_id ? endLine(f.runRoot, f.events, f.d, outcome) : undefined;

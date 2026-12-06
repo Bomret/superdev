@@ -191,7 +191,9 @@ subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_i
 
 **Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230). On `PreToolUse` on `Agent`, a call
 carrying an `agent_id` and a superdev `agent_type` may spawn only `Explore`, `Plan`, or its own type, and never with
-`isolation` set; every other such spawn is refused with exit 2. A call with no `agent_id` passes.
+`isolation` set; every other such spawn is refused with exit 2. A call with no `agent_id` passes. `lib/dispatch.js`
+records nothing for a call carrying an `agent_id`, so a subagent's own `Agent`, `SendMessage`, or `TaskStop` call opens,
+binds, resumes, or ends no dispatch, and a child's edits still land on the slice by their path.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
 "Let subagents spawn their own subagents" states nesting up to three layers below the main conversation, "Restrict
