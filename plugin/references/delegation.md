@@ -9,8 +9,9 @@ pays, what a parent spawns, what it hands a child, and what stays the parent's o
 **A child pays.** Applies when you weigh spawning a child. Spawn one for work that splits into stages or into parallel
 parts, or for a read-only search whose results would fill your own context. Do the work yourself otherwise.
 
-**The allowed types.** Applies to every spawn. Spawn only `Explore`, `Plan`, or your own agent type, and leave
-`isolation` unset. A child works in your checkout. The run-trace hook refuses any other spawn (INV-0230).
+**The allowed types.** Applies to every spawn. Spawn only `Explore`, `Plan`, or your own agent type written under its
+`superdev:` prefix, such as `superdev:implementer`, and leave `isolation` unset. A child works in your checkout. The
+run-trace hook refuses any other spawn, your own type written bare included (INV-0230).
 
 **The model.** Applies to a child of your own type. Pass the model you judge right for its part, or omit `model` for the
 agent's default.
