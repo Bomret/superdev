@@ -13,7 +13,7 @@ because the hook input's `agent_type` had never been observed and the run trace 
 Claude Code reports a plugin agent's type plugin-scoped ([hooks docs](https://code.claude.com/docs/en/hooks.md),
 section "SubagentStart", checked 2026-12-06; Claude Code 2.1.327 reported `superdev:doc-reader`,
 `docs/known-issues.md`). A bare `implementer` is therefore an adopter's own project agent, and `tree-guard` refused
-its writes into its own checkout whenever the repository held a superdev run (triage #778).
+its writes into its own checkout whenever the repository held a superdev run ([triage #778](https://github.com/Bomret/superdev/issues/778)).
 
 ADR 0307's spawn guard already reads only a prefixed caller as superdev's. It still let a superdev agent spawn its own
 name bare. Where an adopter defines a project agent named `implementer`, that bare name can start the adopter's agent,
@@ -26,8 +26,10 @@ which `tree-guard` no longer fences once the bare spelling passes.
 2. The spawn guard in `hooks/run-trace.js` lets a superdev agent spawn its own type only in a prefixed spelling. A
    bare `subagent_type` naming its own agent is refused. `Explore` and `Plan` stay allowed.
 3. `references/delegation.md` tells an agent to spawn its own type under its `superdev:` prefix.
-4. Both hooks read a superdev agent by the same rule, a prefixed agent type, and a test holds them to it. Each hook
-   keeps its own pattern.
+4. Both hooks treat as superdev's only an agent type whose prefix group is non-empty. `OURS` in `hooks/run-trace.js`
+   still matches the bare name through its optional prefix, and the spawn guard passes a caller whose match has an
+   empty prefix group and requires a non-empty prefix group on the child's own type. A test holds the two hooks to the
+   same rule. Each hook keeps its own pattern.
 
 ## Considered options
 
