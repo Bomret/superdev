@@ -1847,3 +1847,21 @@ Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lan
 Breaks: silently
 Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, and on an untrusted trace; final-reviewer's invariant compliance judges document's exits
 Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
+
+### INV-0230
+
+Class: safety
+Concepts: Child agent, Guardrail
+Statement: A superdev agent spawns only `Explore`, `Plan`, or its own agent type, compared by name in every spelling the platform gives an agent type, and never with `isolation` set. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307).
+Breaks: silently
+Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable
+Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
+
+### INV-0231
+
+Class: process
+Concepts: Child agent, Implementer
+Statement: A dispatched superdev agent owns every child agent's work. Its report and self-check cover what its children did, it briefs each child with a contract no weaker than its own, and it verifies a child's result before it relies on it. Writing children work in the parent's checkout on disjoint files the parent names and leave their changes uncommitted; the parent alone stages, commits, and makes the RED and final test runs (ADR 0307).
+Breaks: silently
+Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
+Paths: plugin/agents/*.md

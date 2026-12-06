@@ -135,7 +135,7 @@ _Avoid: "replay" (ADR 0118 uses it for re-running reviewers on earlier slices), 
 skips it on a tree it already prepared whose every tracked change since is Markdown (ADR 0238).
 _Avoid: "setup command" (`/superdev:setup` owns "setup"), "install step" (the command can do more than install)_
 
-**Warrant**: the justification a piece of work carries. It scales both cost (which model a dispatch uses) and rigor (which review gates run). Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one. A hook blocks a dispatch to one of superdev's own agents that omits an explicit model, so cost stays warrant-scaled.
+**Warrant**: the justification a piece of work carries. It scales rigor (which review gates run), and a dispatcher may weigh it when it picks a model for a dispatch. Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one.
 _Avoid: "priority", "estimate", "weight"_
 
 **Warranted cut**: a cut the simplicity lens recommends (through `simplicity-reviewer` or a slice's first review) the controller accepts because it honours the rules the repository documents for itself, by the rule `/superdev:review`'s warranted-cut concept states; the controller names each cut it declines with the rule it would break. A warranted cut joins the review's fix set as a Minor finding, in the full tier's per-slice loop, in scope review, and in ad-hoc review alike. Only the entry review gets the over-engineering pass, so a cut never starts the next cycle (ADR 0228). Distinct from **Warrant**, the justification that scales a piece of work's cost and rigor.
@@ -678,6 +678,9 @@ _Avoid: "test reviewer" (review is the code-review family; this prices cost, not
 **Slice-readiness-reviewer**: read-only, fresh context. Reads a plan's drafted slices and Definition of Done as the implementer who must build them. Dispatched by `/superdev:plan` before it shows the breakdown. What it reports is the **Slice readiness check** (ADR 0265).
 
 **Intent-challenger**: read-only, fresh context. Reads the direction a brainstorm leans toward. Dispatched by `/superdev:brainstorm` at §4. What it reports is the **Intent challenge** (ADR 0265).
+
+**Child agent**: a subagent that a dispatched superdev agent spawns itself, its **parent**. A superdev agent spawns only `Explore`, `Plan`, or its own type, and a child works in its parent's checkout. The parent owns the child's work: its own report and self-check cover what the child did (ADR 0307).
+_Avoid: "sub-subagent", "helper" (unqualified), "worker"_
 
 **Dispatch prose**: the text a command sends to a subagent, as distinct from that subagent's own body. Both reach the model in one prompt, and the dispatch is the later, more specific instruction, so it wins a conflict between them. A behaviour contract stated in an agent body therefore also has to hold in every dispatch that reaches it (ADR 0035).
 _Avoid: "the prompt" (ambiguous between the two halves)_
