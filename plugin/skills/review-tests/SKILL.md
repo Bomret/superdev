@@ -87,9 +87,9 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **The dispatch message.** Applies when both audits run. Dispatch both audits in one message, so they run in parallel.
 
-**The cost dispatch.** Applies when the cost audit runs. Dispatch `superdev:test-auditor` once over the whole test set (model: `sonnet`). Hand it the test set and the duration table or the label `unmeasured`, and ask for all five of its categories: redundant coverage, overweight fixture, tautological test, dead test, expensive test. Tell it to assess the test files themselves and to check the duration table rather than adopt it.
+**The cost dispatch.** Applies when the cost audit runs. Dispatch `superdev:test-auditor` once over the whole test set. Hand it the test set and the duration table or the label `unmeasured`, and ask for all five of its categories: redundant coverage, overweight fixture, tautological test, dead test, expensive test. Tell it to assess the test files themselves and to check the duration table rather than adopt it.
 
-**The gap dispatch.** Applies when the gap audit runs. Dispatch `superdev:test-gap-auditor` once per batch, all batches in parallel (model: `sonnet`). Hand each dispatch its batch of source paths, the directories the batch was derived from, and the whole test-file list, and ask for both of its categories: `untested` and `missing case`.
+**The gap dispatch.** Applies when the gap audit runs. Dispatch `superdev:test-gap-auditor` once per batch, all batches in parallel. Hand each dispatch its batch of source paths, the directories the batch was derived from, and the whole test-file list, and ask for both of its categories: `untested` and `missing case`.
 
 **A denied dispatch.** Applies when a dispatch is denied. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section: do that audit, or that batch, inline, and say so in the report. This command has no run root, so report the degraded pass in this output and write no ledger entry.
 

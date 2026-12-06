@@ -68,7 +68,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **Recovery.** Applies after compaction. Trust the ledger and `git log` over memory. Re-dispatch no slice marked `merged`.
 
-**Hook-enforced.** Applies to every dispatch and integration. Only the controller merges and pushes (`merge-guard`), and every dispatch sets an explicit `model` (`run-trace`).
+**Hook-enforced.** Applies to every dispatch and integration. Only the controller merges and pushes (`merge-guard`).
 
 **A denied dispatch.** Applies when a dispatch is denied. It is a degraded pass: follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes` section. Work inline, say so, and write the `**Degraded:**` entry.
 
@@ -138,18 +138,9 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **The anchor status.** Applies to the scope anchor. Move it to `in-progress` when the run starts, and close it nowhere in this command: `/superdev:wrap-up` closes it. On a single-slice plan this rule wins over the slice status, and the issue stays `in-progress` through the merge.
 
-## Model selection
+## A mechanical finding
 
-Applies to every `full` dispatch; `lite` dispatches none, and the reviews later in the chain carry their own models. Set the model explicitly, per the table.
-
-| Dispatch | Model | When |
-|---|---|---|
-| implementer / fix | `haiku` | mechanical slice (move, rename, format change), transcription from a complete specification, or a fix list in which every finding is a mechanical finding |
-| implementer / fix | `sonnet` | design / multi-file / judgment slice, or a fix list with any other finding |
-| slice-reviewer | `opus` | a slice's review and re-review, and a Minor sweep re-review after a fix list with any other finding |
-| slice-reviewer | `sonnet` | a Minor sweep re-review after a fix list in which every finding is a mechanical finding |
-
-**A mechanical finding.** Applies to the fix rows, the Minor sweep's re-review rows, and every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer, the scope review's observation check, and the sweep re-review. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo). A fix that changes a rule or behavior any surface states stays off `haiku`. An implementer working from a prose specification takes at least `sonnet`.
+**A mechanical finding.** Applies to every dispatcher weighing a fix list's findings when it chooses that dispatch's model, and to every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer, the scope review's observation check, and the sweep re-review. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo).
 
 ## Red flags
 

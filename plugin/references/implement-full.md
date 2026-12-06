@@ -111,8 +111,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 2. **Dispatch implementers in parallel, capped.**
 
    **The implementer dispatch.** Applies to every runnable slice that is no tiny slice. Dispatch one
-   `superdev:implementer` per slice, in its own slicetree, with its `model` from the controller's model table. Hand it
-   only its own values, never the whole plan:
+   `superdev:implementer` per slice, in its own slicetree. Hand it only its own values, never the whole plan:
    - the slice `spec`, `acceptance`, and `test-applicability`;
    - the feature's change type, the prefix of the ledger's `**Branch:**` line (`scope.js get branch --root
      <run-root>`), never a reconstructed one, and the slice's store reference, its `issue` column in `scope.js get

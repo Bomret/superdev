@@ -264,7 +264,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - The implementer's contract owns the RED-test rule, the diagnosis loop, the test-run bound, and the report.
 - One fixer takes the whole list and never one per finding.
-- **Model**: `opus`. `haiku` only when every finding in the list is mechanical, one whose fix changes no stated rule or behaviour, and any other finding keeps the whole dispatch on `opus`.
+- **Model**: the one you judge right for the list, weighing `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default.
 - **Working directory**: the scope checkout, where its fix commits must land.
 - **Findings**: the list, with `<cycle-base>` and the bases the previous concept names.
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.

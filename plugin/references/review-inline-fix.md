@@ -37,7 +37,7 @@
 
 **The dispatch.** Applies once the worktree is prepared. Dispatch one `superdev:implementer` as its **inline fix dispatch**, with these values. `agents/implementer.md` owns the rest: `### RED-test rule`, `### Sibling surfaces` (the sibling places and the same-defect instances in the reviewed subject's changed files), `### Running tests` (the separate Bash calls), `### Fail-to-pass run` (the test-run bound), and `## Report`.
 
-- **Model**: `opus`. `haiku` only when every item in `<list>` is mechanical, one whose fix changes no stated rule or behaviour.
+- **Model**: the one you judge right for `<list>`, weighing `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default.
 - **Working directory**: `<tree>`, where its commits land on `<branch>`.
 - **Findings**: the complete `<list>`, and `<cycle-base>` = `<tip>`. One implementer takes the whole list.
 - **Hand no `dod.md`, no run root, and no progress log.**
@@ -63,7 +63,7 @@
 - Hand it the step 5 result labelled focused, and `<list>` as quoted data.
 - Its instruction: close or keep each listed item, a warranted cut it did not raise included, check each same-defect instance the fix report names, report any defect the fix introduced, and end with its `Unread:` line over the fix range's changed files. §8's report relays no Unread line.
 - Hand it no implementer report text. It reads the code and the range.
-- **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `superdev:final-reviewer` (`model: opus`) with the same subject and inputs.
+- **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `superdev:final-reviewer` with the same subject and inputs.
 
 **The only cycle.** Applies to the whole inline fix. Run no second cycle, no full suite, and no `simplicity-reviewer`, and read no run trace.
 
