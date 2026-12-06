@@ -1,3 +1,10 @@
+# [0.134.0](https://github.com/Bomret/superdev/compare/v0.133.1...v0.134.0) (2026-12-06)
+
+
+### Features
+
+* **agent-delegation:** let agents spawn child agents under a spawn guard ([1ed2e7e](https://github.com/Bomret/superdev/commit/1ed2e7e9cccf57bb7fc3874549fb62aa3469e6e1)), closes [#773](https://github.com/Bomret/superdev/issues/773) [#776](https://github.com/Bomret/superdev/issues/776) [#777](https://github.com/Bomret/superdev/issues/777) [#775](https://github.com/Bomret/superdev/issues/775) [#774](https://github.com/Bomret/superdev/issues/774)
+
 ## [0.133.1](https://github.com/Bomret/superdev/compare/v0.133.0...v0.133.1) (2026-12-05)
 
 
