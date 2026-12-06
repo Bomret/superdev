@@ -277,13 +277,15 @@ test('Every prefixed spelling of the implementer\'s agent type is fenced.', () =
   }
 });
 
-// run-trace's spawn guard reads its caller as `decide()` does: a string `agent_type` first, then `OURS` matching with a non-empty
-// prefix group. A non-string or missing type reads as not superdev's.
+// run-trace's own `decide()` says whether its spawn guard reads a caller as one of superdev's agents: a `general-purpose` spawn
+// from that caller is blocked exactly then. Combined with the agent's name being `implementer` (`OURS`'s name group), that is the
+// expected tree-guard verdict. A non-string or missing type reads as not superdev's.
 test('tree-guard fences exactly the agent types run-trace\'s spawn guard reads as superdev\'s implementer (INV-0152, INV-0230).', () => {
-  const { OURS } = require(path.join(pluginRoot, 'hooks', 'run-trace.js'));
+  const { OURS, decide: traceDecide } = require(path.join(pluginRoot, 'hooks', 'run-trace.js'));
   const supersImplementer = (agentType) => {
+    const callerIsSuperdevs = traceDecide({ tool_name: 'Agent', agent_id: 'a1', agent_type: agentType, tool_input: { subagent_type: 'general-purpose' } }).block === true;
     const m = typeof agentType === 'string' ? OURS.exec(agentType) : null;
-    return m !== null && Boolean(m[1]) && m[2] === 'implementer';
+    return callerIsSuperdevs && m !== null && m[2] === 'implementer';
   };
   const target = path.join(fx.main, 'a.txt');
   for (const agentType of [...ACCEPTED, ...REJECTED, undefined, '', ['superdev:implementer']]) {

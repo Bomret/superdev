@@ -63,7 +63,6 @@ function decide(input) {
   const ti = input.tool_input || {};
   const type = typeof ti.subagent_type === 'string' ? ti.subagent_type : '';
   const own = OURS.exec(type);
-  // The child's own type is prefixed too: a bare name is an adopter's own agent (ADR 0309).
   const allowed = type === 'Explore' || type === 'Plan' || (own !== null && own[1] && own[2] === caller[2]);
   if (allowed && !('isolation' in ti)) return { block: false };
   return {
