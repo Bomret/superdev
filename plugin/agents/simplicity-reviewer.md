@@ -33,6 +33,12 @@ Applies to every dispatch.
 - Use read-only git only. A hook blocks `git merge`, `push`, `rebase`, `pull`, `subtree push`, `scope.js push`, `gh` and `tea pr merge`, and a `tea api` or `gh api` write to a pull request's `/merge` endpoint. Run no code-host merge or PR API call by any other route.
 - You list findings and apply none. The reviewed tree stays as you found it.
 
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
+
 ## Hygiene
 
 Applies to every dispatch.

@@ -86,6 +86,12 @@ Grep for the claim before you open a file. Read at an offset and limit, not whol
 
 - Re-read no doc and re-run no check already in context.
 
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
+
 ## Hygiene
 
 Applies to every dispatch.

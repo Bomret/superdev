@@ -72,6 +72,12 @@ Applies to a dispatch that hands a range.
 
 Open only the `AGENTS.md` and doc files the changed areas touch. Find the section with `grep -n` and read at an offset and limit. Pipe noisy commands and edit from content already in context.
 
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
+
 ## Hygiene
 
 Applies to every dispatch.

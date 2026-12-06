@@ -1864,4 +1864,4 @@ Concepts: Child agent, Implementer
 Statement: A dispatched superdev agent owns every child agent's work. Its report and self-check cover what its children did, it briefs each child with a contract no weaker than its own, and it verifies a child's result before it relies on it. Writing children work in the parent's checkout on disjoint files the parent names and leave their changes uncommitted; the parent alone stages, commits, and makes the RED and final test runs (ADR 0307).
 Breaks: silently
 Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
-Paths: plugin/agents/*.md
+Paths: plugin/agents/*.md, plugin/references/delegation.md

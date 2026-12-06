@@ -84,6 +84,12 @@ You change no part of the working tree, index, HEAD, or branches, and run no mer
 
 - `/superdev:plan` is where a finding becomes work.
 
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
+
 ## Hygiene
 
 Applies to the gap-audit dispatch.

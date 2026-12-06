@@ -293,6 +293,12 @@ Rely on what is already in context. The loop runs each increment's test file onc
 - Locate a spot with `grep -n` and read it at an offset and limit.
 - Pipe noisy commands, the runner included.
 
+## Child agents
+
+Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+
+Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
+
 ## Hygiene
 
 Applies to every dispatch.
