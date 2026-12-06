@@ -7,7 +7,10 @@
 [ADR 0113](0113-commands-end-on-a-shared-next-block.md)'s set of covered commands.
 
 **Amended by:** [ADR 0307](0307-dispatched-agents-may-spawn-children-under-a-spawn-guard.md), which retires the reason
-"a subagent cannot dispatch one".
+"a subagent cannot dispatch one". Claude Code lets a subagent whose `tools:` lists `Agent` spawn subagents of its own,
+up to three layers below the main conversation. Verified 2026-12-06, against the sub-agents docs
+(`https://code.claude.com/docs/en/sub-agents.md`, "Let subagents spawn their own subagents"), and on Claude Code
+2.1.327 with a logging hook under `claude -p`.
 
 **Amended by:** [ADR 0224](0224-verify-ship-starts-wrap-up-when-every-line-settles.md), which has verify-ship
 start wrap-up at its settled exit instead of offering it (decision 6).
