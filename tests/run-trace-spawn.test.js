@@ -25,11 +25,18 @@ const agentsDir = path.join(path.dirname(hookPath), '..', 'agents');
 const spawn = (agent_type, tool_input, extra) => decide({ tool_name: 'Agent', agent_id: 'a1', agent_type, tool_input, ...extra });
 const SPELLINGS = (name) => [name, `superdev:${name}`, `superdev_${name}`, `superdev-${name}`];
 
-test('A superdev agent, in every prefixed spelling, may spawn Explore, Plan, or its own type in every spelling, bare included', () => {
+test('A superdev agent, in every prefixed spelling, may spawn Explore, Plan, or its own type in every prefixed spelling', () => {
   for (const caller of SPELLINGS('implementer').slice(1)) {
-    for (const child of ['Explore', 'Plan', ...SPELLINGS('implementer')]) {
+    for (const child of ['Explore', 'Plan', ...SPELLINGS('implementer').slice(1)]) {
       assert.equal(spawn(caller, { subagent_type: child, prompt: 'p' }).block, false, `${caller} spawning ${child} passes`);
     }
+  }
+});
+
+// Claude Code reports a plugin agent's type prefixed, so a bare name is an adopter's own agent, never the caller's own (ADR 0309).
+test('A superdev agent, in every prefixed spelling, spawning its own name bare is refused', () => {
+  for (const caller of SPELLINGS('implementer').slice(1)) {
+    assert.equal(spawn(caller, { subagent_type: 'implementer', prompt: 'p' }).block, true, `${caller} spawning a bare implementer is refused`);
   }
 });
 
@@ -113,6 +120,8 @@ test('Run as a process: a refused spawn exits 2 with the reason on stderr; a pas
   assert.strictEqual(denied.status, 2, 'a spawn of another type is refused');
   assert.strictEqual(denied.stderr, `${spawn('superdev:implementer', { subagent_type: 'general-purpose', prompt: 'p' }).reason}\n`, 'stderr carries the reason, one line');
   assert.ok(!denied.stderr.trimEnd().includes('\n'), 'the reason is one line');
+  const bare = pre({ subagent_type: 'implementer', prompt: 'p' }, sub);
+  assert.deepStrictEqual([bare.status, bare.stderr], [2, `${spawn('superdev:implementer', { subagent_type: 'implementer', prompt: 'p' }).reason}\n`], 'a bare self-spawn is refused with the reason, one line');
   assert.deepStrictEqual([pre({ subagent_type: 'Explore', prompt: 'p' }, sub), pre({ subagent_type: 'superdev:implementer', prompt: 'p' }, {})].map((r) => [r.status, r.stderr]), [[0, ''], [0, '']], 'an allowed spawn, and a modelless controller dispatch, pass');
   const post = run({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't', ...sub, tool_input: { subagent_type: 'general-purpose' }, tool_response: {} });
   assert.deepStrictEqual([post.status, post.stderr], [0, ''], 'PostToolUse never refuses');

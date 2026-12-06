@@ -190,10 +190,14 @@ started with `claude --agent`. A spawned subagent's model is the call's `model`,
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
-**Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230). On `PreToolUse` on `Agent`, a call
-carrying an `agent_id` and a superdev `agent_type`, one behind a `superdev:`, `superdev_`, or `superdev-` prefix, may
-spawn only `Explore`, `Plan`, or its own type, and never with `isolation` set; every other such spawn is refused with
-exit 2. A call with no `agent_id`, or with a bare `agent_type` such as `implementer`, passes. `lib/dispatch.js`
+**Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230) and the write fence in
+`hooks/tree-guard.js` (ADR 0148, INV-0152). Both rest on the prefixed `agent_type` observation below (Claude Code
+2.1.327, 2026-12-06), and read an agent type as superdev's only behind a `superdev:`, `superdev_`, or `superdev-` prefix
+(ADR 0309). On `PreToolUse` on `Agent`, a call carrying an `agent_id` and a superdev `agent_type` may spawn only
+`Explore`, `Plan`, or its own type behind one of those prefixes, and never with `isolation` set; every other such
+spawn, a bare self-spawn such as `implementer` included, is refused with exit 2. A call with no `agent_id`, or with a
+bare `agent_type` such as `implementer`, passes. A file-tool write by a bare `implementer` passes the write fence
+without a git call. `lib/dispatch.js`
 records nothing for a call carrying an `agent_id`, so a subagent's own `Agent`, `SendMessage`, or `TaskStop` call opens,
 binds, resumes, or ends no dispatch, and a child's edits still land on the slice by their path.
 
