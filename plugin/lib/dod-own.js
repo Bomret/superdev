@@ -7,47 +7,11 @@ const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { takeOption } = require('./options.js');
-const { parseDodLineReadings, dodSectionRange, readOptionFile, QUALIFIED_TAG_RE, DOD_LINE_RE } = require('./dod-line.js');
-const { STORE_REF_RE } = require('./dod-tags.js');
+const { parseDodLineReadings, dodSectionRange, DOD_LINE_RE } = require('./dod-line.js');
+const { readSlices, ownerOf, missingOwnLines } = require('./dod-owner.js');
 
-// The slices file: one `<store-ref> <component>` pair per line, the component running to the end of the line, every
-// slice under the anchor in every repository. Returns the reference-to-component map.
-function readSlices(file) {
-  const slices = new Map();
-  const problems = [];
-  for (const raw of readOptionFile('--slices-file', file).split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    const m = /^(\S+)\s+(\S.*)$/.exec(line);
-    if (!m || !STORE_REF_RE.test(m[1])) problems.push(`not a "<store-ref> <component>" pair: ${line}`);
-    else if (slices.has(m[1])) problems.push(`reference ${m[1]} listed twice: ${line}`);
-    else slices.set(m[1], m[2].trim());
-  }
-  if (problems.length) fail('dod-own refused the slices file:\n' + problems.join('\n'));
-  return slices;
-}
-
-// The component that owns a checklist line's tag, or the problem that keeps its owner unknown, with the fix.
-function ownerOf(tag, slices, components) {
-  if (!tag) return { problem: 'untagged line', fix: 'tag it with its slices, or with scope (<component>) or docs (<component>)' };
-  if (tag === 'scope' || tag === 'docs') return { problem: `plain ${tag} tag`, fix: `name its repository: ${tag} (<component>)` };
-  const q = QUALIFIED_TAG_RE.exec(tag);
-  if (q) {
-    if (!components.has(q[2])) return { problem: `${tag} names a component no slice carries`, fix: 'name a component the anchor\'s slices carry' };
-    return { owner: q[2] };
-  }
-  const refs = tag.split(/,\s*/);
-  if (refs.some((ref) => /^\d+$/.test(ref))) {
-    return { problem: `id-form tag ${tag}`, fix: 'rewrite its slice ids into store references (scope.js dod-tags)' };
-  }
-  const unknown = refs.filter((ref) => !slices.has(ref));
-  if (unknown.length) {
-    return { problem: `tag names ${unknown.join(', ')}, which no slice under the anchor is`, fix: 'tag it with slices the anchor holds' };
-  }
-  const owners = [...new Set(refs.map((ref) => slices.get(ref)))];
-  if (owners.length > 1) return { problem: `tag names slices of ${owners.join(' and ')}`, fix: 'split it into one line per repository' };
-  return { owner: owners[0] };
-}
+// The fix for a line naming several repositories' slices: `dod-check` derives the integrating repository (ADR 0311).
+const SEVERAL_FIX = "tag it with the integrating repository's slices (scope.js dod-check names it)";
 
 function verbDodOwn(args, stdinRaw) {
   const component = takeOption(args, '--component');
@@ -55,7 +19,7 @@ function verbDodOwn(args, stdinRaw) {
   if (args.length) fail(`dod-own takes no argument "${args[0]}"`);
   if (component === undefined || !component.trim()) fail('dod-own needs --component <name>');
   if (slicesFile === undefined) fail('dod-own needs --slices-file <path>');
-  const slices = readSlices(slicesFile);
+  const slices = readSlices('dod-own', slicesFile);
   const lines = splitLines(stdinRaw || '');
   const masked = maskFencedLines(lines, 'dod-own input', 'trimmed');
   const range = dodSectionRange(masked);
@@ -78,19 +42,13 @@ function verbDodOwn(args, stdinRaw) {
     }
     const [reading] = parseDodLineReadings(masked[i]);
     const o = ownerOf(reading.tag, slices, components);
-    if (o.problem) problems.push(`${o.problem}: ${lines[i].trim()} — fix: ${o.fix}`);
+    if (o.problem) problems.push(`${o.problem}: ${lines[i].trim()} — fix: ${o.fix || SEVERAL_FIX}`);
     else if (o.owner === component) {
       out.push(lines[i]);
-      ownCriteria.push(reading.criterion.trim());
+      ownCriteria.push(reading.criterion);
     }
   }
-  if (!problems.length) {
-    for (const prefix of ['Reachable:', 'Release risk:']) {
-      if (!ownCriteria.some((c) => c.startsWith(prefix))) {
-        problems.push(`${component} owns no ${prefix} line — fix: add one tagged with its slices or scope (${component})`);
-      }
-    }
-  }
+  if (!problems.length) problems.push(...missingOwnLines(component, ownCriteria));
   if (problems.length) fail('dod-own refused:\n' + problems.join('\n'));
   process.stdout.write(out.join('\n') + '\n');
 }

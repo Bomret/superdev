@@ -2,10 +2,14 @@
 
 // Suite for plugin/scripts/scope.js's `dod-check` verb: an anchor body's Absorbs line against its
 // `(triage <ref>)` citations, its `Reachable:` criterion, and its `Release risk:` categories (ADR 0233,
-// INV-0189, INV-0137). The shared directory and `call` come from tests/scope-setup.js.
+// INV-0189, INV-0137), and, with a slices map holding several components, each line's owner on a shared anchor
+// (ADR 0311, INV-0233). The shared directory and `call` come from tests/scope-setup.js.
 
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { call } = require('./scope-setup');
 
 // A well-formed Definition of Done: one Reachable criterion and the shared release-risk form.
@@ -158,4 +162,136 @@ test('A malformed qualified tag is refused with its line named; a well-formed on
   assert.deepStrictEqual(refusal(r), ['malformed qualified tag "docs ()": - [ ] it holds — docs () — met: seen']);
   r = call(['dod-check'], body(null, '- [ ] it holds — scope (Billing API)').replace(' — scope\n', ' — scope (Billing API)\n'));
   assert.ok(r.ok, 'a body tagged scope (Billing API) passes: ' + (r.err || ''));
+});
+
+// The shared-map cases (ADR 0311): a slices map and an edges file written into this suite's own directory.
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-dod-check-'));
+after(() => fs.rmSync(dir, { recursive: true, force: true }));
+let fileCount = 0;
+const file = (...lines) => {
+  const f = path.join(dir, `f-${fileCount++}.txt`);
+  fs.writeFileSync(f, lines.join('\n') + '\n');
+  return f;
+};
+const check = (text, slices, edges) =>
+  call(['dod-check', ...(slices ? ['--slices-file', slices] : []), ...(edges ? ['--edges-file', edges] : [])], text);
+
+test('An unknown argument, and --edges-file without --slices-file, are refused.', () => {
+  r = call(['dod-check', '--bogus'], body(null));
+  assert.ok(!r.ok && /dod-check takes no argument "--bogus"/.test(r.err), r.err);
+  r = check(body(null), undefined, file('01 02'));
+  assert.ok(!r.ok && /dod-check needs --slices-file with --edges-file/.test(r.err), r.err);
+});
+
+test('A one-component map checks exactly what no map checks.', () => {
+  const one = file('01 API', '#7 API');
+  r = check(body('#158', '- [ ] Closes the gap (triage #158) — 01'), one);
+  assert.ok(r.ok && r.out === '', 'a one-component map passes a well-formed body: ' + (r.err || ''));
+  r = check(body('#158', '- [ ] Closes the gap — 01'), one);
+  assert.deepStrictEqual(refusal(r), ['Absorbs entry #158 is cited by no criterion']);
+});
+
+// A shared anchor of API (01, 02) and Web (03, #7), each owning its own Reachable: and four-category Release risk: line.
+const SHARED = file('01 API', '02 API', '03 Web', '#7 Web');
+const own = (c) => [
+  `- [ ] Reachable: ${c} answers — scope (${c})`,
+  `- [ ] Release risk: rollback none; deploy-window data compatibility none; consumer compatibility none; production visibility none — scope (${c})`,
+];
+const shared = (...criteria) => ['# Epic', '', '## Definition of Done', '', ...criteria, ...own('API'), ...own('Web'), '', '## Non-goals', ''].join('\n');
+
+test('On a shared map every line whose owner cannot be told is refused, naming it and its fix.', () => {
+  r = check(shared('- [ ] it serves — 01, 02', '- [ ] it shows — #7', '- [ ] the guide — docs (Web)'), SHARED);
+  assert.ok(r.ok && r.out === '', 'a shared body whose owners are all clear passes: ' + (r.err || ''));
+  const cases = [
+    ['- [ ] nobody owns me', 'untagged line: - [ ] nobody owns me — fix: '],
+    ['- [ ] it holds — scope', 'plain scope tag: - [ ] it holds — scope — fix: '],
+    ['- [ ] the guide — docs', 'plain docs tag: - [ ] the guide — docs — fix: '],
+    ['- [ ] elsewhere — scope (Mobile)', 'scope (Mobile) names a component no slice carries: - [ ] elsewhere — scope (Mobile) — fix: '],
+    ['- [ ] lost — 09', 'tag names 09, which no slice under the anchor is: - [ ] lost — 09 — fix: '],
+  ];
+  for (const [line, problem] of cases) {
+    r = check(shared(line), SHARED);
+    const lines = refusal(r);
+    assert.strictEqual(lines.length, 1, `${line} gives one problem: ${r.err}`);
+    assert.ok(lines[0].startsWith(problem), `${line} names its problem: ${r.err}`);
+  }
+});
+
+test('On a shared map each component owns its own Reachable: line and Release risk: lines naming all four categories.', () => {
+  const noWebReach = ['# Epic', '', '## Definition of Done', '', ...own('API'), own('Web')[1], ''].join('\n');
+  assert.deepStrictEqual(refusal(check(noWebReach, SHARED)), ['Web owns no Reachable: line — fix: add one tagged with its slices or scope (Web)']);
+  const thinRisk = ['# Epic', '', '## Definition of Done', '', ...own('API'), own('Web')[0], '- [ ] Release risk: rollback none — 03', ''].join('\n');
+  assert.deepStrictEqual(refusal(check(thinRisk, SHARED)), [
+    'no Release risk: line Web owns names deploy-window data compatibility',
+    'no Release risk: line Web owns names consumer compatibility',
+    'no Release risk: line Web owns names production visibility',
+  ]);
+  r = check(shared('- [ ] it serves — 01').replace('## Definition of Done', '## Acceptance'), SHARED);
+  assert.ok(!r.ok && /dod-check refused: the body carries no ## Definition of Done section/.test(r.err), r.err);
+});
+
+// Four components: API (01, 02), Web (03, #7), Mobile (05), Ops (08), Infra (09), each owning its own lines.
+const WIDE = file('01 API', '02 API', '03 Web', '#7 Web', '05 Mobile', '08 Ops', '09 Infra');
+const wide = (...criteria) =>
+  ['## Definition of Done', '', ...criteria, ...['API', 'Web', 'Mobile', 'Ops', 'Infra'].flatMap(own), ''].join('\n');
+const ownerOfLine = (line, ...edges) => refusal(check(wide(line), WIDE, file(...edges)));
+
+test('A line naming several components\' slices names the integrating repository reached through gates.', () => {
+  const both = '- [ ] it works end to end — 01, 03';
+  assert.deepStrictEqual(ownerOfLine(both, '03 01 gate'), [`tag names slices of API and Web: ${both} — fix: owner Web: tag it with 03`]);
+  const hop = '- [ ] it works end to end — 02, #7';
+  assert.deepStrictEqual(ownerOfLine(hop, '#7 03', '03 01 gate'), [`tag names slices of API and Web: ${hop} — fix: owner Web: tag it with #7`]);
+  const chain = '- [ ] the three work together — 01, 03, 05';
+  assert.deepStrictEqual(ownerOfLine(chain, '03 01 gate', '05 #7 gate'), [`tag names slices of API and Web and Mobile: ${chain} — fix: owner Mobile: tag it with 05`]);
+  assert.deepStrictEqual(ownerOfLine(both, '03 01 gate', '08 09 gate', '09 08 gate'), [`tag names slices of API and Web: ${both} — fix: owner Web: tag it with 03`],
+    'a gate cycle among components the line does not tag leaves the owner unchanged');
+});
+
+test('Unmarked cross-component edges, or a gate cycle among the tagged components, name ask the operator.', () => {
+  const both = '- [ ] it works end to end — 01, 03';
+  const ask = [`tag names slices of API and Web: ${both} — fix: ask the operator: mark a gate, or name the owner`];
+  assert.deepStrictEqual(ownerOfLine(both, '03 01'), ask);
+  assert.deepStrictEqual(ownerOfLine(both, '03 01 gate', '01 #7 gate'), ask);
+});
+
+test('On a headed body and a store-reference map, dod-check accepts exactly what dod-own accepts for every component.', () => {
+  const refs = file('API-1 API', 'API-2 API', 'WEB-1 Web');
+  const reach = (c) => `- [ ] Reachable: ${c} answers — scope (${c})`;
+  const risk = (c) => `- [ ] Release risk: rollback none; deploy-window data compatibility none; consumer compatibility none; production visibility none — scope (${c})`;
+  const bodies = [
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] it serves — API-1, API-2', '- [x] it shows — WEB-1 — met: seen'],
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] both — API-1, WEB-1'],
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] early — 01'],
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] it holds — scope'],
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] nobody owns me'],
+    [reach('API'), risk('API'), reach('Web'), risk('Web'), '- [ ] elsewhere — docs (Mobile)'],
+    [reach('API'), risk('API'), risk('Web')],
+    [reach('API'), reach('Web'), risk('Web')],
+    ['- [ ] `x` Reachable: led by a span — scope (API)', risk('API'), reach('Web'), risk('Web')],
+  ];
+  for (const lines of bodies) {
+    const text = ['# Epic', '', '## Definition of Done', '', ...lines, ''].join('\n');
+    const checked = check(text, refs).ok;
+    const owned = ['API', 'Web'].every((c) => call(['dod-own', '--component', c, '--slices-file', refs], text).ok);
+    assert.strictEqual(checked, owned, `dod-check ${checked ? 'accepts' : 'refuses'} and dod-own ${owned ? 'accepts' : 'refuses'}: ${lines.join(' | ')}`);
+  }
+});
+
+test('A malformed map or edges line, a repeated key or pair, an unknown edge key, and a same-component gate edge are refused.', () => {
+  const cases = [
+    [file('01 API', 'nonsense'), undefined, 'refused the slices file:\nnot a "<key> <component>" pair: nonsense'],
+    [file('01 API', 'x-1 Web'), undefined, 'not a "<key> <component>" pair: x-1 Web'],
+    [file('01 API', '01 API'), undefined, 'key 01 listed twice: 01 API'],
+    [file('01 API', '01 Web'), undefined, 'key 01 listed twice, under two components: 01 Web'],
+    [SHARED, file('01'), 'refused the edges file:\nnot a "<from> <to>" or "<from> <to> gate" line: 01'],
+    [SHARED, file('03 01 gated'), 'not a "<from> <to>" or "<from> <to> gate" line: 03 01 gated'],
+    [SHARED, file('03 01', '03 01 gate'), 'edge 03 01 listed twice: 03 01 gate'],
+    [SHARED, file('03 01 gate', '03 01 gate'), 'edge 03 01 listed twice: 03 01 gate'],
+    [SHARED, file('03 99'), 'edge names 99, which the slices map lacks: 03 99'],
+    [SHARED, file('02 01 gate'), 'gate edge within one component API: 02 01 gate'],
+  ];
+  for (const [slices, edges, message] of cases) {
+    r = check(shared('- [ ] it serves — 01'), slices, edges);
+    assert.ok(!r.ok && r.err.includes(message), `refuses with "${message}": ${r.err}`);
+  }
 });
