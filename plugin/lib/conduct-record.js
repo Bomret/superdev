@@ -304,13 +304,31 @@ function markerVerdict(text) {
   return 'failed no-marker';
 }
 
+// `usable`, or `refused <reason>`, for one `claude auth status --json` result (docs/known-issues.md). The expiry is read only for a
+// claude.ai login with no API key in use: any other login reads usable whatever `loginExpiresAt` holds, and a null or absent one is no expiry.
+function auth(args, stdin) {
+  noExtra('auth', args);
+  let status = null;
+  try { status = JSON.parse(stdin); } catch { /* refused below */ }
+  if (status === null || typeof status !== 'object' || Array.isArray(status)) return console.log('refused the login status is not JSON');
+  if (status.loggedIn !== true) return console.log('refused not logged in');
+  const expiry = status.loginExpiresAt;
+  if (status.authMethod === 'claude.ai' && (status.apiKeySource === null || status.apiKeySource === undefined) && expiry !== null && expiry !== undefined) {
+    const at = typeof expiry === 'string' ? Date.parse(expiry) : NaN;
+    if (Number.isNaN(at)) return console.log('refused the claude.ai login expiry is unreadable');
+    if (at <= Date.now()) return console.log(`refused the claude.ai login expired at ${expiry}`);
+  }
+  console.log('usable');
+}
+
 const SUBS = { init, add, set, clear, get, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify`);
+  if (sub === 'auth') return auth(argv, stdin || '');
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 

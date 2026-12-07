@@ -570,3 +570,19 @@ installed version (`0.131.0`, `0.132.0`), and `claude plugin list --json` printe
 `0.132.0` and `installPath` `.../cache/superdev/superdev/0.132.0`, the same values `installed_plugins.json` records after
 its `lastUpdated` of the same day. The listing reads that local record and made no network call. That a new `claude -p`
 session loads the recorded `installPath` was not exercised, since an update would change the installed plugin.
+
+## `claude auth status --json` reports whether a headless session can authenticate
+
+`/superdev:conduct` starts headless `claude -p` sessions that run for hours (ADR 0310). A claude.ai login past its expiry
+fails such a session only after it starts. `claude auth status --json` prints `loggedIn`, `authMethod`, `apiKeySource`
+where an API key is in use, and `loginExpiresAt`, an ISO time for a claude.ai login. That a token login carries no
+expiry and that `apiKeySource` is absent without a key are read from the output shape, and no token login was exercised.
+
+**Mitigation (implemented):** `scope.js conduct auth` reads the JSON and refuses a status that is not JSON, not logged
+in, or a claude.ai login with no API key whose `loginExpiresAt` is past or unparseable. The conduct skill runs it before
+every start and resume.
+
+**Fix required at:** none.
+
+Verified 2026-12-07, on Claude Code 2.1.334: `claude auth status --json` printed `loggedIn` `true`, `authMethod`
+`claude.ai`, no `apiKeySource` key, and `loginExpiresAt` `2027-01-05T22:08:42.016Z`.

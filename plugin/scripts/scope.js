@@ -624,7 +624,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-own':
       libDodOwn().verbDodOwn(args, stdinJson);
       break;
-    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify` and `set … question -` read stdin.
+    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, and `set … question -` read stdin.
     case 'conduct':
       libConduct().verbConduct(cwd, args, stdinJson);
       break;
@@ -683,11 +683,11 @@ function helpTarget(argv) {
   return [argv[0]];
 }
 
-// True for `conduct classify` and `conduct set <label> question -` (flags may stand anywhere, each with its values), the two
+// True for `conduct classify`, `conduct auth`, and `conduct set <label> question -` (flags may stand anywhere, each with its values), the
 // `conduct` calls that read stdin.
 const isConductStdinInvocation = (argv) => {
   if (argv[0] !== 'conduct') return false;
-  if (argv[1] === 'classify') return true;
+  if (argv[1] === 'classify' || argv[1] === 'auth') return true;
   if (argv[1] !== 'set') return false;
   const positional = [];
   for (let i = 2; i < argv.length; i++) {
