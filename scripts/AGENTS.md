@@ -185,7 +185,7 @@ PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in
 `hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`. A module that
 fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`. It
 takes `writeFileAtomic` from `atomic-write.js` and `drivePath` from `drive-path.js`. It keeps each tree's snapshot in
-`<run-root>/tree-snapshots/`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `publish-kb.js` takes
+`<run-root>/tree-snapshots/`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
 `refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends a `ledger`
 trace event like every other ledger-writing verb. Normalisation is per
