@@ -1866,7 +1866,7 @@ Breaks: silently
 Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
 Paths: plugin/agents/*.md, plugin/references/delegation.md
 
-### INV-0232
+### INV-0234
 
 Class: architecture
 Concepts: Sibling repository, Repository component, Operator configuration, Shared anchor
