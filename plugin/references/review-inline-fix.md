@@ -49,18 +49,18 @@
 - **`<branch>` still points at `<tip>`** (the implementer committed nothing) → stop. Run `## The early-exit cleanup` and say so.
 - **A report with no checked-and-changed list of sibling surfaces** → send it back to the implementer once, as a report defect.
 
-## 5. The focused run
+## 5. The file run
 
-**One focused run.** Applies once the fix report is accepted. With `<tree>` as the working directory, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test focused --since <tip>` once. It runs over every path changed since `<tip>`, a path the fix deleted included.
+**One file run.** Applies once the fix report is accepted. With `<tree>` as the working directory, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --since <tip> -- <command>` once from the tree root. `<command>` runs only the files appended to it, and `--since` appends the test files changed since `<tip>` that exist at the fix tip.
 
-- **No path changed since `<tip>`, which the verb refuses, or no test command configured** → run no test and record `not run: <reason>`.
+- **No test file changed since `<tip>` that exists at the fix tip, or no test command configured** → run no test and record `not run: no test file`, or `not run: <reason>` for no command.
 - Every test run runs in the background, its exit status written into its output file, and you wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
 
 ## 6. The warm re-review
 
-**Continue the reviewer.** Applies once the focused run ended. Continue the review's own `final-reviewer` through SendMessage. Its subject is the fix range `<tip>..<fix-tip>` as full commits, `<fix-tip>` being `git -C <tree> rev-parse HEAD`.
+**Continue the reviewer.** Applies once the file run ended. Continue the review's own `final-reviewer` through SendMessage. Its subject is the fix range `<tip>..<fix-tip>` as full commits, `<fix-tip>` being `git -C <tree> rev-parse HEAD`.
 
-- Hand it the step 5 result labelled focused, and `<list>` as quoted data.
+- Hand it the step 5 result, and `<list>` as quoted data.
 - Its instruction: close or keep each listed item, a warranted cut it did not raise included, check each same-defect instance the fix report names, report any defect the fix introduced, and end with its `Unread:` line over the fix range's changed files. §8's report relays no Unread line.
 - Hand it no implementer report text. It reads the code and the range.
 - **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `superdev:final-reviewer` with the same subject and inputs.

@@ -83,10 +83,10 @@ requested, so the minimalism ladder still forbids every abstraction the `spec` d
 test on it, and where two fixtures both prove the behaviour take the cheaper one, unless the integration is itself
 the behaviour under test. Your report carries both.
 
-**Test runs.** Applies to every test run of a slice. Run the command `test-selection.md` selects, through `scope.js
-test`, per its `## The two commands` and its `## The changed-path set` **The build loop**, **Only the work's tests**, and
-**A focused fence that repeats the full fence**. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice
-started.
+**Test runs.** Applies to every test run of a slice. Every run is a file run through `scope.js test path`, per
+`test-selection.md`'s `## The two commands` and `## The build loop`: one run per increment and one final run of the
+slice's own test files. A slice that changes no test file makes no run, and you never run `test focused`, `test full`, or
+`test whole`. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice started.
 
 **A failing test the slice did not cause is named, never fixed.** Applies to a test that also fails at the slice's
 base commit, and to a flaky test the slice did not touch, even when it passes at that base. Name it in your report. Fix none, block on none, and count no strike for it; the scope review's fix loop

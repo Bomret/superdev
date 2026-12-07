@@ -79,7 +79,7 @@ Applies to a slice dispatch. A fix dispatch follows the RED-test rule below.
 - `behavior`: build test-first as `## Test-driven development` states.
 - `mechanical` (pure move, rename, or format): write no new test. The existing suite is the net.
 - `docs`: write no new test.
-- `mechanical` and `docs`: run the selected test command over your changed paths.
+- `mechanical` and `docs`: make one file run over the test files your changed paths include, per `### Running tests`, and no run where none is a test file.
 
 ## Test-driven development
 
@@ -140,16 +140,15 @@ GREEN: write the minimal code to pass it → the next increment's run, or the fi
 
 Applies to every test run in any dispatch.
 
-Run only the tests that verify your work, and make each run answer a question no earlier run at the same commit answered (`${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## Every run answers a question`). Run each through the runner `${CLAUDE_PLUGIN_ROOT}/scripts/scope.js test`, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` states in `## The two commands` and `## The changed-path set`. `/superdev:ship` takes the scope's full-suite evidence, and you make no full-suite run.
+Run only the tests that verify your work, and make each run answer a question no earlier run at the same commit answered (`${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## Every run answers a question`). Run each through the runner `${CLAUDE_PLUGIN_ROOT}/scripts/scope.js test`, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` states in `## The two commands` and `## The build loop`. Every run you make is a file run of test files, and the one wide run a fix dispatch allows is the red-evidence closer below.
 
-- Your runs: one `scope.js test path <file> -- <command>` per increment, naming the one test file the increment works on, run after you write its new test and before you write the code that passes it. That run shows the new test failing and the file's earlier tests passing. You make no separate GREEN run per increment. Once the last increment is committed, run `scope.js test focused --since <range-start>` once over the whole changed-path set: it is the last GREEN and the final check. Name the ref, and build no path list in the shell. On a review fix dispatch whose list holds a red-evidence finding that names no failed test file, the ref is `<range-base>` where the focused fence differs from the full fence, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The changed-path set`. Each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run, unless that focused run's recorded path set holds it. A step that works on no test file runs that focused command. A failing final run is a RED step: fix, commit, and run it again.
+- Your runs: one `scope.js test path <file> -- <command>` per increment, naming the one test file the increment works on, run after you write its new test and before you write the code that passes it. That run shows the new test failing and the file's earlier tests passing. You make no separate GREEN run per increment. Once the last increment is committed, run one `scope.js test path --since <range-start> -- <command>` from the tree root: it appends every test file your range changed, and it is the last GREEN and the final check. A step that changes no test file makes no run. A failing final run is a RED step: fix, commit, and run it again.
 - On an inline fix dispatch, run any revert, each test run, and the restore as separate Bash calls.
-- Ship's runs: `test full`, `test whole`, and a `test focused` with neither a path nor a ref, which runs the full command.
-- Where the focused fence of `docs/agents/verification.md` repeats the full fence, each increment runs its one test file through `scope.js test path <file> -- <command>`, and your final run is one `scope.js test path --since <range-start> -- <command>` from the tree root, which appends every test file your range changed. Each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run. You make no whole-set run, a red-evidence finding on your list included: that final `test path` run is the run you make before your report.
+- Red evidence on a review fix dispatch: each failed test file a red-evidence finding on your list names gets its own `scope.js test path` run at the cycle's tip, unless the final run's recorded path set holds it. A red-evidence finding that names no failed test file gets one `scope.js test full` run at the cycle's tip on a clean tree, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`.
 - `<range-start>`: `<base>` on a slice dispatch and a slice fix dispatch, `<sweep-base>` on a sweep fix dispatch, and `<cycle-base>` on a review fix dispatch and an inline fix dispatch.
 - Run every test run in the background, its exit status written into its output file, and wait for that line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The two commands` states. A run may first wait for a test slot, so the Bash ceiling never decides its end.
 - Pass every secret to a test run through the environment and keep it out of the command's arguments. The run trace records test arguments verbatim and is published to the remote run-state ref.
-- A `run full`, `run whole`, or `run timing` line recorded in your dispatch window is a Minor review finding, so run only the commands above.
+- A `run focused`, `run whole`, or `run timing` line recorded in your dispatch window, and a `run full` line outside the red-evidence closer above, is a Minor review finding, so run only the commands above.
 
 ### Edit tools
 
@@ -270,7 +269,7 @@ Keep each edit inside the bound `## Scope of the work` states.
 
 Applies to every dispatch.
 
-Rely on what is already in context. The loop runs each increment's test file once and the changed-path set once by design.
+Rely on what is already in context. The loop runs each increment's test file once and the final file run once by design.
 
 - Scope with `git diff --stat` and `git log --oneline -N`.
 - Locate a spot with `grep -n` and read it at an offset and limit.

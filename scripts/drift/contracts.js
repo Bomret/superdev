@@ -644,16 +644,26 @@ const OBSERVATION_NO_SUITE_RUN_DOC = [path.join('references', 'review-scope-mode
 // reported") walks past.
 const OBSERVATION_NO_SUITE_RUN_PATTERN = /\b(?:suite|test|entry|exit|focused|full)\s+runs?\b|§\s*4\.2\b|\bfailing\s+(?:tests?|runs?)\b/gi;
 
-// ADR 0255, INV-0193: review prose instructs no full or whole-repo run, by IMPLEMENT_NO_FULL_RUN_PATTERNS, outside the ad-hoc
-// clause in which the operator asks for the full suite; that clause is the list item this marker opens.
+// ADR 0313: the run handoff's one `scope.js test full` is the only full run an implement document instructs. The entry is the
+// document that run lives in.
+const IMPLEMENT_NO_FULL_RUN_ADMITTED = path.join('references', 'run-handoff.md');
+
+// ADR 0255, INV-0193, ADR 0313: review prose instructs no full or whole-repo run, by IMPLEMENT_NO_FULL_RUN_PATTERNS, outside the fix
+// cycle's closer for a red result that names no failed test file, and outside the ad-hoc clause in which the operator asks
+// for the full suite. Each is the list item its marker opens; the closer lives in the one document that owns the fix cycle's runs.
 const SCOPE_REVIEW_NO_FULL_RUN_DOCS = [path.join('skills', 'review', 'SKILL.md'), path.join('agents', 'final-reviewer.md')];
 const SCOPE_REVIEW_OPERATOR_ASKED = /^\s*- \*\*The operator asks for the full suite\*\*/;
+const SCOPE_REVIEW_NO_FILE_CLOSER = /^\s*- \*\*A result that names no failed test file\*\*/;
+const SCOPE_REVIEW_NO_FILE_CLOSER_DOC = path.join('references', 'review-scope-mode.md');
 
 module.exports = {
   OBSERVATION_NO_SUITE_RUN_DOC,
   OBSERVATION_NO_SUITE_RUN_PATTERN,
   SCOPE_REVIEW_NO_FULL_RUN_DOCS,
   SCOPE_REVIEW_OPERATOR_ASKED,
+  SCOPE_REVIEW_NO_FILE_CLOSER,
+  SCOPE_REVIEW_NO_FILE_CLOSER_DOC,
+  IMPLEMENT_NO_FULL_RUN_ADMITTED,
   IMPLEMENT_NO_FULL_RUN_DOCS,
   IMPLEMENT_NO_FULL_RUN_PATTERNS,
   NO_TEST_RUN_DOCS,

@@ -42,5 +42,5 @@ child did.
 it. Wait for every child to end before you report or commit.
 
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
-RED runs and the final focused run. A child writes none of your report, your progress log, or the
+RED runs and the final file run. A child writes none of your report, your progress log, or the
 run root's `reports/` files.

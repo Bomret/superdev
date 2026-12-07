@@ -74,7 +74,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **A verification dispatch** → `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc rather than a shell argument.
 - **Then, for either** → ask `scope.js denial <pass> [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → do the pass inline, a `block …` verdict blocks, and `relay` makes a relayed stop. On the `full` tier, `implement-full-denied.md` owns the inline pass, the verify skill on a `behavior` slice included.
 
-**Agents carry their own discipline.** Applies to every dispatch. Pass specifics, not lectures. A `mechanical` or `docs` slice invents no tests: the loop's runs and the full-suite evidence `/superdev:ship` takes, from the named CI checks or a local run (a full run, or the carry or recorded rerun `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` admits), are the net.
+**Agents carry their own discipline.** Applies to every dispatch. Pass specifics, not lectures. A `mechanical` or `docs` slice invents no tests: the existing suite is the net: the run handoff's full run, or the named CI checks (`${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md`'s **The full run**).
 
 ## Config + input
 

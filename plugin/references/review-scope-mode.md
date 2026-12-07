@@ -12,7 +12,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 0. Config
 
-**The test command.** Applies to every test run of a scope review. The review starts no full-suite or whole-repo run (ADR 0255, INV-0193). Its fix cycles run focused and path runs, and the scope's full-suite evidence is taken at `/superdev:ship`, through the named checks or a local run. Before the first reviews, see §4.2's red evidence.
+**The test command.** Applies to every test run of a scope review. The review starts no full-suite or whole-repo run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red result names no failed test file (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
 
 **The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` and `--conducted` included.
 
@@ -165,6 +165,9 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **A failing test the scope did not cause** is this Critical finding too, and joins the fix list. A triage record for it may sit beside its fix, never in its place.
 - **It joins §4.6's fix list**, and its cycle counts toward the 3-cycle cap of §4.7.
+- **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
+  - **A result that names failed test files** closes by a passing `scope.js test path` run of each failed file at the cycle's tip.
+  - **A result that names no failed test file** (a `files=` field empty, a failed named check) closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
 - **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it, or `covered … clean-tip` once the review confirms the tip clean. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
 - **The report says ship takes the full-suite evidence again**, from the named checks or a local run.
 
@@ -260,7 +263,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.
 - **Commit values**: the feature's change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference. Its fix commits' messages take both, per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
 - **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, a fresh dispatch after a failed, denied, or model-changing resume included. The implementer's `## The verify skill` owns when it follows it.
-- **Red-evidence findings**: a red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, widens the cycle's final focused run to `test focused --since <range-base>`, and where the focused fence repeats the full fence the cycle's final `test path --since <cycle-base>` run closes it instead. A red-evidence finding that names failed test files adds a `test path` run of each of them at the cycle's tip, in either fence configuration. Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The changed-path set`. Name the finding as red evidence and hand the range-base input above.
+- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each of them at the cycle's tip, beside the cycle's final `test path --since <cycle-base>` run. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.
 - **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files as an observation, unfixed. The re-review reads each instance the report names.

@@ -75,7 +75,7 @@ The dispatch names the subject. Assume no range exists beyond it. `${CLAUDE_PLUG
 - **Reach.** The code and prose the subject bears on, read at the subject's tip with `git grep -F`, never in the working tree. For each file the subject changes, search for its path in every spelling: the repository path, the plugin-relative path, `${CLAUDE_PLUGIN_ROOT}/…`, a relative `require`, and the basename, and for each glob or directory citation that covers it, such as an invariant's `Paths:` glob. For each changed or removed `## ` heading and bold concept label, search its old wording and its new, a label with and without its trailing period. For each changed or removed exported or defined symbol, search it as a whole word. Read each hit's enclosing concept or function, never the whole file.
 - **Fix cycle's range.** A re-review's dispatch names it. It feeds `### Run-trace findings` and, outside a warm re-review, is never your subject.
 - **Named instances.** A re-review's dispatch hands the same-defect instances the fix report names. Read each, and report any instance of the defect still standing in the files the scope changes.
-- **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's focused run and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
+- **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's file run, or `not run: no test file`, and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
 - **Ad-hoc dispatch subject.** The diff the dispatch names. For a working-tree or path scope diffed against `HEAD`, the controller stages untracked files with `git add -N :/` or says it could not. You mutate nothing.
 - **Standing-code dispatch subject.** The files under the path at `HEAD`. Read them as they stand and apply every check to the code itself.
 - **Suite result or command.** `### Suite run` states it.
@@ -86,10 +86,10 @@ Applies to every review dispatch.
 
 Run no test. Review against the suite result the controller hands you, and judge whether it covers the changed code. The controller says which run it is.
 
-- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and `/superdev:ship` takes the scope's full-suite evidence, through the named CI checks or a local run. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
-- On an ad-hoc dispatch: the focused run over the range's changed paths, the full suite where the operator asked for it, or no run with its reason. An inline-fix re-review gets the focused run over the fix range, run in the fix worktree.
+- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
+- On an ad-hoc dispatch: the file run of the range's changed test files that exist at its tip, or `not run: no test file`, or no run with its reason. An inline-fix re-review gets the file run over the fix range, run in the fix worktree.
 - On a standing-code dispatch: no run.
-- The Assessment's `Full-suite run` line reports the handed run, and names it focused where it is. A dispatch that hands no run reads `not run`.
+- The Assessment's `Test run` line reports the handed run. A dispatch that hands no run reads `not run`.
 
 ### Judge discipline
 
@@ -215,14 +215,14 @@ document order: `<criterion>` — holds | broken: <why> | ceiling: <partial evid
 [scope dispatch only; one note, per the four gates in `### The ceiling note`; omit this section entirely when nothing qualifies]
 
 ### Assessment
-Full-suite run: [pass | fail | not run | denied — degraded pass]
+Test run: [pass | fail | not run | denied — degraded pass]
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
 Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>): …` on a scope dispatch]
 ```
 
 - Categorize each finding by its actual severity. Acknowledge what is done well. Give a clear verdict.
-- `Full-suite run: fail` makes the verdict `Ready to merge? No`, a failing focused run included. A red suite is disqualifying on its own, and the axes never outvote it.
+- `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
 - A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
 - `### Ceiling` sits outside the severity ladder, because the Issues format has a *what's wrong* field and a ceiling note has none.
 
