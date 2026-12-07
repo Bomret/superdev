@@ -257,11 +257,12 @@ test('Denied: a submodule\'s gitdir under the main `.git/modules/`.', () => {
   assert.equal(decideM(implementerWrite(path.join(modules, 'hooks', 'pre-commit'), fx.main)).block, true, "a write to a submodule's gitdir hooks is denied");
 });
 
-const ACCEPTED = ['superdev:implementer', 'superdev_implementer', 'superdev-implementer', 'implementer'];
-const REJECTED = ['other:implementer', 'xsuperdev:implementer', 'superdev:implementerx', 'superdev:slice-reviewer'];
-// `implementer` bare or after a `superdev:`, `superdev_`, or `superdev-` prefix (INV-0152). Another plugin's implementer, a
-// prefix or suffix around the name, and every other superdev agent pass.
-test('Every spelling of the implementer\'s agent type that run-trace\'s `OURS` accepts for superdev\'s agents is fenced.', () => {
+const ACCEPTED = ['superdev:implementer', 'superdev_implementer', 'superdev-implementer'];
+const REJECTED = ['implementer', 'other:implementer', 'xsuperdev:implementer', 'superdev:implementerx', 'Superdev:implementer', 'superdev:Implementer', 'superdev:slice-reviewer'];
+// `implementer` after a `superdev:`, `superdev_`, or `superdev-` prefix, matched case-sensitively (INV-0152, ADR 0309). A bare
+// `implementer` is an adopter's own agent, because Claude Code reports a plugin agent's type prefixed; it passes, as do another
+// plugin's implementer, a prefix or suffix around the name, a case variant, and every other superdev agent.
+test('Every prefixed spelling of the implementer\'s agent type is fenced.', () => {
   const linked = path.join(fx.base, 'linked-spellings');
   git(['worktree', 'add', '-q', '-b', 'linked-spellings', linked], fx.main);
   const targets = [
@@ -276,11 +277,19 @@ test('Every spelling of the implementer\'s agent type that run-trace\'s `OURS` a
   }
 });
 
-test('tree-guard and run-trace agree on which implementer spellings are superdev\'s: a spelling `OURS` accepts is fenced, and one it rejects passes (INV-0152).', () => {
-  const { OURS } = require(path.join(pluginRoot, 'hooks', 'run-trace.js'));
+// run-trace's own `decide()` says whether its spawn guard reads a caller as one of superdev's agents: a `general-purpose` spawn
+// from that caller is blocked exactly then. Combined with the agent's name being `implementer` (`OURS`'s name group), that is the
+// expected tree-guard verdict. A non-string or missing type reads as not superdev's.
+test('tree-guard fences exactly the agent types run-trace\'s spawn guard reads as superdev\'s implementer (INV-0152, INV-0230).', () => {
+  const { OURS, decide: traceDecide } = require(path.join(pluginRoot, 'hooks', 'run-trace.js'));
+  const supersImplementer = (agentType) => {
+    const callerIsSuperdevs = traceDecide({ tool_name: 'Agent', agent_id: 'a1', agent_type: agentType, tool_input: { subagent_type: 'general-purpose' } }).block === true;
+    const m = typeof agentType === 'string' ? OURS.exec(agentType) : null;
+    return callerIsSuperdevs && m !== null && m[2] === 'implementer';
+  };
   const target = path.join(fx.main, 'a.txt');
-  for (const agentType of [...ACCEPTED, 'other:implementer', 'xsuperdev:implementer', 'superdev:implementerx']) {
-    assert.equal(decideM({ ...implementerWrite(target, fx.main), agent_type: agentType }).block, OURS.test(agentType), `tree-guard and run-trace's OURS agree on ${agentType}`);
+  for (const agentType of [...ACCEPTED, ...REJECTED, undefined, '', ['superdev:implementer']]) {
+    assert.equal(decideM({ ...implementerWrite(target, fx.main), agent_type: agentType }).block, supersImplementer(agentType), `tree-guard and run-trace agree on ${JSON.stringify(agentType)}`);
   }
 });
 
@@ -301,8 +310,10 @@ test('The controller, every other agent type, and a subagent call naming no agen
         { label: 'the doc-writer', input: { ...implementerWrite(target, fx.main), agent_type: 'superdev:doc-writer' } },
         { label: 'a general-purpose subagent', input: { ...implementerWrite(target, fx.main), agent_type: 'general-purpose' } },
         { label: 'a subagent naming no agent type', input: { ...implementerWrite(target, fx.main), agent_type: undefined } },
+        { label: 'an empty agent type', input: { ...implementerWrite(target, fx.main), agent_type: '' } },
         { label: 'a non-string agent type', input: { ...implementerWrite(target, fx.main), agent_type: ['superdev:implementer'] } },
         ...REJECTED.map((t) => ({ label: `agent type ${t}`, input: { ...implementerWrite(target, fx.main), agent_type: t } })),
+        { label: 'a bare implementer writing the main .git/config', input: { ...implementerWrite(path.join(fx.main, '.git', 'config'), fx.main), agent_type: 'implementer' } },
       ];
       for (const { label, input } of callers) assert.equal(decide(input).block, false, `${label} passes`);
       assert.equal(fs.existsSync(marker), false, 'the guard ran no git for a caller other than the implementer');

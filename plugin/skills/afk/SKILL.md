@@ -79,10 +79,10 @@ Applies to a recorded run, from §3 or from §5. The loop is serial: one child r
 4. Start the session as a background Bash call:
 
 ```sh
-cd '<main>' && claude -p --session-id '<uuid>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
+cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --session-id '<uuid>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
-Every start carries the `--permission-mode` of the record and no other mode (INV-0226). The prompt travels in a file read through `<`. Continue when the call exits. The child session may itself end a turn on a background call, and the platform re-invokes it when that call exits (`docs/known-issues.md`), so a child's ship waits on CI inside its own session.
+Every start carries the `--permission-mode` of the record and no other mode (INV-0226). Every start also sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs (INV-0232). The prompt travels in a file read through `<`. Continue when the call exits. The child session may itself end a turn on a background call, and the platform re-invokes it when that call exits (`docs/known-issues.md`), so a child's ship waits on CI inside its own session.
 
 **An end.** Applies to each child that exits. Read the anchor's ledger stage and its store status, then record one outcome. Pass `--session '<uuid>'` on every `scope.js afk anchor` write, since each call replaces the session and reason.
 

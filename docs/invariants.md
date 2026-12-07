@@ -1183,9 +1183,9 @@ Paths: plugin/skills/plan/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skill
 
 Class: safety
 Concepts: Implementer, Slicetree, Invoking checkout, Guardrail
-Statement: A dispatched implementer's Edit, Write, or NotebookEdit call never lands in a working tree of a repository that holds a superdev run outside that repository's main-working-tree `.superdev/` directory, nor under that repository's main `.git/` directory, its linked working trees' and submodules' gitdirs included, whatever the target's spelling. A git directory spelled by its real path outside `<repo>/.git` (a `.git` symlink's target, a `--separate-git-dir` directory), or through a symlinked `.git` in another letter case, is outside this rule. The guard knows the implementer by the hook input's agent type `implementer`, bare or after a `superdev:`, `superdev_`, or `superdev-` prefix. A call the guard cannot judge passes, and Bash writes are outside this rule (ADR 0148).
+Statement: A dispatched implementer's Edit, Write, or NotebookEdit call never lands in a working tree of a repository that holds a superdev run outside that repository's main-working-tree `.superdev/` directory, nor under that repository's main `.git/` directory, its linked working trees' and submodules' gitdirs included, whatever the target's spelling. A git directory spelled by its real path outside `<repo>/.git` (a `.git` symlink's target, a `--separate-git-dir` directory), or through a symlinked `.git` in another letter case, is outside this rule. The guard knows the implementer by the hook input's agent type `implementer` after a `superdev:`, `superdev_`, or `superdev-` prefix, matched case-sensitively; a bare `implementer` is an adopter's own agent and passes. A call the guard cannot judge passes, and Bash writes are outside this rule (ADR 0148, ADR 0309).
 Breaks: silently
-Check: tests/tree-guard.test.js — an implementer write into the main checkout, into another linked working tree, into the main `.git/` (through a `.git` that is a symlink included), into a linked working tree's gitdir, and into a submodule's gitdir under `.git/modules/` is denied for each agent-type spelling above, one into a slicetree, a run root, a repository holding no run, or a bare repository holding no run inside the main checkout passes, and every other caller passes, another plugin's `implementer` included; on Windows the suite also denies a write spelled with backslashes, forward slashes, a lower-case drive, an 8.3 name, or through a junction to an absolute target, and through a UNC admin share where the runner offers one, printing its skip where it does not, and passes a write to an unmapped drive or a UNC host with no DNS entry, the hook terminating on its own
+Check: tests/tree-guard.test.js — an implementer write into the main checkout, into another linked working tree, into the main `.git/` (through a `.git` that is a symlink included), into a linked working tree's gitdir, and into a submodule's gitdir under `.git/modules/` is denied for each agent-type spelling above, one into a slicetree, a run root, a repository holding no run, or a bare repository holding no run inside the main checkout passes, and every other caller passes without a git call, a bare `implementer` and another plugin's `implementer` included; tree-guard fences exactly the implementer spellings the spawn guard reads as superdev's; on Windows the suite also denies a write spelled with backslashes, forward slashes, a lower-case drive, an 8.3 name, or through a junction to an absolute target, and through a UNC admin share where the runner offers one, printing its skip where it does not, and passes a write to an unmapped drive or a UNC host with no DNS entry, the hook terminating on its own
 Paths: plugin/hooks/tree-guard.js, plugin/lib/main-work-tree.js, plugin/hooks/hooks.json
 
 ### INV-0153
@@ -1825,9 +1825,9 @@ Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/refer
 
 Class: safety
 Concepts: Child agent, Guardrail
-Statement: A superdev agent, a caller whose agent type carries a `superdev:`, `superdev_`, or `superdev-` prefix, spawns only `Explore`, `Plan`, or its own agent type, the child's type compared by name bare or in any of those spellings, and never with `isolation` set. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's, a caller with a bare agent type such as `implementer` included, passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307).
+Statement: A superdev agent, a caller whose agent type carries a `superdev:`, `superdev_`, or `superdev-` prefix, spawns only `Explore`, `Plan`, or its own agent type in one of those prefixed spellings, and never with `isolation` set; a bare `subagent_type` naming its own agent is refused. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's, a caller with a bare agent type such as `implementer` included, passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307, ADR 0309).
 Breaks: silently
-Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, and every agent under `plugin/agents/` covered by `OURS`
+Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, a bare self-spawn refused, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, and every agent under `plugin/agents/` covered by `OURS`
 Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0231
@@ -1838,6 +1838,33 @@ Statement: A dispatched superdev agent owns every child agent's work. Its report
 Breaks: silently
 Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
 Paths: plugin/agents/*.md, plugin/references/delegation.md
+
+### INV-0232
+
+Class: safety
+Concepts: Conductor, Conducted run, Afk run
+Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
+Breaks: silently
+Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
+Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
+
+### INV-0233
+
+Class: architecture
+Concepts: Shared anchor, Integrating repository
+Statement: `/superdev:plan` writes no Definition-of-Done line to a shared anchor whose owner `scope.js dod-own` cannot tell: before any store write, its anchor check refuses a line tagged with slices of several repositories, and every participating repository owns its own `Reachable:` and `Release risk:` lines. A criterion naming slices of several repositories carries only its integrating repository's slices (ADR 0311).
+Breaks: silently
+Check: tests/scope-dod-check.test.js — a shared-anchor draft with a line naming two repositories' slices, or a repository with no own `Reachable:` or `Release risk:` line, is refused, and the derived owner is named
+Paths: plugin/lib/dod-check.js, plugin/lib/dod-owner.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md
+
+### INV-0234
+
+Class: architecture
+Concepts: Sibling repository, Repository component, Operator configuration, Shared anchor
+Statement: A repository's sibling record keeps each sibling's Repository component in the tracked store document and each sibling's checkout path only in the operator configuration. `/superdev:setup` writes the record into its own repository alone, never into a sibling's store document or operator configuration. Only `/superdev:conduct` and `/superdev:status` list across siblings; every other listing keeps this repository's own component, so no command reads a sibling's slice as this repository's own (ADR 0310).
+Breaks: silently
+Check: none — a prose contract over the Jira seed and the setup, conduct, status, and plan skills; the final-reviewer judges it
+Paths: plugin/references/issue-tracker-jira.md, plugin/skills/setup/SKILL.md, plugin/skills/conduct/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/plan/SKILL.md
 
 ### INV-0235
 

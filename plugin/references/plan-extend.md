@@ -34,6 +34,11 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   untagged line through, so tag each one in the same drafted body before the write. A line a single-slice promotion
   copies from the lone slice's `acceptance` takes that lone slice's store reference. Any other untagged line of the
   first repository takes `scope (<first repository's component>)`.
+- **The ownership check.** Before the join writes, run `skills/plan/SKILL.md` §6's **The anchor check** on the whole
+  amended Definition of Done as a shared-anchor plan. The slices map holds every repository's slices, each existing
+  slice's store reference and each new slice id with its component. The edges file holds every new `depends-on` and
+  every existing slice's links and `**Gate:**` lines, read from the store through **Read a slice** and **Read a
+  slice's gates**. An existing line whose owner cannot be told is retagged or asked about like a new one.
 - **The release signal.** Keep it as it stands: a joining append runs no **Remove**.
 - **The active-run signal.** **An active run** below reads this repository's own slices only, so a sibling's live run
   never blocks the join.

@@ -238,6 +238,39 @@ function remove(cwd, args) {
   withRunLock(dir, () => fs.rmSync(path.join(dir, file), { force: true }));
 }
 
+// Refuses, naming each checkout and the remedy, when a checkout other than this one holds this label's record. `conduct elsewhere <label> <path>...`:
+// each path is compared by its repository's main working tree, so this checkout and a repeat count once. A path whose record cannot be
+// read, or that is no existing directory, is named on stderr and skipped; only a missing record file under an existing checkout is silent.
+function elsewhere(cwd, args) {
+  const label = args.shift();
+  const { file } = parseLabel(label);
+  if (!args.length) fail('conduct elsewhere needs at least one <path>');
+  const own = repositoryOf(cwd);
+  const seen = new Set([own]);
+  const held = [];
+  for (const given of args) {
+    let isDir = false;
+    try { isDir = fs.statSync(path.resolve(drivePath(given))).isDirectory(); } catch { /* reported below */ }
+    if (!isDir) {
+      process.stderr.write(`superdev: conduct elsewhere: ${given} cannot be read (no existing directory); its conduct record for ${label} is unchecked\n`);
+      continue;
+    }
+    const repo = repositoryOf(given);
+    if (seen.has(repo)) continue;
+    seen.add(repo);
+    try {
+      fs.statSync(path.join(repo, '.superdev', 'conduct', file));
+      held.push(repo);
+    } catch (e) {
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue;
+      process.stderr.write(`superdev: conduct elsewhere: ${repo} cannot be read (${e.code || e.message}); its conduct record for ${label} is unchecked\n`);
+    }
+  }
+  if (held.length) {
+    fail(`conduct: ${held.join(', ')} already holds a conduct record for ${label}; continue there, or run scope.js conduct remove ${label} there`);
+  }
+}
+
 // The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
@@ -271,13 +304,31 @@ function markerVerdict(text) {
   return 'failed no-marker';
 }
 
-const SUBS = { init, add, set, clear, get, remove };
+// `usable`, or `refused <reason>`, for one `claude auth status --json` result (docs/known-issues.md). The expiry is read only for a
+// claude.ai login with no API key in use: any other login reads usable whatever `loginExpiresAt` holds, and a null or absent one is no expiry.
+function auth(args, stdin) {
+  noExtra('auth', args);
+  let status = null;
+  try { status = JSON.parse(stdin); } catch { /* refused below */ }
+  if (status === null || typeof status !== 'object' || Array.isArray(status)) return console.log('refused the login status is not JSON');
+  if (status.loggedIn !== true) return console.log('refused not logged in');
+  const expiry = status.loginExpiresAt;
+  if (status.authMethod === 'claude.ai' && status.apiKeySource == null && expiry != null) {
+    const at = typeof expiry === 'string' ? Date.parse(expiry) : NaN;
+    if (Number.isNaN(at)) return console.log('refused the claude.ai login expiry is unreadable');
+    if (at <= Date.now()) return console.log(`refused the claude.ai login expired at ${expiry}`);
+  }
+  console.log('usable');
+}
+
+const SUBS = { init, add, set, clear, get, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|classify`);
+  if (sub === 'auth') return auth(argv, stdin || '');
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 

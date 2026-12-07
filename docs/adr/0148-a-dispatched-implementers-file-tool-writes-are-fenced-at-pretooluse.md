@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0309](0309-only-a-prefixed-agent-type-is-superdevs.md), whose fence passes a bare `implementer`.
+
 **Context.** A full-tier run dispatches each slice's implementer into its own slicetree. The
 implementer can still write into a checkout of the same repository outside `.superdev/`, such as the
 invoking checkout. Nothing detects that write. Triage #566 records two instances, both caught by a human

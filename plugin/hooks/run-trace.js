@@ -9,13 +9,13 @@
 // And every subagent dispatch and its end with an outcome (ADR 0140): PreToolUse on Agent, then PostToolUse, PostToolUseFailure,
 // or PermissionDenied on Agent, SubagentStop, PostToolUse on TaskStop, or the main session's Stop, UserPromptSubmit, or SessionEnd.
 // PreToolUse on SendMessage reopens an ended dispatch (`dispatch-resume`), and the resumed run ends again the same ways.
-// It also guards PreToolUse on Agent with the spawn guard (ADR 0307, INV-0230): a call carrying a non-empty agent_id whose
+// It also guards PreToolUse on Agent with the spawn guard (ADR 0307, INV-0230, ADR 0309): a call carrying a non-empty agent_id whose
 // agent_type names one of superdev's agents behind a `superdev:`, `superdev_`, or `superdev-` prefix may spawn only a
-// subagent_type of exactly `Explore`, `Plan`, or its own agent name, bare or in any of those spellings, and never with an `isolation` key
-// in tool_input, whatever its value. A missing or empty subagent_type is refused. A refusal exits 2 with one stderr line. A call
+// subagent_type of exactly `Explore`, `Plan`, or its own agent name behind one of those prefixes, and never with an `isolation`
+// key in tool_input, whatever its value. Claude Code reports a plugin agent's type prefixed, so a bare name is an adopter's own
+// agent: a bare self-spawn, and a missing or empty subagent_type, are refused. A refusal exits 2 with one stderr line. A call
 // without agent_id (the controller, a `claude --agent` main thread) and an agent that is not superdev's, a bare agent_type such as
-// `implementer` included (Claude Code reports a plugin agent's type prefixed), pass, and no call is
-// refused for naming no model. decide() needs no module, so the refusal holds when a module fails to load.
+// `implementer` included, pass, and no call is refused for naming no model. decide() needs no module, so the refusal holds when a module fails to load.
 // Apart from that refusal, any error exits 0 silently; the hook blocks nothing else.
 
 // The modules in `lib/` own everything the hook records from: the trace writer, the run locator, and the dispatch lifecycle.
@@ -63,7 +63,7 @@ function decide(input) {
   const ti = input.tool_input || {};
   const type = typeof ti.subagent_type === 'string' ? ti.subagent_type : '';
   const own = OURS.exec(type);
-  const allowed = type === 'Explore' || type === 'Plan' || (own !== null && own[2] === caller[2]);
+  const allowed = type === 'Explore' || type === 'Plan' || (own !== null && own[1] && own[2] === caller[2]);
   if (allowed && !('isolation' in ti)) return { block: false };
   return {
     block: true,
