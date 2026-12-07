@@ -121,5 +121,6 @@ test('A malformed siblings value leaves the other operator-file reads returning 
 test('An info.json that is not valid JSON reads every sibling as `absent` and crashes nothing.', () => {
   const r = siblings(repo(DOC_HEAD + bullet('weaver'), '{not json'));
   assert.strictEqual(r.out, 'weaver\tabsent\n');
+  assert.match(r.err, /info\.json is not valid JSON/);
   assert.strictEqual(r.status, 0);
 });

@@ -7,7 +7,9 @@
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
+const fs = require('fs');
 const { operatorSection } = require('./operator-config.js');
+const { mainWorkTree } = require('./main-work-tree.js');
 
 const BULLET_RE = /^[ \t]*-[ \t]*\*\*Sibling repositories:?\*\*:?[ \t]*(.+)$/m;
 
@@ -26,13 +28,20 @@ function recordedSiblings(docText) {
 const usablePath = (v) => typeof v === 'string' && path.isAbsolute(v) && !/['\n\r\t]/.test(v);
 
 // Prints one `<component>\t<path>` or `<component>\t<absent>` line per recorded sibling, `none` for a recorded no-siblings
-// answer, and `absent` where the document records none. A malformed `issue-tracker.siblings` value, or one malformed entry, is
+// answer, and `absent` where the document records none. An `info.json` that exists but is not valid JSON is named on stderr
+// and every sibling path reads `absent`. A malformed `issue-tracker.siblings` value, or one malformed entry, is
 // named on stderr and reads `absent`. A path entry for a component the document does not list is ignored.
 function verbSiblings(cwd, args) {
   if (args.length) fail(`siblings: unrecognized argument "${args[0]}"`);
   const components = recordedSiblings(readConfigDoc(cwd, 'issue-tracker.md', null, 'siblings'));
   if (components === null) return console.log('absent');
   if (!components.length) return console.log('none');
+  const infoPath = path.join(mainWorkTree(cwd, { timeout: 10000, killSignal: 'SIGKILL' }) || cwd, '.superdev', 'info.json');
+  if (fs.existsSync(infoPath)) {
+    try { JSON.parse(fs.readFileSync(infoPath, 'utf8')); } catch (e) {
+      process.stderr.write(`superdev: .superdev/info.json is not valid JSON (${e.message}); every sibling path reads absent\n`);
+    }
+  }
   let paths = operatorSection(cwd, 'issue-tracker').siblings;
   if (paths !== undefined && (!paths || typeof paths !== 'object' || Array.isArray(paths))) {
     process.stderr.write('superdev: .superdev/info.json issue-tracker.siblings is not an object of component to absolute path; every sibling path reads absent\n');
