@@ -37,7 +37,10 @@ function treeHash(tree) {
       const marked = git(['ls-files', '-v', '-z']);
       if (marked === null) return 'unknown';
       const names = marked.split('\0').filter((e) => e && !/^[HMRCK?U] /.test(e)).map((e) => e.slice(2));
-      if (names.length && git(['update-index', '--no-assume-unchanged', '--no-skip-worktree', '-z', '--stdin'], names.join('\0') + '\0') === null) return 'unknown';
+      // One call per flag: a call given both flags clears only the first.
+      for (const flag of names.length ? ['--no-assume-unchanged', '--no-skip-worktree'] : []) {
+        if (git(['update-index', flag, '-z', '--stdin'], names.join('\0') + '\0') === null) return 'unknown';
+      }
     }
     if ((!seeded && git(['read-tree', 'HEAD']) === null) || git(['add', '-A']) === null) return 'unknown';
     const out = git(['write-tree']);
