@@ -60,7 +60,8 @@ test('The denial names the scope.js test path form', () => {
 });
 
 test('A progress-log append through the quoted heredoc passes whole, as merge-guard\'s does (ADR 0300); any other shape is judged per line', () => {
-  const log = `${slicetree.replace(/slicetrees\/03$/, '')}reports/03/progress.md`;
+  // The exempt shape holds no backslash, so the path is spelled with `/` on every platform.
+  const log = path.join(path.dirname(path.dirname(slicetree)), 'reports', '03', 'progress.md').split(path.sep).join('/');
   const append = (body, path_ = log, delim = "'SUPERDEV_TEXT_EOF'") => `cat >> "${path_}" <<${delim}\n${body}\nSUPERDEV_TEXT_EOF`;
   assert.equal(denied(append('Ran node tests/a.test.js and dotnet test'), slicetree), false, 'the exact append shape passes');
   assert.equal(denied(append('Ran node tests/a.test.js') + '\n', slicetree), false, 'a trailing empty line passes');

@@ -1880,7 +1880,7 @@ Paths: plugin/lib/test-verb.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
 
 Class: architecture
 Concepts: Run trace, File run, Scopetree
-Statement: A Bash call, from the main session or a subagent, whose working directory lies in a scopetree or slicetree or whose command names such a tree's path, is denied when a line of it holds a runner text `docs/agents/verification.md`'s `## Test runners` lists and no `scope.js`; the denial names the `scope.js test path` form. A repository without the section gets no check. A progress-log append of the shape merge-guard exempts (ADR 0300) passes whole. The check reads raw text and no shell words (ADR 0312).
+Statement: A Bash call, from the main session or a subagent, whose working directory lies in a scopetree or slicetree or whose command names such a tree's path, is denied when a line of it holds a runner text `docs/agents/verification.md`'s `## Test runners` lists and no `scope.js`; the denial names the `scope.js test path` form. A repository without the section gets no check. A progress-log append of the shape merge-guard exempts (ADR 0300) passes whole, except where its path holds a backslash (a native Windows `C:\…` path), which is judged line by line. The check reads raw text and no shell words (ADR 0312).
 Breaks: silently
 Check: tests/test-guard.test.js — the denial in a scopetree and a slicetree, a named tree path, the `scope.js` pass, the progress-log append pass and the shapes that stay denied, the denial's named rewrites, the plain checkout, and a repository without the section
 Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json

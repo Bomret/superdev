@@ -31,5 +31,6 @@ because reading shell words never converged, and kept merge-guard's raw-text che
 
 A line that mentions a runner text without running it, such as `grep -rn "dotnet test"`, is denied in a run tree,
 the same false-positive budget merge-guard carries. The one exemption beyond a line holding `scope.js` is merge-guard's
-progress-log append of exact shape (ADR 0300), which passes whole, so a note that names a runner is written. A commit
+progress-log append of exact shape (ADR 0300), which passes whole, so a note that names a runner is written. The shape holds no backslash in the path, so a
+native Windows `C:\…` progress-log path is judged line by line, and merge-guard's exemption has the same bound. A commit
 message naming a runner passes through a file read with `git commit -F <file>`.

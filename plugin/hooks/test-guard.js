@@ -25,7 +25,8 @@
 // A runner text built at run time (`R=node; $R tests/x`) slips past, and so does a runner spelt other than the listed text
 // (`node ./tests/a.test.js`, or an absolute path to the runner). A line that only mentions a runner (`grep -rn "dotnet test"`,
 // a heredoc body) is denied, as merge-guard denies a line that mentions a verb, except in a progress-log append of merge-guard's
-// exact shape (ADR 0300), which passes whole. The denial names the rewrites that pass.
+// exact shape (ADR 0300), which passes whole. That shape holds no backslash in the path, so a native Windows `C:\…`
+// progress-log path is judged line by line, as merge-guard's exemption does. The denial names the rewrites that pass.
 //
 // simplicity: a deterministic guardrail against the model's normal output, not a sandbox.
 
