@@ -27,20 +27,24 @@ function criterionTexts(masked) {
   const range = dodSectionRange(masked);
   const lo = range ? range.start + 1 : 0;
   const hi = range ? range.end : masked.length;
-  const texts = [];
   const malformed = [];
   const readings = [];
   for (let i = lo; i < hi; i += 1) {
     const [reading] = parseDodLineReadings(masked[i]);
     if (!reading) continue;
     readings.push({ reading, line: masked[i].trim() });
-    texts.push(reading.criterion.replace(CODE_SPAN_RE, '').trim());
     const segment = reading.criterion.slice(reading.criterion.lastIndexOf(' — ') + 3).trim();
     if (!reading.tag && reading.criterion.includes(' — ') && QUALIFIED_START_RE.test(segment)) {
       malformed.push(`malformed qualified tag "${segment}": ${masked[i].trim()}`);
     }
   }
-  return { texts, malformed, readings };
+  return { malformed, readings };
+}
+
+// The release-risk categories that no `Release risk:` criterion among `criteria` names.
+function unnamedRiskCategories(criteria) {
+  const risk = criteria.filter((c) => c.trim().startsWith('Release risk:')).join('\n').toLowerCase();
+  return RELEASE_RISK_CATEGORIES.filter((category) => !risk.includes(category));
 }
 
 // On a shared map: each line whose owner cannot be told, with its fix, and, per component, a missing own `Reachable:`
@@ -61,11 +65,8 @@ function ownershipProblems(readings, slices, edges) {
   for (const [component, criteria] of ownCriteria) {
     const missing = missingOwnLines(component, criteria);
     problems.push(...missing);
-    if (missing.some((p) => p.includes('Release risk:'))) continue;
-    const risk = criteria.filter((c) => c.trim().startsWith('Release risk:')).join('\n').toLowerCase();
-    for (const category of RELEASE_RISK_CATEGORIES) {
-      if (!risk.includes(category)) problems.push(`no Release risk: line ${component} owns names ${category}`);
-    }
+    if (!criteria.some((c) => c.trim().startsWith('Release risk:'))) continue;
+    for (const category of unnamedRiskCategories(criteria)) problems.push(`no Release risk: line ${component} owns names ${category}`);
   }
   return problems;
 }
@@ -89,7 +90,8 @@ function verbDodCheck(args, stdinRaw) {
   const masked = maskFencedLines(splitLines(stdinRaw), 'dod-check input', 'checked');
   const shared = slices !== null && new Set(slices.values()).size > 1;
   if (shared && !dodSectionRange(masked)) fail('dod-check refused: the body carries no ## Definition of Done section');
-  const { texts, malformed, readings } = criterionTexts(masked);
+  const { malformed, readings } = criterionTexts(masked);
+  const texts = readings.map((r) => r.reading.criterion.replace(CODE_SPAN_RE, '').trim());
   const absorbs = absorbsEntries(masked);
 
   // Each reference with the number of criteria citing it, in first-citation order.
@@ -108,10 +110,7 @@ function verbDodCheck(args, stdinRaw) {
   if (shared) problems.push(...ownershipProblems(readings, slices, edges));
   else {
     if (!texts.some((t) => t.startsWith('Reachable:'))) problems.push('no criterion begins with Reachable:');
-    const risk = texts.filter((t) => t.startsWith('Release risk:')).join('\n').toLowerCase();
-    for (const category of RELEASE_RISK_CATEGORIES) {
-      if (!risk.includes(category)) problems.push(`no Release risk: criterion names ${category}`);
-    }
+    for (const category of unnamedRiskCategories(texts)) problems.push(`no Release risk: criterion names ${category}`);
   }
   if (problems.length) fail('dod-check refused:\n' + problems.join('\n'));
 }

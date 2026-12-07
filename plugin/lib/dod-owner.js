@@ -93,12 +93,7 @@ function readEdges(verb, file, slices) {
 
 // The components a slice reaches: a path over same-component edges and gate edges, a gate edge reaching every slice of
 // the producer's component, as `scope.js gate cycle` models it. An unmarked cross-component edge reaches nothing.
-function reachedComponents(start, slices, edges) {
-  const byComponent = new Map();
-  for (const [k, c] of slices) {
-    if (!byComponent.has(c)) byComponent.set(c, []);
-    byComponent.get(c).push(k);
-  }
+function reachedComponents(start, slices, edges, byComponent) {
   const visited = new Set([start]);
   const queue = [start];
   while (queue.length) {
@@ -121,9 +116,14 @@ function reachedComponents(start, slices, edges) {
 // The integrating repository of a line naming several components' slices (`several`, from `ownerOf`): the one
 // component one of whose tagged slices reaches every other tagged component; null for none, or for more than one.
 function integratingOwner(several, slices, edges) {
+  const byComponent = new Map();
+  for (const [k, c] of slices) {
+    if (!byComponent.has(c)) byComponent.set(c, []);
+    byComponent.get(c).push(k);
+  }
   const owners = [...several].filter(([component, keys]) =>
     keys.some((k) => {
-      const reached = reachedComponents(k, slices, edges);
+      const reached = reachedComponents(k, slices, edges, byComponent);
       return [...several.keys()].every((c) => c === component || reached.has(c));
     })
   );
