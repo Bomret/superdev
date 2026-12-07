@@ -1,7 +1,7 @@
 'use strict';
 
-// dod-owner.js: the owner rule of a Definition-of-Done line on a shared anchor, and the slices map it reads, one rule
-// for `dod-own` at run init and `dod-check` at plan time (ADR 0285, ADR 0311).
+// dod-owner.js: the owner rule of a Definition-of-Done line on a shared anchor, and the slices map it reads.
+// `dod-own` at run init and `dod-check` at plan time apply this one rule (ADR 0285, ADR 0311).
 
 const { fail } = require('./refusal.js');
 const { readOptionFile, QUALIFIED_TAG_RE } = require('./dod-line.js');
@@ -10,9 +10,9 @@ const { STORE_REF_RE } = require('./dod-tags.js');
 // A slices-map key: a store reference, or, where the caller accepts them, a draft slice id.
 const DRAFT_ID_RE = /^\d+$/;
 
-// The slices file: one `<key> <component>` pair per line, the component running to the end of the line. `draftIds`
-// admits draft slice ids beside store references. Returns the key-to-component map; refuses under `<verb> refused the
-// slices file:` with one line per problem.
+// The slices file: one `<key> <component>` pair per line. The component runs to the end of the line.
+// `draftIds` admits draft slice ids beside store references.
+// Returns the key-to-component map. Refuses under `<verb> refused the slices file:` with one line per problem.
 function readSlices(verb, file, { draftIds = false } = {}) {
   const slices = new Map();
   const problems = [];
@@ -33,8 +33,10 @@ function readSlices(verb, file, { draftIds = false } = {}) {
   return slices;
 }
 
-// The component that owns a checklist line's tag; or the problem that keeps its owner unknown, with the fix; or, for a
-// tag naming slices of several components, `several`: each component with its tagged keys, in tag order.
+// The owner of a checklist line's tag, as one of three results.
+// `owner`: the component that owns the tag.
+// `problem` and `fix`: what keeps the owner unknown, and how to fix it.
+// `several`: for a tag naming slices of several components, each component with its tagged keys, in tag order.
 function ownerOf(tag, slices, components, { draftIds = false } = {}) {
   if (!tag) return { problem: 'untagged line', fix: 'tag it with its slices, or with scope (<component>) or docs (<component>)' };
   if (tag === 'scope' || tag === 'docs') return { problem: `plain ${tag} tag`, fix: `name its repository: ${tag} (<component>)` };
@@ -61,9 +63,10 @@ function ownerOf(tag, slices, components, { draftIds = false } = {}) {
   return { owner: [...several.keys()][0] };
 }
 
-// The edges file: one `<from> <to>` line per `depends-on` edge (`<from>` blocked by `<to>`), or `<from> <to> gate` for
-// an edge a `**Gate:**` line marks, each pair once. Returns each key's outgoing edges as `{ to, gate }`; refuses under
-// `<verb> refused the edges file:` with one line per problem.
+// The edges file: one `<from> <to>` line per `depends-on` edge, `<from>` blocked by `<to>`, each pair once.
+// An edge a `**Gate:**` line marks reads `<from> <to> gate`.
+// Returns each key's outgoing edges as `{ to, gate }`. Refuses under `<verb> refused the edges file:` with one line
+// per problem.
 function readEdges(verb, file, slices) {
   const out = new Map();
   const seen = new Set();
@@ -91,8 +94,8 @@ function readEdges(verb, file, slices) {
   return out;
 }
 
-// The components a slice reaches: a path over same-component edges and gate edges, a gate edge reaching every slice of
-// the producer's component, as `scope.js gate cycle` models it. An unmarked cross-component edge reaches nothing.
+// The components a slice reaches, over same-component edges and gate edges, as `scope.js gate cycle` models them.
+// A gate edge reaches every slice of the producer's component. An unmarked cross-component edge reaches nothing.
 function reachedComponents(start, slices, edges, byComponent) {
   const visited = new Set([start]);
   const queue = [start];
@@ -113,8 +116,9 @@ function reachedComponents(start, slices, edges, byComponent) {
   return new Set([...visited].map((k) => slices.get(k)));
 }
 
-// The integrating repository of a line naming several components' slices (`several`, from `ownerOf`): the one
-// component one of whose tagged slices reaches every other tagged component; null for none, or for more than one.
+// The integrating repository of a line naming several components' slices (`several`, from `ownerOf`).
+// It is the one component with a tagged slice that reaches every other tagged component.
+// Returns null for no such component, or for more than one.
 function integratingOwner(several, slices, edges) {
   const byComponent = new Map();
   for (const [k, c] of slices) {

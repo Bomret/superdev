@@ -1,9 +1,10 @@
 'use strict';
 
-// dod-check.js: the `dod-check` verb, the check of an anchor body's Absorbs line against its `(triage <ref>)`
-// citations, its `Reachable:` criterion, its `Release risk:` categories, and the form of each qualified `scope` or
-// `docs` tag (ADR 0233, INV-0189, INV-0137, ADR 0285); with a slices map holding several components, the owner of
-// each line on a shared anchor and each component's own `Reachable:` and `Release risk:` lines (ADR 0311, INV-0233).
+// dod-check.js: the `dod-check` verb, the check of an anchor body.
+// It checks the Absorbs line against the `(triage <ref>)` citations, the `Reachable:` criterion, the `Release risk:`
+// categories, and the form of each qualified `scope` or `docs` tag (ADR 0233, INV-0189, INV-0137, ADR 0285).
+// With a slices map holding several components, it also checks the owner of each line on a shared anchor.
+// It then checks each component's own `Reachable:` and `Release risk:` lines (ADR 0311, INV-0233).
 
 const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');

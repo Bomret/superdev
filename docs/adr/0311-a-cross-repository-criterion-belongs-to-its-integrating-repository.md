@@ -7,18 +7,25 @@ naming slices of two repositories.
 
 **Context.** On a shared anchor each Definition-of-Done line belongs to one repository's run (ADR 0285). An
 end-to-end criterion, such as a module author declaring a slot in one repository and a host delivering through it in
-another, names slices of several repositories by nature. `/superdev:plan` wrote such a line, its checks let it
-through, and run init refused it in every participant at once, mid-conduct, where the conducted sessions then edited
-the anchor concurrently. Splitting the line per repository satisfies run init and leaves no run verifying that the
+another, names slices of several repositories by nature. `/superdev:plan` wrote such a line and its checks let it
+through. Run init then refused it in every participant at once, mid-conduct. The conducted sessions then edited the
+anchor concurrently. Splitting the line per repository satisfies run init. It leaves no run verifying that the
 pieces work together.
 
-**Decision.** A criterion naming slices of several repositories belongs to its **integrating repository**: the
-participant whose tagged slice waits, through gates only (ADR 0305), on the criterion's slices in every other
-repository. `/superdev:plan` keeps the criterion whole and tags it with the integrating repository's slices alone.
-Its anchor check, `scope.js dod-check` with the plan's slice-to-component map and its gates, refuses every line whose
-owner cannot be told before any store write, names the derived owner of each cross-repository line, and holds each
-repository's own `Reachable:` and `Release risk:` lines. No gated owner, or a tie, asks the operator once for that
-line: mark a gate, or name the owner. `/superdev:conduct` runs `scope.js dod-own` for every participant before it
+**Decision.** A criterion naming slices of several repositories belongs to its **integrating repository**. That is
+the participant whose tagged slice waits on the criterion's slices in every other repository. The wait runs over the
+participant's own blockers and over gates (ADR 0305). A gate reaches every slice of the producer's repository. An
+unmarked blocker in another repository reaches nothing.
+
+`/superdev:plan` keeps the criterion whole and tags it with the integrating repository's slices alone. Its anchor
+check is `scope.js dod-check` with the plan's slice-to-component map and its gates. The check:
+
+- refuses every line whose owner cannot be told, before any store write;
+- names the derived owner of each cross-repository line;
+- holds each repository's own `Reachable:` and `Release risk:` lines.
+
+No owner, or a tie, asks the operator once for that line: mark a gate, or name the owner. `/superdev:conduct` runs
+`scope.js dod-own` for every participant before it
 starts any session, so a refusal reaches the operator once and no session edits the anchor for it. Run init's
 refusal stays the backstop.
 
@@ -36,5 +43,5 @@ refusal stays the backstop.
 
 **Consequences.** The integrating repository's run verifies the whole criterion after its gates cleared, against
 producer work on base or released. A plan asks one more question per cross-repository line without a gated owner.
-`dod-own`'s fix for such a line points to the integrating repository's slices. The owner a plan picked stays on the
-line through a later append, since the tag holds only the owner's slices.
+`dod-own`'s fix for such a line points to the integrating repository's slices. A later append keeps the owner the plan
+picked for a line, because the line's tag names only the owner's slices.

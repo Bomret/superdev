@@ -817,20 +817,26 @@ its anchor sync on input built from the store's Definition-of-Done lines and Abs
 stage write. `tests/scope-dod-check.test.js` holds its cases.
 
 `dod-check --slices-file <path> [--edges-file <path>]` adds the ownership check of a shared anchor (ADR 0311,
-INV-0233). The slices map holds one `<key> <component>` line per slice, the key a draft slice id or a store reference,
-mixed allowed, the component running to the end of the line. The edges file holds one `<from> <to>` line per
-`depends-on` edge, `<from>` blocked by `<to>`, or `<from> <to> gate` for an edge a `**Gate:**` line marks. A map
-holding one component checks exactly what no map checks. On a map holding several components the body needs a
-`## Definition of Done` heading, the global `Reachable:` and `Release risk:` checks give way to the same checks over
-each component's own lines, and every line whose owner it cannot tell is refused with its fix, as `dod-own` refuses it.
-A line tagged with slices of several components names its integrating repository, `owner <component>: tag it with
-<keys>`: the one component one of whose tagged slices reaches every other tagged component over same-component edges
-and gate edges, a gate edge reaching every slice of the producer's component. No such component, or several, names
-`ask the operator: mark a gate, or name the owner`. An unmarked cross-component edge reaches nothing. It refuses a
-malformed map or edges line, a key listed twice or under two components, a repeated edge pair, an edge key the map
-lacks, a gate edge within one component, an unknown argument, and `--edges-file` alone. `plugin/lib/dod-owner.js`
-holds the slices-map parser and the owner rule that `dod-check` and `dod-own` both apply, so plan time and run init
-judge a line's owner alike.
+INV-0233).
+
+- **The slices map.** One `<key> <component>` line per slice. The key is a draft slice id or a store reference, and
+  both may mix. The component runs to the end of the line.
+- **The edges file.** One `<from> <to>` line per `depends-on` edge, `<from>` blocked by `<to>`. An edge a `**Gate:**`
+  line marks reads `<from> <to> gate`.
+- **A map with one component.** It checks exactly what no map checks.
+- **A map with several components.** The body needs a `## Definition of Done` heading. The global `Reachable:` and
+  `Release risk:` checks give way to the same checks over each component's own lines. Every line whose owner it cannot
+  tell is refused with its fix, as `dod-own` refuses it.
+- **A line tagged with slices of several components.** The refusal names its integrating repository:
+  `owner <component>: tag it with <keys>`. That component has a tagged slice that reaches every other tagged
+  component. A slice reaches over same-component edges and gate edges, and a gate edge reaches every slice of the
+  producer's component. An unmarked cross-component edge reaches nothing. With no such component, or several, the
+  refusal reads `ask the operator: mark a gate, or name the owner`.
+- **Other refusals.** A malformed map or edges line, a key listed twice or under two components, a repeated edge
+  pair, an edge key the map lacks, a gate edge within one component, an unknown argument, and `--edges-file` alone.
+
+`plugin/lib/dod-owner.js` holds the slices-map parser and the owner rule that `dod-check` and `dod-own` both apply,
+so plan time and run init judge a line's owner alike.
 
 `dod-own --component <name> --slices-file <path>` trims an anchor's Definition of Done to the lines one Repository
 component owns on a shared anchor (ADR 0285), in `plugin/lib/dod-own.js`. It takes no `--root`, touches no ledger and
