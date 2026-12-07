@@ -49,9 +49,9 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
     return { repo, R, root, commit, reusable };
   };
   const full = (sha) => ['full', 'pass', sha, 'clean'];
-  const focused = (sha, paths) => ['focused', 'pass', sha, 'clean', encodePaths(paths)];
+  const focused = (sha, paths) => ['selector', 'pass', sha, 'clean', encodePaths(paths)];
   try {
-    // The reproduction: a green full run at R, a prose-only edit to verification.md at T, a passing focused run at T.
+    // The reproduction: a green full run at R, a prose-only edit to verification.md at T, a passing selector run at T.
     const p = make(V());
     const PT = p.commit(vRel, V({ prose: 'The first fence is the full command, and only it.' }));
     let r = p.reusable(p.root(`green @ ${p.R}`, [full(p.R), focused(PT, [vRel])]));
@@ -128,7 +128,7 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
     r = cr.reusable(cr.root(`green @ ${cr.R}`, [full(cr.R), focused(NT, [vRel])]));
     assert.ok(r.ok && r.out === 'reusable', 'a prose-only verification.md created at the tip carries: ' + (r.err || ''));
 
-    // The complete-selector carry: a prose-only verification.md change beside a code path carries when the focused run
+    // The selector carry: a prose-only verification.md change beside a code path carries when the selector run
     // covered both paths.
     const cs = make(V({ extra: SEL }));
     fs.writeFileSync(path.join(cs.repo, 'src', 'a.js'), 'changed\n');
@@ -136,13 +136,14 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
     r = cs.reusable(cs.root(`green @ ${cs.R}`, [full(cs.R), focused(CT, [vRel, 'src/a.js'])]));
     assert.ok(r.ok && r.out === 'reusable', 'a covered prose-only verification.md change beside a code path carries: ' + (r.err || ''));
 
-    // The chained carry: the run configuration differs between the record and M, and agrees between the record and the tip.
+    // No chain: the run configuration differs between the record and M, and agrees between the record and the tip. A selector
+    // run at M carries nothing to the tip.
     const ch = make(V({ extra: SEL }));
     fs.writeFileSync(path.join(ch.repo, 'src', 'a.js'), 'changed\n');
     const CM = ch.commit(vRel, V({ full: 'node all.js --bail', extra: SEL }));
     ch.commit(vRel, V({ extra: SEL }));
     r = ch.reusable(ch.root(`green @ ${ch.R}`, [full(ch.R), focused(CM, [vRel, 'src/a.js'])]));
-    assert.ok(!r.ok && /changed its full command/.test(r.err), 'a chain whose M changed the run configuration refuses: ' + (r.err || ''));
+    assert.ok(!r.ok && /no selector run is recorded at the tip/.test(r.err), 'a selector run at an intermediate commit carries nothing to the tip: ' + (r.err || ''));
   } finally {
     cases.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
   }

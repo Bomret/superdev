@@ -6,8 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { scopePath, call, gitOut: g, head, commitAll, fixtureRepo } = require('./scope-setup');
+const { scopePath, call, gitOut: g, commitAll, fixtureRepo } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
 
 // Each case gets its own repository from the verification.md text it needs.
@@ -57,7 +56,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     return { repo, R, root, commit, reusable };
   };
   const base = (R) => ['full', 'pass', R, 'clean'];
-  const focused = (sha, paths, result, tree) => ['focused', result || 'pass', sha, tree || 'clean', encodePaths(paths)];
+  const focused = (sha, paths, result, tree) => ['selector', result || 'pass', sha, tree || 'clean', encodePaths(paths)];
   const cases = [];
   const cleanup = () => cases.forEach((f) => fs.rmSync(f.repo, { recursive: true, force: true }));
   const make = (text) => { const f = fixture(text); cases.push(f); return f; };
@@ -71,11 +70,13 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), [...focused(T, ['src/a.js']), '120', encodeArgs(['focus.js', 'src/a.js'])]]));
     assert.ok(r.ok && r.out === 'reusable', 'a covering focused run with the arguments field carries a green record: ' + (r.err || ''));
 
-    // The kind carries.
-    r = f.reusable(f.root(`green @ ${f.R} whole`, [['whole', 'pass', f.R, 'clean'], focused(T, ['src/a.js'])]), null, '--whole');
-    assert.ok(r.ok, 'a whole record carries as whole: ' + (r.err || ''));
+    // A `whole` record an earlier release wrote backs nothing, and `--whole` is an unknown option.
+    r = f.reusable(f.root(`green @ ${f.R} whole`, [['full', 'pass', f.R, 'clean'], focused(T, ['src/a.js'])]));
+    assert.ok(!r.ok && /backs nothing/.test(r.err), 'a whole record carries nothing: ' + (r.err || ''));
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T, ['src/a.js'])]), null, '--whole');
-    assert.ok(!r.ok && /kind/.test(r.err), 'a kindless record still fails --whole: ' + (r.err || ''));
+    assert.ok(!r.ok && /unknown option "--whole"/.test(r.err), '--whole is refused as an unknown option: ' + (r.err || ''));
+    r = f.reusable(f.root(`green @ ${f.R}`, [['whole', 'pass', f.R, 'clean'], focused(T, ['src/a.js'])]));
+    assert.ok(!r.ok && /no full run recorded/.test(r.err), 'a whole run line an earlier release wrote backs nothing: ' + (r.err || ''));
 
     // Paths recorded as typed: ./x, an absolute path, and a path with a comma all compare normalized.
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T, ['./src/a.js'])]));
@@ -92,15 +93,15 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
 
     // Refusals at the tip.
     for (const [lines, re, what] of [
-      [[], /no focused run recorded at the tip/, 'no focused run'],
-      [[focused(T, ['src/a.js'], 'fail')], /fail/, 'a failed focused run'],
-      [[focused(T, ['src/a.js'], 'unknown')], /unknown/, 'an unknown focused run'],
-      [[focused(T, ['src/a.js'], 'pass', 'dirty')], /dirty/, 'a dirty focused run'],
-      [[['focused', 'pass', T, 'clean', '-']], /no recorded path set/, 'a run with no path set'],
-      [[['focused', 'pass', T, 'clean']], /no recorded path set/, 'a run line with no path field'],
+      [[], /no selector run is recorded at the tip/, 'no selector run'],
+      [[focused(T, ['src/a.js'], 'fail')], /fail/, 'a failed selector run'],
+      [[focused(T, ['src/a.js'], 'unknown')], /unknown/, 'an unknown selector run'],
+      [[focused(T, ['src/a.js'], 'pass', 'dirty')], /dirty/, 'a dirty selector run'],
+      [[['selector', 'pass', T, 'clean', '-']], /no recorded path set/, 'a run with no path set'],
+      [[['selector', 'pass', T, 'clean']], /no recorded path set/, 'a run line with no path field'],
+      [[['focused', 'pass', T, 'clean', encodePaths(['src/a.js'])]], /no selector run is recorded at the tip/, 'a focused run an earlier release wrote'],
       [[focused(T, ['src/other.js'])], /fewer|cover/, 'a run covering fewer paths'],
       [[focused(T, ['src/a.js']), ['full', 'fail', T, 'clean']], /full run at the tip failed/, 'a failed full run'],
-      [[focused(T, ['src/a.js']), ['whole', 'fail', T, 'clean']], /whole run at the tip failed/, 'a failed whole run'],
       [[focused(T, ['src/a.js']), ['path', 'fail', T, 'clean', 'tests/x.test.js']], /path run at the tip failed/, 'a failed path run'],
     ]) {
       r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), ...lines]));
@@ -110,7 +111,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = f.reusable(f.root(`red @ ${f.R}`, [base(f.R), focused(T, ['src/a.js'])]));
     assert.ok(!r.ok && /not green/.test(r.err), 'a red record refuses: ' + (r.err || ''));
     r = f.reusable(f.root(`green @ ${f.R}`, [focused(T, ['src/a.js'])]));
-    assert.ok(!r.ok && /no full or whole run recorded/.test(r.err), 'an unbacked record refuses: ' + (r.err || ''));
+    assert.ok(!r.ok && /no full run recorded/.test(r.err), 'an unbacked record refuses: ' + (r.err || ''));
 
     // Deletions and both sides of a rename count as changed paths.
     const T2 = f.commit('old.js', null);
@@ -129,7 +130,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T3, ['src/deep/e.js', 'src/deep/d.js'])]));
     assert.ok(!r.ok, 'a run covering only the paths since an intermediate tip does not carry: ' + (r.err || ''));
     r = f.reusable(f.root(`green @ ${T}`, [focused(T3, ['old.js', 'src/deep/e.js', 'src/deep/d.js'])]));
-    assert.ok(!r.ok && /no full or whole run recorded/.test(r.err), 'no step wrote a carried record at T, so it has no backing run: ' + (r.err || ''));
+    assert.ok(!r.ok && /no full run recorded/.test(r.err), 'no step wrote a carried record at T, so it has no backing run: ' + (r.err || ''));
 
     // From a subdirectory, and under diff.relative=true, reuse decides the same (triage #1004, #1015).
     g(['config', 'diff.relative', 'true'], f.repo);
@@ -144,52 +145,30 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     // Markdown-only rule (ADR 0128, ADR 0189): a Markdown delta under the declaration carries with or without a recorded run.
     const m = make(verification(DECLARED));
     const MT = m.commit('notes.md', 'n\n');
-    r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R), ['focused', 'pass', MT, 'clean']]));
+    r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R), ['selector', 'pass', MT, 'clean']]));
     assert.ok(r.ok, 'the Markdown-only carry stands under the declaration: ' + (r.err || ''));
     r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R)]));
     assert.ok(r.ok, 'the Markdown-only carry needs no run at the tip under the declaration: ' + (r.err || ''));
-    r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R), ['focused', 'fail', MT, 'clean']]));
-    assert.ok(!r.ok && /focused run at the tip failed/.test(r.err), 'a failed focused run refuses the Markdown carry under the declaration: ' + (r.err || ''));
+    r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R), ['selector', 'fail', MT, 'clean']]));
+    assert.ok(!r.ok && /selector run at the tip failed/.test(r.err), 'a failed selector run refuses the Markdown carry under the declaration: ' + (r.err || ''));
 
-    // A covered commit M, then Markdown-only commits to the tip (ADR 0189): the record carries to the tip with no run there.
+    // The ladder has no chain (ADR 0313): a selector run at the tip covers the whole delta from the record, or the carry refuses.
     const cm = make(verification(DECLARED));
     const CM = cm.commit('src/a.js', 'c\n');
     const CT = cm.commit('README.md', 'r\n');
+    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CT, ['src/a.js', 'README.md'])]));
+    assert.ok(r.ok && r.out === 'reusable', 'a selector run over every changed path carries: ' + (r.err || ''));
+    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js']), focused(CT, ['README.md'])]));
+    assert.ok(!r.ok && /fewer paths/.test(r.err), 'a run covering only the Markdown tail does not carry: ' + (r.err || ''));
     r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js'])]));
-    assert.ok(r.ok && r.out === 'reusable', 'a covered commit then a Markdown-only commit carries with no run at the tip: ' + (r.err || ''));
-    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js']), ['full', 'fail', CT, 'clean']]));
-    assert.ok(!r.ok && /predates tip/.test(r.err), 'a failed run at the tip refuses the carry through a covered commit: ' + (r.err || ''));
-    // The refusal names the Markdown tail's own reason where that tail is what failed.
-    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js']), ['full', 'unknown', CT, 'clean']]));
-    assert.ok(!r.ok && /full run at the tip is unknown/.test(r.err), 'the Markdown tail\'s reason names the blocker: ' + (r.err || ''));
-    const CX = cm.commit('src/b.js', 'b\n');
-    cm.commit('NOTES.md', 'n\n');
-    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js'])]));
-    assert.ok(!r.ok && /predates tip/.test(r.err), 'a non-Markdown change after the covered commit refuses: ' + (r.err || ''));
-    r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CX, ['src/a.js', 'README.md', 'src/b.js'])]));
-    assert.ok(r.ok, 'a later covered commit then Markdown carries: ' + (r.err || ''));
-    // The Markdown-only tail is case-sensitive: an uppercase `.MD` after the covered commit refuses.
+    assert.ok(!r.ok && /no selector run is recorded at the tip/.test(r.err), 'a run at an intermediate commit carries nothing to the tip: ' + (r.err || ''));
+    // The Markdown rule is case-sensitive: an uppercase `.MD` is a path the selector must cover.
     const up = make(verification(DECLARED));
-    const UM = up.commit('src/a.js', 'c\n');
-    up.commit('NOTES.MD', 'n\n');
-    r = up.reusable(up.root(`green @ ${up.R}`, [base(up.R), focused(UM, ['src/a.js'])]));
-    assert.ok(!r.ok && /predates tip/.test(r.err), 'a NOTES.MD commit after the covered commit refuses: ' + (r.err || ''));
-    // A side commit with a later committer date, merged in, is listed before the covered commit's line; the walk
-    // still reaches the covered commit.
-    const sk = make(verification(DECLARED));
-    g(['checkout', '-q', '-b', 'side'], sk.repo);
-    fs.writeFileSync(path.join(sk.repo, 'side.md'), 's\n');
-    g(['add', '-A'], sk.repo);
-    execFileSync('git', ['commit', '-q', '-m', 'side'], { cwd: sk.repo, env: { ...process.env, GIT_COMMITTER_DATE: '2099-01-01T00:00:00' } });
-    const SQ = head(sk.repo);
-    g(['checkout', '-q', 'main'], sk.repo);
-    const SM = sk.commit('src/a.js', 'c\n');
-    sk.commit('README.md', 'r\n');
-    g(['checkout', '-q', SQ, '--', 'side.md'], sk.repo);
-    const ST2 = g(['commit-tree', g(['write-tree'], sk.repo), '-p', 'HEAD', '-p', SQ, '-m', 'join'], sk.repo);
-    g(['reset', '-q', '--hard', ST2], sk.repo);
-    r = sk.reusable(sk.root(`green @ ${sk.R}`, [base(sk.R), focused(SM, ['src/a.js'])]));
-    assert.ok(r.ok && r.out === 'reusable', 'a covered commit reached past a later-dated side commit carries: ' + (r.err || ''));
+    const UM = up.commit('NOTES.MD', 'n\n');
+    r = up.reusable(up.root(`green @ ${up.R}`, [base(up.R)]));
+    assert.ok(!r.ok && /NOTES\.MD changed since/.test(r.err), 'a NOTES.MD commit refuses with no selector run: ' + (r.err || ''));
+    r = up.reusable(up.root(`green @ ${up.R}`, [base(up.R), focused(UM, ['NOTES.MD'])]));
+    assert.ok(r.ok, 'a selector run over NOTES.MD carries: ' + (r.err || ''));
 
     // Refused: no declaration; a focused command without {paths}.
     const nd = make(verification(''));
@@ -250,13 +229,13 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = f4.reusable(f4.root(`green @ ${f4.R}`, [base(f4.R), focused(F4, ['src/a.js'])]));
     assert.ok(!r.ok && /src\/a\.js changed since and is not Markdown/.test(r.err), 'a heading inside a longer fence declares nothing: ' + (r.err || ''));
 
-    // A failing covering focused run at the tip is not masked by an earlier pass.
+    // A failed selector run at the tip is never masked by an earlier or a later pass.
     const mk = make(verification(DECLARED));
     const MK = mk.commit('src/a.js', 'c\n');
     r = mk.reusable(mk.root(`green @ ${mk.R}`, [base(mk.R), focused(MK, ['src/a.js']), focused(MK, ['src/a.js'], 'fail'), focused(MK, ['src/other.js'])]));
-    assert.ok(!r.ok && /fewer|cover/.test(r.err), 'pass, fail, then a narrower pass refuses: ' + (r.err || ''));
+    assert.ok(!r.ok && /selector run at the tip failed/.test(r.err), 'pass, fail, then a narrower pass refuses: ' + (r.err || ''));
     r = mk.reusable(mk.root(`green @ ${mk.R}`, [base(mk.R), focused(MK, ['src/a.js'], 'fail'), focused(MK, ['src/a.js'])]));
-    assert.ok(r.ok, 'a covering pass after a failure carries: ' + (r.err || ''));
+    assert.ok(!r.ok && /selector run at the tip failed/.test(r.err), 'a covering pass after a failure refuses: ' + (r.err || ''));
 
     // Git errors read as git errors: an unreadable tip configuration, and no work tree to resolve an absolute path.
     const ge = make(verification(DECLARED));

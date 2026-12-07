@@ -12,7 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
 const { traceFlags } = require('./trace-window.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { VERIFICATION, gitReads, runEvents, rangeBase, failedRuns, failedRecord, coverageRefusal, pathRunPassed, parseSuiteRecord, ancestorOrRefuse } = require('./suite-base-get.js');
+const { RUN_KINDS, gitReads, runEvents, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse } = require('./suite-base-get.js');
 
 // The ledger's suite record as `{ result, sha }`, or null where the ledger holds none; refuses an unreadable record.
 function suiteRecord(root) {
@@ -23,52 +23,21 @@ function suiteRecord(root) {
   return record;
 }
 
-const RUN_KINDS = ['full', 'whole', 'path', 'focused'];
-
-// The test files the range `from..c` changed where the focused fence repeats the full fence, as `{ list }`. The configuration holds
-// no focused fence, so no repository repeats one and this offers none: null, whatever the configuration. Refuses where git cannot
-// read the configuration.
-function sameFenceChanges(g, c) {
-  if (g.fileAt(c, VERIFICATION) === null) fail(`red-evidence: git could not read ${VERIFICATION} at ${c}`);
-  return null;
-}
-
-// Whether the file `p` exists at commit `c`, an empty file included, read literally through the shared existence check. Where git
-// cannot say, the verb refuses, naming the path and the commit.
-function existsOrRefuse(g, c, p) {
-  const there = g.exists(c, p);
-  if (there === null) fail(`red-evidence: git could not tell whether ${p} exists at ${c}`);
-  return there;
-}
-
-// Whether the runs recorded at commit `c` cover the red record `from` whose failed test files are `files`: no failed run at `c`,
-// then each failed file passed alone or inside a focused run's path set on a clean tree there. A record with no failed file is
-// covered by a focused run over every path of the scope's range at `c`; where the focused fence repeats the full fence, that
-// run is a full run, so a passing run on a clean tree at `c` must be recorded and each test file changed since the record and
-// still present at `c` needs its own passing `path` run (`resolveBase` reads the range base lazily).
-// A run whose result or tree reads `unknown` is no pass and covers nothing (INV-0009).
-function covers(g, events, c, from, files, resolveBase) {
+// Whether the runs recorded at commit `c` close a red record whose failed test files are `files` (ADR 0313): no failed run at `c`,
+// then each failed file passed in a file run from the tree root on a clean tree there, or, for a record naming no file, a passing
+// full run on a clean tree there. No run whose commit could not be read failed after that pass (triage #265). A pass the verb
+// `scope.js test` reported by reuse is a `path` or `full` pass line like any other. A run whose result or tree reads `unknown` is no
+// pass and closes nothing (INV-0009).
+function covers(g, events, c, files) {
   if (failedRuns(events, c, RUN_KINDS)) return false;
-  const focused = events.filter((e) => e.fields[0] === 'focused' && e.fields[2] === c);
-  if (files.length) return files.every((file) => pathRunPassed(g, events, c, file) || coverageRefusal(g, [file], focused) === null);
-  const same = sameFenceChanges(g, c, from);
-  if (!same) {
-    const paths = g.changed(resolveBase(), c);
-    return Boolean(paths) && coverageRefusal(g, paths, focused) === null;
+  if (files.length) {
+    const passes = files.map((file) => pathRunPassIndex(g, events, c, file));
+    return passes.every((at) => at >= 0) && !unknownAfter(events, Math.min(...passes));
   }
-  if (!events.some((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === c && e.fields[1] === 'pass' && e.fields[3] === 'clean')) return false;
-  return same.list.filter((p) => existsOrRefuse(g, c, p)).every((p) => pathRunPassed(g, events, c, p));
-}
-
-// ADR 0255's clean-tip exception, offered for the branch tip `tip` only: where the focused fence repeats the full fence, no
-// test-path file changed from the red commit `from` to the tip, and no run recorded at the tip failed or reads `unknown` in its
-// result or commit. A run whose commit reads `unknown` could be a failed run at the tip, so it blocks whatever its result (INV-0009).
-// The verb reads no tree state and cannot tell a fix cycle's tip from another; the review judges both.
-function cleanTip(g, events, tip, from) {
-  const same = sameFenceChanges(g, tip, from);
-  return Boolean(same) && !same.list.length && !failedRuns(events, tip, RUN_KINDS)
-    && !events.some((e) => RUN_KINDS.includes(e.fields[0])
-      && ((e.fields[2] === tip && e.fields[1] === 'unknown') || e.fields[2] === 'unknown'));
+  const at = lastFullAt(events, c);
+  if (at < 0) return false;
+  const [, result, , tree] = events[at].fields;
+  return result === 'pass' && tree === 'clean' && !unknownAfter(events, at);
 }
 
 // The lines the local suite record raises: `red <sha> files=<failed files>` where the record reads red at the tip or at an ancestor
@@ -84,20 +53,16 @@ function localLines(ctx, record) {
   return [closer ? coveredLine(record.sha, closer) : `red ${record.sha} files=${files.join(' ')}`];
 }
 
-// `covered <sha> by <commit>`, with ` clean-tip` where the commit closes the record by the clean-tip exception.
-const coveredLine = (sha, closer) => `covered ${sha} by ${closer.commit}${closer.cleanTip ? ' clean-tip' : ''}`;
+// `covered <sha> by <commit>`.
+const coveredLine = (sha, commit) => `covered ${sha} by ${commit}`;
 
-// `{ commit, cleanTip }` for the first commit after `from` on the tip's ancestry (parents before children) whose recorded runs
-// cover the red commit `from` whose failed test files are `files`. Failing that, a record with no failed file takes the branch
-// tip where `cleanTip` accepts it, flagged. Undefined where nothing covers. Refuses where git cannot list the commits.
+// The first commit after `from` on the tip's ancestry (parents before children) whose recorded runs close the red commit `from`
+// whose failed test files are `files`, or undefined where none does. Refuses where git cannot list the commits.
 function closerOf(ctx, from, files) {
-  const { g, tip, events, resolveBase } = ctx;
+  const { g, tip, events } = ctx;
   const list = gitSpawn(['rev-list', '--reverse', '--topo-order', '--ancestry-path', `${from}..${tip}`], g.cwd);
   if (list.status !== 0) fail(`red-evidence: cannot list the commits from ${from} to ${tip}: ${(list.stderr || '').trim() || `git exited ${list.status}`}`);
-  const commits = list.stdout.split('\n').filter(Boolean);
-  const strict = commits.find((c) => covers(g, events, c, from, files, resolveBase));
-  if (strict) return { commit: strict };
-  return !files.length && commits.length && cleanTip(g, events, tip, from) ? { commit: tip, cleanTip: true } : undefined;
+  return list.stdout.split('\n').filter(Boolean).find((c) => covers(g, events, c, files));
 }
 
 // The lines the check status raises: the verdict line `ci: <verdict> <sha>` and, only for a failed verdict on a head that is the
@@ -125,13 +90,13 @@ function ciLines(ctx, head, file) {
   return lines;
 }
 
-// `red-evidence --root <run-root> --branch <branch> --base <base-ref> [--ci-head <sha> --ci-file <path>]`, run in the scope
+// `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]`, run in the scope
 // checkout: prints the local suite record's line, the CI lines, and `none` where it read and found no finding: no `red` line, no
-// `ci-failed` line, no `covered … clean-tip` line (the review judges it), and no `ci-malformed` line (an unread source is never
-// `none`). It prints only `nothing-to-read` where the ledger holds no suite record and no CI input is given.
+// `ci-failed` line, and no `ci-malformed` line (an unread source is never `none`). It prints only `nothing-to-read` where the ledger
+// holds no suite record and no CI input is given.
 function verbRedEvidence(cwd, args) {
-  const { flags } = traceFlags('red-evidence', args, ['--root', '--branch', '--base', '--ci-head', '--ci-file'], false);
-  for (const need of ['--root', '--branch', '--base']) if (!flags[need]) fail(`red-evidence needs ${need} <value>`);
+  const { flags } = traceFlags('red-evidence', args, ['--root', '--branch', '--ci-head', '--ci-file'], false);
+  for (const need of ['--root', '--branch']) if (!flags[need]) fail(`red-evidence needs ${need} <value>`);
   if (Boolean(flags['--ci-head']) !== Boolean(flags['--ci-file'])) fail('red-evidence takes --ci-head and --ci-file together or neither');
   const root = path.resolve(cwd, drivePath(flags['--root']));
   const g = gitReads(cwd);
@@ -142,13 +107,12 @@ function verbRedEvidence(cwd, args) {
     console.log('nothing-to-read');
     return;
   }
-  let from;
-  const ctx = { g, root, tip, events: runEvents(root), resolveBase: () => (from = from || rangeBase(g, root, flags['--branch'], flags['--base'])) };
+  const ctx = { g, root, tip, events: runEvents(root) };
   const lines = [
     ...(record ? localLines(ctx, record) : []),
     ...(flags['--ci-head'] ? ciLines(ctx, flags['--ci-head'], flags['--ci-file']) : []),
   ];
-  if (!lines.some((l) => /^(red|ci-failed) /.test(l) || / clean-tip$/.test(l) || l === 'ci-malformed')) lines.push('none');
+  if (!lines.some((l) => /^(red|ci-failed) /.test(l) || l === 'ci-malformed')) lines.push('none');
   console.log(lines.join('\n'));
 }
 

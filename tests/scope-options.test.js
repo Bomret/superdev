@@ -57,7 +57,6 @@ test('#options: each listed option refuses a repeat and a flag in its value\'s p
     [['reviewed', 'check', '--branch', 'b'], '--base'],
     [['base', 'resolve', '--branch', 'b'], '--base'],
     [['deploy', 'set', 'a', 'b'], '--exit'],
-    [['suite', 'reusable', '--branch', 'b'], '--base'],
     [['suite', 'reusable'], '--branch'],
     [['trace'], '--slice'],
     [['trace'], '--kind'],
@@ -96,8 +95,8 @@ test('Libs that parse their own arguments.', () => {
       refuses([verb, option, '--x'], option, `${verb} flag as value`);
     }
   }
-  for (const option of ['--root', '--branch', '--base', '--ci-head', '--ci-file']) {
-    refuses(['red-evidence', '--root', 'r', '--branch', 'b', '--base', 'c', '--ci-head', 'h', '--ci-file', 'f', option, 'z'], option, 'red-evidence repeat');
+  for (const option of ['--root', '--branch', '--ci-head', '--ci-file']) {
+    refuses(['red-evidence', '--root', 'r', '--branch', 'b', '--ci-head', 'h', '--ci-file', 'f', option, 'z'], option, 'red-evidence repeat');
     refuses(['red-evidence', option, '--x'], option, 'red-evidence flag as value');
   }
   for (const option of ['--root', '--remote', '--base']) {

@@ -40,7 +40,7 @@ const verb = (argv, cwd) => {
   }
 };
 
-const VERIF = (focused, extra = '') => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n\n\`\`\`\n${focused}\n\`\`\`\n${extra}`;
+const VERIF = (extra = '') => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra}`;
 const commit = (repo, file, text, msg) => {
   fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
   fs.writeFileSync(path.join(repo, file), text);
@@ -53,13 +53,13 @@ const commit = (repo, file, text, msg) => {
 // One template per distinct argument set, built once per process with its own commit SHAs in `shas.json`, and copied per
 // call.
 const templates = new Map();
-function make(focused = 'node focus.js {paths}', extra = '') {
-  const key = JSON.stringify([focused, extra]);
+function make(extra = '') {
+  const key = JSON.stringify([extra]);
   if (!templates.has(key)) {
     templates.set(key, templateOnce((repo) => {
       g(['init', '-q', '-b', 'main'], repo);
       fs.writeFileSync(path.join(repo, '.gitignore'), '.superdev/\n');
-      commit(repo, 'docs/agents/verification.md', VERIF(focused, extra), 'base');
+      commit(repo, 'docs/agents/verification.md', VERIF(extra), 'base');
       commit(repo, 'tests/a.test.js', 'a\n', 'tests');
       const B = g(['rev-parse', 'HEAD'], repo);
       g(['checkout', '-q', '-b', 'feat'], repo);
@@ -85,7 +85,7 @@ function make(focused = 'node focus.js {paths}', extra = '') {
     for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
     return rt;
   };
-  const args = (rt, extra = []) => ['--root', rt, '--branch', 'feat', '--base', 'main', ...extra];
+  const args = (rt, extra = []) => ['--root', rt, '--branch', 'feat', ...extra];
   return { repo, B, R, M, T, S, root, args };
 }
 
@@ -125,8 +125,9 @@ test('A red record at the tip prints the commit and the failed files its paired 
   // Refusals: a missing flag, a branch that resolves to nothing, an unreadable record, and half a CI input.
   {
     const rt = f.root([`**Suite:** red @ ${f.T}`]);
-    assert.match(verb(['--root', rt, '--branch', 'feat'], f.repo).err, /needs --base/, 'a missing --base');
-    assert.match(verb(['--root', rt, '--branch', 'nope', '--base', 'main'], f.repo).err, /does not resolve/, 'an unknown branch');
+    assert.match(verb(['--root', rt], f.repo).err, /needs --branch/, 'a missing --branch');
+    assert.match(verb(['--root', rt, '--branch', 'feat', '--base', 'main'], f.repo).err, /--base/, '--base is no option of the verb');
+    assert.match(verb(['--root', rt, '--branch', 'nope'], f.repo).err, /does not resolve/, 'an unknown branch');
     assert.match(verb(f.args(f.root(['**Suite:** garbage'])), f.repo).err, /unreadable suite record/, 'an unreadable record');
     assert.match(verb(f.args(rt, ['--ci-head', f.T]), f.repo).err, /--ci-head and --ci-file/, '--ci-head without --ci-file');
     assert.match(verb(f.args(rt, ['--ci-file', 'x']), f.repo).err, /--ci-head and --ci-file/, '--ci-file without --ci-head');
@@ -134,12 +135,15 @@ test('A red record at the tip prints the commit and the failed files its paired 
     const tsv = path.join(f.repo, '.superdev', 'unresolved.tsv');
     fs.mkdirSync(path.dirname(tsv), { recursive: true });
     fs.writeFileSync(tsv, 'lint\tfailure\n');
-    assert.match(verb(['--root', f.root([]), '--branch', 'nope', '--base', 'main', '--ci-head', f.T, '--ci-file', tsv], f.repo).err, /does not resolve/, 'an unknown branch with CI input only');
+    assert.match(verb(['--root', f.root([]), '--branch', 'nope', '--ci-head', f.T, '--ci-file', tsv], f.repo).err, /does not resolve/, 'an unknown branch with CI input only');
   }
   // Coverage: runs on a clean tree at a later commit on the tip's ancestry close the record. The trace line is
   // `<kind> <result> <sha> <tree> <paths> ...`, a path run carrying its directory last.
   const PATH_RUN = (sha, file, res = 'pass', tree = 'clean', dir = '.') => ['path', res, sha, tree, file, '1', 'node t.js', dir];
+  // A `focused` line an earlier release wrote: it parses and closes nothing (ADR 0313).
   const FOCUSED = (sha, paths, res = 'pass', tree = 'clean') => ['focused', res, sha, tree, encodePaths(paths)];
+  const FULL = (sha, res = 'pass', tree = 'clean') => ['full', res, sha, tree, '-', '1', 'node all.js', '.'];
+  const UNKNOWN_FAIL = ['path', 'fail', 'unknown', 'unknown', 'tests/other.test.js', '1', 'node t.js', '.'];
   const red = (lines, fail = true) => f.root([`**Suite:** red @ ${f.R}`, ...(fail ? [`**Failed:** tests/a.test.js @ ${f.R}`] : [])], lines);
   // The verb's full output. A plainly covered record raises no finding, so `none` follows its line; a red line and a clean-tip
   // line, which closes nothing at review entry, take no `none`.
@@ -147,8 +151,20 @@ test('A red record at the tip prints the commit and the failed files its paired 
   const REDLINE = `red ${f.R} files=tests/a.test.js`;
   {
     assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'covered by a path run at a later commit');
-    assert.strictEqual(out(red([FOCUSED(f.T, ['tests/a.test.js', 'src/x.js'])])), `covered ${f.R} by ${f.T}\nnone`, 'covered by a focused run whose path set holds the file');
-    assert.strictEqual(out(red([FOCUSED(f.T, ['src/x.js'])])), REDLINE, 'a focused run missing the failed file does not cover');
+    assert.strictEqual(out(red([FOCUSED(f.T, ['tests/a.test.js', 'src/x.js'])])), REDLINE, 'a focused run an earlier release wrote covers nothing');
+    assert.strictEqual(out(red([FULL(f.T)])), REDLINE, 'a full run does not close a record that names a failed file');
+    assert.strictEqual(out(red([PATH_RUN(f.T, 'tests/a.test.js', 'pass', 'clean', '.')], true)), `covered ${f.R} by ${f.T}\nnone`, 'a file run at the tip covers');
+    assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js'), UNKNOWN_FAIL])), REDLINE, 'a failed run whose commit reads unknown after the pass stands against it (triage #265)');
+    assert.strictEqual(out(red([UNKNOWN_FAIL, PATH_RUN(f.M, 'tests/a.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'an unreadable failed run before the pass stands against nothing');
+    assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js'), FULL(f.M, 'fail')])), REDLINE, 'a failed full run at the commit is never hidden');
+    // Each failed file needs its own passing file run at one commit, or a run naming both.
+    const two = (lines) => f.root([`**Suite:** red @ ${f.R}`, `**Failed:** tests/a.test.js tests/b.test.js @ ${f.R}`], lines);
+    assert.strictEqual(out(two([PATH_RUN(f.M, 'tests/a.test.js')])), `red ${f.R} files=tests/a.test.js tests/b.test.js`, 'one of two failed files run does not cover');
+    assert.strictEqual(out(two([PATH_RUN(f.M, 'tests/a.test.js'), PATH_RUN(f.M, 'tests/b.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'a file run of each covers');
+    assert.strictEqual(out(two([PATH_RUN(f.M, 'tests/a.test.js'), PATH_RUN(f.T, 'tests/b.test.js')])), `red ${f.R} files=tests/a.test.js tests/b.test.js`, 'passes at two commits cover at neither');
+    // A pass `scope.js test` reported by reuse is a pass line like any other (ADR 0315).
+    const REUSED = (sha, file) => ['path', 'pass', sha, 'clean', file, '0', 'node t.js', '.', 'abc123', 'reused=2026-12-07T10:00:00Z'];
+    assert.strictEqual(out(red([REUSED(f.M, 'tests/a.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'a reused file pass covers');
     assert.strictEqual(out(red([PATH_RUN(f.R, 'tests/a.test.js')])), REDLINE, 'a run at the record\'s own commit does not cover it');
     assert.strictEqual(out(red([PATH_RUN(f.S, 'tests/a.test.js')])), REDLINE, 'a run at a commit off the ancestry does not cover it');
     assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js', 'pass', 'dirty')])), REDLINE, 'a dirty tree does not cover');
@@ -157,33 +173,25 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js'), PATH_RUN(f.M, 'tests/a.test.js', 'fail')])), REDLINE, 'a failed run at the commit is never hidden');
     assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js', 'pass', 'clean', 'sub')])), REDLINE, 'a run from outside the tree root does not cover');
   }
-  // A record with no failed file: a focused run over the scope's whole range covers it (the range base is the one `base resolve` prints).
+  // A record with no failed file: a passing full run on a clean tree at a later commit covers it, and a file run or a focused run does not.
   {
     const bare = (lines) => red(lines, false);
-    assert.strictEqual(out(bare([FOCUSED(f.M, ['src/x.js'])])), `covered ${f.R} by ${f.M}\nnone`, 'a focused run over the whole range covers');
-    assert.strictEqual(out(bare([FOCUSED(f.T, ['src/x.js', 'src/y.js'])])), `covered ${f.R} by ${f.T}\nnone`, 'the range at a later commit');
-    assert.strictEqual(out(bare([FOCUSED(f.T, ['src/x.js'])])), `red ${f.R} files=`, 'a focused run over fewer paths than the range does not cover');
-    assert.strictEqual(out(bare([FOCUSED(f.M, ['src/x.js'], 'unknown')])), `red ${f.R} files=`, 'an unknown focused run never covers');
+    assert.strictEqual(out(bare([FULL(f.M)])), `covered ${f.R} by ${f.M}\nnone`, 'a full run at a later commit covers');
+    assert.strictEqual(out(bare([FULL(f.T)])), `covered ${f.R} by ${f.T}\nnone`, 'a full run at the tip covers');
+    assert.strictEqual(out(bare([FULL(f.R)])), `red ${f.R} files=`, 'a full run at the record\'s own commit does not cover it');
+    assert.strictEqual(out(bare([FULL(f.M, 'pass', 'dirty')])), `red ${f.R} files=`, 'a dirty full run does not cover');
+    assert.strictEqual(out(bare([FULL(f.M, 'unknown')])), `red ${f.R} files=`, 'an unknown full run never covers');
+    assert.strictEqual(out(bare([FULL(f.M), FULL(f.M, 'fail')])), `red ${f.R} files=`, 'a failed full run at the commit is never hidden');
+    assert.strictEqual(out(bare([FULL(f.M), UNKNOWN_FAIL])), `red ${f.R} files=`, 'a failed run whose commit reads unknown after the pass stands against it');
+    assert.strictEqual(out(bare([PATH_RUN(f.M, 'tests/a.test.js')])), `red ${f.R} files=`, 'a file run closes no record that names no file');
+    assert.strictEqual(out(bare([FOCUSED(f.M, ['src/x.js'])])), `red ${f.R} files=`, 'a focused run an earlier release wrote covers nothing');
+    assert.strictEqual(out(bare([FULL(f.M, 'pass', 'clean'), ['whole', 'fail', f.M, 'clean']])), `covered ${f.R} by ${f.M}\nnone`, 'a whole line an earlier release wrote stands against nothing');
   }
-  // A single-fence configuration offers no clean-tip exception.
-  {
-    const e = make('node all.js');
-    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.T}`], []), e.repo), `red ${e.T} files=`, 'no later commit: nothing covers the record');
-    // ADR 0255's clean-tip exception needs a focused fence that repeats the full fence, and the configuration holds none: no
-    // clean-tip line is offered, however clean the tip. Slice 07 rewrites the red-record closers.
-    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.R}`], []), e.repo), `red ${e.R} files=`, 'no clean-tip line is offered');
-  }
-  // A git error refuses.
-  {
-    // `docs/agents` is unchanged since the record, so its tree object is unread by the path listing and unreadable by the configuration read.
-    const e = make('node all.js');
-    const tree = g(['rev-parse', `${e.M}:docs/agents`], e.repo);
-    fs.rmSync(path.join(e.repo, '.git', 'objects', tree.slice(0, 2), tree.slice(2)), { force: true });
-    assert.match(verb(e.args(e.root([`**Suite:** red @ ${e.R}`], [['full', 'pass', e.M, 'clean']])), e.repo).err, /git could not read docs\/agents\/verification\.md/, 'a git error refuses and names the cause');
-  }
+  // A record at the tip itself has no later commit: no run closes it, and no clean-tip line is offered.
+  assert.strictEqual(out(f.root([`**Suite:** red @ ${f.T}`], [FULL(f.T)])), `red ${f.T} files=`, 'a full run at the red commit closes nothing');
   // The named CI checks: judged through `ci.js`, a finding only on a failed verdict at the tip or an ancestor of it (INV-0191).
   {
-    const c = make('node focus.js {paths}', '\n## CI\n\n- `lint`\n- `test`\n');
+    const c = make('\n## CI\n\n- `lint`\n- `test`\n');
     const status = (text) => {
       const file = path.join(c.repo, '.superdev', `status-${made.length}-${Math.abs(text.length)}-${text.charCodeAt(0)}.tsv`);
       fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -201,18 +209,19 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(ci(c.T, 'lint\tsuccess\ntest\tsuccess\n'), `ci: green ${c.T}\nnone`, 'a green verdict raises no finding');
     assert.strictEqual(ci(c.T, 'nothing\n'), `ci: not-green ${c.T} (no check report read)\nnone`, 'an input holding no report is undecided');
     g(['checkout', '-q', '-b', 'noci', c.B], c.repo);
-    const noCi = commit(c.repo, 'docs/agents/verification.md', VERIF('node focus.js {paths}'), 'no ci');
+    const noCi = commit(c.repo, 'docs/agents/verification.md', VERIF(), 'no ci');
     g(['checkout', '-q', 'feat'], c.repo);
     assert.strictEqual(ci(noCi, FAILED), `ci: cannot-judge ${noCi} (no named checks at that commit)\nnone`, 'a head with no named checks is undecided');
-    const m = make('node focus.js {paths}', '\n## CI\n\nnone\n\n- `lint`\n');
+    const m = make('\n## CI\n\nnone\n\n- `lint`\n');
     assert.strictEqual(verb(m.args(m.root([]), ['--ci-head', m.T, '--ci-file', status(FAILED)]), m.repo).out, 'ci-malformed', 'a malformed section is an unread source, never none');
     // A red local record and a failed check are reported together; a CI input alone is no "nothing to read".
     const both = c.root([`**Suite:** red @ ${c.T}`]);
     assert.strictEqual(ci(c.T, FAILED, both), `red ${c.T} files=\nci: failed ${c.T}\nci-failed lint http://l/1 ${c.T}`, 'both sources');
-    // A failed check closes through the coverage rule of a red record with no failed file: a later commit's passing focused run over the range.
-    const FOC = (sha, paths, tree = 'clean') => ['focused', 'pass', sha, tree, encodePaths(paths)];
-    assert.strictEqual(ci(c.R, FAILED, c.root([], [FOC(c.M, ['src/x.js'])])), `ci: failed ${c.R}\ncovered ${c.R} by ${c.M}\nnone`, 'a failed check a later passing run covers');
-    assert.strictEqual(ci(c.R, FAILED, c.root([], [FOC(c.M, ['src/x.js'], 'dirty')])), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a dirty run does not cover a failed check');
+    // A failed check closes through the coverage rule of a red record with no failed file: a later commit's passing full run.
+    const FUL = (sha, tree = 'clean') => ['full', 'pass', sha, tree, '-', '1', 'node all.js', '.'];
+    assert.strictEqual(ci(c.R, FAILED, c.root([], [FUL(c.M)])), `ci: failed ${c.R}\ncovered ${c.R} by ${c.M}\nnone`, 'a failed check a later passing full run covers');
+    assert.strictEqual(ci(c.R, FAILED, c.root([], [FUL(c.M, 'dirty')])), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a dirty run does not cover a failed check');
+    assert.strictEqual(ci(c.R, FAILED, c.root([], [['path', 'pass', c.M, 'clean', 'tests/a.test.js', '1', 'node t.js', '.']])), `ci: failed ${c.R}\nci-failed lint http://l/1 ${c.R}`, 'a file run does not cover a failed check, which names no test file');
     assert.match(verb(c.args(rt, ['--ci-head', c.T, '--ci-file', path.join(c.repo, 'absent.tsv')]), c.repo).err, /absent\.tsv/, 'an unreadable check-status file refuses');
   }
   // The verb writes no ledger, trace, digest, or git change.

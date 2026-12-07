@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { verificationCommands } = require('./verification.js');
+const { verificationCommands, completeSelector } = require('./verification.js');
 const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
@@ -17,26 +17,30 @@ const { usage } = require('./usage.js');
 // A word as the shell reads it back: left bare where it needs no quoting.
 const shellWord = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
 
+// A selector command template with every `{paths}` token replaced by the shell-quoted paths. A replacer function inserts
+// its value literally, so a path holding a `$&`-style pattern stays a path.
+const withPaths = (template, paths) => template.replace(/\{paths\}/g, () => paths.map(shellWord).join(' '));
+
 // The `--since <ref>` operand of `rest`, or undefined where `rest` holds none. Paths beside it, at any position, a missing operand,
-// a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259).
-function sinceRef(rest, top) {
+// a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259). `verb` names the refusing verb.
+function sinceRef(rest, top, verb = 'path') {
   const at = rest.indexOf('--since');
   if (at < 0) return undefined;
-  if (at > 0) fail('test path: --since takes no paths beside its ref');
+  if (at > 0) fail(`test ${verb}: --since takes no paths beside its ref`);
   const ref = rest[1];
-  if (ref === undefined || ref === '--' || ref === '') fail('test path: --since needs a ref');
-  if (ref.startsWith('-')) fail(`test path: the ref ${JSON.stringify(ref)} starts with a dash`);
-  if (rest.length > 2) fail('test path: --since takes no paths beside its ref');
-  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test path: git cannot resolve ${JSON.stringify(ref)} to a commit`);
+  if (ref === undefined || ref === '--' || ref === '') fail(`test ${verb}: --since needs a ref`);
+  if (ref.startsWith('-')) fail(`test ${verb}: the ref ${JSON.stringify(ref)} starts with a dash`);
+  if (rest.length > 2) fail(`test ${verb}: --since takes no paths beside its ref`);
+  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test ${verb}: git cannot resolve ${JSON.stringify(ref)} to a commit`);
   return ref;
 }
 
 // Every path changed since `ref`, relative to the tree root `top`: committed and uncommitted changes against the working tree,
 // plus untracked files git does not ignore, each read NUL-separated so any file name survives.
-function changedSince(ref, top) {
+function changedSince(ref, top, verb = 'path') {
   const diff = gitSpawn(['-c', 'diff.relative=false', '-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', '-z', ref, '--'], top);
   const others = gitSpawn(['ls-files', '--others', '--exclude-standard', '-z'], top);
-  if (diff.status !== 0 || others.status !== 0) fail(`test path: git could not list the paths changed since ${JSON.stringify(ref)}`);
+  if (diff.status !== 0 || others.status !== 0) fail(`test ${verb}: git could not list the paths changed since ${JSON.stringify(ref)}`);
   return [...new Set((diff.stdout + others.stdout).split('\0').filter(Boolean))];
 }
 
@@ -55,7 +59,7 @@ function reusablePass(traceFile, key) {
   return failed ? null : (events[at].fields[9] || '').replace(/^reused=/, '') || events[at].ts;
 }
 
-// `test full|timing`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
+// `test full|timing`, `test selector --since <ref>`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
 // and appends one `run` line carrying the command's own exit status (an Observed run), its duration in milliseconds, and its command as run. The run root, slice, commit, and
 // tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved, the tree
 // was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
@@ -104,6 +108,21 @@ async function verbTest(cwd, args) {
       if (!files.length) fail(`test path: no test file changed since ${JSON.stringify(ref)}`);
       command += ' ' + files.map(shellWord).join(' ');
     }
+  } else if (kind === 'selector') {
+    // The declared complete selector's own command over every path changed since the ref (ADR 0313): the one run kind a code delta
+    // carries a green record by. The command is read from the tree root and runs there.
+    const tree = at ? at.tree : topOf();
+    const ref = sinceRef(args.slice(1), tree, 'selector');
+    if (ref === undefined) fail('test selector: needs --since <ref>');
+    let text = null;
+    try { text = fs.readFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), 'utf8'); } catch { /* no file: no declaration */ }
+    const declared = text && completeSelector(text);
+    if (!declared) fail('test selector: docs/agents/verification.md declares no complete selector');
+    if (!declared.command || !declared.command.includes('{paths}')) fail('test selector: the complete selector holds no command with {paths}');
+    files = changedSince(ref, tree, 'selector');
+    if (!files.length) fail(`test selector: no path changed since ${JSON.stringify(ref)}`);
+    runCwd = tree;
+    command = withPaths(declared.command, files);
   } else {
     if (!['full', 'timing'].includes(kind) || args.length > 1) fail(`test: unrecognized arguments (${usage().split('\n').find((l) => /^ {2}test /.test(l)).trim()})`);
     const tree = at ? at.tree : topOf();
