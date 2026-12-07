@@ -11,7 +11,7 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 // `appendTrace` is its single writer. Kinds and their fields:
 //   edit <test|impl> <path>
 //   run <full|focused|whole|path|timing> <pass|fail|unknown> <sha|unknown> <clean|dirty|unknown> <files> <ms> <command> <dir>   (written only by `scope.js test`; <files>: the run's test files, `encodePaths`, `-` for none; <ms>: the run's duration in whole milliseconds; <command>: the raw command as typed, through `traceField`, read with `untraceField`; <dir>: the directory the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, a directory outside the tree as `..` or an absolute path; a line an older release wrote ends at <command>)
-//   dispatch <agent_type> <tool_use_id> <description> <session_id|-> / dispatch-bind <agent_type> <tool_use_id> <agent_id> /
+//   dispatch <agent_type> <tool_use_id> <description> <session_id|-> [<name>] / dispatch-bind <agent_type> <tool_use_id> <agent_id> /
 //   dispatch-end <agent_type> <tool_use_id> <completed|failed|denied|stopped|unknown|session-end>   (an end with no outcome reads completed, ADR 0140)
 //   dispatch-resume <tool_use_id> <agent_id> <session_id|-> <sendmessage_tool_use_id|->   (a SendMessage resumed the dispatch's subagent: a new run, with its own dispatch-end)
 //   ledger <verb> <args>     (written only by the ledger-writing verbs of this CLI, after they succeed, and by `docs restart`, whose `ledger docs restart` line is the run's one doc-pass review restart claim, INV-0229)

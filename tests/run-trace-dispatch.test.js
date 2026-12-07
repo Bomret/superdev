@@ -616,3 +616,31 @@ test('A SendMessage resume of a finished implementer, addressed by agent id or b
   resume('nobody', 'sm4');
   assert.deepEqual(resumes(), ['sm3'], 'a name no dispatch carries writes nothing');
 });
+
+test('A resume addressed by name binds to the sending session\'s latest dispatch of that name across runs, not to an older run that sorts first; the resume line carries the bound agent id (triage #744)', () => {
+  reset();
+  const spawn = (root, slice, tu, session) => run({ ...agentPre(`Work in ${root}/slicetrees/${slice}`, tu, 'superdev:implementer', 'sweep', undefined, session), tool_input: { prompt: `Work in ${root}/slicetrees/${slice}`, subagent_type: 'superdev:implementer', description: 'sweep', name: 'sweep-fix' } });
+  const end = (agentId) => run({ hook_event_name: 'SubagentStop', agent_id: agentId, agent_type: 'superdev:implementer', cwd: tmp });
+  // Run `a` sorts before `b`: it holds the older session S0's ended dispatch of the same name.
+  spawn(A, '02', 'tuOLD', 'S0');
+  run(agentPost('tuOLD', { status: 'async_launched', agentId: 'agOLD' }));
+  end('agOLD');
+  spawn(B, '02', 'tuNEW', 'S1');
+  run(agentPost('tuNEW', { status: 'async_launched', agentId: 'agNEW' }));
+  end('agNEW');
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smN', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S1', cwd: tmp });
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'), 'the older run is left alone');
+  assert.deepEqual(trace(B).filter((l) => l[2] === 'dispatch-resume').map((l) => l.slice(3)), [['tuNEW', 'agNEW', 'S1', 'smN']], 'the resume reopens the session\'s own dispatch and names its agent id');
+  run({ hook_event_name: 'PostToolUse', tool_name: 'Edit', agent_id: 'agNEW', tool_input: { file_path: path.join(B, 'slicetrees', '02', 'src', 'x.js') }, cwd: tmp });
+  const r = cp.spawnSync(process.execPath, [require.resolve('../plugin/scripts/scope.js'), 'windows', '--slice', '02', '--root', B], { cwd: tmp, encoding: 'utf8', timeout: 10000 });
+  assertSpawnDecided(r, 'scope.js windows');
+  assert.equal(r.status, 0, r.stderr);
+  const runs = r.stdout.trim().split('\n').map((l) => l.split(' '));
+  assert.deepEqual(runs.map((x) => x.slice(0, 2)), [['tuNEW', '02'], ['tuNEW', '02']], 'the name-bound resume opens a second run of the session\'s dispatch');
+  assert.equal(runs[1][3], 'open', 'the resumed run is open');
+  // A session that never ran a dispatch of the name binds none.
+  const before = trace(B);
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smX', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S9', cwd: tmp });
+  assert.deepEqual(trace(B), before, 'another session\'s name binds nothing');
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'));
+});
