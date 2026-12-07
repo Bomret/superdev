@@ -169,6 +169,14 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
       r = callIn(['suite', 'reusable', '--branch', name, '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', tip, 'clean', file)])], repo);
       assert.ok(r.ok, `${name}: a passing selector run over it carries: ${r.err || ''}`);
     }
+    // A helper an earlier `test path --since` line lists (the form appends every changed test-path file) is named by no file run:
+    // changed again in the delta it takes the selector. The same line without the marker is a file run that named it.
+    const since = (sha, files) => ({ kind: 'run', fields: ['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`] });
+    const again = branchCommit(repo, 'helper-again', R, () => put(repo, 'tests/helper.js', 'h3\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, since(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --since line names refuses the file carry: ' + (r.err || ''));
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    assert.ok(r.ok, 'a file run that named it explicitly counts: ' + (r.err || ''));
     // A deletion-only test change takes the selector too.
     const del = branchCommit(repo, 'del', R, () => fs.rmSync(path.join(repo, 'tests', 'a.test.js')));
     r = callIn(['suite', 'reusable', '--branch', 'del', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', del, 'tests/a.test.js')])], repo);

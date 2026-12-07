@@ -167,7 +167,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
   - **A result that names failed test files** closes by a passing `scope.js test path` run of each failed file at the cycle's tip.
   - **A result that names no failed test file** (a `files=` field empty, a failed named check) closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
-- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it, or `covered … clean-tip` once the review confirms the tip clean. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
+- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
 - **The report says ship takes the full-suite evidence again**, from the named checks or a local run.
 
 **Inside a fix cycle.** Applies to every fix cycle. Run no test. The re-review reads the cycle implementer's recorded runs in the run trace.

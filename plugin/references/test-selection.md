@@ -214,7 +214,8 @@ whatever the working directory and `diff.relative`.
    a passing run on a dirty tree refuses nothing.
 2. **Markdown and named test files.** Every changed path is a `.md` file that is no test path, or a test-path file that
    exists at T and that a `path` run line of the run trace names from an earlier commit: a file run ran it by name,
-   which a helper no run names is not. The carry needs a passing clean file run of the changed test files at T from
+   which a helper is not. A `test path --since` line lists every changed test-path file, helpers included, so it
+   ends in a `since=<ref>` field and names no file. The carry needs a passing clean file run of the changed test files at T from
    the tree root, which `scope.js test path --since A -- <command>` makes.
 3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run line
    names take this rung. The carry needs the declared selector: a passing clean `scope.js test selector --since A` run
@@ -264,7 +265,8 @@ the gate runs the full command or refuses. Ship's CI path takes no carry, and im
    rungs in order:
    - **Markdown only** → make no run and go to step 4's second bullet.
    - **Markdown and test files a file run named** → every changed test-path file exists at the tip and appears in a
-     `path` run line of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit. Step 3
+     `path` run line of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit, a
+     `--since` line (it ends in `since=<ref>`) excepted. Step 3
      makes the file run.
    - **Any other delta** → the tip's own `docs/agents/verification.md` (`git show <tip>:docs/agents/verification.md`)
      must hold a `## Complete selector` section whose command carries `{paths}`, and none of the delta's paths is a
@@ -359,8 +361,8 @@ cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and
   cycle makes. It closes the finding when it passes, per `review-scope-mode.md`'s `### 4.2 Red evidence`.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
-reusable` carries a green record across Markdown-only commits with no test run at the tip, through a tip a gate
-reached by a carry too (the carry ladder). A `red` record at a tip that passed on
+reusable` carries a green record across Markdown-only commits with no test run at the tip, from the record's own
+commit only: a tip a gate reached by a carry needs that rung's run again at the doc tip (the carry ladder). A `red` record at a tip that passed on
 `## The recorded rerun` counts at the doc commits too.
 
 ## Fallback to the full command

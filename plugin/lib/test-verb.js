@@ -56,7 +56,7 @@ function reusablePass(traceFile, key) {
   if (at < 0 || events[at].fields[1] !== 'pass') return null;
   const failed = events.slice(at + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
   // A reuse line names the run it matched, so a chain of reuses points at the run that ran.
-  return failed ? null : (events[at].fields[9] || '').replace(/^reused=/, '') || events[at].ts;
+  return failed ? null : (events[at].fields.slice(9).find((f) => f.startsWith('reused=')) || '').replace(/^reused=/, '') || events[at].ts;
 }
 
 // `test full|timing`, `test selector --since <ref>`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
@@ -80,6 +80,8 @@ async function verbTest(cwd, args) {
   if (kind === 'focused' || kind === 'whole') fail(`test ${kind}: refused; \`test path <file>… -- <command>\` runs the test files a change names and \`test full\` runs the full command`);
   let command;
   let files = [];
+  // `since=<ref>` ends the run line of `test path --since`, whose files are every changed test-path file, helpers included: no file run named them.
+  const marks = [];
   const at = locateStrict(path.join(cwd, 'x'));
   let runCwd = cwd;
   // The tree a configured kind runs in outside every run tree: the repository's, else the cwd.
@@ -101,6 +103,7 @@ async function verbTest(cwd, args) {
     if (!words.length || (words.length === 1 && !words[0].trim())) fail(`test path: needs a command after \`--\` (${form})`);
     command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
     if (ref !== undefined) {
+      marks.push(`since=${ref}`);
       // The changed test-path files that exist at the tip, as the cwd reaches them, appended to the command.
       files = changedSince(ref, top)
         .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
@@ -145,7 +148,7 @@ async function verbTest(cwd, args) {
     const reused = at && hash0 !== 'unknown' && kind !== 'timing' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
     if (reused) {
       process.stdout.write(`test: passed at ${hash0} by ${reused}\n`);
-      if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`] })) {
+      if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`, ...marks] })) {
         process.stderr.write('test: the run line could not be written to the run trace\n');
       }
       slot.release();
@@ -197,7 +200,7 @@ async function verbTest(cwd, args) {
         // The tree hash the run line records matches a later run only where the tree held still from start to end.
         const hash1 = treeHash(at.tree);
         const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
-        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash] })) {
+        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
         }
       }

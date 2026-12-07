@@ -232,22 +232,14 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   if (!named || named.sha !== recordedSha) return 'the failed run names no failing test file: no failed record for its commit';
   if (named.files.length !== 1 || named.files[0] !== rm[1]) return `the failed run names ${named.files.length} failing test files, the rerun covers exactly the one it records`;
   const at = events.filter((e) => e.fields[2] === recordedSha);
-  const kinds = ['full'];
-  const failed = failedRuns(at, recordedSha, kinds);
+  const failed = failedRuns(at, recordedSha, ['full']);
   if (failed !== 1) return `${failed} failed full runs at the failed run's commit, the rerun covers exactly one`;
-  const top = g.top;
-  const file = rootRelative(rm[1], top);
+  const file = rootRelative(rm[1], g.top);
   // The directory the run was made in (the eighth field), decoded from its trace encoding; undefined where the line has none.
   const runDir = (e) => (e.fields[7] === undefined ? undefined : untraceField(e.fields[7]));
   const ofFile = (e) => {
     if (e.fields[0] !== 'path') return false;
-    // A name is as typed, relative to the directory the run was made in: resolve it against that
-    // directory when the directory is relative and inside the tree. A line with no directory field reads root-relative;
-    // a directory outside the tree makes the run one of no file in it.
-    const raw = runDir(e);
-    const dir = raw === undefined ? null : rootRelative(raw, top);
-    if (raw !== undefined && dir === null) return false;
-    const files = decodePaths(e.fields[4]).map((p) => rootRelative(dir && !/^([\\/]|[A-Za-z]:[\\/])/.test(p) ? path.posix.join(dir, p.replace(/\\/g, '/')) : p, top));
+    const files = pathRunFiles(g, e);
     return files.length === 1 && files[0] === file;
   };
   // Only a run at the tree root counts as the rerun (ADR 0232): a line with no directory field reads as not at the root.
@@ -255,8 +247,9 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   const other = at.find((e) => e.fields[0] === 'path' && e.fields[1] === 'fail' && !ofFile(e));
   if (other) return 'a path run of another test file at the failed run\'s commit failed';
   // The file then passed: only runs the trace records after the failed full run count.
-  const failedAt = events.findIndex((e) => e.fields[0] === 'full' && e.fields[2] === recordedSha && e.fields[1] === 'fail');
-  const after = at.slice(at.findIndex((e) => kinds.includes(e.fields[0]) && e.fields[1] === 'fail') + 1);
+  const failedFull = at.findIndex((e) => e.fields[0] === 'full' && e.fields[1] === 'fail');
+  const failedAt = events.indexOf(at[failedFull]);
+  const after = at.slice(failedFull + 1);
   const alone = after.filter(isAlone);
   if (!alone.length) return `no run of ${rm[1]} alone recorded at the failed run's commit after the failed full run`;
   if (after.filter(ofFile).some((e) => e.fields[1] !== 'pass' || e.fields[3] !== 'clean')) return `a run of ${rm[1]} alone at the failed run's commit after the failed full run failed or ran on a dirty tree`;
@@ -397,7 +390,7 @@ function pathRunFiles(g, e) {
 // ADR 0128, ADR 0189, ADR 0313: the carry ladder. A green record at `from` covers `to` when `from` is an ancestor of `to`, the run
 // configuration agrees at both (ADR 0230), and the paths changed between them take one rung. Every path Markdown and none a test
 // path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run line of the
-// trace names at an earlier commit (a file run ran it by name, which a helper no run names is not): a passing clean file run of those test files at `to`. Any
+// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--since` line names no file): a passing clean file run of those test files at `to`. Any
 // other path (code, a deleted or renamed-away test file, a helper): a passing clean selector run over the paths at `to` under the
 // declared complete selector (`selectorRefusal`). Returns the reason the carry fails, or null when it holds.
 function carryRefusal(g, from, to, events) {
@@ -411,9 +404,9 @@ function carryRefusal(g, from, to, events) {
     const changed = configRefusal(g, from, to, config);
     if (changed) return changed;
   }
-  // The files a file run ran by name before the carry run: a line at the tip is the carry run itself, whose `--since` form names
-  // every changed test-path file, a helper included.
-  const named = new Set(events.filter((e) => e.fields[0] === 'path' && e.fields[2] !== to).flatMap((e) => pathRunFiles(g, e)));
+  // The files a file run ran by name before the carry run: a line at the tip is the carry run itself, and a `--since` line (it ends
+  // in a `since=` field) lists every changed test-path file, a helper included, so neither names a file.
+  const named = new Set(events.filter((e) => e.fields[0] === 'path' && e.fields[2] !== to && !e.fields.slice(9).some((f) => f.startsWith('since='))).flatMap((e) => pathRunFiles(g, e)));
   const isFile = (p) => isTestPath(config, p) && g.exists(to, p) === true && named.has(p);
   const left = paths.find((p) => !(p.endsWith('.md') && !isTestPath(config, p)) && !isFile(p));
   if (left === undefined) {
@@ -426,10 +419,8 @@ function carryRefusal(g, from, to, events) {
 // The carry of a delta of Markdown and named test files: null where a passing clean file run of each of `files` stands at `to` and no
 // run there failed or reads unknown, else the reason.
 function fileCarryRefusal(g, to, events, files) {
-  const red = failedRunAt(events, to);
-  if (red) return `a ${red.fields[0]} run at the tip failed`;
-  const at = events.filter((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to);
-  if (at.length && at[at.length - 1].fields[1] === 'unknown') return `the latest ${at[at.length - 1].fields[0]} run at the tip is unknown`;
+  const why = tipRunRefusal(events, to);
+  if (why) return why;
   const missing = files.find((f) => !pathRunPassed(g, events, to, f));
   return missing ? `no passing clean file run of ${missing} from the tree root at the tip` : null;
 }
@@ -447,11 +438,15 @@ function markdownRefusal(g, from, to, events, paths) {
   }
   const test = paths.find((p) => isTestPath(config, p));
   if (test) return `${test} is a test path`;
-  // No recorded run at the tip is fine. A failed full, path, or selector run there is never hidden by a later
-  // pass, and a latest run reading unknown refuses; a passing run on a dirty tree refuses nothing.
-  const at = events.filter((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to);
-  const red = at.find((e) => e.fields[1] === 'fail');
+  return tipRunRefusal(events, to);
+}
+
+// The reason the runs recorded at commit `to` refuse a carry, or null: a failed full, path, or selector run there is never hidden by
+// a later pass, and a latest run reading unknown refuses. No recorded run, or a passing run on a dirty tree, refuses nothing.
+function tipRunRefusal(events, to) {
+  const red = failedRunAt(events, to);
   if (red) return `a ${red.fields[0]} run at the tip failed`;
+  const at = events.filter((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to);
   if (at.length && at[at.length - 1].fields[1] === 'unknown') return `the latest ${at[at.length - 1].fields[0]} run at the tip is unknown`;
   return null;
 }

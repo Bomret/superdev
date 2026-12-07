@@ -111,8 +111,8 @@ The test paths come from the tip commit's `verification.md`. `isTestPath` of `li
    selector run there, and when the latest run there reads `unknown`.
 2. The **file carry** holds when every changed path is Markdown or a test-path file that exists at the tip and that an earlier
    `path` run line names. A passing clean file run of each such test file from the tree root, at the tip, is the evidence, and no
-   run there failed or reads `unknown`. A helper that no earlier file run named never takes this rung, so the carry run's own
-   `--since` line does not qualify it.
+   run there failed or reads `unknown`. A helper never takes this rung: a `test path --since` line ends in a `since=<ref>` field
+   and names no file, so neither an earlier `--since` line nor the carry run's own qualifies a helper.
 3. The **selector carry** (ADR 0175) judges any other range. The tip's `docs/agents/verification.md` declares the selector in a
    `## Complete selector` section: its first fence is the selector's command, each list item names one selector file in
    backticks, and a listed directory covers every path under it. `completeSelector` of `lib/verification.js` reads the section.
