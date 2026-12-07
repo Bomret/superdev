@@ -22,7 +22,7 @@ const counter = path.join(D, 'count');
 // A command that counts its own executions outside the tree, so a count never dirties it.
 const COUNT = `echo x >> ${counter}`;
 const ran = () => (fs.existsSync(counter) ? fs.readFileSync(counter, 'utf8').split('\n').filter(Boolean).length : 0);
-const runPath = (cmd = COUNT, file = FILE) => verb(['path', file, '--', cmd]);
+const runPath = (cmd = COUNT, file = FILE, o) => verb(['path', file, '--', cmd], o);
 const fresh = () => {
   reset();
   fs.rmSync(counter, { force: true });
@@ -253,6 +253,17 @@ test('The recorded hash is the working tree built from HEAD, whatever the real i
   ref(['add', '-A']);
   runPath();
   assert.equal(last().at(-1), ref(['write-tree']), 'a deleted staged file leaves no trace in the hash');
+});
+
+test('The hash is taken from a copy of the real index: git runs `add -A` and no `read-tree` while a real index exists', () => {
+  fresh();
+  const events = path.join(D, 'trace2-events');
+  const starts = () => (fs.existsSync(events) ? fs.readFileSync(events, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((e) => e.event === 'start').map((e) => e.argv.join(' ')) : []);
+  fs.rmSync(events, { force: true });
+  assert.equal(runPath(COUNT, FILE, { env: { ...process.env, GIT_TRACE2_EVENT: events } }).status, 0);
+  const seen = starts();
+  assert.ok(seen.some((a) => / add -A$/.test(a)), 'control: git events reach the file through the verb');
+  assert.deepEqual(seen.filter((a) => / read-tree /.test(a)), [], 'a seeded index needs no read-tree');
 });
 
 test('A file marked assume-unchanged or skip-worktree and edited after a pass changes the hash, so the next run executes', () => {
