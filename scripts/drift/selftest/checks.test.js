@@ -38,6 +38,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'no-ci-wait',
     'unterminated-fence',
     'call-citations',
+    'no-fail-to-pass',
   ]);
   const empty = fixture({ '.keep': '' });
   for (const check of CHECKS) {
@@ -125,6 +126,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'call-citations': [
       { source: 'plugin/skills/x/SKILL.md', line: 4, call: 'Close it', named: [] },
       'plugin/skills/x/SKILL.md:4 cites the **Close it** call with no `## ` heading — name the seed heading that holds it, so `scope.js section` fetches it',
+    ],
+    'no-fail-to-pass': [
+      { source: 'plugin/lib/x.js', line: 2 },
+      'plugin/lib/x.js:2 names the removed fail-to-pass run, a verb, an outcome, or a finding — the run is gone, and a reviewer judges whether a test detects its change (INV-0237)',
     ],
   };
   for (const [id, [gap, line]] of Object.entries(OWN_LINES)) {

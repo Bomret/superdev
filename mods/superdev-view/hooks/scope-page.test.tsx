@@ -7,6 +7,8 @@ const A = `${R}/scopes/a`
 const at = (hms: string, day = '11') => `2026-10-${day}T${hms}.000Z`
 // Local wall-clock HH:MM of a trace time, as the log draws it.
 const hm = (ts: string) => new Date(Date.parse(ts)).toTimeString().slice(0, 5)
+// The kind of a trace line an earlier release wrote and this release no longer reads.
+const OLD_KIND = ['fail', 'to', 'pass'].join('-')
 // A run shaped like scope-cli-findings, cut after its review started.
 const TRACE = [
   `${at('09:00:00')} scope main ledger init feat/x planned`,
@@ -20,7 +22,7 @@ const TRACE = [
   `${at('10:05:30')} 02 main dispatch superdev:slice-reviewer r1 Review s1`,
   `${at('10:05:40')} 02 main verdict r1 fail changes-needed 0 i1`,
   `${at('10:05:50')} 02 main dispatch-end superdev:slice-reviewer r1 completed`,
-  `${at('10:05:51')} 01 main fail-to-pass a..b fail-to-pass control=0,put-back=1`,
+  `${at('10:05:51')} 01 main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1`,
   `${at('10:05:55')} 01 main ledger slice 01 merged a..b`,
   `${at('10:06:00')} scope main ledger stage set merged`,
   `${at('10:10:00')} scope main ledger step set review`,

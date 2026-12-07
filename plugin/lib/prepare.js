@@ -107,7 +107,7 @@ async function verbPrepare(cwd, args) {
     return;
   }
   if (stampPath) fs.rmSync(stampPath, { force: true });
-  const sup = superviseRuns(['ignore', 2, 2], null, 'SIGKILL', { onStart: slot.setGroup });
+  const sup = superviseRuns(['ignore', 2, 2], 'SIGKILL', { onStart: slot.setGroup });
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
     process.on(sig, () => sup.detach().then(() => {
       if (process.platform === 'win32') slot.release();

@@ -342,7 +342,6 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   for (const rel of noRunDocs) {
     for (const [text, label] of [
       ['Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test focused <paths>`.\n', 'a `scope.js test` call'],
-      ['Record it with `scope.js fail-to-pass base..HEAD -- node t.js`.\n', 'a `scope.js fail-to-pass` call'],
       ['Run the full command over the changed paths.\n', 'run the full command'],
       ['Then it runs the focused test command once.\n', 'runs the focused test command'],
       ['Run the whole-repo command before writing.\n', 'run the whole-repo command'],
@@ -359,7 +358,6 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     assert.equal(noRun({ [rel]: 'If no focused command exists, run the full command.\n' }).length, 1, `${rel}: a distant no does not excuse a run`);
     assert.equal(noRun({ [rel]: 'Without asking, run the affected form.\n' }).length, 1, `${rel}: a distant without does not excuse a run`);
     assert.equal(noRun({ [rel]: 'Setup never calls `scope.js test`.\n' }).length, 0, `${rel}: a negated backticked scope.js call passes`);
-    assert.equal(noRun({ [rel]: 'This skill does not run `scope.js fail-to-pass`.\n' }).length, 0, `${rel}: a negated backticked fail-to-pass call passes`);
     assert.equal(noRun({ [rel]: 'Setup never runs the full command.\n' }).length, 0, `${rel}: a negated run of the full command passes`);
     assert.equal(noRun({ [rel]: 'Setup never runs the test command.\n' }).length, 0, `${rel}: a negated run of the test command passes`);
     assert.equal(noRun({ [rel]: 'Do not forget to run the full command.\n' }).length, 1, `${rel}: a negated other verb does not excuse a run`);

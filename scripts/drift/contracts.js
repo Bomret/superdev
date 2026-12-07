@@ -588,8 +588,8 @@ const GITHUB_WIKI_GH_ONLY_MARKERS = [
 
 // ADR 0189, INV-0175: `/superdev:document` and `/superdev:setup` run no test command. These are the two
 // skills, the doc-writer and doc-reader agent bodies and `references/doc-pass.md` that carry document's pass,
-// and the shapes an instruction to run a test would take: a `scope.js test` or `scope.js
-// fail-to-pass` call, "run(s) the full / focused / whole-repo / affected command", or "run(s) the test command".
+// and the shapes an instruction to run a test would take: a `scope.js test` call,
+// "run(s) the full / focused / whole-repo / affected command", or "run(s) the test command".
 // simplicity: shape-based, and its ceiling is those two shapes, read in unfenced prose. A paraphrase
 // ("execute the suite", "start the affected form") walks past, and so does an instruction inside a fence.
 // A negation excuses a hit only when it negates the run itself; `scanners/prose-avoid.js`'s `RUN_NEGATION` comment
@@ -602,7 +602,7 @@ const NO_TEST_RUN_DOCS = [
   path.join('references', 'doc-pass.md'),
 ];
 const NO_TEST_RUN_PATTERNS = [
-  /scope\.js["'`]?\s+(?:test|fail-to-pass)\b/gi,
+  /scope\.js["'`]?\s+test\b/gi,
   /\brun(?:s|ning)?\s+(?:the\s+|a\s+|an\s+)?(?:configured\s+)?(?:full|focused|whole-repo|affected)\b[^.\n]{0,25}?\b(?:test\s+)?(?:command|suite|form)\b/gi,
   /\brun(?:s|ning)?\s+(?:the\s+|a\s+|an\s+)?(?:configured\s+)?test\s+(?:command|suite)\b/gi,
 ];
