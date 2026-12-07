@@ -79,15 +79,15 @@ Applies once §1 and §2 pass. The conductor starts and resumes sessions, relays
 **The start.** Applies to each runnable participant with no recorded session. Make one directory per start or resume with `mktemp -d`, and name its absolute path `<dir>` in every later call for that component, since shell variables do not persist across Bash calls. Write the prompt `/superdev:implement <L> --conducted` through the Write tool to `<dir>/prompt`, and start the session in the background from the participant's checkout:
 
 ```sh
-cd '<path>' && claude -p --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
+cd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
-Record the start with `scope.js conduct set <L> --component <component> command implement`. Every start and resume carries the `--permission-mode` of the record, from `auto`, `acceptEdits`, and `default` only (INV-0224). No prompt and no operator answer reaches the shell as text: each travels in a file, read through `<`. A checkout path that passed §1's checks, and a session id, travel single-quoted.
+Record the start with `scope.js conduct set <L> --component <component> command implement`. Every start and resume carries the `--permission-mode` of the record, from `auto`, `acceptEdits`, and `default` only (INV-0224). Every start and resume also sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and ends on its marker line (INV-0232, `docs/known-issues.md`). No prompt and no operator answer reaches the shell as text: each travels in a file, read through `<`. A checkout path that passed §1's checks, and a session id, travel single-quoted.
 
 **The resume.** Applies to a recorded session. Make a directory and write the prompt to its file the same way, and run, from the same checkout:
 
 ```sh
-cd '<path>' && claude -p --resume '<session>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
+cd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --resume '<session>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
 **An end.** Applies to each background session that exits. Run `scope.js conduct classify --exit "$(cat '<dir>/exit')" < '<dir>/out'`. It prints one verdict and a session id. Record the id with `scope.js conduct set <L> --component <component> session '<id>'`, and the verdict word as `last-end`.

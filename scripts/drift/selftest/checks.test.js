@@ -114,6 +114,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
       { source: 'skills/conduct/SKILL.md', line: 4 },
       'plugin/skills/conduct/SKILL.md:4 names `bypassPermissions` or `dontAsk` — the conductor and the afk driver offer only `auto`, `acceptEdits`, and `default` (INV-0224, INV-0226)',
     ],
+    'headless-bg-wait': [
+      { source: 'skills/afk/SKILL.md', line: 6 },
+      'plugin/skills/afk/SKILL.md:6 starts `claude -p` without `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` — the session would stop its background subagents ten minutes after its last turn (INV-0232)',
+    ],
     'unterminated-fence': [
       { source: 'plugin/references/x.md', line: 3 },
       'plugin/references/x.md:3 opens a fenced code block that never closes — every fence-masking drift check reads nothing below it',

@@ -51,6 +51,7 @@ const {
   scanRetiredScopeTerms,
   scanNoCiWait,
   scanConductPermissionModes,
+  scanHeadlessBgWait,
   scanDeriveNoDod,
   scanInvariantRegisterJoin,
   scanRootNoInventory,
@@ -221,6 +222,12 @@ module.exports = [
     ok: 'the conduct skill and the afk skill name neither `bypassPermissions` nor `dontAsk` (INV-0224, INV-0226)',
     run: scanConductPermissionModes,
     format: (g) => `plugin/${g.source}:${g.line} names \`bypassPermissions\` or \`dontAsk\` — the conductor and the afk driver offer only \`auto\`, \`acceptEdits\`, and \`default\` (INV-0224, INV-0226)`,
+  },
+  {
+    id: 'headless-bg-wait',
+    ok: 'every `claude -p --` command line in the conduct skill and the afk skill sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` (INV-0232)',
+    run: scanHeadlessBgWait,
+    format: (g) => `plugin/${g.source}:${g.line} starts \`claude -p\` without \`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\` — the session would stop its background subagents ten minutes after its last turn (INV-0232)`,
   },
   {
     id: 'no-base-branch-commit',
