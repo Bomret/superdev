@@ -183,7 +183,7 @@ test('suite reusable reads a full run line with the hash field and one without, 
   assert.equal(scope(['trace', '--slice', '03', '--kind', 'run', '--root', root]).stdout.split('\n').filter(Boolean).length, 2);
 });
 
-test('red-evidence over a non-empty range reads a path run line with the hash field and one without', () => {
+test('red-evidence over a non-empty range reads a file run line with the hash field and one without', () => {
   fresh();
   const file = FILE;
   const root = path.dirname(path.dirname(S));
