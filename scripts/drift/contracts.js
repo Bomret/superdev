@@ -419,12 +419,6 @@ const SOURCE_SECTION_CONTRACTS = [
     { fenced: true },
   ],
   [
-    path.join('agents', 'final-reviewer.md'),
-    /^#{2,3}\s+Fail-to-pass unknown\b/m,
-    'carry the `### Fail-to-pass unknown` output section, which `references/review-scope-mode.md` carries through',
-    { fenced: true },
-  ],
-  [
     path.join('agents', 'slice-reviewer.md'),
     /^#{2,3}\s+Inherited failures\b/m,
     'carry the `### Inherited failures` section, which `implement-full.md` cites',

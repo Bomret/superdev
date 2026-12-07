@@ -35,9 +35,7 @@ optional, and a missing file, role, or key takes its default.
 | `issue-tracker` | `displayName` | the assignee's name, display-only | absent | a string |
 | `issue-tracker` | `siblings` | an object from each sibling's Repository component to the absolute path of its checkout on this machine (`scope.js siblings`, ADR 0310) | absent: every sibling's path reads absent | an object whose values are absolute paths with no single quote, tab, carriage return, or newline; a malformed value or entry reads as absent and is named on stderr; a file that is not valid JSON reads every path absent and is named on stderr |
 | `code-host` | `pushTimeoutMs` | the bound of each network git call: the `scope.js push` fetch and push, the `scope.js contained` refetch, the `scope.js open` refetch at plan's cut, the run-state ref's send, fetch, and delete, and `/superdev:setup`'s push offer, in milliseconds | `60000` | a whole number, 1 to 2147483647 |
-| `verification` | `failToPassFloorMs` | the floor of the `fail-to-pass` run bound, in milliseconds | `10000` | a whole number, 1 to 2147483647 |
-| `verification` | `failToPassControlMs` | the bound of the `fail-to-pass` control run, the run against the changed code, in milliseconds | `300000` | a whole number, 1 to 2147483647 |
-| `verification` | `testSlots` | the test-slot count: how many `test`, `fail-to-pass`, and `prepare` runs of the repository run at once on this machine (ADR 0291) | `1` | a whole number, 1 to 64 |
+| `verification` | `testSlots` | the test-slot count: how many `test` and `prepare` runs of the repository run at once on this machine (ADR 0291) | `1` | a whole number, 1 to 64 |
 | `knowledge-base` | `timeoutMs` | the bound of each knowledge-base backend command, in milliseconds | `30000` | a whole number, 1 to 2147483647 |
 | `knowledge-base` | `teaLogin` | the `tea` login a Forgejo wiki's commands use | absent: one matching login is used, several stop the command | a login name `tea login list` reports |
 

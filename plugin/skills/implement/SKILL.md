@@ -50,8 +50,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 - **Clean** → the loop ends.
 - **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which one sweep fixes before run handoff. `lite` runs no queue.
-- **The only Critical or Important findings left are Pass-to-pass or Missing fail-to-pass run** → the slice proceeds, and the final report names each finding with its slice. Any of them beside a Critical or Important finding of another kind blocks.
-- **An unclosable Pass-to-pass finding** (`fail-to-pass.md`'s `## Fail-to-pass run`) → it takes that escape at once, before the cap. It enters no fix list, and no fix cycle runs when no other finding is left. The final report names it with its slice or range, its case, and its reason.
 
 **The RED test.** Applies to every fix. A fix for a finding that names failing behaviour opens with a RED test reproducing it. A fix for a finding that names none (style, naming, doc polish) takes no RED test, and the re-review verifies it by reading. The implementer's report names the rule it applied to each finding.
 

@@ -40,7 +40,7 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
 
    Tell it to fix the list and to work its sibling surfaces, per `skills/implement/SKILL.md`'s **Sibling surfaces**.
    `agents/implementer.md` owns the rest: `## The sweep fix dispatch`, `### Sibling surfaces`, `### Running tests`,
-   `### Fail-to-pass run`, `### A dependency you add`, `### Edit tools`, `## A failing test your slice did not cause`,
+   `### A dependency you add`, `### Edit tools`, `## A failing test your slice did not cause`,
    `## Self-check`, and `## Report`.
    - **A warm cycle.** A cycle whose list holds only Minor findings continues the previous sweep implementer through
      SendMessage, per `scope-findings.md`'s `## Warm cycles`. Cycle 1 has no earlier implementer and dispatches fresh,
@@ -51,17 +51,12 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
    sweep log before its report, as `agents/implementer.md`'s `## Self-check` states for a sweep fix dispatch, on a
    fresh dispatch and on a resume alike. A report whose sweep log holds no entry under the current cycle's heading
    below its last `dispatch:` line goes back in the same cycle; an entry above that line counts for none.
-3. **The implementer's fail-to-pass run.** Where the range changes both a test-path file and another file and its
-   test-path changes are not all deletions, the sweep implementer's fail-to-pass run over `<sweep-base>..HEAD` writes a
-   trace line naming `scope`. A range with no such line is a report defect, sent back in the same cycle.
-4. **Re-review.** **The sweep's re-review is always a fresh `superdev:slice-reviewer`**, never a resumed one. Pass the
+3. **Re-review.** **The sweep's re-review is always a fresh `superdev:slice-reviewer`**, never a resumed one. Pass the
    model you judge right for the fixed list, weighing `skills/implement/SKILL.md`'s `## A mechanical finding`, or none
    for the agent's default. Hand it only these values:
    - the subject, the sweep's range, from the tip the latest earlier review read (`<sweep-base>` on the first) to the
      current tip, both ends full commits;
    - the sweep log path, the heading `Review — sweep cycle <n>`, and the global constraints;
-   - each unclosable **Pass-to-pass** finding the last re-review listed, with its range, its case, and its reason, as
-     quoted data;
    - the deferred findings, per `implement-full-fix-cycle.md`'s `## Deferring a finding`;
    - the verify skill's path, or `none`: configuration, never report text.
 
@@ -72,17 +67,14 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
    Deferring a finding`.
 
 **The sweep's end.** Applies to every sweep re-review. The cycle ends the sweep when the re-review lists no finding
-outside the deferred and unclosable ones, or after cycle 3. No cycle dispatches an implementer when its list would
-hold only unclosable or deferred findings. A Minor the sweep's own fix introduced stays in the fix list until a
+outside the deferred ones, or after cycle 3. No cycle dispatches an implementer when its list would
+hold only deferred findings. A Minor the sweep's own fix introduced stays in the fix list until a
 re-review lists none or the cap arrives.
 
 - **Clean verdict** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" minors clear --root <run-root>`.
-- **Only unclosable findings left, at any cycle**, beside any deferred ones → end the sweep as the clean verdict does.
-  The run's final report names each with its range, its case, and its reason.
 - **At the cap, Minors left** → the run's final report names each remaining Minor with the slice that left it, then
-  `minors clear` runs. Remaining **Pass-to-pass** or **Missing fail-to-pass run** findings are named in the report the
-  way a merged slice's are, and the queue clears.
-- **At the cap, a Critical or Important finding left** (a deferred or unclosable one excluded, and the findings **At
+  `minors clear` runs.
+- **At the cap, a Critical or Important finding left** (a deferred one excluded, and the findings **At
   the cap, Minors left** names excluded) → block the run as a blocked slice does, per `scope-mode.md`'s `## Unattended`,
   attended or unattended, asking no question, and as a relayed stop under `--conducted`, per `scope-mode.md`'s
   `## Conducted`. Under `--conducted` the question line names each remaining finding and no anchor comment is written
@@ -101,7 +93,7 @@ scopetree's commits since that base and the log's last entry to see which of its
 
 - A log with no cycle line starts cycle 1.
 - A cycle whose re-review verdict is in the log ended.
-- Cycle 3 ended with a verdict **The sweep's end.** settles without a block (clean, only unclosable findings, or
+- Cycle 3 ended with a verdict **The sweep's end.** settles without a block (clean or
   Minors left) → that outcome applies at once.
 
 **A sweep that stands blocked.** Applies where cycle 3 ended with a Critical or Important finding left.

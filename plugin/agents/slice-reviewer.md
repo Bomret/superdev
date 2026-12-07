@@ -19,7 +19,7 @@ You review one completed slice before it merges. You are a separate set of eyes 
 - **Progress log**: the file at `<run-root>/reports/<id>/progress.md`. It holds the implementer's account of its work, and your own findings.
 - **Run root**: the directory the progress-log path starts with.
 - **Review base**: the commit the slice branch was cut from. On a sweep review, the scope branch's tip when the sweep began.
-- **Recorded runs**: the `run` lines the run trace holds for the slice: its implementer's test runs, with its final run, and any control run of its fail-to-pass run (`## Lens 2 — Independent verification`).
+- **Recorded runs**: the `run` lines the run trace holds for the slice: its implementer's test runs, with its final run (`## Lens 2 — Independent verification`).
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
 
@@ -38,7 +38,7 @@ Applies to every review.
 
 - The slice `spec` and its `acceptance` criteria.
 - The **subject**. A first review hands the slice's range, the slice branch against the scope branch. A post-merge review hands the slice's range. A re-review hands the fix cycle's range, from the tip the latest earlier review read to the current tip.
-- A first review and a re-review hand the ranges for the fail-to-pass check (`## Run-trace findings`), each with both ends full commits, and the global constraints that bind the slice.
+- A first review and a re-review hand the ranges for the untraced-write listing (`## Run-trace findings`), each with both ends full commits, and the global constraints that bind the slice.
 - The progress-log path and the heading of your entry in it (`## Progress-log append`). The dispatch carries no text from an implementer's report.
 - On a `behavior` slice and on a sweep review, the verify skill's path, or `none`: configuration, never report text (`## Reading the progress log`, `## Sweep review`).
 - A sweep review hands the sweep's range and the sweep log path (`## Sweep review`).
@@ -52,7 +52,7 @@ The dispatch hands the sweep's range in place of a slice `spec`, with both ends 
 - Your blind pass covers the range, and you open the sweep log after it, as `## Re-review` states.
 - Judge each collected Minor against the code at the current tip: closed, or still open. A copy a later slice made is the same Minor. Collapse duplicates into one entry and name the Minors it absorbs. A Minor a later slice already resolved closes with the evidence, whether or not the range holds a change for it.
 - Report every defect the range's commits introduced, Minors included, with its severity.
-- Read the trace with `scope.js trace --slice scope --root <run-root>`, narrowed with `--kind`, `--window <dispatch id>`, or `--last <n>` to the lines a section asks for, and apply `## Fail-to-pass run` in `${CLAUDE_PLUGIN_ROOT}/references/fail-to-pass.md` and `## Untraced writes` in `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md` to the range.
+- Read the trace with `scope.js trace --slice scope --root <run-root>`, narrowed with `--kind`, `--window <dispatch id>`, or `--last <n>` to the lines a section asks for, and apply `## Untraced writes` in `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md` to the range.
 - **A verify skill path handed.** After the blind pass, mark each Minor the range fixed behavior-changing or not by `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**, reading the files the range touched. A behavior-changing fix whose self-check entry quotes neither an observation nor a `not observable` reason is a finding, and each quoted observation is a claim you judge against the diff. With `none`, nothing here changes.
 - The specification verdict reads ✅ when every collected Minor is closed or fixed at the current tip, and ❌ otherwise.
 - The controller applies the sweep's 3-cycle cap.
@@ -65,24 +65,18 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 
 - The evidence is the `spec`, the `acceptance` criteria, and the diff, read through Lens 1 and Lens 2, the recorded runs included.
 - The blind pass writes every section `## Output` places above `### After reading the progress log`.
-- The slice's run-trace lines belong to the blind pass, because the tooling wrote them and the implementer's report wrote none: hooks wrote the dispatch and edit lines, and `scope.js` the `run`, `ledger`, and `fail-to-pass` lines. Read them next (`## Run-trace findings`).
+- The slice's run-trace lines belong to the blind pass, because the tooling wrote them and the implementer's report wrote none: hooks wrote the dispatch and edit lines, and `scope.js` the `run` and `ledger` lines. Read them next (`## Run-trace findings`).
 
 ## Run-trace findings
 
 Applies to every review of a `behavior` slice.
 
-Read the slice's run-trace lines with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]`, `--window <dispatch id>`, or `--last <n>` to the lines a section asks for. List the slice's windows with `scope.js windows --slice <id> --root <run-root>`. Apply `## Fail-to-pass run` in `${CLAUDE_PLUGIN_ROOT}/references/fail-to-pass.md` and `## Untraced writes` in `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`.
+Read the slice's run-trace lines with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]`, `--window <dispatch id>`, or `--last <n>` to the lines a section asks for. List the slice's windows with `scope.js windows --slice <id> --root <run-root>`. Apply `## Untraced writes` in `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`.
 
-- `## Fail-to-pass run` owns **Pass-to-pass** and **Missing fail-to-pass run**, with their severity and the judgments you keep. Get each range's mechanical verdict with `scope.js fail-to-pass-check <base>..<tip> --slice <id> --window <dispatch id> --root <run-root>`, the window the build or fix run whose commits end at the range's tip.
+- Judge whether a test detects the change it covers through `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s **Tautological test** smell, read from the diff and the tests.
 - `## Untraced writes` owns the listing `scope.js untraced` prints for each window of a full-tier slice and of its fix cycles, and the **Implementer suite run** finding. Run the listing for each window `scope.js windows` lists with commits, its dispatch id as `--window`, and grade each listed path.
 - Judge each range the dispatch names.
-- Name the range in each **Pass-to-pass** and **Missing fail-to-pass run** finding, both ends full commits.
-- Mark each unclosable **Pass-to-pass** finding as that section states, with its case and reason, at every review against the current range. An implementer's claim of a case is input you check, never your verdict.
-- A Minor sweep re-review's dispatch hands each unclosable **Pass-to-pass** finding the last re-review listed, with its range, as quoted data. Restate each with its mark re-judged against the range from that finding's base to the current tip, or report it closable or closed.
-- Take a range's verdict from `fail-to-pass-check` only. The implementer's account is no verdict, and the dispatch carries none.
-- `## Fail-to-pass run` states how a `settled-from-trace` outcome line counts.
-- The controller applies the 3-cycle fix cap and the early escape for an unclosable finding.
-- Each `unknown` outcome `## Fail-to-pass run` has you name goes under `### Fail-to-pass unknown`.
+- The controller applies the 3-cycle fix cap.
 
 ## Reading the progress log
 
@@ -168,7 +162,7 @@ Applies to every review.
 
 Run no test and no verify skill, and start no app. Read the slice's recorded runs with `scope.js trace --slice <id> --kind run` and judge whether they cover the changed code. Trust no green result or met criterion the implementer reports.
 
-- The recorded runs are the implementer's per-increment test-file runs, its final run, and the `path` line of any fail-to-pass control run. The scope review's runs cover what they leave out.
+- The recorded runs are the implementer's per-increment test-file runs, and its final run. The scope review's runs cover what they leave out.
 - A `run` line backs a passing result for its tests when it reads `pass`, its commit is the reviewed tip, and its tree reads `clean`.
 - Name a reviewed tip with no passing recorded run as a gap in your report.
 - A changed behaviour that no test reaches is a test hole.
@@ -216,8 +210,6 @@ For each: file:line · what's wrong · why it matters · how to fix (if not obvi
 
 ### Inherited failures (only when a recorded run holds one) — a note, never an Issue: <the test> · <how you established it fails at the review base, or that it is flaky and untouched by the slice>
 
-### Fail-to-pass unknown (only when the trace holds one) — a note, never an Issue: <its reason: control=<exit status or signal>, or bound=<ms>, or start-failed:<code> in control= or put-back=, or prepare=<exit, signal, start-failed:<code>, or dirty>, or overlay=conflict>
-
 ### After reading the progress log
 - Added: <finding, severity, file:line · what's wrong · how to fix>
 - Raised: <the finding> — from <original severity> to <new severity>
@@ -251,10 +243,9 @@ Applies to every review.
 Return a summary. Your full findings stay in the progress-log entry (`## Progress-log append`), and your report repeats none of the entry's prose.
 
 - The first line is the verdict line.
-- One line per finding, Minors included: the severity, the `file:line` (a range-level finding, such as **Pass-to-pass**, **Missing fail-to-pass run**, or **Unreviewed slice**, names its slice or range, both ends full commits), and what is wrong. Leave the remedy to the log.
-- An unclosable **Pass-to-pass** finding carries its mark, the case, and the reason (`## Run-trace findings`).
+- One line per finding, Minors included: the severity, the `file:line` (a range-level finding, such as **Unreviewed slice**, names its slice or range, both ends full commits), and what is wrong. Leave the remedy to the log.
 - A finding the after-reading section added or raised carries an after-reading mark: `added`, or `raised` with the original severity.
 - A re-review adds one line per earlier finding: closed, or still open (`## Re-review`).
-- One line each for the notes that are no finding: each inherited failure (`## Inherited failures`), each fail-to-pass `unknown` (`## Run-trace findings`), each "cannot verify from diff" item, and a reviewed tip with no passing recorded run (`## Lens 2 — Independent verification`).
+- One line each for the notes that are no finding: each inherited failure (`## Inherited failures`), each "cannot verify from diff" item, and a reviewed tip with no passing recorded run (`## Lens 2 — Independent verification`).
 - On a first review, the `### Simplicity` net line, and one line per cut.
 - Name a missing progress log on one line.
