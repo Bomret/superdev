@@ -238,6 +238,39 @@ function remove(cwd, args) {
   withRunLock(dir, () => fs.rmSync(path.join(dir, file), { force: true }));
 }
 
+// Refuses, naming each checkout and the remedy, when a checkout other than this one holds this label's record. `conduct elsewhere <label> <path>...`:
+// each path is compared by its repository's main working tree, so this checkout and a repeat count once. A path whose record cannot be
+// read, or that is no existing directory, is named on stderr and skipped; only a missing record file under an existing checkout is silent.
+function elsewhere(cwd, args) {
+  const label = args.shift();
+  const { file } = parseLabel(label);
+  if (!args.length) fail('conduct elsewhere needs at least one <path>');
+  const own = repositoryOf(cwd);
+  const seen = new Set([own]);
+  const held = [];
+  for (const given of args) {
+    let isDir = false;
+    try { isDir = fs.statSync(path.resolve(drivePath(given))).isDirectory(); } catch { /* reported below */ }
+    if (!isDir) {
+      process.stderr.write(`superdev: conduct elsewhere: ${given} cannot be read (no existing directory); its conduct record for ${label} is unchecked\n`);
+      continue;
+    }
+    const repo = repositoryOf(given);
+    if (seen.has(repo)) continue;
+    seen.add(repo);
+    try {
+      fs.statSync(path.join(repo, '.superdev', 'conduct', file));
+      held.push(repo);
+    } catch (e) {
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue;
+      process.stderr.write(`superdev: conduct elsewhere: ${repo} cannot be read (${e.code || e.message}); its conduct record for ${label} is unchecked\n`);
+    }
+  }
+  if (held.length) {
+    fail(`conduct: ${held.join(', ')} already holds a conduct record for ${label}; continue there, or run scope.js conduct remove ${label} there`);
+  }
+}
+
 // The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
@@ -271,13 +304,13 @@ function markerVerdict(text) {
   return 'failed no-marker';
 }
 
-const SUBS = { init, add, set, clear, get, remove };
+const SUBS = { init, add, set, clear, get, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|classify`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 
