@@ -17,7 +17,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
   const { encodePaths, encodeArgs } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const vRel = path.join('docs', 'agents', 'verification.md');
-  const verification = (_unused, extra) => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra || ''}`;
+  const verification = (extra) => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra || ''}`;
   const declared = (command) => `\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n\`\`\`\n${command}\n\`\`\`\n`;
   const DECLARED = declared('node focus.js {paths}');
   const withFiles = (files) => `${DECLARED}\nSelector files:\n\n${files.map((f) => `- \`${f}\``).join('\n')}\n`;
@@ -62,8 +62,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
   const cleanup = () => cases.forEach((f) => fs.rmSync(f.repo, { recursive: true, force: true }));
   const make = (text) => { const f = fixture(text); cases.push(f); return f; };
   try {
-    const FOCUSED = 'node focus.js {paths}';
-    const f = make(verification(FOCUSED, DECLARED));
+    const f = make(verification(DECLARED));
     const T = f.commit('src/a.js', 'changed\n');
     let r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T, ['src/a.js'])]));
     assert.ok(r.ok && r.out === 'reusable', 'a covering clean focused run carries a green record: ' + (r.err || ''));
@@ -143,7 +142,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     g(['config', '--unset', 'diff.relative'], f.repo);
 
     // Markdown-only rule (ADR 0128, ADR 0189): a Markdown delta under the declaration carries with or without a recorded run.
-    const m = make(verification(FOCUSED, DECLARED));
+    const m = make(verification(DECLARED));
     const MT = m.commit('notes.md', 'n\n');
     r = m.reusable(m.root(`green @ ${m.R}`, [base(m.R), ['focused', 'pass', MT, 'clean']]));
     assert.ok(r.ok, 'the Markdown-only carry stands under the declaration: ' + (r.err || ''));
@@ -153,7 +152,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     assert.ok(!r.ok && /focused run at the tip failed/.test(r.err), 'a failed focused run refuses the Markdown carry under the declaration: ' + (r.err || ''));
 
     // A covered commit M, then Markdown-only commits to the tip (ADR 0189): the record carries to the tip with no run there.
-    const cm = make(verification(FOCUSED, DECLARED));
+    const cm = make(verification(DECLARED));
     const CM = cm.commit('src/a.js', 'c\n');
     const CT = cm.commit('README.md', 'r\n');
     r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CM, ['src/a.js'])]));
@@ -170,14 +169,14 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = cm.reusable(cm.root(`green @ ${cm.R}`, [base(cm.R), focused(CX, ['src/a.js', 'README.md', 'src/b.js'])]));
     assert.ok(r.ok, 'a later covered commit then Markdown carries: ' + (r.err || ''));
     // The Markdown-only tail is case-sensitive: an uppercase `.MD` after the covered commit refuses.
-    const up = make(verification(FOCUSED, DECLARED));
+    const up = make(verification(DECLARED));
     const UM = up.commit('src/a.js', 'c\n');
     up.commit('NOTES.MD', 'n\n');
     r = up.reusable(up.root(`green @ ${up.R}`, [base(up.R), focused(UM, ['src/a.js'])]));
     assert.ok(!r.ok && /predates tip/.test(r.err), 'a NOTES.MD commit after the covered commit refuses: ' + (r.err || ''));
     // A side commit with a later committer date, merged in, is listed before the covered commit's line; the walk
     // still reaches the covered commit.
-    const sk = make(verification(FOCUSED, DECLARED));
+    const sk = make(verification(DECLARED));
     g(['checkout', '-q', '-b', 'side'], sk.repo);
     fs.writeFileSync(path.join(sk.repo, 'side.md'), 's\n');
     g(['add', '-A'], sk.repo);
@@ -193,66 +192,66 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     assert.ok(r.ok && r.out === 'reusable', 'a covered commit reached past a later-dated side commit carries: ' + (r.err || ''));
 
     // Refused: no declaration; a focused command without {paths}.
-    const nd = make(verification(FOCUSED, ''));
+    const nd = make(verification(''));
     const NT = nd.commit('src/a.js', 'c\n');
     r = nd.reusable(nd.root(`green @ ${nd.R}`, [base(nd.R), focused(NT, ['src/a.js'])]));
     assert.ok(!r.ok && /src\/a\.js changed since and is not Markdown/.test(r.err), 'no declaration: the Markdown rule alone decides: ' + (r.err || ''));
-    const np = make(verification(null, declared('node focus.js')));
+    const np = make(verification(declared('node focus.js')));
     const PT = np.commit('src/a.js', 'c\n');
     r = np.reusable(np.root(`green @ ${np.R}`, [base(np.R), focused(PT, ['src/a.js'])]));
     assert.ok(!r.ok && /\{paths\}/.test(r.err), 'a focused command without {paths} refuses with its own reason: ' + (r.err || ''));
 
     // A listed selector file, or verification.md itself, in the delta refuses.
-    const sf = make(verification(FOCUSED, withFiles(['tools/select.js'])));
+    const sf = make(verification(withFiles(['tools/select.js'])));
     const ST = sf.commit('tools/select.js', 's\n');
     r = sf.reusable(sf.root(`green @ ${sf.R}`, [base(sf.R), focused(ST, ['tools/select.js'])]));
     assert.ok(!r.ok && /tools\/select\.js is a selector file/.test(r.err), 'a listed selector file refuses: ' + (r.err || ''));
-    const vc = make(verification(FOCUSED, DECLARED));
+    const vc = make(verification(DECLARED));
     fs.writeFileSync(path.join(vc.repo, 'src', 'a.js'), 'changed\n');
-    const VT = vc.commit(vRel, verification(null, declared('node focus.js --all {paths}')));
+    const VT = vc.commit(vRel, verification(declared('node focus.js --all {paths}')));
     r = vc.reusable(vc.root(`green @ ${vc.R}`, [base(vc.R), focused(VT, [vRel, 'src/a.js'])]));
     assert.ok(!r.ok && /verification\.md changed its complete-selector command/.test(r.err), 'a run-configuration change next to a code path refuses: ' + (r.err || ''));
 
     // A list item may carry text after its span, and a listed directory covers the files under it.
-    const lt = make(verification(FOCUSED, `${DECLARED}\n- \`tools/select.js\` — the runner\n- \`tools/lib/\`\n`));
+    const lt = make(verification(`${DECLARED}\n- \`tools/select.js\` — the runner\n- \`tools/lib/\`\n`));
     const LT = lt.commit('tools/select.js', 's\n');
     r = lt.reusable(lt.root(`green @ ${lt.R}`, [base(lt.R), focused(LT, ['tools/select.js'])]));
     assert.ok(!r.ok && /tools\/select\.js is a selector file/.test(r.err), 'a listed file with trailing text refuses: ' + (r.err || ''));
-    const dl = make(verification(FOCUSED, `${DECLARED}\n- \`tools/select.js\`\n- \`tools/lib/\`\n`));
+    const dl = make(verification(`${DECLARED}\n- \`tools/select.js\`\n- \`tools/lib/\`\n`));
     const LD = dl.commit('tools/lib/x.js', 'x\n');
     r = dl.reusable(dl.root(`green @ ${dl.R}`, [base(dl.R), focused(LD, ['tools/lib/x.js'])]));
     assert.ok(!r.ok && /tools\/lib\/x\.js is a selector file/.test(r.err), 'a file under a listed directory refuses: ' + (r.err || ''));
-    const ld = make(verification(FOCUSED, `${DECLARED}\n- \`tools/lib/\`\n`));
+    const ld = make(verification(`${DECLARED}\n- \`tools/lib/\`\n`));
     const LS = ld.commit('tools/libx.js', 'x\n');
     r = ld.reusable(ld.root(`green @ ${ld.R}`, [base(ld.R), focused(LS, ['tools/libx.js'])]));
     assert.ok(r.ok, 'a sibling of a listed directory is no selector file: ' + (r.err || ''));
 
     // The section is found outside code fences, and a subheading does not end it.
-    const fc = make(verification(FOCUSED, '\n```\n## Complete selector\n```\n'));
+    const fc = make(verification('\n```\n## Complete selector\n```\n'));
     const FT = fc.commit('src/a.js', 'c\n');
     r = fc.reusable(fc.root(`green @ ${fc.R}`, [base(fc.R), focused(FT, ['src/a.js'])]));
     assert.ok(!r.ok && /src\/a\.js changed since and is not Markdown/.test(r.err), 'a fenced heading declares nothing: ' + (r.err || ''));
-    const sh = make(verification(FOCUSED, `${DECLARED}\n### Files\n\n- \`tools/select.js\`\n`));
+    const sh = make(verification(`${DECLARED}\n### Files\n\n- \`tools/select.js\`\n`));
     const SH = sh.commit('tools/select.js', 's\n');
     r = sh.reusable(sh.root(`green @ ${sh.R}`, [base(sh.R), focused(SH, ['tools/select.js'])]));
     assert.ok(!r.ok && /tools\/select\.js is a selector file/.test(r.err), 'a list under a subheading still counts: ' + (r.err || ''));
 
     // A list item names its first backtick span wherever it sits, under any bullet or ordered marker.
     for (const item of ['- the runner: `tools/select.js`', '+ `tools/select.js`', '1. `tools/select.js`', '* `tools/select.js`']) {
-      const mi = make(verification(FOCUSED, `${DECLARED}\n${item}\n`));
+      const mi = make(verification(`${DECLARED}\n${item}\n`));
       const MI = mi.commit('tools/select.js', 's\n');
       r = mi.reusable(mi.root(`green @ ${mi.R}`, [base(mi.R), focused(MI, ['tools/select.js'])]));
       assert.ok(!r.ok && /tools\/select\.js is a selector file/.test(r.err), `the item ${item} lists its span: ` + (r.err || ''));
     }
 
     // A four-backtick fence holding a three-backtick line stays open: the heading inside it declares nothing.
-    const f4 = make(verification(FOCUSED, '\n````\n```\n## Complete selector\n````\n'));
+    const f4 = make(verification('\n````\n```\n## Complete selector\n````\n'));
     const F4 = f4.commit('src/a.js', 'c\n');
     r = f4.reusable(f4.root(`green @ ${f4.R}`, [base(f4.R), focused(F4, ['src/a.js'])]));
     assert.ok(!r.ok && /src\/a\.js changed since and is not Markdown/.test(r.err), 'a heading inside a longer fence declares nothing: ' + (r.err || ''));
 
     // A failing covering focused run at the tip is not masked by an earlier pass.
-    const mk = make(verification(FOCUSED, DECLARED));
+    const mk = make(verification(DECLARED));
     const MK = mk.commit('src/a.js', 'c\n');
     r = mk.reusable(mk.root(`green @ ${mk.R}`, [base(mk.R), focused(MK, ['src/a.js']), focused(MK, ['src/a.js'], 'fail'), focused(MK, ['src/other.js'])]));
     assert.ok(!r.ok && /fewer|cover/.test(r.err), 'pass, fail, then a narrower pass refuses: ' + (r.err || ''));
@@ -260,14 +259,14 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     assert.ok(r.ok, 'a covering pass after a failure carries: ' + (r.err || ''));
 
     // Git errors read as git errors: an unreadable tip configuration, and no work tree to resolve an absolute path.
-    const ge = make(verification(FOCUSED, DECLARED));
+    const ge = make(verification(DECLARED));
     const GT = ge.commit('src/a.js', 'c\n');
     const geRoot = ge.root(`green @ ${ge.R}`, [base(ge.R), focused(GT, ['src/a.js'])]);
     const blob = g(['rev-parse', `${GT}:${vRel}`], ge.repo);
     fs.rmSync(path.join(ge.repo, '.git', 'objects', blob.slice(0, 2), blob.slice(2)));
     r = ge.reusable(geRoot);
     assert.ok(!r.ok && /git could not read/.test(r.err) && !/not Markdown/.test(r.err), 'an unreadable declaration is a git error: ' + (r.err || ''));
-    const gb = make(verification(FOCUSED, DECLARED));
+    const gb = make(verification(DECLARED));
     const GB = gb.commit('src/a.js', 'c\n');
     const gbRoot = gb.root(`green @ ${gb.R}`, [base(gb.R), focused(GB, [path.join(gb.repo, 'src', 'a.js')])]);
     const bare = path.join(gb.repo, '..', `${path.basename(gb.repo)}.git`);
@@ -280,9 +279,9 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     }
 
     // The declaration is read from the tip commit, never the working tree.
-    const wt = make(verification(FOCUSED, DECLARED));
+    const wt = make(verification(DECLARED));
     const WT = wt.commit('src/a.js', 'c\n');
-    fs.writeFileSync(path.join(wt.repo, vRel), verification(FOCUSED, ''));
+    fs.writeFileSync(path.join(wt.repo, vRel), verification(''));
     r = wt.reusable(wt.root(`green @ ${wt.R}`, [base(wt.R), focused(WT, ['src/a.js'])]));
     assert.ok(r.ok, 'a working-tree edit of the declaration changes nothing: ' + (r.err || ''));
 

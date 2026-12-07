@@ -178,12 +178,18 @@ function completeSelector(text) {
   const { section } = sectionSplit(text, 'Complete selector', 2);
   if (!section) return null;
   const { blocks, outside } = fenceBlocks(section.join('\n'));
-  const files = [];
-  for (const line of outside.split('\n')) {
-    const m = /^\s*(?:[-*+]|\d+[.)])\s+[^`]*`([^`]+)`/.exec(line);
-    if (m) files.push(m[1]);
+  return { command: blocks[0] ? blocks[0].trim() || null : null, files: listSpans(outside) };
+}
+
+// The first backtick span of each list item (marker `-`, `*`, `+`, or an ordered `N.`) of `text`, in order; an item with no span
+// yields nothing, and a line that is no list item is a comment.
+function listSpans(text) {
+  const spans = [];
+  for (const line of text.split('\n')) {
+    const m = /^\s*(?:[-*+]|\d+\.)\s+[^`]*`([^`]+)`/.exec(line);
+    if (m) spans.push(m[1]);
   }
-  return { command: blocks[0] ? blocks[0].trim() || null : null, files };
+  return spans;
 }
 
 // The runner texts of a `verification.md` text's `## Test runners` section: null where there is no such section, else the first backtick
@@ -193,12 +199,7 @@ function completeSelector(text) {
 function testRunnersOf(text) {
   const { section } = sectionSplit(text, 'Test runners', 2);
   if (!section) return null;
-  const runners = [];
-  for (const line of fenceBlocks(section.join('\n')).outside.split('\n')) {
-    const m = /^\s*(?:[-*+]|\d+[.)])\s+[^`]*`([^`]+)`/.exec(line);
-    if (m) runners.push(m[1]);
-  }
-  return runners;
+  return listSpans(fenceBlocks(section.join('\n')).outside);
 }
 
 module.exports = { prepareCommandOf, namedChecksOf, isTestPath, testPathPatterns, configuredTestPaths, verificationCommands, verificationCommandsOf, completeSelector, testRunnersOf };

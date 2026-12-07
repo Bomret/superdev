@@ -31,9 +31,8 @@ suite, an affected form included. A repository with no suite carries no such fil
   test framework the repository holds that the full command leaves out by the operator's choice, one line per
   framework. `<framework>` is the name `/superdev:setup` reported for it (such as `bats`), and setup's check matches
   it to a detected framework without regard to case.
-- **Position decides.** The first fence outside those sections is reserved for the full command, and a second fence
-  anywhere runs nowhere. A watch command, a coverage command, sample failure output, and everything else stays
-  unfenced, as prose or a backtick span.
+- **Everything else stays unfenced.** A second fence anywhere runs nowhere. A watch command, a coverage command,
+  sample failure output, and every other text is prose or a backtick span.
 - **Fence syntax.** A fence opens on a line of three or more backticks or tildes, indented by up to three spaces,
   with any info string after them (a backtick fence's info string holds no backtick). It closes on a line of the same
   character at least as long as the opener. A fence that never closes holds no block.

@@ -66,7 +66,7 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 **The timing command.** Applies when the cost audit runs. Read `docs/agents/verification.md`'s `## Timing command` section (`${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## Timing command`).
 
 - **No such file or section** → the run is `unmeasured`. Say so, and rank by the auditor's judgment.
-- **The section is fenced in a backtick block** → it is a hand-written mistake, not a configured command. Report it, pointing at `test-selection.md`'s rule. That rule reserves a fence for the full and focused commands, and a fenced timing section lands in the focused slot every caller runs where no focused command is recorded yet.
+- **The section is fenced in a backtick block** → it is a hand-written mistake, not a configured command. Report it, pointing at `test-selection.md`'s rule. That rule reserves the first fence outside the sections it cuts out for the full command: a fenced timing section runs nowhere where it is not that first fence, and becomes the full command where it is (`## The two commands`).
 - **A section holding prose and no backtick span outside every fence** → the run is `unmeasured`. Say so, naming that the section names no command.
 
 **The chained skip.** Applies under `--chained` when a timing command exists. Ask nothing and run no timing run: the run is `unmeasured`. Say so.

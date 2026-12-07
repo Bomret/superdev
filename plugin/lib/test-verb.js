@@ -19,24 +19,24 @@ const shellWord = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "
 
 // The `--since <ref>` operand of `rest`, or undefined where `rest` holds none. Paths beside it, at any position, a missing operand,
 // a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259).
-function sinceRef(verb, rest, top) {
+function sinceRef(rest, top) {
   const at = rest.indexOf('--since');
   if (at < 0) return undefined;
-  if (at > 0) fail(`test ${verb}: --since takes no paths beside its ref`);
+  if (at > 0) fail('test path: --since takes no paths beside its ref');
   const ref = rest[1];
-  if (ref === undefined || ref === '--' || ref === '') fail(`test ${verb}: --since needs a ref`);
-  if (ref.startsWith('-')) fail(`test ${verb}: the ref ${JSON.stringify(ref)} starts with a dash`);
-  if (rest.length > 2) fail(`test ${verb}: --since takes no paths beside its ref`);
-  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test ${verb}: git cannot resolve ${JSON.stringify(ref)} to a commit`);
+  if (ref === undefined || ref === '--' || ref === '') fail('test path: --since needs a ref');
+  if (ref.startsWith('-')) fail(`test path: the ref ${JSON.stringify(ref)} starts with a dash`);
+  if (rest.length > 2) fail('test path: --since takes no paths beside its ref');
+  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test path: git cannot resolve ${JSON.stringify(ref)} to a commit`);
   return ref;
 }
 
 // Every path changed since `ref`, relative to the tree root `top`: committed and uncommitted changes against the working tree,
 // plus untracked files git does not ignore, each read NUL-separated so any file name survives.
-function changedSince(verb, ref, top) {
+function changedSince(ref, top) {
   const diff = gitSpawn(['-c', 'diff.relative=false', '-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', '-z', ref, '--'], top);
   const others = gitSpawn(['ls-files', '--others', '--exclude-standard', '-z'], top);
-  if (diff.status !== 0 || others.status !== 0) fail(`test ${verb}: git could not list the paths changed since ${JSON.stringify(ref)}`);
+  if (diff.status !== 0 || others.status !== 0) fail(`test path: git could not list the paths changed since ${JSON.stringify(ref)}`);
   return [...new Set((diff.stdout + others.stdout).split('\0').filter(Boolean))];
 }
 
@@ -91,14 +91,14 @@ async function verbTest(cwd, args) {
     files = args.slice(1, sep);
     const words = args.slice(sep + 1);
     const top = topOf();
-    const ref = sinceRef('path', files, top);
+    const ref = sinceRef(files, top);
     if (!files.length) fail(`test path: needs at least one test file (${form})`);
     if (files.includes('')) fail('test path: an empty file argument names no file');
     if (!words.length || (words.length === 1 && !words[0].trim())) fail(`test path: needs a command after \`--\` (${form})`);
     command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
     if (ref !== undefined) {
       // The changed test-path files that exist at the tip, as the cwd reaches them, appended to the command.
-      files = changedSince('path', ref, top)
+      files = changedSince(ref, top)
         .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
         .map((p) => path.relative(cwd, path.join(top, p)).split(path.sep).join('/'));
       if (!files.length) fail(`test path: no test file changed since ${JSON.stringify(ref)}`);

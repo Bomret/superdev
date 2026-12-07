@@ -107,3 +107,9 @@ test('`## Test runners` yields exactly the list items\' first spans, whatever th
   assert.equal(testRunnersOf('# V\n\nNo section.\n'), null);
   assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\nNothing listed.\n'), []);
 });
+
+test('`## Test runners` takes no `1)` marker, ends at a level-1 heading, and survives a heading inside a fence.', () => {
+  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n1) `paren-marker`\n2. `dot-marker`\n'), ['dot-marker']);
+  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n- `before`\n\n# Top\n\n- `after-level-one`\n'), ['before']);
+  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n- `before`\n\n```\n## Not a heading\n# Nor this\n```\n\n- `after-fence`\n'), ['before', 'after-fence']);
+});
