@@ -25,6 +25,7 @@ const {
   scanCommitFormatOwner,
   scanRetiredScopeTerms,
   scanConductPermissionModes,
+  scanHeadlessBgWait,
 } = require('../scanners');
 
 module.exports = ({ assert, path, fixture, found, realRoot }) => {
@@ -857,4 +858,35 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     0,
     'conduct-permission-modes: the shipped conduct skill and afk skill pass',
   );
+
+  // --- headless-bg-wait (INV-0232): every `claude -p --` line in the conduct and afk skills sets the wait ceiling to 0 ---
+
+  const bgWait = (files) => found(scanHeadlessBgWait(fixture(files)));
+  const bothSkills = (conduct, afk) => ({ 'plugin/skills/conduct/SKILL.md': conduct, 'plugin/skills/afk/SKILL.md': afk });
+  assert.deepEqual(
+    bgWait(bothSkills("Start it.\ncd '<path>' && claude -p --output-format json\n", '')).map((g) => [g.source, g.line]),
+    [['skills/conduct/SKILL.md', 2]],
+    'headless-bg-wait: a conduct start without the variable is caught, by file and line',
+  );
+  assert.deepEqual(
+    bgWait(bothSkills('', "cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=600000 claude -p --session-id x\n")).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-bg-wait: an afk start with a nonzero ceiling is caught',
+  );
+  assert.equal(
+    bgWait(
+      bothSkills(
+        "cd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --resume '<s>'\nEach headless `claude -p` session relays.\n",
+        "cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --session-id x\n",
+      ),
+    ).length,
+    0,
+    'headless-bg-wait: starts setting the variable to 0 and a prose mention pass',
+  );
+  assert.equal(
+    found(scanHeadlessBgWait(fixture({ 'plugin/skills/conduct/SKILL.md': '', 'plugin/skills/afk/SKILL.md': '', 'plugin/skills/plan/SKILL.md': 'claude -p --x\n' }))).length,
+    0,
+    'headless-bg-wait: another skill is outside the check',
+  );
+  assert.equal(found(scanHeadlessBgWait(realRoot)).length, 0, 'headless-bg-wait: the shipped conduct skill and afk skill pass');
 };
