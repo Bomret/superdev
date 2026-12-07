@@ -9,7 +9,7 @@ require('./fixture-git');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { testVerbFixture } = require('./scope-setup');
+const { testVerbFixture, scopePath } = require('./scope-setup');
 
 after(() => {
   end();
@@ -76,4 +76,85 @@ test('Editing a tracked file, adding an untracked file, or editing a Markdown fi
   fs.writeFileSync(path.join(S, 'notes.md'), 'y');
   runPath();
   assert.equal(ran(), 5, 'a Markdown edit');
+});
+
+test('A failing run of those files, or a failing test full, at the same hash after the pass makes the next run execute', () => {
+  fresh();
+  runPath();
+  runPath();
+  assert.equal(ran(), 1, 'control: the pass is reused');
+  assert.equal(verb(['path', FILE, '--', 'exit 1']).status, 1);
+  assert.equal(runPath().status, 0);
+  assert.equal(ran(), 2, 'a failing run of the same files at the hash after the pass');
+  runPath();
+  assert.equal(ran(), 2, 'control: the new pass is the latest and is reused');
+  fresh();
+  verif('exit 1', 'true');
+  runPath();
+  assert.equal(verb(['full']).status, 1);
+  runPath();
+  assert.equal(ran(), 2, 'a failing full run at the hash after the pass');
+});
+
+test('A run during which the tree changed, an unknown hash, and a line without the field match nothing', () => {
+  fresh();
+  const root = path.dirname(path.dirname(S));
+  const moved = `echo x >> ${counter}; echo y > ${S}/moved.txt`;
+  assert.equal(runPath(moved).status, 0);
+  assert.match(lines()[0], / \. -$/, 'a tree that changed during the run records -');
+  assert.equal(runPath(moved).status, 0);
+  assert.equal(ran(), 2, 'the changed-tree line matched nothing');
+  // Unknown: HEAD names no commit, so git cannot read it into the index.
+  fresh();
+  sh(S, ['update-ref', '-d', 'HEAD']);
+  runPath();
+  assert.match(lines()[0], / \. unknown$/);
+  runPath();
+  assert.equal(ran(), 2, 'an unknown hash matches nothing');
+  // A line an earlier release wrote ends at the directory field.
+  fresh();
+  runPath();
+  const traceFile = path.join(root, 'trace.log');
+  fs.writeFileSync(traceFile, fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean).map((l) => l.split(' ').slice(0, -1).join(' ')).join('\n') + '\n');
+  fs.rmSync(path.join(root, 'digest.json'), { force: true });
+  runPath();
+  assert.equal(ran(), 2, 'a line without the field matches nothing');
+});
+
+test('suite reusable, red-evidence, windows, and the trace reader read a trace holding lines with and without the field', () => {
+  fresh();
+  const root = path.dirname(path.dirname(S));
+  assert.equal(verb(['full']).status, 0);
+  fs.appendFileSync(path.join(root, 'trace.log'), '2026-01-01T00:00:00.000Z 03 main run full pass 0123456789012345678901234567890123456789 clean - 5 true .\n');
+  fs.rmSync(path.join(root, 'digest.json'), { force: true });
+  const { spawnSync } = require('node:child_process');
+  const scope = (argv) => spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', timeout: 20000 });
+  const head = sh(S, ['rev-parse', 'HEAD']);
+  assert.equal(scope(['suite', 'set', 'green', head, '--root', root]).status, 0);
+  const reusable = scope(['suite', 'reusable', '--branch', 'HEAD', '--root', root]);
+  assert.equal(reusable.status, 0, 'the line with the field backs reuse beside one without: ' + reusable.stderr);
+  assert.equal(scope(['windows', '--slice', '03', '--root', root]).status, 0);
+  assert.equal(scope(['trace', '--slice', '03', '--kind', 'run', '--root', root]).stdout.split('\n').filter(Boolean).length, 2);
+  const red = scope(['red-evidence', '--root', root, '--branch', 'HEAD', '--base', 'HEAD']);
+  assert.doesNotMatch(red.stderr, /TypeError|at .*\.js:\d+/, 'red-evidence reads both line shapes without a crash');
+});
+
+test('A run leaves the real index and its lock untouched, and two worktrees hashing at once interfere with neither', async () => {
+  fresh();
+  fs.writeFileSync(path.join(S, 'dirty.txt'), 'a');
+  const gitDir = path.join(S, '.git');
+  const index = fs.readFileSync(path.join(gitDir, 'index'));
+  runPath();
+  assert.ok(index.equals(fs.readFileSync(path.join(gitDir, 'index'))), 'the real index is byte for byte the same');
+  assert.ok(!fs.existsSync(path.join(gitDir, 'index.lock')));
+  const root = path.dirname(path.dirname(S));
+  const W = path.join(root, 'slicetrees', '04');
+  sh(S, ['worktree', 'add', '-q', '--detach', W]);
+  fs.writeFileSync(path.join(W, 'other.txt'), 'b');
+  const { spawn } = require('node:child_process');
+  const go = (cwd) => new Promise((resolve) => spawn(process.execPath, [scopePath, 'test', 'path', FILE, '--', 'true'], { cwd, stdio: 'ignore' }).on('exit', resolve));
+  assert.deepEqual(await Promise.all([go(S), go(W)]), [0, 0]);
+  const hashes = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => / run path pass .* true \. [0-9a-f]{40}$/.test(l)).map((l) => l.split(' ').at(-1));
+  assert.equal(hashes.length, 2);
+  assert.notEqual(hashes[0], hashes[1], 'each worktree recorded the hash of its own content');
 });

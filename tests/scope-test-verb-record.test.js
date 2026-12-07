@@ -25,12 +25,12 @@ test('A failing suite piped into tail: the command\'s own status is recorded, on
   sha = sh(S, ['rev-parse', 'HEAD']);
   r = bash(`node ${scopePath} test full | tail -1`);
   assert.equal(r.stdout.trim(), 'hello', 'the command output streams through');
-  assert.deepEqual(lines(), [`03 main run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run line with the real outcome, whatever the pipe');
+  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40}$/, '')), [`03 main run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run line with the real outcome, whatever the pipe');
   assert.equal(verb(['full']).status, 3, 'the verb exits with the command status');
   reset();
   verif('echo ok', 'echo FOCUSED {paths}');
   assert.equal(verb(['full']).status, 0);
-  assert.match(lines()[0], /^03 main run full pass [0-9a-f]{40} clean - echo\\x20ok \.$/, 'a passing run records pass');
+  assert.match(lines()[0], /^03 main run full pass [0-9a-f]{40} clean - echo\\x20ok \. [0-9a-f]{40}$/, 'a passing run records pass');
   // A test file named with a space and a comma is recorded and read back exactly; the command is recorded as typed.
   reset();
   verif('echo ok', 'echo FOCUSED {paths}');
@@ -59,16 +59,16 @@ test('whole runs the configured whole-repo command; focused substitutes shell-qu
   assert.equal(r.stdout.trim(), 'FOCUSED a b.ts c.ts', 'both paths substitute for {paths}');
   assert.match(lines()[1], / run focused pass /);
   // The run line ends with the command as run after the duration, escaped as a trace field.
-  assert.match(lines()[1], / echo\\x20FOCUSED\\x20'a\\x20b\.ts'\\x20c\.ts \.$/, 'a focused run records the command it ran, a path holding a space escaped');
-  assert.notEqual(lines()[0].split(' ').slice(-2)[0], lines()[1].split(' ').slice(-2)[0], 'runs that differ only in arguments read differently');
+  assert.match(lines()[1], / echo\\x20FOCUSED\\x20'a\\x20b\.ts'\\x20c\.ts \. [0-9a-f]{40}$/, 'a focused run records the command it ran, a path holding a space escaped');
+  assert.notEqual(lines()[0].split(' ').slice(-3)[0], lines()[1].split(' ').slice(-3)[0], 'runs that differ only in arguments read differently');
   assert.equal(verb(['focused', "it's.ts"]).stdout.trim(), "FOCUSED it's.ts", 'a path is shell-quoted');
   r = verb(['focused']);
   assert.equal(r.stdout.trim(), 'FULLRAN', 'no path runs the full command');
   assert.match(lines()[3], / run full pass /, 'and records full');
-  assert.match(lines()[3], / - echo\\x20FULLRAN \.$/, 'a full run records no path set');
+  assert.match(lines()[3], / - echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a full run records no path set');
   // A direct run whose command is the full command's text is still a path run: the kind comes from the verb, never the text.
   assert.equal(verb(['path', 'a.js', '--', 'echo FULLRAN']).status, 0);
-  assert.match(lines()[4], / run path pass .* echo\\x20FULLRAN \.$/, 'a path run of the full command text records kind path');
+  assert.match(lines()[4], / run path pass .* echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a path run of the full command text records kind path');
 });
 
 test('Two path runs over the same file that differ in the command differ in the command field.', () => {
@@ -77,7 +77,7 @@ test('Two path runs over the same file that differ in the command differ in the 
   assert.equal(verb(['path', 'a.js', '--', 'true', '--only']).status, 0);
   {
     const [plain, only] = lines().map((l) => l.split(' '));
-    assert.deepEqual([plain.at(-2), only.at(-2)], ['true', "true\\x20--only"], 'and differ in the command field');
+    assert.deepEqual([plain.at(-3), only.at(-3)], ['true', "true\\x20--only"], 'and differ in the command field');
   }
 });
 
