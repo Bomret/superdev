@@ -10,7 +10,7 @@ records a commit and a clean or dirty flag, so a dirty tree gave no key a rerun 
 ## Decision
 
 1. Every `scope.js test` run line records a tree hash after its directory field: the tree `git write-tree` builds
-   through a temporary index seeded from a copy of the real index and brought to the working tree by `git add -A`, so tracked, untracked, and Markdown files all count, and ignored
+   through a temporary index seeded from a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared, and brought to the working tree by `git add -A`, so tracked, untracked, and Markdown files all count, and ignored
    files do not. A line without the field matches nothing.
 2. When the latest run of the same command over the same test files at the same tree hash passed, `scope.js test`
    runs nothing. It prints the run it matched, writes a `pass` run line marked reused at the current commit and tree
@@ -31,4 +31,5 @@ records a commit and a clean or dirty flag, so a dirty tree gave no key a rerun 
 
 The reuse key is the tree hash, the kind, the command, the files, and the directory. Ignored files (`node_modules`,
 `.env`) and the environment are no part of it, so a dependency reinstall or an environment change with no tracked
-change reuses an earlier pass.
+change reuses an earlier pass. A file marked `skip-worktree` and absent from the tree (sparse checkout) reads as deleted in
+the hash, the same at every run.

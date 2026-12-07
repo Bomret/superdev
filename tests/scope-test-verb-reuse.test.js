@@ -255,6 +255,21 @@ test('The recorded hash is the working tree built from HEAD, whatever the real i
   assert.equal(last().at(-1), ref(['write-tree']), 'a deleted staged file leaves no trace in the hash');
 });
 
+test('A file marked assume-unchanged or skip-worktree and edited after a pass changes the hash, so the next run executes', () => {
+  for (const flag of ['--assume-unchanged', '--skip-worktree']) {
+    fresh();
+    sh(S, ['update-index', flag, FILE]);
+    runPath();
+    runPath();
+    assert.equal(ran(), 1, `control: the pass is reused with ${flag}`);
+    const before = last().at(-1);
+    fs.writeFileSync(path.join(S, FILE), `edited under ${flag}`);
+    runPath();
+    assert.equal(ran(), 2, `an edit under ${flag} runs the command`);
+    assert.notEqual(lines().at(-1).split(' ').at(-1), before, `the hash changed under ${flag}`);
+  }
+});
+
 test('A run leaves the real index and its lock untouched, and two worktrees hashing at once interfere with neither', async () => {
   fresh();
   // Two test slots, so both verbs hash at once instead of one waiting for the other's slot.
