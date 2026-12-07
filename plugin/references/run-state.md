@@ -54,7 +54,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   clear`.
 - **`**Deploy:** <target> <state>[ exit <n>][, …]`** — one entry per deploy target (`docs/agents/deployment.md`'s
   targets table), in the order each target was first recorded. Its rules are in **The deploy record**.
-- **`**Suite:** <result> @ <sha>[ whole]`** — the **suite record** (CONTEXT.md). Its rules are in **The suite
+- **`**Suite:** <result> @ <sha>`** — the **suite record** (CONTEXT.md). Its rules are in **The suite
   record**.
 - **`**Rerun:** <test-file> @ <sha> <triage-ref>`** — the one recorded rerun of a failed full run at `<sha>`
   (`test-selection.md`'s `## The recorded rerun`). Its rules are in **The suite record**.
@@ -142,28 +142,23 @@ stopped.
 
 **The suite record.** Applies to `**Suite:**`, `**Rerun:**`, and `**Failed:**`.
 
-- **`**Suite:**`** holds the last full-suite run's result, the commit it ran on, and its kind. The result is `green`,
-  `red`, `denied` (a run the permission classifier denied), or `none` (no test command configured; or, with no kind,
-  `/superdev:review`'s invalidation of a submitted tip, which `/superdev:ship`'s refusal keys on). The kind is
-  `whole` for a run of the **whole-repo command** (CONTEXT.md), and no kind for a run of the full command.
-- **Reading and writing `**Suite:**`.** `get suite` prints `<result> <sha>`, with a trailing ` whole` when the record
-  carries that kind, or nothing on a ledger with no record. `suite set <result> <sha> [--whole]` writes it and
-  refuses a sha that does not resolve to a commit in the repository. `suite reusable` also writes it when it accepts a
-  passing run at the tip.
+- **`**Suite:**`** holds the last full-suite run's result and the commit it ran on. The result is `green`,
+  `red`, `denied` (a run the permission classifier denied), or `none` (no test command configured; or
+  `/superdev:review`'s invalidation of a submitted tip, which `/superdev:ship`'s refusal keys on). The record carries no
+  kind. A trailing ` whole` an earlier release wrote reads back and backs no evidence.
+- **Reading and writing `**Suite:**`.** `get suite` prints `<result> <sha>`, or nothing on a ledger with no record.
+  `suite set <result> <sha>` writes it and refuses a sha that does not resolve to a commit in the repository.
+  `suite reusable` also writes it when it accepts a passing run at the tip.
 - **Reuse.** A later step reuses a green record `scope.js suite reusable` calls reusable against the scope branch's
-  current tip, instead of running the suite again: an exact match, a record on an ancestor of the tip when every
-  commit since changed only Markdown with no failed run recorded at the tip, or, under the complete-selector
-  declaration, the carries `test-selection.md`'s `## Complete selector` states.
-- **`--whole`.** `suite reusable --whole` refuses a record with no kind, even when it is green and tip-matched. A step
-  that accepts either kind omits `--whole`.
+  current tip, instead of running the suite again: an exact match, or a record on an ancestor of the tip that takes a
+  rung of `test-selection.md`'s `## Complete selector`. `--whole` and `--base` are no options of `suite`.
 - **`**Rerun:**`.** `suite rerun <test-file> <triage-ref>` writes it at the tip. It refuses a tip that already carries
-  a record, and replaces a record for another tip. `suite reusable --base <base-branch>` accepts a red record at that
-  tip under the complete-selector declaration and a focused run covering every path the scope's range changed, and at
-  a later tip reached from it by Markdown-only commits. Without `--base` it refuses a red record.
+  a record, and replaces a record for another tip. `suite reusable` accepts a red record at that tip once the
+  `**Failed:**` record names exactly that one file and the file alone passed at the tip after the failed full run, and
+  at a later tip reached from it by Markdown-only commits.
 - **`**Failed:**`.** `suite failed <test-file>...` writes it at the tip and replaces a record for another tip. `get
-  failed` prints `<test-file>... @ <sha>`, or nothing on a ledger with no record. `suite reusable --base
-  <base-branch>` carries a red record at `<sha>` to a later tip once each named file passed there (`test-selection.md`'s
-  `## The carry run`).
+  failed` prints `<test-file>... @ <sha>`, or nothing on a ledger with no record. Review's red evidence reads it
+  (`review-scope-mode.md`'s `### 4.2 Red evidence`).
 
 **An older ledger.** Applies to a ledger written before a header line existed. It carries none of that line, and
 `scope.js` parses it unchanged. `get` reports an absent header line as a value and never as a parse error: `none` for

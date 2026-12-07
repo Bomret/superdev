@@ -11,7 +11,7 @@ argument-hint: "[<scope>  (empty = the only run in this repo)]  [--conducted]"
 Applies to every start. You merge the pull request `/superdev:submit-pr` opened, and apply the deploy posture to the merge. You dispatch no subagent, close no anchor, write no tick, and remove no checkout, slice checkout, or lock.
 
 - **The tip**: the local scope-branch tip, `git -C <run-root>/scopetree rev-parse <branch>`.
-- **A reusable tip**: a tip `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite reusable --branch <branch> --base <base> [--whole] --root <run-root>` accepts. Run it from any checkout of the repository.
+- **A reusable tip**: a tip `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite reusable --branch <branch> --root <run-root>` accepts. Run it from any checkout of the repository.
 - **The carry**: `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The carry run`, run in `<run-root>/scopetree` with no ask. A carried tip proceeds, and ship writes no suite record for it.
 - **The red exit**: merge nothing, name the result, and point at `/superdev:review <scope>` to fix it. A review at stage `submitted` leaves the stage where it is.
 - **The named checks**: the check names the `## CI` section of `docs/agents/verification.md` lists at a commit, read with `git -C <run-root>/scopetree show <commit>:docs/agents/verification.md` (`CONTEXT.md` → *Named check*, ADR 0255). The tip naming checks puts this run on **the CI path**; a section reading `none`, an absent section, or an absent document puts it on **the local path**. A section holding both `none` and a check name, a check name being any backtick span outside a fenced block other than `none`, and a bare `none` line counting as `none`, puts it on neither path: it is a configuration error, the one `scope.js ci` cannot judge. Refuse: run `step block`, name the error, merge nothing, and point at `/superdev:setup`. **Adopting a hand merge** records it at `head.sha` as a cannot-judge `**Degraded:**` bullet instead.
@@ -130,7 +130,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 **Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write.
 
 - **Named checks at `head.sha`, or a `## CI` section holding both `none` and a name** → take the CI read for `head.sha`. **Green** → add no `**Degraded:**` bullet. **Not yet green, failed, cannot judge, or a failed read** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, whose named checks read <state>"`, one bullet, `<state>` naming the verdict and each check not green, or the read's error.
-- **No named checks, `suite reusable` with `--branch <head.sha>`, plain and never `--whole`, exits 0** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a focused-selector carry, alone or followed by Markdown-only commits, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
+- **No named checks, `suite reusable` with `--branch <head.sha>` exits 0** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a file-run or selector carry the trace backs, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
 - **No named checks, and it exits 1 or finds no record** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, not a commit the green suite record covers"`.
 
 **The hand merge's coverage.** Applies beside the named-checks bullet above, before the adopt's stage write (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --sha <head.sha> --base <base-ref> --root <run-root>`, `<base-ref>` as **The covered-tip gate** names it. It fetches nothing.
@@ -165,23 +165,21 @@ Applies to every start past §1. Read the stage and the pull request number with
 **The local suite gate.** Applies on the local path.
 
 - **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` printing `absent` or `none`** → run nothing, write no record, and proceed. The report says no test command is configured.
-- **Otherwise** → run `suite reusable` on `<branch>`, with `--whole` when **The whole-repo gate** applies. **Exits 0** → proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
+- **Otherwise** → run `suite reusable` on `<branch>`. **Exits 0** → the handoff's green result, or a record the run trace backs, is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
 
 **The base-move test.** Applies on the local path to a tip with no reusable green result and no carry, before **The local run**. Run `git -C <run-root>/scopetree merge-base --is-ancestor <base> <branch>`.
 
 - **It succeeds** → base will not move: take **The local run** on the tip.
 - **It fails** → base will move, and §4's base merge makes a new head. First apply **The local run**'s invalidation refusal on the tip, before any question and any branch write. Otherwise run nothing here, and proceed. §4's **The merged-tip run** is the evidence.
 
-**A failing carry.** Applies to a carry run that fails at the tip, in §3, in §4's merged-tip run, or in §4's push. Record `suite set red <tip> --root <run-root>`, with `--whole` where **The whole-repo gate** added it, and take no `test-selection.md`'s `## The recorded rerun`. Then take the red exit.
-
-**The whole-repo gate.** Applies on the local path when `docs/agents/verification.md` at the scope branch's tip (`git -C <run-root>/scopetree show <branch>:docs/agents/verification.md`) has a `## Whole-repo command` section, per `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s section of that name. Add `--whole` to the `suite reusable` call of **The local suite gate** and to every `suite reusable` call in §4; **Adopting a hand merge** keeps its plain call. Without the section, every call stays as written.
+**A failing carry.** Applies to a carry run that fails at the tip, in §3, in §4's merged-tip run, or in §4's push. Record `suite set red <tip> --root <run-root>` and take no `test-selection.md`'s `## The recorded rerun`. Then take the red exit.
 
 **The local run.** Applies on the local path to a tip with no reusable green result and no carry: the tip **The base-move test** keeps, §4's merged tip, and §4's push.
 
 - **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <tip>` printing `absent` or `none`** → **The local suite gate**'s first bullet decides it.
 - **The `suite` field of `scope.js state --root <run-root>` prints `none <sha>`, and its `unresolved` field prints any bullet** → refuse: name every standing bullet, merge nothing, and point at `/superdev:review <scope>`. That record is the invalidation `/superdev:review` left, and a run here would overwrite it.
-- **Any other tip** → run the full command over the tip in the scope checkout through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the whole-repo command through `test whole` under **The whole-repo gate**, in the background, waiting for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
-  - **Green, red, or denied** → record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red|denied> <tip> --root <run-root>`, with `--whole` for the whole-repo command. **Green** → proceed. **Red or denied** → take the red exit. A red full run takes `test-selection.md`'s `## The recorded rerun` first: the triage record quoting the failure, then the rerun record, the failing test file alone, and the focused run; an unattributable failure stays red.
+- **Any other tip** → this is the ladder's last rung: no green result, no Markdown-only range, and no carry holds. Run the full command over the tip in the scope checkout through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, in the background, waiting for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
+  - **Green, red, or denied** → record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red|denied> <tip> --root <run-root>`. **Green** → proceed. **Red or denied** → take the red exit. A red full run that failed in one test file takes `test-selection.md`'s `## The recorded rerun` first: the triage record quoting the failure, `suite failed` naming the file, the rerun record, and the failing test file alone; a failure that names no file stays red.
   - **Killed or never started** → the run carries no verdict (INV-0009): record no suite result, merge nothing, name the stop, and print `/superdev:ship <scope>` to run again.
 
 **Entries standing.** Applies after the suite gate. Read every bullet from the `unresolved` field of the `scope.js state` call §2 made: no step before this one writes an unresolved entry.
@@ -214,7 +212,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 
 - **The CI path** → run nothing locally. Take **The deploy gate again**, then **The push**, which pushes the merged tip for the named checks to report on.
 - **The local path, carry** → take the carry first. A carried merged tip runs no full command and writes no record. A failing carry run takes **A failing carry**.
-- **The local path, no carry** → take **The local run** on the merged tip, the whole-repo command in place of the full command under **The whole-repo gate**, never beside it.
+- **The local path, no carry** → take **The local run** on the merged tip.
 
 **The deploy gate again.** Applies after a clean merge moved the tip. Read the deployment document and the anchor's `**Deploy:**` line again at the merged tip, as §3's deploy gate reads them, own qualified line and missing-line report included.
 
@@ -225,7 +223,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 
 - **Identical** → nothing to push.
 - **They differ, on the CI path** → push, and take **The push result**.
-- **They differ, on the local path** → run `suite reusable` on the tip (`--whole` where §3 added it). **Refuses** → take the carry; a failing carry run takes **A failing carry** and pushes nothing. **No carry** → take **The local run** on the tip; a red, denied, or unfinished run pushes nothing. **Accepts, carried, or a green local run** → push.
+- **They differ, on the local path** → run `suite reusable` on the tip. **Refuses** → take the carry; a failing carry run takes **A failing carry** and pushes nothing. **No carry** → take **The local run** on the tip; a red, denied, or unfinished run pushes nothing. **Accepts, carried, or a green local run** → push.
 
 **The push result.** Applies to every push that ran.
 
