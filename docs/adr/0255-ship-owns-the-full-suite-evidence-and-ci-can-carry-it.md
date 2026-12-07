@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0309](0309-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose run handoff runs the full command once where `## CI` names no check, and whose `## CI` admits an affected form.
+**Amended by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose run handoff runs the full command once where `## CI` names no check, and whose `## CI` admits an affected form.
 
 **Amended by:** [ADR 0280](0280-ship-waits-for-the-named-checks-through-one-bounded-verb.md), whose ship waits on CI.
 

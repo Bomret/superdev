@@ -8,7 +8,7 @@ merge-guard.
 ## Context
 
 Implementers called a test runner directly 525 times outside `scope.js test` (about 167 min), and the trace records
-none of those runs, so neither the rerun reuse (ADR 0311) nor a reviewer sees them. ADR 0227 removed test-guard
+none of those runs, so neither the rerun reuse (ADR 0315) nor a reviewer sees them. ADR 0227 removed test-guard
 because reading shell words never converged, and kept merge-guard's raw-text check as its one exception.
 
 ## Decision

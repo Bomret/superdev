@@ -2,7 +2,7 @@
 
 **Status:** Superseded
 
-**Superseded by:** [ADR 0310](0310-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
+**Superseded by:** [ADR 0314](0314-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amends:** INV-0017, which limits a slice implementer and a fix cycle to the focused command: a
 fail-to-pass run is no suite run, and it runs the full command where the focused command carries no

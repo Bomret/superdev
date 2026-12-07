@@ -155,7 +155,7 @@ Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/refe
 
 Class: process
 Concepts: File run, Suite record, Run trace
-Statement: A slice implementer, a lite controller, and a fix cycle run only file runs (`scope.js test path`) of the test files their own work names or changes: one per increment and one final run at their tip. No run of theirs is wide. Where `docs/agents/verification.md`'s `## CI` names no check, `/superdev:implement`'s run handoff runs the full command once, after the last slice lands, and records its result; where `## CI` names checks, no full run happens locally in the scope, and the named checks are ship's evidence (INV-0191). `/superdev:ship` reuses a green record at the head it merges, and carries it to a later head only across a delta it can attribute: a delta of test files and Markdown, each changed test file one the run trace already ran by name, takes a passing file run of its changed test files at that head; any other delta needs a passing run of the `## Complete selector` command over the delta's paths at that head, where that section names one; a delta that changes the run configuration, and any delta with neither, has ship run the full command. No verb writes a carried record. A full run at a head that failed in exactly one test file counts green once that file alone passes at that head. A failed run whose commit reads `unknown` refuses every reuse and carry it could stand against (INV-0009, ADR 0255, ADR 0309).
+Statement: A slice implementer, a lite controller, and a fix cycle run only file runs (`scope.js test path`) of the test files their own work names or changes: one per increment and one final run at their tip. No run of theirs is wide. Where `docs/agents/verification.md`'s `## CI` names no check, `/superdev:implement`'s run handoff runs the full command once, after the last slice lands, and records its result; where `## CI` names checks, no full run happens locally in the scope, and the named checks are ship's evidence (INV-0191). `/superdev:ship` reuses a green record at the head it merges, and carries it to a later head only across a delta it can attribute: a delta of test files and Markdown, each changed test file one the run trace already ran by name, takes a passing file run of its changed test files at that head; any other delta needs a passing run of the `## Complete selector` command over the delta's paths at that head, where that section names one; a delta that changes the run configuration, and any delta with neither, has ship run the full command. No verb writes a carried record. A full run at a head that failed in exactly one test file counts green once that file alone passes at that head. A failed run whose commit reads `unknown` refuses every reuse and carry it could stand against (INV-0009, ADR 0255, ADR 0313).
 Breaks: silently
 Check: tests/scope-suite-record.test.js, tests/scope-suite-carry.test.js, tests/scope-suite-complete.test.js, tests/scope-suite-rerun.test.js, tests/scope-suite-config.test.js — the suite record's read and write, and `suite reusable`'s tip-match, carry, selector, and rerun cases
 Paths: plugin/references/run-handoff.md, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/test-selection.md, plugin/lib/suite-base-get.js, plugin/lib/test-verb.js, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/submit-pr/**, plugin/skills/ship/**, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/scripts/scope.js
@@ -164,7 +164,7 @@ Paths: plugin/references/run-handoff.md, plugin/references/scope-mode.md, plugin
 
 Class: process
 Concepts: Slice-reviewer, Implementer
-Statement: The slice-reviewer runs no test and never passes a slice on the implementer's reported result. It reviews against the slice's runs the run trace records: the implementer's own file runs. The controller hands it no test result and runs no test for it (ADR 0178, ADR 0182, ADR 0310).
+Statement: The slice-reviewer runs no test and never passes a slice on the implementer's reported result. It reviews against the slice's runs the run trace records: the implementer's own file runs. The controller hands it no test result and runs no test for it (ADR 0178, ADR 0182, ADR 0314).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/agents/slice-reviewer.md, plugin/references/implement-full.md, plugin/skills/review/**, plugin/references/review-scope-*.md
@@ -839,7 +839,7 @@ Paths: plugin/skills/ship/**
 
 Class: process
 Concepts: Run configuration, Suite record
-Statement: A full command written as an affected form never selects fewer projects than the change can break. It selects through the repository's dependency-graph tool, dependents included, so a change the graph cannot attribute to one project selects every project, and selection by path prefix does not qualify. The same holds for a named CI check `## CI` admits as running the full command in an affected form. `/superdev:setup` writes such a form only after read-only tool queries in a throwaway worktree, with remote caching off, show that it selects a project on a committed change and that its target exists on the selected projects, or after the operator chose to write it where such a query failed or could not decide. Setup runs no test command to validate it (INV-0175, ADR 0309).
+Statement: A full command written as an affected form never selects fewer projects than the change can break. It selects through the repository's dependency-graph tool, dependents included, so a change the graph cannot attribute to one project selects every project, and selection by path prefix does not qualify. The same holds for a named CI check `## CI` admits as running the full command in an affected form. `/superdev:setup` writes such a form only after read-only tool queries in a throwaway worktree, with remote caching off, show that it selects a project on a committed change and that its target exists on the selected projects, or after the operator chose to write it where such a query failed or could not decide. Setup runs no test command to validate it (INV-0175, ADR 0313).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/test-selection.md, plugin/skills/setup/**
@@ -1028,7 +1028,7 @@ Paths: plugin/references/cross-exam.md, plugin/skills/brainstorm/SKILL.md, plugi
 
 Class: architecture
 Concepts: Controller, Scope branch, Suite record
-Statement: No hook runs a test suite on a merge. A slice merge into the scope branch runs no suite. Implement's base merge runs no suite. The integrated scope's first full-suite verification is the run handoff's one full run, where `docs/agents/verification.md` names no CI check, or the named checks ship waits on (ADR 0255, ADR 0309). Ship's merge of the base is followed by a full-suite gate that ship takes itself. Where named CI checks are recorded, ship runs no local suite on the merged tip: it pushes it and waits on the named checks for the pushed head through `scope.js ci --wait` (INV-0191, ADR 0280). On the local path the gate is met by a suite record `scope.js suite reusable` accepts at the merged tip, by a carry, or by the recorded rerun, each without a green full run at the merged tip: a carried tip writes no suite record, and a rerun's record stays `red`. Otherwise the merging step runs `scope.js test full`, and that run's result is the suite record. INV-0017 states which records, carries, and reruns count.
+Statement: No hook runs a test suite on a merge. A slice merge into the scope branch runs no suite. Implement's base merge runs no suite. The integrated scope's first full-suite verification is the run handoff's one full run, where `docs/agents/verification.md` names no CI check, or the named checks ship waits on (ADR 0255, ADR 0313). Ship's merge of the base is followed by a full-suite gate that ship takes itself. Where named CI checks are recorded, ship runs no local suite on the merged tip: it pushes it and waits on the named checks for the pushed head through `scope.js ci --wait` (INV-0191, ADR 0280). On the local path the gate is met by a suite record `scope.js suite reusable` accepts at the merged tip, by a carry, or by the recorded rerun, each without a green full run at the merged tip: a carried tip writes no suite record, and a rerun's record stays `red`. Otherwise the merging step runs `scope.js test full`, and that run's result is the suite record. INV-0017 states which records, carries, and reruns count.
 Breaks: silently
 Check: scripts/drift-check.js `implement-no-full-run` — no implement document instructs a full run outside the run handoff's one run
 Paths: plugin/hooks/hooks.json, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/skills/ship/SKILL.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md
@@ -1037,7 +1037,7 @@ Paths: plugin/hooks/hooks.json, plugin/references/scope-mode.md, plugin/referenc
 
 Class: architecture
 Concepts: Run trace, Observed run
-Statement: The run trace holds a test run only from `scope.js test`, which writes the run line itself, and an edit only from an Edit, Write, or NotebookEdit tool call. A Bash command adds no trace line, so a redirect, `sed -i`, `cp`, or `git apply` leaves no trace, and a direct test-runner call inside a run tree is denied before it runs (INV-0233, ADR 0227, ADR 0312).
+Statement: The run trace holds a test run only from `scope.js test`, which writes the run line itself, and an edit only from an Edit, Write, or NotebookEdit tool call. A Bash command adds no trace line, so a redirect, `sed -i`, `cp`, or `git apply` leaves no trace, and a direct test-runner call inside a run tree is denied before it runs (INV-0236, ADR 0227, ADR 0312).
 Breaks: silently
 Check: tests/run-trace.test.js — a Bash call adds no trace line on any hook event, and hooks.json registers run-trace.js on no Bash matcher
 Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
@@ -1345,7 +1345,7 @@ Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, p
 
 Class: process
 Concepts: Final-reviewer, File run
-Statement: `final-reviewer` runs no test, in scope mode and in ad-hoc mode, and reviews against the result `/superdev:review` hands it. In ad-hoc mode the review skill runs one file run over the subject's changed test files that exist at its tip, or reports that no test file changed, and only where the subject's tip is the checked-out tree: the working tree's uncommitted changes, or a range ending at `HEAD` on a clean working tree. Every other subject runs no test, and the report names the reason. An inline fix adds one file run over the fix range's changed test files in the fix worktree (ADR 0228, ADR 0309). The full suite runs in ad-hoc mode only when the operator asks for it, and never under `--chained` (ADR 0179). In scope mode the review skill runs no test, hands the first dispatch no run, and hands any red evidence it read as Critical findings; `/superdev:ship` takes the full-suite evidence (ADR 0255).
+Statement: `final-reviewer` runs no test, in scope mode and in ad-hoc mode, and reviews against the result `/superdev:review` hands it. In ad-hoc mode the review skill runs one file run over the subject's changed test files that exist at its tip, or reports that no test file changed, and only where the subject's tip is the checked-out tree: the working tree's uncommitted changes, or a range ending at `HEAD` on a clean working tree. Every other subject runs no test, and the report names the reason. An inline fix adds one file run over the fix range's changed test files in the fix worktree (ADR 0228, ADR 0313). The full suite runs in ad-hoc mode only when the operator asks for it, and never under `--chained` (ADR 0179). In scope mode the review skill runs no test, hands the first dispatch no run, and hands any red evidence it read as Critical findings; `/superdev:ship` takes the full-suite evidence (ADR 0255).
 Breaks: silently
 Check: scripts/drift-check.js `scope-review-no-full-run` — no scope-review document instructs a full or whole-repo run outside the ad-hoc operator-asked clause; final-reviewer's invariant compliance judges the rest
 Paths: plugin/agents/final-reviewer.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
@@ -1498,7 +1498,7 @@ Paths: plugin/skills/**, plugin/references/**, plugin/agents/**, plugin/lib/ci.j
 
 Class: process
 Concepts: Suite record, File run
-Statement: `/superdev:review` starts no full-suite run on its own, in scope mode or ad hoc, in every repository: its fix loop runs file runs, except one `scope.js test full` at a fix cycle's tip where the cycle closes a red full-suite result that names no failed test file, and the scope's full-suite evidence is the run handoff's record or the named CI checks, taken at `/superdev:ship`. An ad-hoc review runs the full command only where the operator asks for it, and never under `--chained`. `/superdev:submit-pr` runs no full-suite run before it opens the pull request (ADR 0255, ADR 0309).
+Statement: `/superdev:review` starts no full-suite run on its own, in scope mode or ad hoc, in every repository: its fix loop runs file runs, except one `scope.js test full` at a fix cycle's tip where the cycle closes a red full-suite result that names no failed test file, and the scope's full-suite evidence is the run handoff's record or the named CI checks, taken at `/superdev:ship`. An ad-hoc review runs the full command only where the operator asks for it, and never under `--chained`. `/superdev:submit-pr` runs no full-suite run before it opens the pull request (ADR 0255, ADR 0313).
 Breaks: silently
 Check: scripts/drift-check.js `scope-review-no-full-run` — the review prose instructs no full run outside the ad-hoc operator-asked clause; final-reviewer's invariant compliance judges the review and submit-pr prose
 Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/agents/final-reviewer.md, plugin/skills/submit-pr/**
@@ -1839,17 +1839,17 @@ Breaks: silently
 Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
 Paths: plugin/agents/*.md, plugin/references/delegation.md
 
-### INV-0232
+### INV-0235
 
 Class: architecture
 Concepts: Observed run, Run trace
-Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run line marked reused at the current commit and tree state, naming the matched run, and exits 0. A failing run of those files or a failing full run at that hash after the pass lets the run go ahead. Every run line it writes records the tree hash of its working tree, taken through a temporary index after `git add -A` so the real index is untouched, and tracked, untracked, and Markdown files count. A tree that changed while the run ran, a hash git could not compute, and a line without the field match nothing (ADR 0311, INV-0009).
+Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run line marked reused at the current commit and tree state, naming the matched run, and exits 0. A failing run of those files or a failing full run at that hash after the pass lets the run go ahead. Every run line it writes records the tree hash of its working tree, taken through a temporary index after `git add -A` so the real index is untouched, and tracked, untracked, and Markdown files count. A tree that changed while the run ran, a hash git could not compute, and a line without the field match nothing (ADR 0315, INV-0009).
 Breaks: silently
 Check: tests/scope-test-verb-reuse.test.js — the reuse, the failing-run-after-pass rerun, a changed file, an untracked file, a Markdown edit, and a line without the field
 Symbols: verbTest
 Paths: plugin/lib/test-verb.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
 
-### INV-0233
+### INV-0236
 
 Class: architecture
 Concepts: Run trace, File run, Scopetree
@@ -1858,11 +1858,11 @@ Breaks: silently
 Check: tests/test-guard.test.js — the denial in a scopetree and a slicetree, a named tree path, the `scope.js` pass, the plain checkout, and a repository without the section
 Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json
 
-### INV-0234
+### INV-0237
 
 Class: process
 Concepts: File run, Run trace
-Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it, except the legacy trace-kind list that keeps an earlier release's trace readable. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0310).
+Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it, except the legacy trace-kind list that keeps an earlier release's trace readable. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0314).
 Breaks: silently
 Check: scripts/drift-check.js `no-fail-to-pass` — no shipped prose or code names the fail-to-pass run, its verbs, its outcomes, or its findings
 Paths: plugin/skills/**, plugin/agents/**, plugin/references/**, plugin/lib/**, plugin/scripts/**, plugin/hooks/**, mods/superdev-view/**

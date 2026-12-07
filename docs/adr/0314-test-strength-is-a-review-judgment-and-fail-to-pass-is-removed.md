@@ -1,4 +1,4 @@
-# 0310: Test strength is a review judgment, and fail-to-pass is removed
+# 0314: Test strength is a review judgment, and fail-to-pass is removed
 
 **Status:** Accepted
 
@@ -33,4 +33,4 @@ test strength by reading the assertions, and a `fail-to-pass` outcome never clea
 
 - *Settle fail-to-pass from the trace only, and run it only in fix cycles.* Lost: its finds do not pay for the
   settlement code and the RED-first runs the lite tier would have to record.
-- *Reuse the focused run as fail-to-pass's control.* Lost: the focused run goes too (ADR 0309).
+- *Reuse the focused run as fail-to-pass's control.* Lost: the focused run goes too (ADR 0313).

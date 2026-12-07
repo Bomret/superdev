@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0309](0309-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose focused run becomes a file run of the range's test files.
+**Amended by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose focused run becomes a file run of the range's test files.
 
 **Amends:** [ADR 0025](0025-the-scope-review-owns-the-full-suite-run.md) and
 [ADR 0075](0075-the-scope-review-gates-on-a-full-suite-entering-and-leaving.md), whose ad-hoc branch left

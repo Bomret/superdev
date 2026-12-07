@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0309](0309-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose selector names its own `{paths}` command in `## Complete selector`.
+**Amended by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose selector names its own `{paths}` command in `## Complete selector`.
 
 **Amended by:** [ADR 0192](0192-the-full-suite-runs-once-after-review-comes-back-clean.md), under which implement's base gate and run handoff's suite run are gone; the carry serves the scope review's exit run and ship's moved-base gate.
 
