@@ -7,10 +7,11 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { gitSpawn } = require('./git-spawn.js');
 const { verificationCommands } = require('./verification.js');
-const { appendTrace, readTrace, encodePaths } = require('./trace-log.js');
+const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { acquireSlot } = require('./test-slots.js');
+const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
 
 // A word as the shell reads it back: left bare where it needs no quoting.
@@ -40,6 +41,20 @@ function changedSince(verb, ref, top) {
   const others = gitSpawn(['ls-files', '--others', '--exclude-standard', '-z'], top);
   if (diff.status !== 0 || others.status !== 0) fail(`test ${verb}: git could not list the paths changed since ${JSON.stringify(ref)}`);
   return [...new Set((diff.stdout + others.stdout).split('\0').filter(Boolean))];
+}
+
+// The timestamp of the run `scope.js test` may reuse, or null: the latest `run` line of the trace at `traceFile` with the key's kind,
+// test files, command, directory, and tree hash, where it passed (a reuse line names its own timestamp) and no later line at that hash is a
+// failing run of those files or a failing full run. A line without the hash field, or with `-` or `unknown` for it, matches nothing.
+function reusablePass(traceFile, key) {
+  let events;
+  try { events = readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run' && e.fields[8] === key.hash); } catch { return null; }
+  const files = traceField(key.files);
+  const same = (e) => e.fields[0] === key.kind && e.fields[4] === files && e.fields[6] === traceField(key.command) && e.fields[7] === traceField(key.dir);
+  const at = events.findLastIndex(same);
+  if (at < 0 || events[at].fields[1] !== 'pass') return null;
+  const failed = events.slice(at + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
+  return failed ? null : events[at].ts;
 }
 
 // `test full|whole|timing`, `test focused [<path>…]`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
@@ -116,8 +131,18 @@ async function verbTest(cwd, args) {
     // The run's digest is checked before the run line is written (ADR 0227); the check may append a `tamper` line, so it comes first.
     if (at) checkRun(at.runRoot);
     const [sha, tree0] = at ? treeState(at.tree) : [];
+    const hash0 = at ? treeHash(at.tree) : 'unknown';
     // Where the trace ends now: a file change it records for this slice past this point happened during the run.
     const traceFile = at && path.join(at.runRoot, 'trace.log');
+    const reused = at && hash0 !== 'unknown' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
+    if (reused) {
+      process.stdout.write(`test: passed at ${hash0} by ${reused}\n`);
+      if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`] })) {
+        process.stderr.write('test: the run line could not be written to the run trace\n');
+      }
+      slot.release();
+      process.exit(0);
+    }
     let traceMark = 0;
     try { if (at) traceMark = fs.statSync(traceFile).size; } catch { /* no trace yet: from its start */ }
     // The watcher exists before the command does and starts it: when this process is interrupted or dies by any signal, even
@@ -161,7 +186,10 @@ async function verbTest(cwd, args) {
         // during the run is `dirty`.
         const tree = sha1 !== sha || tree0 === 'dirty' || tree1 === 'dirty' || changed ? 'dirty' : tree0 === 'unknown' || tree1 === 'unknown' ? 'unknown' : 'clean';
         const outcome = code === 0 ? 'pass' : 'fail';
-        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd)] })) {
+        // The tree hash the run line records matches a later run only where the tree held still from start to end.
+        const hash1 = treeHash(at.tree);
+        const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
+        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
         }
       }
