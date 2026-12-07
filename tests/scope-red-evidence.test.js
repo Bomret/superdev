@@ -138,7 +138,7 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.match(verb(['--root', f.root([]), '--branch', 'nope', '--ci-head', f.T, '--ci-file', tsv], f.repo).err, /does not resolve/, 'an unknown branch with CI input only');
   }
   // Coverage: runs on a clean tree at a later commit on the tip's ancestry close the record. The trace line is
-  // `<kind> <result> <sha> <tree> <paths> ...`, a path run carrying its directory last.
+  // `<kind> <result> <sha> <tree> <paths> ...`, a file run carrying its directory last.
   const PATH_RUN = (sha, file, res = 'pass', tree = 'clean', dir = '.') => ['path', res, sha, tree, file, '1', 'node t.js', dir];
   // A `focused` line an earlier release wrote: it parses and closes nothing (ADR 0313).
   const FOCUSED = (sha, paths, res = 'pass', tree = 'clean') => ['focused', res, sha, tree, encodePaths(paths)];
@@ -149,7 +149,7 @@ test('A red record at the tip prints the commit and the failed files its paired 
   const out = (rt, cwd = f.repo) => verb(f.args(rt), cwd).out;
   const REDLINE = `red ${f.R} files=tests/a.test.js`;
   {
-    assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'covered by a path run at a later commit');
+    assert.strictEqual(out(red([PATH_RUN(f.M, 'tests/a.test.js')])), `covered ${f.R} by ${f.M}\nnone`, 'covered by a file run at a later commit');
     assert.strictEqual(out(red([FOCUSED(f.T, ['tests/a.test.js', 'src/x.js'])])), REDLINE, 'a focused run an earlier release wrote covers nothing');
     assert.strictEqual(out(red([FULL(f.T)])), REDLINE, 'a full run does not close a record that names a failed file');
     assert.strictEqual(out(red([PATH_RUN(f.T, 'tests/a.test.js', 'pass', 'clean', '.')], true)), `covered ${f.R} by ${f.T}\nnone`, 'a file run at the tip covers');

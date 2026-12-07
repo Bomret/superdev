@@ -37,10 +37,11 @@ const DENY =
   'superdev: a test run inside a run tree goes through `scope.js test path <file>... -- <command>`, which records the run ' +
   '(`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path tests/a.test.js -- node tests/a.test.js`); a line holding a test runner ' +
   "listed in `docs/agents/verification.md`'s `## Test runners` and no `scope.js` is denied. A line that only mentions a runner " +
-  'passes in these forms: search with the Grep tool, read with the Read tool, write a commit message with the Write tool and ' +
-  "commit it with `git commit -F msg.txt`, or append to a progress log through `cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'`, " +
+  'passes in these forms: search with the Grep tool, read with the Read tool, write a commit message with the Write tool to a path ' +
+  'outside the run tree (the session scratchpad, or `mktemp`) and commit it with `git commit -F <that path>`, or append to a progress log through `cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'`, " +
   'the note, then a line `SUPERDEV_TEXT_EOF` (the whole command, nothing before or after it). A command that starts from a ' +
-  'directory outside the run trees and names none passes too. (test-guard)';
+  'directory outside the run trees and names none passes too. A line that installs or probes a runner (`pip install pytest`, ' +
+  '`pytest --version`) runs from a directory outside the run trees. (test-guard)';
 
 const SEP = /[\s"'`;&|()<>=]/;
 const TREE = /\.superdev\/scopes\/[^/\s"'`;&|()<>]+\/(?:scopetree|slicetrees\/[^/\s"'`;&|()<>]+)(?=[/\s"'`;&|()<>]|$)/g;

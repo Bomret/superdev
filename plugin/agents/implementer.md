@@ -148,7 +148,7 @@ Run only the tests that verify your work, and make each run answer a question no
 - `<range-start>`: `<base>` on a slice dispatch and a slice fix dispatch, `<sweep-base>` on a sweep fix dispatch, and `<cycle-base>` on a review fix dispatch and an inline fix dispatch.
 - Run every test run in the background, its exit status written into its output file, and wait for that line with Bash calls that each end within 170 s, as `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The two commands` states. A run may first wait for a test slot, so the Bash ceiling never decides its end.
 - Pass every secret to a test run through the environment and keep it out of the command's arguments. The run trace records test arguments verbatim and is published to the remote run-state ref.
-- A `run focused`, `run whole`, or `run timing` line recorded in your dispatch window, and a `run full` line outside the red-evidence closer above, is a Minor review finding, so run only the commands above.
+- A `run selector`, `run whole`, or `run timing` line recorded in your dispatch window, and a `run full` line outside the red-evidence closer above, is a Minor review finding, so run only the commands above.
 
 ### Edit tools
 

@@ -8,8 +8,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { GIT_BOUND_MS } = require('./run-tree.js');
 
-// The tree `git write-tree` builds for `tree`'s working directory: HEAD's tree read into a temporary index, then `git add -A`
-// over it, so the real index and its `index.lock` are never touched and two trees hashing at once share no file. Ignored files
+// The tree `git write-tree` builds for `tree`'s working directory: a copy of the real index (HEAD's tree where none exists) as a temporary
+// index, then `git add -A` over it, so the real index and its `index.lock` are never touched and two trees hashing at once share no file. Ignored files
 // do not count. Each git call runs under `GIT_BOUND_MS`; `'unknown'` where any call fails, ends by a signal, or passes the
 // bound (INV-0009), and where HEAD names no commit.
 function treeHash(tree) {
@@ -21,7 +21,15 @@ function treeHash(tree) {
       const r = spawnSync('git', ['--no-optional-locks', ...args], { cwd: tree, env, encoding: 'utf8', timeout: GIT_BOUND_MS, killSignal: 'SIGKILL', stdio: ['ignore', 'pipe', 'ignore'] });
       return r.error || r.signal || r.status !== 0 ? null : r.stdout;
     };
-    if (git(['read-tree', 'HEAD']) === null || git(['add', '-A']) === null) return 'unknown';
+    // A copy of the real index seeds the temporary one, so its stat data lets `git add -A` skip every unchanged file; `add -A` makes the
+    // result the working tree whatever the seed held. A missing or unreadable real index falls back to HEAD's tree.
+    if (git(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}']) === null) return 'unknown';
+    let seeded = false;
+    const real = git(['rev-parse', '--git-path', 'index']);
+    if (real !== null) {
+      try { fs.copyFileSync(path.resolve(tree, real.trim()), env.GIT_INDEX_FILE); seeded = true; } catch { /* no real index */ }
+    }
+    if ((!seeded && git(['read-tree', 'HEAD']) === null) || git(['add', '-A']) === null) return 'unknown';
     const out = git(['write-tree']);
     const hash = out === null ? '' : out.trim();
     return /^[0-9a-f]{40,64}$/.test(hash) ? hash : 'unknown';

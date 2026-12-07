@@ -245,7 +245,7 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   // Only a run at the tree root counts as the rerun (ADR 0232): a line with no directory field reads as not at the root.
   const isAlone = (e) => ofFile(e) && runDir(e) === '.';
   const other = at.find((e) => e.fields[0] === 'path' && e.fields[1] === 'fail' && !ofFile(e));
-  if (other) return 'a path run of another test file at the failed run\'s commit failed';
+  if (other) return 'a file run of another test file at the failed run\'s commit failed';
   // The file then passed: only runs the trace records after the failed full run count.
   const failedFull = at.findIndex((e) => e.fields[0] === 'full' && e.fields[1] === 'fail');
   const failedAt = events.indexOf(at[failedFull]);

@@ -45,18 +45,20 @@ function changedSince(ref, top, verb = 'path') {
 }
 
 // The timestamp of the run `scope.js test` may reuse, or null: the latest `run` line of the trace at `traceFile` with the key's kind,
-// test files, command, directory, and tree hash, where it passed (a reuse line names its own timestamp) and no later line at that hash is a
-// failing run of those files or a failing full run. A line without the hash field, or with `-` or `unknown` for it, matches nothing.
+// test files, command, directory, and tree hash, where it passed (a reuse line names its own timestamp) and no later `run` line, at any hash,
+// is a failing run of those files or a failing full run. A line without the hash field, or with `-` or `unknown` for it, matches no pass.
 function reusablePass(traceFile, key) {
-  let events;
-  try { events = readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run' && e.fields[8] === key.hash); } catch { return null; }
+  let all;
+  try { all = readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run'); } catch { return null; }
   const files = traceField(key.files);
   const same = (e) => e.fields[0] === key.kind && e.fields[4] === files && e.fields[6] === traceField(key.command) && e.fields[7] === traceField(key.dir);
+  const events = all.filter((e) => e.fields[8] === key.hash);
   const at = events.findLastIndex(same);
   if (at < 0 || events[at].fields[1] !== 'pass') return null;
-  const failed = events.slice(at + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
+  const passLine = events[at];
+  const failed = all.slice(all.indexOf(passLine) + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
   // A reuse line names the run it matched, so a chain of reuses points at the run that ran.
-  return failed ? null : (events[at].fields.slice(9).find((f) => f.startsWith('reused=')) || '').replace(/^reused=/, '') || events[at].ts;
+  return failed ? null : (passLine.fields.slice(9).find((f) => f.startsWith('reused=')) || '').replace(/^reused=/, '') || passLine.ts;
 }
 
 // `test full|timing`, `test selector --since <ref>`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,

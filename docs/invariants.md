@@ -1870,11 +1870,11 @@ Paths: plugin/references/issue-tracker-jira.md, plugin/skills/setup/SKILL.md, pl
 
 Class: architecture
 Concepts: Observed run, Run trace
-Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run line marked reused at the current commit and tree state, naming the run that ran (the matched line's own `reused=` value where it carries one), and exits 0. A `timing` run is never reused. A failing run of those files or a failing full run at that hash after the pass lets the run go ahead. Every run line it writes records the tree hash of its working tree, taken through a temporary index after `git add -A` so the real index is untouched, and tracked, untracked, and Markdown files count. A tree that changed while the run ran, a hash git could not compute, and a line without the field match nothing (ADR 0315, INV-0009).
+Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run line marked reused at the current commit and tree state, naming the run that ran (the matched line's own `reused=` value where it carries one), and exits 0. A `timing` run is never reused. A later failing run of those files or a later failing full run, whatever hash its line records, lets the run go ahead. Every run line it writes records the tree hash of its working tree, taken through a temporary index seeded from a copy of the real index and brought to the working tree by `git add -A`, so the real index is untouched, and tracked, untracked, and Markdown files count. Ignored files (`node_modules`, `.env`) and the environment are no part of the key, so a dependency reinstall with no tracked change reuses an earlier pass. A tree that changed while the run ran, a hash git could not compute, and a line without the field match nothing (ADR 0315, INV-0009).
 Breaks: silently
 Check: tests/scope-test-verb-reuse.test.js — the reuse, the failing-run-after-pass rerun, a changed file, an untracked file, a Markdown edit, and a line without the field
 Symbols: verbTest
-Paths: plugin/lib/test-verb.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
+Paths: plugin/lib/test-verb.js, plugin/lib/tree-hash.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
 
 ### INV-0236
 

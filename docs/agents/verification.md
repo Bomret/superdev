@@ -71,6 +71,7 @@ Every runner this repository's tests run under, each in a backtick span (`refere
 - `node tests/`
 - `node scripts/run-tests.js`
 - `node --test`
+- `node --test-name-pattern`
 
 ## Timing command
 

@@ -74,12 +74,12 @@ test('suite reusable: a green record carries across Markdown-only commits, with 
     r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js', 'dirty')]), 'md');
     assert.ok(r.ok, 'a passing run on a dirty tree refuses nothing: ' + (r.err || ''));
     r = reusable(root(`green @ ${R}`, [runLine('path', 'pass', R, 'clean')]), 'md');
-    assert.ok(!r.ok && new RegExp(`no full run recorded at ${R}`).test(r.err), 'a path run at R backs nothing: ' + (r.err || ''));
+    assert.ok(!r.ok && new RegExp(`no full run recorded at ${R}`).test(r.err), 'a file run at R backs nothing: ' + (r.err || ''));
     r = reusable(root(`green @ ${R}`, [runLine('full', 'pass', R, 'dirty')]), 'md');
     assert.ok(!r.ok && /dirty/.test(r.err), 'a dirty full run at R backs nothing: ' + (r.err || ''));
     for (const [lines, re, what] of [
-      [[pathRun('fail', T)], /path run at the tip failed/, 'a failed path run at T'],
-      [[pathRun('fail', T), pathRun('pass', T)], /path run at the tip failed/, 'a failed path run hidden by a later pass'],
+      [[pathRun('fail', T)], /path run at the tip failed/, 'a failed file run at T'],
+      [[pathRun('fail', T), pathRun('pass', T)], /path run at the tip failed/, 'a failed file run hidden by a later pass'],
       [[runLine('selector', 'fail', T, 'clean')], /selector run at the tip failed/, 'a failed selector run at T'],
       [[runLine('full', 'fail', T, 'clean')], /full run at the tip failed/, 'a failed full run at T'],
       [[pathRun('unknown', T)], /path run at the tip is unknown/, 'an unknown run at T'],

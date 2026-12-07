@@ -46,10 +46,10 @@ diff, and give it the severity the entry it falls under states.
 
 - **A write through a shell** → no defect of its own: a `git mv`, a formatter, and a generator are ordinary.
 
-**Implementer suite run.** Applies to a `run full`, `run whole`, or `run timing` line inside an `implementer` window, read with
+**Implementer suite run.** Applies to a `run full`, `run whole`, `run selector`, or `run timing` line inside an `implementer` window, read with
 `scope.js trace --window <dispatch id> --kind run --root <run-root>`. Report it as a Minor finding naming the line's
-time, its slice, and its kind. The implementer owns path runs only (`implementer.md`'s `### Running
-tests`).
+time, its slice, and its kind. The implementer owns file runs only (`implementer.md`'s `### Running
+tests`), and a selector run is the ship step's (`test-selection.md`'s `## Complete selector`).
 
 - A `run path` line and the controller's own lines, which fall outside every implementer
   window, raise none.

@@ -134,7 +134,7 @@ const testVerbFixture = () => {
     return r;
   };
   sh(S, ['init', '-q']);
-  // A path run needs its file to exist (triage #1210); verif's commit takes it into the tree.
+  // A file run needs its file to exist (triage #1210); verif's commit takes it into the tree.
   fs.mkdirSync(path.join(S, 'services', 'x', 'tests'), { recursive: true });
   fs.writeFileSync(path.join(S, 'services', 'x', 'tests', 'a.bats'), '');
   const verif = (full, focused, whole) => {

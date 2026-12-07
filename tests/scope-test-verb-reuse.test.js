@@ -30,7 +30,7 @@ const fresh = () => {
 };
 const last = () => lines().at(-1).split(' ');
 
-test('A second identical path run at an unchanged dirty tree runs nothing, prints the matched run, writes one reused pass line, and exits 0', () => {
+test('A second identical file run at an unchanged dirty tree runs nothing, prints the matched run, writes one reused pass line, and exits 0', () => {
   fresh();
   fs.writeFileSync(path.join(S, 'dirty.txt'), 'a');
   assert.equal(runPath().status, 0);
@@ -94,6 +94,23 @@ test('A failing run of those files, or a failing test full, at the same hash aft
   assert.equal(verb(['full']).status, 1);
   runPath();
   assert.equal(ran(), 2, 'a failing full run at the hash after the pass');
+});
+
+test('A failing run of those files whose hash reads unknown or - after the pass makes the next run execute', () => {
+  for (const hashField of ['unknown', '-']) {
+    fresh();
+    runPath();
+    const root = path.dirname(path.dirname(S));
+    const traceFile = path.join(root, 'trace.log');
+    const pass = fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean)[0].split(' ');
+    const failed = [...pass];
+    failed[3] = 'fail';
+    failed[failed.length - 1] = hashField;
+    fs.writeFileSync(traceFile, `${pass.join(' ')}\n${failed.join(' ')}\n`);
+    fs.rmSync(path.join(root, 'digest.json'), { force: true });
+    assert.equal(runPath().status, 0);
+    assert.equal(ran(), 2, `a failing run at hash ${hashField} blocks reuse`);
+  }
 });
 
 test('A run during which the tree changed, an unknown hash, and a line without the field match nothing', () => {
@@ -208,6 +225,32 @@ test('red-evidence over a non-empty range reads a file run line with the hash fi
   assert.equal(verdict([old]), `covered ${red} by ${closer}\nnone`, 'a passing line without the field closes it');
   assert.equal(verdict([old, failed(hashed)]), `red ${red} files=${file}`, 'a failing line with the field stands beside a passing one without it');
   assert.equal(verdict([hashed, failed(old)]), `red ${red} files=${file}`, 'a failing line without the field stands beside a passing one with it');
+});
+
+test('The recorded hash is the working tree built from HEAD, whatever the real index holds: staged, unstaged, deleted, and untracked files alike', () => {
+  fresh();
+  fs.writeFileSync(path.join(S, 'staged.txt'), 'staged');
+  sh(S, ['add', 'staged.txt']);
+  fs.writeFileSync(path.join(S, FILE), 'unstaged edit');
+  fs.writeFileSync(path.join(S, 'untracked.txt'), 'u');
+  const idx = path.join(D, 'reference-index');
+  const env = { ...process.env, GIT_INDEX_FILE: idx };
+  const ref = (args) => spawnSync('git', args, { cwd: S, env, encoding: 'utf8' }).stdout.trim();
+  fs.rmSync(idx, { force: true });
+  ref(['read-tree', 'HEAD']);
+  ref(['add', '-A']);
+  const expected = ref(['write-tree']);
+  runPath();
+  assert.equal(last().at(-1), expected);
+  fs.rmSync(path.join(S, 'untracked.txt'));
+  sh(S, ['rm', '-q', '--cached', 'staged.txt']);
+  fs.rmSync(path.join(S, 'staged.txt'));
+  fs.writeFileSync(path.join(S, FILE), 'unstaged edit');
+  fs.rmSync(idx, { force: true });
+  ref(['read-tree', 'HEAD']);
+  ref(['add', '-A']);
+  runPath();
+  assert.equal(last().at(-1), ref(['write-tree']), 'a deleted staged file leaves no trace in the hash');
 });
 
 test('A run leaves the real index and its lock untouched, and two worktrees hashing at once interfere with neither', async () => {

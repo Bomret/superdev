@@ -17,18 +17,19 @@ const FORBIDDEN = /fail[-_ ]?to[-_ ]?pass|pass[-_ ]?to[-_ ]?pass|\bf2p\b/i;
 const EXEMPT_FILE = 'plugin/scripts/scope.js';
 const EXEMPT_LINE = /^const LEGACY_TRACE_KINDS = \[.*\];$/;
 
-// Every file at any depth below dir, as absolute paths. An absent dir holds none.
+// Every file at any depth below dir, as absolute paths, a pruned directory never entered. An absent dir holds none.
 function filesUnder(dir) {
   let entries;
   try {
-    entries = fs.readdirSync(dir, { recursive: true, withFileTypes: true });
+    entries = fs.readdirSync(dir, { withFileTypes: true });
   } catch (err) {
     if (err.code === 'ENOENT') return [];
     throw err;
   }
-  return entries
-    .filter((entry) => entry.isFile() && !path.relative(dir, entry.parentPath).split(path.sep).some((part) => PRUNED.has(part)))
-    .map((entry) => path.join(entry.parentPath, entry.name));
+  return entries.flatMap((entry) => {
+    if (entry.isDirectory()) return PRUNED.has(entry.name) ? [] : filesUnder(path.join(dir, entry.name));
+    return entry.isFile() ? [path.join(dir, entry.name)] : [];
+  });
 }
 
 function scanNoFailToPass(root) {

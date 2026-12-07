@@ -44,7 +44,7 @@ test('A failing suite piped into tail: the command\'s own status is recorded, on
     assert.equal(e.fields[0], 'path');
     assert.deepEqual(decodePaths(e.fields[4]), [odd, 'x-%.js'], 'the files read back exactly');
     assert.equal(untraceField(e.fields[6]), cmd, 'the command reads back as typed');
-    assert.equal(e.fields[7], '.', 'a path run from the tree root records the root');
+    assert.equal(e.fields[7], '.', 'a file run from the tree root records the root');
     fs.rmSync(path.join(S, odd));
   }
 });

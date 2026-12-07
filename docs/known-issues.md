@@ -302,7 +302,7 @@ parent has already exited is outside the tree `taskkill /t` walks, so it can out
 
 - `/superdev:publish-kb` publishes a staged page, and a live page reads back.
 - `scope.js test` records the test command's exit status, for a test command in POSIX syntax and for a
-  focused command over quoted paths.
+  `scope.js test path` over quoted paths.
 - The Stop hook sweeps a merged slicetree. It reaps a scope when four conditions hold:
   - the ledger reads `closed`;
   - the run root has sat unchanged past the seven-day staleness window;
