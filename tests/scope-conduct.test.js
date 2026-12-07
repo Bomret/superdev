@@ -277,3 +277,35 @@ test('elsewhere reports a given path that is no existing directory on stderr and
   assert.match(noted, /nope cannot be read/);
   assert.ok(r.ok);
 });
+
+const auth = (status) => conduct(repo(), ['auth'], typeof status === 'string' ? status : JSON.stringify(status)).out.trim();
+const claudeAi = (extra) => ({ loggedIn: true, authMethod: 'claude.ai', ...extra });
+
+test('auth refuses a claude.ai login past its expiry with no API key', () => {
+  assert.match(auth(claudeAi({ loginExpiresAt: '2020-01-01T00:00:00.000Z' })), /^refused .*expired/);
+  assert.match(auth(claudeAi({ apiKeySource: null, loginExpiresAt: '2020-01-01T00:00:00.000Z' })), /^refused /);
+});
+
+test('auth refuses a logged-out status, non-JSON input, and an unparseable expiry, each with a reason', () => {
+  assert.match(auth({ loggedIn: false }), /^refused not logged in/);
+  assert.match(auth('not json'), /^refused .*JSON/);
+  assert.match(auth(claudeAi({ loginExpiresAt: 'soon' })), /^refused .*expiry/);
+});
+
+test('auth reads an API key, a null or absent expiry, and a future expiry as usable', () => {
+  assert.strictEqual(auth(claudeAi({ apiKeySource: 'ANTHROPIC_API_KEY', loginExpiresAt: '2020-01-01T00:00:00.000Z' })), 'usable');
+  assert.strictEqual(auth(claudeAi({ loginExpiresAt: null })), 'usable');
+  assert.strictEqual(auth(claudeAi({})), 'usable');
+  assert.strictEqual(auth(claudeAi({ loginExpiresAt: '2999-01-01T00:00:00.000Z' })), 'usable');
+});
+
+test('auth reads the expiry only for a claude.ai login without an API key', () => {
+  assert.strictEqual(auth({ loggedIn: true, authMethod: 'oauth_token', loginExpiresAt: 'garbage' }), 'usable');
+  assert.strictEqual(auth({ loggedIn: true, authMethod: 'bedrock', loginExpiresAt: '2020-01-01T00:00:00.000Z' }), 'usable');
+});
+
+test('auth reads stdin through the shipped entry point', () => {
+  const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8', timeout: 20000 });
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /^refused /);
+});
