@@ -1,3 +1,11 @@
+## [0.134.1](https://github.com/Bomret/superdev/compare/v0.134.0...v0.134.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **headless-bg-wait:** keep headless sessions waiting for their background work ([#797](https://github.com/Bomret/superdev/issues/797)) ([434c6e8](https://github.com/Bomret/superdev/commit/434c6e81073c4679dae93166c3b40bb54cdd750e))
+* **prefixed-agent-types:** read only a superdev-prefixed agent type as superdev's ([df47fbd](https://github.com/Bomret/superdev/commit/df47fbdbd57bff075b8de2a5a56a58d1d3f478c2)), closes [#778](https://github.com/Bomret/superdev/issues/778) [#780](https://github.com/Bomret/superdev/issues/780)
+
 # [0.134.0](https://github.com/Bomret/superdev/compare/v0.133.1...v0.134.0) (2026-12-06)
 
 

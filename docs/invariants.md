@@ -1866,6 +1866,15 @@ Breaks: silently
 Check: none — a prose contract; the slice-reviewer and final-reviewer judge a parent's report and self-check against it
 Paths: plugin/agents/*.md, plugin/references/delegation.md
 
+### INV-0232
+
+Class: safety
+Concepts: Conductor, Conducted run, Afk run
+Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
+Breaks: silently
+Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
+Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
+
 ### INV-0234
 
 Class: architecture
