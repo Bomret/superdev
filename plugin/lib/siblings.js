@@ -27,7 +27,7 @@ function recordedSiblings(docText) {
 // A path that reads as an absolute checkout path and breaks neither the tab-separated output nor a single-quoted shell word.
 const usablePath = (v) => typeof v === 'string' && path.isAbsolute(v) && !/['\n\r\t]/.test(v);
 
-// Prints one `<component>\t<path>` or `<component>\t<absent>` line per recorded sibling, `none` for a recorded no-siblings
+// Prints one `<component>\t<path>` or `<component>\tabsent` line per recorded sibling, `none` for a recorded no-siblings
 // answer, and `absent` where the document records none. An `info.json` that exists but is not valid JSON is named on stderr
 // and every sibling path reads `absent`. A malformed `issue-tracker.siblings` value, or one malformed entry, is
 // named on stderr and reads `absent`. A path entry for a component the document does not list is ignored.
