@@ -65,6 +65,10 @@ test('`path --since` runs over the changed test-path files that exist, appended 
   assert.equal(e.fields[0], 'path');
   assert.deepEqual(decodePaths(e.fields[4]), ['tests/new.test.js'], 'the path run names the test file, not the deleted one');
   assert.equal(e.fields[7], '.', 'from the tree root');
+  assert.ok(e.fields.slice(9).includes(`since=${base}`), 'the line ends in a since= field, so the carry counts it as naming no file');
+  reset();
+  assert.equal(verb(['path', 'tests/new.test.js', '--', 'true']).status, 0);
+  assert.ok(!lastRun().fields.slice(9).some((f) => f.startsWith('since=')), 'an explicit file run carries no since= field');
   // From a subdirectory the command gets the file as the cwd reaches it, and the run records that spelling and the directory.
   reset();
   r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
