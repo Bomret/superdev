@@ -213,3 +213,39 @@ test('classify refuses a missing or non-numeric --exit', () => {
   refused(conduct(repo(), ['classify'], result('x')), /--exit/);
   refused(conduct(repo(), ['classify', '--exit', 'x'], result('x')), /--exit/);
 });
+
+test('elsewhere refuses when another checkout holds the record, naming it and the remedy', () => {
+  const cwd = repo();
+  const held = started();
+  const r = conduct(cwd, ['elsewhere', 'feat/x', held]);
+  refused(r, new RegExp(`${held.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}.*continue there.*conduct remove feat/x`));
+});
+
+test('elsewhere passes where no other checkout holds the record, and ignores this checkout\'s own', () => {
+  const cwd = started();
+  const free = repo();
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', free, cwd]).ok);
+});
+
+test('elsewhere matches the label, not another record in the other checkout', () => {
+  const cwd = repo();
+  const held = started('fix/x');
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', held]).ok);
+});
+
+test('elsewhere reports an unreadable path on stderr and carries on', (t) => {
+  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('permissions are not enforced here');
+  const cwd = repo();
+  const locked = repo();
+  const held = started();
+  fs.mkdirSync(path.join(locked, '.superdev'));
+  fs.chmodSync(path.join(locked, '.superdev'), 0);
+  t.after(() => fs.chmodSync(path.join(locked, '.superdev'), 0o755));
+  const orig = process.stderr.write;
+  let noted = '';
+  process.stderr.write = (c) => { noted += c; return true; };
+  let r;
+  try { r = conduct(cwd, ['elsewhere', 'feat/x', locked, held]); } finally { process.stderr.write = orig; }
+  assert.match(noted, new RegExp(`${path.basename(locked)} cannot be read`));
+  refused(r, /continue there/);
+});
