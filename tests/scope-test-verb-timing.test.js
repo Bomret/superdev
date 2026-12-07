@@ -63,7 +63,7 @@ test('`test timing extra` and `test timing --since HEAD` are refused, starting n
   for (const argv of [['timing', 'extra'], ['timing', '--since', 'HEAD']]) {
     r = verb(argv);
     assert.notEqual(r.status, 0, argv.join(' '));
-    assert.match(r.stderr, /test full\|whole\|timing/, argv.join(' ') + ': the refusal names the kind: ' + r.stderr);
+    assert.match(r.stderr, /test full\|timing/, argv.join(' ') + ': the refusal names the kind: ' + r.stderr);
     assert.ok(!r.stdout.includes('TIMINGRAN'), argv.join(' ') + ': and nothing runs');
   }
   assert.deepEqual(lines(), []);

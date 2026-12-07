@@ -172,7 +172,7 @@ const AGENT_TOOLCHAIN_PATTERNS = [
 const UNMAPPED_PATHS_RUNNERS =
   /\b(?:pytest|go test|cargo test|mvn|gradle|dotnet test|rspec|phpunit)\b(?:\s+-{1,2}[\w-]+(?:=\S+)?|\s+\S*\/\S*)*\s+(?:--\s+)?\{paths\}/i;
 
-// The documents that propose a focused command to a repository. `skills/setup/SKILL.md` derives it and
+// The documents that propose the selector's command to a repository. `skills/setup/SKILL.md` derives it and
 // `references/test-selection.md` defines it; no other shipped document writes one.
 const UNMAPPED_PATHS_DOCS = [
   path.join('skills', 'setup', 'SKILL.md'),
@@ -301,7 +301,7 @@ const SOURCE_SECTION_CONTRACTS = [
   [
     path.join('references', 'test-selection.md'),
     /^#{2,3}\s+The two commands\s*$/m,
-    'carry the `## The two commands` section — the full and focused commands its readers select between ' +
+    'carry the `## The two commands` section — the full command its readers run and the selector\'s command they select with ' +
       '(ADR 0025)',
   ],
   [

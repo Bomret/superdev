@@ -20,15 +20,15 @@ const VERIFICATION = 'docs/agents/verification.md';
 // The run configuration of a `verification.md` text (ADR 0230): each part as the readers yield it, in a form that
 // compares by string. Prose and every other section are no part of it.
 function runConfiguration(raw) {
-  const { full, focused, whole } = verificationCommandsOf(raw, true);
+  const { full } = verificationCommandsOf(raw, true);
   const tests = configuredTestPaths(raw);
+  const selector = completeSelector(raw);
   return [
     ['full command', JSON.stringify(full)],
-    ['focused command', JSON.stringify(focused)],
-    ['whole-repo command', JSON.stringify(whole)],
     ['prepare command', JSON.stringify(prepareCommandOf(raw))],
     ['test paths', JSON.stringify(tests && tests.map((re) => re.source))],
-    ['complete-selector declaration', JSON.stringify(completeSelector(raw))],
+    ['complete-selector command', JSON.stringify(selector && selector.command)],
+    ['complete-selector files', JSON.stringify(selector && selector.files)],
   ];
 }
 
@@ -396,8 +396,7 @@ function completeRefusal(g, from, to, events, paths) {
   if (config === null) return 'git could not read the tip\'s verification configuration';
   const declared = completeSelector(config);
   if (!declared) return undefined;
-  const { focused } = verificationCommandsOf(config);
-  if (!focused || !focused.includes('{paths}')) return 'the verification configuration declares the selector complete but its focused command takes no {paths}';
+  if (!declared.command || !declared.command.includes('{paths}')) return 'the verification configuration declares the selector complete but its selector command takes no {paths}';
   if (paths.includes(VERIFICATION)) {
     const changed = configRefusal(g, from, to, config);
     if (changed) return changed;

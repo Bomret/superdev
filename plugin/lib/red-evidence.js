@@ -12,7 +12,6 @@ const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
 const { traceFlags } = require('./trace-window.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { isTestPath, verificationCommandsOf } = require('./verification.js');
 const { VERIFICATION, gitReads, runEvents, rangeBase, failedRuns, failedRecord, coverageRefusal, pathRunPassed, parseSuiteRecord, ancestorOrRefuse } = require('./suite-base-get.js');
 
 // The ledger's suite record as `{ result, sha }`, or null where the ledger holds none; refuses an unreadable record.
@@ -26,16 +25,12 @@ function suiteRecord(root) {
 
 const RUN_KINDS = ['full', 'whole', 'path', 'focused'];
 
-// The test files the range `from..c` changed where the focused fence repeats the full fence, as `{ list }`: every path a test-path
-// rule names, deleted ones included. Null where the fences differ. Refuses where git cannot read the configuration or list the paths.
-function sameFenceChanges(g, c, from) {
-  const config = g.fileAt(c, VERIFICATION);
-  if (config === null) fail(`red-evidence: git could not read ${VERIFICATION} at ${c}`);
-  const { full, focused } = verificationCommandsOf(config);
-  if (focused && focused !== full) return null;
-  const since = g.changed(from, c);
-  if (!since) fail(`red-evidence: git could not list the paths changed from ${from} to ${c}`);
-  return { list: since.filter((p) => isTestPath(config, p)) };
+// The test files the range `from..c` changed where the focused fence repeats the full fence, as `{ list }`. The configuration holds
+// no focused fence, so no repository repeats one and this offers none: null, whatever the configuration. Refuses where git cannot
+// read the configuration.
+function sameFenceChanges(g, c) {
+  if (g.fileAt(c, VERIFICATION) === null) fail(`red-evidence: git could not read ${VERIFICATION} at ${c}`);
+  return null;
 }
 
 // Whether the file `p` exists at commit `c`, an empty file included, read literally through the shared existence check. Where git

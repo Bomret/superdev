@@ -33,8 +33,6 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **The slice store.** Applies to every start. Read the store document and the plan document. Either missing → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Either still missing once setup returns, as when the operator declined its seed-gap offer → stop before the interview: name the missing document, and end on the Next block with a `Blocked:` line naming it and `/superdev:setup` in the fence.
 
-**The focused command.** Applies to every start, as in `/superdev:implement`'s **Config + input**. Read which test commands are configured with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands`. `full` means the focused command was never recorded → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. `absent`, `none`, `focused`, and `full focused` need no setup.
-
 **Toolchain freshness.** Applies to an absent `docs/agents/toolchain.md` alongside build or package manifests, as in `/superdev:implement`'s **Config + input**. Make a non-blocking **`/superdev:setup`** suggestion. Planning continues.
 
 **The plan kind.** Applies before the interview begins. Ask new, extend, or repair.

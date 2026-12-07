@@ -1,6 +1,6 @@
 'use strict';
 
-// verification.js: the readers of a tree's `docs/agents/verification.md`: its configured test commands, its prepare command, and its test-path patterns.
+// verification.js: the readers of a tree's `docs/agents/verification.md`: its full command, prepare command, complete selector, test runners, and test-path patterns.
 
 const fs = require('fs');
 const path = require('path');
@@ -27,19 +27,21 @@ function fenceBlocks(raw) {
 }
 
 // A `verification.md` text split at its `## <title>` section: `section` holds the section's lines after its heading, or is
-// null where the text has no such section, and `rest` every other line. The section runs to the next heading. A heading
-// inside a fenced block opens and ends no section. The `## Prepare command` (ADR 0218) and `## CI` (ADR 0255) sections are
-// cut out this way, so no fence of theirs is a test command.
-function sectionSplit(raw, title) {
+// null where the text has no such section, and `rest` every other line. The section runs to the next heading of level
+// `endLevel` or above (any level by default). A heading inside a fenced block opens and ends no section. The `## Prepare
+// command` (ADR 0218), `## CI` (ADR 0255), `## Complete selector`, and `## Test runners` sections are cut out this way, so no
+// fence of theirs is the full command.
+function sectionSplit(raw, title, endLevel = 6) {
   const section = [];
   const rest = [];
+  const stops = new RegExp('^#{1,' + endLevel + '}\\s');
   let open = null;
   let inSection = false;
   let found = false;
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
     let heading = false;
     if (!open) {
-      if (/^#{1,6}\s/.test(line)) {
+      if (stops.test(line)) {
         heading = true;
         inSection = new RegExp('^##\\s+' + title + '\\s*$').test(line);
         found = found || inSection;
@@ -56,7 +58,7 @@ const prepareSection = (raw) => sectionSplit(raw, 'Prepare command');
 
 // The **Prepare command** of a `verification.md` text (ADR 0218), in one of three states: `{ state: 'absent' }`,
 // `{ state: 'none' }`, or `{ state: 'command', command }`. The command is the section's first backtick span outside a fence,
-// read the way the `## Whole-repo command` section is read; `none` is that span reading `none`, or, with no span, a line
+// read the way the `## Timing command` section is read; `none` is that span reading `none`, or, with no span, a line
 // holding the bare word, lowercase. A section holding neither reads as absent.
 function prepareCommandOf(raw) {
   const { section } = prepareSection(raw);
@@ -143,14 +145,13 @@ function isTestPath(text, rel) {
 }
 
 // The test commands a tree's `docs/agents/verification.md` configures, read the way
-// `references/test-selection.md` reads it: the first fenced block (`fenceBlocks`) is the full
-// command, the second the focused one, the first backtick span under `## Whole-repo command` the
-// whole-repo one, and the first backtick span under `## Timing command` the timing one, each span read outside every fence
-// (INV-0069). Each is whitespace-collapsed, or null when absent. The run-trace hook (ADR 0117)
-// classes a Bash command against them.
+// `references/test-selection.md` reads it: the first fenced block (`fenceBlocks`) outside the sections `sectionSplit` cuts out
+// is the full command, the only fence that runs as a test command, and the first backtick span under `## Timing command`
+// the timing one, read outside every fence (INV-0069). Each is whitespace-collapsed, or null when absent. The run-trace hook
+// (ADR 0117) classes a Bash command against them.
 function verificationCommands(tree, keepLines) {
   let raw;
-  try { raw = fs.readFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), 'utf8'); } catch { return { full: null, focused: null, whole: null, timing: null }; }
+  try { raw = fs.readFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), 'utf8'); } catch { return { full: null, timing: null }; }
   return verificationCommandsOf(raw, keepLines);
 }
 
@@ -158,35 +159,47 @@ function verificationCommands(tree, keepLines) {
 function verificationCommandsOf(raw, keepLines) {
   // `keepLines` keeps a fence's own newlines, for the runner that executes the command as written (ADR 0127).
   const norm = (t) => (t ? (keepLines ? t.trim() : t.replace(/\s+/g, ' ').trim()) || null : null);
-  // The `## Prepare command` and `## CI` sections' fences are no test command, wherever the sections sit.
-  const { blocks, outside } = fenceBlocks(sectionSplit(prepareSection(raw).rest, 'CI').rest);
-  const spanUnder = (title) => {
-    const sec = new RegExp('^##\\s+' + title + '\\s*$([\\s\\S]*?)(?=^#{1,6}\\s|(?![\\s\\S]))', 'm').exec(outside);
-    const span = sec && /`([^`\n]+)`/.exec(sec[1]);
-    return span && span[1];
-  };
-  return { full: norm(blocks[0]), focused: norm(blocks[1]), whole: norm(spanUnder('Whole-repo command')), timing: norm(spanUnder('Timing command')) };
+  // The fences of the sections `sectionSplit` names are no test command, wherever the sections sit.
+  const cut = ['Prepare command', 'CI'].reduce((text, title) => sectionSplit(text, title).rest, raw);
+  const { blocks, outside } = fenceBlocks(['Complete selector', 'Test runners'].reduce((text, title) => sectionSplit(text, title, 2).rest, cut));
+  const sec = new RegExp('^##\\s+Timing command\\s*$([\\s\\S]*?)(?=^#{1,6}\\s|(?![\\s\\S]))', 'm').exec(outside);
+  const span = sec && /`([^`\n]+)`/.exec(sec[1]);
+  return { full: norm(blocks[0]), timing: norm(span && span[1]) };
 }
 
-// The complete-selector declaration of a `verification.md` text (ADR 0175): null where there is no
-// `## Complete selector` section, else `{ files }`, the selector's own files — the backtick spans of the
-// section's list items (marker `-`, `*`, `+`, or an ordered `1.`), as root-relative paths. A list item names its
-// first backtick span whatever text precedes or follows it, and a listed path covers itself and every path under it, a trailing `/` being optional. Fenced code is no heading and no list, and the section runs to
+// The complete-selector declaration of a `verification.md` text (ADR 0175, ADR 0313): null where there is no
+// `## Complete selector` section, else `{ command, files }`. `command` is the section's first fenced block, trimmed, the
+// selector's own command carrying `{paths}`, or null where the section holds none. `files` are the selector's own files — the
+// backtick spans of the section's list items (marker `-`, `*`, `+`, or an ordered `1.`), as root-relative paths. A list item names its
+// first backtick span whatever text precedes or follows it, and a listed path covers itself and every path under it, a trailing `/` being optional.
+// A span in a list item is a file and never the command. Fenced code is no heading and no list, and the section runs to
 // the next heading of level 2 or above.
 function completeSelector(text) {
-  const files = [];
-  let inSection = false;
-  let found = false;
-  for (const line of fenceBlocks(text).outside.split('\n')) {
-    if (/^#{1,2}\s/.test(line)) {
-      inSection = /^##\s+Complete selector\s*$/.test(line);
-      found = found || inSection;
-    } else if (inSection) {
-      const m = /^\s*(?:[-*+]|\d+[.)])\s+[^`]*`([^`]+)`/.exec(line);
-      if (m) files.push(m[1]);
-    }
-  }
-  return found ? { files } : null;
+  const { section } = sectionSplit(text, 'Complete selector', 2);
+  if (!section) return null;
+  const { blocks, outside } = fenceBlocks(section.join('\n'));
+  return { command: blocks[0] ? blocks[0].trim() || null : null, files: listSpans(outside) };
 }
 
-module.exports = { prepareCommandOf, namedChecksOf, isTestPath, testPathPatterns, configuredTestPaths, verificationCommands, verificationCommandsOf, completeSelector };
+// The first backtick span of each list item (marker `-`, `*`, `+`, or an ordered `N.`) of `text`, in order; an item with no span
+// yields nothing, and a line that is no list item is a comment.
+function listSpans(text) {
+  const spans = [];
+  for (const line of text.split('\n')) {
+    const m = /^\s*(?:[-*+]|\d+\.)\s+[^`]*`([^`]+)`/.exec(line);
+    if (m) spans.push(m[1]);
+  }
+  return spans;
+}
+
+// The runner texts of a `verification.md` text's `## Test runners` section: null where there is no such section, else the first backtick
+// span of each list item (marker `-`, `*`, `+`, or an ordered `1.`), in order. The section runs from its level-2 heading to the
+// next heading of level 2 or above and is read outside code fences; text outside list items is a comment, and an item with no span
+// yields nothing.
+function testRunnersOf(text) {
+  const { section } = sectionSplit(text, 'Test runners', 2);
+  if (!section) return null;
+  return listSpans(fenceBlocks(section.join('\n')).outside);
+}
+
+module.exports = { prepareCommandOf, namedChecksOf, isTestPath, testPathPatterns, configuredTestPaths, verificationCommands, verificationCommandsOf, completeSelector, testRunnersOf };

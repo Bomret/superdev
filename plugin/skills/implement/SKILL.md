@@ -85,7 +85,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 **The config.** Applies to every start. Read `docs/agents/issue-tracker.md` (slice store), `docs/agents/code-management.md` (code host), `docs/agents/documentation.md` (documentation convention), `docs/agents/knowledge-base.md` (optional KB), and `docs/agents/verification.md` (test command).
 
 - **Slice store or code host missing** → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Under `--unattended`, block.
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` printing `full`** → the focused command was never recorded. Call the Skill tool with `superdev:setup` (no argument), then continue. Under `--unattended`, block. `absent`, `none`, `focused`, and `full focused` need no such command.
 - **The verify skill** → read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. The playbook hands its path, or `none`, wherever it builds or fixes a `behavior` slice, and to the Minor sweep's fix and re-review. An absent section or `none` calls no setup and blocks nothing, `--unattended` included.
 - **`docs/agents/toolchain.md` absent while the repo has build manifests** (`package.json`, `*.csproj`/`*.sln`, `pom.xml`/`build.gradle*`, `pyproject.toml`, `Cargo.toml`, `go.mod`, …) → suggest **`/superdev:setup`** and continue.
 

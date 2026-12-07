@@ -15,7 +15,7 @@ const { appendTrace } = require(scopePath);
 test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
   const { encodePaths } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
-  const DECLARED = '\n## Complete selector\n\nThe focused command selects every test a changed path can affect.\n';
+  const DECLARED = '\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n```\nnode focus.js {paths}\n```\n';
   const cases = [];
   // A copy of a repository whose first commit holds the verification text; `T` is its tip.
   const make = (extra) => {

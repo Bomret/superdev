@@ -49,26 +49,21 @@ test('A failing suite piped into tail: the command\'s own status is recorded, on
   }
 });
 
-test('whole runs the configured whole-repo command; focused substitutes shell-quoted paths, and with none runs full.', () => {
+test('focused and whole are refused naming test path and test full, run nothing, and write no line (ADR 0313).', () => {
   reset();
   verif('echo FULLRAN', 'echo FOCUSED {paths}', 'echo WHOLERAN');
-  assert.equal(verb(['whole']).stdout.trim(), 'WHOLERAN');
-  assert.match(lines()[0], / run whole pass /);
-  fs.writeFileSync(path.join(S, 'a b.ts'), ''); // a path holding a space names an existing file (ADR 0217)
-  r = verb(['focused', 'a b.ts', 'c.ts']);
-  assert.equal(r.stdout.trim(), 'FOCUSED a b.ts c.ts', 'both paths substitute for {paths}');
-  assert.match(lines()[1], / run focused pass /);
-  // The run line ends with the command as run after the duration, escaped as a trace field.
-  assert.match(lines()[1], / echo\\x20FOCUSED\\x20'a\\x20b\.ts'\\x20c\.ts \. [0-9a-f]{40}$/, 'a focused run records the command it ran, a path holding a space escaped');
-  assert.notEqual(lines()[0].split(' ').slice(-3)[0], lines()[1].split(' ').slice(-3)[0], 'runs that differ only in arguments read differently');
-  assert.equal(verb(['focused', "it's.ts"]).stdout.trim(), "FOCUSED it's.ts", 'a path is shell-quoted');
-  r = verb(['focused']);
-  assert.equal(r.stdout.trim(), 'FULLRAN', 'no path runs the full command');
-  assert.match(lines()[3], / run full pass /, 'and records full');
-  assert.match(lines()[3], / - echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a full run records no path set');
+  for (const argv of [['whole'], ['focused'], ['focused', 'a.js'], ['focused', '--since', 'HEAD']]) {
+    r = verb(argv);
+    assert.notEqual(r.status, 0, `${argv.join(' ')} is refused`);
+    assert.match(r.stderr, new RegExp(`test ${argv[0]}: refused; .*test path.*test full`), `${argv.join(' ')} names the file run and the full run: ${r.stderr}`);
+    assert.equal(r.stdout, '', `${argv.join(' ')} runs nothing`);
+    assert.equal(lines().length, 0, `${argv.join(' ')} writes no run line`);
+  }
+  assert.equal(verb(['full']).stdout.trim(), 'FULLRAN', 'the full command stays runnable');
+  assert.match(lines()[0], / - echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a full run records no path set');
   // A direct run whose command is the full command's text is still a path run: the kind comes from the verb, never the text.
   assert.equal(verb(['path', 'a.js', '--', 'echo FULLRAN']).status, 0);
-  assert.match(lines()[4], / run path pass .* echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a path run of the full command text records kind path');
+  assert.match(lines()[1], / run path pass .* echo\\x20FULLRAN \. [0-9a-f]{40}$/, 'a path run of the full command text records kind path');
 });
 
 test('Two path runs over the same file that differ in the command differ in the command field.', () => {
@@ -113,10 +108,8 @@ test('A run line ends with the directory its command ran in, relative to the tre
   const link = path.join(D, 'link');
   fs.symlinkSync(S, link);
   assert.equal(runDir(['path', 'a.js', '--', 'true'], path.join(link, 'pkg', 'inner')), 'pkg/inner', 'a symlinked spelling of the tree records the same value');
-  for (const argv of [['full'], ['focused', 'a.js'], ['whole']]) {
-    verif('true', 'true', 'true');
-    assert.equal(runDir(argv, sub), '.', `${argv[0]} runs at the tree root and records it`);
-  }
+  verif('true');
+  assert.equal(runDir(['full'], sub), '.', 'full runs at the tree root and records it');
   // A directory outside the tree records as itself made relative, which no reader takes as `.`.
   const { relDir } = require('../plugin/lib/run-tree.js');
   const outside = relDir(S, path.join(D, 'elsewhere'));
@@ -132,25 +125,26 @@ test('A run line ends with the directory its command ran in, relative to the tre
   assert.equal(relDir(S, fs.realpathSync(sub)), 'pkg/inner', 'the unresolved tree against the resolved directory');
 });
 
-test('A focused run records its path set, and the trace reader returns it whole for any path (ADR 0175).', () => {
+test('A path run records its path set, and the trace reader returns it whole for any path (ADR 0175).', () => {
   const { readTrace, decodePaths } = require('../plugin/lib/trace-log.js');
   const lastRun = () => readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run').pop();
   // The encoding's round trips for every kind of path are in-process, in scope-trace.test.js; one spawn shows the verb writes it.
   const set = ['x,y.ts', '-lead.ts', '100%.ts'];
+  for (const f of set) fs.writeFileSync(path.join(S, f), '');
   reset();
-  assert.equal(verb(['focused', ...set]).status, 0);
+  assert.equal(verb(['path', ...set, '--', 'true']).status, 0);
   const e = lastRun();
-  assert.equal(e.fields[0], 'focused');
+  assert.equal(e.fields[0], 'path');
   assert.deepEqual(decodePaths(e.fields[4]), set, 'the set reads back whole');
   reset();
   verb(['full']);
   assert.deepEqual(decodePaths(lastRun().fields[4]), [], 'a full run holds no path set');
-  // An empty path argument is refused before anything runs, so it never reads as an absent or empty-member set.
+  // An empty file argument is refused before anything runs, so it never reads as an absent or empty-member set.
   for (const bad of [[''], ['a', '']]) {
     reset();
-    const r = verb(['focused', ...bad]);
-    assert.notEqual(r.status, 0, `an empty path is refused: ${JSON.stringify(bad)}`);
-    assert.match(r.stderr, /empty path/, 'the refusal names the empty path');
+    const r = verb(['path', ...bad, '--', 'true']);
+    assert.notEqual(r.status, 0, `an empty file is refused: ${JSON.stringify(bad)}`);
+    assert.match(r.stderr, /empty file/, 'the refusal names the empty file');
     assert.equal(lines().length, 0, 'nothing runs and no run line is written');
   }
 });

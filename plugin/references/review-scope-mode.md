@@ -12,7 +12,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 0. Config
 
-**The test command.** Applies to every test run of a scope review. The review starts no full-suite or whole-repo run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red result names no failed test file (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
+**The test command.** Applies to every test run of a scope review. The review starts no full-suite run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red result names no failed test file (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
 
 **The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` and `--conducted` included.
 
