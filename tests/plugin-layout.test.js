@@ -156,7 +156,7 @@ test('INV-0068: each hook run as a process acts.', () => {
   const slicetree = path.join(runRoot, 'slicetrees', '01');
   fs.mkdirSync(path.join(slicetree, 'docs', 'agents'), { recursive: true });
   fs.writeFileSync(path.join(runRoot, 'ledger.md'), ledger([['01', 'in-progress']]));
-  fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n');
+  fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n\n## Test runners\n\n- `node tests/`\n');
   git(['init', '-q', '-b', 'main'], slicetree);
 
   const pluginRoot = dir('plugin-root');
@@ -204,7 +204,7 @@ test('INV-0068: each hook run as a process acts.', () => {
     'slicetree-sweep.js': { input: { cwd: sweepRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(sweepTree), 'sweeps the merged-and-worked slice'); } },
     'test-guard.js': { input: { tool_input: { command: 'node tests/x.test.js' }, cwd: slicetree },
-      check: (r) => { assert.strictEqual(r.status, 0, 'allows where the tree lists no runners'); } },
+      check: (r) => { assert.strictEqual(r.status, 2, 'denies a listed runner outside scope.js'); assert.match(r.stderr, /scope\.js test path/); } },
     'tree-guard.js': { input: implementer({ tool_name: 'Write', cwd: runRepo, tool_input: { file_path: path.join(runRepo, 'a.txt'), content: 'x' } }),
       check: (r) => { assert.strictEqual(r.status, 2, 'refuses a write into the main checkout'); } },
     'update-check.js': { input: {}, nodeArgs: ['--require', path.join(__dirname, 'fixtures', 'stub-https-get.js')], env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PLUGIN_DATA: updateData, STUB_HTTPS_MARKER: updateMarker },

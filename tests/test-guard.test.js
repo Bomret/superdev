@@ -59,6 +59,27 @@ test('The denial names the scope.js test path form', () => {
   assert.match(reason, /heredoc body|Read tool/, 'the denial names the false-positive rewrite');
 });
 
+test('A progress-log append through the quoted heredoc passes whole, as merge-guard\'s does (ADR 0300); any other shape is judged per line', () => {
+  const log = `${slicetree.replace(/slicetrees\/03$/, '')}reports/03/progress.md`;
+  const append = (body, path_ = log, delim = "'SUPERDEV_TEXT_EOF'") => `cat >> "${path_}" <<${delim}\n${body}\nSUPERDEV_TEXT_EOF`;
+  assert.equal(denied(append('Ran node tests/a.test.js and dotnet test'), slicetree), false, 'the exact append shape passes');
+  assert.equal(denied(append('Ran node tests/a.test.js') + '\n', slicetree), false, 'a trailing empty line passes');
+  assert.equal(denied(append('x', log, 'SUPERDEV_TEXT_EOF'), slicetree), false, 'no runner in the body');
+  assert.equal(denied(append('Ran node tests/a.test.js', log, 'EOF').replace('\nSUPERDEV_TEXT_EOF', '\nEOF'), slicetree), true, 'an unquoted or other delimiter is judged per line');
+  assert.equal(denied(append('Ran node tests/a.test.js', `${log}/../../x.md`), slicetree), true, 'a `..` segment is judged per line');
+  assert.equal(denied(append('Ran node tests/a.test.js', '/tmp/notes.md'), slicetree), true, 'a path outside .superdev/scopes is judged per line');
+  assert.equal(denied(append('y') + '\nnode tests/a.test.js', slicetree), true, 'a command after the append is judged');
+  assert.equal(denied('echo hi\n' + append('Ran node tests/a.test.js'), slicetree), true, 'a line before the cat is judged');
+});
+
+test('The denial names only rewrites that pass', () => {
+  const { reason } = decide(call('node tests/a.test.js', scopetree));
+  assert.doesNotMatch(reason, /heredoc body/, 'a bare heredoc body is judged per line and is no rewrite');
+  const named = ['git commit -F msg.txt', "cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'"];
+  for (const form of named) assert.ok(reason.includes(form), `names ${form}`);
+  assert.equal(denied('git commit -F msg.txt', slicetree), false, 'the commit rewrite passes');
+});
+
 test('A line with no listed runner, a boundary miss, or a scope.js passes in a run tree', () => {
   for (const c of [
     'git status', 'bun install', 'dotnet build', 'dotnet testing', 'mynode tests/a', 'node scripts/x.js',

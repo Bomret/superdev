@@ -22,8 +22,10 @@
 // section, and a section with no runner.
 //
 // Limits: a line holding `scope.js` anywhere is exempt whole, so a runner chained after a `scope.js` call on one line passes.
-// A runner text built at run time (`R=node; $R tests/x`) slips past. A line that only mentions a runner (`grep -rn "dotnet test"`)
-// is denied, as merge-guard denies a line that mentions a verb; the denial names the rewrite that passes.
+// A runner text built at run time (`R=node; $R tests/x`) slips past, and so does a runner spelt other than the listed text
+// (`node ./tests/a.test.js`, or an absolute path to the runner). A line that only mentions a runner (`grep -rn "dotnet test"`,
+// a heredoc body) is denied, as merge-guard denies a line that mentions a verb, except in a progress-log append of merge-guard's
+// exact shape (ADR 0300), which passes whole. The denial names the rewrites that pass.
 //
 // simplicity: a deterministic guardrail against the model's normal output, not a sandbox.
 
@@ -34,8 +36,10 @@ const DENY =
   'superdev: a test run inside a run tree goes through `scope.js test path <file>... -- <command>`, which records the run ' +
   '(`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path tests/a.test.js -- node tests/a.test.js`); a line holding a test runner ' +
   "listed in `docs/agents/verification.md`'s `## Test runners` and no `scope.js` is denied. A line that only mentions a runner " +
-  'passes when the text sits on a line of its own that names no runner, such as a heredoc body or a file read with the Read tool, ' +
-  'or when the command starts from a directory outside the run trees. (test-guard)';
+  'passes in these forms: search with the Grep tool, read with the Read tool, write a commit message with the Write tool and ' +
+  "commit it with `git commit -F msg.txt`, or append to a progress log through `cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'`, " +
+  'the note, then a line `SUPERDEV_TEXT_EOF` (the whole command, nothing before or after it). A command that starts from a ' +
+  'directory outside the run trees and names none passes too. (test-guard)';
 
 const SEP = /[\s"'`;&|()<>=]/;
 const TREE = /\.superdev\/scopes\/[^/\s"'`;&|()<>]+\/(?:scopetree|slicetrees\/[^/\s"'`;&|()<>]+)(?=[/\s"'`;&|()<>]|$)/g;
@@ -111,10 +115,25 @@ function runnerPattern(runners) {
   return alts.length ? new RegExp('(?<![^\\s/"\'`;&|()<>])(?:' + alts.join('|') + ')') : null;
 }
 
+// A progress-log append passes whole, the shape merge-guard exempts (ADR 0300): the entire command is the first line
+// `cat >> "<path>" <<'SUPERDEV_TEXT_EOF'`, body lines, then a line exactly `SUPERDEV_TEXT_EOF`, and only empty lines after it. The
+// path is double-quoted, holds a `.superdev/scopes/` segment, ends in `.md`, has no `..` segment, and holds no `"`, `$`, backtick,
+// backslash, or line break. The quoted delimiter keeps the body literal and `cat` runs none of it, so a note naming a runner is
+// written. Any other shape gets the line check. The body ends at the first line equal to the delimiter, split on LF alone.
+const APPEND_OPEN = /^cat >> "((?:[^"$`\\\r\n]*\/)?\.superdev\/scopes\/[^"$`\\\r\n]*\.md)" <<'SUPERDEV_TEXT_EOF'$/;
+
+function isLogAppend(cmd) {
+  const lines = cmd.split('\n');
+  const open = APPEND_OPEN.exec(lines[0]);
+  if (!open || /(?:^|\/)\.\.(?:\/|$)/.test(open[1])) return false;
+  const end = lines.indexOf('SUPERDEV_TEXT_EOF', 1);
+  return end > 0 && lines.slice(end + 1).every((l) => l === '');
+}
+
 function decide(input) {
   try {
     const cmd = input && input.tool_input && input.tool_input.command;
-    if (typeof cmd !== 'string' || !cmd) return { block: false };
+    if (typeof cmd !== 'string' || !cmd || isLogAppend(cmd)) return { block: false };
     const cwd = typeof input.cwd === 'string' && input.cwd ? input.cwd : process.cwd();
     const text = cmd.replace(/\\\r?\n/g, ' ');
     const tree = cwdTree(cwd) || namedTree(text, path.resolve(spell(cwd)));
