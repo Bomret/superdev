@@ -38,7 +38,10 @@ function recordDispatch(input) {
   }
   if (roots.size !== 1) return undefined;
   // The session id is the last field: the boundary close (`closeSession`) matches a dispatch to the session that made it.
-  return [[...roots][0], { slice: ids.size === 1 ? [...ids][0] : 'scope', agent: 'main', kind: 'dispatch', fields: [ti.subagent_type, input.tool_use_id, ti.description, typeof input.session_id === 'string' ? input.session_id : undefined] }];
+  // The Agent call's `name`, where it set one, is the last field: a SendMessage may address the subagent by it (`findDispatch`).
+  const session = typeof input.session_id === 'string' ? input.session_id : undefined;
+  const name = typeof ti.name === 'string' && ti.name ? [ti.name] : [];
+  return [[...roots][0], { slice: ids.size === 1 ? [...ids][0] : 'scope', agent: 'main', kind: 'dispatch', fields: [ti.subagent_type, input.tool_use_id, ti.description, session, ...name] }];
 }
 
 // The main working tree of `cwd`, or `cwd` itself where there is none or its read was ended without a verdict.
@@ -70,7 +73,8 @@ function runsOf(cwd) {
 }
 
 // The run whose trace holds a `dispatch` line, found among the scopes dir's runs: by its `tool_use_id`, or (`viaAgent`) by the
-// `dispatch-bind` line that tied an `agentId` to one. Returns { runRoot, d, events } or undefined.
+// `dispatch-bind` line that tied an `agentId` to one, else by the `name` its Agent call set (the latest dispatch of that name).
+// Returns { runRoot, d, events } or undefined.
 function findDispatch(cwd, key, viaAgent) {
   for (const { runRoot, events } of runsOf(cwd)) {
     let id = key;
@@ -78,7 +82,8 @@ function findDispatch(cwd, key, viaAgent) {
       const bind = events.find((e) => e.kind === 'dispatch-bind' && e.fields[2] !== undefined && untraceField(e.fields[2]) === key);
       id = bind && untraceField(bind.fields[1]);
     }
-    const d = id && events.find((e) => e.kind === 'dispatch' && e.fields[1] !== undefined && untraceField(e.fields[1]) === id);
+    let d = id && events.find((e) => e.kind === 'dispatch' && e.fields[1] !== undefined && untraceField(e.fields[1]) === id);
+    if (!d && viaAgent) d = events.findLast((e) => e.kind === 'dispatch' && e.fields[4] !== undefined && untraceField(e.fields[4]) === key);
     if (d) return { runRoot, d, events };
   }
 }
@@ -130,10 +135,10 @@ function recordTaskStop(input, cwd) {
   return f ? endLine(f.runRoot, f.events, f.d, 'stopped') : undefined;
 }
 
-// PreToolUse on SendMessage: `to` is the agent id the message resumes (the probe saw `SubagentStart` and a second
+// PreToolUse on SendMessage: `to` is the agent id, or the name its Agent call set, that the message resumes (the probe saw `SubagentStart` and a second
 // `SubagentStop` follow). An ended, bound dispatch is running again, so its `dispatch-resume` line (the dispatch's
 // `tool_use_id`, the agent id, the resuming session, and the `SendMessage` call's own `tool_use_id`) reopens it on its slice.
-// A running dispatch or an unbound agent id writes nothing.
+// A running dispatch or an agent id or name no dispatch carries writes nothing.
 function recordSendMessage(input, cwd) {
   const to = input.tool_input && input.tool_input.to;
   if (bySubagent(input) || typeof to !== 'string' || !to) return undefined;
