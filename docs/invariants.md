@@ -1444,9 +1444,9 @@ Paths: plugin/lib/trace-log.js
 
 Class: architecture
 Concepts: Guardrail
-Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's raw-text check (ADR 0227).
+Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's and test-guard's raw-text checks (ADR 0227, ADR 0312).
 Breaks: silently
-Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js alone, and the same scan finds a fixture file outside `plugin/` that reads it
+Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js and test-guard.js alone, and the same scan finds a fixture file outside `plugin/` that reads it
 Paths: plugin/hooks/*.js, plugin/lib/*.js, plugin/scripts/*.js
 
 ### INV-0188
