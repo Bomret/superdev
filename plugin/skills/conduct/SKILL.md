@@ -57,7 +57,7 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 - it resolves to the main working tree another participant's path resolves to, a worktree or a link to one repository counting once;
 - it resolves to this checkout's main working tree where this checkout is no participant.
 
-An accepted path is held until **A cycle** and **A closed feature** below pass, and then recorded with `scope.js conduct add <L> --component <component> --path <main working tree>`.
+An accepted path is held until **A cycle**, **The Definition-of-Done check**, and **A closed feature** below pass, and then recorded with `scope.js conduct add <L> --component <component> --path <main working tree>`.
 
 **The recorded checkout path.** Applies to each participant the record holds. The record's path stands, asked of nobody. Where the sibling list names a different repository for that component, compared by main working tree, name both paths to the operator and use the record's.
 
@@ -65,7 +65,12 @@ An accepted path is held until **A cycle** and **A closed feature** below pass, 
 
 **A cycle.** Applies once every participant has a path, before any write to the record. Collect the anchor's blocker edges, each as one `<from> <to>` line (`<from>` blocked by `<to>`), and pipe the lines to `scope.js gate cycle`. A gate clears only after the producer's pull request merges, which waits on every slice of the producer's repository, so a gate waits on that whole repository. The edges are every `depends-on` link among the anchor's slices, within one participant and between participants, the slices and their repositories listed through the store document's **List an anchor's slices in every repository** call and each slice's links read through its **Read a slice** call, and for each `**Gate:**` line one line from the gated slice to every slice of the producer's repository, read through the store document's **Read a slice's gates** call. Any output other than `none` refuses, naming the keys it prints.
 
-**A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 4's refusal, and a present record takes each held `conduct add` once §1 passes.
+**The Definition-of-Done check.** Applies once **A cycle** passed, on a first run before **A closed feature** writes the record, and on a rerun before §2 and any start or resume. Write the anchor's slices, listed through the store document's **List an anchor's slices in every repository** call, as one `<store-ref> <component>` line each to a `mktemp` slices file, and render the anchor's Definition of Done as `run-init.md`'s **A shared anchor** step does. Pipe the rendering through `scope.js dod-own --component <component> --slices-file <file>` once for every participant. A conductor whose checkout carries no slice of the anchor is no participant: it gets no `dod-own` run, and its own missing `Reachable:` or `Release risk:` line refuses nothing.
+
+- **Every run passes** → go on.
+- **Any refusal** → show the refused lines to the operator once: a line refused for several participants appears once with all their names, and each missing-line refusal names its participant. Write nothing to the record, start and resume nothing, and end on the Next block naming `/superdev:plan` (extend) to fix the anchor and `/superdev:conduct <L>` to rerun.
+
+**A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** and **The Definition-of-Done check** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 4's refusal, and a present record takes each held `conduct add` once §1 passes.
 
 ## 2. A rerun
 
