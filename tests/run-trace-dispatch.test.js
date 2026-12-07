@@ -579,3 +579,68 @@ test('A child\'s Edit inside the slicetree, carrying an agent_id no dispatch bin
   assert.equal(spawnOut({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, cwd: path.join(A, 'slicetrees', '03'), agent_id: 'kid9', agent_type: 'Explore', session_id: 'S1' }), '');
   assert.deepEqual(trace(A).filter((l) => l[2] === 'edit'), [['03', 'kid9', 'edit', 'impl', 'src/child.js']], 'the child edit lands on slice 03');
 });
+
+test('A SendMessage resume of a finished implementer, addressed by agent id or by the name its Agent call set, opens a window run that holds the resumed edits (triage #744)', () => {
+  const { readRunTrace, windowIndexes } = require('../plugin/lib/trace-window.js');
+  const spawn = (name) => run({ ...agentPre(`Work in ${A}/slicetrees/02`, 'tu744', 'superdev:implementer', 'sweep', undefined, 'S1'), tool_input: { prompt: `Work in ${A}/slicetrees/02`, subagent_type: 'superdev:implementer', description: 'sweep', ...(name ? { name } : {}) } });
+  const stopSub = () => run({ hook_event_name: 'SubagentStop', agent_id: 'ag744', agent_type: 'superdev:implementer', cwd: tmp });
+  const resume = (to, tu) => run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: tu, tool_input: { to, message: 'go' }, session_id: 'S1', cwd: tmp });
+  const edit = (f) => run({ hook_event_name: 'PostToolUse', tool_name: 'Edit', agent_id: 'ag744', tool_input: { file_path: path.join(A, 'slicetrees', '02', 'src', f) }, cwd: tmp });
+  const resumes = () => trace(A).filter((l) => l[2] === 'dispatch-resume').map((l) => l[6]);
+  for (const name of [undefined, 'sweeper']) {
+    reset();
+    spawn(name);
+    run(agentPost('tu744', { status: 'async_launched', agentId: 'ag744' }));
+    edit('first.js');
+    stopSub();
+    resume('ag744', 'sm1');
+    edit('second.js');
+    stopSub();
+    resume(name || 'ag744', 'sm2');
+    edit('third.js');
+    stopSub();
+    assert.deepEqual(resumes(), ['sm1', 'sm2'], `both resumes (the second addressed ${name ? 'by name' : 'by agent id'}) write a dispatch-resume line`);
+    const { events } = readRunTrace(A);
+    const inside = windowIndexes(events, 'tu744', '02', (m) => { throw new Error(m); });
+    const edits = events.map((e, i) => [e, i]).filter(([e]) => e.kind === 'edit');
+    assert.equal(edits.length, 3);
+    assert.ok(edits.every(([, i]) => inside.has(i)), 'every edit of the resumed implementer falls inside the dispatch window');
+  }
+  // A name another dispatch also carries resumes the latest such dispatch.
+  reset();
+  spawn('sweeper');
+  run(agentPost('tu744', { status: 'async_launched', agentId: 'ag744' }));
+  stopSub();
+  resume('sweeper', 'sm3');
+  assert.deepEqual(resumes(), ['sm3']);
+  resume('nobody', 'sm4');
+  assert.deepEqual(resumes(), ['sm3'], 'a name no dispatch carries writes nothing');
+});
+
+test('A resume addressed by name binds to the sending session\'s latest dispatch of that name across runs, not to an older run that sorts first; the resume line carries the bound agent id (triage #744)', () => {
+  reset();
+  const spawn = (root, slice, tu, session) => run({ ...agentPre(`Work in ${root}/slicetrees/${slice}`, tu, 'superdev:implementer', 'sweep', undefined, session), tool_input: { prompt: `Work in ${root}/slicetrees/${slice}`, subagent_type: 'superdev:implementer', description: 'sweep', name: 'sweep-fix' } });
+  const end = (agentId) => run({ hook_event_name: 'SubagentStop', agent_id: agentId, agent_type: 'superdev:implementer', cwd: tmp });
+  // Run `a` sorts before `b`: it holds the older session S0's ended dispatch of the same name.
+  spawn(A, '02', 'tuOLD', 'S0');
+  run(agentPost('tuOLD', { status: 'async_launched', agentId: 'agOLD' }));
+  end('agOLD');
+  spawn(B, '02', 'tuNEW', 'S1');
+  run(agentPost('tuNEW', { status: 'async_launched', agentId: 'agNEW' }));
+  end('agNEW');
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smN', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S1', cwd: tmp });
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'), 'the older run is left alone');
+  assert.deepEqual(trace(B).filter((l) => l[2] === 'dispatch-resume').map((l) => l.slice(3)), [['tuNEW', 'agNEW', 'S1', 'smN']], 'the resume reopens the session\'s own dispatch and names its agent id');
+  run({ hook_event_name: 'PostToolUse', tool_name: 'Edit', agent_id: 'agNEW', tool_input: { file_path: path.join(B, 'slicetrees', '02', 'src', 'x.js') }, cwd: tmp });
+  const r = cp.spawnSync(process.execPath, [require.resolve('../plugin/scripts/scope.js'), 'windows', '--slice', '02', '--root', B], { cwd: tmp, encoding: 'utf8', timeout: 10000 });
+  assertSpawnDecided(r, 'scope.js windows');
+  assert.equal(r.status, 0, r.stderr);
+  const runs = r.stdout.trim().split('\n').map((l) => l.split(' '));
+  assert.deepEqual(runs.map((x) => x.slice(0, 2)), [['tuNEW', '02'], ['tuNEW', '02']], 'the name-bound resume opens a second run of the session\'s dispatch');
+  assert.equal(runs[1][3], 'open', 'the resumed run is open');
+  // A session that never ran a dispatch of the name binds none.
+  const before = trace(B);
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smX', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S9', cwd: tmp });
+  assert.deepEqual(trace(B), before, 'another session\'s name binds nothing');
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'));
+});

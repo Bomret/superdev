@@ -163,7 +163,7 @@ A `SendMessage` to the agent id of a finished subagent resumes it, and the resum
 subagent's own start and stop events mark the new run.
 
 **Mitigation:** `run-trace.js` reads `PreToolUse` on `SendMessage`. When `tool_input.to` names an agent id that
-a `dispatch-bind` line ties to an ended dispatch, foreground or background, it appends a `dispatch-resume <tool_use_id> <agent_id>
+a `dispatch-bind` line ties to an ended dispatch, foreground or background, or names the `name` the sending session's Agent call set (the session's latest dispatch of that name, across runs), it appends a `dispatch-resume <tool_use_id> <agent_id>
 <session_id> <sendmessage_tool_use_id>` line on that dispatch's slice, which opens a new run. The resumed run's `SubagentStop` writes its
 own `dispatch-end`, and a session end with the resumed run open ends it `session-end`. The `SendMessage` call
 that opened the run, named by the line's last field, ends that run `failed` or `denied` when it fails
