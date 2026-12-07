@@ -292,8 +292,8 @@ GitHub repo Wiki, published by git push. Adopters first, maintainers second, Eng
 Bun dev toolchain, Node runtime for hooks. `node scripts/run-tests.js`, `bun run release`. No linter or formatter. See `docs/agents/toolchain.md`.
 
 ### Verification
-`node scripts/run-tests.js` in the first fence (the full command, about 90 s on the maintainer's 8-core machine), `node scripts/run-tests.js --related {paths}`
-in the second (the focused command, about 2 s for a change set whose `.md` paths no suite names). See `docs/agents/verification.md`.
+`node scripts/run-tests.js` in the fence (the full command, about 90 s on the maintainer's 8-core machine), and `node scripts/run-tests.js --related {paths}`
+under `## Complete selector` (the selector, about 2 s for a change set whose `.md` paths no suite names). See `docs/agents/verification.md`.
 
 ### Deployment
 `none`. A release (`bun run release`) is repository-wide and batches every merged feature, so it is no

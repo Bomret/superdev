@@ -22,31 +22,36 @@ the question. Rerun a failing run only after a change meant to fix it.
 
 ## The two commands
 
-**The two fences.** Applies to `docs/agents/verification.md` in a repository with a suite. Its first fenced block is
-the **full command**, run verbatim. Its second fenced block is the **focused command**, a command that costs less than
-the full suite: a run scoped to changed paths, or a fast subset such as the unit tests alone. A repository with no
-suite carries no such file.
+**The full command.** Applies to `docs/agents/verification.md` in a repository with a suite. Its first fenced block
+outside the `## Prepare command`, `## CI`, `## Complete selector`, and `## Test runners` sections is the **full
+command**, run verbatim, and the only fence that runs as a test command. It runs whatever the repository calls its full
+suite, an affected form included. A repository with no suite carries no such file.
 
-- **The focused command where narrowing is impossible:** the second fence repeats the full command, with prose beside
-  it stating why.
 - **An excluded test framework.** An unfenced line beside the first fence, `Excludes: <framework> — <why>`, names a
   test framework the repository holds that the full command leaves out by the operator's choice, one line per
   framework. `<framework>` is the name `/superdev:setup` reported for it (such as `bats`), and setup's check matches
-  it to a detected framework without regard to case. It is distinct from the prose stating why the second fence
-  repeats the full command.
-- **Position decides.** A fence is reserved for these two commands. A watch command, a coverage command, sample
-  failure output, the reason for a repeated full command, and everything else stays unfenced, as prose or a backtick
-  span. A third fence reads as nothing.
+  it to a detected framework without regard to case.
+- **Position decides.** The first fence outside those sections is reserved for the full command, and a second fence
+  anywhere runs nowhere. A watch command, a coverage command, sample failure output, and everything else stays
+  unfenced, as prose or a backtick span.
 - **Fence syntax.** A fence opens on a line of three or more backticks or tildes, indented by up to three spaces,
   with any info string after them (a backtick fence's info string holds no backtick). It closes on a line of the same
   character at least as long as the opener. A fence that never closes holds no block.
+- **Test runners.** An optional `## Test runners` section lists the runner texts the repository's tests run under,
+  one list item each (marker `-`, `*`, `+`, or an ordered `1.`), the item's first backtick span being the text, such
+  as `node --test`. The section runs from its heading to the next heading of level 2 or above and is read outside
+  code fences, and text outside list items is a comment. `/superdev:setup` writes it, pre-filled from the configured
+  commands and confirmed by the operator.
 
-**The runner.** Applies to every full, focused, whole-repo, and direct test run. Run it through `scope.js test` from
-the tree the work lives in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, `test focused [<path>…]`,
-`test focused --since <ref>`, `test whole`, or `test path <file>... -- <command>` and `test path --since <ref> --
-<command>` for the test files it names. The runner runs the configured command as configured, `test path` runs its
-command as given from the current directory, and either records one run line with the command's own exit status
-however the call is piped, redirected, backgrounded, or wrapped.
+**The file run.** Applies to every run of named test files. `scope.js test path <file>... -- <command>` runs the
+command as given from the current directory against the files it names, and `scope.js test path --since <ref> --
+<command>` appends the test files changed since `<ref>`. The command filters to those files by the runner's own means.
+
+**The runner.** Applies to every full and file test run. Run it through `scope.js test` from the tree the work lives
+in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the file run above. The runner runs the configured
+command as configured, `test path` runs its command as given from the current directory, and either records one run
+line with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
+and `test whole` are refused with a message naming `test path` and `test full`, run nothing, and write no run line.
 
 - **Secrets.** A test command is recorded as typed and pushed with the run state. Keep a secret in the environment.
 - **Trimming output.** Pipe the runner into `tail`, or redirect it to a file outside the working tree, such as one
@@ -55,8 +60,6 @@ however the call is piped, redirected, backgrounded, or wrapped.
 - **A run outside the runner.** The run trace records it as `unknown` whenever its exit status does not reflect the
   test. An `unknown` run is no passing run: `scope.js suite reusable` never reuses it, and the suite runs again at
   the next gate.
-- **The whole-repo command** is the third command (`## Whole-repo command`). `scope.js suite reusable` reads its runs
-  too.
 
 **The background wait.** Applies to every test run and every `scope.js prepare`
 call, in the main session and in a dispatched subagent alike. Run it in the background, redirected to a file outside
@@ -73,43 +76,16 @@ file holds the `exit=` line. Then read the file (ADR 0264, ADR 0291).
   stops it when the subagent's run ends.
 - Start no second copy of a running run, and end no turn while it runs.
 
-## Affected form
-
-**What qualifies.** Applies to a full command that selects projects instead of running the whole suite verbatim. It
-qualifies only where the repository's own dependency-graph tool (nx, turborepo, pnpm, or dotnet-affected) selects the
-changed projects and every project depending on them, and runs each selected project's whole suite. It never selects
-fewer projects than the change can break: a change the graph cannot attribute to one project selects every project.
-Selection by path prefix does not qualify.
-
-- It exits green when the change reaches no project.
-- It selects at least one project on a change that touches one, and its target exists on the selected projects.
-- A repository whose full command takes this form also configures the whole-repo command (`## Whole-repo command`).
-
-**Setup's check.** Applies to `/superdev:setup` before it writes an affected form. Setup checks the selection and the
-target through read-only tool queries. The operator confirms the green exit on no affected project from the tool's
-docs. Setup runs no test command and never starts the form.
-
-## Whole-repo command
-
-**The section.** Applies to an optional `## Whole-repo command` section of `docs/agents/verification.md`. It holds one
-command that runs every project's suite, in a backtick span and never in a fence. A repository configures one only
-together with an affected form (`## Affected form`). An absent section leaves the full command as the whole suite.
-
-**Its readers.** Applies to ship and submit-pr. On its local path, `/superdev:ship` runs the whole-repo command in
-place of the full command on a tip that carries no green `whole` record, and reuses a green `whole` record of that tip
-instead. `/superdev:submit-pr` names it as where the full suite runs and runs nothing (ADR 0255).
-
 ## Prepare command
 
 **The section.** Applies to an optional `## Prepare command` section of `docs/agents/verification.md`. It holds the
 one shell command that makes a new worktree of the repository ready to run its tests, such as a dependency install. A
-fence inside the section is no command and never shifts which fence is the full or the focused command.
+fence inside the section is no command and never shifts which fence is the full command.
 
 - **Three states.** The section's first backtick span is the command. The span `` `none` ``, or with no span a line
   holding the bare word `none` in lowercase, states that a new worktree needs no preparation. No section, or a
   section holding neither, is absent.
-- **No preparation is a test command.** It never changes which command runs as the full, the focused, or the
-  whole-repo command.
+- **No preparation is a test command.** It never changes which command runs as the full command.
 
 **`scope.js prepare`.** Applies to every worktree superdev creates or reuses for a test run. Call
 `scope.js prepare <tree>` before its first test run (`scope-branch.md`'s `## Preparing a worktree`); the verb runs
@@ -129,17 +105,21 @@ check**s (`CONTEXT.md`) that together run the full suite on every pull request, 
 
 - **Names.** Each name sits in a backtick span, one list item each. Every backtick span outside a fenced block other
   than `none` counts as a name, and a bare `none` line counts as `none`, so prose in the section carries no span. The
-  reader cuts the section out before it reads the fences, so a fence placed there is never a test command.
+  reader cuts the section out before it reads the fences, so a fence placed there is never the full command.
 - **Matching.** A name matches the code host's check-run names and commit-status contexts exactly and
   case-sensitively. A name listed twice is one requirement.
 
 **What it decides.** Applies to every reader of the section.
 
-- **Absent, `none`, or holding no name** → no named checks: `/superdev:ship` runs the full command, or the whole-repo
-  command, locally on the head it merges.
-- **Names present** → `/superdev:ship` merges only when every named check reads green on the exact head it merges,
-  and runs no local suite (INV-0191). A check not named counts for nothing, so a CI that runs part of the suite records
-  `none`.
+- **Absent, `none`, or holding no name** → no named checks: `/superdev:ship` runs the full command locally on the head
+  it merges.
+- **Names present** → no full run happens locally during a scope, and `/superdev:ship` merges only when every named
+  check reads green on the exact head it merges, running no local suite (INV-0191). A check not named counts for
+  nothing, so a CI that runs part of the suite records `none`.
+- **An affected form.** A named check may run an affected form of the full command: the repository's own
+  dependency-graph tool (nx, turborepo, pnpm, or dotnet-affected) selects the changed projects and every project
+  depending on them, and the check runs each selected project's whole suite. A change the graph cannot attribute to one
+  project selects every project, and selection by path prefix does not qualify.
 - **Both `none` and a name** → a configuration error `scope.js ci` cannot judge: ship refuses, submit-pr reports it
   and asks no ship question, and review says so once and continues.
 
@@ -151,7 +131,7 @@ the runner gives them, total wall clock otherwise. `/superdev:review-tests` is i
 the measured cost. `scope.js test timing` is its runner: it runs the command from the tree root under a test slot,
 records a `timing` run line inside a run tree, and prints `test: timing ran <ms> ms`, the command's own run time with
 the slot wait excluded. A timing run is never reused at an unchanged tree (ADR 0315): each call runs the command and
-prints its output. No gate counts a `timing` run line as a full, focused, or whole-repo run.
+prints its output. No gate counts a `timing` run line as a full run.
 
 - **An absent section** leaves the audit `unmeasured`, ranking by judgment instead. A repository states the reason
   it configures none as prose beside the section's absence.
@@ -183,30 +163,18 @@ lands in.
 
 ## The `{paths}` token
 
-**Substitution.** Applies to a focused command that contains the token `{paths}`. Pass the changed paths to the
-runner as arguments, each path its own argument (`scope.js test focused <changed paths>`), and the runner substitutes
-the shell-quoted set for the token. Or run `scope.js test focused --since <ref>`, which takes the set from git: every
-path changed since `<ref>`, committed and uncommitted, plus untracked files git does not ignore, relative to the tree
-root.
+**Substitution.** Applies to the selector's command, the first fence of `## Complete selector`, which contains the token
+`{paths}`. The token stands for the changed paths, each path its own shell-quoted argument. The caller that runs the
+selector writes the command with the set in place, because no `scope.js` verb substitutes the token and no fence of
+`verification.md` other than the selector's carries it.
 
-- A `test focused` with no paths runs the full command and records `full`.
-- An empty path argument is refused. An argument that holds whitespace and names no file is a joined path list, and
-  is refused.
-- A `--since` run is a path-given run and records the paths it resolved. An empty resolved set is refused and never
-  runs as the full command.
-
-**Which runner takes `{paths}`.** Applies to a repository choosing its focused command. A `{paths}` form belongs to a
+**Which runner takes `{paths}`.** Applies to a repository choosing its selector's command. A `{paths}` form belongs to a
 runner that maps a source file to the tests covering it, such as `vitest related` or `jest --findRelatedTests`. Such a
 form also carries that runner's pass-with-no-tests flag, so a change set holding no tests, such as one of prose or
 source files alone, reports green.
 
-**No token.** Applies to a focused command without `{paths}`. Run it verbatim.
-
-- A **fixed fast subset** (`pytest tests/unit`, `go test ./internal/...`) names its tests itself and always collects
-  tests.
-- A **self-detecting runner flag** (`vitest --changed`, `jest -o`) computes the change set on its own and collects
-  nothing from an empty one. It carries the runner's own pass-with-no-tests flag (`vitest --changed
-  --passWithNoTests`, `jest -o --passWithNoTests`).
+**No token.** Applies to a selector command without `{paths}`. It declares nothing, and every delta runs the full
+command.
 
 **A path shaped like an option.** Applies to a changed path such as `--config.js`. Quoting keeps the shell from
 splitting a path, and it does not keep the runner from reading it as an option. Rely on a `--` separator only where
@@ -214,22 +182,28 @@ the runner's own CLI reference documents one; neither `vitest related` nor `jest
 
 ## Complete selector
 
-**The declaration.** Applies to an optional `## Complete selector` section of `docs/agents/verification.md`. It
-declares that the focused command, given the changed-path set, selects every test any changed path can affect. It
-takes effect only where the focused command carries `{paths}`.
+**The declaration.** Applies to an optional `## Complete selector` section of `docs/agents/verification.md`. It holds
+the selector's own command in its first fenced block, and declares that the command, given the changed-path set,
+selects every test any changed path can affect. It takes effect only where the command carries `{paths}`. The
+section's fence is no full command.
 
 - **Listed files.** The section may list the selector's own files as list items (marker `-`, `*`, `+`, or an ordered
   `1.`), one path from the repository root in the item's first backtick span; text after the span is a comment. A
-  listed path covers itself and every path under it, a trailing `/` being optional.
+  listed path covers itself and every path under it, a trailing `/` being optional. A span in a list item is a listed
+  file and never the command.
 - **Reading.** The heading is read outside code fences, and the section runs to the next heading of level 2 or above.
 
-```markdown
+````markdown
 ## Complete selector
 
-The focused command selects every test a changed path can affect.
+The selector selects every test a changed path can affect.
+
+```sh
+node scripts/run-tests.js --related {paths}
+```
 
 - `scripts/run-tests.js`
-```
+````
 
 **The complete-selector carry.** Applies to `scope.js suite reusable` under the declaration, read from the tip
 commit, never a working tree. A green record at an ancestor A carries to the tip T, with its kind, when the run trace
