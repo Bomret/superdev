@@ -17,8 +17,9 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
   const { encodePaths, encodeArgs } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const vRel = path.join('docs', 'agents', 'verification.md');
-  const verification = (focused, extra) => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n\n\`\`\`\n${focused}\n\`\`\`\n${extra || ''}`;
-  const DECLARED = '\n## Complete selector\n\nThe focused command selects every test a changed path can affect.\n';
+  const verification = (_unused, extra) => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra || ''}`;
+  const declared = (command) => `\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n\`\`\`\n${command}\n\`\`\`\n`;
+  const DECLARED = declared('node focus.js {paths}');
   const withFiles = (files) => `${DECLARED}\nSelector files:\n\n${files.map((f) => `- \`${f}\``).join('\n')}\n`;
 
   // fixture(text) -> helpers over a copy of a repository whose first commit R holds `text` as verification.md.
@@ -196,7 +197,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     const NT = nd.commit('src/a.js', 'c\n');
     r = nd.reusable(nd.root(`green @ ${nd.R}`, [base(nd.R), focused(NT, ['src/a.js'])]));
     assert.ok(!r.ok && /src\/a\.js changed since and is not Markdown/.test(r.err), 'no declaration: the Markdown rule alone decides: ' + (r.err || ''));
-    const np = make(verification('node focus.js', DECLARED));
+    const np = make(verification(null, declared('node focus.js')));
     const PT = np.commit('src/a.js', 'c\n');
     r = np.reusable(np.root(`green @ ${np.R}`, [base(np.R), focused(PT, ['src/a.js'])]));
     assert.ok(!r.ok && /\{paths\}/.test(r.err), 'a focused command without {paths} refuses with its own reason: ' + (r.err || ''));
@@ -208,9 +209,9 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     assert.ok(!r.ok && /tools\/select\.js is a selector file/.test(r.err), 'a listed selector file refuses: ' + (r.err || ''));
     const vc = make(verification(FOCUSED, DECLARED));
     fs.writeFileSync(path.join(vc.repo, 'src', 'a.js'), 'changed\n');
-    const VT = vc.commit(vRel, verification('node focus.js --all {paths}', DECLARED));
+    const VT = vc.commit(vRel, verification(null, declared('node focus.js --all {paths}')));
     r = vc.reusable(vc.root(`green @ ${vc.R}`, [base(vc.R), focused(VT, [vRel, 'src/a.js'])]));
-    assert.ok(!r.ok && /verification\.md changed its focused command/.test(r.err), 'a run-configuration change next to a code path refuses: ' + (r.err || ''));
+    assert.ok(!r.ok && /verification\.md changed its complete-selector command/.test(r.err), 'a run-configuration change next to a code path refuses: ' + (r.err || ''));
 
     // A list item may carry text after its span, and a listed directory covers the files under it.
     const lt = make(verification(FOCUSED, `${DECLARED}\n- \`tools/select.js\` — the runner\n- \`tools/lib/\`\n`));

@@ -37,7 +37,7 @@ const callIn = (argv, cwd) => {
   }
 };
 
-const DECLARED = '\n## Complete selector\n\nThe focused command selects every test a changed path can affect.\n';
+const DECLARED = '\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n```\nnode focus.js {paths}\n```\n';
 const made = [];
 
 // A repository whose `feat` branch holds R, the commit a full run failed at, and T, a fix commit on top of it.
@@ -47,7 +47,7 @@ function make(extra = DECLARED) {
   g(['init', '-q', '-b', 'main'], repo);
   fs.writeFileSync(path.join(repo, '.gitignore'), '.superdev/\n');
   fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n\n\`\`\`\nnode focus.js {paths}\n\`\`\`\n${extra}`);
+  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra}`);
   fs.mkdirSync(path.join(repo, 'tests'), { recursive: true });
   fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'tests', 'a.test.js'), 'a\n');

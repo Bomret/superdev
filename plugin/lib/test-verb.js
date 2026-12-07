@@ -16,9 +16,6 @@ const { usage } = require('./usage.js');
 
 // A word as the shell reads it back: left bare where it needs no quoting.
 const shellWord = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
-// A focused command template with every `{paths}` token replaced by the shell-quoted paths. A replacer function inserts
-// its value literally, so a path holding a `$&`-style pattern stays a path.
-const withPaths = (template, paths) => template.replace(/\{paths\}/g, () => paths.map(shellWord).join(' '));
 
 // The `--since <ref>` operand of `rest`, or undefined where `rest` holds none. Paths beside it, at any position, a missing operand,
 // a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259).
@@ -58,7 +55,7 @@ function reusablePass(traceFile, key) {
   return failed ? null : (events[at].fields[9] || '').replace(/^reused=/, '') || events[at].ts;
 }
 
-// `test full|whole|timing`, `test focused [<path>…]`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
+// `test full|timing`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
 // and appends one `run` line carrying the command's own exit status (an Observed run), its duration in milliseconds, and its command as run. The run root, slice, commit, and
 // tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved, the tree
 // was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
@@ -74,6 +71,9 @@ function reusablePass(traceFile, key) {
 async function verbTest(cwd, args) {
   const { locateStrict, treeState, relDir, isTestPath } = require('./run-tree.js');
   let kind = args[0];
+  // The file run and the full run are the two test commands (ADR 0313): a focused or whole-repo run is refused before any slot,
+  // read, or line.
+  if (kind === 'focused' || kind === 'whole') fail(`test ${kind}: refused; \`test path <file>… -- <command>\` runs the test files a change names and \`test full\` runs the full command`);
   let command;
   let files = [];
   const at = locateStrict(path.join(cwd, 'x'));
@@ -105,26 +105,12 @@ async function verbTest(cwd, args) {
       command += ' ' + files.map(shellWord).join(' ');
     }
   } else {
-    if (!['full', 'focused', 'whole', 'timing'].includes(kind) || (kind !== 'focused' && args.length > 1)) fail(`test: unrecognized arguments (${usage().split('\n').find((l) => /^ {2}test /.test(l)).trim()})`);
+    if (!['full', 'timing'].includes(kind) || args.length > 1) fail(`test: unrecognized arguments (${usage().split('\n').find((l) => /^ {2}test /.test(l)).trim()})`);
     const tree = at ? at.tree : topOf();
-    let paths = args.slice(1);
-    const ref = sinceRef('focused', paths, tree);
-    if (ref !== undefined) {
-      // A ref-given set is never empty: an empty one is refused rather than run as the full command.
-      paths = changedSince('focused', ref, tree);
-      if (!paths.length) fail(`test focused: no path changed since ${JSON.stringify(ref)}`);
-    }
-    if (paths.includes('')) fail('test focused: an empty path argument names no file');
-    if (kind === 'focused' && !paths.length) kind = 'full';
-    // An argument holding whitespace that names no file is a path list joined into one word (an unsplit `$P`): the
-    // command would read it as one path, select nothing, and pass.
-    const joined = ref === undefined && paths.find((p) => /\s/.test(p) && !fs.existsSync(path.resolve(tree, p)));
-    if (joined) fail(`test focused: the argument ${JSON.stringify(joined)} holds whitespace and names no file; pass each path as its own argument`);
     runCwd = tree; // the template is read from the tree root, so it runs there
     const template = verificationCommands(tree, true)[kind];
     if (!template) fail(kind === 'timing' ? 'test timing: no timing command is configured: docs/agents/verification.md holds no backtick span under `## Timing command`' : `test ${kind}: no ${kind} command is configured in docs/agents/verification.md`);
-    command = kind === 'focused' ? withPaths(template, paths) : template;
-    if (kind === 'focused') files = paths;
+    command = template;
   }
   // The test slot is taken after every refusal and before any read of the tree or the trace, so the wait lands in no field of
   // the run line (ADR 0291, INV-0212).

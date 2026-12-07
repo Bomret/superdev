@@ -10,15 +10,15 @@ const { scopePath, call, gitOut: g, head, commitAll, fixtureRepo } = require('./
 const { appendTrace } = require(scopePath);
 
 // A carry refuses a change to verification.md only where its run configuration differs between the two commits a carry
-// leg judges: the full and focused commands as written, the whole-repo command, the prepare command, the test-path
-// entries, and the complete-selector declaration.
+// leg judges: the full command as written, the prepare command, the test-path entries, and the complete selector's
+// command and files. A `## Whole-repo command` section is no part of it.
 // Prose and every other section carry.
 test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
   const { encodePaths } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const vRel = 'docs/agents/verification.md';
-  const V = ({ prose = 'The first fence is the full command; the second the focused one.', full = 'node all.js', focused = 'node focus.js {paths}', info = 'sh', extra = '' } = {}) =>
-    `# Verification\n\n${prose}\n\n\`\`\`${info}\n${full}\n\`\`\`\n\n\`\`\`${info}\n${focused}\n\`\`\`\n${extra}`;
+  const V = ({ prose = 'The first fence is the full command.', full = 'node all.js', info = 'sh', extra = '' } = {}) =>
+    `# Verification\n\n${prose}\n\n\`\`\`${info}\n${full}\n\`\`\`\n${extra}`;
   const cases = [];
   // A copy of a repository whose first commit R holds `text` as verification.md, on `main`; `null` leaves the file out of R.
   const make = (text) => {
@@ -53,17 +53,20 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
   try {
     // The reproduction: a green full run at R, a prose-only edit to verification.md at T, a passing focused run at T.
     const p = make(V());
-    const PT = p.commit(vRel, V({ prose: 'The first fence is the full command. The second the focused one.' }));
+    const PT = p.commit(vRel, V({ prose: 'The first fence is the full command, and only it.' }));
     let r = p.reusable(p.root(`green @ ${p.R}`, [full(p.R), focused(PT, [vRel])]));
     assert.ok(r.ok && r.out === 'reusable', 'a prose-only verification.md edit keeps the carry: ' + (r.err || ''));
 
-    // Parts outside the run configuration carry: the timing command, a fence's info string, CRLF line endings, a third fence.
+    // Parts outside the run configuration carry: the timing command, a fence's info string, CRLF line endings, a second fence,
+    // a whole-repo section.
     const TIMING = '\n## Timing command\n\n`node all.js`\n';
+    const WHOLE = (cmd) => `\n## Whole-repo command\n\n\`${cmd}\`\n`;
     for (const [before, after, what] of [
       [V({ extra: TIMING }), V({ extra: TIMING.replace('node all.js', 'node all.js --time') }), 'a changed timing command'],
       [V(), V({ info: '' }), 'a fence info string'],
       [V(), V().replace(/\n/g, '\r\n'), 'CRLF line endings'],
-      [V(), V({ extra: '\n```\nnode third.js\n```\n' }), 'a third fence'],
+      [V(), V({ extra: '\n```\nnode second.js\n```\n' }), 'a second fence'],
+      [V({ extra: WHOLE('node all.js') }), V({ extra: WHOLE('node all.js --all') }), 'a changed whole-repo command'],
     ]) {
       const c = make(before);
       const T = c.commit(vRel, after);
@@ -72,22 +75,22 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
     }
 
     // Every part of the run configuration refuses, and the reason names it.
-    const WHOLE = (cmd) => `\n## Whole-repo command\n\n\`${cmd}\`\n`;
     const PREP = (cmd) => `\n## Prepare command\n\n\`${cmd}\`\n`;
     const TESTS = (entry) => `\n## Test paths\n\n- \`${entry}\`\n`;
-    const SEL = '\n## Complete selector\n\nThe focused command selects every test.\n';
+    const SELC = (cmd) => `\n## Complete selector\n\nThe selector selects every test.\n\n\`\`\`sh\n${cmd}\n\`\`\`\n`;
+    const SEL = SELC('node focus.js {paths}');
     const SELF = (f) => `${SEL}\n- \`${f}\`\n`;
     for (const [before, after, part] of [
       [V(), V({ full: 'node all.js --bail' }), 'full command'],
-      [V(), V({ focused: 'node focus.js --fast {paths}' }), 'focused command'],
-      [V(), V({ focused: 'node focus.js  {paths}' }), 'focused command'],
-      [V(), V({ focused: 'node focus.js\n{paths}' }), 'focused command'],
-      [V({ extra: WHOLE('node all.js') }), V({ extra: WHOLE('node all.js --all') }), 'whole-repo command'],
+      [V({ extra: SEL }), V({ extra: SELC('node focus.js --fast {paths}') }), 'complete-selector command'],
+      [V({ extra: SEL }), V({ extra: SELC('node focus.js  {paths}') }), 'complete-selector command'],
+      [V({ extra: SEL }), V({ extra: SELC('node focus.js\n{paths}') }), 'complete-selector command'],
       [V({ extra: PREP('bun install') }), V({ extra: PREP('npm ci') }), 'prepare command'],
       [V({ extra: TESTS('tests/') }), V({ extra: TESTS('spec/') }), 'test paths'],
-      [V({ extra: SELF('tools/a.js') }), V({ extra: SELF('tools/b.js') }), 'complete-selector declaration'],
-      [V(), V({ extra: SEL }), 'complete-selector declaration'],
-      [V({ extra: SEL }), V(), 'complete-selector declaration'],
+      [V({ extra: SELF('tools/a.js') }), V({ extra: SELF('tools/b.js') }), 'complete-selector files'],
+      [V({ extra: SEL }), V({ extra: SELF('tools/a.js') }), 'complete-selector files'],
+      [V(), V({ extra: SEL }), 'complete-selector command'],
+      [V({ extra: SEL }), V(), 'complete-selector command'],
     ]) {
       const c = make(before);
       const T = c.commit(vRel, after);
