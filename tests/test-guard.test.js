@@ -76,7 +76,7 @@ test('A progress-log append through the quoted heredoc passes whole, as merge-gu
 test('The denial names only rewrites that pass', () => {
   const { reason } = decide(call('node tests/a.test.js', scopetree));
   assert.doesNotMatch(reason, /heredoc body/, 'a bare heredoc body is judged per line and is no rewrite');
-  const named = ['git commit -F msg.txt', "cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'"];
+  const named = ['git commit -F <that path>', 'outside the run tree', '`pytest --version`', "cat >> \"<path>/.superdev/scopes/<slug>/reports/<id>/progress.md\" <<'SUPERDEV_TEXT_EOF'"];
   for (const form of named) assert.ok(reason.includes(form), `names ${form}`);
   assert.equal(denied('git commit -F msg.txt', slicetree), false, 'the commit rewrite passes');
 });
