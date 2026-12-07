@@ -11,9 +11,9 @@ const { operatorSection } = require('./operator-config.js');
 
 const BULLET_RE = /^[ \t]*-[ \t]*\*\*Sibling repositories:?\*\*:?[ \t]*(.+)$/m;
 
-// The sibling components the document records: `null` where it holds no bullet, `[]` for a recorded `none` (any case, backticks
-// allowed), else the
-// comma-separated names in the bullet's order, each trimmed and stripped of surrounding backticks.
+// The sibling components the document records: `null` where it holds no bullet, `[]` for a recorded `none` (any case,
+// backticks allowed), else the comma-separated names in the bullet's order, each trimmed and stripped of surrounding
+// backticks.
 function recordedSiblings(docText) {
   const m = docText && docText.match(BULLET_RE);
   if (!m) return null;
