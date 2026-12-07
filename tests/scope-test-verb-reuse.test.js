@@ -104,7 +104,9 @@ test('A failing run of those files whose hash reads unknown or - after the pass 
     const traceFile = path.join(root, 'trace.log');
     const pass = fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean)[0].split(' ');
     const failed = [...pass];
-    failed[3] = 'fail';
+    // A line is `<ts> <slice> <agent> run <kind> <result> …`.
+    assert.equal(failed[5], 'pass');
+    failed[5] = 'fail';
     failed[failed.length - 1] = hashField;
     fs.writeFileSync(traceFile, `${pass.join(' ')}\n${failed.join(' ')}\n`);
     fs.rmSync(path.join(root, 'digest.json'), { force: true });
