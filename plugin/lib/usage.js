@@ -317,7 +317,7 @@ function usage() {
     '  conduct clear <type>/<slug> --component <c>|--gate <key> <field>   empties one field',
     '  conduct get <type>/<slug> [--component <c>]   one field per line: "mode <m>", "<component> <field> <value>", "gate <key> <field> <value>"; an empty field is left out',
     '  conduct remove <type>/<slug>       deletes the record; an absent record is no error',
-    '  conduct elsewhere <type>/<slug> <path>...   refuses, naming the checkout, when a checkout other than this one holds the record for the label (compared by main working tree); a path that cannot be read is named on stderr and skipped',
+    '  conduct elsewhere <type>/<slug> <path>...   refuses, naming the checkout, when a checkout other than this one holds the record for the label (compared by main working tree); a path that cannot be read or is no existing directory is named on stderr and skipped',
     '  conduct classify --exit <code>     stdin: one claude -p --output-format json result; prints completed <stage>, relayed <question>, ship-question <question>, waiting, or failed <reason>, then session <id> where the result carries one',
     '  afk init --mode auto|acceptEdits|default --version <v> [--filter <type>|<type>/<slug>] --anchor <key>:<type>/<slug>...   writes the afk record (ADR 0306) under the main working tree\'s .superdev/afk/, status running, each anchor pending, and prints "run <id>", the new run\'s id; refuses where .superdev/ is not git-ignored, a record is running, a mode, filter, label is malformed, the list is empty, or a key repeats',
     '  afk get                            prints run, started, status, mode, version, filter, and one "anchor <key> <label> <state> <session|-> <reason|->" line per anchor; absent with no record',

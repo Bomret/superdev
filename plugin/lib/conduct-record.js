@@ -240,7 +240,7 @@ function remove(cwd, args) {
 
 // Refuses, naming each checkout and the remedy, when a checkout other than this one holds this label's record. `conduct elsewhere <label> <path>...`:
 // each path is compared by its repository's main working tree, so this checkout and a repeat count once. A path whose record cannot be
-// read is named on stderr and skipped.
+// read, or that is no existing directory, is named on stderr and skipped; only a missing record file under an existing checkout is silent.
 function elsewhere(cwd, args) {
   const label = args.shift();
   const { file } = parseLabel(label);
@@ -249,6 +249,12 @@ function elsewhere(cwd, args) {
   const seen = new Set([own]);
   const held = [];
   for (const given of args) {
+    let isDir = false;
+    try { isDir = fs.statSync(path.resolve(drivePath(given))).isDirectory(); } catch { /* reported below */ }
+    if (!isDir) {
+      process.stderr.write(`superdev: conduct elsewhere: ${given} cannot be read (no existing directory); its conduct record for ${label} is unchecked\n`);
+      continue;
+    }
     const repo = repositoryOf(given);
     if (seen.has(repo)) continue;
     seen.add(repo);

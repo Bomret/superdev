@@ -249,3 +249,31 @@ test('elsewhere reports an unreadable path on stderr and carries on', (t) => {
   assert.match(noted, new RegExp(`${path.basename(locked)} cannot be read`));
   refused(r, /continue there/);
 });
+
+test('elsewhere compares by main working tree: a linked worktree of this checkout counts as it', () => {
+  const cwd = started();
+  const linked = path.join(other(), 'wt');
+  cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd });
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', linked]).ok);
+});
+
+test('elsewhere names the main working tree of a held checkout given as a linked worktree', () => {
+  const cwd = repo();
+  const held = started();
+  const linked = path.join(other(), 'wt');
+  cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd: held });
+  const r = conduct(cwd, ['elsewhere', 'feat/x', linked]);
+  refused(r, new RegExp(`${fs.realpathSync(held).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}.*continue there`));
+});
+
+test('elsewhere reports a given path that is no existing directory on stderr and carries on', () => {
+  const cwd = repo();
+  const missing = path.join(other(), 'nope');
+  const orig = process.stderr.write;
+  let noted = '';
+  process.stderr.write = (c) => { noted += c; return true; };
+  let r;
+  try { r = conduct(cwd, ['elsewhere', 'feat/x', missing]); } finally { process.stderr.write = orig; }
+  assert.match(noted, /nope cannot be read/);
+  assert.ok(r.ok);
+});
