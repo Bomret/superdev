@@ -75,6 +75,7 @@ test('`## Complete selector` yields its own command and its listed files, and no
   assert.deepEqual(completeSelector(raw), { command: 'node scripts/sel.js --related {paths}', files: ['scripts/sel.js', 'lib/'] });
   assert.deepEqual(completeSelector('# V\n\n## Complete selector\n\n- `a.js`\n'), { command: null, files: ['a.js'] }, 'a section with no fence has no command');
   assert.equal(completeSelector('# V\n\nNo section.\n'), null);
+  assert.deepEqual(completeSelector('# V\n\n## Complete selector\n\n1) `a.js`\n2. `b.js`\n'), { command: null, files: ['b.js'] }, 'a `1)` item is no listed file');
 });
 
 test('`## Test runners` yields exactly the list items\' first spans, whatever the marker, outside fences, with prose as comment.', () => {

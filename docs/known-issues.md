@@ -181,6 +181,10 @@ A `SendMessage` with `tool_input.to` equal to that agent id then fired `PreToolU
 `SubagentStart` and a second `SubagentStop` for the same `agent_id` followed. The `SendMessage` tool is deferred, so
 the probe loaded it through `ToolSearch` first.
 
+The `name` path is unverified: the probe addressed the subagent by agent id only. That a `SendMessage` can address a
+subagent by the `name` its `Agent` call set, and that the name is scoped to the session that set it, is what the hook
+implements and no dated probe observed.
+
 ## A subagent spawns subagents of its own
 
 A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up to three layers below the main

@@ -131,7 +131,7 @@ _Avoid: "wrapped run", "recorded run" (every run line is recorded), "traced run"
 **File run**: an **Observed run** of named test files through `scope.js test path`, the one kind of run a scope's build and fix loops make. The other kind is the full command, the first fence of `docs/agents/verification.md` (ADR 0313).
 _Avoid: "focused run" (the focused command is gone), "path run", "single-file run"_
 
-**Prepare command**: the one shell command that makes a new worktree of the repository ready to run its tests, such as an install of its dependencies. `docs/agents/verification.md`'s `## Prepare command` section states it, or states `none` when a new worktree needs no preparation. It runs at the root of every worktree superdev creates for a test run: the **Scopetree** at implement start and again at review start, each **Slicetree**, setup's probe worktree (ADR 0218). `scope.js prepare`
+**Prepare command**: the one shell command that makes a new worktree of the repository ready to run its tests, such as an install of its dependencies. `docs/agents/verification.md`'s `## Prepare command` section states it, or states `none` when a new worktree needs no preparation. It runs at the root of every worktree superdev creates for a test run: the **Scopetree** at implement start and again at review start, each **Slicetree**, and setup's probe worktree (ADR 0218). `scope.js prepare`
 skips it on a tree it already prepared whose every tracked change since is Markdown (ADR 0238).
 _Avoid: "setup command" (`/superdev:setup` owns "setup"), "install step" (the command can do more than install)_
 

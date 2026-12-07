@@ -106,7 +106,7 @@ function lazyToplevel(cwd) {
   return top;
 }
 
-// A path as a focused run recorded it (as typed: `./x`, a directory, absolute) reduced to a root-relative
+// A path as a path run, an edit line, or an older focused record wrote it (as typed: `./x`, a directory, absolute) reduced to a root-relative
 // POSIX path, or null where it names nothing inside the tree. `top` is the tree root, read once and lazily.
 function rootRelative(p, top) {
   let s = p.replace(/\\/g, '/');

@@ -21,21 +21,14 @@ const EXEMPT_LINE = /^const LEGACY_TRACE_KINDS = \[.*\];$/;
 function filesUnder(dir) {
   let entries;
   try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
+    entries = fs.readdirSync(dir, { recursive: true, withFileTypes: true });
   } catch (err) {
     if (err.code === 'ENOENT') return [];
     throw err;
   }
-  const files = [];
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (!PRUNED.has(entry.name)) files.push(...filesUnder(full));
-    } else if (entry.isFile()) {
-      files.push(full);
-    }
-  }
-  return files;
+  return entries
+    .filter((entry) => entry.isFile() && !path.relative(dir, entry.parentPath).split(path.sep).some((part) => PRUNED.has(part)))
+    .map((entry) => path.join(entry.parentPath, entry.name));
 }
 
 function scanNoFailToPass(root) {
