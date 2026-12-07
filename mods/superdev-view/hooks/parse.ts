@@ -96,7 +96,7 @@ type Run = Extract<LogEntry, { kind: 'run' }>
 type Stretch = {
   start?: number; isEnded: boolean
   path: { fail: number; pass: number }; suite: { fail: number; pass: number }
-  reviews: Set<string>; f2p: string
+  reviews: Set<string>
 }
 type Group = Extract<LogEntry, { kind: 'slice' }>
 type Dispatch = { type: string; slice: string; runs: Run[] }
@@ -173,12 +173,12 @@ export const eventLog = (ledger: string, trace: string, now: number, lockMtime: 
     commands.push(entry)
     open = { entry }
   }
-  // One slice's stretch since its latest start (`start` is undefined for lines seen before any start): its counts
-  // and its fail-to-pass outcome. Only a line whose slice field names the slice counts, and only until the stretch ends.
+  // One slice's stretch since its latest start (`start` is undefined for lines seen before any start): its counts.
+  // Only a line whose slice field names the slice counts, and only until the stretch ends.
   const titles = new Map(slices(ledger).map(s => [s.id, s.title]))
   const titleOf = (id: string) => titles.get(id) ?? ''
   const stretches = new Map<string, Stretch>()
-  const newStretch = (start?: number): Stretch => ({ start, isEnded: false, path: { fail: 0, pass: 0 }, suite: { fail: 0, pass: 0 }, reviews: new Set(), f2p: '' })
+  const newStretch = (start?: number): Stretch => ({ start, isEnded: false, path: { fail: 0, pass: 0 }, suite: { fail: 0, pass: 0 }, reviews: new Set() })
   const counting = (id: string) => {
     let s = stretches.get(id)
     if (!s && id !== 'scope') stretches.set(id, (s = newStretch()))
@@ -227,9 +227,9 @@ export const eventLog = (ledger: string, trace: string, now: number, lockMtime: 
           const end: Extract<LogEntry, { kind: 'sliceEnd' }> = { kind: 'sliceEnd', at, status: b }
           if (sum.start !== undefined) end.ms = at - sum.start
           draw(end, a)
-          const { path, suite, f2p } = sum
+          const { path, suite } = sum
           const review = sum.reviews.size
-          if (path.fail + path.pass + suite.fail + suite.pass + review > 0 || f2p) draw({ kind: 'sliceSummary', at, id: a!, path, suite, review, f2p }, a)
+          if (path.fail + path.pass + suite.fail + suite.pass + review > 0) draw({ kind: 'sliceSummary', at, id: a!, path, suite, review }, a)
         }
       }
     } else if (kind === 'run') {
@@ -238,9 +238,6 @@ export const eventLog = (ledger: string, trace: string, now: number, lockMtime: 
       if (group && (f[1] === 'pass' || f[1] === 'fail')) group[f[1]]++
     } else if (kind === 'tamper') {
       draw({ kind: 'tamper', at, file: untrace(f[0]) }, untrace(slice))
-    } else if (kind === 'fail-to-pass') {
-      const s = counting(slice)
-      if (s && f[1] && f[1] !== 'unknown') s.f2p = f[1]
     } else if (kind === 'dispatch') {
       const key = untrace(f[1])
       if (!key || dispatches.has(key)) continue

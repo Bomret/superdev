@@ -92,6 +92,16 @@ function make(focused = 'node focus.js {paths}', extra = '') {
 
 const f = make();
 
+test('A trace line of the removed run, which an earlier release wrote, reads without error and changes no finding.', () => {
+  const OLD_KIND = ['fail', 'to', 'pass'].join('-');
+  const rt = f.root([`**Suite:** red @ ${f.T}`, `**Failed:** tests/a.test.js @ ${f.T}`]);
+  appendTrace(rt, { slice: '01', kind: OLD_KIND, fields: [`${f.R}..${f.T}`, OLD_KIND, 'settled-from-trace', 'node a.js'] });
+  assert.deepStrictEqual(verb(f.args(rt), f.repo), { ok: true, code: 0, out: `red ${f.T} files=tests/a.test.js` });
+  const quiet = f.root([`**Suite:** green @ ${f.T}`]);
+  appendTrace(quiet, { slice: '01', kind: OLD_KIND, fields: [`${f.R}..${f.T}`, OLD_KIND, 'control=0,put-back=1', 'node a.js'] });
+  assert.strictEqual(verb(f.args(quiet), f.repo).out, 'none', 'an old outcome line backs no finding');
+});
+
 test('A red record at the tip prints the commit and the failed files its paired `Failed` record names.', () => {
   {
     const rt = f.root([`**Suite:** red @ ${f.T}`, `**Failed:** tests/a.test.js @ ${f.T}`]);

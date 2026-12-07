@@ -41,7 +41,7 @@ function readRunTrace(root) {
   return { lines, events: readTrace(raw) };
 }
 
-// A line's slice field, decoded the way `fail-to-pass.js` decodes it.
+// A line's slice field, decoded.
 const sliceOf = (e) => untraceField(e.slice);
 
 // An `edit` line's path as a root-relative POSIX path (MSYS paths included, ADR 0150), or null; `top` reads the tree root lazily.

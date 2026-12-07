@@ -1129,7 +1129,7 @@ Paths: plugin/hooks/merge-guard.js
 
 Class: process
 Concepts: Final-reviewer, Warm re-review, Reach, Delta review
-Statement: The scope review's `final-reviewer` reads the whole scope range on an invocation's entry dispatch, unless that invocation runs a delta review, and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. Every fix cycle's re-review, whatever the fix list's severity mix, continues the `final-reviewer` whose verdict it fixes and reads the cycle's range plus its reach; a conflict-resolving base merge's re-review reads that merge's remerge-diff plus its reach the same way, or the whole scope range on a git older than 2.36. Each such re-review re-judges every Definition-of-Done criterion its subject or reach touches, and every other criterion keeps its recorded verdict (ADR 0273). The continued reviewer restates each unclosable Pass-to-pass finding of its last verdict with its slice or range, its case, and its reason, its mark re-judged against the cycle's range, and the combined verdict reads the restated findings (ADR 0193).
+Statement: The scope review's `final-reviewer` reads the whole scope range on an invocation's entry dispatch, unless that invocation runs a delta review, and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. Every fix cycle's re-review, whatever the fix list's severity mix, continues the `final-reviewer` whose verdict it fixes and reads the cycle's range plus its reach; a conflict-resolving base merge's re-review reads that merge's remerge-diff plus its reach the same way, or the whole scope range on a git older than 2.36. Each such re-review re-judges every Definition-of-Done criterion its subject or reach touches, and every other criterion keeps its recorded verdict (ADR 0273).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it; the subject a dispatch hands is prose the controller follows
 Paths: plugin/agents/final-reviewer.md, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md
@@ -1393,7 +1393,7 @@ Concepts: Operator configuration, Backend command contract, Knowledge base
 Statement: The shipped plugin reads no environment variable that superdev defines, and passes none to a child process. Every knob comes from the operator configuration, and a knowledge-base backend command takes its values only from the JSON file named by `$1`, never from its command text (ADR 0207).
 Breaks: silently
 Check: the drift check that forbids a `SUPERDEV_` environment variable in shipped code and prose; the publish-kb suites that run a template against the values file
-Paths: plugin/lib/push.js, plugin/lib/fail-to-pass.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-config.js, plugin/lib/operator-config.js, plugin/references/assignee.md, plugin/references/knowledge-base-forgejo.md, plugin/references/knowledge-base-confluence.md
+Paths: plugin/lib/push.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-config.js, plugin/lib/operator-config.js, plugin/references/assignee.md, plugin/references/knowledge-base-forgejo.md, plugin/references/knowledge-base-confluence.md
 
 ### INV-0181
 
@@ -1666,7 +1666,7 @@ Concepts: Test slot, Operator configuration
 Statement: The `test` and `prepare` verbs start no command without holding a test slot from their repository's pool. The count of slots held at once never exceeds the configured count while every holder's supervising verb lives. A verb takes its slot before it reads the tree state, marks the run trace, or starts any run bound. The wait then changes no recorded duration, tree state, outcome, or exit status, and records no run (ADR 0291).
 Breaks: silently
 Check: tests named for the verbs — two runs from two worktrees at one slot never overlap, a dead holder's slot is reclaimed, and a queued run's line carries no wait time
-Paths: plugin/lib/test-slots.js, plugin/lib/test-verb.js, plugin/lib/fail-to-pass.js, plugin/lib/prepare.js, plugin/scripts/scope.js
+Paths: plugin/lib/test-slots.js, plugin/lib/test-verb.js, plugin/lib/prepare.js, plugin/scripts/scope.js
 
 ### INV-0213
 

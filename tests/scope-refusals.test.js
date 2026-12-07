@@ -73,6 +73,10 @@ test('init creates the run the refusals below read', () => {
 test('the CLI switch', () => {
   refuses(['bogus'], /^unknown verb "bogus"\nusage:/);
   refuses([], /^unknown verb ""\nusage:/);
+  // The removed verbs are unknown verbs, and the usage lists neither.
+  for (const verb of [['fail', 'to', 'pass'].join('-'), ['fail', 'to', 'pass', 'check'].join('-')]) {
+    refuses([verb, 'a..b', '--', 'true'], new RegExp(`^unknown verb "${verb}"\\nusage:(?![\\s\\S]*${['fail', 'to', 'pass'].join('-')})`));
+  }
   refuses(['stage', 'set', 'planned'], /missing --root/);
   refuses(['stage', 'set', 'planned', '--root'], /--root needs a value/);
   refuses(['init'], /init needs a <type>\/<slug> label/);

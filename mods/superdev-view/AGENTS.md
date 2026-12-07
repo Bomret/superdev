@@ -102,8 +102,8 @@ Between the headers the log draws these lines:
 A slice group sits where the first trace line naming the slice falls. Every later line whose slice
 field names the slice draws inside the group, also after the slice merged or blocked, and under a later
 command. The group holds the slice's dispatch runs, without the slice id. It holds a summary line for
-each time the slice ran, when any count exists. The summary holds the path-test and suite run counts,
-the review count, and the fail-to-pass outcome. A slice that ran more than once also keeps the end line
+each time the slice ran, when any count exists. The summary holds the path-test and suite run counts
+and the review count. A slice that ran more than once also keeps the end line
 of each earlier run, with its status and duration. A slice that goes `blocked` and then `merged`, with no
 `in-progress` line between, keeps the `blocked` end line too, because the header stands for the merge. A slice that only the ledger lists draws no group.
 The group's header row shows these parts in order: the open mark, a time, the status mark, the slice id,

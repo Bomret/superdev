@@ -87,7 +87,7 @@ function namedChecksOf(raw) {
 const DEFAULT_TEST_PATHS = ['**/tests/', '**/test/', '**/__tests__/', '**/spec/', '**/*.Tests/', '**/*.Test/', '*.test.*', '*.spec.*', '*_test.*', 'test_*.py'];
 
 // The dependency lock files: never a test path, wherever a test reads one as fixture data (ADR 0292, ADR 0295). A tool
-// regenerates one with the manifests it derives from, so the put-back of `fail-to-pass` returns it to the base with them.
+// regenerates one with the manifests it derives from.
 const LOCK_FILES = ['packages.lock.json', 'package-lock.json', 'bun.lock', 'bun.lockb', 'yarn.lock', 'pnpm-lock.yaml', 'Cargo.lock', 'poetry.lock', 'uv.lock', 'go.sum', 'Gemfile.lock', 'composer.lock',
   'npm-shrinkwrap.json', 'Pipfile.lock', 'gradle.lockfile', 'buildscript-gradle.lockfile', 'Podfile.lock', 'pubspec.lock', 'mix.lock', 'flake.lock', 'Package.resolved', 'deno.lock', 'pdm.lock', 'go.work.sum', '.terraform.lock.hcl', 'paket.lock', 'conan.lock', 'pixi.lock', 'MODULE.bazel.lock', 'renv.lock',
   'gems.locked', 'rebar.lock', 'shard.lock', 'stack.yaml.lock', 'Cartfile.resolved', 'Chart.lock', 'pylock.toml', 'conda-lock.yml', 'cabal.project.freeze'];
@@ -154,7 +154,7 @@ function verificationCommands(tree, keepLines) {
   return verificationCommandsOf(raw, keepLines);
 }
 
-// The same read over a `verification.md` text already in hand (the `fail-to-pass` verb reads a commit's, ADR 0134).
+// The same read over a `verification.md` text.
 function verificationCommandsOf(raw, keepLines) {
   // `keepLines` keeps a fence's own newlines, for the runner that executes the command as written (ADR 0127).
   const norm = (t) => (t ? (keepLines ? t.trim() : t.replace(/\s+/g, ' ').trim()) || null : null);

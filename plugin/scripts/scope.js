@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test, fail-to-pass, and prepare. Exit
+// publish, adopt, run-state, trace, windows, untraced, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -44,8 +44,6 @@ const libRunState = () => require('../lib/run-state.js');
 const libStatus = () => require('../lib/status.js');
 const libRunSupervision = () => require('../lib/run-supervision.js');
 const libTestVerb = () => require('../lib/test-verb.js');
-const libFailToPass = () => require('../lib/fail-to-pass.js');
-const libFailToPassCheck = () => require('../lib/fail-to-pass-check.js');
 const libPrepare = () => require('../lib/prepare.js');
 const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
@@ -90,8 +88,8 @@ function verbRoot(cwd, slug) {
 // --- trace and windows: the read-only verbs over `lib/trace-window.js` (ADR 0117, ADR 0261, INV-0117, INV-0196) ---------
 
 // The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'fail-to-pass', 'tamper'];
-const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore'];
+const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
+const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
 
 // Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice`, `--kind` (a comma
 // list), and `--window` combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
@@ -171,7 +169,7 @@ function takeRoot(args) {
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `windows`, `status`,
 // `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
-// root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` and `fail-to-pass` check it in their own verbs.
+// root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
@@ -484,10 +482,6 @@ function run(argv, cwd, stdinJson) {
     case 'citations':
       libCitations().verbCitations(cwd, args);
       break;
-    // Reads git and the run's trace and writes nothing, and runs no test (ADR 0261); it takes `--root` itself.
-    case 'fail-to-pass-check':
-      libFailToPassCheck().verbFailToPassCheck(cwd, args);
-      break;
     // Reads git and the run's trace and writes nothing (ADR 0227); `verbUntraced` takes `--root` itself.
     case 'untraced':
       libUntraced().verbUntraced(cwd, args);
@@ -721,7 +715,6 @@ function main() {
     };
     try {
       if (argv[0] === 'test') libTestVerb().verbTest(process.cwd(), argv.slice(1)).catch(settle);
-      else if (argv[0] === 'fail-to-pass') libFailToPass().verbFailToPass(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'prepare') libPrepare().verbPrepare(process.cwd(), argv.slice(1)).catch(settle);
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
       else run(argv, process.cwd(), stdinJson);

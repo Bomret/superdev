@@ -83,7 +83,6 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     assert.deepStrictEqual(heads(['suite', 'red', '--help']), entries(full).filter((l) => l.startsWith('suite ')).map((l) => l.split(/ {2,}/)[0]), 'suite red --help prints every suite entry');
 
     // A verb matches whole: no longer verb sharing its start.
-    assert.deepStrictEqual(heads(['fail-to-pass', '--help']), ['fail-to-pass <base>..<tip> -- <command>'], 'fail-to-pass --help prints no fail-to-pass-check entry');
     assert.deepStrictEqual(heads(['pr', '--help']), ['pr set <n>|clear'], 'pr --help prints no prepare, publish, or push entry');
 
     // A value flag's value is skipped when finding the subcommand.
@@ -93,6 +92,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     for (const argv of [['--help'], ['-h'], ['nosuchverb', '--help'], ['--root', '/x', 'trace', '--help']]) {
       assert.strictEqual(help(argv), full + '\n', argv.join(' ') + ' prints the full usage');
     }
+    assert.ok(!full.includes(['fail', 'to', 'pass'].join('-')), 'the usage lists no removed fail-to-pass verb');
   } finally {
     fs.closeSync(endless);
   }

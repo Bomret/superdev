@@ -67,10 +67,8 @@ test('The trace layout superdev-view\'s parse.ts reads: the hook writes exactly 
   // `scope.js test focused` writes its run line through this writer, with the path set in `encodePaths`' field encoding (ADR 0175).
   // Every run line ends with the duration, the raw command, and the directory it ran in relative to the tree root, which `appendTrace` escapes as a trace field.
   appendTrace(A, { slice: '04', kind: 'run', fields: ['focused', 'pass', 'e4f5a6b', 'clean', encodePaths(['a b.ts', 'x,y.ts', '-lead.ts']), '85', 'bun test a b.ts', '.'] });
-  // A `path` run, as `scope.js test path` and the control run of `fail-to-pass` write it.
+  // A `path` run, as `scope.js test path` writes it.
   appendTrace(A, { slice: '04', kind: 'run', fields: ['path', 'fail', 'e4f5a6b', 'clean', encodePaths(['tests/a.test.js']), '120', "node tests/a.test.js --grep 'a b'", 'pkg/sub'] });
-  // The outcome line `fail-to-pass` writes when the trace already proves the tests discriminate: the reason field reads `settled-from-trace` (ADR 0251).
-  appendTrace(A, { slice: '04', kind: 'fail-to-pass', fields: ['a1b2c3d..e4f5a6b', 'fail-to-pass', 'settled-from-trace', 'node tests/a.test.js'] });
   run(agentPre(`Work in ${A}/slicetrees/04`, 'tu1', 'superdev:implementer', 'Build slice 04', undefined, 's1'));
   run(agentPost('tu1', { status: 'async_launched', agentId: 'ag1' }));
   run({ hook_event_name: 'SubagentStop', agent_id: 'ag1', agent_type: 'superdev:implementer', cwd: tmp });
@@ -580,31 +578,4 @@ test('A child\'s Edit inside the slicetree, carrying an agent_id no dispatch bin
   const file = path.join(A, 'slicetrees', '03', 'src', 'child.js');
   assert.equal(spawnOut({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: file }, cwd: path.join(A, 'slicetrees', '03'), agent_id: 'kid9', agent_type: 'Explore', session_id: 'S1' }), '');
   assert.deepEqual(trace(A).filter((l) => l[2] === 'edit'), [['03', 'kid9', 'edit', 'impl', 'src/child.js']], 'the child edit lands on slice 03');
-});
-
-test('A subagent\'s spawn between a slice\'s failing run and its later edit and passing run writes no line, and the slice still settles fail-to-pass from the trace.', () => {
-  const { f2pFixture, verif } = require('./scope-setup');
-  const { scenario, done } = f2pFixture();
-  try {
-    const CMD = 'sh tests/t.sh';
-    const s = scenario({
-      base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD, '\n## Prepare command\n\n`none`\n') },
-      tip: { 'src.txt': 'b\n', 'tests/t.sh': 'grep -q b src.txt\n' },
-    });
-    const line = (kind, fields) => appendTrace(s.root, { slice: '01', kind, fields });
-    const runLine = (outcome) => line('run', ['path', outcome, s.tipSha, 'clean', 'tests/t.sh', '40', CMD, '.']);
-    line('ledger', ['slice', '01', 'in-progress']);
-    line('edit', ['test', 'tests/t.sh']);
-    runLine('fail');
-    const out = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'kf1', tool_input: { prompt: `Search ${s.root}/slicetrees/01`, subagent_type: 'Explore', description: 'look' }, cwd: s.tree, ...CHILD }), encoding: 'utf8', timeout: 10000 });
-    assertSpawnDecided(out, 'run-trace.js');
-    assert.deepEqual([out.status, out.stderr], [0, ''], 'the spawn passes');
-    assert.ok(!s.trace().some((l) => l.split(' ')[2] === 'dispatch'), 'the child spawn writes no dispatch line');
-    line('edit', ['impl', 'src.txt']);
-    runLine('pass');
-    const r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
-  } finally {
-    done();
-  }
 });

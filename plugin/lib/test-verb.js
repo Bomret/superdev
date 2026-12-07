@@ -125,7 +125,7 @@ async function verbTest(cwd, args) {
     // the watcher starts the command leaves nothing to end.
     // The slot's record names each command's group, so on POSIX a command that outlives this verb keeps the slot until its group
     // is empty; on Windows the verb's pid alone holds it, so an interrupt frees it.
-    const sup = superviseRuns(['inherit', 'inherit', 'inherit'], null, 'SIGTERM', { onStart: slot.setGroup });
+    const sup = superviseRuns(['inherit', 'inherit', 'inherit'], 'SIGTERM', { onStart: slot.setGroup });
     // An interrupt ends the run the way a SIGKILL of the verb does: the closed channel makes the watcher end the command.
     const stop = (sig) => () => {
       sup.detach();
@@ -174,4 +174,4 @@ async function verbTest(cwd, args) {
   }
 }
 
-module.exports = { verbTest, shellWord };
+module.exports = { verbTest };

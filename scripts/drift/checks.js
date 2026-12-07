@@ -57,6 +57,7 @@ const {
   scanRootNoInventory,
   scanUnterminatedFences,
   scanCallCitations,
+  scanNoFailToPass,
 } = require('./scanners');
 const {
   ADR_STATUSES,
@@ -379,5 +380,11 @@ module.exports = [
     run: scanCallCitations,
     format: (g) =>
       `${g.source}:${g.line} cites the **${g.call}** call ${g.named.length ? `under ${g.named.map((h) => `\`## ${h}\``).join(', ')}, which no seed family holds it under in every seed` : 'with no `## ` heading'} — name the seed heading that holds it, so \`scope.js section\` fetches it`,
+  },
+  {
+    id: 'no-fail-to-pass',
+    ok: 'no file under plugin/ or mods/superdev-view/ names the removed fail-to-pass run, its verbs, its outcomes, or its findings, the legacy trace-kind list excepted (INV-0237)',
+    run: scanNoFailToPass,
+    format: (g) => `${g.source}:${g.line} names the removed fail-to-pass run, a verb, an outcome, or a finding — the run is gone, and a reviewer judges whether a test detects its change (INV-0237)`,
   },
 ];

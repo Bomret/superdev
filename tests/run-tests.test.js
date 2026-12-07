@@ -603,8 +603,6 @@ test('A join whose leading directory is a variable or another computed value oth
   });
   assert.deepStrictEqual(picked(root, ['docs/adr/0001-x.md']), ['dn'], 'a fixture join names nothing; a path.dirname join names its tail');
   const real = (md) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [md]).map((f) => path.basename(f, '.test.js'));
-  const f2p = ['scope', 'fail', 'to', 'pass'].join('-');
-  assert.ok(!real(['docs', 'invariants.md'].join('/')).includes(f2p), 'a fixture docs directory does not select its suite for the register');
   const toolchain = real(['docs', 'agents', ['toolchain', 'md'].join('.')].join('/'));
   assert.deepStrictEqual(toolchain, [], 'a fixture docs/agents directory selects no suite for a document under the real one');
 });
@@ -819,8 +817,7 @@ test('On this repository, the acceptance cases hold.', () => {
   const scope = of([`plugin/scripts/${'scope'}.js`]);
   const topics = ['ledger', 'ledger-header', 'publish-adopt', 'root-base', 'citations-collisions', 'suite-record', 'suite-carry', 'suite-complete', 'suite-rerun', 'suite-config', 'containment', 'dod-line', 'help', 'trace'];
   const verbTopics = ['record', 'refusals', 'dirty', 'kill', 'late-fork', 'first-moment-term', 'first-moment-kill', 'tree', 'install'];
-  const f2p = ['verdict', 'signals', 'bound', 'trace', 'environment', 'interrupt', 'concurrency', 'watcher'].map((t) => ['scope', 'fail', 'to', 'pass', t].join('-'));
-  const parts = [...topics.map((t) => `scope-${t}`), ...verbTopics.map((t) => ['scope', 'test', 'verb', t].join('-')), ...f2p];
+  const parts = [...topics.map((t) => `scope-${t}`), ...verbTopics.map((t) => ['scope', 'test', 'verb', t].join('-'))];
   for (const s of [...parts, 'scope-prune', 'slicetree-sweep', 'run-trace', 'publish-kb']) {
     assert.ok(scope.includes(s), `scope.js selects ${s}`);
   }

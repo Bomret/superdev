@@ -57,6 +57,17 @@ test('#windows: one line per run, in recorded order; a run ends at the first bou
   assert.deepEqual(files(root), before, 'windows changes no file of the run root');
 });
 
+test('#old-lines: an outcome line of the removed run, which an earlier release wrote, reads without error and moves no window.', () => {
+  const OLD_KIND = ['fail', 'to', 'pass'].join('-');
+  const old = (n) => `${t(n)} 01 main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1 node\\x20t.js`;
+  const root = runOf('old-lines', [L[0], L[1], old(2), ...L.slice(2, 4), old(4), ...L.slice(4)]);
+  const plain = call(['windows', '--slice', '01', '--root', runOf('old-plain', L)]);
+  const r = call(['windows', '--slice', '01', '--root', root]);
+  assert.ok(r.ok, r.err);
+  assert.deepEqual(r.out, plain.out, 'the listing is the one the trace without those lines gives');
+  assert.ok(call(['trace', '--window', 'tu1', '--slice', '01', '--root', root]).ok, 'trace --window reads the trace');
+});
+
 test('#trace-window: `trace --window` prints exactly the lines the listing assigns to that dispatch, by file position.', () => {
   const root = runOf('trace-window', L);
   const r = call(['trace', '--window', 'tu1', '--root', root]);

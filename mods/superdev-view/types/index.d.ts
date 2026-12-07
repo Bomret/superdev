@@ -26,9 +26,8 @@ export type LogEntry =
 // false for a merged slice with no run still open. Inside a group, `sliceEnd` is an end line the header does not stand
 // for: the end of an earlier stretch of a slice that ran more than once, or an end whose status a later merged or blocked
 // line changed with no start between (`ms` from that stretch's start, absent with none), and `sliceSummary` counts the trace lines naming the
-// slice in one stretch: `path` and `suite` runs failed and passed, completed slice-review rounds, and the latest
-// fail-to-pass outcome ('' when none).
-export type SliceSummary = { path: { fail: number; pass: number }; suite: { fail: number; pass: number }; review: number; f2p: string }
+// slice in one stretch: `path` and `suite` runs failed and passed, and completed slice-review rounds.
+export type SliceSummary = { path: { fail: number; pass: number }; suite: { fail: number; pass: number }; review: number }
 // `running`: the dispatches whose last run has no recorded end, unless the run lock is stale, plus the slices started and
 // not yet merged or blocked, whatever the lock. `ahead`: the commands still ahead in chain order,
 // 'closed' once the scope closed, or null when the log names none.
