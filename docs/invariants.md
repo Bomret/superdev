@@ -1444,9 +1444,9 @@ Paths: plugin/lib/trace-log.js
 
 Class: architecture
 Concepts: Guardrail
-Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's raw-text check (ADR 0227).
+Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's and test-guard's raw-text checks (ADR 0227, ADR 0312).
 Breaks: silently
-Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js alone, and the same scan finds a fixture file outside `plugin/` that reads it
+Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js and test-guard.js alone, and the same scan finds a fixture file outside `plugin/` that reads it
 Paths: plugin/hooks/*.js, plugin/lib/*.js, plugin/scripts/*.js
 
 ### INV-0188
@@ -1880,9 +1880,9 @@ Paths: plugin/lib/test-verb.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
 
 Class: architecture
 Concepts: Run trace, File run, Scopetree
-Statement: A Bash call, from the main session or a subagent, whose working directory lies in a scopetree or slicetree or whose command names such a tree's path, is denied when a line of it holds a runner text `docs/agents/verification.md`'s `## Test runners` lists and no `scope.js`; the denial names the `scope.js test path` form. A repository without the section gets no check. The check reads raw text and no shell words (ADR 0312).
+Statement: A Bash call, from the main session or a subagent, whose working directory lies in a scopetree or slicetree or whose command names such a tree's path, is denied when a line of it holds a runner text `docs/agents/verification.md`'s `## Test runners` lists and no `scope.js`; the denial names the `scope.js test path` form. A repository without the section gets no check. A progress-log append of the shape merge-guard exempts (ADR 0300) passes whole, except where its path holds a backslash (a native Windows `C:\…` path), which is judged line by line. The check reads raw text and no shell words (ADR 0312).
 Breaks: silently
-Check: tests/test-guard.test.js — the denial in a scopetree and a slicetree, a named tree path, the `scope.js` pass, the plain checkout, and a repository without the section
+Check: tests/test-guard.test.js — the denial in a scopetree and a slicetree, a named tree path, the `scope.js` pass, the progress-log append pass and the shapes that stay denied, the denial's named rewrites, the plain checkout, and a repository without the section
 Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json
 
 ### INV-0237

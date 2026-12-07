@@ -1,7 +1,8 @@
 name: cross-platform
 
-# Runs two suites on each operating system for every pull request to `main`: the knowledge-base template suite
-# (`tests/publish-kb-templates.test.js`, ADR 0212) and the write-fence suite (`tests/tree-guard.test.js`, INV-0152).
+# Runs three suites on each operating system for every pull request to `main`: the knowledge-base template suite
+# (`tests/publish-kb-templates.test.js`, ADR 0212), the write-fence suite (`tests/tree-guard.test.js`, INV-0152), and the
+# test-run guard suite (`tests/test-guard.test.js`, INV-0236), whose MSYS drive-path case (ADR 0150) runs on Windows alone.
 # On Windows the fence suite runs its native-path cases (backslash, forward slash, lower-case drive, 8.3 name,
 # junction, unmapped drive, UNC root) and asserts that they ran, so a fence that lets a guarded write through on any of
 # the three systems fails its check. The UNC admin-share case runs and counts where the runner offers the share, and
@@ -38,3 +39,4 @@ jobs:
         run: cygpath -w /usr/bin >> "$GITHUB_PATH"
       - run: node tests/publish-kb-templates.test.js
       - run: node tests/tree-guard.test.js
+      - run: node tests/test-guard.test.js
