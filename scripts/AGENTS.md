@@ -21,7 +21,7 @@ This doc owns what each script guards and the contracts between them. Repo-wide 
 
 The operator configuration is `.superdev/info.json` of the main working tree. A setting lives there and in no environment variable, because a file shows what is set, belongs to one repository, and is documented by the plugin, where a process environment is invisible and can change behavior from outside (ADR 0207). `plugin/lib/operator-config.js` reads it
 (`operatorSection(cwd, section)` and `operatorBoundMs(cwd, section, key, fallback)`), and a missing file, section, or key gives the
-fallback silently. The time-bound keys are `code-host.pushTimeoutMs` (`lib/push.js`, 60000 ms), `verification.failToPassFloorMs`
+fallback silently. A file that is not valid JSON gives the fallback too, and `operatorSection` names it once per process on stderr. The time-bound keys are `code-host.pushTimeoutMs` (`lib/push.js`, 60000 ms), `verification.failToPassFloorMs`
 (`lib/fail-to-pass.js`, 10000 ms), `verification.failToPassControlMs` (`lib/fail-to-pass.js`, 300000 ms), and `knowledge-base.timeoutMs` (`lib/kb-backend.js`, 30000 ms). The count key is `verification.testSlots` (`lib/test-slots.js`, 1), read by `operatorCount(cwd, section, key, fallback, min, max)`: a whole number from `min` to `max` is the count, and any other value reads as absent and is named once on stderr, as a bad bound is. `knowledge-base.teaLogin` and the
 other `knowledge-base` keys reach a backend template under `operator` in its values file. No superdev-owned environment variable
 carries a setting or a value (ADR 0207). `lib/push.js` exports `boundEnded(cwd, signal)`, the phrase every bound-ended git call

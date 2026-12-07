@@ -10,22 +10,34 @@ const MAX_TIMER_MS = 2147483647;
 const noted = new Set();
 
 // The object under `<section>` of the operator configuration, read from the main working tree whichever checkout `cwd` is, or
-// `{}` when the file, the section, or valid JSON is missing.
+// `{}` when the file, the section, or valid JSON is missing. A file that exists but is not valid JSON is named once per
+// process on stderr; a file that cannot be read says nothing.
 function operatorSection(cwd, section) {
   const root = mainWorkTree(cwd, { timeout: 10000, killSignal: 'SIGKILL' }) || cwd;
+  let text;
   try {
-    const parsed = JSON.parse(fs.readFileSync(path.join(root, '.superdev', 'info.json'), 'utf8'));
-    const value = parsed && parsed[section];
-    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+    text = fs.readFileSync(path.join(root, '.superdev', 'info.json'), 'utf8');
   } catch {
     return {};
   }
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (e) {
+    if (!noted.has('info.json')) {
+      noted.add('info.json');
+      process.stderr.write(`superdev: .superdev/info.json is not valid JSON (${e.message}); every setting in it reads as absent\n`);
+    }
+    return {};
+  }
+  const value = parsed && parsed[section];
+  return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
 }
 
 // The bound `<section>.<key>` of the operator configuration, as the caller's checkout sees it: the file lives in the main working tree
 // whichever checkout `cwd` is. A value that is not a JSON whole number from 1 to 2147483647 (Node's longest timer delay, which a
-// longer one would fire after 1 ms) reads as absent and is named once per process on stderr. A missing file, section, or key, or a
-// file that is not valid JSON, gives `fallback` and says nothing.
+// longer one would fire after 1 ms) reads as absent and is named once per process on stderr. A missing file, section, or key
+// gives `fallback` and says nothing; a file that is not valid JSON gives `fallback` and is named by `operatorSection`.
 function operatorBoundMs(cwd, section, key, fallback) {
   const value = operatorSection(cwd, section)[key];
   if (value === undefined) return fallback;
