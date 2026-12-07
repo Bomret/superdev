@@ -1,6 +1,8 @@
 # 0294: Behaviour the test runner cannot reach is a fourth unclosable case
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0310](0310-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amends:** [ADR 0193](0193-an-unclosable-pass-to-pass-finding-takes-the-escape-at-once.md) and
 [ADR 0196](0196-a-behaviour-preserving-change-is-a-third-unclosable-case.md).

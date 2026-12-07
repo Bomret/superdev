@@ -1,6 +1,8 @@
 # 0193: An unclosable Pass-to-pass finding takes the escape at once
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0310](0310-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amended by:** [ADR 0196](0196-a-behaviour-preserving-change-is-a-third-unclosable-case.md).
 

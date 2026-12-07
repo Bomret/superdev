@@ -1,6 +1,8 @@
 # 0196: A behaviour-preserving change is a third unclosable case
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0310](0310-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amended by:** [ADR 0294](0294-behaviour-the-test-runner-cannot-reach-is-a-fourth-unclosable-case.md).
 
