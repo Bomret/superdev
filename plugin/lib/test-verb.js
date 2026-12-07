@@ -54,13 +54,16 @@ function reusablePass(traceFile, key) {
   const at = events.findLastIndex(same);
   if (at < 0 || events[at].fields[1] !== 'pass') return null;
   const failed = events.slice(at + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
-  return failed ? null : events[at].ts;
+  // A reuse line names the run it matched, so a chain of reuses points at the run that ran.
+  return failed ? null : (events[at].fields[9] || '').replace(/^reused=/, '') || events[at].ts;
 }
 
 // `test full|whole|timing`, `test focused [<path>…]`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
 // and appends one `run` line carrying the command's own exit status (an Observed run), its duration in milliseconds, and its command as run. The run root, slice, commit, and
 // tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved, the tree
 // was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
+// The line also records the tree hash (`treeHash`); where the latest run of the same kind, files, command, and directory at that hash passed
+// and no failing run followed it, a kind other than `timing` runs nothing and writes a `reused=` pass line instead (ADR 0315, INV-0235).
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
 // runner that ignores SIGTERM can outlive the verb.
@@ -134,7 +137,7 @@ async function verbTest(cwd, args) {
     const hash0 = at ? treeHash(at.tree) : 'unknown';
     // Where the trace ends now: a file change it records for this slice past this point happened during the run.
     const traceFile = at && path.join(at.runRoot, 'trace.log');
-    const reused = at && hash0 !== 'unknown' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
+    const reused = at && hash0 !== 'unknown' && kind !== 'timing' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
     if (reused) {
       process.stdout.write(`test: passed at ${hash0} by ${reused}\n`);
       if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`] })) {

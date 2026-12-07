@@ -16,7 +16,7 @@ records a commit and a clean or dirty flag, so a dirty tree gave no key a rerun 
    runs nothing. It prints the run it matched, writes a `pass` run line marked reused at the current commit and tree
    state, naming the matched run, and exits 0, so a caller and every evidence reader read the reuse as the pass it
    is.
-3. A failing run of those files, or a failing full run, at that hash after the pass lets the run go ahead, so a rerun after a red result still runs. A tree that changed while the earlier run ran, or a hash git could not compute, matches nothing.
+3. A failing run of those files, or a failing full run, at that hash after the pass lets the run go ahead, so a rerun after a red result still runs. A `timing` run is never reused, since its caller reads the command's own output and duration. A reuse line names the run that ran: where the matched line is itself a reuse line, its own `reused=` value. A tree that changed while the earlier run ran, or a hash git could not compute, matches nothing.
 
 ## Considered options
 

@@ -121,26 +121,60 @@ test('A run during which the tree changed, an unknown hash, and a line without t
   assert.equal(ran(), 2, 'a line without the field matches nothing');
 });
 
+test('A timing run is never reused: a second one at an unchanged tree runs the command, prints its timing line, and records its duration', () => {
+  fresh();
+  fs.writeFileSync(path.join(S, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`sh\ntrue\n\`\`\`\n\n\`\`\`sh\ntrue\n\`\`\`\n\n## Timing command\n\n\`${COUNT}\`\n`);
+  sh(S, ['add', '-A']);
+  sh(S, ['commit', '-q', '-m', 'timing']);
+  assert.equal(verb(['timing']).status, 0);
+  const r = verb(['timing']);
+  assert.equal(r.status, 0);
+  assert.equal(ran(), 2, 'the timing command ran twice');
+  assert.match(r.stderr, /^test: timing ran \d+ ms$/m);
+  assert.doesNotMatch(r.stdout, /test: passed at/);
+  assert.doesNotMatch(lines().at(-1), /reused=/);
+});
+
+test('A reuse line names the run that actually ran, so a chain of reuses points at the first pass', () => {
+  fresh();
+  runPath();
+  runPath();
+  runPath();
+  assert.equal(ran(), 1);
+  const raw = fs.readFileSync(path.join(path.dirname(path.dirname(S)), 'trace.log'), 'utf8').split('\n').filter(Boolean);
+  assert.equal(raw.length, 3);
+  const first = raw[0].split(' ')[0];
+  assert.equal(raw[1].split(' ').at(-1), `reused=${first}`);
+  assert.equal(raw[2].split(' ').at(-1), `reused=${first}`, 'the third line chains to the run that ran, not to the second line');
+});
+
 test('suite reusable, red-evidence, windows, and the trace reader read a trace holding lines with and without the field', () => {
   fresh();
   const root = path.dirname(path.dirname(S));
   assert.equal(verb(['full']).status, 0);
-  fs.appendFileSync(path.join(root, 'trace.log'), '2026-01-01T00:00:00.000Z 03 main run full pass 0123456789012345678901234567890123456789 clean - 5 true .\n');
+  const head = sh(S, ['rev-parse', 'HEAD']);
+  // A line an earlier release wrote, at HEAD beside the line with the field.
+  fs.appendFileSync(path.join(root, 'trace.log'), `2026-01-01T00:00:00.000Z 03 main run full pass ${head} clean - 5 true .\n`);
   fs.rmSync(path.join(root, 'digest.json'), { force: true });
   const { spawnSync } = require('node:child_process');
   const scope = (argv) => spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', timeout: 20000 });
-  const head = sh(S, ['rev-parse', 'HEAD']);
   assert.equal(scope(['suite', 'set', 'green', head, '--root', root]).status, 0);
   const reusable = scope(['suite', 'reusable', '--branch', 'HEAD', '--root', root]);
   assert.equal(reusable.status, 0, 'the line with the field backs reuse beside one without: ' + reusable.stderr);
+  assert.equal(reusable.stdout.trim(), 'reusable');
   assert.equal(scope(['windows', '--slice', '03', '--root', root]).status, 0);
   assert.equal(scope(['trace', '--slice', '03', '--kind', 'run', '--root', root]).stdout.split('\n').filter(Boolean).length, 2);
   const red = scope(['red-evidence', '--root', root, '--branch', 'HEAD', '--base', 'HEAD']);
   assert.doesNotMatch(red.stderr, /TypeError|at .*\.js:\d+/, 'red-evidence reads both line shapes without a crash');
+  assert.equal(red.status, 0, 'red-evidence judges the trace: ' + red.stdout + red.stderr);
 });
 
 test('A run leaves the real index and its lock untouched, and two worktrees hashing at once interfere with neither', async () => {
   fresh();
+  // Two test slots, so both verbs hash at once instead of one waiting for the other's slot.
+  fs.appendFileSync(path.join(S, '.git', 'info', 'exclude'), '.superdev/\n');
+  fs.mkdirSync(path.join(S, '.superdev'), { recursive: true });
+  fs.writeFileSync(path.join(S, '.superdev', 'info.json'), JSON.stringify({ verification: { testSlots: 2 } }));
   fs.writeFileSync(path.join(S, 'dirty.txt'), 'a');
   const gitDir = path.join(S, '.git');
   const index = fs.readFileSync(path.join(gitDir, 'index'));
@@ -151,9 +185,15 @@ test('A run leaves the real index and its lock untouched, and two worktrees hash
   const W = path.join(root, 'slicetrees', '04');
   sh(S, ['worktree', 'add', '-q', '--detach', W]);
   fs.writeFileSync(path.join(W, 'other.txt'), 'b');
+  const indexOf = (cwd) => path.resolve(cwd, sh(cwd, ['rev-parse', '--git-path', 'index']));
+  const before = [S, W].map((cwd) => fs.readFileSync(indexOf(cwd)));
   const { spawn } = require('node:child_process');
   const go = (cwd) => new Promise((resolve) => spawn(process.execPath, [scopePath, 'test', 'path', FILE, '--', 'true'], { cwd, stdio: 'ignore' }).on('exit', resolve));
   assert.deepEqual(await Promise.all([go(S), go(W)]), [0, 0]);
+  [S, W].forEach((cwd, i) => {
+    assert.ok(before[i].equals(fs.readFileSync(indexOf(cwd))), `the real index of ${path.basename(cwd)} is byte for byte the same`);
+    assert.ok(!fs.existsSync(indexOf(cwd) + '.lock'));
+  });
   const hashes = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => / run path pass .* true \. [0-9a-f]{40}$/.test(l)).map((l) => l.split(' ').at(-1));
   assert.equal(hashes.length, 2);
   assert.notEqual(hashes[0], hashes[1], 'each worktree recorded the hash of its own content');
