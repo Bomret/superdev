@@ -1874,3 +1874,12 @@ Statement: Every headless `claude -p` session the conductor or the afk driver st
 Breaks: silently
 Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
+
+### INV-0234
+
+Class: architecture
+Concepts: Sibling repository, Repository component, Operator configuration, Shared anchor
+Statement: A repository's sibling record keeps each sibling's Repository component in the tracked store document and each sibling's checkout path only in the operator configuration. `/superdev:setup` writes the record into its own repository alone, never into a sibling's store document or operator configuration. Only `/superdev:conduct` and `/superdev:status` list across siblings; every other listing keeps this repository's own component, so no command reads a sibling's slice as this repository's own (ADR 0310).
+Breaks: silently
+Check: none — a prose contract over the Jira seed and the setup, conduct, status, and plan skills; the final-reviewer judges it
+Paths: plugin/references/issue-tracker-jira.md, plugin/skills/setup/SKILL.md, plugin/skills/conduct/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/plan/SKILL.md
