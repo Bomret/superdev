@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, config, conduct, afk, gate; `main()` also runs test, fail-to-pass, and prepare. Exit
+// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test, fail-to-pass, and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -64,6 +64,7 @@ const libTier = () => require('../lib/tier.js');
 const libDodOpen = () => require('../lib/dod-open.js');
 const libContained = () => require('../lib/contained.js');
 const libCandidates = () => require('../lib/candidates.js');
+const libSiblings = () => require('../lib/siblings.js');
 const libScopeBranch = () => require('../lib/scope-branch.js');
 const libBranchDelete = () => require('../lib/branch-delete.js');
 const libScopeCheckout = () => require('../lib/scope-checkout.js');
@@ -606,6 +607,10 @@ function run(argv, cwd, stdinJson) {
     // No --root: candidates scans `.superdev/scopes/*/` through the main working tree and reads ledgers only (INV-0024, INV-0196).
     case 'candidates':
       libCandidates().verbCandidates(cwd, args);
+      break;
+    // No --root: siblings reads the store document's sibling bullet and the operator configuration, and writes nothing (ADR 0310, INV-0234).
+    case 'siblings':
+      libSiblings().verbSiblings(cwd, args);
       break;
     // No --root: dod-check checks an anchor body on stdin, no ledger, no trace, no store call (ADR 0233).
     case 'dod-check':
