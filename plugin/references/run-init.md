@@ -120,8 +120,9 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
   <component> --slices-file <file>`, and pipe its stdout to `dod-merge` as above. On an anchor that is not shared
   `dod-own` prints the section unchanged.
 - **A refusal.** `dod-own` refuses, printing nothing, naming each line whose owner it cannot tell and its fix on the
-  anchor, or the missing `Reachable:` or `Release risk:` line. Stop run init, print its lines and fixes, and write
-  nothing to `dod.md`. On a resume with the implement step standing, end with `scope.js step block`. **`--unattended`
+  anchor, or the missing `Reachable:` or `Release risk:` line. A line naming several repositories' slices takes the
+  fix to tag it with its integrating repository's slices, which `scope.js dod-check` names (`plan-contract.md` → *A
+  shared anchor*). Stop run init, print its lines and fixes, and write nothing to `dod.md`. On a resume with the implement step standing, end with `scope.js step block`. **`--unattended`
   → block**, per `scope-mode.md`'s `## Unattended`, naming the lines; **`--conducted` → relayed stop**, per its
   `## Conducted`, naming the lines.
 
