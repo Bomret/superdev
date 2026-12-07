@@ -11,7 +11,7 @@ const { appendTrace } = require(scopePath);
 
 // Each case gets its own repository from the verification.md text it needs.
 // A green record carries across a non-Markdown delta where the tip's verification.md declares the focused selector
-// complete, the focused command takes `{paths}`, and a passing clean focused run at the tip covered every changed path.
+// complete, the selector command takes `{paths}`, and a passing clean selector run at the tip covered every changed path.
 test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
   const { encodePaths, encodeArgs } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
@@ -64,11 +64,11 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     const f = make(verification(DECLARED));
     const T = f.commit('src/a.js', 'changed\n');
     let r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T, ['src/a.js'])]));
-    assert.ok(r.ok && r.out === 'reusable', 'a covering clean focused run carries a green record: ' + (r.err || ''));
+    assert.ok(r.ok && r.out === 'reusable', 'a covering clean selector run carries a green record: ' + (r.err || ''));
 
     // A run line in the layout with the duration and the arguments field reads as one without them (the lines above): same verdict. The old reader ignores trailing fields, so this pins that the reader keeps ignoring them.
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), [...focused(T, ['src/a.js']), '120', encodeArgs(['focus.js', 'src/a.js'])]]));
-    assert.ok(r.ok && r.out === 'reusable', 'a covering focused run with the arguments field carries a green record: ' + (r.err || ''));
+    assert.ok(r.ok && r.out === 'reusable', 'a covering selector run with the arguments field carries a green record: ' + (r.err || ''));
 
     // A `whole` record an earlier release wrote backs nothing, and `--whole` is an unknown option.
     r = f.reusable(f.root(`green @ ${f.R} whole`, [['full', 'pass', f.R, 'clean'], focused(T, ['src/a.js'])]));
@@ -126,7 +126,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T3, ['src/a.js', 'old.js', 'src/deep/e.js', 'src/deep/d.js'])]));
     assert.ok(r.ok, 'a rename covered on both sides carries: ' + (r.err || ''));
 
-    // No carry builds on another: a focused run covering only the paths since an intermediate tip does not carry.
+    // No carry builds on another: a selector run covering only the paths since an intermediate tip does not carry.
     r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T3, ['src/deep/e.js', 'src/deep/d.js'])]));
     assert.ok(!r.ok, 'a run covering only the paths since an intermediate tip does not carry: ' + (r.err || ''));
     r = f.reusable(f.root(`green @ ${T}`, [focused(T3, ['old.js', 'src/deep/e.js', 'src/deep/d.js'])]));

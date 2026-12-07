@@ -145,8 +145,7 @@ test('A red record at the tip prints the commit and the failed files its paired 
   const FULL = (sha, res = 'pass', tree = 'clean') => ['full', res, sha, tree, '-', '1', 'node all.js', '.'];
   const UNKNOWN_FAIL = ['path', 'fail', 'unknown', 'unknown', 'tests/other.test.js', '1', 'node t.js', '.'];
   const red = (lines, fail = true) => f.root([`**Suite:** red @ ${f.R}`, ...(fail ? [`**Failed:** tests/a.test.js @ ${f.R}`] : [])], lines);
-  // The verb's full output. A plainly covered record raises no finding, so `none` follows its line; a red line and a clean-tip
-  // line, which closes nothing at review entry, take no `none`.
+  // The verb's full output. A plainly covered record raises no finding, so `none` follows its line; a red line takes no `none`.
   const out = (rt, cwd = f.repo) => verb(f.args(rt), cwd).out;
   const REDLINE = `red ${f.R} files=tests/a.test.js`;
   {
@@ -187,7 +186,7 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(out(bare([FOCUSED(f.M, ['src/x.js'])])), `red ${f.R} files=`, 'a focused run an earlier release wrote covers nothing');
     assert.strictEqual(out(bare([FULL(f.M, 'pass', 'clean'), ['whole', 'fail', f.M, 'clean']])), `covered ${f.R} by ${f.M}\nnone`, 'a whole line an earlier release wrote stands against nothing');
   }
-  // A record at the tip itself has no later commit: no run closes it, and no clean-tip line is offered.
+  // A record at the tip itself has no later commit: no run closes it, so the line stays red.
   assert.strictEqual(out(f.root([`**Suite:** red @ ${f.T}`], [FULL(f.T)])), `red ${f.T} files=`, 'a full run at the red commit closes nothing');
   // The named CI checks: judged through `ci.js`, a finding only on a failed verdict at the tip or an ancestor of it (INV-0191).
   {
