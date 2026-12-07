@@ -10,8 +10,8 @@ const path = require('node:path');
 const { scopePath, call, gitOut: g, commitAll, fixtureRepo } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
 
-// Under the complete-selector declaration, a full run at the tip that failed counts green once the ledger records a rerun
-// of one test file for that tip, that file alone passed clean there, and a focused run passed clean there.
+// A full run at the tip that failed in exactly one test file counts green once the ledger records a rerun of that file for that
+// tip and that file alone passed clean there after the failed run, with no wider run (ADR 0313).
 test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
   const { encodePaths } = require('../plugin/lib/trace-log.js');
   const callIn = (argv, cwd) => call(argv, '', cwd);
@@ -25,6 +25,7 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
       fs.writeFileSync(path.join(dir, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n\n\`\`\`\nnode focus.js {paths}\n\`\`\`\n${extra}`);
       fs.mkdirSync(path.join(dir, 'tests'), { recursive: true });
       fs.writeFileSync(path.join(dir, 'tests', 'a.test.js'), 'a\n');
+      fs.writeFileSync(path.join(dir, 'tests', 'b.test.js'), 'b\n');
       commitAll(dir, 'base');
       // The scope's range: one commit on `feat` changing src/x.js; `main` is the base branch.
       g(['checkout', '-q', '-b', 'feat'], dir);
@@ -42,10 +43,13 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
       for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
       return rt;
     };
-    const rerun = (rt, file, ref, cwd) => callIn(['suite', 'rerun', file, ref, '--root', rt], cwd || repo);
-    const reusable = (rt, ...flags) => callIn(['suite', 'reusable', '--branch', 'feat', '--base', 'main', ...flags, '--root', rt], repo);
-    const reusableNoBase = (rt) => callIn(['suite', 'reusable', '--branch', 'feat', '--root', rt], repo);
-    return { repo, T, root, rerun, reusable, reusableNoBase };
+    // Records the rerun and, with it, the one failing test file the failed full run names (`suite failed`), both for HEAD.
+    const rerun = (rt, file, ref, cwd) => {
+      const res = callIn(['suite', 'rerun', file, ref, '--root', rt], cwd || repo);
+      return res.ok ? callIn(['suite', 'failed', file, '--root', rt], cwd || repo) : res;
+    };
+    const reusable = (rt, ...flags) => callIn(['suite', 'reusable', '--branch', 'feat', ...flags, '--root', rt], repo);
+    return { repo, T, root, rerun, reusable };
   };
   const FAILED = (T) => ['full', 'fail', T, 'clean'];
   // A path run records the directory it ran in as its eighth field (`.` at the tree root); `dir` null writes a line without it.
@@ -53,11 +57,12 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
   const ALONE = (T, res, tree, dir) => pathRun(T, res, tree, 'tests/a.test.js', dir);
   // The writer records a name as typed, relative to the directory the run was made in: `a.test.js` from `tests`.
   const SUBRUN = (T, res, tree, name, dir) => pathRun(T, res, tree, name || 'a.test.js', dir || 'tests');
+  // A `focused` line an earlier release wrote: it parses and backs nothing, for or against the rerun (ADR 0313).
   const FOCUSED = (T, res, tree, paths) => ['focused', res || 'pass', T, tree || 'clean', encodePaths(paths || ['src/x.js'])];
   const ledgerOf = (rt) => fs.readFileSync(path.join(rt, 'ledger.md'), 'utf8');
   try {
     const f = make(DECLARED);
-    const good = [FAILED(f.T), ALONE(f.T), FOCUSED(f.T)];
+    const good = [FAILED(f.T), ALONE(f.T)];
 
     // The verb records the file, the tip, and the triage record; a second record for the tip refuses.
     const rt = f.root(`red @ ${f.T}`, good);
@@ -70,8 +75,33 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
     assert.ok(!r.ok && /already/.test(r.err), 'a tip that carries a rerun record refuses a second: ' + (r.err || ''));
     assert.ok(ledgerOf(rt).includes('#99') && !ledgerOf(rt).includes('#100'), 'the refused record leaves the ledger as it was');
     r = f.reusable(rt);
-    assert.ok(r.ok && r.out === 'reusable', 'one failed full run counts green on the recorded rerun: ' + (r.err || ''));
-    assert.ok(f.reusable(rt, '--whole').ok === false, 'a failed full-kind run never serves a whole-repo gate');
+    assert.ok(r.ok && r.out === 'reusable', 'one failed full run counts green once the one failing file passed alone, with no wider run: ' + (r.err || ''));
+    r = f.reusable(rt, '--whole');
+    assert.ok(!r.ok && /unknown option "--whole"/.test(r.err), '--whole is an unknown option: ' + (r.err || ''));
+
+    // A full run that names no failing file stays red: no failed-files record, one naming two files, or one naming another file.
+    const nameless = f.root(`red @ ${f.T}`, good);
+    assert.ok(callIn(['suite', 'rerun', 'tests/a.test.js', '#1', '--root', nameless], f.repo).ok);
+    r = f.reusable(nameless);
+    assert.ok(!r.ok && /names no failing test file/.test(r.err), 'a failed run that names no file stays red: ' + (r.err || ''));
+    const two = f.root(`red @ ${f.T}`, good);
+    assert.ok(callIn(['suite', 'rerun', 'tests/a.test.js', '#1', '--root', two], f.repo).ok);
+    assert.ok(callIn(['suite', 'failed', 'tests/a.test.js', 'tests/b.test.js', '--root', two], f.repo).ok);
+    r = f.reusable(two);
+    assert.ok(!r.ok && /names 2 failing test files/.test(r.err), 'a failed run that names two files stays red: ' + (r.err || ''));
+    const elsewhere = f.root(`red @ ${f.T}`, [FAILED(f.T), pathRun(f.T, 'pass', 'clean', 'tests/b.test.js')]);
+    assert.ok(callIn(['suite', 'rerun', 'tests/a.test.js', '#1', '--root', elsewhere], f.repo).ok);
+    assert.ok(callIn(['suite', 'failed', 'tests/b.test.js', '--root', elsewhere], f.repo).ok);
+    r = f.reusable(elsewhere);
+    assert.ok(!r.ok && /names 1 failing test files, the rerun covers exactly the one it records/.test(r.err), 'a failed run that names another file stays red: ' + (r.err || ''));
+    // A failed run whose commit reads unknown after the failed full run stands against the rerun (triage #265).
+    const unk = f.root(`red @ ${f.T}`, [FAILED(f.T), ALONE(f.T), ['path', 'fail', 'unknown', 'unknown', 'tests/b.test.js', '1', 'cmd', '.']]);
+    assert.ok(f.rerun(unk, 'tests/a.test.js', '#99').ok);
+    r = f.reusable(unk);
+    assert.ok(!r.ok && /commit could not be read/.test(r.err), 'an unreadable failed run after the failed full run stays red: ' + (r.err || ''));
+    const unkBefore = f.root(`red @ ${f.T}`, [['path', 'fail', 'unknown', 'unknown', 'tests/b.test.js', '1', 'cmd', '.'], FAILED(f.T), ALONE(f.T)]);
+    assert.ok(f.rerun(unkBefore, 'tests/a.test.js', '#99').ok);
+    assert.ok(f.reusable(unkBefore).ok, 'an unreadable failed run before the failed full run stands against nothing');
 
     // The verb refuses empty or spaced arguments and a file the tip does not hold.
     const rv = f.root(`red @ ${f.T}`, good);
@@ -88,17 +118,20 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
       assert.ok(!res.ok, `${why} stays red`);
     };
     red([FAILED(f.T), FOCUSED(f.T)], 'no passing rerun of the file');
+    // The focused step is gone: no focused run is needed, and a failing focused line an earlier release wrote counts for nothing.
+    for (const lines of [[FAILED(f.T), ALONE(f.T)], [FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'fail')], [FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'pass', 'dirty')]]) {
+      const x = f.root(`red @ ${f.T}`, lines);
+      assert.ok(f.rerun(x, 'tests/a.test.js', '#99').ok);
+      r = f.reusable(x);
+      assert.ok(r.ok && r.out === 'reusable', 'the rerun needs no focused run: ' + (r.err || ''));
+    }
     red([FAILED(f.T), ALONE(f.T, 'fail'), FOCUSED(f.T)], 'a failing rerun');
     red([FAILED(f.T), ALONE(f.T, 'pass', 'dirty'), FOCUSED(f.T)], 'a dirty rerun');
     red([FAILED(f.T), ALONE(f.T, 'fail'), ALONE(f.T), FOCUSED(f.T)], 'a rerun that failed before it passed');
-    red([FAILED(f.T), ALONE(f.T)], 'no focused run');
-    red([FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'fail')], 'a failing focused run');
-    red([FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'pass', 'dirty')], 'a dirty focused run');
     red([FAILED(f.T), FAILED(f.T), ALONE(f.T), FOCUSED(f.T)], 'two failed full runs at the tip');
     red([ALONE(f.T), FOCUSED(f.T)], 'no failed full run in the trace');
-    // The file then passed: a solo or focused pass recorded before the failed full run counts for nothing.
+    // The file then passed: a solo pass recorded before the failed full run counts for nothing.
     red([ALONE(f.T), FAILED(f.T), FOCUSED(f.T)], 'a solo pass recorded before the failed full run');
-    red([FOCUSED(f.T), FAILED(f.T), ALONE(f.T)], 'a focused pass recorded before the failed full run');
     // A run of the file recorded before the failed full run, such as a dirty RED run, never turns the rerun red.
     const early = f.root(`red @ ${f.T}`, [ALONE(f.T, 'fail', 'dirty'), FAILED(f.T), ALONE(f.T), FOCUSED(f.T)]);
     assert.ok(f.rerun(early, 'tests/a.test.js', '#99').ok);
@@ -107,18 +140,9 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
     // A failed run of another test file at the tip is never hidden by the rerun.
     red([FAILED(f.T), ['path', 'fail', f.T, 'clean', 'tests/b.test.js'], ALONE(f.T), FOCUSED(f.T)], 'a failed path run of another file at the tip');
     red([FAILED(f.T), ['path', 'pass', f.T, 'clean', 'tests/b.test.js'], FOCUSED(f.T)], 'a rerun of another file');
-    red([FAILED(f.T), ALONE(f.T), ['focused', 'pass', f.T, 'clean', '-']], 'a focused run over no path');
-    // The focused run must cover every path the scope's range changed (src/x.js).
-    red([FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'pass', 'clean', ['src/y.js'])], 'a focused run missing a path the range changed');
-    red([FAILED(f.T), ALONE(f.T), FOCUSED(f.T, 'pass', 'clean', ['./src'])], 'a focused run naming only the directory');
-    // Without --base the range cannot be judged.
-    const nb = f.root(`red @ ${f.T}`, good);
-    assert.ok(f.rerun(nb, 'tests/a.test.js', '#99').ok);
-    r = f.reusableNoBase(nb);
-    assert.ok(!r.ok && /--base/.test(r.err), 'a rerun with no --base refuses and names the flag: ' + (r.err || ''));
-    // --base never changes a green record's reuse.
+    // A green record at the tip is reusable on its own.
     const gr = f.root(`green @ ${f.T}`, [['full', 'pass', f.T, 'clean']]);
-    assert.ok(f.reusableNoBase(gr).ok, 'a green record at the tip is reusable without --base');
+    assert.ok(f.reusable(gr).ok, 'a green record at the tip is reusable');
     // A multi-file path run is no run of the file alone.
     red([FAILED(f.T), pathRun(f.T, 'pass', 'clean', 'tests/a.test.js,tests/b.test.js'), FOCUSED(f.T)], 'a multi-file run holding the rerun file');
     // The rerun file's passing run counts only where it ran at the tree root.
@@ -195,12 +219,12 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
     g(['commit', '-q', '-m', 'later'], f.repo);
     assert.ok(!f.reusable(moved).ok, 'a rerun recorded for an earlier tip stays red at a later tip past a non-Markdown commit');
 
-    // Without the declaration the rerun never counts.
+    // The rerun needs no complete-selector declaration (ADR 0313).
     const nd = make('');
-    const ndRt = nd.root(`red @ ${nd.T}`, [FAILED(nd.T), ALONE(nd.T), FOCUSED(nd.T)]);
+    const ndRt = nd.root(`red @ ${nd.T}`, [FAILED(nd.T), ALONE(nd.T)]);
     assert.ok(nd.rerun(ndRt, 'tests/a.test.js', '#99').ok);
     r = nd.reusable(ndRt);
-    assert.ok(!r.ok && /Complete selector|declar/.test(r.err), 'no declaration stays red: ' + (r.err || ''));
+    assert.ok(r.ok && r.out === 'reusable', 'a repository with no declaration takes the rerun: ' + (r.err || ''));
 
     // A Markdown-only commit after the failed run (ADR 0189): the rerun holds at the record's commit, and every path
     // changed since passes the Markdown-only rule judged at the tip.

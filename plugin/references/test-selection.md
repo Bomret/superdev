@@ -48,8 +48,9 @@ command as given from the current directory against the files it names, and `sco
 
 **The runner.** Applies to every full and file test run. Run it through `scope.js test` from the tree the work lives
 in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the file run above. The runner runs the configured
-command as configured, `test path` runs its command as given from the current directory, and either records one run
-line with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
+command as configured, `test path` runs its command as given from the current directory, `test selector --since <ref>`
+runs the declared complete selector's command over the paths changed since `<ref>` (the carry ladder of `## Complete selector`), and each
+records one run line with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
 and `test whole` are refused with a message naming `test path` and `test full`, run nothing, and write no run line.
 
 - **Secrets.** A test command is recorded as typed and pushed with the run state. Keep a secret in the environment.
@@ -163,9 +164,9 @@ lands in.
 ## The `{paths}` token
 
 **Substitution.** Applies to the selector's command, the first fence of `## Complete selector`, which contains the token
-`{paths}`. The token stands for the changed paths, each path its own shell-quoted argument. The caller that runs the
-selector writes the command with the set in place, because no `scope.js` verb substitutes the token and no fence of
-`verification.md` other than the selector's carries it.
+`{paths}`. The token stands for the changed paths, each path its own shell-quoted argument. `scope.js test selector
+--since <ref>` puts the set in place, run from the tree root over every path changed since `<ref>`, and no fence of
+`verification.md` other than the selector's carries the token.
 
 **Which runner takes `{paths}`.** Applies to a repository choosing its selector's command. A `{paths}` form belongs to a
 runner that maps a source file to the tests covering it, such as `vitest related` or `jest --findRelatedTests`. Such a
@@ -204,45 +205,48 @@ node scripts/run-tests.js --related {paths}
 - `scripts/run-tests.js`
 ````
 
-**The complete-selector carry.** Applies to `scope.js suite reusable` under the declaration, read from the tip
-commit, never a working tree. A green record at an ancestor A carries to the tip T, with its kind, when the run trace
-backs A as it does at an exact tip and a passing focused run on a clean tree at T recorded a path set covering every
-path changed in A..T.
+**The carry ladder.** Applies to `scope.js suite reusable` for a green record at an ancestor A and the tip T, read from
+the tip commit, never a working tree. The run trace backs A as it does at an exact tip. The paths changed in A..T take
+the first rung that fits. A rename counts both its sides, a deletion counts, and the paths are listed from the root
+whatever the working directory and `diff.relative`.
 
-- **Changed paths.** A rename counts both its sides, and a deletion counts. Changed paths are listed from the root
-  whatever the working directory and `diff.relative`.
-- **Coverage.** A changed path is covered only where the recorded set names that path itself: a directory, the
-  repository root included, covers no file under it. Recorded paths are normalized to repository-root paths before
-  they are compared.
+1. **Markdown only.** Every changed path ends in `.md` and none is a test path at T. The carry needs no run at T, and
+   a passing run on a dirty tree refuses nothing.
+2. **Markdown and named test files.** Every changed path is a `.md` file that is no test path, or a test-path file that
+   exists at T and that a `path` run line of the run trace names from an earlier commit: a file run ran it by name,
+   which a helper is not. A `test path --since` line lists every changed test-path file, helpers included, so it
+   ends in a `since=<ref>` field and names no file. The carry needs a passing clean file run of the changed test files at T from
+   the tree root, which `scope.js test path --since A -- <command>` makes.
+3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run line
+   names take this rung. The carry needs the declared selector: a passing clean `scope.js test selector --since A` run
+   at T whose recorded path set covers every changed path, under a `## Complete selector` at T whose command carries
+   `{paths}`.
 
-**Refusals.** Applies to the complete-selector carry. It is refused, each time with its own reason, when:
+- **Coverage.** The selector run covers a changed path only where its recorded set names that path itself: a
+  directory, the repository root included, covers no file under it. Recorded paths are normalized to repository-root
+  paths before they are compared.
+- **No chain.** A rung is judged from A to T alone. A run over only the paths since an intermediate tip carries
+  nothing.
 
-- the section is absent, or the focused command carries no `{paths}`;
-- A is not an ancestor of T, or the record is not green;
-- a path changed in A..T is a listed path or a path under one, or is a `docs/agents/verification.md` whose **Run
-  configuration** (CONTEXT.md) differs between A and T; the reason names the part that changed;
-- the latest focused run at T failed, ran on a dirty tree, read `unknown`, covered fewer paths than changed, or
-  carries no recorded path set (a run an earlier release wrote, or one made by a direct call); only passing clean
-  runs after the last failed focused run at T count toward coverage;
-- a full, whole, or path run at T failed;
+**Refusals.** Applies to the carry ladder. It is refused, each time with its own reason, when:
+
+- A is not an ancestor of T, or the record is not green or carries a kind an earlier release wrote (`whole`);
+- `docs/agents/verification.md`'s **Run configuration** (CONTEXT.md) differs between A and T, which refuses every
+  rung; the reason names the part that changed;
+- rung 2's file run is missing at T, covers a changed test file by another name, or ran from outside the tree root;
+- rung 3 finds no `## Complete selector`, a command without `{paths}`, a changed path that is a listed selector file
+  or under one, no selector run at T, or a latest selector run that ran on a dirty tree, read `unknown`, or covered
+  fewer paths than changed;
+- a full, path, or selector run at T failed, which a later pass never hides, or the latest run at T reads `unknown`;
+- a failed run whose commit reads `unknown` stands after the record's backing run, since it could be a failed run at
+  T (INV-0009);
 - git cannot answer a step of the decision.
 
+A `focused` or `whole` run line, and a `whole` record, an earlier release wrote back no evidence and stand against
+nothing.
+
 **Read-time only.** Applies to every carry. No verb writes a carried record, and every carry is judged from its
-record's own commit. A focused run over only the paths since an intermediate tip therefore carries nothing.
-
-**The Markdown-only carry.** Applies to a repository without the declaration, and to a Markdown-only range under it.
-A green record at an ancestor A carries to T when the run trace backs A, every path changed in A..T ends in `.md`, and
-none is a test path at T. It also needs `docs/agents/verification.md` to carry the same run configuration at A and at
-T, no full, whole, path, or focused run recorded at T to have failed, and the latest run recorded at T not to read
-`unknown`.
-
-- It needs no test run at T, and a passing run on a dirty tree refuses nothing.
-- A `verification.md` git cannot read at either commit refuses.
-
-**The chained carry.** Applies under the declaration. A green record at A carries to T when some commit M on the
-ancestry path from A to T takes the complete-selector carry from A, judged at M, and M..T takes the Markdown-only
-carry, judged at T. Each leg compares the run configuration at its own two commits. A gate that reached M by carry
-leaves the record at A, so a doc pass's Markdown commits after M carry with no test run at T.
+record's own commit.
 
 ## The carry run
 
@@ -251,32 +255,35 @@ leaves the record at A, so a doc pass's Markdown commits after M carry with no t
 the gate runs the full command or refuses. Ship's CI path takes no carry, and implement runs no full suite.
 
 1. **Check the preconditions.** One `scope.js state --root <run-root>` call prints the `suite` field. The
-   preconditions are all of these, and any one missing goes to step 4:
-   - a green record at a commit A, or a red record at A whose failing test files `## The recorded rerun`'s step 1
-     recorded (its `failed` field prints `<test-file>... @ A`, and the record carries no `whole` kind);
+   preconditions are all of these, and any one missing goes to step 5:
+   - a green record at a commit A that carries no `whole` kind;
    - A differs from the tip;
-   - the record carries the kind `whole` where the gate calls `suite reusable --whole`;
    - `git merge-base --is-ancestor A <tip>` succeeds;
-   - the tip's own `docs/agents/verification.md` (`git show <tip>:docs/agents/verification.md`) carries the
-     `## Complete selector` section, and the focused command carries `{paths}`.
-2. **Run the focused command over A..<tip>.** After a red record at A, first run the files that `failed` field
-   prints through `scope.js test path <file>... -- <command running only those files>` at the tip on a clean tree,
-   from the tree root. A failing run of them is the gate's red result, as step 3 states for the focused run. Then,
-   from the tree the gate works in, at the tip on a clean tree, run `scope.js test focused --since A`. A path set too
-   large for the command to start leaves no passing run: go to step 4.
-3. **Judge the focused run.**
-   - **It fails** → the gate's red result. Record it with `scope.js suite set red <tip> --root <run-root>` (with
-     `--whole` where the gate runs the whole-repo command), and the gate takes the exit a failing full run takes. A
-     failing carry run takes no `## The recorded rerun`.
+   - `git diff --name-only --no-renames A <tip>` does not list `docs/agents/verification.md` with a changed **Run
+     configuration** (CONTEXT.md): a change to it has the gate run the full command.
+2. **Pick the rung.** `git diff --name-only --no-renames A <tip>` lists the delta. Apply the carry ladder's
+   rungs in order:
+   - **Markdown only** → make no run and go to step 4's second bullet.
+   - **Markdown and test files a file run named** → every changed test-path file exists at the tip and appears in a
+     `path` run line of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit, a
+     `--since` line (it ends in `since=<ref>`) excepted. Step 3
+     makes the file run.
+   - **Any other delta** → the tip's own `docs/agents/verification.md` (`git show <tip>:docs/agents/verification.md`)
+     must hold a `## Complete selector` section whose command carries `{paths}`, and none of the delta's paths is a
+     listed selector file; otherwise go to step 5. Step 3 makes the selector run.
+3. **Run the carry.** From the tree the gate works in, at the tip on a clean tree, run `scope.js test path --since A
+   -- <command running only those files>` for the file rung, or `scope.js test selector --since A` for the selector
+   rung, in the background (`## The two commands`). A path set too large for the command to start leaves no passing
+   run: go to step 5.
+4. **Judge it.**
+   - **It fails** → the gate's red result. Record it with `scope.js suite set red <tip> --root <run-root>`, and the
+     gate takes the exit a failing full run takes. A failing carry run takes no `## The recorded rerun`.
    - **It passes** → call `scope.js suite reusable` again. Exit 0 → the tip is carried, and the gate runs no full
      command.
-4. **No carry.** A missing precondition (such as a record at the tip itself, or a record with no `whole` kind at a
-   `--whole` gate), a refused second call, a killed or `unknown` focused run, or a path set too large: the gate takes
-   its own no-carry exit.
-   - **Ship's moved-base gate** runs the full command, or the whole-repo command where one is configured, and records
-     its result as the gate states.
-   - **Ship's local suite gate** runs the full command, or the whole-repo command where one is configured, after its
-     standing-finding check.
+5. **No carry.** A missing precondition (such as a record at the tip itself), a refused second call, a killed or
+   `unknown` carry run, a changed run configuration, or a path set too large: the gate takes its own no-carry exit.
+   - **Ship's moved-base gate** runs the full command and records its result as the gate states.
+   - **Ship's local suite gate** runs the full command after its standing-finding check.
    - **Ship's push gate** takes the local full run on the tip, and pushes nothing on a failing carry or a red, denied, or unfinished run.
 
 **The record stays.** Applies to a tip reached by carry. Write no suite record for it: the record stays at A, and the
@@ -284,10 +291,10 @@ next gate judges its own tip from A.
 
 ## The recorded rerun
 
-**Who takes it.** Applies to every gate that records a failed full run at a tip T, under the `## Complete selector`
-declaration. Run the steps below in order, once per tip. A full run at T that fails in one test file counts green once
-the rerun is recorded and passed, and step 1 records the failing test files of every attributable failed full run for
-`## The carry run` at the fix cycle's tip.
+**Who takes it.** Applies to every gate that records a failed full run at a tip T. Run the steps below in order, once
+per tip. A full run at T that failed in exactly one test file counts green once that file passes alone at T after the
+failure, with no wider run. A full run that names no failing file stays red, and step 1 records the failing test
+files of every attributable failed full run, which review's red evidence reads.
 
 1. **Attribute the failure.** Read the failed run's own output.
    - **It ran to its end**, closing on a summary that covers the whole suite, and names one or more test files and no
@@ -303,30 +310,25 @@ the rerun is recorded and passed, and step 1 records the failing test files of e
    the tip. The verb refuses a tip that already carries a rerun record, so a second failure at the tip stays red.
 4. **Run the file alone.** Run `scope.js test path <file> -- <command running only that file>` at the tip on a clean
    tree, from the tree root, through the runner. A failing or dirty rerun stays red.
-5. **Run the focused command over the scope's range.** Run `scope.js test focused --since <range-base>` at the tip on
-   a clean tree. `<range-base>` is what `scope.js base resolve --branch <branch> --base <base> --root <run-root>`
-   prints, `<base>` being the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`.
-6. **Check reuse.** Run `scope.js suite reusable --branch <branch> --base <base> --root <run-root>`; without `--base`
-   the verb refuses. Exit 0 → the gate takes its green exit, and the suite record stays `red` at T. Exit 1 → the gate
-   takes the failing-run exit.
+5. **Check reuse.** Run `scope.js suite reusable --branch <branch> --root <run-root>`. Exit 0 → the gate takes its
+   green exit, and the suite record stays `red` at T. Exit 1 → the gate takes the failing-run exit.
 
 **What `scope.js` checks.** Applies to the rerun's reuse decision. It checks the ledger and the run trace for all of
 these:
 
-- the rerun record for the tip;
+- the failed-files record for the tip names exactly one test file, and the rerun record names that file;
 - the file alone, and no other file in the same run, passing clean at the tip after the failed full run, run at the
   tree root;
 - every run of it alone recorded there after that failure, from any directory, passing clean; a run of it before the
   failure counts for nothing;
-- a passing clean focused run there after the failed full run, whose recorded path set covers every path from
-  `base resolve`'s range base to the tip;
-- the declaration, exactly one failed full run at the tip, and no failed run of another test file at the tip.
+- exactly one failed full run at the tip, and no failed run of another test file at the tip;
+- no failed run whose commit reads `unknown` after the failed full run (INV-0009).
 
 A recorded file name is read against the directory the run was made in, so `a.test.js` from `tests` is
 `tests/a.test.js`. Nothing reruns on its own, and no step reruns a failed suite until it passes.
 
 **A later tip.** Applies to a later tip U that T is an ancestor of. The `red` record at T counts at U when every check
-above holds judged at T and T..U passes the Markdown-only carry of `## Complete selector`, judged at U. A doc pass's
+above holds judged at T and T..U passes the Markdown-only rung of the carry ladder, judged at U. A doc pass's
 Markdown commits after a gate that passed on the rerun need no test run at U.
 
 ## A fix cycle's runs
@@ -359,8 +361,8 @@ cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and
   cycle makes. It closes the finding when it passes, per `review-scope-mode.md`'s `### 4.2 Red evidence`.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
-reusable` carries a green record across Markdown-only commits with no test run at the tip, through a tip a gate
-reached by the complete-selector carry too (`## Complete selector`). A `red` record at a tip that passed on
+reusable` carries a green record across Markdown-only commits with no test run at the tip, from the record's own
+commit only: a tip a gate reached by a carry needs that rung's run again at the doc tip (the carry ladder). A `red` record at a tip that passed on
 `## The recorded rerun` counts at the doc commits too.
 
 ## Fallback to the full command

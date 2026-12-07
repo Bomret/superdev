@@ -363,43 +363,33 @@ function run(argv, cwd, stdinJson) {
     }
     case 'suite': {
       const root = takeRoot(args);
-      let whole = false;
-      const wi = args.indexOf('--whole');
-      if (wi >= 0) {
-        whole = true;
-        args.splice(wi, 1);
-      }
+      // `--whole` belongs to no suite subcommand (ADR 0313): it is refused as an unknown option before any read.
+      if (args.includes('--whole')) fail('suite: unknown option "--whole"');
       if (args[0] === 'reusable') {
         const branch = libOptions().takeOption(args, '--branch');
         if (!branch) fail('suite reusable needs --branch <branch>');
-        const base = libOptions().takeOption(args, '--base');
-        // Everything but the leading `reusable` must already be stripped — an unrecognized flag (a
-        // mistyped `--whole`) left over here would silently drop the whole-repo gate instead of
-        // refusing it, and a no-kind record would then pass a `--whole` check it must fail (INV-0017).
+        // Everything but the leading `reusable` must already be stripped: an unrecognized flag left over here is refused.
         if (args.length > 1) fail(`suite reusable: unrecognized argument "${args[1]}"`);
         // A reused run it records in the `Suite` header is a ledger write, traced like every other.
-        if (libSuiteBaseGet().verbSuiteReusable(cwd, root, branch, whole, base)) ledgerEvent = { root, fields: ['suite', 'reusable', branch, ...(whole ? ['--whole'] : [])] };
+        if (libSuiteBaseGet().verbSuiteReusable(cwd, root, branch)) ledgerEvent = { root, fields: ['suite', 'reusable', branch] };
         break;
       }
       if (args[0] === 'failed') {
-        if (whole) fail('suite failed: --whole is not an option of failed');
         // The trace names the root-relative paths the ledger records, not the arguments as typed.
         const recorded = libSuiteBaseGet().verbSuiteFailed(cwd, root, args.slice(1));
         ledgerEvent = { root, fields: ['suite', 'failed', ...recorded] };
         break;
       }
       if (args[0] === 'rerun') {
-        if (whole) fail('suite rerun: --whole is not an option of rerun');
         if (args.length > 3) fail(`suite rerun: unrecognized argument "${args[3]}"`);
         libSuiteBaseGet().verbSuiteRerun(cwd, root, args[1], args[2]);
         ledgerEvent = { root, fields: ['suite', 'rerun', args[1], args[2]] };
         break;
       }
-      // `set <result> <sha>` is the whole shape — an unrecognized fourth token (a mistyped `--whole`,
-      // or `--kind whole`) must refuse rather than silently write a no-kind record.
+      // `set <result> <sha>` is the whole shape: an unrecognized fourth token is refused.
       if (args.length > 3) fail(`suite ${args[0]}: unrecognized argument "${args[3]}"`);
-      libSuiteBaseGet().verbSuite(cwd, root, args[0], args[1], args[2], whole);
-      ledgerEvent = { root, fields: ['suite', args[0], args[1], args[2], ...(whole ? ['--whole'] : [])] };
+      libSuiteBaseGet().verbSuite(cwd, root, args[0], args[1], args[2]);
+      ledgerEvent = { root, fields: ['suite', args[0], args[1], args[2]] };
       break;
     }
     case 'base': {

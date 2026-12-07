@@ -174,10 +174,10 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   assert.ok(callIn(['suite', 'set', 'green', newSha, ...SR], suiteRepo).ok, 'suite set green newSha');
   // No trace file: not reusable, so the caller runs the suite again.
   r = callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo);
-  assert.ok(!r.ok && /no full or whole run recorded/.test(r.err), 'a green record with no trace is not reusable: ' + (r.err || ''));
+  assert.ok(!r.ok && /no full run recorded/.test(r.err), 'a green record with no trace is not reusable: ' + (r.err || ''));
   traceRun(suiteRoot, 'full', 'pass', 'f'.repeat(40), 'clean');
   r = callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo);
-  assert.ok(!r.ok && /no full or whole run recorded/.test(r.err), 'a run line at another sha does not back reuse: ' + (r.err || ''));
+  assert.ok(!r.ok && /no full run recorded/.test(r.err), 'a run line at another sha does not back reuse: ' + (r.err || ''));
   traceRun(suiteRoot, 'full', 'pass', newSha, 'dirty');
   r = callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo);
   assert.ok(!r.ok && /dirty/.test(r.err), 'a dirty tree is not reusable: ' + (r.err || ''));
@@ -233,7 +233,7 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   r = callIn(['suite', 'reusable', '--branch', 'main', '--root', noSuiteRoot], suiteRepo);
   assert.ok(!r.ok && /no suite record/.test(r.err), 'no suite record is not reusable: ' + (r.err || ''));
 
-  // suite reusable: a passing full or whole run on a clean tree at the exact tip is reusable, whoever wrote it, with no
+  // suite reusable: a passing full run on a clean tree at the exact tip is reusable, whoever wrote it, with no
   // suite record or a record at another commit (ADR 0182). The latest such line at the tip decides.
   const exactTip = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
   traceRun(noSuiteRoot, 'focused', 'pass', exactTip, 'clean');
@@ -251,14 +251,6 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   );
   // The accepted run becomes the suite record (ADR 0186).
   assert.strictEqual(callIn(['get', 'suite', '--root', noSuiteRoot], suiteRepo).out, `green ${exactTip}`, 'the exact-tip route records the run it accepted');
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', '--root', noSuiteRoot], suiteRepo);
-  assert.ok(!r.ok, 'a full run at the tip does not satisfy --whole');
-  traceRun(noSuiteRoot, 'whole', 'pass', exactTip, 'clean');
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', '--whole', '--root', noSuiteRoot], suiteRepo).ok,
-    'a passing whole run at the tip satisfies --whole over a record without the kind'
-  );
-  assert.strictEqual(callIn(['get', 'suite', '--root', noSuiteRoot], suiteRepo).out, `green ${exactTip} whole`, 'an accepted whole run records the kind');
   traceRun(noSuiteRoot, 'full', 'fail', exactTip, 'clean');
   r = callIn(['suite', 'reusable', '--branch', 'main', '--root', noSuiteRoot], suiteRepo);
   assert.ok(!r.ok, 'a later failing full run at the tip refuses reuse');
@@ -269,89 +261,54 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
     callIn(['suite', 'reusable', '--branch', 'main', '--root', noSuiteRoot], suiteRepo).ok,
     'a red record at an earlier commit leaves a passing full run at the tip reusable'
   );
-  assert.strictEqual(callIn(['get', 'suite', '--root', noSuiteRoot], suiteRepo).out, `green ${exactTip} whole`, 'the record at the earlier commit is replaced by the tip, keeping the passing whole run\'s kind');
+  assert.strictEqual(callIn(['get', 'suite', '--root', noSuiteRoot], suiteRepo).out, `green ${exactTip}`, 'the record at the earlier commit is replaced by the tip');
   // A red record at the tip itself is the rerun's (ADR 0172): a passing run after it does not override it.
   assert.ok(callIn(['suite', 'set', 'red', exactTip, '--root', noSuiteRoot], suiteRepo).ok, 'suite set red at the tip');
   traceRun(noSuiteRoot, 'full', 'pass', exactTip, 'clean');
   r = callIn(['suite', 'reusable', '--branch', 'main', '--root', noSuiteRoot], suiteRepo);
   assert.ok(!r.ok && /red/.test(r.err), 'a red record at the tip is not overridden by a later passing run: ' + (r.err || ''));
 
-  // --- suite record kind: `whole` marks a run of the whole-repo command (ADR 0105, INV-0017) -----
+  // --- the `whole` kind (ADR 0313): no verb writes it, and a record an earlier release wrote parses and backs nothing -----
   const wholeTip = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
 
-  // suite set --whole: writes the trailing " whole" marker, and get suite reports it.
-  assert.ok(callIn(['suite', 'set', 'green', wholeTip, '--whole', ...SR], suiteRepo).ok, 'suite set green --whole');
-  assert.strictEqual(
-    callIn(['get', 'suite', ...SR], suiteRepo).out,
-    `green ${wholeTip} whole`,
-    'get suite reports the whole kind'
-  );
-
-  // suite reusable --whole: a green whole record on the exact tip is reusable through --whole, backed
-  // only by a `whole` run line.
-  traceRun(suiteRoot, 'full', 'pass', wholeTip, 'clean');
+  // `--whole` is an unknown option of `suite set` and `suite reusable`: refused, naming it, writing nothing.
+  const beforeWhole = fs.readFileSync(path.join(suiteRoot, 'ledger.md'), 'utf8');
+  r = callIn(['suite', 'set', 'green', wholeTip, '--whole', ...SR], suiteRepo);
+  assert.ok(!r.ok && /unknown option "--whole"/.test(r.err), 'suite set refuses --whole: ' + (r.err || ''));
   r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo);
-  assert.ok(!r.ok && /no whole run recorded/.test(r.err), 'a full run line does not satisfy --whole: ' + (r.err || ''));
-  traceRun(suiteRoot, 'whole', 'pass', wholeTip, 'clean');
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo).ok,
-    'a whole record is reusable through --whole'
-  );
+  assert.ok(!r.ok && /unknown option "--whole"/.test(r.err), 'suite reusable refuses --whole: ' + (r.err || ''));
+  assert.strictEqual(fs.readFileSync(path.join(suiteRoot, 'ledger.md'), 'utf8'), beforeWhole, 'nothing written on an unknown-option refusal');
 
-  // suite reusable: a whole run line at the tip satisfies a plain check (full or whole kind accepted).
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo).ok,
-    'a whole run line backs a plain reusable check'
-  );
+  // A ledger an earlier release wrote: the record reads back with its kind, and it backs nothing on an earlier commit.
+  const oldKindRoot = (name, record, lines) => {
+    const rt = path.join(suiteRepo, '.superdev', 'scopes', name);
+    fs.mkdirSync(rt, { recursive: true });
+    fs.writeFileSync(
+      path.join(rt, 'ledger.md'),
+      `# Ledger — ${name}\n\n**Stage:** merged\n**Branch:** main\n**Suite:** ${record}\n**Anchor:** #1 — ${name}\n\n` +
+        '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n',
+      'utf8'
+    );
+    for (const l of lines) traceRun(rt, ...l);
+    return rt;
+  };
+  const wholeOld = oldKindRoot('whole-old-suite-demo', `green @ ${newSha} whole`, [['full', 'pass', newSha, 'clean'], ['whole', 'pass', newSha, 'clean']]);
+  assert.strictEqual(callIn(['get', 'suite', '--root', wholeOld], suiteRepo).out, `green ${newSha} whole`, 'a whole record an earlier release wrote reads back');
+  r = callIn(['suite', 'reusable', '--branch', 'main', '--root', wholeOld], suiteRepo);
+  assert.ok(!r.ok && /backs nothing/.test(r.err), 'a whole record at an earlier commit backs nothing: ' + (r.err || ''));
+  const wholeRed = oldKindRoot('whole-red-suite-demo', `red @ ${wholeTip} whole`, [['full', 'pass', wholeTip, 'clean']]);
+  r = callIn(['suite', 'reusable', '--branch', 'main', '--root', wholeRed], suiteRepo);
+  assert.ok(!r.ok && /backs nothing/.test(r.err), 'a red whole record backs nothing: ' + (r.err || ''));
+  // The exact-tip route takes a passing full run whoever wrote the record, and rewrites the record with no kind.
+  const wholeTipRoot = oldKindRoot('whole-tip-suite-demo', `green @ ${wholeTip} whole`, [['full', 'pass', wholeTip, 'clean']]);
+  assert.ok(callIn(['suite', 'reusable', '--branch', 'main', '--root', wholeTipRoot], suiteRepo).ok, 'a passing full run at the tip is reusable over a whole record');
+  assert.strictEqual(callIn(['get', 'suite', '--root', wholeTipRoot], suiteRepo).out, `green ${wholeTip}`, 'the accepted run replaces the whole record with a no-kind one');
+  // A whole run line at the tip backs nothing, and a failing one stands against nothing.
+  const wholeLine = oldKindRoot('whole-line-suite-demo', `green @ ${wholeTip}`, [['whole', 'pass', wholeTip, 'clean']]);
+  r = callIn(['suite', 'reusable', '--branch', 'main', '--root', wholeLine], suiteRepo);
+  assert.ok(!r.ok && /no full run recorded/.test(r.err), 'a whole run line backs nothing: ' + (r.err || ''));
 
-  // A green record with no kind at the tip gives way to a passing whole run there: --whole accepts it and records the kind
-  // (ADR 0186).
-  assert.ok(callIn(['suite', 'set', 'green', wholeTip, ...SR], suiteRepo).ok, 'suite set green, no kind');
-  assert.ok(callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo).ok, 'a passing whole run at the tip meets --whole over a no-kind record');
-  assert.strictEqual(callIn(['get', 'suite', ...SR], suiteRepo).out, `green ${wholeTip} whole`, 'the accepted whole run records the kind');
-
-  // suite set (no --whole): a green record with no kind fails a --whole check, naming the missing
-  // kind, once no whole run passes at the tip, but still satisfies a plain check.
-  assert.ok(callIn(['suite', 'set', 'green', wholeTip, ...SR], suiteRepo).ok, 'suite set green, no kind');
-  traceRun(suiteRoot, 'whole', 'fail', wholeTip, 'clean');
-  traceRun(suiteRoot, 'full', 'pass', wholeTip, 'clean');
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo);
-  assert.ok(!r.ok && /kind/.test(r.err), 'a record with no kind fails a --whole check, naming the kind: ' + (r.err || ''));
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo).ok,
-    'the same record still satisfies a plain reusable check'
-  );
-  traceRun(suiteRoot, 'whole', 'pass', wholeTip, 'clean');
-
-  // suite reusable --whole: a red whole record is never reusable, with or without --whole, and
-  // get suite shows it as red and whole.
-  assert.ok(callIn(['suite', 'set', 'red', wholeTip, '--whole', ...SR], suiteRepo).ok, 'suite set red --whole');
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo);
-  assert.ok(!r.ok && /not green/.test(r.err), 'a red whole record is not reusable with --whole: ' + (r.err || ''));
-  r = callIn(['suite', 'reusable', '--branch', 'main', ...SR], suiteRepo);
-  assert.ok(!r.ok && /not green/.test(r.err), 'a red whole record is not reusable without --whole: ' + (r.err || ''));
-  assert.strictEqual(
-    callIn(['get', 'suite', ...SR], suiteRepo).out,
-    `red ${wholeTip} whole`,
-    'get suite shows the record as red and whole'
-  );
-
-  // suite reusable --whole: a green whole record on an earlier commit carries across Markdown-only commits.
-  assert.ok(
-    callIn(['suite', 'set', 'green', wholeTip, '--whole', ...SR], suiteRepo).ok,
-    'suite set green --whole for the earlier-commit case'
-  );
-  fs.writeFileSync(path.join(suiteRepo, planDir, 'another-tick.md'), 'ticked again\n');
-  gitSuite(['add', '.'], suiteRepo);
-  gitSuite(['commit', '-q', '-m', 'tick again'], suiteRepo);
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', ...SR], suiteRepo);
-  assert.ok(
-    r.ok && r.out === 'reusable',
-    'a whole record on an earlier commit carries with --whole across Markdown-only commits: ' + (r.err || '')
-  );
-
-  // suite set: an unrecognized flag (a mistyped `--whole`) is refused, naming it, and writes nothing —
-  // it must never silently produce a no-kind record that a later `--whole` check trusts.
+  // suite set: an unrecognized flag is refused, naming it, and writes nothing.
   const beforeUnknownFlag = fs.readFileSync(path.join(suiteRoot, 'ledger.md'), 'utf8');
   r = callIn(['suite', 'set', 'green', wholeTip, '--wholee', ...SR], suiteRepo);
   assert.ok(!r.ok && /--wholee/.test(r.err), 'suite set refuses an unrecognized flag, naming it: ' + (r.err || ''));
@@ -390,7 +347,7 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   );
 
   // A ledger written before this change carries a Suite line with no kind, and reads back unchanged:
-  // get suite reports the record with no kind, and it is reusable without --whole.
+  // get suite reports the record with no kind, and it is reusable.
   const currentTip = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
   const preFeatureRoot = path.join(suiteRepo, '.superdev', 'scopes', 'pre-feature-suite-demo');
   fs.mkdirSync(preFeatureRoot, { recursive: true });
@@ -411,68 +368,18 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
   );
   assert.ok(
     callIn(['suite', 'reusable', '--branch', 'main', '--root', preFeatureRoot], suiteRepo).ok,
-    'a pre-existing no-kind record is reusable without --whole'
+    'a pre-existing no-kind record is reusable'
   );
 
-  // suite reusable: a later focused run does not affect plain or --whole decision.
-  const focusedRoot = path.join(suiteRepo, '.superdev', 'scopes', 'focused-suite-demo');
-  fs.mkdirSync(focusedRoot, { recursive: true });
-  const focusedSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
-  traceRun(focusedRoot, 'whole', 'pass', focusedSha, 'clean');
-  traceRun(focusedRoot, 'focused', 'fail', focusedSha, 'clean');
-  fs.writeFileSync(
-    path.join(focusedRoot, 'ledger.md'),
-    '# Ledger — focused-suite-demo\n\n**Stage:** merged\n**Branch:** main\n' +
-      `**Suite:** green @ ${focusedSha} whole\n` +
-      '**Anchor:** #1 — focused\n\n' +
-      '| id | issue | title | type | depends-on | status | range |\n' +
-      '|---|---|---|---|---|---|---|\n',
-    'utf8'
-  );
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', '--root', focusedRoot], suiteRepo).ok,
-    'a later focused fail does not defeat plain reuse'
-  );
-  assert.ok(
-    callIn(['suite', 'reusable', '--branch', 'main', '--whole', '--root', focusedRoot], suiteRepo).ok,
-    'a later focused fail does not defeat --whole reuse'
-  );
-
-  // suite reusable --whole: a later whole fail defeats --whole reuse.
-  const wholeFailRoot = path.join(suiteRepo, '.superdev', 'scopes', 'whole-fail-suite-demo');
-  fs.mkdirSync(wholeFailRoot, { recursive: true });
-  const wholeFailSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
-  traceRun(wholeFailRoot, 'whole', 'pass', wholeFailSha, 'clean');
-  traceRun(wholeFailRoot, 'whole', 'fail', wholeFailSha, 'clean');
-  fs.writeFileSync(
-    path.join(wholeFailRoot, 'ledger.md'),
-    '# Ledger — whole-fail-suite-demo\n\n**Stage:** merged\n**Branch:** main\n' +
-      `**Suite:** green @ ${wholeFailSha} whole\n` +
-      '**Anchor:** #1 — whole-fail\n\n' +
-      '| id | issue | title | type | depends-on | status | range |\n' +
-      '|---|---|---|---|---|---|---|\n',
-    'utf8'
-  );
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--whole', '--root', wholeFailRoot], suiteRepo);
-  assert.ok(!r.ok && /is fail/.test(r.err), 'a later whole fail defeats --whole reuse: ' + (r.err || ''));
-
-  // suite reusable: a later fail of any kind defeats a plain check (latest run of either kind decides).
-  const mixedKindsRoot = path.join(suiteRepo, '.superdev', 'scopes', 'mixed-kinds-suite-demo');
-  fs.mkdirSync(mixedKindsRoot, { recursive: true });
-  const mixedKindsSha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: suiteRepo, encoding: 'utf8' }).trim();
-  traceRun(mixedKindsRoot, 'full', 'pass', mixedKindsSha, 'clean');
-  traceRun(mixedKindsRoot, 'whole', 'fail', mixedKindsSha, 'clean');
-  fs.writeFileSync(
-    path.join(mixedKindsRoot, 'ledger.md'),
-    '# Ledger — mixed-kinds-suite-demo\n\n**Stage:** merged\n**Branch:** main\n' +
-      `**Suite:** green @ ${mixedKindsSha}\n` +
-      '**Anchor:** #1 — mixed-kinds\n\n' +
-      '| id | issue | title | type | depends-on | status | range |\n' +
-      '|---|---|---|---|---|---|---|\n',
-    'utf8'
-  );
-  r = callIn(['suite', 'reusable', '--branch', 'main', '--root', mixedKindsRoot], suiteRepo);
-  assert.ok(!r.ok && /is fail/.test(r.err), 'a later whole fail defeats a plain check (latest of either kind): ' + (r.err || ''));
+  // suite reusable: a failing run line of a kind an earlier release wrote (`focused`, `whole`) stands against nothing; the
+  // latest full run decides.
+  const staleRoot = oldKindRoot('stale-kinds-suite-demo', `green @ ${currentTip}`, [
+    ['full', 'pass', currentTip, 'clean'], ['focused', 'fail', currentTip, 'clean'], ['whole', 'fail', currentTip, 'clean'],
+  ]);
+  assert.ok(callIn(['suite', 'reusable', '--branch', 'main', '--root', staleRoot], suiteRepo).ok, 'a later focused or whole fail does not defeat reuse');
+  const fullFailRoot = oldKindRoot('full-fail-suite-demo', `green @ ${currentTip}`, [['full', 'pass', currentTip, 'clean'], ['full', 'fail', currentTip, 'clean']]);
+  r = callIn(['suite', 'reusable', '--branch', 'main', '--root', fullFailRoot], suiteRepo);
+  assert.ok(!r.ok && /is fail/.test(r.err), 'a later full fail defeats reuse: ' + (r.err || ''));
 
   fs.rmSync(suiteRepo, { recursive: true, force: true });
 });

@@ -59,12 +59,12 @@ lazily loaded module is a getter that returns that module's own value. No module
 `reviewed set --branch <b> [--tip <sha>]|clear` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
-`suite set <green|red|denied|none> <sha> [--whole]`,
-`suite reusable --branch <b> [--whole] [--base <base-branch>]`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
+`suite set <green|red|denied|none> <sha>`,
+`suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|branch|anchor|slices|unresolved|degraded|deferred|minors|denials|docs|pr|reviewed|covered|suite|failed`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> --base <base-ref> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
@@ -89,67 +89,56 @@ repository; `get suite` prints `<result> <sha>` back, or nothing on a ledger wit
 An unrecognized argument is a refusal. No slice store commits its own records on the scope branch (ADR 0110), so a
 commit since the record counts. Four routes reach exit 0.
 
-The first route is the exact tip. The record is `green`, the run trace backs the recorded commit, and `<branch>`'s tip is
-that commit. The second route is a green record at an ancestor of the tip, carried over the range by the Markdown-only carry or the complete-selector carry.
+The first route is the exact tip. The record is `green`, the run trace backs the recorded commit with a passing clean full run, and `<branch>`'s tip is
+that commit. The second route is a green record at an ancestor of the tip, carried over the range by the carry ladder below.
 A refusal on a moved tip names the failed condition after `predates tip`. The third route is a `red` record at the tip
 under the recorded rerun. A `red` record at an ancestor of the tip also qualifies, where every path changed since passes the Markdown-only rules (ADR 0189). The fourth route is a run at the tip with no record at the tip, or a green one (ADR 0182,
-ADR 0186): the latest full or whole run the run trace records at the tip passed on a clean tree, whoever wrote it. `--whole` takes only a whole run there. A record at the tip that is not green decides
-by the third route alone. The fourth route writes the run it accepts as the record, `green @ <tip>`, with ` whole` where
-the latest whole run at the tip passed, and leaves a record that already reads so untouched. No other route writes. A write is a ledger write: `writtenRoot` checks the run digest first, and the `Suite` header change traces one `ledger suite reusable <branch>` line (`--whole` appended where the record is whole). A reuse that leaves the record untouched traces nothing.
+ADR 0186): the latest full run the run trace records at the tip passed on a clean tree, whoever wrote it. A record at the tip that is not green decides
+by the third route alone. The fourth route writes the run it accepts as the record, `green @ <tip>`, and leaves a record that already reads so untouched. No other route writes. A write is a ledger write: `writtenRoot` checks the run digest first, and the `Suite` header change traces one `ledger suite reusable <branch>` line. A reuse that leaves the record untouched traces nothing.
+Every route refuses where a failed or `unknown` run whose commit reads `unknown` stands after the run that backs the record (INV-0009, triage #265). A record that carries a kind, which an earlier release wrote as `whole`, backs nothing, and `suite set` and `suite reusable` refuse `--whole`.
 
-The **Markdown-only carry** (ADR 0128) holds when every path changed since the record ends in `.md`. No such path is a
-test path. A changed `docs/agents/verification.md` carries only where its **Run configuration** (CONTEXT.md) is the same
+The **carry ladder** (ADR 0313) judges a green record at an ancestor of the tip. `carryRefusal` of `lib/suite-base-get.js` takes
+the first rung the range changed since the record fits, and a change to the run configuration refuses every rung. A changed
+`docs/agents/verification.md` keeps the record only where its **Run configuration** (CONTEXT.md) is the same
 at both commits the carry judges: the full command as written, the prepare command, the test-path entries, and the
-complete selector's command and files (ADR 0230, ADR 0313). `runConfiguration` and `configRefusal` of
-`lib/suite-base-get.js` compare them through the readers of `lib/verification.js`. A refusal names the part that changed,
-and a `verification.md` git cannot read at either commit refuses. The carry needs no test run at the tip (ADR 0189, INV-0175). It
-refuses when the run trace records a failed full, whole, path, or focused run there. It also refuses when the latest run
-there reads `unknown`. The test paths come from the tip commit's `verification.md`.
-`isTestPath` of `lib/verification.js` reads them. The run trace's `lib/run-tree.js` wraps that classifier.
+complete selector's command and files (ADR 0230, ADR 0313). `runConfiguration` and `configRefusal` compare them through the readers of
+`lib/verification.js`. A refusal names the part that changed, and a `verification.md` git cannot read at either commit refuses.
+The test paths come from the tip commit's `verification.md`. `isTestPath` of `lib/verification.js` reads them. The run trace's
+`lib/run-tree.js` wraps that classifier.
 
-The **complete-selector carry** (ADR 0175) judges any range that changes a path not ending in `.md`. The range must
-have the record's commit as an ancestor of the tip. The tip's `docs/agents/verification.md` declares the selector in a
-`## Complete selector` section. The section's first fence is the selector's command, each list item of that section
-names one selector file in backticks, and a listed directory covers every path under it. `completeSelector` of
-`lib/verification.js` reads the section. Without the
-declaration, the non-Markdown path is the refusal. With it, the carry holds under these conditions:
+1. The **Markdown-only carry** (ADR 0128) holds when every path changed since the record ends in `.md` and none is a
+   test path. It needs no test run at the tip (ADR 0189, INV-0175). It refuses when the run trace records a failed full, path, or
+   selector run there, and when the latest run there reads `unknown`.
+2. The **file carry** holds when every changed path is Markdown or a test-path file that exists at the tip and that an earlier
+   `path` run line names. A passing clean file run of each such test file from the tree root, at the tip, is the evidence, and no
+   run there failed or reads `unknown`. A helper never takes this rung: a `test path --since` line ends in a `since=<ref>` field
+   and names no file, so neither an earlier `--since` line nor the carry run's own qualifies a helper.
+3. The **selector carry** (ADR 0175) judges any other range. The tip's `docs/agents/verification.md` declares the selector in a
+   `## Complete selector` section: its first fence is the selector's command, each list item names one selector file in
+   backticks, and a listed directory covers every path under it. `completeSelector` of `lib/verification.js` reads the section.
+   Without the declaration the path that fits no earlier rung is the refusal. With it, the carry holds where no changed path is a
+   selector file, the command carries `{paths}`, no run at the tip failed, the latest `selector` run there passed on a clean
+   tree, and one passing clean `selector` run after the last failed one recorded a path set that names every changed path
+   itself. A directory in that path set covers no file under it. A run records its path set as the fifth field of its `run` line.
 
-- No changed path is a selector file, and a changed `verification.md` keeps its run configuration.
-- The selector's command carries `{paths}`.
-- No full, whole, or path run at the tip failed.
-- The latest focused run at the tip passed on a clean tree.
-- One passing clean focused run, after the last failed focused run, recorded a path set that names every changed path itself.
-
-A directory in that path set covers no file under it. A focused run records its path set as the fifth field of its `run`
-line. A range of Markdown paths only keeps the Markdown-only rules, with or without the declaration. Under the
-declaration the two carries chain. A commit on the ancestry path from the record must pass the complete-selector carry
-from the record. Markdown-only commits from that commit up to the tip then carry the record. Each leg compares the run
-configuration at its own two commits. The walk takes children before parents.
+Where no rung holds, the gate runs the full command.
 
 `suite rerun <test-file> <triage-ref>` writes the ledger's one `**Rerun:**` header, `<file> @ <tip> <ref>`. The tip is the
-checkout's HEAD, and the file is a root-relative blob at it, its path read literally as `existsAt` reads one. The verb refuses `--whole`. A tip that already carries a
+checkout's HEAD, and the file is a root-relative blob at it, its path read literally as `existsAt` reads one. A tip that already carries a
 record refuses a second one. A record for another tip is replaced.
 
 `suite failed <test-file>...` writes the ledger's one `**Failed:**` header, `<file>... @ <tip>`: the test files a full
 run at the tip failed in. The tip is the checkout's HEAD, and each file is a root-relative blob at it, its path read literally. The verb refuses
-`--whole`, no file, and a token holding whitespace. A record for another tip is replaced.
+no file and a token holding whitespace. A record for another tip is replaced.
 Its trace line names the root-relative paths the record holds, not the arguments as typed. `get failed` prints the record back, `<file>... @ <sha>`, or nothing on a ledger with no record.
 
-The **repaired-failure carry** (ADR 0237) is a fourth route, which `suite reusable` tries where the recorded rerun
-refuses a `red` record at R. The `**Failed:**` record must name R, the record must carry no `whole` kind, and the
-gate must not ask for `--whole`. R is an ancestor of the tip and differs from it. The trace records exactly one failed full run at R,
-the complete-selector carry from R to the tip holds, and each named file passed on a clean tree at the tip in a `path`
-run from the tree root. Where both routes refuse, the refusal names each route's reason.
-
-The **recorded rerun** (ADR 0172) is the third route. `suite reusable` takes a `red` record only with `--base`. Without
-`--base` the record stays red. The record must be at the tip, or at an ancestor of it where every path changed since
-passes the Markdown-only rules (ADR 0189). The rerun record must name the record's commit, and that commit's
-`verification.md` must carry the declaration. Exactly one full run at the record's commit failed, or one whole run under
-`--whole`. No path run of another test file failed there.
-After that failed run, a run of the recorded file alone passed on a clean tree. A focused run also passed on a clean
-tree after it. That focused run's path set covers every path changed in the range that `base resolve` prints. The
-controller reads whether one test file caused the failure and quotes that reading in the triage record. The verb
-checks the trace and the ledger.
+The **recorded rerun** (ADR 0172, ADR 0313) is the third route. The record must be at the tip, or at an ancestor of it where
+every path changed since passes the Markdown-only rules (ADR 0189). The `**Failed:**` record and the rerun record must each
+name the record's commit, and the failed record names exactly the one file the rerun records. A full run that names no
+failing file leaves the record red. Exactly one full run at the record's commit failed, and no path run of another test file
+failed there. After that failed run, a run of the recorded file alone passed on a clean tree from the tree root, and no later run of
+it there failed. The controller reads whether one test file caused the failure and quotes that reading in the triage record.
+The verb checks the trace and the ledger.
 `base set` writes the `**Base:**` header, the remote base tip the base step merged into the scope branch,
 as a full commit, refusing a sha that does not resolve. `base resolve` prints the scope's range base: the
 newer of `merge-base(<ref>, <b>)` and the recorded tip, the tip counting only when it resolves and is an
@@ -582,24 +571,20 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `not-contained`, 4 `could-not-resolve`, and 1 a usage refusal. It writes tree objects,
   fetched commit objects, and `FETCH_HEAD`. It writes no ledger, trace, ref, index, or working tree. The code lives in
   `plugin/lib/contained.js`.
-- **`red-evidence --root <run-root> --branch <branch> --base <base-ref> [--ci-head <sha> --ci-file <path>]`** reads what
+- **`red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]`** reads what
   `references/review-scope-mode.md`'s `### 4.2 Red evidence` judges, from the ledger's suite record and the trace's run lines, in
   the scope checkout (ADR 0255, INV-0191). A red record at the tip or an ancestor of it prints `red <sha> files=<failed files>`,
   the files coming from a `Failed` record that carries the record's own full SHA. It prints `covered <sha> by <commit>` instead
-  where a later commit on the tip's ancestry holds passing runs that close it. There is no failed run there. Each failed file passed
-  alone on a clean tree or inside a focused run's path set. A record with no failed file is covered by a focused run over every path
-  of the scope's range. Where the focused fence repeats the full fence, a record with no failed file is covered by two kinds of run
-  instead. One is a passing full-class run on a clean tree. The other is a passing `path` run of each test file changed since that
-  is still present. `existsAt` of `git-spawn.js` decides that. A record with no failed file also takes the tip as its closer, printed `covered <sha> by <tip> clean-tip`. That
-  needs three conditions. The focused fence repeats the full fence. No test file changed from the red commit to the tip. No run at
-  the tip failed or reads `unknown` in result or commit. The review judges that line (ADR 0255). The CI pair adds `ci: <verdict> <sha>`
+  where a later commit on the tip's ancestry holds passing runs that close it (ADR 0313). No run there failed. Each failed file passed
+  in a `path` run from the tree root on a clean tree, and a record with no failed file is covered by a passing full run on a clean
+  tree. A pass the `test` verb reported by reuse is such a line. No run whose commit reads `unknown` failed after the pass. The CI pair adds `ci: <verdict> <sha>`
   through `ciJudgment` of `ci.js`. For a failed head at or behind the tip, it adds `ci-failed <check> <link> <sha>` per failed named
   check, or `covered` where a later commit's runs close it. A head that is no ancestor of the tip says so on its `ci:` line and
   raises nothing. A malformed `## CI` section prints `ci-malformed`. `none` prints where the verb read and found no finding. It
-  never prints beside `red`, `ci-failed`, a `clean-tip` line, or `ci-malformed`. `nothing-to-read` prints alone where the ledger
+  never prints beside `red`, `ci-failed`, or `ci-malformed`. `nothing-to-read` prints alone where the ledger
   holds no suite record and no CI input is given. A run whose result or commit reads `unknown` covers nothing (INV-0009). It
   refuses in these cases, naming the failed git read where one fails:
-  - a missing `--root`, `--branch`, or `--base`;
+  - a missing `--root` or `--branch`;
   - one of `--ci-head` and `--ci-file` without the other;
   - a branch that resolves to no commit;
   - an unreadable suite record or `--ci-file`;

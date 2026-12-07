@@ -164,7 +164,7 @@ test('suite reusable, red-evidence, windows, and the trace reader read a trace h
   assert.equal(reusable.stdout.trim(), 'reusable');
   assert.equal(scope(['windows', '--slice', '03', '--root', root]).status, 0);
   assert.equal(scope(['trace', '--slice', '03', '--kind', 'run', '--root', root]).stdout.split('\n').filter(Boolean).length, 2);
-  const red = scope(['red-evidence', '--root', root, '--branch', 'HEAD', '--base', 'HEAD']);
+  const red = scope(['red-evidence', '--root', root, '--branch', 'HEAD']);
   assert.doesNotMatch(red.stderr, /TypeError|at .*\.js:\d+/, 'red-evidence reads both line shapes without a crash');
   assert.equal(red.status, 0, 'red-evidence judges the trace: ' + red.stdout + red.stderr);
 });

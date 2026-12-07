@@ -65,6 +65,10 @@ test('`path --since` runs over the changed test-path files that exist, appended 
   assert.equal(e.fields[0], 'path');
   assert.deepEqual(decodePaths(e.fields[4]), ['tests/new.test.js'], 'the path run names the test file, not the deleted one');
   assert.equal(e.fields[7], '.', 'from the tree root');
+  assert.ok(e.fields.slice(9).includes(`since=${base}`), 'the line ends in a since= field, so the carry counts it as naming no file');
+  reset();
+  assert.equal(verb(['path', 'tests/new.test.js', '--', 'true']).status, 0);
+  assert.ok(!lastRun().fields.slice(9).some((f) => f.startsWith('since=')), 'an explicit file run carries no since= field');
   // From a subdirectory the command gets the file as the cwd reaches it, and the run records that spelling and the directory.
   reset();
   r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
@@ -116,4 +120,59 @@ test('The usage lists the path forms and no focused form.', () => {
   const usage = require('../plugin/lib/usage.js').usage();
   assert.doesNotMatch(usage, /test focused/);
   assert.match(usage, /test path --since <ref> -- <command>/);
+});
+
+// `test selector --since <ref>` (ADR 0313): the declared complete selector's own command over every changed path.
+const SELECTOR_DOC = '# V\n\n```sh\necho FULLRAN\n```\n\n## Complete selector\n\n```sh\nprintf \'S<%s>\\n\' {paths}\n```\n\n- `tools/select.js`\n';
+const verifRel = 'docs/agents/verification.md';
+
+test('`selector --since` runs the declared selector over every changed path, a deleted one included, and records a selector run.', () => {
+  reset();
+  write(verifRel, SELECTOR_DOC);
+  try {
+    r = verb(['selector', '--since', base]);
+    assert.equal(r.status, 0, r.stderr);
+    const got = r.stdout.split('\n').filter(Boolean);
+    assert.ok(got.includes('S<tests/gone.test.js>') && got.includes('S<lib/committed.js>') && got.includes('S<lib/old.js>'), 'the command got every changed path: ' + got.join(' '));
+    assert.ok(!got.some((l) => l.includes('ignored.txt')), 'an ignored file is no changed path');
+    e = lastRun();
+    assert.equal(e.fields[0], 'selector');
+    assert.ok(decodePaths(e.fields[4]).includes('tests/gone.test.js'), 'the selector run names the deleted path');
+    assert.equal(e.fields[7], '.', 'from the tree root');
+    // From a subdirectory the command still runs at the tree root over root-relative paths.
+    reset();
+    r = verb(['selector', '--since', base], { cwd: path.join(S, 'lib') });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes('S<lib/committed.js>'), 'root-relative paths from a subdirectory: ' + r.stdout);
+    assert.equal(lastRun().fields[7], '.');
+  } finally {
+    sh(S, ['checkout', '--', verifRel]);
+  }
+});
+
+test('`selector` refuses a repository that declares no selector, a selector command with no {paths}, no `--since`, and a ref that names no commit, running nothing.', () => {
+  const cases = [
+    [null, ['selector', '--since', base], /declares no complete selector/],
+    [SELECTOR_DOC.replace(' {paths}', ''), ['selector', '--since', base], /no command with \{paths\}/],
+    [SELECTOR_DOC, ['selector'], /needs --since <ref>/],
+    [SELECTOR_DOC, ['selector', '--since', 'no-such-ref'], /cannot resolve/],
+    [SELECTOR_DOC, ['selector', '--since', base, 'tests/new.test.js'], /takes no paths/],
+  ];
+  for (const [doc, argv, msg] of cases) {
+    reset();
+    if (doc !== null) write(verifRel, doc);
+    try {
+      r = verb(argv);
+      assert.notEqual(r.status, 0, argv.join(' ') + ' is refused');
+      assert.match(r.stderr, msg, argv.join(' ') + ': ' + r.stderr);
+      assert.ok(!/S<|FULLRAN/.test(r.stdout), argv.join(' ') + ': nothing runs');
+      assert.deepEqual(lines(), [], argv.join(' ') + ': nothing is recorded');
+    } finally {
+      sh(S, ['checkout', '--', verifRel]);
+    }
+  }
+});
+
+test('The usage lists the selector form.', () => {
+  assert.match(require('../plugin/lib/usage.js').usage(), /test selector --since <ref>/);
 });

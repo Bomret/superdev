@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { verificationCommands } = require('./verification.js');
+const { verificationCommands, completeSelector } = require('./verification.js');
 const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
@@ -17,26 +17,30 @@ const { usage } = require('./usage.js');
 // A word as the shell reads it back: left bare where it needs no quoting.
 const shellWord = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
 
+// A selector command template with every `{paths}` token replaced by the shell-quoted paths. A replacer function inserts
+// its value literally, so a path holding a `$&`-style pattern stays a path.
+const withPaths = (template, paths) => template.replace(/\{paths\}/g, () => paths.map(shellWord).join(' '));
+
 // The `--since <ref>` operand of `rest`, or undefined where `rest` holds none. Paths beside it, at any position, a missing operand,
-// a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259).
-function sinceRef(rest, top) {
+// a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259). `verb` names the refusing verb.
+function sinceRef(rest, top, verb = 'path') {
   const at = rest.indexOf('--since');
   if (at < 0) return undefined;
-  if (at > 0) fail('test path: --since takes no paths beside its ref');
+  if (at > 0) fail(`test ${verb}: --since takes no paths beside its ref`);
   const ref = rest[1];
-  if (ref === undefined || ref === '--' || ref === '') fail('test path: --since needs a ref');
-  if (ref.startsWith('-')) fail(`test path: the ref ${JSON.stringify(ref)} starts with a dash`);
-  if (rest.length > 2) fail('test path: --since takes no paths beside its ref');
-  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test path: git cannot resolve ${JSON.stringify(ref)} to a commit`);
+  if (ref === undefined || ref === '--' || ref === '') fail(`test ${verb}: --since needs a ref`);
+  if (ref.startsWith('-')) fail(`test ${verb}: the ref ${JSON.stringify(ref)} starts with a dash`);
+  if (rest.length > 2) fail(`test ${verb}: --since takes no paths beside its ref`);
+  if (gitSpawn(['rev-parse', '--verify', '--quiet', '--end-of-options', ref + '^{commit}'], top).status !== 0) fail(`test ${verb}: git cannot resolve ${JSON.stringify(ref)} to a commit`);
   return ref;
 }
 
 // Every path changed since `ref`, relative to the tree root `top`: committed and uncommitted changes against the working tree,
 // plus untracked files git does not ignore, each read NUL-separated so any file name survives.
-function changedSince(ref, top) {
+function changedSince(ref, top, verb = 'path') {
   const diff = gitSpawn(['-c', 'diff.relative=false', '-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', '-z', ref, '--'], top);
   const others = gitSpawn(['ls-files', '--others', '--exclude-standard', '-z'], top);
-  if (diff.status !== 0 || others.status !== 0) fail(`test path: git could not list the paths changed since ${JSON.stringify(ref)}`);
+  if (diff.status !== 0 || others.status !== 0) fail(`test ${verb}: git could not list the paths changed since ${JSON.stringify(ref)}`);
   return [...new Set((diff.stdout + others.stdout).split('\0').filter(Boolean))];
 }
 
@@ -52,10 +56,10 @@ function reusablePass(traceFile, key) {
   if (at < 0 || events[at].fields[1] !== 'pass') return null;
   const failed = events.slice(at + 1).some((e) => e.fields[1] === 'fail' && (e.fields[0] === 'full' || e.fields[4] === files));
   // A reuse line names the run it matched, so a chain of reuses points at the run that ran.
-  return failed ? null : (events[at].fields[9] || '').replace(/^reused=/, '') || events[at].ts;
+  return failed ? null : (events[at].fields.slice(9).find((f) => f.startsWith('reused=')) || '').replace(/^reused=/, '') || events[at].ts;
 }
 
-// `test full|timing`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
+// `test full|timing`, `test selector --since <ref>`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
 // and appends one `run` line carrying the command's own exit status (an Observed run), its duration in milliseconds, and its command as run. The run root, slice, commit, and
 // tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved, the tree
 // was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
@@ -76,6 +80,8 @@ async function verbTest(cwd, args) {
   if (kind === 'focused' || kind === 'whole') fail(`test ${kind}: refused; \`test path <file>… -- <command>\` runs the test files a change names and \`test full\` runs the full command`);
   let command;
   let files = [];
+  // `since=<ref>` ends the run line of `test path --since`, whose files are every changed test-path file, helpers included: no file run named them.
+  const marks = [];
   const at = locateStrict(path.join(cwd, 'x'));
   let runCwd = cwd;
   // The tree a configured kind runs in outside every run tree: the repository's, else the cwd.
@@ -97,6 +103,7 @@ async function verbTest(cwd, args) {
     if (!words.length || (words.length === 1 && !words[0].trim())) fail(`test path: needs a command after \`--\` (${form})`);
     command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
     if (ref !== undefined) {
+      marks.push(`since=${ref}`);
       // The changed test-path files that exist at the tip, as the cwd reaches them, appended to the command.
       files = changedSince(ref, top)
         .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
@@ -104,6 +111,21 @@ async function verbTest(cwd, args) {
       if (!files.length) fail(`test path: no test file changed since ${JSON.stringify(ref)}`);
       command += ' ' + files.map(shellWord).join(' ');
     }
+  } else if (kind === 'selector') {
+    // The declared complete selector's own command over every path changed since the ref (ADR 0313): the one run kind a code delta
+    // carries a green record by. The command is read from the tree root and runs there.
+    const tree = at ? at.tree : topOf();
+    const ref = sinceRef(args.slice(1), tree, 'selector');
+    if (ref === undefined) fail('test selector: needs --since <ref>');
+    let text = null;
+    try { text = fs.readFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), 'utf8'); } catch { /* no file: no declaration */ }
+    const declared = text && completeSelector(text);
+    if (!declared) fail('test selector: docs/agents/verification.md declares no complete selector');
+    if (!declared.command || !declared.command.includes('{paths}')) fail('test selector: the complete selector holds no command with {paths}');
+    files = changedSince(ref, tree, 'selector');
+    if (!files.length) fail(`test selector: no path changed since ${JSON.stringify(ref)}`);
+    runCwd = tree;
+    command = withPaths(declared.command, files);
   } else {
     if (!['full', 'timing'].includes(kind) || args.length > 1) fail(`test: unrecognized arguments (${usage().split('\n').find((l) => /^ {2}test /.test(l)).trim()})`);
     const tree = at ? at.tree : topOf();
@@ -126,7 +148,7 @@ async function verbTest(cwd, args) {
     const reused = at && hash0 !== 'unknown' && kind !== 'timing' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
     if (reused) {
       process.stdout.write(`test: passed at ${hash0} by ${reused}\n`);
-      if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`] })) {
+      if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, 'pass', sha, tree0, encodePaths(files), '0', command, relDir(at.tree, runCwd), hash0, `reused=${reused}`, ...marks] })) {
         process.stderr.write('test: the run line could not be written to the run trace\n');
       }
       slot.release();
@@ -178,7 +200,7 @@ async function verbTest(cwd, args) {
         // The tree hash the run line records matches a later run only where the tree held still from start to end.
         const hash1 = treeHash(at.tree);
         const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
-        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash] })) {
+        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
         }
       }
