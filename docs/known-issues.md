@@ -575,8 +575,9 @@ session loads the recorded `installPath` was not exercised, since an update woul
 
 `/superdev:conduct` starts headless `claude -p` sessions that run for hours (ADR 0310). A claude.ai login past its expiry
 fails such a session only after it starts. `claude auth status --json` prints `loggedIn`, `authMethod`, `apiKeySource`
-where an API key is in use, and `loginExpiresAt`, an ISO time for a claude.ai login. That a token login carries no
-expiry and that `apiKeySource` is absent without a key are read from the output shape, and no token login was exercised.
+where an API key is in use, and `loginExpiresAt`, an ISO time for a claude.ai login. A `CLAUDE_CODE_OAUTH_TOKEN` login reports `authMethod`
+`oauth_token`, `apiKeySource` `null`, and `loginExpiresAt` `null`; an `apiKeySource` of `null` or absent means no key is in
+use (checked 2026-12-07 on Claude Code 2.1.334, ADR 0310).
 
 **Mitigation (implemented):** `scope.js conduct auth` reads the JSON and refuses a status that is not JSON, not logged
 in, or a claude.ai login with no API key whose `loginExpiresAt` is past or unparseable. The conduct skill runs it before

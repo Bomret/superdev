@@ -221,7 +221,7 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **Ownership by tag.** A line tagged with slices belongs to the repository whose slices it names. A `scope` or `docs`
   line carries the qualified tag (`### Criterion tags`) naming its owner. A run's `dod.md` holds only its own lines,
   trimmed by `scope.js dod-own`, and run init stops on a line whose owner it cannot tell.
-- **The route.** Slices under two or more components route to `/superdev:conduct <label>`. Slices of exactly one other
+- **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <label>`. Slices of exactly one other
   repository route to `/superdev:implement <label>`, run in that repository's checkout. An anchor whose slices sit
   under this repository's component alone keeps its own route. This component count decides routing only: **Tell a
   shared anchor** keeps deciding ownership for implement, status's `waiting` rows, gates, and wrap-up (ADR 0310).

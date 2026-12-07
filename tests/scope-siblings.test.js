@@ -4,7 +4,7 @@
 // store document's `**Sibling repositories:**` bullet and the operator configuration's `issue-tracker.siblings` paths. Each
 // case builds a temporary repository, runs the CLI as a child so stderr is observable, and reads stdout and stderr.
 
-require('./fixture-git');
+const { copyFixture, templateOnce } = require('./fixture-git');
 const { test, after } = require('node:test');
 const assert = require('node:assert');
 const { spawnSync, execFileSync } = require('node:child_process');
@@ -21,13 +21,16 @@ after(() => made.forEach((d) => fs.rmSync(d, { recursive: true, force: true })))
 const DOC_HEAD = '# Slice store: Jira\n\n- **Base URL**: `https://x.atlassian.net`\n- **Repository component** (optional): `weaver.home`, the component.\n';
 const bullet = (value) => `  - **Sibling repositories:** ${value}\n`;
 
-// A repository with one commit; `doc` is the issue-tracker.md text (undefined: no document) and `info` the info.json content
-// (a string verbatim, an object as JSON, undefined: no file).
-function repo(doc, info) {
-  const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-siblings-')));
-  made.push(dir);
+const template = templateOnce((dir) => {
   execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir });
   execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: dir });
+}, 'scope-siblings-template-');
+
+// A copy of the one-commit template repository; `doc` is the issue-tracker.md text (undefined: no document) and `info` the
+// info.json content (a string verbatim, an object as JSON, undefined: no file).
+function repo(doc, info) {
+  const dir = copyFixture(template(), 'scope-siblings-');
+  made.push(dir);
   if (doc !== undefined) {
     fs.mkdirSync(path.join(dir, 'docs', 'agents'), { recursive: true });
     fs.writeFileSync(path.join(dir, 'docs', 'agents', 'issue-tracker.md'), doc);
@@ -58,6 +61,22 @@ test('A component written without backticks reads the same.', () => {
 
 test('A recorded no-siblings answer prints `none`.', () => {
   assert.strictEqual(siblings(repo(DOC_HEAD + bullet('none'))).out, 'none\n');
+});
+
+test('A backticked or capitalized `none` reads as the no-siblings answer.', () => {
+  for (const value of ['`none`', 'None', 'NONE', '`None`']) {
+    assert.strictEqual(siblings(repo(DOC_HEAD + bullet(value))).out, 'none\n', value);
+  }
+});
+
+test('Run from a linked worktree, the verb reads the main working tree\'s paths.', () => {
+  const dir = repo(DOC_HEAD + bullet('weaver'), sib({ weaver: '/work/weaver' }));
+  execFileSync('git', ['add', 'docs'], { cwd: dir });
+  execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '-m', 'doc'], { cwd: dir });
+  const wt = path.join(fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-siblings-wt-'))), 'linked');
+  made.push(path.dirname(wt));
+  execFileSync('git', ['worktree', 'add', '-q', '-b', 'linked', wt], { cwd: dir });
+  assert.strictEqual(siblings(wt).out, 'weaver\t/work/weaver\n');
 });
 
 test('No record prints `absent`: no document, no bullet, or no siblings key.', () => {

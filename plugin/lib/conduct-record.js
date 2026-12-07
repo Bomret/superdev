@@ -313,7 +313,7 @@ function auth(args, stdin) {
   if (status === null || typeof status !== 'object' || Array.isArray(status)) return console.log('refused the login status is not JSON');
   if (status.loggedIn !== true) return console.log('refused not logged in');
   const expiry = status.loginExpiresAt;
-  if (status.authMethod === 'claude.ai' && (status.apiKeySource === null || status.apiKeySource === undefined) && expiry !== null && expiry !== undefined) {
+  if (status.authMethod === 'claude.ai' && status.apiKeySource == null && expiry != null) {
     const at = typeof expiry === 'string' ? Date.parse(expiry) : NaN;
     if (Number.isNaN(at)) return console.log('refused the claude.ai login expiry is unreadable');
     if (at <= Date.now()) return console.log(`refused the claude.ai login expired at ${expiry}`);
