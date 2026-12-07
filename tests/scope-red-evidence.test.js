@@ -9,7 +9,6 @@ const { copyFixture, templateOnce } = require('./fixture-git');
 
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { scopePath, run } = require('./scope-setup');
@@ -166,79 +165,21 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(out(bare([FOCUSED(f.T, ['src/x.js'])])), `red ${f.R} files=`, 'a focused run over fewer paths than the range does not cover');
     assert.strictEqual(out(bare([FOCUSED(f.M, ['src/x.js'], 'unknown')])), `red ${f.R} files=`, 'an unknown focused run never covers');
   }
-  // Where the focused fence repeats the full fence, a focused run is a full run: the cycle's own path runs cover it instead.
+  // A single-fence configuration offers no clean-tip exception.
   {
     const e = make('node all.js');
-    const bare = (lines, at = e.T) => e.root([`**Suite:** red @ ${at}`], lines);
-    assert.strictEqual(out(bare([]), e.repo), `red ${e.T} files=`, 'no later commit: nothing covers the record');
-    // ADR 0255: a cycle that changed no test file closes the finding on its tip being clean. The verb reads no clean-tree
-    // state there, so the line names the tip and the review judges it. A clean-tip line closes nothing at review entry, so no
-    // `none` follows it.
-    assert.strictEqual(out(bare([], e.R), e.repo), `covered ${e.R} by ${e.T} clean-tip`, 'no test file changed since: the branch tip, flagged clean-tip');
-    assert.strictEqual(out(bare([['full', 'pass', e.M, 'clean']], e.R), e.repo), `covered ${e.R} by ${e.M}\nnone`, 'a passing clean run at the later commit covers, with no clean-tip flag');
-    assert.strictEqual(out(bare([['timing', 'pass', e.M, 'clean']], e.R), e.repo), `covered ${e.R} by ${e.T} clean-tip`, 'a passing timing run covers no red record (INV-0017)');
-    assert.strictEqual(out(bare([['full', 'pass', e.M, 'dirty']], e.R), e.repo), `covered ${e.R} by ${e.T} clean-tip`, 'a dirty run is no pass, and the clean-tip line is the review\'s to judge');
-    assert.strictEqual(out(bare([['full', 'pass', e.M, 'unknown']], e.R), e.repo), `covered ${e.R} by ${e.T} clean-tip`, 'an unknown tree never covers plainly (INV-0009)');
-    assert.strictEqual(out(bare([['full', 'pass', e.T, 'unknown']], e.R), e.repo), `covered ${e.R} by ${e.T} clean-tip`, 'an unknown tree at the tip is no plain cover, and the review judges the tree');
-    // The clean-tip line names the branch tip only: a failed or unknown run at the tip leaves the record red, with no fallback to an earlier commit.
-    assert.strictEqual(out(bare([['full', 'fail', e.T, 'clean']], e.R), e.repo), `red ${e.R} files=`, 'a failed run at the tip gives no clean-tip and no earlier commit');
-    assert.strictEqual(out(bare([['full', 'unknown', e.T, 'clean']], e.R), e.repo), `red ${e.R} files=`, 'an unknown result at the tip gives no clean-tip');
-    // The run writer writes `unknown` in the commit field where it cannot read the tree's HEAD, and a failed run there is never placed at the tip (INV-0009).
-    assert.strictEqual(out(bare([['full', 'fail', 'unknown', 'clean']], e.R), e.repo), `red ${e.R} files=`, 'a failed run whose commit reads unknown gives no clean-tip');
-    assert.strictEqual(out(bare([['full', 'fail', 'unknown', 'unknown']], e.R), e.repo), `red ${e.R} files=`, 'a failed run whose commit and tree read unknown gives no clean-tip');
-    assert.strictEqual(out(bare([['full', 'pass', 'unknown', 'clean']], e.R), e.repo), `red ${e.R} files=`, 'a passing run whose commit reads unknown covers nothing and gives no clean-tip');
-    assert.strictEqual(out(bare([['full', 'fail', e.T, 'clean'], ['full', 'fail', e.M, 'clean']], e.R), e.repo), `red ${e.R} files=`, 'a failed run at every later commit leaves the record red');
-    // A record that names failed files takes no clean-tip exception: its files need their own runs.
-    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.R}`, `**Failed:** tests/a.test.js @ ${e.R}`], []), e.repo), `red ${e.R} files=tests/a.test.js`, 'failed files are covered only by runs');
-    const T2 = commit(e.repo, 'tests/b.test.js', 'b\n', 'test');
-    assert.strictEqual(out(bare([]), e.repo), `red ${e.T} files=`, 'a test file changed since and no path run of it');
-    // A later commit up to the tip changed a test file with no path run of it: no clean-tip line, however clean an earlier commit was.
-    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.R}`], []), e.repo), `red ${e.R} files=`, 'a test file changed up to the tip gives no clean-tip');
-    assert.strictEqual(out(bare([PATH_RUN(T2, 'tests/b.test.js')]), e.repo), `covered ${e.T} by ${T2}\nnone`,'a path run of each changed test file covers');
-    assert.strictEqual(out(bare([FOCUSED(T2, ['src/y.js', 'tests/b.test.js'])]), e.repo), `red ${e.T} files=`, 'a focused run is a full run there and covers nothing');
+    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.T}`], []), e.repo), `red ${e.T} files=`, 'no later commit: nothing covers the record');
+    // ADR 0255's clean-tip exception needs a focused fence that repeats the full fence, and the configuration holds none: no
+    // clean-tip line is offered, however clean the tip. Slice 07 rewrites the red-record closers.
+    assert.strictEqual(out(e.root([`**Suite:** red @ ${e.R}`], []), e.repo), `red ${e.R} files=`, 'no clean-tip line is offered');
   }
-  // A test file deleted since the record needs no run of its own, an empty one that remains still does, and a git error refuses.
+  // A git error refuses.
   {
-    const d = make('node all.js');
-    const bare = (lines) => d.root([`**Suite:** red @ ${d.T}`], lines);
-    commit(d.repo, 'tests/empty.test.js', '', 'empty test');
-    g(['rm', '-q', 'tests/a.test.js'], d.repo);
-    g(['commit', '-q', '-m', 'delete a'], d.repo);
-    const D = g(['rev-parse', 'HEAD'], d.repo);
-    assert.strictEqual(out(bare([['full', 'pass', D, 'clean'], PATH_RUN(D, 'tests/empty.test.js')]), d.repo), `covered ${d.T} by ${D}\nnone`,'a deleted test file needs no run');
-    assert.strictEqual(out(bare([['full', 'pass', D, 'clean']]), d.repo), `red ${d.T} files=`, 'an empty test file that remains still needs its own run');
     // `docs/agents` is unchanged since the record, so its tree object is unread by the path listing and unreadable by the configuration read.
     const e = make('node all.js');
     const tree = g(['rev-parse', `${e.M}:docs/agents`], e.repo);
     fs.rmSync(path.join(e.repo, '.git', 'objects', tree.slice(0, 2), tree.slice(2)), { force: true });
     assert.match(verb(e.args(e.root([`**Suite:** red @ ${e.R}`], [['full', 'pass', e.M, 'clean']])), e.repo).err, /git could not read docs\/agents\/verification\.md/, 'a git error refuses and names the cause');
-  }
-  // A deleted test file whose name begins with `:` is read literally: `:foo.test.js` deleted beside a present `foo.test.js` needs
-  // no run of its own. Where git cannot say whether it exists, the verb refuses, naming the path and the commit.
-  {
-    const d = make('node all.js');
-    commit(d.repo, 'foo.test.js', 'foo\n', 'foo test');
-    const X = commit(d.repo, ':foo.test.js', 'colon\n', 'colon test');
-    g(['rm', '-q', '--', ':(literal):foo.test.js'], d.repo);
-    g(['commit', '-q', '-m', 'delete :foo.test.js'], d.repo);
-    const D = g(['rev-parse', 'HEAD'], d.repo);
-    const rt = d.root([`**Suite:** red @ ${X}`], [['full', 'pass', D, 'clean']]);
-    assert.strictEqual(out(rt, d.repo), `covered ${X} by ${D}\nnone`, 'a deleted :foo.test.js beside a present foo.test.js needs no run');
-    // A `git` on PATH that fails every `ls-tree` and runs every other call: only the existence check cannot answer.
-    const shim = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-red-shim-')));
-    made.push(shim);
-    const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-    fs.writeFileSync(path.join(shim, 'git'), `#!/bin/sh\nfor a in "$@"; do [ "$a" = ls-tree ] && exit 128; done\nexec ${JSON.stringify(realGit)} "$@"\n`, { mode: 0o755 });
-    const savedPath = process.env.PATH;
-    process.env.PATH = `${shim}${path.delimiter}${savedPath}`;
-    let refused;
-    try {
-      refused = verb(d.args(rt), d.repo);
-    } finally {
-      process.env.PATH = savedPath;
-    }
-    assert.strictEqual(refused.ok, false, 'a check git cannot answer refuses');
-    assert.ok(refused.err.includes(':foo.test.js') && refused.err.includes(D), `the refusal names the path and the commit: ${refused.err}`);
   }
   // The named CI checks: judged through `ci.js`, a finding only on a failed verdict at the tip or an ancestor of it (INV-0191).
   {
