@@ -7,9 +7,7 @@
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
-const fs = require('fs');
 const { operatorSection } = require('./operator-config.js');
-const { mainWorkTree } = require('./main-work-tree.js');
 
 const BULLET_RE = /^[ \t]*-[ \t]*\*\*Sibling repositories:?\*\*:?[ \t]*(.+)$/m;
 
@@ -36,12 +34,6 @@ function verbSiblings(cwd, args) {
   const components = recordedSiblings(readConfigDoc(cwd, 'issue-tracker.md', null, 'siblings'));
   if (components === null) return console.log('absent');
   if (!components.length) return console.log('none');
-  const infoPath = path.join(mainWorkTree(cwd, { timeout: 10000, killSignal: 'SIGKILL' }) || cwd, '.superdev', 'info.json');
-  if (fs.existsSync(infoPath)) {
-    try { JSON.parse(fs.readFileSync(infoPath, 'utf8')); } catch (e) {
-      process.stderr.write(`superdev: .superdev/info.json is not valid JSON (${e.message}); every sibling path reads absent\n`);
-    }
-  }
   let paths = operatorSection(cwd, 'issue-tracker').siblings;
   if (paths !== undefined && (!paths || typeof paths !== 'object' || Array.isArray(paths))) {
     process.stderr.write('superdev: .superdev/info.json issue-tracker.siblings is not an object of component to absolute path; every sibling path reads absent\n');

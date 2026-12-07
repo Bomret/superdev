@@ -5,8 +5,8 @@ const { test, after } = require('node:test');
 require('./fixture-git');
 
 // Suite for plugin/lib/operator-config.js's `operatorBoundMs` (ADR 0207): the parse rules of an operator bound, called in
-// process against temporary repositories. A missing file, invalid JSON, a missing section, and a missing key give the
-// fallback silently. A whole number from 1 to 2147483647 is the bound. Every other value gives the fallback and is named
+// process against temporary repositories. A missing file, a missing section, and a missing key give the fallback
+// silently. A file that is not valid JSON gives the fallback and is named once on stderr. A whole number from 1 to 2147483647 is the bound. Every other value gives the fallback and is named
 // once on stderr, silent after, because the module notes each `<section>.<key>` once per process; each rejected value
 // therefore reads its own key. One case reads the file from a linked worktree, so the main working tree's file is what
 // counts. A section that is an array or a string reads, through `operatorSection`, as an empty section. Each caller's section, key,
@@ -55,11 +55,19 @@ function read(cwd, section, key, fallback = 30000) {
   }
 }
 
-for (const [label, info] of [['no file', undefined], ['invalid JSON', '{nope'], ['no section', {}], ['no key', { s: {} }]]) {
-  test(`#silent-fallback: no file, invalid JSON, no section, and no key give the fallback and say nothing. (${label})`, () => {
+for (const [label, info] of [['no file', undefined], ['no section', {}], ['no key', { s: {} }]]) {
+  test(`#silent-fallback: no file, no section, and no key give the fallback and say nothing. (${label})`, () => {
     assert.deepStrictEqual(read(repoWith(info), 's', 'k', 1234), { ms: 1234, err: '' }, label);
   });
 }
+
+test('#invalid-json: a file that is not valid JSON gives the fallback and is named once on stderr, silent after.', () => {
+  const repo = repoWith('{nope');
+  const first = read(repo, 's', 'k', 1234);
+  assert.strictEqual(first.ms, 1234, 'the fallback applies');
+  assert.match(first.err, /^superdev: \.superdev\/info\.json is not valid JSON \(.+\); every setting in it reads as absent\n$/);
+  assert.deepStrictEqual(read(repo, 's', 'other', 99), { ms: 99, err: '' }, 'named once per process');
+});
 
 for (const [label, value, key] of [['an array section', [500], '0'], ['a string section', '12345', 'length']]) {
   test(`#section-shape: a section that is an array or a string reads as an empty section, so no key leaks out of it: \`'0'\` on \`[500]\` and \`'length'\` on \`"12345"\` give the fallback silently. (${label})`, () => {
