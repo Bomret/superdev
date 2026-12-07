@@ -422,6 +422,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   ];
   for (const rel of fullDocs) {
     for (const [text, label] of hits) {
+      if (rel === 'references/run-handoff.md' && label === 'a `scope.js test full` call') continue; // admitted once, asserted below
       const gaps = noFull({ [rel]: text });
       assert.equal(gaps.length, 1, `${rel}: flags ${label}`);
       assert.equal(gaps[0].source, rel, `${rel}: names the document`);
@@ -452,6 +453,16 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     assert.equal(noFull({ [rel]: 'Never, ever run the full command.\n' }).length, 0, `${rel}: an intensified negation of the run passes`);
     assert.equal(noFull({ [rel]: 'Never mind the record: run `test full` now.\n' }).length, 1, `${rel}: a negation before a colon break does not excuse a run`);
     assert.equal(noFull({ [rel]: '```\nscope.js test full\n```\n' }).length, 0, `${rel}: a fenced example is masked`);
+  }
+  const handoffRun = 'Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full` once on the tip.\n';
+  assert.equal(noFull({ 'references/run-handoff.md': handoffRun }).length, 0, 'run-handoff.md: its one `scope.js test full` passes (ADR 0313)');
+  assert.equal(noFull({ 'references/run-handoff.md': handoffRun + handoffRun }).length, 1, 'run-handoff.md: a second `scope.js test full` is flagged');
+  assert.equal(noFull({ 'references/run-handoff.md': handoffRun + 'Then run `scope.js test whole`.\n' }).length, 1, 'run-handoff.md: `test whole` is flagged beside its full run');
+  assert.equal(noFull({ 'references/run-handoff.md': handoffRun + 'Then run the full command.\n' }).length, 1, 'run-handoff.md: the full command in prose is flagged beside its full run');
+  for (const rel of fullDocs.filter((doc) => doc !== 'references/run-handoff.md')) {
+    const gaps = noFull({ [rel]: handoffRun });
+    assert.equal(gaps.length, 1, `${rel}: a fixture adding \`test full\` is flagged`);
+    assert.equal(gaps[0].source, rel, `${rel}: the fixture's gap names the document`);
   }
   for (const [text, label] of hits) {
     assert.equal(noFull({ 'references/scope-branch.md': baseStep(text) }).length, 1, `scope-branch base step: flags ${label}`);
@@ -557,13 +568,30 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   );
   assert.deepEqual(
     fullRun({
-      'skills/review/SKILL.md': '- **The operator asks for the full suite** in the arguments → run `test full` in place of the focused run.\n',
-      'references/review-scope-mode.md': 'The review starts no full-suite or whole-repo run, and never runs `test full`.\n```\nscope.js test full\n```\n',
+      'skills/review/SKILL.md': '- **The operator asks for the full suite** in the arguments → run `test full` in place of the file run.\n',
+      'references/review-scope-mode.md':
+        'The review starts no full-suite or whole-repo run, and never runs `test full`.\n```\nscope.js test full\n```\n' +
+        '  - **A result that names no failed test file** closes by one passing `scope.js test full` run at the cycle\'s tip.\n',
       'references/review-scope-base.md': 'Run `scope.js test focused <paths>` over the cycle.\n',
       'references/scope-mode.md': 'Run `scope.js test full`.\n',
     }),
     [],
-    'scope-review-no-full-run: the operator-asked clause, a negation, a fenced example, a focused run with paths, and a document outside the set pass',
+    'scope-review-no-full-run: the no-file closer, a negation, a fenced example, a focused run with paths, and a document outside the set pass',
+  );
+  assert.equal(
+    fullRun({ 'references/review-scope-mode.md': '  - **A result that names failed test files** closes by one passing `scope.js test full` run.\n' }).length,
+    1,
+    'scope-review-no-full-run: a `test full` on any other list item is flagged',
+  );
+  assert.equal(
+    fullRun({ 'skills/review/SKILL.md': '- **A result that names no failed test file** closes by one passing `scope.js test full` run.\n' }).length,
+    1,
+    'scope-review-no-full-run: the no-file closer excuses a hit only in review-scope-mode.md',
+  );
+  assert.equal(
+    fullRun({ 'skills/review/SKILL.md': '- **The operator asks for the full suite** in the arguments → run `test full` here.\n' }).length,
+    0,
+    'scope-review-no-full-run: the ad-hoc operator-asked clause still passes',
   );
   assert.deepEqual(
     scanScopeReviewNoFullRun(fixture({ 'skills/review/SKILL.md': 'x\n' })),

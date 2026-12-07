@@ -12,8 +12,8 @@ runner's own filter (a test name, a `-t`/`-k`/`--grep` pattern, a `file:line`) w
 - **An increment's run:** one run of the increment's test file, after its new test is written and before the code
   that passes it is. It shows the new test failing and the file's earlier tests passing. No separate passing run
   follows it.
-- **The focused run:** the tests the changed paths reach pass. Once per work unit, over its whole changed-path set,
-  after its last commit, as its last check (`## The changed-path set`).
+- **The final run:** the work's own test files pass at its tip. One file run over the test files the work changed,
+  after its last commit, as its last check (`## The build loop`). A work unit that changes no test file makes none.
 - **A gate's run:** the integrated scope passes where no record or carry already shows it.
 
 **A run that answers nothing.** Applies to every other run. Make none of these: a rerun of a passing run at the same
@@ -357,74 +357,43 @@ Markdown commits after a gate that passed on the rerun need no test run at U.
 
 ## A fix cycle's runs
 
-**No run inside the cycle.** Applies to review's fix loop. The loop runs no test inside a cycle and no full-suite run.
-The cycle's implementer runs the tests that verify its fix, per
-`## The changed-path set`. The re-review reads those runs from the run trace.
+**File runs only.** Applies to review's fix loop. The loop itself runs no test. The cycle's implementer runs the test
+files that verify its fix, per `## The build loop`, and makes one full run only where a red result names no failed
+test file. The re-review reads those runs from the run trace.
 
-## The changed-path set
+## The build loop
 
-**A chain gate's carry run.** Applies to `## The carry run`. Its set is every path changed from the suite record's
-commit to the gate's tip.
-
-**The build loop.** Applies to the implementer's TDD loop, the lite tier's inline loop, and a fix cycle.
+**Every loop run is a file run.** Applies to the implementer's TDD loop, the lite tier's inline loop, and a fix
+cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and the run trace records every run.
 
 1. **Each increment** runs its one test file once through `scope.js test path <file> -- <command>`, a runner filter
    allowed, after it writes the new test and before it writes the code that passes it. That run shows the new test
    failing and the file's earlier tests passing. No separate passing run per increment
    follows.
-2. **The final run.** Once the last increment is committed, one `scope.js test focused --since <ref>` runs over the
-   whole changed-path set as the last passing run and the final check, `<ref>` being the slice base, or `<cycle-base>`
-   on a fix cycle. Name the ref, and never build the path list in the shell. A step that works on no test file makes
-   this run too.
+2. **The final run.** Once the last increment is committed, one `scope.js test path --since <ref> -- <command>` runs
+   from the tree root over every test file the work changed, as the last passing run and the final check, `<ref>`
+   being the slice base, or `<cycle-base>` on a fix cycle. The command runs those files only. A work unit that
+   changes no test file makes no run.
 3. **A failing final run** is a RED step: fix, commit, and run it again.
-
-**Only the work's tests.** Applies to every loop run. A loop run names a ref or at least one path, or runs test files
-through `test path`. `test full`, `test whole`, and a `test focused` with neither a path nor a ref run only at ship's
-gates, and in an ad-hoc review where the operator asks for the full suite. The run trace records every run, and a
-focused command with no `{paths}` token runs verbatim.
 
 **Red evidence in a fix cycle.** Applies to a review fix cycle whose list holds a red-evidence finding.
 
-- **A finding that names failed test files** needs a passing `path` run of each at the cycle's tip, in either fence
-  configuration. Where the fences differ, make that `path` run unless the final focused run's recorded path set
-  already holds the file.
+- **A finding that names failed test files** needs a passing `scope.js test path` run of each at the cycle's tip,
+  unless the final run's recorded path set already holds the file.
 - **A finding that names no failed test file** (a failed named check, or a red suite record whose `failed` field
-  prints no file), where the fences differ → widen the final run to `scope.js test focused --since <range-base>`,
-  `<range-base>` being the scope's range base the implementer resolves from the dispatch's range-base input.
-
-**A focused fence that repeats the full fence.** Applies where the second fence of `docs/agents/verification.md`
-repeats the first. `test focused` there runs the whole suite whatever paths it gets, so the loop makes no whole-set
-run.
-
-- Each increment runs its test file through `test path`.
-- The final run is one `scope.js test path --since <ref> -- <command>` over every test file the range changed, plus
-  one `test path` run of each failed test file a red-evidence finding names, from the tree root.
-- A finding that names no failed test file widens that run to no other file. That run, passing at the cycle's tip on
-  a clean tree, closes the finding, or the clean tip does where the cycle changed no test file, per
-  `review-scope-mode.md`'s `### 4.2 Red evidence`; ship checks the evidence again.
-- A step that works on no test file makes no run. The full-suite evidence ship takes covers that work.
+  prints no file) needs one `scope.js test full` run at the cycle's tip on a clean tree, the one wide run a fix
+  cycle makes. It closes the finding when it passes, per `review-scope-mode.md`'s `### 4.2 Red evidence`.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
 reusable` carries a green record across Markdown-only commits with no test run at the tip, through a tip a gate
 reached by the complete-selector carry too (`## Complete selector`). A `red` record at a tip that passed on
 `## The recorded rerun` counts at the doc commits too.
 
-## Fallback to the full command` never applies to it.
-
 ## Fallback to the full command
 
-**The one fallback.** Applies to a focused run given paths. Run the full command instead of the focused one when the
-changed-path set is empty and the focused command consumes `{paths}`. A fixed fast subset and a self-detecting runner
-flag carry no `{paths}` token and run unchanged on an empty set. A run given a ref never falls back: `scope.js test
-focused --since <ref>` refuses an empty set and runs nothing.
-
-## Stop on a missing focused command
-
-**One fence.** Applies to a prose caller whose `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` prints `full`: `docs/agents/verification.md` holds
-the full command and no focused one. Report
-the missing focused command, name `/superdev:setup`, and run no command. Record the stop as a **degraded pass**, the
-"pass that cannot complete its own work" shape of `scope-findings.md`'s `## Degraded passes`. A caller with no run
-root, such as a standalone `/superdev:review`, takes only that shape's report half and says so in its own output.
+**No fallback inside a loop.** Applies to a loop run. A run given a ref whose range changed no test file runs
+nothing, and the loop never swaps in the full command. The one full run a fix cycle makes is the red-evidence closer
+of `## The build loop`.
 
 **Zero fences.** Applies to a `config commands` that prints `none`, a `verification.md` prose-only or gutted by a hand
 edit. Read it as `absent`, an absent file: the repository has no suite to run.
