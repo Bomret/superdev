@@ -135,7 +135,7 @@ Its trace line names the root-relative paths the record holds, not the arguments
 The **recorded rerun** (ADR 0172, ADR 0313) is the third route. The record must be at the tip, or at an ancestor of it where
 every path changed since passes the Markdown-only rules (ADR 0189). The `**Failed:**` record and the rerun record must each
 name the record's commit, and the failed record names exactly the one file the rerun records. A full run that names no
-failing file leaves the record red. Exactly one full run at the record's commit failed, and no path run of another test file
+failing file leaves the record red. Exactly one full run at the record's commit failed, and no file run of another test file
 failed there. After that failed run, a run of the recorded file alone passed on a clean tree from the tree root, and no later run of
 it there failed. The controller reads whether one test file caused the failure and quotes that reading in the triage record.
 The verb checks the trace and the ledger.
@@ -286,7 +286,7 @@ HEAD moved, the tree was dirty at either end, or the trace recorded an edit, rev
 during the run records `dirty`, so it never backs `suite reusable`. A change no hook records shows only at the two ends. A command ended by a
 signal, or a verb killed first, writes no line, and the command's run ends with the verb: a Node watcher process supervises it and ends it
 through `endRun` (a process-group kill, `taskkill /pid <pid> /t /f` on Windows), which covers `SIGKILL`. `test` ends the group with `SIGTERM`. A failed trace write prints a note on stderr and leaves the exit status unchanged.
-Every run line ends in the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index so the real index is untouched; `-` where the tree changed, HEAD moved, or the trace recorded an edit during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` line ending `reused=<timestamp>` that names the run that ran, and exits 0. A `timing` run is never reused, and a line without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235).
+Every run line ends in the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index that is a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared before `add -A` so an edit to such a file still changes the hash, which leaves the real index untouched; `-` where the tree changed, HEAD moved, or the trace recorded an edit during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` line ending `reused=<timestamp>` that names the run that ran, and exits 0. A `timing` run is never reused, and a line without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235).
 The verb holds a **Test slot** (CONTEXT.md, ADR 0291, INV-0212) while its command runs: it takes the slot after every refusal and
 before `checkRun`, `treeState`, and the trace mark, so the wait reaches no field of the run line.
 
@@ -338,7 +338,7 @@ first-moment-term, install, kill, late-fork, record, refusals, slots, tree) and 
 `scope-prepare-slots`. The rest: `scope-ledger` (init, stage, step, slice, the bullet and header records, get, status, and the ledger-fixtures pin),
 `scope-ledger-header` (`readLedgerHeader`), `scope-suite` (the suite and base records), `scope-dod-line` (the `dod-line` verb and the dod-fixtures pin), `scope-dod-tags` (the `dod-tags` verb), `scope-dod-check` (the `dod-check` verb), `scope-dod-merge` (the `dod-merge` verb), `scope-publish-adopt` (`publish`, `adopt`, and the
 `maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-windows` (the `windows` verb and `trace --window`), `scope-digest` (the digest check), `scope-untraced` (the `untraced` verb), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
-`scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A focused run for `scope.js`, or for a module it requires, selects
+`scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A `--related` run for `scope.js`, or for a module it requires, selects
 every suite that reaches it (`run-tests.js`, below).
 
 `source-set [<path>]` prints the gap audit's source set and touches no ledger and no run root (ADR 0162). It prints one
@@ -1240,14 +1240,14 @@ suite names, directly or by directory, reaches no suite. A code path no rule pla
 (`release.config.cjs`, `package.json`, `bun.lock`, the `RELEASE_TOOLING` list), which reaches only the suites that name it,
 because semantic-release and Bun read it and no suite's code under test does. An empty list runs the tail alone and exits 0. A path under
 `mods/superdev-view/` places itself: it adds `claude plugin test mods/superdev-view` before the tail, and runs no
-other suite unless one names it. A focused run with no path under `mods/superdev-view/` runs no mod suite. The
+other suite unless one names it. A `--related` run with no path under `mods/superdev-view/` runs no mod suite. The
 `require` scan is a regex over relative `require` calls, wherever the call sits. It follows the edges from the
 suite file and from its pinned file, and continues through a `plugin/lib/` module or a shared setup file under
-`tests/` (a cycle ends the walk). It stops at any other file, a hook or script having a suite of its own. A focused run is never a full suite
+`tests/` (a cycle ends the walk). It stops at any other file, a hook or script having a suite of its own. A `--related` run is never a full suite
 (INV-0017).
 
 The runner accepts three forms: no argument (the full run), `--related` as the first argument followed by paths
-(the focused run), and `-h` or `--help` (the usage on stdout, exit 0). `-h` or `--help` anywhere among the arguments
+(the `--related` run), and `-h` or `--help` (the usage on stdout, exit 0). `-h` or `--help` anywhere among the arguments
 asks for help, ahead of any refusal. Every other argument is refused: an unknown flag (`--relatd`, `--related=a.js`), a
 word before `--related`, and after it a dash-led word (a second `--related`, `-`, `--`) or an empty path. A dash-led
 path therefore cannot be passed, and no `--` separator exists. A refusal prints `run-tests: unknown argument: <arg>`
@@ -1472,7 +1472,7 @@ document, and that check's row names it.
 
 `node scripts/run-tests.js` (repo root) runs each suite under `tests/` and the tail (`invariant-check.js`
 against this repository's register, `drift-check.js`'s own `--selftest`, `drift-check.js`, and `claude plugin validate ./plugin`)
-concurrently, all under `node`, which matches the production runtime. The first failing step ends the rest. `node scripts/run-tests.js --related <path>...` is the focused run.
+concurrently, all under `node`, which matches the production runtime. The first failing step ends the rest. `node scripts/run-tests.js --related <path>...` is the selector run.
 
 ## Child DOX Index
 

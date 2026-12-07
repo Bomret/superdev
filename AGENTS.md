@@ -38,7 +38,7 @@ No prerequisite plugins.
                          the shipped tree below, `superdev-view`'s copies only `mods/superdev-view`, both as
                          the release tag holds them
 .github/workflows/     — the CI workflows, each stating what it runs in its own header. The cross-platform
-                         workflow runs the knowledge-base template suite and the write-fence suite on Linux, macOS, and
+                         workflow runs the knowledge-base template suite, the write-fence suite, and the test-run guard suite (INV-0236) on Linux, macOS, and
                          Windows (Git Bash) for every pull request to `main` (ADR 0212, INV-0152). The full-suite workflow
                          runs `node scripts/run-tests.js` on Linux for every pull request to `main`.
                          `docs/agents/verification.md` → CI names its check
@@ -171,7 +171,7 @@ end of this document names the files that own each subtree's contracts.
   answers before making it, and makes the smallest run that answers it: one test where the runner can pick it, one
   suite (`node tests/<suite>.test.js`), or `node scripts/run-tests.js --related <paths>`. A prose-only change needs the `--related` tail alone. The full
   `node scripts/run-tests.js` runs at most once per branch, before its pull request, and only when the change touches
-  code a focused run cannot reach. Parallel agents never each run the full suite. Shipped prose holds adopters' runs to
+  code a `--related` run cannot reach. Parallel agents never each run the full suite. Shipped prose holds adopters' runs to
   the same rule. [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes test selection to the reference
   that states it.
 - **Shipped code carries no test seam** (ADR 0154). Under `plugin/`, no environment variable, parameter,

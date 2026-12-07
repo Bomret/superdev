@@ -166,7 +166,7 @@ that the mod is read from its folder and has nothing to update.
 ## Verification
 
 The mod's own tests run under `claude plugin test mods/superdev-view`. The full `node scripts/run-tests.js` runs that
-command as one step, so CI's full-suite check covers them. The focused command runs it only when a changed path is under
+command as one step, so CI's full-suite check covers them. The selector's `--related` run runs it only when a changed path is under
 `mods/superdev-view/`. Each pane test case imports `test` from `hooks/testkit.ts`, which bounds a case at 60 s of wall
 clock instead of the kit's 5 s default: the bound counts time a case spends descheduled and only catches a hang.
 
