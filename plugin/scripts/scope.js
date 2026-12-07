@@ -612,9 +612,9 @@ function run(argv, cwd, stdinJson) {
     case 'siblings':
       libSiblings().verbSiblings(cwd, args);
       break;
-    // No --root: dod-check checks an anchor body on stdin, no ledger, no trace, no store call (ADR 0233).
+    // No --root: dod-check checks an anchor body on stdin, with an optional slices map and edges file, no ledger, no trace, no store call (ADR 0233, ADR 0311).
     case 'dod-check':
-      libDodCheck().verbDodCheck(stdinJson);
+      libDodCheck().verbDodCheck(args, stdinJson);
       break;
     // No --root: config reads one docs/agents/ document, at the working tree's top level or at --at <commit>, and writes nothing (INV-0213, INV-0196).
     case 'config':

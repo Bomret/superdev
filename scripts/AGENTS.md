@@ -66,7 +66,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `get stage|branch|anchor|slices|unresolved|degraded|deferred|minors|denials|docs|pr|reviewed|covered|suite|failed`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `fail-to-pass-check <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> --base <base-ref> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
-`staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `fail-to-pass <base>..<tip> -- <command>`, `prepare <tree>`, and `test`.
+`staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `fail-to-pass <base>..<tip> -- <command>`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr. `run-state` without `delete` refuses the same way.
@@ -816,6 +816,28 @@ input with an unterminated fenced code block, checking nothing.
 its anchor sync on input built from the store's Definition-of-Done lines and Absorbs line, again before each
 stage write. `tests/scope-dod-check.test.js` holds its cases.
 
+`dod-check --slices-file <path> [--edges-file <path>]` adds the ownership check of a shared anchor (ADR 0311,
+INV-0233).
+
+- **The slices map.** One `<key> <component>` line per slice. The key is a draft slice id or a store reference, and
+  both may mix. The component runs to the end of the line.
+- **The edges file.** One `<from> <to>` line per `depends-on` edge, `<from>` blocked by `<to>`. An edge a `**Gate:**`
+  line marks reads `<from> <to> gate`.
+- **A map with one component.** It checks exactly what no map checks.
+- **A map with several components.** The body needs a `## Definition of Done` heading. The global `Reachable:` and
+  `Release risk:` checks give way to the same checks over each component's own lines. Every line whose owner it cannot
+  tell is refused with its fix, as `dod-own` refuses it.
+- **A line tagged with slices of several components.** The refusal names its integrating repository:
+  `owner <component>: tag it with <keys>`. That component has a tagged slice that reaches every other tagged
+  component. A slice reaches over same-component edges and gate edges, and a gate edge reaches every slice of the
+  producer's component. An unmarked cross-component edge reaches nothing. With no such component, or several, the
+  refusal reads `ask the operator: mark a gate, or name the owner`.
+- **Other refusals.** A malformed map or edges line, a key listed twice or under two components, a repeated edge
+  pair, an edge key the map lacks, a gate edge within one component, an unknown argument, and `--edges-file` alone.
+
+`plugin/lib/dod-owner.js` holds the slices-map parser and the owner rule that `dod-check` and `dod-own` both apply,
+so plan time and run init judge a line's owner alike.
+
 `dod-own --component <name> --slices-file <path>` trims an anchor's Definition of Done to the lines one Repository
 component owns on a shared anchor (ADR 0285), in `plugin/lib/dod-own.js`. It takes no `--root`, touches no ledger and
 no trace, and makes no store call. It reads an anchor body on stdin and the slices file, one `<store-ref> <component>`
@@ -824,7 +846,8 @@ line per slice under the anchor in every repository, the component running to th
 file holds a slice of another component: it then prints only the checklist lines this component owns, a line whose tag
 names only its slices and a `scope (<name>)` or `docs (<name>)` line, in order and byte-identical. An anchor that is
 not shared prints the section unchanged. On a shared anchor it refuses, printing nothing and naming each line with a
-one-line fix, for a plain `scope` or `docs` tag, an untagged line, a tag naming slices of two components, a tag naming
+one-line fix, for a plain `scope` or `docs` tag, an untagged line, a tag naming slices of two components (fix: tag it
+with the integrating repository's slices, which `dod-check` names), a tag naming
 a reference the slices file lacks, an id-form tag, and a qualified tag naming a component no slice carries, and when
 the owned lines hold no `Reachable:` or no `Release risk:` line. It also refuses a reference listed twice, a malformed
 slices-file line, and a body with no `## Definition of Done` section. Run init pipes the rendered anchor through it

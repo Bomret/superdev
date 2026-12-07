@@ -219,7 +219,11 @@ repository's Repository component (ADR 0285). Only a repository with a Repositor
 document's `## Scope anchor` section lists the anchor's slices in every repository and tells a shared anchor.
 
 - **Ownership by tag.** A line tagged with slices belongs to the repository whose slices it names. A `scope` or `docs`
-  line carries the qualified tag (`### Criterion tags`) naming its owner. A run's `dod.md` holds only its own lines,
+  line carries the qualified tag (`### Criterion tags`) naming its owner. A criterion naming slices of several
+  repositories belongs to its **integrating repository**, the one whose tagged slice waits, over its own
+  repository's blockers and gates, on the criterion's slices in every other repository: it stays whole and
+  carries only that repository's slices (ADR 0311).
+  `scope.js dod-check --slices-file` names that repository at plan time. A run's `dod.md` holds only its own lines,
   trimmed by `scope.js dod-own`, and run init stops on a line whose owner it cannot tell.
 - **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <label>`. Slices of exactly one other
   repository route to `/superdev:implement <label>`, run in that repository's checkout. An anchor whose slices sit

@@ -1875,6 +1875,15 @@ Breaks: silently
 Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
 
+### INV-0233
+
+Class: architecture
+Concepts: Shared anchor, Integrating repository
+Statement: `/superdev:plan` writes no Definition-of-Done line to a shared anchor whose owner `scope.js dod-own` cannot tell: before any store write, its anchor check refuses a line tagged with slices of several repositories, and every participating repository owns its own `Reachable:` and `Release risk:` lines. A criterion naming slices of several repositories carries only its integrating repository's slices (ADR 0311).
+Breaks: silently
+Check: tests/scope-dod-check.test.js — a shared-anchor draft with a line naming two repositories' slices, or a repository with no own `Reachable:` or `Release risk:` line, is refused, and the derived owner is named
+Paths: plugin/lib/dod-check.js, plugin/lib/dod-owner.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md
+
 ### INV-0234
 
 Class: architecture

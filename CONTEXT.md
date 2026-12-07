@@ -565,6 +565,9 @@ _Avoid: "component" alone (that names a unit of code, **Component** above), "pro
 **Shared anchor**: a scope anchor with slices from more than one repository, each slice under its own repository's **Repository component**. Each repository runs its own scope against it. A run owns only its repository's slices and the Definition-of-Done lines they deliver. The anchor closes once every repository's slices are closed and every line on it is settled. An anchor counts as shared only for a repository that has a Repository component.
 _Avoid: "multi-repo epic" (an anchor need not be an epic), "cross-repo scope" (each repository still runs its own scope)_
 
+**Integrating repository**: the repository that owns a Definition-of-Done criterion naming slices of several repositories on a **Shared anchor**. Its tagged slice waits on the criterion's slices in every other repository, over its own repository's blockers and **Gate**s. The criterion stays whole and carries only the integrating repository's slices, so its run verifies that the pieces work together (ADR 0311).
+_Avoid: "E2E owner", "lead repository" (no repository leads the anchor)_
+
 **Sibling repository**: another repository in this repository's Jira project that a feature can spread across, recorded by `/superdev:setup` as this repository's sibling: its **Repository component** in the tracked store document, its checkout path in the **Operator configuration**. Each repository records its own siblings and writes into none of them. A shared anchor's lookup from a sibling covers its own component and every recorded sibling's, so a checkout owning no slice of the anchor finds it too. Distinct from a participant of one anchor, a repository holding slices of it, and from a **Sibling surface**, which is text in one checkout (ADR 0310).
 _Avoid: "home repo" (any sibling can start the work), "satellite"_
 
