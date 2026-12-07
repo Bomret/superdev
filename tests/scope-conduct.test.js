@@ -213,3 +213,99 @@ test('classify refuses a missing or non-numeric --exit', () => {
   refused(conduct(repo(), ['classify'], result('x')), /--exit/);
   refused(conduct(repo(), ['classify', '--exit', 'x'], result('x')), /--exit/);
 });
+
+test('elsewhere refuses when another checkout holds the record, naming it and the remedy', () => {
+  const cwd = repo();
+  const held = started();
+  const r = conduct(cwd, ['elsewhere', 'feat/x', held]);
+  refused(r, new RegExp(`${held.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}.*continue there.*conduct remove feat/x`));
+});
+
+test('elsewhere passes where no other checkout holds the record, and ignores this checkout\'s own', () => {
+  const cwd = started();
+  const free = repo();
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', free, cwd]).ok);
+});
+
+test('elsewhere matches the label, not another record in the other checkout', () => {
+  const cwd = repo();
+  const held = started('fix/x');
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', held]).ok);
+});
+
+test('elsewhere reports an unreadable path on stderr and carries on', (t) => {
+  if (process.platform === 'win32' || process.getuid?.() === 0) return t.skip('permissions are not enforced here');
+  const cwd = repo();
+  const locked = repo();
+  const held = started();
+  fs.mkdirSync(path.join(locked, '.superdev'));
+  fs.chmodSync(path.join(locked, '.superdev'), 0);
+  t.after(() => fs.chmodSync(path.join(locked, '.superdev'), 0o755));
+  const orig = process.stderr.write;
+  let noted = '';
+  process.stderr.write = (c) => { noted += c; return true; };
+  let r;
+  try { r = conduct(cwd, ['elsewhere', 'feat/x', locked, held]); } finally { process.stderr.write = orig; }
+  assert.match(noted, new RegExp(`${path.basename(locked)} cannot be read`));
+  refused(r, /continue there/);
+});
+
+test('elsewhere compares by main working tree: a linked worktree of this checkout counts as it', () => {
+  const cwd = started();
+  const linked = path.join(other(), 'wt');
+  cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd });
+  assert.ok(conduct(cwd, ['elsewhere', 'feat/x', linked]).ok);
+});
+
+test('elsewhere names the main working tree of a held checkout given as a linked worktree', () => {
+  const cwd = repo();
+  const held = started();
+  const linked = path.join(other(), 'wt');
+  cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd: held });
+  const r = conduct(cwd, ['elsewhere', 'feat/x', linked]);
+  refused(r, new RegExp(`${fs.realpathSync(held).replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}.*continue there`));
+});
+
+test('elsewhere reports a given path that is no existing directory on stderr and carries on', () => {
+  const cwd = repo();
+  const missing = path.join(other(), 'nope');
+  const orig = process.stderr.write;
+  let noted = '';
+  process.stderr.write = (c) => { noted += c; return true; };
+  let r;
+  try { r = conduct(cwd, ['elsewhere', 'feat/x', missing]); } finally { process.stderr.write = orig; }
+  assert.match(noted, /nope cannot be read/);
+  assert.ok(r.ok);
+});
+
+const auth = (status) => conduct(repo(), ['auth'], typeof status === 'string' ? status : JSON.stringify(status)).out.trim();
+const claudeAi = (extra) => ({ loggedIn: true, authMethod: 'claude.ai', ...extra });
+
+test('auth refuses a claude.ai login past its expiry with no API key', () => {
+  assert.match(auth(claudeAi({ loginExpiresAt: '2020-01-01T00:00:00.000Z' })), /^refused .*expired/);
+  assert.match(auth(claudeAi({ apiKeySource: null, loginExpiresAt: '2020-01-01T00:00:00.000Z' })), /^refused /);
+});
+
+test('auth refuses a logged-out status, non-JSON input, and an unparseable expiry, each with a reason', () => {
+  assert.match(auth({ loggedIn: false }), /^refused not logged in/);
+  assert.match(auth('not json'), /^refused .*JSON/);
+  assert.match(auth(claudeAi({ loginExpiresAt: 'soon' })), /^refused .*expiry/);
+});
+
+test('auth reads an API key, a null or absent expiry, and a future expiry as usable', () => {
+  assert.strictEqual(auth(claudeAi({ apiKeySource: 'ANTHROPIC_API_KEY', loginExpiresAt: '2020-01-01T00:00:00.000Z' })), 'usable');
+  assert.strictEqual(auth(claudeAi({ loginExpiresAt: null })), 'usable');
+  assert.strictEqual(auth(claudeAi({})), 'usable');
+  assert.strictEqual(auth(claudeAi({ loginExpiresAt: '2999-01-01T00:00:00.000Z' })), 'usable');
+});
+
+test('auth reads the expiry only for a claude.ai login without an API key', () => {
+  assert.strictEqual(auth({ loggedIn: true, authMethod: 'oauth_token', loginExpiresAt: 'garbage' }), 'usable');
+  assert.strictEqual(auth({ loggedIn: true, authMethod: 'bedrock', loginExpiresAt: '2020-01-01T00:00:00.000Z' }), 'usable');
+});
+
+test('auth reads stdin through the shipped entry point', () => {
+  const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8', timeout: 20000 });
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /^refused /);
+});

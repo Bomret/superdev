@@ -211,11 +211,13 @@ withWorktreeLock(${JSON.stringify(s.repo)}, () => {
   // bound is a multiple of the slowest reclaim this run timed. The ETIMEDOUT check rejects a waiter that exited early (one that
   // took the lock and ran); it cannot tell a waiter held back by the lock from one whose startup alone outlasted the bound.
   // A no-holder lock or record younger than the ten-second grace becomes takeable once it ages past it, so a correct waiter
-  // takes it after 10000 ms less its age: the bound stays a second short of that, from the younger of the lock's and the
-  // record's ages. A live pid's lock has no such window, because its holder keeps it for as long as it lives.
+  // takes it after 10000 ms less its age: the bound stays at half of that, from the younger of the lock's and the record's
+  // ages. The other half is headroom for the spawnSync kill timer, which fires late when this process is descheduled under
+  // load; a waiter the timer reaches only after the grace has passed takes the lock and exits before the bound. A live pid's
+  // lock has no such window, because its holder keeps it for as long as it lives.
   // Whole milliseconds: the measured reclaim is fractional, and spawnSync refuses a timeout that is no integer.
   const sameRunBound = Math.max(2500, Math.ceil(reclaimMs * 10));
-  const youngBound = (youngestAgeMs) => Math.min(sameRunBound, 10000 - youngestAgeMs - 1000);
+  const youngBound = (youngestAgeMs) => Math.min(sameRunBound, Math.floor((10000 - youngestAgeMs) / 2));
   for (const [record, ageMs, fileAgeMs] of [['', 1000], ['x', 1000], [String(process.pid), 60000], ['', 60000, 0], ['x', 60000, 0]]) {
     const bound = record === String(process.pid) ? sameRunBound : youngBound(Math.min(ageMs, fileAgeMs ?? ageMs));
     const got = lockedRun(record, ageMs, { bound, fileAgeMs });

@@ -3,7 +3,8 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0305](0305-cross-repository-gates-and-qualified-deploy-lines.md), under which a shared anchor carries
-one qualified Deploy line per repository.
+one qualified Deploy line per repository, and [ADR 0310](0310-a-repository-records-its-sibling-repositories.md),
+under which conduct and status also see a shared anchor through the repository's recorded siblings.
 
 **Context.** A slice store several repositories share marks each issue with its repository's Repository component,
 and every query a repository's run makes filters by it. Adopters plan one epic with slices for three or four

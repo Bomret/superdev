@@ -526,6 +526,34 @@ call and ended its turn. The session was re-invoked when the call exited and pri
 Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --session-id 2f0f9b2d-b757-441d-ad12-03d50eafca0c --model haiku
 --output-format json --permission-mode default` printed `session_id` `2f0f9b2d-b757-441d-ad12-03d50eafca0c`, the id it was given.
 
+## `claude -p` stops background work ten minutes after its last turn
+
+A headless `claude -p` session that ends a turn while a background subagent or Bash call runs stays alive and is
+re-invoked when that work reports. It waits only up to a ceiling, though: `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS`,
+600000 ms by default, counted from the end of the last turn. At the ceiling it prints `Background tasks still running …;
+stopping them.` to stderr, kills the work, and exits with the last turn's text as its result. A conducted implement that
+ended its turn to wait on a slice's implementer then ends with no marker line, and `scope.js conduct classify` reads
+`failed no-marker` while the slice stays `in-progress`. A session that inherits the desktop app's environment
+(`CLAUDE_CODE_ENTRYPOINT=claude-desktop`) is offered no `run_in_background` parameter, so every subagent it dispatches
+runs in the background.
+
+**Mitigation (implemented):** every start and resume the conductor and the afk driver run sets
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, which the platform's own stderr line names as the way to wait indefinitely
+(INV-0232). The `headless-bg-wait` drift check holds it.
+
+**Fix required at:** none. The ceiling is configurable, and superdev sets it.
+
+Verified 2026-12-07, on Claude Code 2.1.334: conducted session `6bd1cc37-8430-4ce6-8c7e-474b1ad93fe9` ended its last
+turn at 13:51 CET after dispatching an implementer, and its implementer's transcript ends with `[Request interrupted by
+user]` at 14:02:14 CET. The JSON result's `subagent_stats` read `requested` `unset` 3 and `killed` `system` 1, and the
+binary's default for the variable is `600000`.
+
+Verified 2026-12-07, on Claude Code 2.1.334: one prompt had `claude -p --model sonnet` dispatch a background
+general-purpose subagent running a 40 s `python3` sleep, end its turn, and print `conducted: waiting` once the report
+arrived. With `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=15000` stderr read `Background tasks still running 15s after the last
+turn …; stopping them.`, `killed` `system` was 1, and `conduct classify` printed `failed no-marker`. With
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` the subagent completed and `conduct classify` printed `waiting`.
+
 ## The afk driver reads the plugin version from the installed-plugins listing, not from `${CLAUDE_PLUGIN_ROOT}`
 
 `/superdev:afk` records the plugin version a chain would run (ADR 0306) and a child session started later must match it.
@@ -542,3 +570,20 @@ installed version (`0.131.0`, `0.132.0`), and `claude plugin list --json` printe
 `0.132.0` and `installPath` `.../cache/superdev/superdev/0.132.0`, the same values `installed_plugins.json` records after
 its `lastUpdated` of the same day. The listing reads that local record and made no network call. That a new `claude -p`
 session loads the recorded `installPath` was not exercised, since an update would change the installed plugin.
+
+## `claude auth status --json` reports whether a headless session can authenticate
+
+`/superdev:conduct` starts headless `claude -p` sessions that run for hours (ADR 0310). A claude.ai login past its expiry
+fails such a session only after it starts. `claude auth status --json` prints `loggedIn`, `authMethod`, `apiKeySource`
+where an API key is in use, and `loginExpiresAt`, an ISO time for a claude.ai login. A `CLAUDE_CODE_OAUTH_TOKEN` login reports `authMethod`
+`oauth_token`, `apiKeySource` `null`, and `loginExpiresAt` `null`; an `apiKeySource` of `null` or absent means no key is in
+use (checked 2026-12-07 on Claude Code 2.1.334, ADR 0310).
+
+**Mitigation (implemented):** `scope.js conduct auth` reads the JSON and refuses a status that is not JSON, not logged
+in, or a claude.ai login with no API key whose `loginExpiresAt` is past or unparseable. The conduct skill runs it before
+every start and resume.
+
+**Fix required at:** none.
+
+Verified 2026-12-07, on Claude Code 2.1.334: `claude auth status --json` printed `loggedIn` `true`, `authMethod`
+`claude.ai`, no `apiKeySource` key, and `loginExpiresAt` `2027-01-05T22:08:42.016Z`.

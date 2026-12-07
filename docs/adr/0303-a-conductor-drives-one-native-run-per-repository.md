@@ -5,6 +5,9 @@
 **Amends:** [ADR 0108](0108-afk-is-removed.md), whose consequence that superdev ships no command driving the chain no
 longer holds for a shared anchor.
 
+**Amended by:** [ADR 0310](0310-a-repository-records-its-sibling-repositories.md), under which the conductor also
+runs from a sibling checkout that holds no slice of the anchor.
+
 **Context.** A feature on a shared anchor (ADR 0285) is planned from one checkout, but each repository runs its own
 `/superdev:implement`, so the operator opens a session per checkout and sequences cross-repository blockers by hand.
 A Claude Code subagent starts in the main conversation's working directory and has no per-subagent directory field,

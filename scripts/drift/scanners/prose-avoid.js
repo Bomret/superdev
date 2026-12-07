@@ -505,7 +505,28 @@ function scanConductPermissionModes(root) {
   return gaps;
 }
 
+// scanHeadlessBgWait(): the `headless-bg-wait` check (INV-0232). Every line of the conduct skill and the afk skill that
+// runs `claude -p --` sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so a headless session waits for its own background
+// work. A prose mention of a `claude -p` session carries no flag and is outside the check. It reads those two files.
+const HEADLESS_START = /\bclaude -p --/;
+const BG_WAIT_OFF = /\bCLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\s+claude -p --/;
+function scanHeadlessBgWait(root) {
+  const gaps = [];
+  for (const skill of HEADLESS_DRIVER_SKILLS) {
+    const text = readDoc(root, skill);
+    if (text === null) {
+      gaps.push(missingDoc(skill));
+      continue;
+    }
+    text.split('\n').forEach((line, i) => {
+      if (HEADLESS_START.test(line) && !BG_WAIT_OFF.test(line)) gaps.push({ source: skill, line: i + 1 });
+    });
+  }
+  return gaps;
+}
+
 module.exports = {
+  scanHeadlessBgWait,
   scanConductPermissionModes,
   scanRetiredScopeTerms,
   scanScopeReviewNoFullRun,
