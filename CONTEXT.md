@@ -565,6 +565,9 @@ _Avoid: "component" alone (that names a unit of code, **Component** above), "pro
 **Shared anchor**: a scope anchor with slices from more than one repository, each slice under its own repository's **Repository component**. Each repository runs its own scope against it. A run owns only its repository's slices and the Definition-of-Done lines they deliver. The anchor closes once every repository's slices are closed and every line on it is settled. An anchor counts as shared only for a repository that has a Repository component.
 _Avoid: "multi-repo epic" (an anchor need not be an epic), "cross-repo scope" (each repository still runs its own scope)_
 
+**Integrating repository**: on a **Shared anchor**, the repository that owns a Definition-of-Done criterion naming slices of several repositories: the one whose tagged slice waits, through **Gate**s only, on the criterion's slices in every other repository. The criterion stays whole and carries only the integrating repository's slices, so its run verifies that the pieces work together (ADR 0311).
+_Avoid: "E2E owner", "lead repository" (no repository leads the anchor)_
+
 **Conductor**: the session running `/superdev:conduct` for a feature on a **Shared anchor**. It starts every participating repository's chain as a headless `claude -p` session inside that repository's checkout, relays each session's questions to the operator, and clears **Gate**s. It builds no slice and writes no run root (ADR 0303).
 _Avoid: "orchestrator" (the glossary avoids it for the **Controller**), "driver"_
 
