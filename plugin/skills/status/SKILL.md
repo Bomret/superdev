@@ -68,7 +68,9 @@ Applies to a configured store. Run each listing the store document owns:
 
 A gap line prints above the table and stops nothing else.
 
-**A listing fails.** Applies when any listing fails: store unreachable, token rejected, timeout, or no CLI login. Print one line after the ledger report naming that listing and what it returned. Stop with no table and no move.
+**List the candidates across siblings.** Applies to the Scope anchors listing. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings`. A line naming a sibling, whether it reads a path or `absent`, → list the anchors through the store document's **List the candidates across siblings** call, and **List feature slices** as that call states. `none` or `absent` → make **List the candidates**, and the report is unchanged. A store document without the call falls back to **List the candidates**, with one gap line above the table naming `/superdev:setup`. The sibling listing only discovers anchors that hold no slice of this repository. Count every slice, and route every anchor holding one, from the own-component listing (**List feature slices** with the own-component clause), so an anchor holding an own slice keeps the row and slice counts it has without a sibling record. An anchor the sibling listing returned whose slices all sit under other recorded siblings is a **sibling-only anchor** (`## The backlog survey: anchor routing`).
+
+**A listing fails.** Applies when any listing fails: store unreachable, token rejected, timeout, or no CLI login. Print one line after the ledger report naming that listing and what it returned. Stop with no table and no move. A failed sibling listing names the sibling record (`docs/agents/issue-tracker.md`'s `**Sibling repositories:**` bullet and `issue-tracker.siblings` in `.superdev/info.json`) and `/superdev:setup` as the remedy.
 
 ## The backlog survey: run roots
 
@@ -95,6 +97,7 @@ Applies to every run root and every open anchor. Take the first row that fits.
 | run root over an open anchor, stage `closed`, a Repository component configured and the store document's **List an anchor's slices in every repository** call missing or failing | `blocked`, naming the missing call (`/superdev:setup`) or the failed listing |
 | run root over an open anchor, stage `closed` | `blocked`; close the anchor, since run init adopts no `closed` run |
 | run root over an open anchor, any other stage | route by its ledger, whatever the snapshot reads |
+| open sibling-only anchor, no run root, not matched by an earlier row | route by `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*'s **The route.** bullet: slices under two or more components → `ready`, act `/superdev:conduct <feature-label>`; slices under one component → `ready`, act `/superdev:implement <feature-label>` in that repository's checkout (the path `scope.js siblings` printed, else its component name). It is never `needs planning` for lacking own slices; dependencies, release, and claim rows still apply first |
 | open anchor, no run root, store document's `## Run state` declares the store snapshot-less | anchor with no run root |
 | open anchor, no run root, no `## Run state` section and no marker, or snapshot stage `planned` | anchor with no run root |
 | snapshot unreadable: heading without marker, marker pair without `**Stage:**`, unpaired or repeated marker, stage or step outside `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger` vocabulary | `blocked`, naming what could not be read |
@@ -129,10 +132,10 @@ Applies to every open anchor, triage record, intent record, running, stranded, `
 | `claimed` | an open anchor with no run root or a matched run root at `planned`, claimed by someone else (`## Claims`) | `claimed by <assignees> — theirs; /superdev:implement asks before taking it over` |
 | `waiting` | an anchor dependency it records is unsatisfied; or a `closed` run root over an open shared anchor while another repository's slice under it is open, or while every slice is closed and a Definition-of-Done line on the anchor is unsettled | the anchor it waits on; for a shared anchor with an open slice, `waits on <components> — open slices there`, naming each component with an open slice; for one with only unsettled lines, `waits on <owners> — unsettled lines`, naming each unsettled line's owner |
 | `absorbed` | a triage record an open anchor's Absorbs line names | the absorbing anchor's own next step, naming that anchor; for a `claimed` absorbing anchor, its claim, with no `/superdev:implement` |
-| `needs planning` | a triage record no open anchor's Absorbs line names, or an anchor that is neither itself a slice nor has slices beneath it | `/superdev:plan` |
+| `needs planning` | a triage record no open anchor's Absorbs line names, or an anchor that is neither itself a slice nor has slices beneath it, in this repository or, for a sibling-only anchor, in a recorded sibling | `/superdev:plan` |
 | `intent` | an open intent record | `/superdev:plan` — it offers the record |
 | `unreleased` | an anchor with no release signal (store document's `## Release`) | a release decision |
-| `ready` | every remaining anchor: released, dependencies satisfied, and no run root or a matched run root at `planned` | `/superdev:implement <feature-label>` |
+| `ready` | every remaining anchor: released, dependencies satisfied, and no run root or a matched run root at `planned` | `/superdev:implement <feature-label>`; for a sibling-only anchor over two or more components, `/superdev:conduct <feature-label>`; over one, `/superdev:implement <feature-label>` in the owning checkout |
 | `untriaged` | an open store record with no feature label, no triage signal, and no intent signal | read it — a human decides |
 
 ## Shipped routing
