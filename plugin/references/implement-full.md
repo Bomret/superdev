@@ -128,7 +128,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      slice hand none. The sweep fix dispatch hands the path or `none` too (`implement-full-minor-sweep.md`'s step 1).
 
    `agents/implementer.md` owns the rest, and the dispatch restates none of it: `## Scope of the work`, `### Defect
-   repair` (a `fix` change type starts a `behavior` slice at `references/diagnosis.md`), `### Running tests`, `### Fail-to-pass run`, `### A dependency you add`, `### Edit
+   repair` (a `fix` change type starts a `behavior` slice at `references/diagnosis.md`), `### Running tests`, `### A dependency you add`, `### Edit
    tools`, `## A failing test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.
 
    **Pilot the first wave.** Applies to a fresh scope with nothing merged yet. Dispatch a single slice first and take
@@ -142,7 +142,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    It gets no implementer dispatch and takes no place under the cap: build it yourself in its own slicetree, cut and
    prepared per `## Branch model`'s **A slicetree per slice**. Work by these `agents/implementer.md` sections:
    `## Scope of the work`, `## Test applicability`, `## Surgical edits`, `### Edit tools`, `### Defect repair`,
-   `### Running tests`, `### Fail-to-pass run`, `## Documentation`, and `## A failing test your slice did not cause`.
+   `### Running tests`, `## Documentation`, and `## A failing test your slice did not cause`.
    `<run-root>/slicetrees/<id>` is the tree of every edit, run, and commit (`git -C`).
    - Seed its progress log, write no `dispatch:` line, and append your own outcome line once it is committed.
    - Commit on `slice/<scope>/<id>`, the message per `commit-messages.md`. It invents no test. A commit git refuses
@@ -168,14 +168,6 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    **Observations.** Applies to a defect the implementer reports, or one you meet in its report, that no slice of
    this scope covers and the scope did not cause. Capture it now, per `scope-findings.md`'s `## Observations`.
 
-   **A `behavior` slice's fail-to-pass outcome comes from its implementer.** Applies where the slice's range, from the
-   commit its slice branch was cut from to the slice branch's tip, changes both a test-path file
-   (`docs/agents/verification.md`'s `## Test paths`, the defaults where it has none) and another file, and its
-   test-path changes are not all deletions. Read the implementer's `fail-to-pass` line with `node
-   "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind fail-to-pass --root <run-root>` before you
-   dispatch `superdev:slice-reviewer`. A range with no such line is a report defect: send the report back in the same
-   cycle.
-
    **A report whose log holds no self-check entry goes back.** Applies before the slice review of a slice's build,
    and before the re-review of a slice fix. Read the slice's progress log for the current entry under the heading this
    dispatch named (`Self-check — build`, or `Self-check — fix cycle <n>`). A report whose log lacks it is a report
@@ -184,12 +176,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - A `not observable` concern goes on to the slice review, which judges it like any claim.
    - The slice-review dispatch hands the log path, never the entry's text.
 
-   **A fail-to-pass `unknown` is no finding.** Applies to a `fail-to-pass` trace line reading `unknown`. Start no fix
-   cycle for it. The scope run's first non-exempt `unknown` is an observation, per `scope-findings.md`'s `##
-   Observations`; an inherited one, whose control failure also shows at the slice's base, earns none.
-
-   **The slice review runs no test.** Applies to every slice review. You run no fail-to-pass run and no test run for
-   it, and hand it no tip result. The implementer's recorded runs and its fail-to-pass outcome are the slice's
+   **The slice review runs no test.** Applies to every slice review. You run no test for
+   it, and hand it no tip result. The implementer's recorded runs are the slice's
    evidence.
 
    **A `behavior` slice's review.** Applies to a `behavior` slice. Move it to `in-review` in the store and run `node
@@ -202,7 +190,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - the slice `spec` and `acceptance`, and the global constraints;
    - the **subject**: the slice's range on a first review, and on a re-review the fix cycle's range, from the tip the
      latest earlier review read to the current tip (`implement-full-fix-cycle.md`'s `## The re-review dispatch`);
-   - the ranges for the fail-to-pass check, both ends full commits: the slice's range, from the commit its branch was
+   - the ranges for the untraced-write listing, both ends full commits: the slice's range, from the commit its branch was
      cut from to the tip the first review read, and on a re-review the fix cycle's range too;
    - the progress-log path and the heading of its entry, `Review — cycle <n>`;
    - on a `behavior` slice, the verify skill's path, or `none`, the value the implementer dispatch handed. It is
@@ -218,10 +206,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    and read the reviewer's current entry for the fix list, the queued Minors' remedies, and the mechanical judgment.
    - **No finding and no warranted cut** → merge the slice with no fix cycle.
    - **Only Minors, warranted cuts included** → **A Minor-only verdict merges the slice into the Minor queue**.
-   - **Only unclosable Pass-to-pass findings left among the Critical and Important ones**, beside any deferred ones →
-     the slice's loop ends at once, before the cap, with no fix cycle. The slice merges, its Minors join the Minor
-     queue, and the run's final report names each unclosable finding with its slice, its case, and its reason.
-   - **Any Critical or Important finding outside the deferred and unclosable ones** → read
+   - **Any Critical or Important finding outside the deferred ones** → read
      `${CLAUDE_PLUGIN_ROOT}/references/implement-full-fix-cycle.md` and run its `## Fix cycles` until the slice's loop
      ends.
    - **A finding whose remedy may add a capability the `spec` and the Definition of Done never named** → read that
@@ -236,8 +221,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      merge-conflict fix keeps its handling in step 4.
 
    **A Minor-only verdict merges the slice into the Minor queue.** Applies to a review, first or re-review, whose
-   remaining findings outside the deferred and unclosable ones are only Minor, warranted cuts included, and at the cap
-   to a remainder of Minors beside only **Pass-to-pass** or **Missing fail-to-pass run** findings. The slice's loop
+   remaining findings outside the deferred ones are only Minor, warranted cuts included. The slice's loop
    ends with no further fix cycle. Before the slice merges with open Minors:
    1. **Write every open finding into the slice's progress log.** Append one entry headed `Open Minors` that lists
       each Minor with its `file:line`, what is wrong, and how to fix it, copied from the reviewer's log entry, every

@@ -1,6 +1,6 @@
 # Review in scope mode: coverage findings
 
-Applies to a scope-mode `/superdev:review` whose fix list holds an **Unreviewed slice** or a **Missing fail-to-pass run** finding. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s §4.6 sends it here. `<run-root>` is the value `review-scope-mode.md` names, and a `§` number names that file's step.
+Applies to a scope-mode `/superdev:review` whose fix list holds an **Unreviewed slice** finding. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s §4.6 sends it here. `<run-root>` is the value `review-scope-mode.md` names, and a `§` number names that file's step.
 
 ## An Unreviewed slice finding
 
@@ -12,7 +12,3 @@ Applies to a scope-mode `/superdev:review` whose fix list holds an **Unreviewed 
 - Read its entry under that heading below that line for any step that needs more than the summary. A review whose entry there is missing goes back to that same reviewer through SendMessage to append it before you act on the verdict.
 - The progress log is input for it to check against the code, not a verdict to adopt.
 - Leave the finding out of §4.7's fix dispatch, dispatching no implementer when no other finding remains in the fix list. The run trace records that dispatch on the slice, which closes the finding at the re-review.
-
-## A Missing fail-to-pass run finding
-
-**The range.** Applies to a **Missing fail-to-pass run** finding in the fix list. It joins the fix dispatch of §4.7, whose implementer runs the verb over the finding's range. A slice whose ledger row records no range first has its range recorded: read the slice's commits from the scope branch's log, run `scope.js slice <id> merged --range <base>..<tip> --root <run-root>`, and name that range in the fix dispatch.

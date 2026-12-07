@@ -14,8 +14,6 @@ runner's own filter (a test name, a `-t`/`-k`/`--grep` pattern, a `file:line`) w
   follows it.
 - **The focused run:** the tests the changed paths reach pass. Once per work unit, over its whole changed-path set,
   after its last commit, as its last check (`## The changed-path set`).
-- **The fail-to-pass run:** the tests detect the change. Once per range, after the focused run. It reuses a passing
-  run from the run trace where it admits one, and settles from the trace where the trace holds every run it needs.
 - **A gate's run:** the integrated scope passes where no record or carry already shows it.
 
 **A run that answers nothing.** Applies to every other run. Make none of these: a rerun of a passing run at the same
@@ -60,21 +58,19 @@ however the call is piped, redirected, backgrounded, or wrapped.
 - **The whole-repo command** is the third command (`## Whole-repo command`). `scope.js suite reusable` reads its runs
   too.
 
-**The background wait.** Applies to every test run, every `scope.js fail-to-pass` call, and every `scope.js prepare`
+**The background wait.** Applies to every test run and every `scope.js prepare`
 call, in the main session and in a dispatched subagent alike. Run it in the background, redirected to a file outside
 the working tree, with its exit status appended: `<run> > "$f" 2>&1; echo "exit=$?" >> "$f"`. Wait with Bash calls
 that each end within 170 s: `timeout 170 sh -c 'until grep -q "^exit=" "$f"; do sleep 5; done'`. Repeat the call until the
 file holds the `exit=` line. Then read the file (ADR 0264, ADR 0291).
 
-- **A run may first wait for a test slot.** The `test`, `fail-to-pass`, and `prepare` verbs each hold one of the
+- **A run may first wait for a test slot.** The `test` and `prepare` verbs each hold one of the
   repository's **Test slots** (CONTEXT.md) while their command runs, and wait while none is free. A waiter prints one
   stderr line naming the run that holds the slot and its record.
 - **The Bash ceiling never ends a run.** The ceiling is 600000 ms unless `BASH_MAX_TIMEOUT_MS` raises it, and a run
-  that waits for a slot, or one whose two runs and preparations outlast it, would end at it in the foreground. Claude
+  that waits for a slot, or one whose run and preparation outlast it, would end at it in the foreground. Claude
   Code also moves a subagent's foreground Bash call to the background after about 180 s, whatever its `timeout`, and
   stops it when the subagent's run ends.
-- **`scope.js fail-to-pass`** runs its command twice, after a prepare where one is configured, and holds one slot for
-  the whole call. A verb the ceiling kills writes no outcome line.
 - Start no second copy of a running run, and end no turn while it runs.
 
 ## Affected form
@@ -124,18 +120,6 @@ that fails, is ended by a signal, cannot start, or changes a tracked file exits 
   directory. The next call on that tree skips the command and prints one note while the command is the same, every
   untracked path the run left is still there, and every tracked change and every new untracked file git does not
   ignore is a Markdown file. A test, source, or manifest change runs the command again.
-
-**`scope.js fail-to-pass`'s preparation.** Applies to the fail-to-pass verb. It runs the prepare command in its own
-worktree before each of its two runs, reading the tip's `verification.md` once, and a reused control skips the
-first one. A preparation that fails, is ended by a signal, cannot start, or changes a tracked file makes the outcome
-`unknown`, with a `prepare=` reason.
-
-- **The clean between runs** keeps every path the first preparation wrote, so the second run sees what the first
-  preparation built from the tip's files. A prepare command whose output depends on source files, such as a build
-  into `dist/`, removes output that the put-back files no longer produce itself. An install-only command needs
-  nothing more.
-- **The reuse gate.** The verb takes a passing control from the run trace only where the tip states a command or
-  `none`. With the section absent, the control runs in the verb's worktree.
 
 ## CI
 
@@ -374,7 +358,7 @@ Markdown commits after a gate that passed on the rerun need no test run at U.
 ## A fix cycle's runs
 
 **No run inside the cycle.** Applies to review's fix loop. The loop runs no test inside a cycle and no full-suite run.
-The cycle's implementer runs the tests that verify its fix and its fail-to-pass run over the cycle's commits, per
+The cycle's implementer runs the tests that verify its fix, per
 `## The changed-path set`. The re-review reads those runs from the run trace.
 
 ## The changed-path set
@@ -386,15 +370,13 @@ commit to the gate's tip.
 
 1. **Each increment** runs its one test file once through `scope.js test path <file> -- <command>`, a runner filter
    allowed, after it writes the new test and before it writes the code that passes it. That run shows the new test
-   failing and the file's earlier tests passing. No separate passing run per increment and no separate control run
+   failing and the file's earlier tests passing. No separate passing run per increment
    follows.
 2. **The final run.** Once the last increment is committed, one `scope.js test focused --since <ref>` runs over the
    whole changed-path set as the last passing run and the final check, `<ref>` being the slice base, or `<cycle-base>`
    on a fix cycle. Name the ref, and never build the path list in the shell. A step that works on no test file makes
    this run too.
 3. **A failing final run** is a RED step: fix, commit, and run it again.
-4. **The order.** The final run runs before the fail-to-pass run, and the trace settlement of ADR 0251 counts it as
-   the passing run over each test file it names.
 
 **Only the work's tests.** Applies to every loop run. A loop run names a ref or at least one path, or runs test files
 through `test path`. `test full`, `test whole`, and a `test focused` with neither a path nor a ref run only at ship's
@@ -416,28 +398,18 @@ run.
 
 - Each increment runs its test file through `test path`.
 - The final run is one `scope.js test path --since <ref> -- <command>` over every test file the range changed, plus
-  one `test path` run of each failed test file a red-evidence finding names, from the tree root with the verb's exact
-  command, which the fail-to-pass verb reuses as its first run.
+  one `test path` run of each failed test file a red-evidence finding names, from the tree root.
 - A finding that names no failed test file widens that run to no other file. That run, passing at the cycle's tip on
   a clean tree, closes the finding, or the clean tip does where the cycle changed no test file, per
   `review-scope-mode.md`'s `### 4.2 Red evidence`; ship checks the evidence again.
-- A step that works on no test file makes no run. The full-suite evidence ship takes covers that work, and the
-  fail-to-pass run still runs.
+- A step that works on no test file makes no run. The full-suite evidence ship takes covers that work.
 
 **The documentation step.** Applies to the doc pass. It runs no test command and builds no set. `scope.js suite
 reusable` carries a green record across Markdown-only commits with no test run at the tip, through a tip a gate
 reached by the complete-selector carry too (`## Complete selector`). A `red` record at a tip that passed on
 `## The recorded rerun` counts at the doc commits too.
 
-**The fail-to-pass verb.** Applies to `scope.js fail-to-pass`. Its caller hands it the command, written to run every
-test file the range adds or modifies in whatever form the runner selects them: `cargo test --test foo`,
-`dotnet test --filter Orders`, or one runner per package in a monorepo. The verb reads none of its words, and the
-outcome line records it for the reviewer.
-
-- Every path changed in `<base>..<tip>`, with a rename split into its old and its new path (`--no-renames`), decides
-  what the second run puts back.
-- The test paths come from the tip's own `docs/agents/verification.md`, never a working tree's.
-- The verb refuses an empty range, so `## Fallback to the full command` never applies to it.
+## Fallback to the full command` never applies to it.
 
 ## Fallback to the full command
 

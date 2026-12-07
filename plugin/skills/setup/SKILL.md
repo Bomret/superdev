@@ -56,7 +56,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 | `verification.md` | A `## Complete selector` section on a focused command with no `{paths}` token gets an **advisory** line, never a drift verdict: state that the declaration has no effect there. |
 | `verification.md` | CI workflow files under `.github/workflows/`, `.forgejo/workflows/`, or `.gitea/workflows/` and no `## CI` section is reported: state that ship takes the full-suite evidence from a local run, and that the full `/superdev:setup` records the named checks. Make no code-host call. |
 | `verification.md` | A `## CI` section holding both `none` and a check name, a check name being any backtick span outside a fence other than `none`, and a bare `none` line counting as `none`, is drift: state that `scope.js ci` cannot judge it, that ship refuses on it, and that the section must hold the names alone or `none` alone, with any explanation written outside the section or with no backtick span. |
-| `verification.md` | Test commands and no `## Prepare command` section, or a section holding neither a command nor `none`, is reported: state that no test worktree is prepared and that a **Fail-to-pass run** reuses no traced control (`references/test-selection.md`'s `## Prepare command`), and that a re-run of `/superdev:setup` proposes the section. A command the section names gets the resolution check of the first row. |
+| `verification.md` | Test commands and no `## Prepare command` section, or a section holding neither a command nor `none`, is reported: state that no test worktree is prepared (`references/test-selection.md`'s `## Prepare command`), and that a re-run of `/superdev:setup` proposes the section. A command the section names gets the resolution check of the first row. |
 | `verification.md` | A `## Verify skill` section naming a path is drift when the file does not exist, `git ls-files --error-unmatch <path>` finds it untracked, or it lacks a `## Start` or `## Stop` heading. A section breaking `references/verify-skill.md`'s **Drift** rule is drift too. `none`, or no section, gets no line. |
 | `deployment.md` | The same resolution check on each target's command: a target naming a script the manifest no longer defines is drift. A `none` posture, or a `manual`/`auto` posture with an empty targets table, reports consistent once confirmed present. |
 | `issue-tracker.md`, `issue-tracker-plan.md`, `code-management.md` | A recorded host/owner/repo (or base URL) still matches `git remote -v`. Compare the host/owner/repo path alone, ignoring userinfo such as `https://user:TOKEN@host/owner/repo.git`. Report the remote with any userinfo stripped, never verbatim. A document naming no such fact (an "Other" backend written as prose) reports consistent once confirmed present. |
@@ -335,7 +335,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **The full command.** Applies to decision E. Ask for the single command that runs the repository's test suite (`npm test`, `pytest -q`, `cargo test`). Detect a likely one from the §1 scan (package.json scripts, a Makefile `test` target, `pyproject.toml`), and propose it.
 
-- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The fail-to-pass floor, focused, timing, test-paths, and framework-reach questions are skipped too.
+- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The focused, timing, test-paths, and framework-reach questions are skipped too.
 - **"No suite" beside framework evidence** → where **The test frameworks** finds any framework, name each with its evidence before you accept the answer, and ask once whether the repository really has no suite.
 
 **The test frameworks.** Applies to decision E, on a first run and on a re-run over an existing `verification.md` alike. Detect every test framework the repository's tracked files hold: list them with `git ls-files`, and leave out vendored, dependency, and fixture trees (`vendor/`, `node_modules/`, `third_party/`, a `fixtures/` or `testdata/` directory, and their like). A framework counts as present on any one marker, each kept as its **evidence**:
@@ -353,10 +353,6 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - **An exclusion the operator chooses** → write an `Excludes:` line beside the first fence, naming the framework by the name this step reported for it and why it stays out (`references/test-selection.md`'s `## The two commands`).
 - **A chain you cannot follow to the end** (a dynamic script, a tool whose test discovery the text does not show) → say you cannot tell, name the chain you followed, and report no gap for that framework.
 - **An `Excludes:` line already naming the framework**, matched by name without regard to case → no line.
-
-**The fail-to-pass floor.** Applies to a repository with a full command, when the operator asks for a floor other than 10000 milliseconds. Write `verification.failToPassFloorMs` by an operator-file write (`assignee.md` → *Assignee*).
-
-- An operator naming no floor gets no key.
 
 **The focused command.** Applies to a repository with a full command. Read `references/test-selection.md`, which owns the contract. Derive the focused command from the full one and the runner the §1 scan detected, and write it on the user's confirmation.
 
@@ -384,7 +380,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - **`none`** runs nothing and is written on the operator's confirmation.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
 
-**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test`, `fail-to-pass`, and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots** (`CONTEXT.md`), and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
+**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test` and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots** (`CONTEXT.md`), and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
 
 - A repository left with neither command gets no question.
 - A re-run asks only when the operator file lacks `verification.testSlots`. One holding the key asks nothing.

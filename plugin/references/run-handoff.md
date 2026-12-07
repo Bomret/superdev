@@ -40,11 +40,6 @@ you leave, and `/superdev:wrap-up` takes the run down.
 **Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, and each failing
 test a slice named as inherited.
 
-- Each slice merged at the fix cap with only **Pass-to-pass** or **Missing fail-to-pass run** left, named with each
-  finding.
-- Each unclosable **Pass-to-pass** finding a slice or the Minor sweep took the early escape with, or a lite slice merged
-  on, named with its slice or range, its case, and its reason.
-
 **Resolve the next command.** Applies to every exit of the handoff. Compute `BASE`, the scope's range base, with
 `scope.js base resolve --branch <branch> --base <base> --root <run-root>` (`scope-mode.md`'s `## The scope's range
 base`; `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`). The next command is `/superdev:review

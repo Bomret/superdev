@@ -186,7 +186,6 @@ holds only Minor findings, warranted cuts included. It continues the loop's prev
 SendMessage, with its context intact, in place of a fresh `superdev:implementer` dispatch.
 
 - A cycle whose list holds any Critical or Important finding dispatches its implementer fresh.
-- An unclosable **Pass-to-pass** finding never enters a fix list, so a list of Minors beside one is a warm cycle.
 
 **The cycle dispatches its implementer fresh instead.** Applies to a warm cycle when any of these holds:
 
@@ -204,8 +203,7 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 
 - The complete fix list, each finding quoted with its remedy, the RED-test rule, and the sibling-surface duty.
 - The test-run bound: the implementer runs only the tests that verify its fix, each increment through `test path` over
-  its one test file, one final run over the whole changed-path set once the fix is committed, and its fail-to-pass run
-  over `<cycle-base>..HEAD`, per `test-selection.md`'s `## The changed-path set`. It never runs `test full`, `test
+  its one test file, and one final run over the whole changed-path set once the fix is committed, per `test-selection.md`'s `## The changed-path set`. It never runs `test full`, `test
   whole`, or a `test focused` with neither a path nor a ref.
 - The report contract: the implementer returns its required report (`agents/implementer.md`'s `## Report`) and repeats
   no narrative its log holds.
@@ -224,24 +222,14 @@ message. It carries each of these, the fix duties, the test-run bound, and the r
 list. `review-scope-mode.md`'s §2 **The warm re-review** owns how the cycle's re-review continues the `final-reviewer`
 whose verdict the cycle fixes, its subject, and its fresh whole-range fallback.
 
-**Each unclosable Pass-to-pass finding stands through a continued re-review.** Applies to every continued reviewer,
-the scope review's warm re-review after any fix cycle included. It restates each unclosable **Pass-to-pass** finding
-of its last verdict with its slice or range, its case, and its reason, its mark re-judged against the cycle's range as
-`fail-to-pass.md`'s `## Fail-to-pass run` states. The controller carries each restated finding into
-`review-scope-mode.md`'s §3 combined verdict and §4.7's early escape, so a re-review that restates one is no clean
-re-review.
-
-- A cycle commit that adds behaviour to a file outside the test paths makes the finding closable again.
-- A closing `fail-to-pass` outcome closes it.
-
 **The loop's other rules hold.** Applies to every warm cycle. A warm cycle counts toward the 3-cycle cap. A re-review
 left with only Minor Prompt-concept overlap or Prompt-prose form findings ends the loop.
 
 **The cycle's window in the run trace.** Applies to grading the commits of every fix cycle whose re-review resumes a
 reviewer, a warm cycle's included, so each cycle's commits are graded on their own. The window ends at the next
 `dispatch` line, whatever its agent type or slice, or at the next reviewer `dispatch-resume` line, one whose first field
-is the `tool_use_id` of a `final-reviewer`, `slice-reviewer`, or `simplicity-reviewer` `dispatch` line
-(`fail-to-pass.md`'s `## Fail-to-pass run`). Two cycles' commits never share one window.
+is the `tool_use_id` of a `final-reviewer`, `slice-reviewer`, or `simplicity-reviewer` `dispatch` line.
+Two cycles' commits never share one window.
 
 ## Observations
 
@@ -262,27 +250,6 @@ the plan, which the controller alone holds. A dispatched agent reports what it m
 **`/superdev:plan` writes one too.** Applies to a defect plan's interview finds that this scope did not cause, whose
 fix the user places **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture rule of
 this section applies. The record carries the provenance that exists at that moment.
-
-**A first `unknown` fail-to-pass run.** Applies to a `scope.js fail-to-pass` outcome that reads `unknown`. The scope
-run's first non-exempt `unknown` is an observation: the controller writes its triage record from the implementer's
-report, which names each `unknown` with the reason the verb printed. A later `unknown` in the same scope run writes
-none once a non-exempt `unknown` has written its record.
-
-- **The reasons.** The verb reads `unknown` where it cannot judge: the tests did not pass against the changed code in
-  the verb's throwaway worktree; the run against the changed code outlasted its bound of 300000 ms
-  (`verification.failToPassControlMs` in `.superdev/info.json` overrides it); the run before the change was killed at
-  its bound, ten times the first run's duration or 10 seconds, whichever is larger (`verification.failToPassFloorMs`
-  overrides the 10-second floor), or ended by a signal; a run's command could not start (`start-failed:<code>`, a
-  missing shell among the causes); or the prepare command did not succeed before a run (`prepare=`).
-- **The exemption.** An `unknown` from a failure the scope caused is no observation, even when the verb names it the
-  first, such as a slice cut after a break between two slices whose control failure also shows at the slice's base.
-- **The verb's note.** The verb says on stderr that an outcome is the scope run's first `unknown` only for the trace's
-  first `unknown` of any kind, so after an exempt `unknown` it says nothing. Write the record for the first non-exempt
-  one whether or not the verb names it the first.
-- **The record** names the environment gap: the range, the reason the outcome carries (the exit status or signal, the
-  bound, or the start failure's code), and that the fail-to-pass run cannot judge this repository's tests in a
-  throwaway worktree. For a run killed at the bound, it also says that the bound can be a timing artifact, such as an
-  async test that waits out a per-test timeout.
 
 **The triage record is the only artifact.** Applies to every observation. Write no ledger line and no pull-request
 body text for it. The record carries the finding, the conditions, the date, the feature label, the scope branch, the
