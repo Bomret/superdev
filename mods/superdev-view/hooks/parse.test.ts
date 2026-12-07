@@ -356,6 +356,19 @@ test('an inline-tier slice draws one closed group at its start, with its status,
   })
 })
 
+test('a run line with the tree hash field, and one ending in a reused field, count as the passes and fails they record beside one without it', () => {
+  const hash = '0123456789012345678901234567890123456789'
+  const [g] = groups([
+    `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
+    `${at('10:01:00')} 01 main run path fail 6e9 dirty a.js 5 true . ${hash}`,
+    `${at('10:02:00')} 01 main run path pass 6e9 dirty a.js 5 true . ${hash}`,
+    `${at('10:02:30')} 01 main run path pass 6e9 dirty a.js 0 true . ${hash} reused=${at('10:02:00')}`,
+    `${at('10:03:00')} 01 main run path pass 6e9 dirty a.js 5 true .`,
+    `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
+  ])
+  expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 3 } })
+})
+
 test('a merged slice with four review rounds draws review ×4 and holds its runs and summary', () => {
   const round = (n: number, m: number, verdict: string) => [
     `${at(`10:${m}:00`)} 01 main dispatch superdev:slice-reviewer r${n} Review s1`,

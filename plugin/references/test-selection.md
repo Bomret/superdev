@@ -150,7 +150,8 @@ command, in a backtick span and never in a fence, that reports what the suite's 
 the runner gives them, total wall clock otherwise. `/superdev:review-tests` is its reader and ranks its findings by
 the measured cost. `scope.js test timing` is its runner: it runs the command from the tree root under a test slot,
 records a `timing` run line inside a run tree, and prints `test: timing ran <ms> ms`, the command's own run time with
-the slot wait excluded. No gate counts a `timing` run line as a full, focused, or whole-repo run.
+the slot wait excluded. A timing run is never reused at an unchanged tree (ADR 0315): each call runs the command and
+prints its output. No gate counts a `timing` run line as a full, focused, or whole-repo run.
 
 - **An absent section** leaves the audit `unmeasured`, ranking by judgment instead. A repository states the reason
   it configures none as prose beside the section's absence.
