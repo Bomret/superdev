@@ -10,6 +10,7 @@ const { verificationCommands, completeSelector } = require('./verification.js');
 const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
+const { drivePath } = require('./drive-path.js');
 const { acquireSlot, bootStamp } = require('./test-slots.js');
 const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
@@ -98,6 +99,9 @@ function reusablePass(traceFile, key) {
 // Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp>` line (once the slot is
 // held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
 // (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
+// Where `SUPERDEV_STEER_FILE` is set, the watcher polls that file about once a second while the command runs; a stop entry in it
+// ends the command's group like an interrupt, and the verb prints that the run was ended by a stop, writes no line whatever the
+// runner returned, and exits 1 (the start reads `ended unrecorded`, so reuse and red evidence are untouched, ADR 0316).
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
 // runner that ignores SIGTERM can outlive the verb. The watcher keeps relaying the command's output to the caller until the last
@@ -210,9 +214,17 @@ async function verbTest(cwd, args) {
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, stop(sig));
     const started = performance.now();
     // The command's output is teed through the watcher: the caller sees it live and a failing run keeps its Output tail.
-    sup.run(command, runCwd, false, true).then(({ code, signal, error, tail }) => {
+    // Where SUPERDEV_STEER_FILE is set, the watcher also ends the command's group once a stop entry stands in that file.
+    const steerFile = process.env.SUPERDEV_STEER_FILE ? path.resolve(drivePath(process.env.SUPERDEV_STEER_FILE)) : undefined;
+    sup.run(command, runCwd, false, true, steerFile).then(({ code, signal, error, tail, stopped }) => {
       const ms = String(Math.round(performance.now() - started));
       sup.stop();
+      if (stopped) {
+        // Whatever the runner returned after trapping the signal, no run line is written: the start reads `ended unrecorded`.
+        slot.release();
+        process.stderr.write('test: the run was ended by a stop; no run is recorded\n');
+        process.exit(1);
+      }
       if (error) {
         slot.release();
         process.stderr.write(`test: cannot run sh: ${error}\n`);
