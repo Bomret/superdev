@@ -117,3 +117,13 @@ test('remove archives every participant\'s entries and markers', () => {
   assert.ok(conduct(cwd, ['remove', LABEL]).ok);
   for (const f of [api, web]) assert.ok(!fs.existsSync(f) && !fs.existsSync(`${f}.taken.1`));
 });
+
+test('the conduct skill\'s every start and resume line carries SUPERDEV_STEER_FILE, archives before it, and states the operator-words rule', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'skills', 'conduct', 'SKILL.md'), 'utf8');
+  const lines = skill.split('\n').filter((l) => /claude -p --/.test(l) && /^cd '/.test(l));
+  assert.strictEqual(lines.length, 2);
+  for (const l of lines) assert.match(l, /SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p /);
+  assert.match(skill, /`scope\.js conduct steer <L> --component <component> archive`[^\n]*before every start and resume/);
+  assert.match(skill, /`scope\.js conduct steer <L> --component <component> hint[^\n]*operator's own typed words/);
+  assert.match(skill, /never a relayed question's text/);
+});
