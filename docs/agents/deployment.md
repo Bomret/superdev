@@ -19,7 +19,9 @@ One of `none`, `manual`, or `auto`, for the whole repository — never one per t
 other command deploys, and no unattended run deploys, with one exception. A ship that afk consent started deploys
 only where this document carries the line `Unattended deploy: allowed`. Ship reads that line at two base commits:
 the merge commit's first parent, and the merge-base of the tested head and the merge commit. Both reads must carry
-it. Ship never reads the merge commit itself, so a scope branch cannot grant itself the opt-in.
+it. Any other value reads as no opt-in. Without the opt-in, that ship merges, records each target pending, and runs
+none, and the anchor and its dependents wait for the operator. Ship never reads the merge commit itself, so a scope
+branch cannot grant itself the opt-in.
 This document carries no such line. A conducted ship, which starts only on the operator's yes to its ship
 question, deploys under `auto` as an attended ship does. `/superdev:setup` proposes `manual` as the default and
 never proposes `auto`: the operator picks `auto` themselves.
