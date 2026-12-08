@@ -93,6 +93,8 @@ function reusablePass(traceFile, key) {
 // and a failing run inside a run tree writes the last 200 lines, at most 64 KiB, of the combined output to `<run-root>/tails/<run id>.log`
 // (the Output tail, INV-0240: outside `reports/` and every tree, so it is never pushed and never moves the tree hash), keeps the newest 20
 // tails, and ends its `run` line with `tail=tails/<run id>.log`. A reused pass, a pass, and a run outside every run tree write none.
+// Where the located slice's `<run-root>/reports/<slice>/progress.md` exists, a failing run's last stdout line names that log and the
+// tail and asks for one line, what failed and what the agent tries next; slice `scope` and a slice with no log get none (ADR 0316).
 // Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp>` line (once the slot is
 // held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
 // (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
@@ -242,6 +244,11 @@ async function verbTest(cwd, args) {
         const tailMark = outcome === 'fail' && tail !== undefined ? writeTail(at.runRoot, runId, Buffer.from(tail, 'base64')) : null;
         if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks, `start=${runId}`, ...(tailMark ? [`tail=${tailMark}`] : [])] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
+        }
+        // A failing run whose slice keeps a progress log asks for one line there; slice `scope` and a slice with no log get none.
+        const log = path.join(at.runRoot, 'reports', at.slice, 'progress.md');
+        if (tailMark && at.slice !== 'scope' && fs.existsSync(log)) {
+          process.stdout.write(`test: failed; append one line to ${log} saying what failed and what you try next (output tail: ${path.join(at.runRoot, tailMark)})\n`);
         }
       }
       slot.release();

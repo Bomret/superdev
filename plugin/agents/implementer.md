@@ -317,8 +317,14 @@ Append to the progress log as you work. It may hold a header or earlier entries,
 
 - Where the dispatch hands no progress-log path, keep no log. Each line this body, or a reference it points to, sends to the progress log goes in your report instead.
 - A line when you start: the slice id and what you build.
-- A line per real decision or `simplicity:` shortcut. The run trace records every test run, so the log carries no RED, GREEN, or test-result line.
+- A line per real decision or `simplicity:` shortcut. The run trace records every test run, so the log carries no GREEN or test-result line. `### After a failing run` owns the one line a failing run takes.
 - A self-check entry, after your other lines, where `## Self-check` applies.
+
+### After a failing run
+
+Applies to a slice dispatch and a slice fix dispatch. A review fix dispatch, a sweep fix dispatch, and an inline fix dispatch are outside it.
+
+After each failing `scope.js test` run, append one line saying what failed and what you try next. An expected RED run takes one short line. The verb's last output line names the log and the run's tail, so read the tail where you need the output again. Write the line in the append shape `merge-guard` and `test-guard` exempt (INV-0236, ADR 0300): `cat >> "<log path>" <<'SUPERDEV_TEXT_EOF'`, the line, then `SUPERDEV_TEXT_EOF`. The log stays append-only (INV-0079).
 
 ## Self-check
 
@@ -335,7 +341,7 @@ Before you report, walk your work against the whole slice range (`<base>..HEAD`,
 - Where you followed a verify skill (`## The verify skill`), quote per acceptance item you exercised what you observed in the running app, or on a sweep fix dispatch per behavior-changing finding. An item the skill cannot reach is `not observable`, with its reason. An observation that contradicts an item makes it `not covered`.
 - Mark an item `not observable`, with its reason, where no tool the repository offers can observe it after you tried them. Observing changes nothing outside the repository, and the instance a verify skill starts for your checkout counts as inside. This mark is distinct from a dependency your log names as unverified (`### A dependency you add`).
 - Mark every other item `not covered`.
-- On a `behavior` slice, read the run trace (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind edit,run --root <run-root>`) and confirm that a failing test came before each change. The log still carries no RED or GREEN line: the entry holds the confirmation only.
+- On a `behavior` slice, read the run trace (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind edit,run --root <run-root>`) and confirm that a failing test came before each change. The log carries no GREEN line, and the entry holds the confirmation only.
 - Fix every item and set member marked `not covered` before you report. Each one you cannot fix, and each item marked `not observable`, goes in your concerns, and the status is `DONE_WITH_CONCERNS`. Logging it alone leaves it unreported.
 - The slice reviewer reads the entry only after its blind pass and verifies it as a claim. Write evidence it can check.
 
