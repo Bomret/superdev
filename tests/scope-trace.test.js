@@ -380,7 +380,7 @@ test('trace filters (ADR 0261): --kind, --last, and --slice combine as AND, ever
       assert.ok(r.err.includes(flag), `${argv.join(' ')}: the refusal names ${flag}: ${r.err}`);
       return r.err;
     };
-    assert.match(refused(['trace', '--kind', 'bogus'], '--kind'), /edit, run, dispatch/, 'an unknown kind names the known kinds');
+    assert.match(refused(['trace', '--kind', 'bogus'], '--kind'), /edit, run, run-start, dispatch/, 'an unknown kind names the known kinds');
     for (const v of ['0', '-1', 'x', '1.5']) refused(['trace', '--last', v], '--last');
     refused(['trace', '--last'], '--last');
     refused(['trace', '--kind'], '--kind');

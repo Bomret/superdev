@@ -127,4 +127,4 @@ async function acquireSlot(cwd, { kind, tree }) {
   }
 }
 
-module.exports = { acquireSlot };
+module.exports = { acquireSlot, bootStamp, alive, BOOT_MARGIN_MS };

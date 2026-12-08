@@ -29,6 +29,8 @@ const fresh = () => {
   verif('true', 'true');
 };
 const last = () => lines().at(-1).split(' ');
+// The run root's trace lines as the verb wrote them, less the `run-start` lines and the `start=` marks, which these cases do not read.
+const rawLines = (root) => fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => l && !/^\S+ \S+ \S+ run-start /.test(l)).map((l) => l.replace(/ start=\S+/, ''));
 
 test('A second identical file run at an unchanged dirty tree runs nothing, prints the matched run, writes one reused pass line, and exits 0', () => {
   fresh();
@@ -102,7 +104,7 @@ test('A failing run of those files whose hash reads unknown or - after the pass 
     runPath();
     const root = path.dirname(path.dirname(S));
     const traceFile = path.join(root, 'trace.log');
-    const pass = fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean)[0].split(' ');
+    const pass = rawLines(root)[0].split(' ');
     const failed = [...pass];
     // A line is `<ts> <slice> <agent> run <kind> <result> …`.
     assert.equal(failed[5], 'pass');
@@ -134,7 +136,7 @@ test('A run during which the tree changed, an unknown hash, and a line without t
   fresh();
   runPath();
   const traceFile = path.join(root, 'trace.log');
-  fs.writeFileSync(traceFile, fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean).map((l) => l.split(' ').slice(0, -1).join(' ')).join('\n') + '\n');
+  fs.writeFileSync(traceFile, rawLines(root).map((l) => l.split(' ').slice(0, -1).join(' ')).join('\n') + '\n');
   fs.rmSync(path.join(root, 'digest.json'), { force: true });
   runPath();
   assert.equal(ran(), 2, 'a line without the field matches nothing');
@@ -160,7 +162,7 @@ test('A reuse line names the run that actually ran, so a chain of reuses points 
   runPath();
   runPath();
   assert.equal(ran(), 1);
-  const raw = fs.readFileSync(path.join(path.dirname(path.dirname(S)), 'trace.log'), 'utf8').split('\n').filter(Boolean);
+  const raw = rawLines(path.dirname(path.dirname(S)));
   assert.equal(raw.length, 3);
   const first = raw[0].split(' ')[0];
   assert.equal(raw[1].split(' ').at(-1), `reused=${first}`);
@@ -184,7 +186,7 @@ test('suite reusable reads a full run line with the hash field and one without, 
   assert.equal(verb(['full']).status, 0);
   const head = sh(S, ['rev-parse', 'HEAD']);
   const root = path.dirname(path.dirname(S));
-  const hashed = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter(Boolean)[0];
+  const hashed = rawLines(root)[0];
   assert.match(hashed, / true \. [0-9a-f]{40}$/, 'the verb wrote the hash field');
   const old = oldShape(hashed);
   assert.equal(scope(['suite', 'set', 'green', head, '--root', root]).status, 0);
@@ -213,7 +215,7 @@ test('red-evidence over a non-empty range reads a file run line with the hash fi
   const closer = sh(S, ['rev-parse', 'HEAD']);
   assert.notEqual(closer, red);
   assert.equal(runPath().status, 0);
-  const hashed = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter(Boolean).at(-1);
+  const hashed = rawLines(root).at(-1);
   assert.match(hashed, / run path pass /);
   const old = oldShape(hashed);
   const failed = (line) => line.replace(' run path pass ', ' run path fail ');
@@ -306,7 +308,7 @@ test('A run leaves the real index and its lock untouched, and two worktrees hash
     assert.ok(before[i].equals(fs.readFileSync(indexOf(cwd))), `the real index of ${path.basename(cwd)} is byte for byte the same`);
     assert.ok(!fs.existsSync(indexOf(cwd) + '.lock'));
   });
-  const hashes = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => / run path pass .* true \. [0-9a-f]{40}$/.test(l)).map((l) => l.split(' ').at(-1));
+  const hashes = rawLines(root).filter((l) => / run path pass .* true \. [0-9a-f]{40}$/.test(l)).map((l) => l.split(' ').at(-1));
   assert.equal(hashes.length, 2);
   assert.notEqual(hashes[0], hashes[1], 'each worktree recorded the hash of its own content');
 });

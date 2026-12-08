@@ -10,7 +10,7 @@ const { verificationCommands, completeSelector } = require('./verification.js');
 const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
-const { acquireSlot } = require('./test-slots.js');
+const { acquireSlot, bootStamp } = require('./test-slots.js');
 const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
 
@@ -93,6 +93,9 @@ function reusablePass(traceFile, key) {
 // and a failing run inside a run tree writes the last 200 lines, at most 64 KiB, of the combined output to `<run-root>/tails/<run id>.log`
 // (the Output tail, INV-0240: outside `reports/` and every tree, so it is never pushed and never moves the tree hash), keeps the newest 20
 // tails, and ends its `run` line with `tail=tails/<run id>.log`. A reused pass, a pass, and a run outside every run tree write none.
+// Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp>` line (once the slot is
+// held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
+// (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
 // runner that ignores SIGTERM can outlive the verb. The watcher keeps relaying the command's output to the caller until the last
@@ -191,6 +194,10 @@ async function verbTest(cwd, args) {
     // the watcher starts the command leaves nothing to end.
     // The slot's record names each command's group, so on POSIX a command that outlives this verb keeps the slot until its group
     // is empty; on Windows the verb's pid alone holds it, so an interrupt frees it.
+    // The run's start line: written once the slot is held and the reuse lookup has found no pass, before the command exists, so a
+    // reader sees a run that is under way (ADR 0316, INV-0212).
+    const runId = newRunId();
+    if (at) appendTrace(at.runRoot, { slice: at.slice, kind: 'run-start', fields: [runId, kind, String(process.pid), String(Math.round(bootStamp()))] });
     const sup = superviseRuns(['inherit', 'inherit', 'inherit'], 'SIGTERM', { onStart: slot.setGroup });
     // An interrupt ends the run the way a SIGKILL of the verb does: the closed channel makes the watcher end the command.
     const stop = (sig) => () => {
@@ -201,7 +208,6 @@ async function verbTest(cwd, args) {
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, stop(sig));
     const started = performance.now();
     // The command's output is teed through the watcher: the caller sees it live and a failing run keeps its Output tail.
-    const runId = newRunId();
     sup.run(command, runCwd, false, true).then(({ code, signal, error, tail }) => {
       const ms = String(Math.round(performance.now() - started));
       sup.stop();
@@ -234,7 +240,7 @@ async function verbTest(cwd, args) {
         const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
         // A failing run's Output tail is written before its line, so the line's `tail=` mark names a file that exists.
         const tailMark = outcome === 'fail' && tail !== undefined ? writeTail(at.runRoot, runId, Buffer.from(tail, 'base64')) : null;
-        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks, ...(tailMark ? [`tail=${tailMark}`] : [])] })) {
+        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks, `start=${runId}`, ...(tailMark ? [`tail=${tailMark}`] : [])] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
         }
       }

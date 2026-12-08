@@ -321,6 +321,7 @@ test('a missing or empty trace draws nothing; a torn line, a bad time, and an un
   const trace = [
     `${at('10:00:00')} scope main dispatch superdev:implementer i1 Build s1`,
     `${at('10:00:30')} scope main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1`,
+    `${at('10:00:35')} scope main run-start 00000abcd-123-ab12 full 123 1700000000000`,
     `${at('10:00:40')} scope main run unit pass`,
     `not-a-time scope main dispatch-end superdev:implementer i1 completed`,
     `${at('10:01:00')} scope main dispatch-end superdev:implementer i1 completed`,

@@ -1,0 +1,136 @@
+'use strict';
+
+const { test, after } = require('node:test');
+require('./fixture-git');
+
+// Suite for plugin/scripts/scope.js's `test` verb, the `run-start` line a run writes once it holds the test slot and before its
+// command starts, the `start=<run id>` mark of the matching `run` line, and `lib/run-starts.js`'s reading of a start as running,
+// ended, or ended unrecorded (ADR 0316, INV-0117, INV-0212).
+
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { testVerbFixture, scopePath } = require('./scope-setup');
+const { readTrace, traceLine } = require('../plugin/lib/trace-log.js');
+const { runStarts } = require('../plugin/lib/run-starts.js');
+
+after(() => {
+  end();
+});
+
+const { D, S, env, verif, verb, cli, reset, traceFile, end } = testVerbFixture();
+const events = () => (fs.existsSync(traceFile) ? readTrace(fs.readFileSync(traceFile, 'utf8')) : []);
+const ofKind = (kind) => events().filter((e) => e.kind === kind);
+const go = path.join(D, 'go');
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const until = async (what, fn) => {
+  for (let i = 0; i < 600; i++) {
+    if (fn()) return;
+    await sleep(50);
+  }
+  assert.fail('timed out waiting for ' + what);
+};
+// A verb running in the background: resolves its exit status once it ends.
+const spawnVerb = () => {
+  const child = spawn(process.execPath, [scopePath, 'test', 'full'], { cwd: S, env, stdio: 'ignore' });
+  return { child, done: new Promise((resolve) => child.on('close', (code) => resolve(code))) };
+};
+const waitCommand = `until [ -e ${go} ]; do sleep 0.05; done`;
+
+test('A run writes a run-start line before its command starts and a run line carrying start=<id> after; the line records no caller data.', () => {
+  reset();
+  verif(`grep -c " run-start " ${traceFile} > ${D}/seen; true`, 'true');
+  assert.equal(verb(['full']).status, 0);
+  assert.equal(fs.readFileSync(path.join(D, 'seen'), 'utf8').trim(), '1', 'the start line was in the trace while the command ran');
+  const starts = ofKind('run-start');
+  assert.equal(starts.length, 1);
+  const [id, kind, pid, boot] = starts[0].fields;
+  assert.match(id, /^[0-9a-z]{9}-\d+-[0-9a-f]{4}$/, 'the run id slice 01 names its tail by');
+  assert.equal(kind, 'full');
+  assert.match(pid, /^\d+$/);
+  assert.match(boot, /^\d+$/);
+  assert.equal(starts[0].fields.length, 4, 'a fixed arity');
+  const run = ofKind('run')[0];
+  assert.ok(run.fields.includes(`start=${id}`), 'the run line names the start: ' + run.fields);
+  assert.ok(events().findIndex((e) => e.kind === 'run-start') < events().findIndex((e) => e.kind === 'run'), 'the start comes first');
+});
+
+test('While the command runs the start reads running with its start time; after the run ends it reads ended.', async () => {
+  reset();
+  fs.rmSync(go, { force: true });
+  verif(waitCommand, 'true');
+  const { done } = spawnVerb();
+  await until('the start line', () => ofKind('run-start').length === 1);
+  const [s] = runStarts(events());
+  assert.equal(s.state, 'running');
+  assert.equal(s.id, ofKind('run-start')[0].fields[0]);
+  assert.equal(s.kind, 'full');
+  assert.equal(s.at, ofKind('run-start')[0].ts, 'the start time is the line\'s timestamp');
+  fs.writeFileSync(go, '');
+  assert.equal(await done, 0);
+  assert.equal(runStarts(events())[0].state, 'ended');
+  fs.rmSync(go, { force: true });
+});
+
+test('A verb killed mid-run leaves its start ended unrecorded even while the command\'s group lingers.', async () => {
+  reset();
+  const pidFile = path.join(D, 'lingerpid');
+  fs.rmSync(pidFile, { force: true });
+  verif(`trap "" TERM; echo $$ > ${pidFile}; while :; do sleep 0.1; done`, 'true');
+  const { child, done } = spawnVerb();
+  try {
+    await until('the command', () => fs.existsSync(pidFile) && ofKind('run-start').length === 1);
+    child.kill('SIGKILL');
+    await done;
+    const linger = Number(fs.readFileSync(pidFile, 'utf8'));
+    await until('the verb to be gone', () => { try { process.kill(child.pid, 0); return false; } catch { return true; } });
+    const [s] = runStarts(events());
+    assert.equal(s.state, 'ended unrecorded');
+    assert.equal(ofKind('run').length, 0, 'no run line was written');
+    assert.ok(linger > 0);
+  } finally {
+    try { process.kill(Number(fs.readFileSync(pidFile, 'utf8')), 'SIGKILL'); } catch { /* gone */ }
+  }
+});
+
+test('A start of another boot reads ended unrecorded even when its pid is alive; a start matched by a run line reads ended.', () => {
+  const line = (fields) => readTrace(traceLine({ slice: '03', kind: 'run-start', fields }))[0];
+  const live = line(['a-1-0000', 'full', String(process.pid), String(Date.now() - require('node:os').uptime() * 1000)]);
+  const other = line(['b-2-0000', 'full', String(process.pid), String(Date.now() - require('node:os').uptime() * 1000 - 3600000 * 24)]);
+  const dead = line(['c-3-0000', 'path', '2147483646', String(Date.now() - require('node:os').uptime() * 1000)]);
+  const matched = { ts: 'x', slice: '03', agent: 'main', kind: 'run', fields: ['full', 'pass', 's', 'clean', '-', '1', 'c', '.', 'h', 'start=a-1-0000'] };
+  assert.deepEqual(runStarts([live, other, dead]).map((s) => s.state), ['running', 'ended unrecorded', 'ended unrecorded']);
+  assert.deepEqual(runStarts([live, matched]).map((s) => s.state), ['ended']);
+});
+
+test('A run waiting for a slot writes no start line, and a reused pass writes none.', async () => {
+  reset();
+  fs.rmSync(go, { force: true });
+  verif(waitCommand, 'true');
+  const first = spawnVerb();
+  await until('the first start', () => ofKind('run-start').length === 1);
+  const second = spawnVerb();
+  await sleep(1500);
+  assert.equal(ofKind('run-start').length, 1, 'the waiting run wrote no start');
+  fs.writeFileSync(go, '');
+  assert.equal(await first.done, 0);
+  assert.equal(await second.done, 0);
+  assert.equal(ofKind('run-start').length, 1, 'the second run found the first one\'s pass and was reused, so it wrote no start');
+  reset();
+  verif('true', 'true');
+  assert.equal(verb(['full']).status, 0);
+  assert.equal(verb(['full']).status, 0);
+  assert.equal(ofKind('run-start').length, 1, 'the reused pass wrote no start');
+  const reused = ofKind('run')[1];
+  assert.ok(reused.fields.some((f) => f.startsWith('reused=')) && !reused.fields.some((f) => f.startsWith('start=')), 'and its line has no start mark');
+});
+
+test('`scope.js trace --kind run-start` is accepted and shows the start lines.', () => {
+  reset();
+  verif('true', 'true');
+  assert.equal(verb(['full']).status, 0);
+  const r = cli(['trace', '--kind', 'run-start', '--root', path.dirname(traceFile)]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, / run-start /);
+});
