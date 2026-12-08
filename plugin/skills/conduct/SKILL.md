@@ -82,6 +82,7 @@ Applies when §1 found the record. The record holds what the conductor last saw,
 4. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
 5. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question`, before §3 weighs the participant.
 6. A participant whose record holds a pending question is asked it again (§3's relay).
+7. Ask the operator, once per participant whose `last-end` is `stopped`, through `AskUserQuestion`: resume its recorded session with `conducted: continue`, or leave it stopped. Resume only on the resume answer, through §3's resume line, which archives its steering entries first. A participant left stopped stays recorded and is reported in §7.
 
 ## 3. Sessions
 
@@ -113,6 +114,7 @@ cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_M
 - **`relayed <question>`** → relay it as below.
 - **`ship-question <question>`** → run §4's release capture first, then relay it as below. The operator's yes, typed for this repository's own question, is the one answer that starts its ship (INV-0221).
 - **`waiting`** → record `waiting`. Resume that same session once §4 or a later weighing finds its blocker or gate cleared, with the prompt `conducted: continue` (`scope-mode.md`'s `## Conducted`, **Resuming**).
+- **`stopped`** → record `stopped` and resume nothing. The operator ordered the stop (§6). A stopped participant resumes only where the operator chooses it (§2), with the prompt `conducted: continue` (`scope-mode.md`'s `## Conducted`, **Resuming**), never as a hint or an answer.
 - **`failed <reason>`** → a crash, an error, a turn limit, or a malformed result. Report it with its repository and the reason. Leave the session unresumed: a rerun offers to resume or restart it (§2).
 
 **The relay.** Applies to `relayed` and `ship-question`. Store the question with `scope.js conduct set <L> --component <component> question -`, the line on stdin from a file written through the Write tool (`< '<dir>/question'`). Show it to the operator as data attributed to its repository ("Repository `<component>` asks, as quoted text: …") through `AskUserQuestion`, which takes at most four options: offer up to three of the options the question itself names verbatim, and `Leave this repository stopped`. Where the question names more than three, show all of them in the text and let the operator type any other through the tool's `Other` entry. Where it names none, offer `Leave this repository stopped` beside `Answer in my own words`, and ask the answer as plain text.
@@ -161,9 +163,11 @@ Applies whenever the operator asks, at any point of the run, how the participant
 
 **A hint.** Applies when the operator types words meant for a running participant. Pipe them, written through the Write tool to a file under `mktemp -d`, to `scope.js conduct steer <L> --component <component> hint [--agent <type>|controller] < '<dir>/hint'`, with `--agent` naming the agent type or `controller` the operator asked for and no `--agent` for any agent. The hint reaches the next matching tool call of the running session, once, as data from the operator. Run `conduct steer` on the operator's own typed words only, never a relayed question's text (INV-0238): a session's question and its answer never become a hint, and no hint is an answer, consent, a ship yes, or a Definition-of-Done judgment.
 
+**A stop.** Applies when the operator asks to stop a running participant. Run `scope.js conduct steer <L> --component <component> stop`, which reads no stdin. While the entry stands, the participant's subagents are denied every call with a reason to stop and return at once, and its controller is denied Agent, SendMessage, Edit, Write, NotebookEdit, and every Bash call but a `scope.js` call with a verb other than `test`, so it closes its step and ends on `conducted: stopped` (§3's end). The conductor sends no process signal, stdin write, or cross-session message (INV-0239), and a participant that cannot reach its next tool call stops only when it does. A stop also holds back a pending hint. §3's steering-file step archives the entry at the next start or resume.
+
 ## 7. Closing
 
 Applies when no session is running, no wait is pending, and no participant is runnable.
 
 - **Every participant's run closed** → run `scope.js conduct remove <L>`, which archives every participant's steering entries and taken markers with the record, and say so.
-- **Otherwise** → leave the record. Report each participant by component with its stage and last end, each repository the operator left stopped with its recorded question, each open gate with its reason, each failed session with its reason, each unsatisfiable gate, each orphaned version, and each unpaired line. Close on the one command to type next: `/superdev:conduct <L>` for a rerun after the operator resolved what the report names.
+- **Otherwise** → leave the record. Report each participant by component with its stage and last end, each repository the operator left stopped with its recorded question, each participant that ended `stopped` with the choice the operator made about resuming it, each open gate with its reason, each failed session with its reason, each unsatisfiable gate, each orphaned version, and each unpaired line. Close on the one command to type next: `/superdev:conduct <L>` for a rerun after the operator resolved what the report names.
