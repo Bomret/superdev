@@ -237,7 +237,7 @@ function status(cwd, args) {
   const [label, ...extra] = args;
   noExtra('status', extra);
   const rec = readRecord(cwd, label);
-  const lines = statusLines(rec, label.split('/')[1]);
+  const lines = statusLines(rec, label.split('/')[1], { dir: conductDir(cwd), label });
   if (lines.length) console.log(lines.join('\n'));
 }
 

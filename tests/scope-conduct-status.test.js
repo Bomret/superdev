@@ -182,3 +182,19 @@ test('status finds the run root of a participant whose record path is a linked w
   assert.doesNotMatch(r.out, /alpha no run yet/);
   assert.match(r.out, /alpha stage implementing/);
 });
+
+test('status shows a steering entry as pending since its time, then taken with its agent and time, and none once archived', () => {
+  const cwd = conductOf([['alpha', dir()], ['beta', dir()]]);
+  const steer = (...a) => conduct(cwd, ['steer', LABEL, '--component', 'alpha', ...a]);
+  const file = steer('archive').out.trim();
+  assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering none/);
+  const hint = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'steer', LABEL, '--component', 'alpha', 'hint', '--agent', 'implementer'], { cwd, input: 'check \u001b[31mthe\u001b[0m lock\n', encoding: 'utf8', timeout: 20000 });
+  assert.strictEqual(hint.status, 0, hint.stderr);
+  const pending = conduct(cwd, ['status', LABEL]).out;
+  assert.match(pending, /alpha steering 1 pending since \d{4}-\S+Z hint implementer "check the lock"/);
+  assert.match(pending, /beta steering none/);
+  fs.writeFileSync(`${file}.taken.1`, 'superdev:implementer 2026-12-08T10:00:00.000Z\n');
+  assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering 1 taken by superdev:implementer at 2026-12-08T10:00:00.000Z hint implementer "check the lock"/);
+  steer('archive');
+  assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering none/);
+});
