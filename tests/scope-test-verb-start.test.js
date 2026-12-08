@@ -33,8 +33,10 @@ const until = async (what, fn) => {
 };
 // A verb running in the background: resolves its exit status once it ends.
 const spawnVerb = () => {
-  const child = spawn(process.execPath, [scopePath, 'test', 'full'], { cwd: S, env, stdio: 'ignore' });
-  return { child, done: new Promise((resolve) => child.on('close', (code) => resolve(code))) };
+  const child = spawn(process.execPath, [scopePath, 'test', 'full'], { cwd: S, env, stdio: ['ignore', 'ignore', 'pipe'] });
+  const out = { err: '' };
+  child.stderr.on('data', (c) => (out.err += c));
+  return { child, out, done: new Promise((resolve) => child.on('exit', (code) => resolve(code))) };
 };
 const waitCommand = `until [ -e ${go} ]; do sleep 0.05; done`;
 
@@ -85,6 +87,7 @@ test('A verb killed mid-run leaves its start ended unrecorded even while the com
     await done;
     const linger = Number(fs.readFileSync(pidFile, 'utf8'));
     await until('the verb to be gone', () => { try { process.kill(child.pid, 0); return false; } catch { return true; } });
+    assert.doesNotThrow(() => process.kill(linger, 0), 'the command\'s process still lingers');
     const [s] = runStarts(events());
     assert.equal(s.state, 'ended unrecorded');
     assert.equal(ofKind('run').length, 0, 'no run line was written');
@@ -102,6 +105,8 @@ test('A start of another boot reads ended unrecorded even when its pid is alive;
   const matched = { ts: 'x', slice: '03', agent: 'main', kind: 'run', fields: ['full', 'pass', 's', 'clean', '-', '1', 'c', '.', 'h', 'start=a-1-0000'] };
   assert.deepEqual(runStarts([live, other, dead]).map((s) => s.state), ['running', 'ended unrecorded', 'ended unrecorded']);
   assert.deepEqual(runStarts([live, matched]).map((s) => s.state), ['ended']);
+  const lookalike = { ...matched, fields: ['full', 'pass', 's', 'clean', '-', '1', 'start=a-1-0000', 'start=a-1-0000', 'h'] };
+  assert.deepEqual(runStarts([live, lookalike]).map((s) => s.state), ['running'], 'a command or directory beginning start= is no mark');
 });
 
 test('A run waiting for a slot writes no start line, and a reused pass writes none.', async () => {
@@ -111,7 +116,7 @@ test('A run waiting for a slot writes no start line, and a reused pass writes no
   const first = spawnVerb();
   await until('the first start', () => ofKind('run-start').length === 1);
   const second = spawnVerb();
-  await sleep(1500);
+  await until('the second verb to wait for the slot', () => /waiting for a test slot/.test(second.out.err));
   assert.equal(ofKind('run-start').length, 1, 'the waiting run wrote no start');
   fs.writeFileSync(go, '');
   assert.equal(await first.done, 0);

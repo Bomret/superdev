@@ -2,7 +2,8 @@
 
 // Suite for plugin/scripts/scope.js's `conduct status` (ADR 0316): one block of self-describing lines per participant of the
 // conduct record, read-only on every participant (INV-0220). The conduct record sits in a fixture repository whose `.gitignore`
-// ignores `.superdev/`; the participants are plain directories.
+// ignores `.superdev/`; the participants are plain directories, and in the linked-worktree case one is a git repository with a
+// linked worktree.
 
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { test, after } = require('node:test');
@@ -193,8 +194,12 @@ test('status shows a steering entry as pending since its time, then taken with i
   const pending = conduct(cwd, ['status', LABEL]).out;
   assert.match(pending, /alpha steering 1 pending since \d{4}-\S+Z hint implementer "check the lock"/);
   assert.match(pending, /beta steering none/);
-  fs.writeFileSync(`${file}.taken.1`, 'superdev:implementer 2026-12-08T10:00:00.000Z\n');
-  assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering 1 taken by superdev:implementer at 2026-12-08T10:00:00.000Z hint implementer "check the lock"/);
+  const taken = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'plugin', 'hooks', 'steer.js')], {
+    input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {}, agent_id: 'a1', agent_type: 'superdev:implementer' }),
+    env: { ...process.env, SUPERDEV_STEER_FILE: file }, encoding: 'utf8', timeout: 20000,
+  });
+  assert.strictEqual(taken.status, 0, taken.stderr);
+  assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering 1 taken by superdev:implementer at \d{4}-\S+Z hint implementer "check the lock"/);
   steer('archive');
   assert.match(conduct(cwd, ['status', LABEL]).out, /alpha steering none/);
 });

@@ -13,7 +13,7 @@ function runStarts(events) {
   const matched = new Set();
   for (const e of events) {
     if (e.kind !== 'run') continue;
-    const mark = e.fields.find((f) => f.startsWith('start='));
+    const mark = e.fields.slice(9).find((f) => f.startsWith('start='));
     if (mark) matched.add(mark.slice(6));
   }
   const now = bootStamp();

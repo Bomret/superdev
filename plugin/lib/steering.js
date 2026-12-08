@@ -97,7 +97,7 @@ function aims(target, caller) {
 }
 
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
-const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with a verb other than `test` passes, one command per line, with no `;`, `&&`, `||`, `|`, `&`, or substitution beside a non-`scope.js` command. (steer)';
+const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with a verb other than `test` passes, one command per line, with no `;`, `&&`, `||`, `|`, `&`, or substitution beside a non-`scope.js` command, or a `>` redirect other than `2>&1`. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
 // The path may end in either separator (a Windows path, ADR 0150) and sit in single or double quotes.
 const SCOPE_CALL = /^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)/;
