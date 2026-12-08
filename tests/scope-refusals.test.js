@@ -73,6 +73,10 @@ test('init creates the run the refusals below read', () => {
 test('the CLI switch', () => {
   refuses(['bogus'], /^unknown verb "bogus"\nusage:/);
   refuses([], /^unknown verb ""\nusage:/);
+  // The removed verbs are unknown verbs, and the usage lists neither.
+  for (const verb of [['fail', 'to', 'pass'].join('-'), ['fail', 'to', 'pass', 'check'].join('-')]) {
+    refuses([verb, 'a..b', '--', 'true'], new RegExp(`^unknown verb "${verb}"\\nusage:(?![\\s\\S]*${['fail', 'to', 'pass'].join('-')})`));
+  }
   refuses(['stage', 'set', 'planned'], /missing --root/);
   refuses(['stage', 'set', 'planned', '--root'], /--root needs a value/);
   refuses(['init'], /init needs a <type>\/<slug> label/);
@@ -82,9 +86,11 @@ test('the CLI switch', () => {
   refuses(['deploy', 'set', 'pve', 'failed', ...R, '--exit'], /--exit needs a value/);
   refuses(['suite', 'reusable', ...R, '--branch'], /--branch needs a value/);
   refuses(['suite', 'reusable', ...R], /suite reusable needs --branch/);
-  refuses(['suite', 'reusable', '--branch', 'main', ...R, '--base'], /--base needs a value/);
+  refuses(['suite', 'reusable', '--branch', 'main', ...R, '--base', 'main'], /suite reusable: unrecognized argument "--base"/);
   refuses(['suite', 'reusable', '--branch', 'main', '--whol', ...R], /suite reusable: unrecognized argument "--whol"/);
-  refuses(['suite', 'rerun', '--whole', 'green', 'abc', ...R], /--whole is not an option of rerun/);
+  refuses(['suite', 'reusable', '--branch', 'main', '--whole', ...R], /unknown option "--whole"/);
+  refuses(['suite', 'set', 'green', 'abc', '--whole', ...R], /unknown option "--whole"/);
+  refuses(['suite', 'rerun', '--whole', 'green', 'abc', ...R], /unknown option "--whole"/);
   refuses(['suite', 'rerun', 'green', 'abc', 'extra', ...R], /suite rerun: unrecognized argument "extra"/);
   refuses(['suite', 'set', 'green', 'abc', '--kind', ...R], /suite set: unrecognized argument "--kind"/);
   refuses(['base', 'resolve', '--branch', ...R], /--branch needs a value/);

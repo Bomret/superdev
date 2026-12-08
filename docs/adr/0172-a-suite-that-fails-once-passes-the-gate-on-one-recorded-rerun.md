@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md), whose recorded rerun accepts the tip once the failing file passes alone.
+
 **Amends:** [ADR 0128](0128-a-green-suite-record-carries-across-markdown-only-commits.md), under which no
 later pass hides a failed full run at the tip.
 

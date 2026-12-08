@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, windows, untraced, fail-to-pass-check, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test, fail-to-pass, and prepare. Exit
+// publish, adopt, run-state, trace, windows, untraced, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -44,8 +44,6 @@ const libRunState = () => require('../lib/run-state.js');
 const libStatus = () => require('../lib/status.js');
 const libRunSupervision = () => require('../lib/run-supervision.js');
 const libTestVerb = () => require('../lib/test-verb.js');
-const libFailToPass = () => require('../lib/fail-to-pass.js');
-const libFailToPassCheck = () => require('../lib/fail-to-pass-check.js');
 const libPrepare = () => require('../lib/prepare.js');
 const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
@@ -90,8 +88,8 @@ function verbRoot(cwd, slug) {
 // --- trace and windows: the read-only verbs over `lib/trace-window.js` (ADR 0117, ADR 0261, INV-0117, INV-0196) ---------
 
 // The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'fail-to-pass', 'tamper'];
-const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore'];
+const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
+const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
 
 // Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice`, `--kind` (a comma
 // list), and `--window` combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
@@ -171,7 +169,7 @@ function takeRoot(args) {
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `windows`, `status`,
 // `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
-// root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` and `fail-to-pass` check it in their own verbs.
+// root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
@@ -365,43 +363,33 @@ function run(argv, cwd, stdinJson) {
     }
     case 'suite': {
       const root = takeRoot(args);
-      let whole = false;
-      const wi = args.indexOf('--whole');
-      if (wi >= 0) {
-        whole = true;
-        args.splice(wi, 1);
-      }
+      // `--whole` belongs to no suite subcommand (ADR 0313): it is refused as an unknown option before any read.
+      if (args.includes('--whole')) fail('suite: unknown option "--whole"');
       if (args[0] === 'reusable') {
         const branch = libOptions().takeOption(args, '--branch');
         if (!branch) fail('suite reusable needs --branch <branch>');
-        const base = libOptions().takeOption(args, '--base');
-        // Everything but the leading `reusable` must already be stripped — an unrecognized flag (a
-        // mistyped `--whole`) left over here would silently drop the whole-repo gate instead of
-        // refusing it, and a no-kind record would then pass a `--whole` check it must fail (INV-0017).
+        // Everything but the leading `reusable` must already be stripped: an unrecognized flag left over here is refused.
         if (args.length > 1) fail(`suite reusable: unrecognized argument "${args[1]}"`);
         // A reused run it records in the `Suite` header is a ledger write, traced like every other.
-        if (libSuiteBaseGet().verbSuiteReusable(cwd, root, branch, whole, base)) ledgerEvent = { root, fields: ['suite', 'reusable', branch, ...(whole ? ['--whole'] : [])] };
+        if (libSuiteBaseGet().verbSuiteReusable(cwd, root, branch)) ledgerEvent = { root, fields: ['suite', 'reusable', branch] };
         break;
       }
       if (args[0] === 'failed') {
-        if (whole) fail('suite failed: --whole is not an option of failed');
         // The trace names the root-relative paths the ledger records, not the arguments as typed.
         const recorded = libSuiteBaseGet().verbSuiteFailed(cwd, root, args.slice(1));
         ledgerEvent = { root, fields: ['suite', 'failed', ...recorded] };
         break;
       }
       if (args[0] === 'rerun') {
-        if (whole) fail('suite rerun: --whole is not an option of rerun');
         if (args.length > 3) fail(`suite rerun: unrecognized argument "${args[3]}"`);
         libSuiteBaseGet().verbSuiteRerun(cwd, root, args[1], args[2]);
         ledgerEvent = { root, fields: ['suite', 'rerun', args[1], args[2]] };
         break;
       }
-      // `set <result> <sha>` is the whole shape — an unrecognized fourth token (a mistyped `--whole`,
-      // or `--kind whole`) must refuse rather than silently write a no-kind record.
+      // `set <result> <sha>` is the whole shape: an unrecognized fourth token is refused.
       if (args.length > 3) fail(`suite ${args[0]}: unrecognized argument "${args[3]}"`);
-      libSuiteBaseGet().verbSuite(cwd, root, args[0], args[1], args[2], whole);
-      ledgerEvent = { root, fields: ['suite', args[0], args[1], args[2], ...(whole ? ['--whole'] : [])] };
+      libSuiteBaseGet().verbSuite(cwd, root, args[0], args[1], args[2]);
+      ledgerEvent = { root, fields: ['suite', args[0], args[1], args[2]] };
       break;
     }
     case 'base': {
@@ -483,10 +471,6 @@ function run(argv, cwd, stdinJson) {
     // No --root: citations reads git only and touches no ledger (ADR 0156).
     case 'citations':
       libCitations().verbCitations(cwd, args);
-      break;
-    // Reads git and the run's trace and writes nothing, and runs no test (ADR 0261); it takes `--root` itself.
-    case 'fail-to-pass-check':
-      libFailToPassCheck().verbFailToPassCheck(cwd, args);
       break;
     // Reads git and the run's trace and writes nothing (ADR 0227); `verbUntraced` takes `--root` itself.
     case 'untraced':
@@ -721,7 +705,6 @@ function main() {
     };
     try {
       if (argv[0] === 'test') libTestVerb().verbTest(process.cwd(), argv.slice(1)).catch(settle);
-      else if (argv[0] === 'fail-to-pass') libFailToPass().verbFailToPass(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'prepare') libPrepare().verbPrepare(process.cwd(), argv.slice(1)).catch(settle);
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
       else run(argv, process.cwd(), stdinJson);

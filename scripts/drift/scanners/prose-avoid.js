@@ -31,6 +31,9 @@ const {
   OBSERVATION_NO_SUITE_RUN_PATTERN,
   SCOPE_REVIEW_NO_FULL_RUN_DOCS,
   SCOPE_REVIEW_OPERATOR_ASKED,
+  SCOPE_REVIEW_NO_FILE_CLOSER,
+  SCOPE_REVIEW_NO_FILE_CLOSER_DOC,
+  IMPLEMENT_NO_FULL_RUN_ADMITTED,
   PLUGIN_ROOT_UNQUOTED_PATTERN,
   PLUGIN_PREFIX_PATH_PATTERN,
   MERGE_INVOCATION_PATTERN,
@@ -399,10 +402,15 @@ function scanImplementNoFullRun(root) {
       continue;
     }
     const masked = maskFences(scoped);
+    let admitted = rel === IMPLEMENT_NO_FULL_RUN_ADMITTED ? 1 : 0; // the handoff's one `test full` (ADR 0313)
     for (const pattern of IMPLEMENT_NO_FULL_RUN_PATTERNS) {
       for (const hit of masked.matchAll(pattern)) {
         const clause = masked.slice(0, hit.index).split(/[.!?:]\s|\n\s*\n/).pop();
         if (FULL_RUN_NEGATION.test(clause)) continue;
+        if (admitted > 0 && /scope\.js["'`]?\s+test\s+full\b/i.test(hit[0])) {
+          admitted -= 1;
+          continue;
+        }
         gaps.push({
           source: rel,
           expectation:
@@ -450,7 +458,9 @@ function scanScopeReviewNoFullRun(root) {
     for (const pattern of IMPLEMENT_NO_FULL_RUN_PATTERNS) {
       for (const hit of masked.matchAll(pattern)) {
         const before = masked.slice(0, hit.index);
-        if (SCOPE_REVIEW_OPERATOR_ASKED.test(before.slice(before.lastIndexOf('\n') + 1))) continue;
+        const line = before.slice(before.lastIndexOf('\n') + 1);
+        if (SCOPE_REVIEW_OPERATOR_ASKED.test(line)) continue;
+        if (rel === SCOPE_REVIEW_NO_FILE_CLOSER_DOC && SCOPE_REVIEW_NO_FILE_CLOSER.test(line)) continue;
         if (FULL_RUN_NEGATION.test(before.split(/[.!?:]\s|\n\s*\n/).pop())) continue;
         gaps.push({
           source: rel,

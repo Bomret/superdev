@@ -17,7 +17,7 @@ Review a change end to end. §1 decides the mode.
 
 - A scope review starts or prints its next command per `review-scope-mode.md`'s closing message and integration bar.
 - A run under `--chained` prints no Next block, and an ad-hoc review starts nothing.
-- An ad-hoc review's block names `/superdev:plan` where a Critical or Important finding or a failed focused run stands, the state after an inline fix included.
+- An ad-hoc review's block names `/superdev:plan` where a Critical or Important finding or a failed file run stands, the state after an inline fix included.
 - Any other ad-hoc review's block says no command follows: a clean review, a Minor-only remainder fixed, declined, unoffered, or left under `--unattended` or `--conducted`. After an inline fix it names the fix branch.
 
 ## 0. Config (optional)
@@ -26,7 +26,7 @@ Review a change end to end. §1 decides the mode.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` → the **base branch** to diff against; `absent` reads as `main`.
 - `docs/agents/verification.md`'s `## Verify skill` → the **verify skill**'s path a live scope's fix loop hands (`${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `## 0. Config`).
-- `docs/agents/verification.md` → the **test command**. The controller runs it and hands `final-reviewer` the result and never the command: §2's focused run states the ad-hoc run.
+- `docs/agents/verification.md` → the **test command**. The controller runs it and hands `final-reviewer` the result and never the command: §2's file run states the ad-hoc run.
 
 ## 1. Range
 
@@ -138,16 +138,16 @@ Review a change end to end. §1 decides the mode.
 - **Summary**: one line of what changed, derived from the diff unless the trailing description supplied one.
 - **Acceptance**: §1's `acceptance`.
 - **Subject**: the git range. On a standing-code target (§1's standing-code shape) hand the path and its file set at `HEAD` in place of a range, and derive the summary from that file set.
-- **Suite result**: the focused-run concept below hands it.
+- **Suite result**: the file-run concept below hands it.
 
-**The focused run**. Applies to every ad-hoc dispatch of `final-reviewer`. A scope review runs no focused run and no full-suite run: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `### 4.2 Red evidence` reads a recorded red result instead, and `/superdev:ship` takes the full-suite evidence. The bullets below decide which run an ad-hoc dispatch gets.
+**The file run**. Applies to every ad-hoc dispatch of `final-reviewer`. A scope review runs no file run of its own and no full-suite run: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `### 4.2 Red evidence` reads a recorded red result instead. The bullets below decide which run an ad-hoc dispatch gets.
 
-- **A test command is configured in `docs/agents/verification.md` and the subject's tip is the checked-out tree** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test focused --since <ref>` once from the invoking checkout before the dispatch, and hand the reviewer that result labelled focused. `<ref>` is the range's base for a range, and `HEAD` for the working tree's uncommitted changes. A path subject runs `test focused <changed paths>` in place of `--since`, so the run stays inside the path.
+- **A test command is configured in `docs/agents/verification.md` and the subject's tip is the checked-out tree** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --since <ref> -- <command>` once from the tree root of the invoking checkout before the dispatch, and hand the reviewer that result. `<command>` runs only the files appended to it, and `--since` appends the range's changed test files that exist at its tip. `<ref>` is the range's base for a range, and `HEAD` for the working tree's uncommitted changes. A path subject runs `test path <changed test files> -- <command>` in place of `--since`, so the run stays inside the path.
 - **Every test run** runs in the background, its exit status written into its output file, and you wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
-- **The changed paths** are every path changed since `<ref>`, a deleted path included, as the verb takes them from git. On a path subject they are the paths the subject's diff changes, a deleted path included, each passed as its own argument. Leave out a deleted path whose name holds whitespace: the verb refuses such an argument as a joined path list. A subject with none runs no test.
+- **The changed test files** are the test-path files (`docs/agents/verification.md`'s `## Test paths`) changed since `<ref>` that exist at the tip, as the verb takes them from git. On a path subject they are the test files the subject's diff changes that exist, each passed as its own argument. A subject with none runs no test: hand the reviewer `not run: no test file`.
+- **The operator asks for the full suite** in this invocation's arguments or in the conversation → run `test full` in place of the file run, under the same tip condition, and hand it labelled full. `--chained` never runs it.
 - **The subject's tip is the checked-out tree** when the subject is the working tree's uncommitted changes, or when its range ends at the commit `git rev-parse HEAD` names and `git status --porcelain` prints nothing.
 - **Any other subject runs no test**: a range that ends elsewhere, another branch, and a standing-code target. Hand the reviewer `not run: <reason>` (the tip is not checked out, the working tree is dirty, standing code has no change, or no test command) and name the reason in your report.
-- **The operator asks for the full suite** in this invocation's arguments or in the conversation → run `test full` in place of the focused run, under the same tip condition, and hand it labelled full. `--chained` never runs it.
 
 **The `simplicity-reviewer` dispatch.** Applies to every dispatch of `superdev:simplicity-reviewer`. Hand it the same git range. `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` owns the lens.
 
@@ -198,7 +198,7 @@ file:line · what's wrong · why it matters · how to fix (if not obvious)
 net: -<N> lines possible   (zero included; "net: +<N> lines possible" when a clearer shrink: makes the cuts add more lines than they remove; "Lean already" if nothing to cut)
 
 ### Assessment
-Full-suite run: [pass | fail | not run | denied — degraded pass]
+Test run: [pass | fail | not run | denied — degraded pass]
 Correctness: [ready | not ready]. Simplicity: [N cuts warranted, M declined | Lean already | not dispatched — <reason>].
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
@@ -224,7 +224,7 @@ Unread: [none | <path>, … | not reported | not run — <reason>]
 
 - The run is attended, with none of `--chained`, `--unattended`, and `--conducted`.
 - No Critical or Important finding stands.
-- The focused run did not come back `fail`. A `not run` passes.
+- The file run did not come back `fail`. A `not run` passes.
 - At least one Minor finding or warranted cut stands (§2's warranted-cut concept).
 - The subject has a reviewed tip (§1's reviewed-tip concept).
 - No branch `review-fix/<git rev-parse --short=12 <tip>>` exists yet. An existing one is named in the report, and no second fix is offered. Where it still points at the tip, the report names the `git branch -D review-fix/<short>` that brings the offer back. Where `git worktree list` shows that branch checked out, the report first names `git worktree remove --force <path>`, with the worktree's path as that list shows it, because git deletes no branch a worktree has checked out. Where it carries commits beyond the tip, the report names those commits and leaves the choice of keeping or deleting them to the operator.

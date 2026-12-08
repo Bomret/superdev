@@ -63,7 +63,7 @@ test('`test timing extra` and `test timing --since HEAD` are refused, starting n
   for (const argv of [['timing', 'extra'], ['timing', '--since', 'HEAD']]) {
     r = verb(argv);
     assert.notEqual(r.status, 0, argv.join(' '));
-    assert.match(r.stderr, /test full\|whole\|timing/, argv.join(' ') + ': the refusal names the kind: ' + r.stderr);
+    assert.match(r.stderr, /test full\|timing/, argv.join(' ') + ': the refusal names the kind: ' + r.stderr);
     assert.ok(!r.stdout.includes('TIMINGRAN'), argv.join(' ') + ': and nothing runs');
   }
   assert.deepEqual(lines(), []);
@@ -77,7 +77,7 @@ test('Inside a run tree a `timing` run appends one run line of kind `timing`, an
   reset();
   r = verb(['timing']);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(lines(), [`03 main run timing pass ${sha} clean - echo\\x20TIMINGRAN .`], 'one timing run line');
+  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40}$/, '')), [`03 main run timing pass ${sha} clean - echo\\x20TIMINGRAN .`], 'one timing run line');
   const raw = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').trim().split(' ');
   assert.equal(ranMs(r.stderr), Number(raw[raw.indexOf('run') + 6]), 'the stderr line and the run line carry the same <ms>: ' + r.stderr);
 });

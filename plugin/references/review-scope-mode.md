@@ -4,7 +4,7 @@ Applies to a `/superdev:review` run whose `${CLAUDE_PLUGIN_ROOT}/skills/review/S
 
 Each step below applies beside the skill's step of the same number. A departure from the skill names the departed skill rule.
 
-Rare branches live in files of their own, each read only when its branch fires: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-holds.md` (an anchor check that refuses or cannot read, the standing-defect writes, the fix cap), `review-scope-denials.md` (a denied dispatch or test run), `review-scope-base.md` (a moved base), `review-scope-deferrals.md` (a deferred finding), and `review-scope-coverage.md` (an Unreviewed slice or Missing fail-to-pass run finding in the fix list).
+Rare branches live in files of their own, each read only when its branch fires: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-holds.md` (an anchor check that refuses or cannot read, the standing-defect writes, the fix cap), `review-scope-denials.md` (a denied dispatch or test run), `review-scope-base.md` (a moved base), `review-scope-deferrals.md` (a deferred finding), and `review-scope-coverage.md` (an Unreviewed slice finding in the fix list).
 
 - `<run-root>` and `<branch>`: the run root and scope branch §1 captured.
 - `<base>`: the base branch §0 read.
@@ -12,7 +12,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 0. Config
 
-**The test command.** Applies to every test run of a scope review. The review starts no full-suite or whole-repo run (ADR 0255, INV-0193). Its fix cycles run focused, path, and fail-to-pass runs, and the scope's full-suite evidence is taken at `/superdev:ship`, through the named checks or a local run. Before the first reviews, see §4.2's red evidence.
+**The test command.** Applies to every test run of a scope review. The review starts no full-suite run (ADR 0255, INV-0193). Its fix cycles run file runs only (ADR 0313), and make one full run only where a red result names no failed test file (§4.2). The scope's full run is implement's run handoff, and its evidence reaches `/superdev:ship` as a suite record or as the named checks. Before the first reviews, see §4.2's red evidence.
 
 **The verify skill.** Applies to a scope review's fix loop. Read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. An absent section or `none` blocks nothing, `--unattended` and `--conducted` included.
 
@@ -46,8 +46,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **Range**: the whole scope range `<range-base>..<branch>` on the entry dispatch and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. A delta review's entry dispatch takes §4.1's **The reviewed-tip check** subject, and every other re-review takes **The warm re-review**'s subject in its place.
 - **Tier and run root**: the `tier:` line of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>` (`full`, `lite`, or `unknown`; `unknown` withholds no check, INV-0056: the reviewer grades every slice's recorded range as on `lite`), and `<run-root>`.
 - **Fix-cycle range**: a re-review hands the cycle's range `<cycle-base>..<cycle-tip>` as full commits. `<cycle-tip>` is the scope tip once you accept the cycle's report, before any merge of §4.1's **The moved base**.
-- **Untraced writes**: the reviewer runs `scope.js untraced` over the range of each window `fail-to-pass.md`'s `## Fail-to-pass run` gives the final reviewer, the `lite` slices with a recorded range and the scope's fix cycles with commits, a fix cycle's call naming its dispatch id from `scope.js windows --slice scope` as `--window` and a `lite` slice's call none, and grades the listing, per `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`'s `## Untraced writes`. The dispatch hands the run root and the ranges above and no listing, because the verb reads git and the trace itself. A `run full`, `run whole`, or `run timing` line inside an implementer window is a Minor **Implementer suite run** finding.
-- **Fail-to-pass verdicts**: the reviewer runs `scope.js fail-to-pass-check` over each `lite` slice's recorded range and each fix cycle's range, per `${CLAUDE_PLUGIN_ROOT}/references/fail-to-pass.md`'s `### The verdict`, and keeps the judgments that section names. The dispatch hands no verdict, because the verb reads git and the trace itself.
+- **Untraced writes**: the reviewer runs `scope.js untraced` over the range of each window of the `lite` slices with a recorded range and the scope's fix cycles with commits, a fix cycle's call naming its dispatch id from `scope.js windows --slice scope` as `--window` and a `lite` slice's call none, and grades the listing, per `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`'s `## Untraced writes`. The dispatch hands the run root and the ranges above and no listing, because the verb reads git and the trace itself. A `run full`, `run whole`, `run selector`, or `run timing` line inside an implementer window is a Minor **Implementer suite run** finding.
 - **Suite result and red evidence**: as the next concept states.
 
 **The warm re-review.** Applies to the re-review after every fix cycle, whatever the severity mix of its fix list, cycle 1 included, and to the re-review of a conflict-resolving base merge (`review-scope-base.md`'s `## The base merge`). Continue the `final-reviewer` whose verdict the cycle fixes through SendMessage; cycle 1 continues the entry review's `final-reviewer`. Name the cycle's range as full commits, per the **Fix-cycle range** above. That range plus its **Reach** is its subject in place of the whole range, as `final-reviewer`'s **Warm re-review subject** and **Reach** state.
@@ -55,7 +54,6 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `final-reviewer` with the whole range, per **Range**. The run trace records the failed resume as it records any run.
 - **The resumed run's own end comes first.** Wait for its `dispatch-end` before you read its verdict, as for a fresh dispatch.
 - **The resume message** carries what `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles` **The resume message** names for a reviewer, each listed finding's text as quoted data to close or keep.
-- The continued reviewer restates each unclosable **Pass-to-pass** finding of its last verdict, its mark re-judged against the cycle's range. §3's combined verdict and §4.7's early escape read the restated findings.
 
 **The suite result.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### Suite run` owns the result's handling.
 
@@ -84,18 +82,14 @@ Rare branches live in files of their own, each read only when its branch fires: 
 [final-reviewer's ceiling note, carried through verbatim when it wrote one; omit this section entirely
 when it didn't]
 
-### Fail-to-pass unknown [final-reviewer's notes, one per outcome, carried through verbatim; omit this section entirely when it wrote none]
-
 ### Deferred to a plan
 [a finding whose remedy would add a capability the Definition of Done never named — §4.4's boundary (a guard-rail remedy is not one); one
 line each, with the follow-up `/superdev:plan`. Omit this section when there is none]
 ```
 
-**The combined verdict.** Applies to the `Ready to merge?` line of a scope review, which lands `Yes` in three cases instead of carrying `final-reviewer`'s raw `No`.
+**The combined verdict.** Applies to the `Ready to merge?` line of a scope review, which lands `Yes` instead of carrying `final-reviewer`'s raw `No` where this holds.
 
 - A verdict whose only remaining findings are `### Deferred to a plan` entries: name the deferrals in the Reasoning line (§4.4).
-- At the fix cap, a verdict whose only remaining Critical or Important findings are **Pass-to-pass** or **Missing fail-to-pass run** (§4.7): name each such finding in the Reasoning line with its slice, or a cycle's finding with its range.
-- At any cycle, a verdict whose only remaining Critical or Important findings are unclosable **Pass-to-pass** findings, beside any deferred ones (§4.7): name each unclosable finding in the Reasoning line with its slice or range, its case, and its reason.
 
 **The Unread line.** Applies to the `Unread:` line the skill's §3 ends a scope review's report with. Relay it naming the range it covers, `Unread (<base>..<head>): …`, as `final-reviewer` wrote it, so a warm or delta re-review's `none` never reads as covering the whole scope.
 
@@ -154,27 +148,29 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first `final-reviewer` dispatch. Run no test. Each red the reading finds is a Critical finding in the fix list, even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches neither.
 
-- **The call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" red-evidence --root <run-root> --branch <branch> --base <base>` in the scope checkout. It reads the ledger's suite and failed records and the run trace, and writes nothing. Where the `## CI` section of `docs/agents/verification.md` at the tip names a check, and the `pr` field records a pull request, read that pull request per `docs/agents/code-management.md`'s `## Merge` section for its `head.sha`, take that document's `## Check status` read for `head.sha` into a file, and add `--ci-head <head.sha> --ci-file <file>`.
+- **The call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" red-evidence --root <run-root> --branch <branch>` in the scope checkout. It reads the ledger's suite and failed records and the run trace, and writes nothing. Where the `## CI` section of `docs/agents/verification.md` at the tip names a check, and the `pr` field records a pull request, read that pull request per `docs/agents/code-management.md`'s `## Merge` section for its `head.sha`, take that document's `## Check status` read for `head.sha` into a file, and add `--ci-head <head.sha> --ci-file <file>`.
 - **A line `red <sha> files=<files>`** → a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty.
 - **A line `covered <sha> by <commit>`** → no finding. A later run on a clean tree closed that red record. Say once that a later run closed it, naming that commit.
-- **A line `covered <sha> by <commit> clean-tip`** → `<commit>` is the branch tip, and the line says only that no test-path file changed from the red commit to the tip and no run recorded at the tip failed or read `unknown` in its result or its commit. The verb cannot tell whether a fix cycle produced the tip and reads no tree state, so an `unknown` tree is yours to judge by the clean-tree check below. The line closes the finding only where this review's own fix cycle produced that tip and you confirm the scope checkout's working tree holds no change beyond the tip's commit. At review entry, before any fix cycle of this review, the line closes nothing and the record stays a Critical finding. A record that names failed test files takes no such line.
 - **A line `ci: <verdict> <sha>`** → state that verdict for that SHA, as the head's state and never as the tip's.
 - **A line `ci-failed <check> <link> <sha>`** → one red-evidence finding naming the check, its link, and that SHA. A failed check names no test file. Where a later commit's runs cover it, the verb prints `covered <sha> by <commit>` after the `ci:` line in place of the `ci-failed` lines, and that line is no finding.
 - **A line `ci-malformed`** → a configuration error that ship refuses. Print `CI section malformed: it holds both none and a check name; fix it through /superdev:setup` once and continue. It raises no finding.
-- **A line `none`** → the verb read and found no finding. It never follows a `red`, `ci-failed`, `covered … clean-tip`, or `ci-malformed` line. **A line `nothing-to-read`** → no suite record and no CI input existed, so the review states that nothing was read.
+- **A line `none`** → the verb read and found no finding. It never follows a `red`, `ci-failed`, or `ci-malformed` line. **A line `nothing-to-read`** → no suite record and no CI input existed, so the review states that nothing was read.
 - **A refusal** → print its reason and continue, with the red evidence unread. An unread source is never `none`.
 - **A CI read that fails** (the pull request read, the check-status read, or a document with no `## Check status` section) → print `CI status unreadable: <reason>` once, and continue without the CI flags. It never holds the review.
 
-**The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the severity of each finding (Critical), its place in the fix list, the report line that ship takes the full-suite evidence again, and the clean-tip judgment of a `covered … clean-tip` line.
+**The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the severity of each finding (Critical), its place in the fix list, and the report line that ship takes the full-suite evidence again.
 
 **A red-evidence finding.** Applies to every finding the red evidence found. Fold it into the fix loop like a `final-reviewer` finding. The stage does not advance while it stands.
 
 - **A failing test the scope did not cause** is this Critical finding too, and joins the fix list. A triage record for it may sit beside its fix, never in its place.
 - **It joins §4.6's fix list**, and its cycle counts toward the 3-cycle cap of §4.7.
-- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it, or `covered … clean-tip` once the review confirms the tip clean. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
+- **It names its closer.** The finding text states how the fix cycle closes it, so the implementer's list carries it:
+  - **A result that names failed test files** closes by a passing `scope.js test path` run of each failed file at the cycle's tip.
+  - **A result that names no failed test file** (a `files=` field empty, a failed named check) closes by one passing `scope.js test full` run at the cycle's tip, the one full run a fix cycle makes.
+- **It closes on the fix cycle's own runs** at the cycle's tip, which the re-review reads in the run trace: runs after which the `red-evidence` call prints `covered` for it. A `ci-failed` finding closes the same way, because the verb applies the coverage rule of a `red` line with an empty `files=` field to it: a failed check names no test file.
 - **The report says ship takes the full-suite evidence again**, from the named checks or a local run.
 
-**Inside a fix cycle.** Applies to every fix cycle. Run no test. The re-review reads the cycle implementer's recorded runs and its fail-to-pass outcome in the run trace.
+**Inside a fix cycle.** Applies to every fix cycle. Run no test. The re-review reads the cycle implementer's recorded runs in the run trace.
 
 ### 4.3 Observations
 
@@ -240,8 +236,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **A warranted cut is a Minor here**, and joins the fix list. A declined cut never joins it: the report names it with the rule it would break.
 - **A Minor-only fix list**, warranted cuts included, runs a fix cycle, a warm cycle by §4.7's **A warm cycle**, under the 3-cycle cap.
-- **An unclosable Pass-to-pass finding** (`${CLAUDE_PLUGIN_ROOT}/references/fail-to-pass.md`'s `## Fail-to-pass run`) never enters the fix list. Its standing is §4.7's early escape. When the only Critical or Important findings left are unclosable or deferred, and no Minor, no criterion broken, and no red-evidence finding stands, ask nothing and take §4.7's early escape.
-- **A Missing fail-to-pass run finding, or an Unreviewed slice finding, in the fix list** → take its section of `review-scope-coverage.md`.
+- **An Unreviewed slice finding in the fix list** → take its section of `review-scope-coverage.md`.
 
 **The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one `AskUserQuestion` per such criterion: fix it, or accept it as unmet with the operator's own reason. This is the one decision point where a fresh `accepted:` note gets written.
 
@@ -253,14 +248,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.7 Fix cycles
 
-**The cycle's base.** Applies before each fix dispatch. Record the scope tip as the cycle's `<cycle-base>`. Name it in the dispatch. The implementer's `### Fail-to-pass run` owns the run over `<cycle-base>..HEAD` and its outcome line.
+**The cycle's base.** Applies before each fix dispatch. Record the scope tip as the cycle's `<cycle-base>`. Name it in the dispatch.
 
 - The scope tip is `git -C <run-root>/scopetree rev-parse HEAD`.
-- The outcome's trace line names `scope`.
-- **A Pass-to-pass finding in the fix list** → also name that finding's range, both ends full commits: the range the finding's `pass-to-pass` line names, a lite slice's recorded range or a fix cycle's own range. The finding closes on the implementer's overlay `fail-to-pass` outcome over that range with the fix's own range as its test changes.
-- **A Missing fail-to-pass run finding on a cycle** → name the cycle's range, `<cycle-base>..<cycle-tip>`.
 
-**The fix dispatch.** Applies when §4.6's fix list holds a finding that is neither unclosable nor deferred. Dispatch **one** `superdev:implementer` with the **complete** fix list, unclosable ones left out. The dispatch is the review fix dispatch of the implementer's own contract. It restates none of that contract beyond the red-evidence, sibling-surfaces, and separate-calls bullets below.
+**The fix dispatch.** Applies when §4.6's fix list holds a finding that is not deferred. Dispatch **one** `superdev:implementer` with the **complete** fix list. The dispatch is the review fix dispatch of the implementer's own contract. It restates none of that contract beyond the red-evidence, sibling-surfaces, and separate-calls bullets below.
 
 - The implementer's contract owns the RED-test rule, the diagnosis loop, the test-run bound, and the report.
 - One fixer takes the whole list and never one per finding.
@@ -270,7 +262,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.
 - **Commit values**: the feature's change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference. Its fix commits' messages take both, per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
 - **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, a fresh dispatch after a failed, denied, or model-changing resume included. The implementer's `## The verify skill` owns when it follows it.
-- **Red-evidence findings**: a red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, widens the cycle's final focused run to `test focused --since <range-base>`, and where the focused fence repeats the full fence the cycle's final `test path --since <cycle-base>` run closes it instead. A red-evidence finding that names failed test files adds a `test path` run of each of them at the cycle's tip, in either fence configuration. Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The changed-path set`. Name the finding as red evidence and hand the range-base input above.
+- **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each of them at the cycle's tip, beside the cycle's final `test path --since <cycle-base>` run. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.
 - **Same-defect instances**: require the implementer to fix every other instance of the defect a finding names within the files the scope changes, the paths changed over `<range-base>..HEAD`, and to name each in its report. It reports an instance outside those files as an observation, unfixed. The re-review reads each instance the report names.
@@ -286,8 +278,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The re-review and the cap.** Applies after the implementer returns. Re-review per §2's **The warm re-review** after each cycle.
 
-- The loop ends when the re-review lists no finding in the fix list, when its only remaining Critical or Important findings are unclosable or deferred, or when the **3-strike cap** is reached.
-- **The early escape: only unclosable Pass-to-pass findings remain among the Critical or Important ones, beside any deferred ones**, at any cycle the first verdict included → the scope proceeds under §3's combined verdict, with no further cycle. This holds attended, unattended, and conducted, and none blocks or asks. Minors beside them are still fixed first, per §4.6.
+- The loop ends when the re-review lists no finding in the fix list, when its only remaining Critical or Important findings are deferred, or when the **3-strike cap** is reached.
 - The cap is **3 cycles in total, every cycle counting**, whichever findings drove it, a cycle driven by warranted cuts alone included. §4.1's **The moved base** states what its merge counts.
 - **A re-review whose only findings left are Minor Prompt-concept overlap or Prompt-prose form findings, in any mix** (`${CLAUDE_PLUGIN_ROOT}/references/prompt-concept-overlap.md`'s `## Prompt-concept overlap` and `${CLAUDE_PLUGIN_ROOT}/references/prompt-prose-form.md`'s `## Prompt-prose form`), with no criterion standing broken → the loop ends there, attended, `--unattended`, or `--conducted`. It takes the clean-verdict path of §4.10 as a Minor remainder at the cap does.
 - **At the cap, a finding in the fix list still stands** → take `review-scope-holds.md`'s `## At the cap`.
@@ -321,7 +312,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - A line already reported as unpaired stays in the report's one hand-sync list.
 - Run §4.1's `**The anchor check.**` again on the re-read lines before each stage write, so the stage write's `unresolved clear` never clears a hold the anchor still earns. A refusal or a failed read there takes `review-scope-holds.md`'s `## The anchor check's refusals`, its stage-write branch.
 
-**The stage write.** Applies on every route that advances the stage, and only then: a clean first verdict, a clean re-review, §4.1's `unchanged` route with no red evidence, a fix list §4.6's criterion question leaves empty, a re-review left with only Minor **Prompt-concept overlap** or **Prompt-prose form** findings and no broken criterion, only Minor findings left at the cap, and a ready combined verdict of §3 whose remaining findings are only deferred, or at any cycle only unclosable **Pass-to-pass** beside deferred ones, a warm re-review's restated ones included, or at the cap **Pass-to-pass** or **Missing fail-to-pass run**. No red-evidence finding stands on any of them. Clear any standing `**Unresolved:**` entry with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved clear --root <run-root>`. Read the stage with `scope.js get stage`. Write `**Stage:**` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set <value> --root <run-root>` per the cases below.
+**The stage write.** Applies on every route that advances the stage, and only then: a clean first verdict, a clean re-review, §4.1's `unchanged` route with no red evidence, a fix list §4.6's criterion question leaves empty, a re-review left with only Minor **Prompt-concept overlap** or **Prompt-prose form** findings and no broken criterion, only Minor findings left at the cap, and a ready combined verdict of §3 whose remaining findings are only deferred. No red-evidence finding stands on any of them. Clear any standing `**Unresolved:**` entry with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved clear --root <run-root>`. Read the stage with `scope.js get stage`. Write `**Stage:**` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set <value> --root <run-root>` per the cases below.
 
 - The clear changes nothing when no entry stands.
 - A stage write never undoes completed work, and the verb refuses a write that breaks that.
@@ -334,11 +325,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **A route that leaves no finding standing except deferred ones**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, and `unchanged` with no red evidence → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed set --root <run-root> --branch <branch> --tip <judged tip>`, whether the stage line was written or left alone.
 - **A refused `reviewed set`** (as with no `dod.md` in the run root) → report it in one line and go on to the step clear. The next invocation reads the whole range.
-- **A route that takes the stage write while a finding stands**: Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, or **Missing fail-to-pass run** at the cap → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` in place of `reviewed set`.
+- **A route that takes the stage write while a finding stands**: Minors left at the cap or a Prompt-concept or Prompt-prose remainder → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" reviewed clear --root <run-root>` in place of `reviewed set`.
 
 **The covered tip.** Applies to every exit that judged the tip and wrote or left the review stage, after **The reviewed tip** and before the step clear (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered set --root <run-root> --branch <branch> --tip <judged tip>`, `<judged tip>` as **The reviewed tip** names it. `/superdev:ship` merges only a covered tip, so every such exit records it, a finding standing or not.
 
-- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder, an unclosable **Pass-to-pass** finding, **Missing fail-to-pass run** at the cap). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended, unattended, or conducted, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
+- **The exits that record it**: a clean first verdict, a clean re-review, a fix list §4.6's criterion question leaves empty, `unchanged` with no red evidence, and each route that takes the stage write while a finding stands (Minors left at the cap, a Prompt-concept or Prompt-prose remainder). The inline review on a denied `final-reviewer` dispatch records it too (`review-scope-denials.md`). So do the standing-defect writes at the cap stop, attended, unattended, or conducted, and at the anchor check's refusal before a stage write (`review-scope-holds.md`).
 - **The exits that leave it as it stands**: every other blocked stop, a refusal, a `First:` wait, and every exit with no judged tip. The standing-defect writes of the anchor check's refusal at review entry leave it too; the review continues, and its later exit records it.
 - **A refused `covered set`** → report it in one line and go on to the step clear. `/superdev:ship` then refuses on its next start and names the missing record.
 - **A conflict-free base merge** §4.1's **The moved base** makes after the verdict leaves the covered tip at the judged tip, and `covered check` accepts that merge. A conflict-resolving merge's re-review judges its `<merge-tip>`, which this write then covers.

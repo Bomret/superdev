@@ -1,6 +1,8 @@
 # 0232: The loop runs its test files directly, and the focused command once
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0313](0313-superdev-knows-two-test-commands-a-file-run-and-the-full-command.md)
 
 **Amended by:** [ADR 0250](0250-a-test-first-increment-runs-its-test-file-once.md), which runs each increment's test file once and makes the final run the last GREEN.
 

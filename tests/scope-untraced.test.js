@@ -154,6 +154,22 @@ test('#refusals', () => {
   assert.ok(!stray.ok && stray.err.includes('untraced') && stray.err.includes('--windw'), `an unknown flag is refused naming the flag: ${stray.err}`);
 });
 
+test('#old-lines: an outcome line of the removed run, which an earlier release wrote, reads without error and masks no path.', () => {
+  const { repo, root } = repoOf('old-lines');
+  put(repo, 'o.txt', 'zero\n');
+  commit(repo, 'base');
+  const base = git(repo, 'rev-parse', 'HEAD');
+  put(repo, 'o.txt', 'one\n');
+  commit(repo, 'change');
+  const tip = git(repo, 'rev-parse', 'HEAD');
+  const OLD_KIND = ['fail', 'to', 'pass'].join('-');
+  appendTrace(root, { slice: '01', kind: OLD_KIND, fields: [`${base}..${tip}`, OLD_KIND, 'settled-from-trace', 'node o.js'] });
+  edit(root, '01', 'other.txt');
+  const r = call(['untraced', `${base}..${tip}`, '--slice', '01', '--root', root], '', repo);
+  assert.ok(r.ok, r.err);
+  assert.equal(r.out, 'modified\to.txt', 'the line names no edit, so the changed path stays unmasked');
+});
+
 test('#no-slice-line: a slice with no line in the trace lists every change and says on stderr that nothing masked it.', () => {
   const { repo, root } = repoOf('no-slice-line');
   put(repo, 'n.txt', 'zero\n');

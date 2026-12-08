@@ -83,10 +83,10 @@ requested, so the minimalism ladder still forbids every abstraction the `spec` d
 test on it, and where two fixtures both prove the behaviour take the cheaper one, unless the integration is itself
 the behaviour under test. Your report carries both.
 
-**Test runs.** Applies to every test run of a slice. Run the command `test-selection.md` selects, through `scope.js
-test`, per its `## The two commands` and its `## The changed-path set` **The build loop**, **Only the work's tests**, and
-**A focused fence that repeats the full fence**. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice
-started.
+**Test runs.** Applies to every test run of a slice. Every run is a file run through `scope.js test path`, per
+`test-selection.md`'s `## The two commands` and `## The build loop`: one run per increment and one final run of the
+slice's own test files. A slice that changes no test file makes no run, and you never run `test focused`, `test full`, or
+`test whole`. `<ref>` there is the slice base, the `git rev-parse HEAD` you recorded when the slice started.
 
 **A failing test the slice did not cause is named, never fixed.** Applies to a test that also fails at the slice's
 base commit, and to a flaky test the slice did not touch, even when it passes at that base. Name it in your report. Fix none, block on none, and count no strike for it; the scope review's fix loop
@@ -111,38 +111,9 @@ status too, skipping `in-review`.
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
 
-**A `behavior` slice's range and fail-to-pass run.** Applies to every `behavior` slice. Its `merged` write carries
+**A `behavior` slice's range.** Applies to every `behavior` slice. Its `merged` write carries
 `--range <base>..<tip>`, both full commits: `<base>` the scope branch's tip before the slice's first commit, `<tip>`
-`git rev-parse HEAD` once the slice's last commit is in. Before that write, while the slice is still `in-progress`,
-run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" fail-to-pass <base>..<tip> -- <command>` from the scopetree where
-the range changes both a test-path file (`docs/agents/verification.md`'s `## Test paths`, the defaults where it has
-none) and another file, and its test-path changes are not all deletions.
-
-- **The command** names every test file the range adds or modifies, and runs from the tree root.
-- **The control.** A final `test path` run of those files from the tree root at the committed tip, with the exact
-  command the verb then takes, is reused as the verb's control when the tip's `docs/agents/verification.md` carries a
-  `## Prepare command` section holding a command or `none`; the verb then runs only the second run and skips its first
-  preparation. Without that section the verb runs its own control. After a final focused run, the verb settles from
-  the trace or runs its own control.
-- **A range whose test-path changes are all deletions** and that adds behaviour outside the test paths: write a test
-  for that behaviour, then run the verb.
-- **Background.** Run the verb in the background and wait for its end, as every test run (`test-selection.md`'s `## The
-  two commands`).
-- **Exit status.** 0 means the verb read and printed an outcome; inside a run root it appends the line, and a failed
-  append is reported on stderr with the status still 0. 1 means the verb refused the range or hit an error: name a test
-  file the command left out and run it again. An error blocks nothing.
-
-**The fail-to-pass outcome.** Applies to the verb's printed outcome.
-
-- **`outcome: fail-to-pass (…)`**, settled from the trace included → write the `merged` row.
-- **A run that does not pass** → a RED step.
-- **`pass-to-pass`** → strengthen the slice's tests, commit, and run the verb again from the same `<base>`, before the
-  `merged` write.
-- **`pass-to-pass` in one of the unclosable cases** of `fail-to-pass.md`'s `## Fail-to-pass run` → stop
-  strengthening, keep the outcome line, write the `merged` row, and name the case with its reason in your report.
-  The scope review's `final-reviewer` judges it.
-- **`unknown`** → no finding and no fix cycle. Its reasons, its bounds, and the first-`unknown` observation are
-  `scope-findings.md`'s `## Observations`; write that triage record yourself.
+`git rev-parse HEAD` once the slice's last commit is in.
 
 **No per-slice review.** Applies to every slice. Run no per-slice review, no per-slice over-engineering pass, and keep
 no per-slice progress log. The ledger is the durable trace.

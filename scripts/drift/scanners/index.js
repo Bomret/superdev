@@ -20,4 +20,5 @@ module.exports = {
   ...require('./root-inventory'),
   ...require('./unterminated-fence'),
   ...require('./call-citations'),
+  ...require('./no-fail-to-pass'),
 };

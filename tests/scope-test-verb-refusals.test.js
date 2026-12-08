@@ -25,7 +25,7 @@ test('`test path <file>... -- <command>` runs the command as given and records o
   reset();
   r = verb(['path', 'services/x/tests/a.bats', '--', 'bats', 'services/x/tests/a.bats']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(lines()[0], /^03 main run path pass [0-9a-f]{40} clean services\/x\/tests\/a\.bats bats\\x20services\/x\/tests\/a\.bats \.$/, 'a path run records its file, its command, and the root');
+  assert.match(lines()[0], /^03 main run path pass [0-9a-f]{40} clean services\/x\/tests\/a\.bats bats\\x20services\/x\/tests\/a\.bats \. [0-9a-f]{40}$/, 'a path run records its file, its command, and the root');
   reset();
   r = verb(['path', 'services/x/tests/a.bats', '--', 'echo hi; exit 3']);
   assert.equal(r.status, 3, 'a failing command exits with its own status');
@@ -78,23 +78,6 @@ test('No option sets outcome, kind, slice, or tree state.', () => {
   assert.ok(!/--(outcome|kind|slice|tree|status|root)/.test(usage), 'its usage names no option that sets a run field');
 });
 
-// An argument with whitespace that names an existing file is one path.
-test('A focused argument holding several whitespace-joined paths is refused before anything runs: the command would read it as one path, select nothing, and pass.', () => {
-  reset();
-  r = verb(['focused', 'AGENTS.md services/x/tests/a.bats ']);
-  assert.notEqual(r.status, 0, 'a whitespace-joined path list is refused');
-  assert.match(r.stderr, /test focused: the argument .* holds whitespace and names no file/, 'the refusal names the cause');
-  assert.ok(!r.stdout.includes('FOCUSED'), 'and nothing runs');
-  r = verb(['focused', 'a.bats\nb.bats']);
-  assert.notEqual(r.status, 0, 'a newline-joined path list is refused');
-  assert.deepEqual(lines(), [], 'and nothing is recorded');
-  fs.writeFileSync(path.join(S, 'has space.md'), 'x');
-  r = verb(['focused', 'has space.md']);
-  assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /FOCUSED has space\.md/, 'an existing file with a space in its name runs');
-  fs.rmSync(path.join(S, 'has space.md'));
-});
-
 test('An unconfigured kind is refused, naming the missing command.', () => {
   const root2 = path.join(D, '.superdev', 'scopes', 'bare');
   const S2 = path.join(root2, 'slicetrees', '01');
@@ -105,7 +88,7 @@ test('An unconfigured kind is refused, naming the missing command.', () => {
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /no full command/, 'the missing command is named');
   verif('echo ok', 'echo f', '');
-  r = verb(['whole']);
-  assert.match(r.stderr, /no whole command/, 'a missing whole command is named');
+  r = verb(['timing']);
+  assert.match(r.stderr, /no timing command/, 'a missing timing command is named');
   assert.equal(fs.existsSync(path.join(root2, 'trace.log')), false);
 });

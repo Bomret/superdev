@@ -22,7 +22,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
   | `documentation.md` | the in-repo **documentation** convention |
   | `knowledge-base.md` | the optional **knowledge base**: software, local file, or none |
   | `toolchain.md` | the detected **toolchain** profile (package manager, build, lint, format, and release commands, style pointers), one section per workspace |
-  | `verification.md` | the optional **test commands**: a full one and, for every repository with a suite, a required focused one, which the implement chain's test runs read, an optional **timing command**, which a test audit reads, the **prepare command**, which every test worktree runs first, and the **verify skill**'s path or `none` |
+  | `verification.md` | the optional **test commands**: the full one, an optional **complete selector** with its own command, the **test runners** the repository's tests run under, an optional **timing command**, which a test audit reads, the **prepare command**, which every test worktree runs first, and the **verify skill**'s path or `none` |
   | `deployment.md` | the repository's **deploy posture** (`none` / `manual` / `auto`) and its **deploy targets**, which `/superdev:ship` reads once a feature's pull request has merged |
 
 - **The operator file**: `.superdev/info.json`, the **operator configuration** (`CONTEXT.md`). It is no config document. It holds the slice store's assignee, display name, and sibling checkout paths under `issue-tracker`, a Forgejo knowledge base's tea login under `knowledge-base`, and the time bounds and test-slot count an operator sets (`assignee.md` → *Assignee* lists every key). It is git-ignored.
@@ -50,13 +50,14 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 | Document | Check |
 |---|---|
-| `verification.md`, `toolchain.md` | Every command named (the full, focused, timing, and whole-repo commands, each toolchain entry) still resolves: a package-manager script is still declared in its manifest (`package.json`, `pyproject.toml`, a `Makefile` target, …), and a bare executable is still reachable. A command the manifest no longer defines is drift. A full command that looks affected (`nx affected`, `turbo --affected`, `pnpm` with a `--filter "...[<base>]"` selector, `dotnet-affected`, or another dependency-graph tool's affected mode, per decision E) in a `verification.md` with no `## Whole-repo command` section is drift: state that the section is missing (`references/test-selection.md`'s `## Affected form`). |
-| `verification.md` | A full command, or the `## Whole-repo command` where one is configured, that does not reach a test framework the repository holds is drift: name the framework and its evidence, detected and followed as decision E's **The test frameworks** and **The framework reach** state. An `Excludes:` line beside the first fence naming that framework, matched by name without regard to case, makes it no drift. A command whose chain cannot be followed to the end is no drift. |
+| `verification.md`, `toolchain.md` | Every command named (the full, selector, and timing commands, each toolchain entry) still resolves: a package-manager script is still declared in its manifest (`package.json`, `pyproject.toml`, a `Makefile` target, …), and a bare executable is still reachable. A command the manifest no longer defines is drift. |
+| `verification.md` | A second fenced block outside the `## Prepare command`, `## CI`, `## Complete selector`, and `## Test runners` sections, or a `{paths}` token in the first fence, is reported, never a drift verdict: state that a second fence runs nowhere and that the full command is the first fence alone (`references/test-selection.md`'s `## The two commands`), and that a re-run of `/superdev:setup` offers the move of a declared selector's command into its section. |
+| `verification.md` | A full command that does not reach a test framework the repository holds is drift: name the framework and its evidence, detected and followed as decision E's **The test frameworks** and **The framework reach** state. An `Excludes:` line beside the first fence naming that framework, matched by name without regard to case, makes it no drift. A command whose chain cannot be followed to the end is no drift. |
 | `verification.md` | Test commands and no `## Test paths` section get an **advisory** line, never a drift verdict: state that the default patterns of `references/test-selection.md`'s `## Test paths` section apply, and that the operator may add the section to name the repository's own test locations. A section with no usable entry, empty or all malformed, gets the same line. A `verification.md` with no test command gets no such line. |
-| `verification.md` | A `## Complete selector` section on a focused command with no `{paths}` token gets an **advisory** line, never a drift verdict: state that the declaration has no effect there. |
+| `verification.md` | A `## Complete selector` section whose command, its first fence, carries no `{paths}` token gets an **advisory** line, never a drift verdict: state that the declaration has no effect there. |
 | `verification.md` | CI workflow files under `.github/workflows/`, `.forgejo/workflows/`, or `.gitea/workflows/` and no `## CI` section is reported: state that ship takes the full-suite evidence from a local run, and that the full `/superdev:setup` records the named checks. Make no code-host call. |
 | `verification.md` | A `## CI` section holding both `none` and a check name, a check name being any backtick span outside a fence other than `none`, and a bare `none` line counting as `none`, is drift: state that `scope.js ci` cannot judge it, that ship refuses on it, and that the section must hold the names alone or `none` alone, with any explanation written outside the section or with no backtick span. |
-| `verification.md` | Test commands and no `## Prepare command` section, or a section holding neither a command nor `none`, is reported: state that no test worktree is prepared and that a **Fail-to-pass run** reuses no traced control (`references/test-selection.md`'s `## Prepare command`), and that a re-run of `/superdev:setup` proposes the section. A command the section names gets the resolution check of the first row. |
+| `verification.md` | Test commands and no `## Prepare command` section, or a section holding neither a command nor `none`, is reported: state that no test worktree is prepared (`references/test-selection.md`'s `## Prepare command`), and that a re-run of `/superdev:setup` proposes the section. A command the section names gets the resolution check of the first row. |
 | `verification.md` | A `## Verify skill` section naming a path is drift when the file does not exist, `git ls-files --error-unmatch <path>` finds it untracked, or it lacks a `## Start` or `## Stop` heading. A section breaking `references/verify-skill.md`'s **Drift** rule is drift too. `none`, or no section, gets no line. |
 | `deployment.md` | The same resolution check on each target's command: a target naming a script the manifest no longer defines is drift. A `none` posture, or a `manual`/`auto` posture with an empty targets table, reports consistent once confirmed present. |
 | `issue-tracker.md`, `issue-tracker-plan.md`, `code-management.md` | A recorded host/owner/repo (or base URL) still matches `git remote -v`. Compare the host/owner/repo path alone, ignoring userinfo such as `https://user:TOKEN@host/owner/repo.git`. Report the remote with any userinfo stripped, never verbatim. A document naming no such fact (an "Other" backend written as prose) reports consistent once confirmed present. |
@@ -335,7 +336,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **The full command.** Applies to decision E. Ask for the single command that runs the repository's test suite (`npm test`, `pytest -q`, `cargo test`). Detect a likely one from the §1 scan (package.json scripts, a Makefile `test` target, `pyproject.toml`), and propose it.
 
-- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The fail-to-pass floor, focused, timing, test-paths, and framework-reach questions are skipped too.
+- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The selector, test-runners, timing, test-paths, and framework-reach questions are skipped too.
 - **"No suite" beside framework evidence** → where **The test frameworks** finds any framework, name each with its evidence before you accept the answer, and ask once whether the repository really has no suite.
 
 **The test frameworks.** Applies to decision E, on a first run and on a re-run over an existing `verification.md` alike. Detect every test framework the repository's tracked files hold: list them with `git ls-files`, and leave out vendored, dependency, and fixture trees (`vendor/`, `node_modules/`, `third_party/`, a `fixtures/` or `testdata/` directory, and their like). A framework counts as present on any one marker, each kept as its **evidence**:
@@ -346,7 +347,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the name every later step and `check` mode use for it.
 
-**The framework reach.** Applies to a repository with a full command, once **The test frameworks** found one or more. Check that the command ship's local suite gate runs reaches each framework: the `## Whole-repo command` where the repository configures one, since it stands in for an affected full command, and the full command otherwise. Read the command text and follow it into what it resolves to: a manifest script, a `Makefile` target, or a shell file, and through each script it chains to. Run nothing.
+**The framework reach.** Applies to a repository with a full command, once **The test frameworks** found one or more. Check that the command ship's local suite gate runs, the full command, reaches each framework. Read the command text and follow it into what it resolves to: a manifest script, a `Makefile` target, or a shell file, and through each script it chains to. Run nothing.
 
 - **A framework the command reaches** → no line.
 - **A framework the command does not reach** → name it with its evidence, and propose a full command that reaches every detected framework. Write it only on the operator's confirmation.
@@ -354,24 +355,16 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - **A chain you cannot follow to the end** (a dynamic script, a tool whose test discovery the text does not show) → say you cannot tell, name the chain you followed, and report no gap for that framework.
 - **An `Excludes:` line already naming the framework**, matched by name without regard to case → no line.
 
-**The fail-to-pass floor.** Applies to a repository with a full command, when the operator asks for a floor other than 10000 milliseconds. Write `verification.failToPassFloorMs` by an operator-file write (`assignee.md` → *Assignee*).
+**The complete selector.** Applies to a repository with a full command whose runner maps source files to their tests. Read `references/test-selection.md`'s `## Complete selector`, which owns the contract. Derive the selector's command from the full one and the runner the §1 scan detected, in a `{paths}` form with the runner's pass-with-no-tests flag: `npx vitest related --passWithNoTests {paths}`, `npx jest --passWithNoTests --findRelatedTests {paths}`. Ask whether it selects every test any changed path can affect. Name what a yes trusts: gates then skip the full suite and carry a green suite record across a change the selector covers. A yes writes the `## Complete selector` section, the command in its fence, listing as items each selector file the operator names (a runner script, a mapping config).
 
-- An operator naming no floor gets no key.
-
-**The focused command.** Applies to a repository with a full command. Read `references/test-selection.md`, which owns the contract. Derive the focused command from the full one and the runner the §1 scan detected, and write it on the user's confirmation.
-
-- **A runner that maps source files to their tests** gets a `{paths}` form with its pass-with-no-tests flag: `npx vitest related --passWithNoTests {paths}`, `npx jest --passWithNoTests --findRelatedTests {paths}`.
-- **A runner that maps nothing** gets a `{paths}`-less form, never a `{paths}` form:
-  - **a fixed fast subset**, the unit tests without the slow integration tests (`pytest tests/unit`, `go test ./internal/...`, `cargo test --lib`);
-  - **a self-detecting runner flag** with the runner's pass-with-no-tests flag: `npx vitest --changed --passWithNoTests`, `npx jest -o --passWithNoTests`.
-
-**No cheaper subset.** Applies to a repository with a suite whose full suite is **already cheap**, or where **no cheaper subset exists** because every test is slow. A repository with a suite never reaches `none`. Ask which case applies. Record the answer as prose beside a second fence carrying the full command again. A runner that maps nothing takes the fast subset instead.
-
-**The complete selector.** Applies to a focused command carrying `{paths}`, once it is settled. Ask whether it selects every test any changed path can affect. Name what a yes trusts: gates then skip the full suite and carry a green suite record across a change the focused run covered (`references/test-selection.md`'s `## Complete selector`). A yes writes the `## Complete selector` section, listing as items each selector file the operator names (a runner script, a mapping config).
-
+- **A runner that maps nothing** (a fixed subset, a self-detecting flag such as `vitest --changed`) has no `{paths}` form: ask nothing and write no section.
 - A no, or no answer, writes no section.
-- **A slow full suite.** Ask roughly how long the full suite runs. Where it runs for several minutes or more, recommend the declaration: ship's local gates then carry a green record across a covered change, and a failed full run's fix cycle carries by rerunning the repaired test files and the focused command.
+- **A slow full suite.** Ask roughly how long the full suite runs. Where it runs for several minutes or more, recommend the declaration: ship's local gates then carry a green record across a covered change.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
+
+**The test runners.** Applies to a repository with a full command. Read `references/test-selection.md`'s `## The two commands`, which owns the `## Test runners` contract. Pre-fill the list from the configured commands, each entry being the text a test command starts with (`node --test`, `pytest`, `go test`). The commands are the full command, each command it chains to, and the selector's command. Ask the operator to confirm, add, or remove entries, and write the answer as the section's list. A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
+
+**An older verification document.** Applies to a re-run over a `verification.md` that holds a second fenced block outside the sections the full command's read cuts out, or a `{paths}` token in its first fence. Report each leftover by name: a second fence runs nowhere, and the full command is the first fence alone. Where the file declares a `## Complete selector` section and the leftover second fence or the first fence's `{paths}` form is the selector's command, offer to move that command into the section's fence, and remove it from where it stood. **Apply** writes the move, **Leave for later** writes nothing, and the report names the leftover again next time. A leftover with no declared selector is reported and edited by no offer.
 
 **The test paths.** Applies to a repository with a full command. Propose the glob patterns naming its test files: the defaults `references/test-selection.md`'s `## Test paths` lists, plus the directories and file patterns its test command and manifests name, plus the test-file pattern of every framework **The test frameworks** detected, such as `**/*.bats` for `bats`. Write the operator's answer as that section's **unfenced** list.
 
@@ -384,7 +377,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - **`none`** runs nothing and is written on the operator's confirmation.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
 
-**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test`, `fail-to-pass`, and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots** (`CONTEXT.md`), and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
+**The test-slot count.** Applies once decision E leaves `verification.md` configuring a full command or a prepare command, a prepare command alone included. Ask once per setup run how many test runs of this repository may run at once on this machine, recommending 1. Say what the count limits: the `test` and `prepare` verbs of every checkout and worktree of this repository share that many **Test slots** (`CONTEXT.md`), and a run waits while none is free. Name the risk of more than one slot: runs again clash on fixed ports, databases, or containers they share. Write the answer as `verification.testSlots`, a whole number from 1 to 64, by an operator-file write (`assignee.md` → *Assignee*).
 
 - A repository left with neither command gets no question.
 - A re-run asks only when the operator file lacks `verification.testSlots`. One holding the key asks nothing.
@@ -401,13 +394,13 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 
 - `check` mode and sweep's chained setup leg ask nothing here.
 - Plain Bun/npm/yarn workspaces with no such tool have no affected mode.
-- **The tool is installed** → propose its affected form against the base branch `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints (`absent` → the base the code-host decision confirmed), with the **whole-repo command** beside it (the same tool's whole-suite invocation), and validate it by **The probe worktree**.
+- **The tool is installed** → propose its affected form against the base branch `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints (`absent` → the base the code-host decision confirmed), as the full command, and validate it by **The probe worktree**.
 - **The tool is not installed** → name it and its official install command, and write no affected form until it is installed and every query passes.
-- **No tool owns an affected mode** → keep the whole-suite full command and record the reason as prose beside the second fence.
+- **No tool owns an affected mode** → keep the whole-suite full command and record the reason as prose beside the fence.
 
-**No test run.** Applies to every configuration of this skill. Setup runs no test command and never starts the affected form or the whole-repo command. Running the prepare command in a probe worktree is no test run.
+**No test run.** Applies to every configuration of this skill. Setup runs no test command and never starts the affected form. Running the prepare command in a probe worktree is no test run.
 
-**The probe worktree.** Applies to an installed affected-mode tool, before the affected form or whole-repo command is written. Run read-only tool queries in a throwaway worktree, in the order below, each step's conditions holding from that step on. Take each query's syntax from the tool's official docs (`references/doc-verification.md`). Turn remote caching off: `NX_NO_CLOUD=true` (nx), `--cache=local:rw` (turborepo), and for any other tool its own docs' switch.
+**The probe worktree.** Applies to an installed affected-mode tool, before the affected form is written. Run read-only tool queries in a throwaway worktree, in the order below, each step's conditions holding from that step on. Take each query's syntax from the tool's official docs (`references/doc-verification.md`). Turn remote caching off: `NX_NO_CLOUD=true` (nx), `--cache=local:rw` (turborepo), and for any other tool its own docs' switch.
 
 - The probe edits no tracked file of the checkout and pushes nothing. Its commit stays unreferenced and no branch exists.
 
@@ -418,7 +411,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 5. **Target query.** Query whether the form's target exists on the selected projects: `nx show projects --affected --base=<base> --head=HEAD --with-target <target>` (the option table spells it `--withTarget`, the examples `--with-target`), `TURBO_SCM_BASE=<base> turbo run <task> --affected --dry=json --cache=local:rw`, for pnpm a read of each selected project's `package.json` `scripts` field, and for `dotnet-affected` no query, since it has no target concept. A target on no selected project means the form is not written: say so, and name the likely cause (the target name matches no project task).
 6. **Empty-change exit.** State how the form exits when the change reaches no project, from the tool's docs (dotnet-affected exits 166, so the form maps that exit to green). Where the docs are silent, say so and ask the operator to state the exit. The operator confirms the stated exit before the form is written.
 7. **Remove the worktree.** On every exit path, at whichever step setup stops, an operator answer included: `git worktree remove --force <dir>`. `git worktree prune` cleans up after an interrupted run.
-8. **Write.** The affected form and its whole-repo command are written only after steps 4, 5, and 6 pass, or after the operator's answer below.
+8. **Write.** The affected form is written only after steps 4, 5, and 6 pass, or after the operator's answer below.
 
 **A failed query.** Applies to a query that fails, cannot run (dependencies uninstalled in the fresh worktree), or cannot decide. Take no guess. Remove the worktree, and ask the operator to write the form as is, give a corrected form, or keep the whole-suite full command. Write nothing before the answer.
 
@@ -498,7 +491,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - Style prose: `CONTRIBUTING.md §Style`
 ````
 
-**The verification document.** Applies to `verification.md`. The first fenced block is the full command. A second fenced block always follows: decision E's focused command, or the full command again for the already-cheap and cannot-narrow cases. Record the reason for the second fence's content beside it as prose outside any fence. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
+**The verification document.** Applies to `verification.md`. The first fenced block is the full command and the only fence outside the sections below that holds a command. Write each exclusion decision E's **The framework reach** settled as an `Excludes:` line beside the first fence (`references/test-selection.md`'s `## The two commands`).
 
 ````markdown
 # Verification
@@ -506,39 +499,18 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 ```sh
 npm test
 ```
-
-```sh
-npx vitest related --passWithNoTests {paths}
-```
 ````
 
-The suite already cheap, or a runner that cannot narrow (the prose names which):
-
-````markdown
-# Verification
-
-```sh
-go test ./...
-```
-
-```sh
-go test ./...
-```
-
-**No cheaper focused command, deliberately.** This suite finishes in seconds, so every caller runs the
-full command except a test-first step, which runs its own test file (`references/test-selection.md`).
-````
-
-**The verification sections.** Applies to `verification.md`, after the fences. A command inside these sections takes a backtick span, never a fenced block.
+**The verification sections.** Applies to `verification.md`, after the first fence. A command inside these sections takes a backtick span, never a fenced block, except the `## Complete selector` section, whose command is its first fence.
 
 | Section | Written when | Form |
 |---|---|---|
 | `## Timing command` | decision E settled one | its command in a backtick span. No timing command writes E's one-line reason as prose in its place. |
-| `## Complete selector` | the operator's explicit yes to E's selector question | `references/test-selection.md`'s format: an unfenced list, one backtick-spanned path per item |
+| `## Complete selector` | the operator's explicit yes to E's selector question | `references/test-selection.md`'s format: the selector's command in a fence, then an unfenced list, one backtick-spanned path per item |
+| `## Test runners` | decision E settled them | `references/test-selection.md`'s format: an unfenced list, one backtick-spanned runner text per item. No test command writes no section. |
 | `## Test paths` | decision E settled them | `references/test-selection.md`'s format: an unfenced list, one pattern per item. No test command writes no section. |
 | `## Prepare command` | decision E settled a command or `none` | the command, or `none`, in a backtick span |
 | `## CI` | decision E settled named checks or `none` | each named check as a list item in a backtick span, or `none` in a backtick span; `references/test-selection.md`'s `## CI` |
-| `## Whole-repo command` | a monorepo whose full command took the affected form | its command in a backtick span. No affected form (no tool owns one, or the operator kept the whole-suite command after a failed query) writes no section. |
 | `## Verify skill` | decision E settled a skill path or `none` | the repository-relative path, or `none`, in a backtick span; `references/verify-skill.md`'s `## The section` |
 
 ````markdown
@@ -547,18 +519,23 @@ full command except a test-first step, which runs its own test file (`references
 `npx vitest run --reporter=verbose`
 ````
 
-````markdown
+`````markdown
 ## Complete selector
 
-The focused command selects every test a changed path can affect.
+The selector selects every test a changed path can affect.
+
+```sh
+npx vitest related --passWithNoTests {paths}
+```
 
 - `scripts/run-tests.js`
-````
+`````
 
 ````markdown
-## Whole-repo command
+## Test runners
 
-`nx run-many --target=test --all`
+- `npm test`
+- `npx vitest`
 ````
 
 ````markdown

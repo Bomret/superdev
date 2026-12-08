@@ -393,13 +393,13 @@ test('#read-only: status, get, and trace leave every file of the run, its sideca
   assertReportedOnce(f, 'ledger.md', 'the tamper those verbs left stands for the next writer');
 });
 
-for (const argv of [['reusable', '--branch', 'main'], ['--whole', 'reusable', '--branch', 'main'], ['reusable', '--whole', '--branch', 'main']]) {
+for (const argv of [['reusable', '--branch', 'main']]) {
   test(`#reusable: \`suite reusable\` re-seals the ledger when it records a reused run, so it checks the digest first whatever order its flags take, and its \`Suite\` header write reaches the trace as a ledger line. (${argv})`, () => {
     const f = fixture();
     const tip = git(['rev-parse', 'main'], f.repo);
     write(f);
     const code = `const { appendTrace } = require(${JSON.stringify(traceLogPath)});` +
-      `appendTrace(${JSON.stringify(f.root)}, { slice: 's', kind: 'run', fields: ['whole', 'pass', ${JSON.stringify(tip)}, 'clean', '-', '1', 'cmd', '.'] });`;
+      `appendTrace(${JSON.stringify(f.root)}, { slice: 's', kind: 'run', fields: ['full', 'pass', ${JSON.stringify(tip)}, 'clean', '-', '1', 'cmd', '.'] });`;
     sh(f.repo, `${JSON.stringify(process.execPath)} -e ${JSON.stringify(code)}`);
     sh(f.root, 'echo "outside" >> ledger.md');
     const label = argv.join(' ');

@@ -69,6 +69,12 @@ test('#invalid-json: a file that is not valid JSON gives the fallback and is nam
   assert.deepStrictEqual(read(repo, 's', 'other', 99), { ms: 99, err: '' }, 'named once per process');
 });
 
+test('#removed-keys: the two bound keys of the removed run load without error, and the keys change nothing else the section holds.', () => {
+  const repo = repoWith({ verification: { failToPassFloorMs: 1, failToPassControlMs: 2, testSlots: 3 } });
+  assert.deepStrictEqual(read(repo, 'verification', 'testSlots', 1234), { ms: 3, err: '' }, 'a live key of the section still reads, and nothing is named on stderr');
+  assert.strictEqual(operatorCount(repo, 'verification', 'testSlots', 1, 1, 16), 3, 'the count key reads');
+});
+
 for (const [label, value, key] of [['an array section', [500], '0'], ['a string section', '12345', 'length']]) {
   test(`#section-shape: a section that is an array or a string reads as an empty section, so no key leaks out of it: \`'0'\` on \`[500]\` and \`'length'\` on \`"12345"\` give the fallback silently. (${label})`, () => {
     const repo = repoWith({ s: value });

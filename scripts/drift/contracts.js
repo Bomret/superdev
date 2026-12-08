@@ -172,7 +172,7 @@ const AGENT_TOOLCHAIN_PATTERNS = [
 const UNMAPPED_PATHS_RUNNERS =
   /\b(?:pytest|go test|cargo test|mvn|gradle|dotnet test|rspec|phpunit)\b(?:\s+-{1,2}[\w-]+(?:=\S+)?|\s+\S*\/\S*)*\s+(?:--\s+)?\{paths\}/i;
 
-// The documents that propose a focused command to a repository. `skills/setup/SKILL.md` derives it and
+// The documents that propose the selector's command to a repository. `skills/setup/SKILL.md` derives it and
 // `references/test-selection.md` defines it; no other shipped document writes one.
 const UNMAPPED_PATHS_DOCS = [
   path.join('skills', 'setup', 'SKILL.md'),
@@ -301,7 +301,7 @@ const SOURCE_SECTION_CONTRACTS = [
   [
     path.join('references', 'test-selection.md'),
     /^#{2,3}\s+The two commands\s*$/m,
-    'carry the `## The two commands` section — the full and focused commands its readers select between ' +
+    'carry the `## The two commands` section — the full command its readers run and the selector\'s command they select with ' +
       '(ADR 0025)',
   ],
   [
@@ -416,12 +416,6 @@ const SOURCE_SECTION_CONTRACTS = [
     path.join('agents', 'final-reviewer.md'),
     /^#{2,3}\s+Ceiling\s*$/m,
     'carry the `### Ceiling` output section, which `references/review-scope-mode.md` cites',
-    { fenced: true },
-  ],
-  [
-    path.join('agents', 'final-reviewer.md'),
-    /^#{2,3}\s+Fail-to-pass unknown\b/m,
-    'carry the `### Fail-to-pass unknown` output section, which `references/review-scope-mode.md` carries through',
     { fenced: true },
   ],
   [
@@ -594,8 +588,8 @@ const GITHUB_WIKI_GH_ONLY_MARKERS = [
 
 // ADR 0189, INV-0175: `/superdev:document` and `/superdev:setup` run no test command. These are the two
 // skills, the doc-writer and doc-reader agent bodies and `references/doc-pass.md` that carry document's pass,
-// and the shapes an instruction to run a test would take: a `scope.js test` or `scope.js
-// fail-to-pass` call, "run(s) the full / focused / whole-repo / affected command", or "run(s) the test command".
+// and the shapes an instruction to run a test would take: a `scope.js test` call,
+// "run(s) the full / focused / whole-repo / affected command", or "run(s) the test command".
 // simplicity: shape-based, and its ceiling is those two shapes, read in unfenced prose. A paraphrase
 // ("execute the suite", "start the affected form") walks past, and so does an instruction inside a fence.
 // A negation excuses a hit only when it negates the run itself; `scanners/prose-avoid.js`'s `RUN_NEGATION` comment
@@ -608,7 +602,7 @@ const NO_TEST_RUN_DOCS = [
   path.join('references', 'doc-pass.md'),
 ];
 const NO_TEST_RUN_PATTERNS = [
-  /scope\.js["'`]?\s+(?:test|fail-to-pass)\b/gi,
+  /scope\.js["'`]?\s+test\b/gi,
   /\brun(?:s|ning)?\s+(?:the\s+|a\s+|an\s+)?(?:configured\s+)?(?:full|focused|whole-repo|affected)\b[^.\n]{0,25}?\b(?:test\s+)?(?:command|suite|form)\b/gi,
   /\brun(?:s|ning)?\s+(?:the\s+|a\s+|an\s+)?(?:configured\s+)?test\s+(?:command|suite)\b/gi,
 ];
@@ -650,16 +644,26 @@ const OBSERVATION_NO_SUITE_RUN_DOC = [path.join('references', 'review-scope-mode
 // reported") walks past.
 const OBSERVATION_NO_SUITE_RUN_PATTERN = /\b(?:suite|test|entry|exit|focused|full)\s+runs?\b|§\s*4\.2\b|\bfailing\s+(?:tests?|runs?)\b/gi;
 
-// ADR 0255, INV-0193: review prose instructs no full or whole-repo run, by IMPLEMENT_NO_FULL_RUN_PATTERNS, outside the ad-hoc
-// clause in which the operator asks for the full suite; that clause is the list item this marker opens.
+// ADR 0313: the run handoff's one `scope.js test full` is the only full run an implement document instructs. The entry is the
+// document that run lives in.
+const IMPLEMENT_NO_FULL_RUN_ADMITTED = path.join('references', 'run-handoff.md');
+
+// ADR 0255, INV-0193, ADR 0313: review prose instructs no full or whole-repo run, by IMPLEMENT_NO_FULL_RUN_PATTERNS, outside the fix
+// cycle's closer for a red result that names no failed test file, and outside the ad-hoc clause in which the operator asks
+// for the full suite. Each is the list item its marker opens; the closer lives in the one document that owns the fix cycle's runs.
 const SCOPE_REVIEW_NO_FULL_RUN_DOCS = [path.join('skills', 'review', 'SKILL.md'), path.join('agents', 'final-reviewer.md')];
 const SCOPE_REVIEW_OPERATOR_ASKED = /^\s*- \*\*The operator asks for the full suite\*\*/;
+const SCOPE_REVIEW_NO_FILE_CLOSER = /^\s*- \*\*A result that names no failed test file\*\*/;
+const SCOPE_REVIEW_NO_FILE_CLOSER_DOC = path.join('references', 'review-scope-mode.md');
 
 module.exports = {
   OBSERVATION_NO_SUITE_RUN_DOC,
   OBSERVATION_NO_SUITE_RUN_PATTERN,
   SCOPE_REVIEW_NO_FULL_RUN_DOCS,
   SCOPE_REVIEW_OPERATOR_ASKED,
+  SCOPE_REVIEW_NO_FILE_CLOSER,
+  SCOPE_REVIEW_NO_FILE_CLOSER_DOC,
+  IMPLEMENT_NO_FULL_RUN_ADMITTED,
   IMPLEMENT_NO_FULL_RUN_DOCS,
   IMPLEMENT_NO_FULL_RUN_PATTERNS,
   NO_TEST_RUN_DOCS,

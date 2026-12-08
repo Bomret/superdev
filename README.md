@@ -240,7 +240,9 @@ each scope run's event log. It needs Claude Code 2.1.287 or later, and installin
 /plugin install superdev-view@superdev
 ```
 
-To update, run `/superdev:upgrade`, then `/reload-plugins`.
+To update, run `/superdev:upgrade`, then `/reload-plugins`. Finish or abandon an in-flight scope before an upgrade
+whose release notes list a breaking change: a release that removes a verb or a configuration section carries no shim
+for it.
 
 To hack on superdev itself, load a clone's working tree:
 

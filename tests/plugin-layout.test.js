@@ -37,10 +37,11 @@ test('The CommonJS anchor covers plugin/lib/: the nearest package.json above it 
   }
 });
 
-test('No hook refuses an implementer\'s full-suite run, and no module classifies a test command (ADR 0227).', () => {
-  assert.ok(!fs.existsSync(path.join(plugin, 'hooks', 'test-guard.js')), 'no test-guard hook');
+test('No module classifies a test command, and test-guard is the one raw-text hook that denies a runner in a run tree (ADR 0227, ADR 0312).', () => {
   assert.ok(!fs.existsSync(path.join(plugin, 'lib', 'test-runs.js')), 'no test-runs module');
-  assert.ok(!/test-guard/.test(fs.readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8')), 'hooks.json registers no test-guard');
+  const hooks = JSON.parse(fs.readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8'));
+  const bash = hooks.hooks.PreToolUse.find((g) => g.matcher === 'Bash').hooks.map((h) => h.command);
+  assert.ok(bash.some((c) => c.includes('hooks/test-guard.js')), 'hooks.json registers test-guard on PreToolUse(Bash)');
 });
 
 test('No hook refuses a scopetree\'s creation: a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).', () => {
@@ -61,6 +62,7 @@ test('The export names of each entry point, sorted.', () => {
     'hooks/run-trace.js': ['OURS', 'decide', 'record'],
     'hooks/scope-prune.js': ['TTL_MS', 'branchNamesFrom', 'main', 'readBranch', 'readHeader', 'readStage', 'selectPrunable'],
     'hooks/slicetree-sweep.js': ['git', 'main', 'selectRemovable'],
+    'hooks/test-guard.js': ['decide'],
     'hooks/tree-guard.js': ['decide'],
     'hooks/update-check.js': [],
     'scripts/kb-patch.js': ['merge'],
@@ -154,7 +156,7 @@ test('INV-0068: each hook run as a process acts.', () => {
   const slicetree = path.join(runRoot, 'slicetrees', '01');
   fs.mkdirSync(path.join(slicetree, 'docs', 'agents'), { recursive: true });
   fs.writeFileSync(path.join(runRoot, 'ledger.md'), ledger([['01', 'in-progress']]));
-  fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n');
+  fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n\n## Test runners\n\n- `node tests/`\n');
   git(['init', '-q', '-b', 'main'], slicetree);
 
   const pluginRoot = dir('plugin-root');
@@ -201,6 +203,8 @@ test('INV-0068: each hook run as a process acts.', () => {
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(fs.existsSync(path.join(runRoot, 'tree-snapshots', 'slicetrees-01.json')), 'stores the baseline snapshot'); } },
     'slicetree-sweep.js': { input: { cwd: sweepRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(sweepTree), 'sweeps the merged-and-worked slice'); } },
+    'test-guard.js': { input: { tool_input: { command: 'node tests/x.test.js' }, cwd: slicetree },
+      check: (r) => { assert.strictEqual(r.status, 2, 'denies a listed runner outside scope.js'); assert.match(r.stderr, /scope\.js test path/); } },
     'tree-guard.js': { input: implementer({ tool_name: 'Write', cwd: runRepo, tool_input: { file_path: path.join(runRepo, 'a.txt'), content: 'x' } }),
       check: (r) => { assert.strictEqual(r.status, 2, 'refuses a write into the main checkout'); } },
     'update-check.js': { input: {}, nodeArgs: ['--require', path.join(__dirname, 'fixtures', 'stub-https-get.js')], env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PLUGIN_DATA: updateData, STUB_HTTPS_MARKER: updateMarker },
@@ -224,12 +228,12 @@ test('Both SessionStart version hooks take the release pattern from lib/release-
 });
 
 // The scan takes a root, so the fixture is a temporary tree outside plugin/.
-test('INV-0187: no shipped file but merge-guard\'s raw-text check reads a Bash call\'s `tool_input.command` (ADR 0227).', () => {
+test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks read a Bash call\'s `tool_input.command` (ADR 0227).', () => {
   const READS = /\b(?:ti|tool_input|toolInput)\s*(?:\??\.\s*command\b|\[\s*['"]command['"]\s*\])|\{[^}]*\bcommand\b[^}]*\}\s*=\s*(?:input\.)?(?:ti|tool_input)\b/;
   const readers = (root) => fs.readdirSync(root, { recursive: true })
     .filter((f) => f.endsWith('.js') && READS.test(fs.readFileSync(path.join(root, f), 'utf8')))
     .map((f) => f.split(path.sep).join('/')).sort();
-  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js'], 'only merge-guard reads a Bash call\'s command');
+  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js'], 'only merge-guard and test-guard read a Bash call\'s command');
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-0187-'));
   try {
     fs.writeFileSync(path.join(T, 'reader.js'), "const cmd = input.tool_input.command;\n");

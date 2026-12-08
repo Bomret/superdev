@@ -67,10 +67,8 @@ test('The trace layout superdev-view\'s parse.ts reads: the hook writes exactly 
   // `scope.js test focused` writes its run line through this writer, with the path set in `encodePaths`' field encoding (ADR 0175).
   // Every run line ends with the duration, the raw command, and the directory it ran in relative to the tree root, which `appendTrace` escapes as a trace field.
   appendTrace(A, { slice: '04', kind: 'run', fields: ['focused', 'pass', 'e4f5a6b', 'clean', encodePaths(['a b.ts', 'x,y.ts', '-lead.ts']), '85', 'bun test a b.ts', '.'] });
-  // A `path` run, as `scope.js test path` and the control run of `fail-to-pass` write it.
+  // A `path` run, as `scope.js test path` writes it.
   appendTrace(A, { slice: '04', kind: 'run', fields: ['path', 'fail', 'e4f5a6b', 'clean', encodePaths(['tests/a.test.js']), '120', "node tests/a.test.js --grep 'a b'", 'pkg/sub'] });
-  // The outcome line `fail-to-pass` writes when the trace already proves the tests discriminate: the reason field reads `settled-from-trace` (ADR 0251).
-  appendTrace(A, { slice: '04', kind: 'fail-to-pass', fields: ['a1b2c3d..e4f5a6b', 'fail-to-pass', 'settled-from-trace', 'node tests/a.test.js'] });
   run(agentPre(`Work in ${A}/slicetrees/04`, 'tu1', 'superdev:implementer', 'Build slice 04', undefined, 's1'));
   run(agentPost('tu1', { status: 'async_launched', agentId: 'ag1' }));
   run({ hook_event_name: 'SubagentStop', agent_id: 'ag1', agent_type: 'superdev:implementer', cwd: tmp });
@@ -582,29 +580,67 @@ test('A child\'s Edit inside the slicetree, carrying an agent_id no dispatch bin
   assert.deepEqual(trace(A).filter((l) => l[2] === 'edit'), [['03', 'kid9', 'edit', 'impl', 'src/child.js']], 'the child edit lands on slice 03');
 });
 
-test('A subagent\'s spawn between a slice\'s failing run and its later edit and passing run writes no line, and the slice still settles fail-to-pass from the trace.', () => {
-  const { f2pFixture, verif } = require('./scope-setup');
-  const { scenario, done } = f2pFixture();
-  try {
-    const CMD = 'sh tests/t.sh';
-    const s = scenario({
-      base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD, '\n## Prepare command\n\n`none`\n') },
-      tip: { 'src.txt': 'b\n', 'tests/t.sh': 'grep -q b src.txt\n' },
-    });
-    const line = (kind, fields) => appendTrace(s.root, { slice: '01', kind, fields });
-    const runLine = (outcome) => line('run', ['path', outcome, s.tipSha, 'clean', 'tests/t.sh', '40', CMD, '.']);
-    line('ledger', ['slice', '01', 'in-progress']);
-    line('edit', ['test', 'tests/t.sh']);
-    runLine('fail');
-    const out = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'kf1', tool_input: { prompt: `Search ${s.root}/slicetrees/01`, subagent_type: 'Explore', description: 'look' }, cwd: s.tree, ...CHILD }), encoding: 'utf8', timeout: 10000 });
-    assertSpawnDecided(out, 'run-trace.js');
-    assert.deepEqual([out.status, out.stderr], [0, ''], 'the spawn passes');
-    assert.ok(!s.trace().some((l) => l.split(' ')[2] === 'dispatch'), 'the child spawn writes no dispatch line');
-    line('edit', ['impl', 'src.txt']);
-    runLine('pass');
-    const r = s.run(s.range);
-    assert.equal(r.stdout.trim(), 'outcome: fail-to-pass (settled-from-trace)', r.stderr);
-  } finally {
-    done();
+test('A SendMessage resume of a finished implementer, addressed by agent id or by the name its Agent call set, opens a window run that holds the resumed edits (triage #744)', () => {
+  const { readRunTrace, windowIndexes } = require('../plugin/lib/trace-window.js');
+  const spawn = (name) => run({ ...agentPre(`Work in ${A}/slicetrees/02`, 'tu744', 'superdev:implementer', 'sweep', undefined, 'S1'), tool_input: { prompt: `Work in ${A}/slicetrees/02`, subagent_type: 'superdev:implementer', description: 'sweep', ...(name ? { name } : {}) } });
+  const stopSub = () => run({ hook_event_name: 'SubagentStop', agent_id: 'ag744', agent_type: 'superdev:implementer', cwd: tmp });
+  const resume = (to, tu) => run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: tu, tool_input: { to, message: 'go' }, session_id: 'S1', cwd: tmp });
+  const edit = (f) => run({ hook_event_name: 'PostToolUse', tool_name: 'Edit', agent_id: 'ag744', tool_input: { file_path: path.join(A, 'slicetrees', '02', 'src', f) }, cwd: tmp });
+  const resumes = () => trace(A).filter((l) => l[2] === 'dispatch-resume').map((l) => l[6]);
+  for (const name of [undefined, 'sweeper']) {
+    reset();
+    spawn(name);
+    run(agentPost('tu744', { status: 'async_launched', agentId: 'ag744' }));
+    edit('first.js');
+    stopSub();
+    resume('ag744', 'sm1');
+    edit('second.js');
+    stopSub();
+    resume(name || 'ag744', 'sm2');
+    edit('third.js');
+    stopSub();
+    assert.deepEqual(resumes(), ['sm1', 'sm2'], `both resumes (the second addressed ${name ? 'by name' : 'by agent id'}) write a dispatch-resume line`);
+    const { events } = readRunTrace(A);
+    const inside = windowIndexes(events, 'tu744', '02', (m) => { throw new Error(m); });
+    const edits = events.map((e, i) => [e, i]).filter(([e]) => e.kind === 'edit');
+    assert.equal(edits.length, 3);
+    assert.ok(edits.every(([, i]) => inside.has(i)), 'every edit of the resumed implementer falls inside the dispatch window');
   }
+  // A name another dispatch also carries resumes the latest such dispatch.
+  reset();
+  spawn('sweeper');
+  run(agentPost('tu744', { status: 'async_launched', agentId: 'ag744' }));
+  stopSub();
+  resume('sweeper', 'sm3');
+  assert.deepEqual(resumes(), ['sm3']);
+  resume('nobody', 'sm4');
+  assert.deepEqual(resumes(), ['sm3'], 'a name no dispatch carries writes nothing');
+});
+
+test('A resume addressed by name binds to the sending session\'s latest dispatch of that name across runs, not to an older run that sorts first; the resume line carries the bound agent id (triage #744)', () => {
+  reset();
+  const spawn = (root, slice, tu, session) => run({ ...agentPre(`Work in ${root}/slicetrees/${slice}`, tu, 'superdev:implementer', 'sweep', undefined, session), tool_input: { prompt: `Work in ${root}/slicetrees/${slice}`, subagent_type: 'superdev:implementer', description: 'sweep', name: 'sweep-fix' } });
+  const end = (agentId) => run({ hook_event_name: 'SubagentStop', agent_id: agentId, agent_type: 'superdev:implementer', cwd: tmp });
+  // Run `a` sorts before `b`: it holds the older session S0's ended dispatch of the same name.
+  spawn(A, '02', 'tuOLD', 'S0');
+  run(agentPost('tuOLD', { status: 'async_launched', agentId: 'agOLD' }));
+  end('agOLD');
+  spawn(B, '02', 'tuNEW', 'S1');
+  run(agentPost('tuNEW', { status: 'async_launched', agentId: 'agNEW' }));
+  end('agNEW');
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smN', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S1', cwd: tmp });
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'), 'the older run is left alone');
+  assert.deepEqual(trace(B).filter((l) => l[2] === 'dispatch-resume').map((l) => l.slice(3)), [['tuNEW', 'agNEW', 'S1', 'smN']], 'the resume reopens the session\'s own dispatch and names its agent id');
+  run({ hook_event_name: 'PostToolUse', tool_name: 'Edit', agent_id: 'agNEW', tool_input: { file_path: path.join(B, 'slicetrees', '02', 'src', 'x.js') }, cwd: tmp });
+  const r = cp.spawnSync(process.execPath, [require.resolve('../plugin/scripts/scope.js'), 'windows', '--slice', '02', '--root', B], { cwd: tmp, encoding: 'utf8', timeout: 10000 });
+  assertSpawnDecided(r, 'scope.js windows');
+  assert.equal(r.status, 0, r.stderr);
+  const runs = r.stdout.trim().split('\n').map((l) => l.split(' '));
+  assert.deepEqual(runs.map((x) => x.slice(0, 2)), [['tuNEW', '02'], ['tuNEW', '02']], 'the name-bound resume opens a second run of the session\'s dispatch');
+  assert.equal(runs[1][3], 'open', 'the resumed run is open');
+  // A session that never ran a dispatch of the name binds none.
+  const before = trace(B);
+  run({ hook_event_name: 'PreToolUse', tool_name: 'SendMessage', tool_use_id: 'smX', tool_input: { to: 'sweep-fix', message: 'go' }, session_id: 'S9', cwd: tmp });
+  assert.deepEqual(trace(B), before, 'another session\'s name binds nothing');
+  assert.ok(!trace(A).some((l) => l[2] === 'dispatch-resume'));
 });

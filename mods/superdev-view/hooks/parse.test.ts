@@ -4,6 +4,9 @@ import { DOD_LOOKALIKE_LINES, DOD_OPEN_LINES, DOD_SHORTEST_LINES, DOD_WRITTEN_LI
 import { LEDGER_LINES, LEDGER_QUEUE_LINES, LEDGER_REVIEWED_LINES, LEDGER_STEP_LINES } from './ledger-fixtures'
 import { TRACE_LINES, TRACE_REVIEWED_LINES } from './trace-fixtures'
 
+// The kind of a trace line an earlier release wrote and this release no longer reads: the parser draws nothing for it.
+const OLD_KIND = ['fail', 'to', 'pass'].join('-')
+
 // A run lock touched after every case's now: a held lock, so no run reads `lock stale` unless a case says otherwise.
 const HELD = Number.MAX_SAFE_INTEGER
 
@@ -317,7 +320,7 @@ test('a missing or empty trace draws nothing; a torn line, a bad time, and an un
   expect(eventLog(LEDGER_OPEN, '', 0, HELD)).toEqual({ entries: [], running: 0, ahead: null })
   const trace = [
     `${at('10:00:00')} scope main dispatch superdev:implementer i1 Build s1`,
-    `${at('10:00:30')} scope main fail-to-pass a..b fail-to-pass control=0,put-back=1`,
+    `${at('10:00:30')} scope main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1`,
     `${at('10:00:40')} scope main run unit pass`,
     `not-a-time scope main dispatch-end superdev:implementer i1 completed`,
     `${at('10:01:00')} scope main dispatch-end superdev:implementer i1 completed`,
@@ -343,24 +346,27 @@ test('an inline-tier slice draws one closed group at its start, with its status,
     `${at('10:02:30')} 01 main run path unknown 6e9 dirty a.js`,
     `${at('10:03:00')} 01 main run focused pass 6e9 clean - 5 echo\\x20ok .`,
     `${at('10:03:30')} 01 main run whole fail 6e9 clean - - -`,
-    `${at('10:04:00')} 01 main fail-to-pass a..b fail-to-pass control=0,put-back=1`,
+    `${at('10:04:00')} 01 main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1`,
     `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
   ])
   expect(log.entries.map(e => e.kind)).toEqual(['command', 'slice'])
   expect(log.entries[1]).toEqual({
     kind: 'slice', at: t('10:00:00'), id: '01', title: 'Draw tiles', status: 'merged', ms: 300e3, isRunning: false, review: 0, isOpenByDefault: false,
-    entries: [{ kind: 'sliceSummary', at: t('10:05:00'), id: '01', path: { fail: 1, pass: 1 }, suite: { fail: 1, pass: 1 }, review: 0, f2p: 'fail-to-pass' }],
+    entries: [{ kind: 'sliceSummary', at: t('10:05:00'), id: '01', path: { fail: 1, pass: 1 }, suite: { fail: 1, pass: 1 }, review: 0 }],
   })
 })
 
-test('an overlay outcome line, its reason ending in tests-from=, sets the slice summary outcome as any outcome line does', () => {
-  const log = logOf([
+test('a run line with the tree hash field, and one ending in a reused field, count as the passes and fails they record beside one without it', () => {
+  const hash = '0123456789012345678901234567890123456789'
+  const [g] = groups([
     `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
-    `${at('10:04:00')} 01 main fail-to-pass a..b pass-to-pass control=0,put-back=0 node\\x20a.js`,
-    `${at('10:04:30')} 01 main fail-to-pass a..b fail-to-pass control=0,put-back=1,tests-from=c..d node\\x20a.js`,
+    `${at('10:01:00')} 01 main run path fail 6e9 dirty a.js 5 true . ${hash}`,
+    `${at('10:02:00')} 01 main run path pass 6e9 dirty a.js 5 true . ${hash}`,
+    `${at('10:02:30')} 01 main run path pass 6e9 dirty a.js 0 true . ${hash} reused=${at('10:02:00')}`,
+    `${at('10:03:00')} 01 main run path pass 6e9 dirty a.js 5 true .`,
     `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
   ])
-  expect(log.entries[0]).toMatchObject({ kind: 'slice', entries: [{ kind: 'sliceSummary', f2p: 'fail-to-pass' }] })
+  expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 3 } })
 })
 
 test('a merged slice with four review rounds draws review ×4 and holds its runs and summary', () => {
@@ -392,8 +398,8 @@ test('a slice blocked then merged draws one group: the blocked end line and both
   expect(g).toMatchObject({ status: 'merged', ms: 900e3 })
   expect(g?.entries).toEqual([
     { kind: 'sliceEnd', at: t('10:02:00'), status: 'blocked', ms: 120e3 },
-    { kind: 'sliceSummary', at: t('10:02:00'), id: '01', path: { fail: 1, pass: 0 }, suite: none, review: 0, f2p: '' },
-    { kind: 'sliceSummary', at: t('10:15:00'), id: '01', path: { fail: 0, pass: 1 }, suite: none, review: 0, f2p: '' },
+    { kind: 'sliceSummary', at: t('10:02:00'), id: '01', path: { fail: 1, pass: 0 }, suite: none, review: 0 },
+    { kind: 'sliceSummary', at: t('10:15:00'), id: '01', path: { fail: 0, pass: 1 }, suite: none, review: 0 },
   ])
 })
 
@@ -535,11 +541,11 @@ test('reviews count across every stretch; a resumed reviewer counts once; a fail
   expect(g?.review).toBe(2)
 })
 
-test('a slice with only unknown runs and no fail-to-pass holds no summary line', () => {
+test('a slice with only unknown runs and an outcome line of an earlier release holds no summary line', () => {
   const [g] = groups([
     `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
     `${at('10:01:00')} 01 main run path unknown 6e9 dirty a.js`,
-    `${at('10:02:00')} 01 main fail-to-pass a..b unknown control=1`,
+    `${at('10:02:00')} 01 main ${OLD_KIND} a..b unknown control=1`,
     `${at('10:03:00')} 01 main ledger slice 01 merged a..b`,
   ])
   expect(g?.entries).toEqual([])
@@ -581,7 +587,7 @@ test('reads the ledger and dispatch lines of the shared trace fixture', () => {
   expect(log.entries.filter(e => e.kind === 'slice').map(e => e.kind === 'slice' && [e.id, e.review, e.isOpenByDefault])).toEqual([['04', 1, false], ['05', 0, true]])
   expect(log.running).toBe(1)
   const sum = log.entries.flatMap(e => (e.kind === 'slice' && e.id === '04' ? e.entries : [])).find(e => e.kind === 'sliceSummary')
-  expect(sum).toMatchObject({ suite: { fail: 0, pass: 1 }, f2p: 'fail-to-pass' })
+  expect(sum).toMatchObject({ suite: { fail: 0, pass: 1 } })
 })
 
 test('a tamper line scope.js writes draws one line naming the file, in the flat log, and no command or slice group', () => {

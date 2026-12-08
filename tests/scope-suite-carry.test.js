@@ -1,7 +1,9 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `suite reusable` carry across Markdown-only commits (ADR 0128, INV-0017): a green
-// record at R carries to a tip T when every path changed since R is Markdown and no run at T failed.
+// Suite for plugin/scripts/scope.js's `suite reusable` carry ladder (ADR 0128, ADR 0313, INV-0017): a green record at R carries to a
+// tip T across a Markdown-only delta, across Markdown and test files a file run named and passed at T, and across any other delta
+// where a passing selector run covers it; a change to the run configuration refuses every carry; a failed run whose commit reads
+// `unknown` after the record refuses every reader (triage #265).
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -10,19 +12,30 @@ const path = require('node:path');
 const { scopePath, call, gitOut: g, head, commitAll, fixtureRepo } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
 
-test('suite reusable: a green record carries across Markdown-only commits (ADR 0128, INV-0017)', () => {
-  const callIn = (argv, cwd) => call(argv, '', cwd);
-  const traceRun = (rt, kind, result, sha, tree) => appendTrace(rt, { kind: 'run', fields: [kind, result, sha, tree] });
+const VERIF = path.join('docs', 'agents', 'verification.md');
+const SELECTOR = '# V\n\n```sh\nnode run.js\n```\n\n## Complete selector\n\n```sh\nnode sel.js {paths}\n```\n\n- `sel.js`\n';
 
-  const { repo, R } = fixtureRepo('carry', (dir) => {
-    fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\n');
-    fs.writeFileSync(path.join(dir, 'a.js'), 'x\n');
-    return { R: commitAll(dir, 'code') };
-  }, 'scope-carry-');
-  try {
-  // Each case gets its own root: a ledger with a record at `sha`, and the given trace lines.
+const callIn = (argv, cwd) => call(argv, '', cwd);
+// A run line: the kind, result, commit, tree state, then the file list, the directory (`.` the tree root), and the command.
+const runLine = (kind, result, sha, tree, files) => ({ kind: 'run', fields: [kind, result, sha, tree, files || '-', '1', 'cmd', '.'] });
+const pathRun = (result, sha, files, tree = 'clean') => runLine('path', result, sha, tree, files);
+
+// One fixture repository, with the verification configuration declaring a complete selector. R is the record's commit.
+const fixture = () => fixtureRepo('carry-ladder', (dir) => {
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\n');
+  fs.writeFileSync(path.join(dir, 'a.js'), 'x\n');
+  fs.mkdirSync(path.join(dir, 'tests'));
+  fs.writeFileSync(path.join(dir, 'tests', 'a.test.js'), 't\n');
+  fs.writeFileSync(path.join(dir, 'tests', 'helper.js'), 'h\n');
+  fs.mkdirSync(path.join(dir, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(dir, VERIF), SELECTOR);
+  return { R: commitAll(dir, 'code') };
+}, 'scope-carry-');
+
+// A ledger root holding a record, and the trace lines given.
+function rooter(repo) {
   let n = 0;
-  const root = (record, lines) => {
+  return (record, lines) => {
     const rt = path.join(repo, '.superdev', 'scopes', `carry-${++n}`);
     fs.mkdirSync(rt, { recursive: true });
     fs.writeFileSync(
@@ -31,164 +44,234 @@ test('suite reusable: a green record carries across Markdown-only commits (ADR 0
         '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n',
       'utf8'
     );
-    for (const l of lines) traceRun(rt, ...l);
+    for (const l of lines) appendTrace(rt, l);
     return rt;
   };
-  const commit = (file, text) => {
-    fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
-    fs.writeFileSync(path.join(repo, file), text);
-    return commitAll(repo, file);
-  };
-  const reusable = (rt, ...flags) => callIn(['suite', 'reusable', '--branch', 'main', ...flags, '--root', rt], repo);
+}
 
-  // The reproduction: a green full record at R, one README.md commit to T, no run recorded at T (ADR 0189).
-  const T = commit('README.md', 'doc\n');
-  let r = reusable(root(`green @ ${R}`, [['full', 'pass', R, 'clean']]));
-  assert.ok(r.ok && r.out === 'reusable', 'a green record carries across a Markdown-only commit with no run at T: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [['full', 'pass', R, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(r.ok && r.out === 'reusable', 'a passing focused run at T changes nothing: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [['full', 'pass', R, 'clean'], ['focused', 'pass', T, 'dirty']]));
-  assert.ok(r.ok && r.out === 'reusable', 'a passing run on a dirty tree refuses nothing: ' + (r.err || ''));
-
-  // The kind carries: a `whole` record at R satisfies --whole at T; a record with no kind still fails it.
-  r = reusable(root(`green @ ${R} whole`, [['whole', 'pass', R, 'clean'], ['focused', 'pass', T, 'clean']]), '--whole');
-  assert.ok(r.ok, 'a whole record carries and satisfies --whole: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [['full', 'pass', R, 'clean'], ['focused', 'pass', T, 'clean']]), '--whole');
-  assert.ok(!r.ok && /kind/.test(r.err), 'a carried record with no kind still fails --whole: ' + (r.err || ''));
-
-  // R must be backed by its own full or whole pass on a clean tree, as on the exact tip.
-  r = reusable(root(`green @ ${R}`, [['focused', 'pass', R, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(!r.ok && new RegExp(`no full or whole run recorded at ${R}`).test(r.err), 'a focused run at R backs nothing: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [['full', 'pass', R, 'dirty'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(!r.ok && /dirty/.test(r.err), 'a dirty full run at R backs nothing: ' + (r.err || ''));
-
-  // The runs at T: a failed run of any kind refuses and a later pass hides none; a latest run reading unknown refuses.
-  const backed = [['full', 'pass', R, 'clean']];
-  for (const [lines, re, what] of [
-    [[['focused', 'fail', T, 'clean']], /focused run at the tip failed/, 'a failed focused run at T'],
-    [[['focused', 'fail', T, 'clean'], ['focused', 'pass', T, 'clean']], /focused run at the tip failed/, 'a failed focused run at T hidden by a later pass'],
-    [[['focused', 'pass', T, 'clean'], ['focused', 'fail', T, 'clean']], /focused run at the tip failed/, 'a later failed focused run at T'],
-    [[['focused', 'unknown', T, 'clean']], /is unknown/, 'an unknown run at T'],
-    [[['focused', 'fail', T, 'clean'], ['focused', 'unknown', T, 'clean']], /failed/, 'a failed run followed by an unknown one'],
-    [[['focused', 'pass', T, 'clean'], ['full', 'unknown', T, 'clean']], /full run at the tip is unknown/, 'a latest full run reading unknown'],
-  ]) {
-    r = reusable(root(`green @ ${R}`, [...backed, ...lines]));
-    assert.ok(!r.ok && /predates tip/.test(r.err) && re.test(r.err), `${what} refuses: ${r.err || ''}`);
-  }
-
-  // The path guard: every path changed since R ends in `.md`, case-sensitive; a deletion and both sides
-  // of a rename count.
-  const branchAt = (name, from) => g(['checkout', '-q', '-b', name, from], repo);
-  const pathCase = (name, change, re, what) => {
-    branchAt(name, T);
-    change();
-    const tip = commitAll(repo, name);
-    const rt = root(`green @ ${R}`, [...backed, ['focused', 'pass', tip, 'clean']]);
-    const res = callIn(['suite', 'reusable', '--branch', name, '--root', rt], repo);
-    assert.ok(!res.ok && re.test(res.err), `${what} refuses: ${res.err || ''}`);
-    g(['checkout', '-q', 'main'], repo);
-  };
-  pathCase('p-add', () => fs.writeFileSync(path.join(repo, 'b.js'), 'y\n'), /b\.js changed since and is not Markdown/, 'an added non-Markdown file');
-  pathCase('p-mod', () => fs.writeFileSync(path.join(repo, 'a.js'), 'z\n'), /a\.js changed since/, 'a modified non-Markdown file');
-  pathCase('p-del', () => fs.rmSync(path.join(repo, 'a.js')), /a\.js changed since/, 'a deleted non-Markdown file');
-  pathCase('p-ren', () => fs.renameSync(path.join(repo, 'a.js'), path.join(repo, 'a.md')), /a\.js changed since/, 'a rename from a non-Markdown name');
-  for (const ext of ['MD', 'mdx', 'markdown']) {
-    pathCase(`p-${ext}`, () => fs.writeFileSync(path.join(repo, `x.${ext}`), 'y\n'), new RegExp(`x\\.${ext} changed since`), `a .${ext} file`);
-  }
-
-  // A Markdown file under a test path refuses: the defaults, and a configured `## Test paths` entry.
-  pathCase('t-default', () => {
-    fs.mkdirSync(path.join(repo, 'tests'), { recursive: true });
-    fs.writeFileSync(path.join(repo, 'tests', 'fixture.md'), 'f\n');
-  }, /tests\/fixture\.md is a test path/, 'a Markdown file under a default test path');
-
-  // The configured `## Test paths` come from commit T, never from the working tree: the base commit
-  // configures `check/`, and a working-tree copy that drops it changes nothing.
-  g(['checkout', '-q', '-b', 'cfg', R], repo);
-  const vRel = path.join('docs', 'agents', 'verification.md');
-  const cfgR = commit(vRel, '# V\n\n## Test paths\n\n- `check/`\n');
-  const cfgT = commit(path.join('check', 'case.md'), 'c\n');
-  fs.writeFileSync(path.join(repo, vRel), '# V\n');
-  r = callIn(['suite', 'reusable', '--branch', 'cfg', '--root', root(`green @ ${cfgR}`, [['full', 'pass', cfgR, 'clean'], ['focused', 'pass', cfgT, 'clean']])], repo);
-  assert.ok(!r.ok && /check\/case\.md is a test path/.test(r.err), "a configured test path at T refuses, whatever the working tree says: " + (r.err || ''));
-  g(['checkout', '-q', '--', vRel], repo);
-  // From a subdirectory as well: T's verification.md is read at the tree root, never resolved against the cwd.
-  r = callIn(['suite', 'reusable', '--branch', 'cfg', '--root', root(`green @ ${cfgR}`, [['full', 'pass', cfgR, 'clean'], ['focused', 'pass', cfgT, 'clean']])], path.join(repo, 'check'));
-  assert.ok(!r.ok && /check\/case\.md is a test path/.test(r.err), 'a configured test path at T refuses from a subdirectory too: ' + (r.err || ''));
-
-  // A change to the verification configuration's run configuration refuses: it can rewrite the commands and test
-  // paths the carry trusts (ADR 0230).
-  const cfgT2 = commit(vRel, '# V\n\n## Test paths\n\n- `nothing/`\n');
-  r = callIn(['suite', 'reusable', '--branch', 'cfg', '--root', root(`green @ ${cfgT}`, [['full', 'pass', cfgT, 'clean'], ['focused', 'pass', cfgT2, 'clean']])], repo);
-  assert.ok(!r.ok && /verification\.md changed its test paths/.test(r.err), 'a verification.md test-path change refuses: ' + (r.err || ''));
+// Commits `edit()` on a new branch `name` cut from `from`; returns the commit and checks main out again.
+function branchCommit(repo, name, from, edit) {
+  g(['checkout', '-q', '-b', name, from], repo);
+  edit();
+  const tip = commitAll(repo, name);
   g(['checkout', '-q', 'main'], repo);
+  return tip;
+}
+const put = (repo, file, text) => {
+  fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true });
+  fs.writeFileSync(path.join(repo, file), text);
+};
 
-  // A failed full or whole run at T is not hidden by a later focused pass.
-  for (const k of ['full', 'whole']) {
-    r = reusable(root(`green @ ${R}`, [...backed, [k, 'fail', T, 'clean'], ['focused', 'pass', T, 'clean']]));
-    assert.ok(!r.ok && new RegExp(`a ${k} run at the tip failed`).test(r.err), `a failed ${k} run at T refuses despite a later focused pass: ${r.err || ''}`);
-  }
-  // A failed run of a test file named directly (`path`) at T is not hidden either.
-  r = reusable(root(`green @ ${R}`, [...backed, ['path', 'fail', T, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(!r.ok && /a path run at the tip failed/.test(r.err), `a failed path run at T refuses despite a later focused pass: ${r.err || ''}`);
-
-  // The latest run at the tip, of any kind, decides: a pass after an unknown reuses; a lone unknown path run refuses.
-  r = reusable(root(`green @ ${R}`, [...backed, ['focused', 'unknown', T, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(r.ok && r.out === 'reusable', 'a focused pass after an unknown focused run at T reuses: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [...backed, ['full', 'unknown', T, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(r.ok && r.out === 'reusable', 'a focused pass after an unknown full run at T reuses: ' + (r.err || ''));
-  r = reusable(root(`green @ ${R}`, [...backed, ['path', 'unknown', T, 'clean']]));
-  assert.ok(!r.ok && /path run at the tip is unknown/.test(r.err), 'an unknown path run at T refuses: ' + (r.err || ''));
-  // A failed run at T refuses with no focused run at T at all.
-  for (const k of ['whole', 'path']) {
-    r = reusable(root(`green @ ${R}`, [...backed, [k, 'fail', T, 'clean']]));
-    assert.ok(!r.ok && new RegExp(`a ${k} run at the tip failed`).test(r.err), `a failed ${k} run at T with no focused run refuses: ${r.err || ''}`);
-  }
-
-  // A --no-ff merge of a side branch that changed only Markdown still carries.
-  branchAt('m-side', T);
-  commit('side-doc.md', 'm\n');
-  g(['checkout', '-q', '-b', 'm-into', T], repo);
-  g(['merge', '-q', '--no-ff', '-m', 'merge', 'm-side'], repo);
-  const M = head(repo);
-  g(['checkout', '-q', 'main'], repo);
-  r = callIn(['suite', 'reusable', '--branch', 'm-into', '--root', root(`green @ ${R}`, [...backed, ['focused', 'pass', M, 'clean']])], repo);
-  assert.ok(r.ok && r.out === 'reusable', 'a --no-ff merge of a Markdown-only side branch carries: ' + (r.err || ''));
-
-  // A git error while deciding the carry refuses. A loose object of the tip moved aside makes the git
-  // call that needs it fail, while every earlier call still succeeds: the tip's root tree fails the
-  // diff, its `docs` tree the ls-tree, and the verification.md blob the show.
-  g(['checkout', '-q', '-b', 'gf', R], repo);
-  const gfR = commit(vRel, '# V\n');
-  const gfT = commit('gf.md', 'g\n');
-  g(['checkout', '-q', 'main'], repo);
-  for (const [spec, re, what] of [
-    [`${gfT}^{tree}`, /git could not list the paths changed since/, 'an unreadable tip tree'],
-    [`${gfT}:docs`, /git could not read the tip's verification configuration/, 'an unreadable docs tree at the tip'],
-    [`${gfT}:${vRel}`, /git could not read the tip's verification configuration/, 'an unreadable verification.md at the tip'],
-  ]) {
-    const oid = g(['rev-parse', spec], repo);
-    const obj = path.join(repo, '.git', 'objects', oid.slice(0, 2), oid.slice(2));
-    fs.renameSync(obj, `${obj}.aside`);
-    try {
-      r = callIn(['suite', 'reusable', '--branch', 'gf', '--root', root(`green @ ${gfR}`, [['full', 'pass', gfR, 'clean'], ['focused', 'pass', gfT, 'clean']])], repo);
-    } finally {
-      fs.renameSync(`${obj}.aside`, obj);
+test('suite reusable: a green record carries across Markdown-only commits, with no run at the tip needed (ADR 0128)', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const backed = [runLine('full', 'pass', R, 'clean')];
+    const reusable = (rt, branch = 'main') => callIn(['suite', 'reusable', '--branch', branch, '--root', rt], repo);
+    const T = branchCommit(repo, 'md', R, () => put(repo, 'README.md', 'doc\n'));
+    let r = reusable(root(`green @ ${R}`, backed), 'md');
+    assert.ok(r.ok && r.out === 'reusable', 'a Markdown-only delta carries with no run at T: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js', 'dirty')]), 'md');
+    assert.ok(r.ok, 'a passing run on a dirty tree refuses nothing: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [runLine('path', 'pass', R, 'clean')]), 'md');
+    assert.ok(!r.ok && new RegExp(`no full run recorded at ${R}`).test(r.err), 'a file run at R backs nothing: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [runLine('full', 'pass', R, 'dirty')]), 'md');
+    assert.ok(!r.ok && /dirty/.test(r.err), 'a dirty full run at R backs nothing: ' + (r.err || ''));
+    for (const [lines, re, what] of [
+      [[pathRun('fail', T)], /path run at the tip failed/, 'a failed file run at T'],
+      [[pathRun('fail', T), pathRun('pass', T)], /path run at the tip failed/, 'a failed file run hidden by a later pass'],
+      [[runLine('selector', 'fail', T, 'clean')], /selector run at the tip failed/, 'a failed selector run at T'],
+      [[runLine('full', 'fail', T, 'clean')], /full run at the tip failed/, 'a failed full run at T'],
+      [[pathRun('unknown', T)], /path run at the tip is unknown/, 'an unknown run at T'],
+    ]) {
+      r = reusable(root(`green @ ${R}`, [...backed, ...lines]), 'md');
+      assert.ok(!r.ok && /predates tip/.test(r.err) && re.test(r.err), `${what} refuses: ${r.err || ''}`);
     }
-    assert.ok(!r.ok && re.test(r.err), `${what} refuses: ${r.err || ''}`);
+    // A run kind an earlier release wrote backs nothing, for or against.
+    r = reusable(root(`green @ ${R}`, [...backed, runLine('focused', 'fail', T, 'clean'), runLine('whole', 'fail', T, 'clean')]), 'md');
+    assert.ok(r.ok, 'focused and whole lines an earlier release wrote count as no evidence: ' + (r.err || ''));
+    // R must be an ancestor of T, and resolvable.
+    const S = branchCommit(repo, 'side', R, () => put(repo, 'side.md', 's\n'));
+    r = reusable(root(`green @ ${S}`, [runLine('full', 'pass', S, 'clean')]), 'md');
+    assert.ok(!r.ok && /not an ancestor/.test(r.err), 'a record off the tip line refuses: ' + (r.err || ''));
+    const bogus = 'e'.repeat(40);
+    r = reusable(root(`green @ ${bogus}`, [runLine('full', 'pass', bogus, 'clean')]), 'md');
+    assert.ok(!r.ok && /could not tell whether/.test(r.err) && !/not an ancestor/.test(r.err), 'a git error is named, not read as "not an ancestor": ' + (r.err || ''));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
   }
+});
 
-  // R not an ancestor of T: a commit on a side branch.
-  branchAt('side', R);
-  const S = commit('side.md', 's\n');
-  g(['checkout', '-q', 'main'], repo);
-  r = reusable(root(`green @ ${S}`, [['full', 'pass', S, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(!r.ok && /not an ancestor/.test(r.err), 'a record off the tip line refuses: ' + (r.err || ''));
-  // A recorded sha git cannot resolve refuses rather than throwing.
-  const bogus = 'e'.repeat(40);
-  r = reusable(root(`green @ ${bogus}`, [['full', 'pass', bogus, 'clean'], ['focused', 'pass', T, 'clean']]));
-  assert.ok(!r.ok && /predates tip/.test(r.err), 'an unresolvable recorded sha refuses: ' + (r.err || ''));
-  assert.ok(/could not tell whether/.test(r.err) && !/not an ancestor/.test(r.err), 'a git error is named, not read as "not an ancestor": ' + (r.err || ''));
+test('suite reusable: the Markdown carry refuses a Markdown file under a test path, a non-Markdown path, and a configuration change (ADR 0230)', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const backed = [runLine('full', 'pass', R, 'clean')];
+    const via = (name, edit, lines = []) => {
+      const tip = branchCommit(repo, name, R, edit);
+      return callIn(['suite', 'reusable', '--branch', name, '--root', root(`green @ ${R}`, [...backed, ...lines, pathRun('pass', tip, 'tests/a.test.js')])], repo);
+    };
+    let r = via('t-md', () => put(repo, 'tests/fixture.md', 'f\n'));
+    assert.ok(!r.ok && /tests\/fixture\.md changed since/.test(r.err), 'a Markdown file under a test path no file run named refuses: ' + (r.err || ''));
+    r = via('code', () => put(repo, 'b.js', 'y\n'));
+    assert.ok(!r.ok && /b\.js changed since/.test(r.err), 'a code path with no selector run refuses: ' + (r.err || ''));
+    r = via('cfg', () => put(repo, VERIF, SELECTOR.replace('node run.js', 'node other.js')));
+    assert.ok(!r.ok && /verification\.md changed its full command/.test(r.err), 'a full-command change refuses: ' + (r.err || ''));
+    r = via('cfg-sel', () => put(repo, VERIF, SELECTOR.replace('{paths}', '{paths} --all')));
+    assert.ok(!r.ok && /verification\.md changed its complete-selector command/.test(r.err), 'a selector-command change refuses: ' + (r.err || ''));
+    r = via('cfg-prose', () => put(repo, VERIF, `${SELECTOR}\nSome prose.\n`));
+    assert.ok(r.ok, 'a prose-only edit of verification.md carries: ' + (r.err || ''));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('suite reusable: a delta of Markdown and test files carries on a passing file run of the changed test files (ADR 0313)', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const named = pathRun('pass', R, 'tests/a.test.js');
+    const backed = [runLine('full', 'pass', R, 'clean'), named];
+    const T = branchCommit(repo, 'files', R, () => {
+      put(repo, 'tests/a.test.js', 't2\n');
+      put(repo, 'NOTES.md', 'n\n');
+    });
+    const reusable = (rt) => callIn(['suite', 'reusable', '--branch', 'files', '--root', rt], repo);
+    let r = reusable(root(`green @ ${R}`, backed));
+    assert.ok(!r.ok && /no passing clean file run of tests\/a\.test\.js/.test(r.err), 'no file run at T refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js', 'dirty')]));
+    assert.ok(!r.ok && /no passing clean file run/.test(r.err), 'a dirty-tree file run refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/a.test.js')]));
+    assert.ok(!r.ok, 'a file run at another commit backs nothing: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/other.test.js')]));
+    assert.ok(!r.ok && /no passing clean file run of tests\/a\.test\.js/.test(r.err), 'a run of another file refuses: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('pass', T, 'tests/a.test.js')]));
+    assert.ok(r.ok && r.out === 'reusable', 'a passing file run of the changed test file carries: ' + (r.err || ''));
+    r = reusable(root(`green @ ${R}`, [...backed, pathRun('fail', T, 'tests/a.test.js'), pathRun('pass', T, 'tests/a.test.js')]));
+    assert.ok(!r.ok && /path run at the tip failed/.test(r.err), 'a failed file run at T is not hidden by a later pass: ' + (r.err || ''));
+    // The run line is from the tree root: a line from a subdirectory with a relative name resolves against it.
+    r = reusable(root(`green @ ${R}`, [...backed, { kind: 'run', fields: ['path', 'pass', T, 'clean', 'a.test.js', '1', 'cmd', 'tests'] }]));
+    assert.ok(!r.ok && /no passing clean file run/.test(r.err), 'a run from a subdirectory is no run from the root: ' + (r.err || ''));
+    // A test file an earlier file run names carries by file run, a new test whose first run was a RED run included.
+    const fresh = branchCommit(repo, 'fresh', R, () => put(repo, 'tests/fresh.test.js', 'n\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'fresh', '--root', root(`green @ ${R}`, [...backed, pathRun('fail', R, 'tests/fresh.test.js'), pathRun('pass', fresh, 'tests/fresh.test.js')])], repo);
+    assert.ok(r.ok && r.out === 'reusable', 'a new test file an earlier RED run named carries on its passing file run: ' + (r.err || ''));
+    // A test file no earlier run line names (a helper, which `test path --since` also appends to its own run) takes the selector,
+    // never the file carry, whatever the carry run names.
+    for (const [name, edit] of [
+      ['new-test', () => put(repo, 'tests/new.test.js', 'n\n')],
+      ['helper', () => put(repo, 'tests/helper.js', 'h2\n')],
+    ]) {
+      const tip = branchCommit(repo, name, R, edit);
+      const file = name === 'helper' ? 'tests/helper.js' : 'tests/new.test.js';
+      r = callIn(['suite', 'reusable', '--branch', name, '--root', root(`green @ ${R}`, [...backed, pathRun('pass', tip, file)])], repo);
+      assert.ok(!r.ok && new RegExp(`${file.replace('.', '\\.')} changed since and is not Markdown or a test file a file run named`).test(r.err), `${name}: a file run of it as the only evidence refuses: ${r.err || ''}`);
+      r = callIn(['suite', 'reusable', '--branch', name, '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', tip, 'clean', file)])], repo);
+      assert.ok(r.ok, `${name}: a passing selector run over it carries: ${r.err || ''}`);
+    }
+    // A helper an earlier `test path --since` line lists (the form appends every changed test-path file) is named by no file run:
+    // changed again in the delta it takes the selector. The same line without the marker is a file run that named it.
+    const since = (sha, files) => ({ kind: 'run', fields: ['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`] });
+    const again = branchCommit(repo, 'helper-again', R, () => put(repo, 'tests/helper.js', 'h3\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, since(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --since line names refuses the file carry: ' + (r.err || ''));
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    assert.ok(r.ok, 'a file run that named it explicitly counts: ' + (r.err || ''));
+    // A deletion-only test change takes the selector too.
+    const del = branchCommit(repo, 'del', R, () => fs.rmSync(path.join(repo, 'tests', 'a.test.js')));
+    r = callIn(['suite', 'reusable', '--branch', 'del', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', del, 'tests/a.test.js')])], repo);
+    assert.ok(!r.ok && /tests\/a\.test\.js changed since/.test(r.err), 'a deleted test file refuses the file carry: ' + (r.err || ''));
+    r = callIn(['suite', 'reusable', '--branch', 'del', '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', del, 'clean', 'tests/a.test.js')])], repo);
+    assert.ok(r.ok, 'a passing selector run over the deletion carries: ' + (r.err || ''));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('suite reusable: a code delta carries on a passing selector run over its paths, and refuses without one (ADR 0313)', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const backed = [runLine('full', 'pass', R, 'clean')];
+    const T = branchCommit(repo, 'code', R, () => put(repo, 'a.js', 'y\n'));
+    const reusable = (lines, rec = R) => callIn(['suite', 'reusable', '--branch', 'code', '--root', root(`green @ ${rec}`, [...backed, ...lines])], repo);
+    let r = reusable([]);
+    assert.ok(!r.ok && /a\.js changed since/.test(r.err) && /no selector run is recorded at the tip/.test(r.err), 'no selector run refuses: ' + (r.err || ''));
+    r = reusable([runLine('selector', 'pass', T, 'clean', 'a.js')]);
+    assert.ok(r.ok && r.out === 'reusable', 'a passing selector run over a.js carries: ' + (r.err || ''));
+    r = reusable([runLine('selector', 'pass', T, 'clean', 'b.js')]);
+    assert.ok(!r.ok && /covered fewer paths/.test(r.err), 'a run over other paths refuses: ' + (r.err || ''));
+    r = reusable([runLine('selector', 'pass', T, 'dirty', 'a.js')]);
+    assert.ok(!r.ok && /dirty/.test(r.err), 'a dirty-tree selector run refuses: ' + (r.err || ''));
+    r = reusable([runLine('selector', 'fail', T, 'clean', 'a.js'), runLine('selector', 'pass', T, 'clean', 'a.js')]);
+    assert.ok(!r.ok && /selector run at the tip failed/.test(r.err), 'a failed selector run is not hidden by a later pass: ' + (r.err || ''));
+    r = reusable([runLine('selector', 'pass', T, 'clean', 'a.js'), runLine('full', 'fail', T, 'clean')]);
+    assert.ok(!r.ok && /full run at the tip failed/.test(r.err), 'a failed full run at T refuses: ' + (r.err || ''));
+    r = reusable([runLine('focused', 'pass', T, 'clean', 'a.js')]);
+    assert.ok(!r.ok, 'a focused run an earlier release wrote backs nothing: ' + (r.err || ''));
+    // A selector file changed since R is no covered change.
+    const S = branchCommit(repo, 'selfile', R, () => put(repo, 'sel.js', 'z\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'selfile', '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', S, 'clean', 'sel.js')])], repo);
+    assert.ok(!r.ok && /sel\.js is a selector file/.test(r.err), 'a selector file refuses the carry: ' + (r.err || ''));
+    // A repository that declares no selector refuses a code delta.
+    const N = branchCommit(repo, 'nodecl', R, () => {
+      put(repo, VERIF, '# V\n\n```sh\nnode run.js\n```\n');
+      put(repo, 'a.js', 'q\n');
+    });
+    r = callIn(['suite', 'reusable', '--branch', 'nodecl', '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', N, 'clean', 'a.js,docs/agents/verification.md')])], repo);
+    assert.ok(!r.ok && /(changed its complete-selector|carries no complete-selector declaration)/.test(r.err), 'no declaration refuses: ' + (r.err || ''));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('suite reusable: a failed run whose commit reads unknown after the record refuses tip reuse, every carry, and the rerun (triage #265)', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const unknownFail = runLine('path', 'fail', 'unknown', 'unknown', 'tests/a.test.js');
+    // Tip reuse: a passing full run at the tip, an unreadable failed run after it.
+    let r = callIn(['suite', 'reusable', '--branch', 'main', '--root', root(`green @ ${R}`, [runLine('full', 'pass', R, 'clean'), unknownFail])], repo);
+    assert.ok(!r.ok && /commit could not be read/.test(r.err), 'tip reuse refuses: ' + (r.err || ''));
+    r = callIn(['suite', 'reusable', '--branch', 'main', '--root', root(`green @ ${R}`, [unknownFail, runLine('full', 'pass', R, 'clean')])], repo);
+    assert.ok(r.ok, 'an unreadable failed run before the backing run stands against nothing: ' + (r.err || ''));
+    const md = branchCommit(repo, 'md', R, () => put(repo, 'README.md', 'doc\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'md', '--root', root(`green @ ${R}`, [runLine('full', 'pass', R, 'clean'), unknownFail])], repo);
+    assert.ok(!r.ok && /commit could not be read/.test(r.err), 'the Markdown carry refuses: ' + (r.err || ''));
+    const files = branchCommit(repo, 'files', R, () => put(repo, 'tests/a.test.js', 't2\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'files', '--root', root(`green @ ${R}`, [runLine('full', 'pass', R, 'clean'), pathRun('pass', R, 'tests/a.test.js'), unknownFail, pathRun('pass', files, 'tests/a.test.js')])], repo);
+    assert.ok(!r.ok && /commit could not be read/.test(r.err), 'the file carry refuses: ' + (r.err || ''));
+    const code = branchCommit(repo, 'code', R, () => put(repo, 'a.js', 'y\n'));
+    r = callIn(['suite', 'reusable', '--branch', 'code', '--root', root(`green @ ${R}`, [runLine('full', 'pass', R, 'clean'), unknownFail, runLine('selector', 'pass', code, 'clean', 'a.js')])], repo);
+    assert.ok(!r.ok && /commit could not be read/.test(r.err), 'the selector carry refuses: ' + (r.err || ''));
+    assert.ok(md && files && code);
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test('suite reusable: a git error while deciding the carry refuses, naming the failed read', () => {
+  const { repo, R } = fixture();
+  try {
+    const root = rooter(repo);
+    const gfT = branchCommit(repo, 'gf', R, () => put(repo, 'gf.md', 'g\n'));
+    for (const [spec, re, what] of [
+      [`${gfT}^{tree}`, /git could not list the paths changed since/, 'an unreadable tip tree'],
+      [`${gfT}:docs`, /git could not read the tip's verification configuration/, 'an unreadable docs tree at the tip'],
+      [`${gfT}:${VERIF.split(path.sep).join('/')}`, /git could not read the tip's verification configuration/, 'an unreadable verification.md at the tip'],
+    ]) {
+      const oid = g(['rev-parse', spec], repo);
+      const obj = path.join(repo, '.git', 'objects', oid.slice(0, 2), oid.slice(2));
+      fs.renameSync(obj, `${obj}.aside`);
+      let r;
+      try {
+        r = callIn(['suite', 'reusable', '--branch', 'gf', '--root', root(`green @ ${R}`, [runLine('full', 'pass', R, 'clean')])], repo);
+      } finally {
+        fs.renameSync(`${obj}.aside`, obj);
+      }
+      assert.ok(!r.ok && re.test(r.err), `${what} refuses: ${r.err || ''}`);
+    }
+    assert.ok(head(repo));
   } finally {
     fs.rmSync(repo, { recursive: true, force: true });
   }

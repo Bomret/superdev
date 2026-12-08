@@ -4,9 +4,9 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's `suite failed` verb and the reuse it opens (ADR 0237): a red full run at R whose failing
-// test files the ledger names carries to a later tip T, under T's complete-selector declaration, once each named file passed
-// alone at T from the tree root and a focused run at T covered every path changed since R.
+// Suite for plugin/scripts/scope.js's `suite failed` verb (ADR 0237, ADR 0313): the ledger's record of the test files a red full run
+// failed in, read back by `get failed`, and the recorded rerun that reads it (`tests/scope-suite-rerun.test.js`). A named file
+// carries a red record to no later tip past a code commit.
 
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -15,7 +15,6 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { scopePath, run } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
-const { encodePaths } = require('../plugin/lib/trace-log.js');
 
 after(() => {
   made.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
@@ -37,7 +36,7 @@ const callIn = (argv, cwd) => {
   }
 };
 
-const DECLARED = '\n## Complete selector\n\nThe focused command selects every test a changed path can affect.\n';
+const DECLARED = '\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n```\nnode focus.js {paths}\n```\n';
 const made = [];
 
 // A repository whose `feat` branch holds R, the commit a full run failed at, and T, a fix commit on top of it.
@@ -47,7 +46,7 @@ function make(extra = DECLARED) {
   g(['init', '-q', '-b', 'main'], repo);
   fs.writeFileSync(path.join(repo, '.gitignore'), '.superdev/\n');
   fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n\n\`\`\`\nnode focus.js {paths}\n\`\`\`\n${extra}`);
+  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'verification.md'), `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra}`);
   fs.mkdirSync(path.join(repo, 'tests'), { recursive: true });
   fs.mkdirSync(path.join(repo, 'src'), { recursive: true });
   fs.writeFileSync(path.join(repo, 'tests', 'a.test.js'), 'a\n');
@@ -76,7 +75,6 @@ function make(extra = DECLARED) {
 
 const FAILED = (sha) => ['full', 'fail', sha, 'clean'];
 const ALONE = (sha, file, res = 'pass', tree = 'clean', dir = '.') => ['path', res, sha, tree, file, '1', 'node t.js', dir];
-const FOCUSED = (sha, res = 'pass', tree = 'clean', paths = ['src/x.js']) => ['focused', res, sha, tree, encodePaths(paths)];
 const ledgerOf = (rt) => fs.readFileSync(path.join(rt, 'ledger.md'), 'utf8');
 
 const f = make();
@@ -84,11 +82,11 @@ const failedAt = (rt, files, cwdSha) => {
   g(['checkout', '-q', cwdSha], f.repo);
   try { return callIn(['suite', 'failed', ...files, '--root', rt], f.repo); } finally { g(['checkout', '-q', 'feat'], f.repo); }
 };
-const reusable = (rt, ...flags) => callIn(['suite', 'reusable', '--branch', 'feat', '--base', 'main', ...flags, '--root', rt], f.repo);
-const good = [FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), FOCUSED(f.T)];
+const reusable = (rt) => callIn(['suite', 'reusable', '--branch', 'feat', '--root', rt], f.repo);
+const good = [FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js')];
 
 let rt, r, traced;
-test('The verb records the files and HEAD; with the fixed files and a covering focused run at T, the red record carries.', () => {
+test('The verb records the files and HEAD, and `get failed` reads them back; the files carry no record past a code commit.', () => {
   rt = f.root(good);
   r = reusable(rt);
   assert.ok(!r.ok, 'a red record with no failed-files record stays red: ' + (r.err || ''));
@@ -103,8 +101,8 @@ test('The verb records the files and HEAD; with the fixed files and a covering f
   r = callIn(['get', 'failed', '--root', rt], f.repo);
   assert.ok(r.ok && r.out === `tests/a.test.js tests/b.test.js @ ${f.R}`, 'get failed prints the record back: ' + JSON.stringify(r));
   r = reusable(rt);
-  assert.ok(r.ok && r.out === 'reusable', 'the repaired failures carry the record to the fix tip: ' + (r.err || ''));
-  assert.ok(!reusable(rt, '--whole').ok, 'a repaired failure never serves a whole-repo gate');
+  assert.ok(!r.ok && /red, not green \(the failed run predates the tip and src\/x\.js changed since and is not Markdown\)/.test(r.err),
+    'the named files carry nothing to a later tip past a code commit: the repaired-failure carry is gone (ADR 0313): ' + (r.err || ''));
 });
 
 test('The verb refuses no file, a spaced token, and a file HEAD does not hold, and writes nothing then.', () => {
@@ -157,75 +155,9 @@ test('`suite failed` and `suite rerun` read a test file\'s name literally: `:foo
   }
 });
 
-test('Every shortfall stays red.', () => {
-  const red = (lines, why, files = ['tests/a.test.js', 'tests/b.test.js']) => {
-    const x = f.root(lines);
-    assert.ok(failedAt(x, files, f.R).ok);
-    const res = reusable(x);
-    assert.ok(!res.ok, `${why} stays red`);
-    assert.ok(/red, not green \(.+; repaired-failure carry: .+\)/.test(res.err), `${why} names both routes' reasons: ${res.err}`);
-  };
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), FOCUSED(f.T)], 'a named file with no passing run at the tip');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js', 'pass', 'dirty'), FOCUSED(f.T)], 'a named file passing only on a dirty tree');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'b.test.js', 'pass', 'clean', 'tests'), FOCUSED(f.T)], 'a named file run outside the tree root');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), ALONE(f.T, 'tests/b.test.js', 'fail'), FOCUSED(f.T)], 'a failed path run at the tip');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js')], 'no focused run at the tip');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), FOCUSED(f.T, 'pass', 'clean', ['src/y.js'])], 'a focused run that misses a changed path');
-  red([FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), FOCUSED(f.T, 'fail')], 'a failing focused run');
-  red([FAILED(f.R), FAILED(f.R), ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), FOCUSED(f.T)], 'two failed full runs at the failed commit');
-  red([ALONE(f.T, 'tests/a.test.js'), ALONE(f.T, 'tests/b.test.js'), FOCUSED(f.T)], 'no failed full run in the trace');
-});
-
 test('A record for another commit, or none at the tip\'s ancestor, decides nothing.', () => {
   rt = f.root(good);
   assert.ok(failedAt(rt, ['tests/a.test.js'], f.T).ok);
   assert.ok(!reusable(rt).ok, 'a failed-files record for another commit carries nothing');
 });
 
-test('A `--base` with no merge-base refuses the rerun route only: the repaired-failure carry still decides, here at a Markdown-only tip past R that carries both records.', () => {
-  g(['checkout', '-q', '-b', 'md', f.R], f.repo);
-  fs.writeFileSync(path.join(f.repo, 'notes.md'), 'n\n');
-  g(['add', 'notes.md'], f.repo);
-  g(['commit', '-q', '-m', 'notes'], f.repo);
-  const M = g(['rev-parse', 'HEAD'], f.repo);
-  g(['checkout', '-q', '--orphan', 'lone'], f.repo);
-  g(['rm', '-rq', '--cached', '.'], f.repo);
-  g(['commit', '-q', '--allow-empty', '-m', 'lone'], f.repo);
-  g(['checkout', '-qf', 'feat'], f.repo);
-  fs.rmSync(path.join(f.repo, 'notes.md'), { force: true });
-  rt = f.root([FAILED(f.R), ALONE(f.R, 'tests/a.test.js'), FOCUSED(f.R), ALONE(M, 'tests/a.test.js'), FOCUSED(M, 'pass', 'clean', ['notes.md'])]);
-  fs.writeFileSync(path.join(rt, 'ledger.md'), ledgerOf(rt).replace('**Anchor:**', `**Rerun:** tests/a.test.js @ ${f.R} #1\n**Anchor:**`));
-  r = callIn(['suite', 'reusable', '--branch', 'md', '--base', 'lone', '--root', rt], f.repo);
-  assert.ok(!r.ok && /red, not green \(no merge-base of "lone" and "md"\)/.test(r.err), 'the rerun route reaches the range base and refuses: ' + (r.err || ''));
-  assert.ok(failedAt(rt, ['tests/a.test.js'], f.R).ok);
-  r = callIn(['suite', 'reusable', '--branch', 'md', '--base', 'lone', '--root', rt], f.repo);
-  assert.ok(r.ok && r.out === 'reusable', 'an unresolvable range base leaves the repaired-failure carry to decide: ' + (r.err || ''));
-});
-
-test('Without the complete-selector declaration the record stays red.', () => {
-  const plain = make('');
-  const prt = plain.root([FAILED(plain.R), ALONE(plain.T, 'tests/a.test.js'), FOCUSED(plain.T)]);
-  g(['checkout', '-q', plain.R], plain.repo);
-  assert.ok(callIn(['suite', 'failed', 'tests/a.test.js', '--root', prt], plain.repo).ok);
-  g(['checkout', '-q', 'feat'], plain.repo);
-  r = callIn(['suite', 'reusable', '--branch', 'feat', '--base', 'main', '--root', prt], plain.repo);
-  assert.ok(!r.ok && /complete-selector/.test(r.err), 'no declaration stays red: ' + (r.err || ''));
-});
-
-
-test('A ref read with no verdict on the rerun route refuses as no verdict, never as the reason a carry is refused (ADR 0290).', () => {
-  const { fakeGit } = require('./fake-git.js');
-  g(['checkout', '-q', '-B', 'md2', f.R], f.repo);
-  fs.writeFileSync(path.join(f.repo, 'notes2.md'), 'n\n');
-  g(['add', 'notes2.md'], f.repo);
-  g(['commit', '-q', '-m', 'notes2'], f.repo);
-  const M = g(['rev-parse', 'HEAD'], f.repo);
-  g(['checkout', '-qf', 'feat'], f.repo);
-  rt = f.root([FAILED(f.R), ALONE(f.R, 'tests/a.test.js'), FOCUSED(f.R), ALONE(M, 'tests/a.test.js'), FOCUSED(M, 'pass', 'clean', ['notes2.md'])]);
-  // `main~0` spells the recorded base so that only the range base's own read asks git for it.
-  fs.writeFileSync(path.join(rt, 'ledger.md'), ledgerOf(rt).replace('**Anchor:**', `**Rerun:** tests/a.test.js @ ${f.R} #1\n**Base:** main~0\n**Anchor:**`));
-  const killed = fakeGit({ match: '^rev-parse --verify --quiet --end-of-options main~0' });
-  r = killed.withPath(() => callIn(['suite', 'reusable', '--branch', 'md2', '--base', 'main', '--root', rt], f.repo));
-  assert.ok(require('./fake-git.js').calls(killed.log).some((c) => c.includes('main~0')), 'the route reached the range base read');
-  assert.deepStrictEqual(r, { ok: false, err: 'git rev-parse was ended by signal SIGKILL — no verdict' }, 'the refusal is the no-verdict line');
-});

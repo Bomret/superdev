@@ -7,9 +7,24 @@ Applies to both execution playbooks (`implement-full.md`, `implement-lite.md`), 
 Applies once your playbook returns, every slice `merged` or committed on the scope branch, at both tiers. Run the
 concepts below in order.
 
-**Run no test suite here.** Applies to the whole handoff. `/superdev:ship` takes the scope's full-suite evidence,
-implement's base merge included. A failing test a slice did not cause, named in an implementer's report or met in your
-own loop, goes to the scope review's fix loop.
+**The full run.** Applies once the last slice has landed, with the scopetree clean at the scope tip. This is the
+handoff's one test run, and only a repository that names no check and has a full command makes it. Read `docs/agents/verification.md`
+at the tip (`git show <tip>:docs/agents/verification.md`) and decide:
+
+- **`## CI` names a check, or `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <tip>` prints `absent` or `none`** → run no test
+  here. The named checks verify the pull request, and a repository with no full command has no suite to run. A
+  `## CI` section absent, reading `none`, or holding no name counts as naming no check (`test-selection.md`'s `## CI`).
+- **Otherwise** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full` once in the scopetree on the tip,
+  in the background (`test-selection.md`'s `## The two commands`), and write the result:
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red> <tip> --root <run-root>`. On red, where the run's
+  own output ran to its end and names test files and no failure outside them (`test-selection.md`'s `## The recorded
+  rerun` step 1), also write `scope.js suite failed <file>... --root <run-root>` from the scopetree.
+- **A run a signal ended, or one that never started** → it carries no verdict (INV-0009): write no record and name
+  the stop in the report.
+
+A red result never blocks this handoff: the scope review reads it as red evidence and its fix loop closes it. A
+failing test a slice did not cause, named in an implementer's report or met in your own loop, goes to that fix loop
+too.
 
 **Observations.** Applies to a defect an implementer's report surfaces, or one you meet, that no slice of this scope
 covers and the scope did not cause. Capture it now, per `scope-findings.md`'s `## Observations`.
@@ -37,13 +52,8 @@ publish, per `run-state.md`'s `## Publishing run state`.
 anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superdev:submit-pr` work in the scope checkout
 you leave, and `/superdev:wrap-up` takes the run down.
 
-**Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, and each failing
-test a slice named as inherited.
-
-- Each slice merged at the fix cap with only **Pass-to-pass** or **Missing fail-to-pass run** left, named with each
-  finding.
-- Each unclosable **Pass-to-pass** finding a slice or the Minor sweep took the early escape with, or a lite slice merged
-  on, named with its slice or range, its case, and its reason.
+**Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, the full run's
+result or that none ran, and each failing test a slice named as inherited.
 
 **Resolve the next command.** Applies to every exit of the handoff. Compute `BASE`, the scope's range base, with
 `scope.js base resolve --branch <branch> --base <base> --root <run-root>` (`scope-mode.md`'s `## The scope's range
@@ -54,6 +64,5 @@ base`; `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config 
 that command per `response-shapes.md`'s `## The chain start`. A started review leaves this command nothing to print.
 
 **Print the next command.** Applies to every exit that starts no review, a failed start included. Print the resolved
-command, plus one line on what it does: review the integrated scope against the DoD, with `/superdev:ship` taking the
-scope's full-suite evidence. This line fills the Next block that closes the message, so it comes last. The exit stops
+command, plus one line on what it does: review the integrated scope against the DoD, with `/superdev:ship` merging it. This line fills the Next block that closes the message, so it comes last. The exit stops
 there: no review, no doc pass, no pull request, and no cleanup.

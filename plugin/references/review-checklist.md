@@ -57,7 +57,7 @@ listed.
   on another input, so a function that always returns nothing fails one of the two. Two cases are not this
   smell: a check that two sources agree (a schema and its fixture, a table's rows against each other), and
   a pin on text whose only runtime reader is a person or a model (a prompt's wording, a clause a document
-  must carry). A `fail-to-pass` outcome does not clear this finding: read the assertions of a test of a symbol the
+  must carry). Read the assertions of a test of a symbol the
   change introduces, and of a weak test beside a discriminating one.
 - **Overclaiming check** — a test or a drift check whose name, assertion message, or the criterion it is
   cited for claims more than the input it feeds and the property it asserts. The probe: reconstruct the

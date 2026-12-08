@@ -374,5 +374,4 @@ module.exports = {
   baseCommitHoldsBranch,
   patchInBaseHistory,
   commitInBaseHistory,
-  PROBE_MAX_BUFFER,
 };

@@ -62,198 +62,6 @@ const scopeRoot = (slug, cwd) => path.join(cwd || tmpDir(), '.superdev', 'scopes
 const verif = (full, focused, extra = '') =>
   `# V\n\n\`\`\`sh\n${full}\n\`\`\`\n` + (focused ? `\n\`\`\`sh\n${focused}\n\`\`\`\n` : '') + extra;
 
-// The fixture of the `fail-to-pass` suites (`tests/scope-fail-to-pass-*.test.js`): every scenario is a real repository (a base
-// commit, a tip commit, a run root under `.superdev/scopes/`, and a scopetree at the tip, the cwd the verb runs from) inside
-// one temporary directory of its own, `D`, which `done()` removes. `drive` runs a driver process that starts and signals
-// verbs, created on first use.
-const f2pFixture = () => {
-  const assert = require('node:assert');
-  const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided } = require('./spawn-verdict');
-  const D = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-f2p-'));
-  const git = (cwd, argv) => {
-    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: 20000 });
-    assertSpawnDecided(r, 'git ' + argv[0]);
-    assert.equal(r.status, 0, 'git ' + argv.join(' ') + ': ' + r.stderr);
-    return r.stdout.trim();
-  };
-  // A test script's first line records what the worktree holds when the command runs.
-  const probe = 'ls -1 | tr "\\n" "|" >> "$F2P_LOG"; echo >> "$F2P_LOG"\n';
-  let n = 0;
-  const templates = new Map();
-  const traceLines = (root) => {
-    const file = path.join(root, 'trace.log');
-    return fs.existsSync(file) ? fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => l.split(' ').slice(1).join(' ')) : [];
-  };
-  const CMD = 'sh tests/t.sh';
-  // `base` and `tip` map a path to its text, or to null to delete it at the tip; `rename` pairs move a base file at the tip.
-  // `cmd` is the command the verb is handed after `--`; a run may hand another (`o.cmd`), or none (`o.noCommand`).
-  const scenario = ({ base, tip, rename = [], bare = false, cmd = CMD }) => {
-    const dir = path.join(D, 's' + ++n);
-    const repo = path.join(dir, 'repo');
-    // The repository of one (base, tip, rename) is built once, without a run root or worktree, and each scenario gets a copy.
-    const key = JSON.stringify({ base, tip, rename });
-    if (!templates.has(key)) {
-      const tdir = path.join(D, 't' + templates.size);
-      const trepo = path.join(tdir, 'repo');
-      fs.mkdirSync(trepo, { recursive: true });
-      const put = (files) => {
-        for (const [rel, text] of Object.entries(files)) {
-          const abs = path.join(trepo, rel);
-          if (text === null) {
-            fs.rmSync(abs, { recursive: true, force: true });
-            continue;
-          }
-          fs.mkdirSync(path.dirname(abs), { recursive: true });
-          fs.writeFileSync(abs, text);
-        }
-      };
-      git(trepo, ['init', '-q', '-b', 'main']);
-      put({ '.gitignore': '.superdev/\n', ...base });
-      git(trepo, ['add', '-A']);
-      git(trepo, ['commit', '-q', '-m', 'base']);
-      const baseSha = git(trepo, ['rev-parse', 'HEAD']);
-      for (const [from, to] of rename) {
-        fs.mkdirSync(path.dirname(path.join(trepo, to)), { recursive: true });
-        fs.renameSync(path.join(trepo, from), path.join(trepo, to));
-      }
-      put(tip);
-      git(trepo, ['add', '-A']);
-      git(trepo, ['commit', '-q', '--allow-empty', '-m', 'tip']);
-      templates.set(key, { tdir, baseSha, tipSha: git(trepo, ['rev-parse', 'HEAD']) });
-    }
-    const { tdir, baseSha, tipSha } = templates.get(key);
-    fs.renameSync(copyFixture(tdir, 'scope-f2p-copy-'), dir);
-    const root = path.join(repo, '.superdev', 'scopes', 'demo');
-    const tree = path.join(root, 'scopetree');
-    // `bare`: a repository with no run root and no `.superdev/` directory.
-    if (!bare) {
-      fs.mkdirSync(root, { recursive: true });
-      fs.writeFileSync(path.join(root, 'ledger.md'),
-        '# Ledger — demo\n\n**Stage:** implementing\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 01 | #1 | t | behavior | — | in-progress | — |\n');
-      git(repo, ['worktree', 'add', '-q', '-b', 'feat/demo', tree, tipSha]);
-    }
-    const log = path.join(dir, 'log');
-    return {
-      dir, repo, root, tree, baseSha, tipSha, log, cmd, range: `${baseSha}..${tipSha}`,
-      run: (range, o = {}) => {
-        const tail = o.noCommand ? [] : ['--', ...(o.argv || [o.cmd === undefined ? cmd : o.cmd])];
-        const r = spawnSync(process.execPath, [scopePath, 'fail-to-pass', range, ...tail], { cwd: tree, encoding: 'utf8', timeout: 60000, ...o, env: { ...process.env, F2P_LOG: log, F2P_DIR: dir, ...o.env } });
-        assertSpawnDecided(r, 'scope.js fail-to-pass ' + range);
-        return r;
-      },
-      // The trace's lines without their timestamp. `trace` leaves out the control run's `run` line, which `runLines` reads,
-      // and the command an outcome line ends with, which `rawTrace` keeps.
-      trace: () => traceLines(root).filter((l) => l.split(' ')[2] !== 'run').map((l) => l.replace(/ \S+$/, '')),
-      rawTrace: () => traceLines(root).filter((l) => l.split(' ')[2] !== 'run'),
-      // The control run's `run` lines, without the duration and the arguments a `run` line ends with.
-      runLines: () => traceLines(root).filter((l) => l.split(' ')[2] === 'run').map((l) => l.split(' ').slice(0, 8).join(' ')),
-      rawRunLines: () => traceLines(root).filter((l) => l.split(' ')[2] === 'run'),
-      ran: () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').split('\n').filter(Boolean) : []),
-    };
-  };
-  // What the checkout that ran the verb holds: its HEAD, branches, worktrees, index, and working tree.
-  const checkout = (cwd) => [
-    git(cwd, ['rev-parse', 'HEAD']),
-    git(cwd, ['for-each-ref']),
-    git(cwd, ['worktree', 'list', '--porcelain']).replace(/^worktree .*\/fail-to-pass-.*$/gm, 'LEFTOVER'),
-    git(cwd, ['status', '--porcelain=v1', '-uall']),
-    git(cwd, ['diff', '--cached', '--name-only']),
-  ];
-  const leftover = (sc) => fs.readdirSync(sc.root).filter((e) => e.startsWith('fail-to-pass-'));
-  // Polls until no process named in the pid files is alive (a file holds one pid per line), and fails on the last poll.
-  const assertGone = (message, ...files) => {
-    assert.ok(files.every((f) => fs.existsSync(f)), `${message}: the run started its processes`);
-    const gone = spawnSync('bash', ['-c', 'for i in $(seq 100); do alive=; for f in "$@"; do kill -0 $(cat "$f") 2>/dev/null && alive=1; done; [ -z "$alive" ] && { echo gone; exit 0; }; sleep 0.1; done; echo alive', 'bash', ...files], { encoding: 'utf8', timeout: 30000 });
-    assertSpawnDecided(gone, 'the liveness poll');
-    assert.equal(gone.stdout.trim(), 'gone', message);
-  };
-  // No git hook runs, neither a hook file nor a config-based hook (`hook.<name>.command`, as hk installs them), which
-  // `core.hooksPath` does not reach. The control proves the fixture's hooks are live: a plain `git worktree add` fires the
-  // hook files, and the config hooks too where `git hook list` shows git supports them. A git without them ignores the keys.
-  const hooked = (sc) => {
-    const sentinel = path.join(path.dirname(sc.repo), 'hook-fired');
-    for (const hook of ['post-checkout', 'reference-transaction', 'post-index-change']) {
-      fs.writeFileSync(path.join(sc.repo, '.git', 'hooks', hook), `#!/bin/sh\necho ${hook} >> "${sentinel}"\n`, { mode: 0o755 });
-    }
-    for (const hook of ['post-checkout', 'reference-transaction', 'post-index-change', 'pre-commit', 'commit-msg']) {
-      git(sc.repo, ['config', `hook.probe.${hook}.command`, `echo config:${hook} >> "${sentinel}"`]);
-      git(sc.repo, ['config', `hook.probe.${hook}.event`, hook]);
-    }
-    const probeDir = path.join(path.dirname(sc.repo), 'hook-probe');
-    git(sc.repo, ['worktree', 'add', '-q', '--detach', probeDir, sc.tipSha]);
-    assert.ok(fs.existsSync(sentinel), 'a plain git worktree add fires the fixture hooks');
-    const listed = spawnSync('git', ['hook', 'list', 'post-checkout'], { cwd: sc.repo, encoding: 'utf8' });
-    if (listed.status === 0 && listed.stdout.includes('probe.post-checkout')) {
-      assert.match(fs.readFileSync(sentinel, 'utf8'), /^config:post-checkout\b/m, 'a git with config-based hooks fires the fixture config hooks too');
-    }
-    git(sc.repo, ['worktree', 'remove', '--force', probeDir]);
-    fs.rmSync(sentinel);
-    return sentinel;
-  };
-  // The driver starts verbs and signals them: `signal` (one run, killed once its marker exists), `kill-beside` (a run
-  // killed as a second one starts), and any other mode (two runs at once).
-  let driver;
-  const drive = (cfg) => {
-    if (!driver) {
-      driver = path.join(D, 'driver.js');
-      fs.writeFileSync(driver, `
-      const { spawn } = require('node:child_process');
-      const fs = require('node:fs');
-      const cfg = JSON.parse(process.argv[2]);
-      const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-      const until = async (done) => { for (let i = 0; i < 600 && !done(); i++) await wait(50); if (!done()) throw new Error('timed out waiting'); };
-      const left = () => fs.readdirSync(cfg.root).filter((e) => e.startsWith('fail-to-pass-'));
-      const start = (env) => {
-        const child = spawn(process.execPath, [cfg.scope, 'fail-to-pass', cfg.range, '--', cfg.cmd], { cwd: cfg.cwd, env: { ...process.env, ...cfg.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
-        const out = { stdout: '', stderr: '' };
-        child.stdout.on('data', (d) => (out.stdout += d));
-        child.stderr.on('data', (d) => (out.stderr += d));
-        out.exited = new Promise((resolve) => child.on('exit', (code, signal) => resolve({ code, signal })));
-        out.child = child;
-        return out;
-      };
-      (async () => {
-        if (cfg.mode === 'signal') {
-          const run = start({});
-          await until(() => fs.existsSync(cfg.marker));
-          run.child.kill(cfg.signal);
-          const ended = await run.exited;
-          const leftAtExit = left();
-          await until(() => left().length === 0);
-          const pid = Number(fs.readFileSync(cfg.pidfile, 'utf8'));
-          await until(() => { try { process.kill(pid, 0); return false; } catch { return true; } }).catch((e) => {
-            try { process.kill(-pid, 'SIGKILL'); } catch { /* already gone */ }
-            throw e;
-          });
-          console.log(JSON.stringify({ ...ended, leftAtExit }));
-        } else if (cfg.mode === 'kill-beside') {
-          // A run whose test is running is killed (its watcher then removes the worktree) as a second run starts.
-          const first = start({ F2P_HANG: '1' });
-          await until(() => fs.existsSync(cfg.marker));
-          const second = start({});
-          first.child.kill('SIGKILL');
-          const ended = await Promise.all([first.exited, second.exited]);
-          await until(() => left().length === 0);
-          await until(() => { const l = fs.readFileSync(cfg.shimLog, 'utf8').split('\\n').filter(Boolean); return l.filter((x) => x.startsWith('start')).length === l.filter((x) => x.startsWith('end')).length; });
-          console.log(JSON.stringify({ first: ended[0], second: { ...ended[1], stdout: second.stdout, stderr: second.stderr } }));
-        } else {
-          const runs = [start({}), start({})];
-          const ended = await Promise.all(runs.map((run) => run.exited));
-          console.log(JSON.stringify(ended.map((e, i) => ({ ...e, stdout: runs[i].stdout, stderr: runs[i].stderr }))));
-        }
-      })().catch((e) => { console.error(e.stack); process.exit(1); });
-    `);
-    }
-    const d = spawnSync(process.execPath, [driver, JSON.stringify({ scope: scopePath, ...cfg })], { encoding: 'utf8', timeout: 120000 });
-    assertSpawnDecided(d, 'the interrupt driver');
-    assert.equal(d.status, 0, d.stderr);
-    return JSON.parse(d.stdout);
-  };
-  const done = () => fs.rmSync(D, { recursive: true, force: true });
-  return { D, git, probe, CMD, scenario, checkout, leftover, assertGone, hooked, drive, done };
-};
-
 // `tmp` is removed when the process exits, as `templateOnce` removes its template (tests/fixture-git.js), so a suite that
 // reads it registers nothing for its cleanup.
 process.on('exit', () => {
@@ -326,7 +134,7 @@ const testVerbFixture = () => {
     return r;
   };
   sh(S, ['init', '-q']);
-  // A path run needs its file to exist (triage #1210); verif's commit takes it into the tree.
+  // A file run needs its file to exist (triage #1210); verif's commit takes it into the tree.
   fs.mkdirSync(path.join(S, 'services', 'x', 'tests'), { recursive: true });
   fs.writeFileSync(path.join(S, 'services', 'x', 'tests', 'a.bats'), '');
   const verif = (full, focused, whole) => {
@@ -444,7 +252,6 @@ module.exports = {
   writeDod,
   scopeRoot,
   verif,
-  f2pFixture,
   scopePath,
   run,
   gitOut,

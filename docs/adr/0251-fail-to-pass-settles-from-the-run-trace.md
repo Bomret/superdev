@@ -1,6 +1,8 @@
 # 0251: Fail-to-pass settles from the run trace
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0314](0314-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amends:** [ADR 0134](0134-a-fail-to-pass-run-shows-a-change-s-tests-discriminate.md), whose double run
 stays the answer when the trace cannot settle the range.

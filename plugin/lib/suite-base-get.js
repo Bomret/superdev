@@ -20,15 +20,15 @@ const VERIFICATION = 'docs/agents/verification.md';
 // The run configuration of a `verification.md` text (ADR 0230): each part as the readers yield it, in a form that
 // compares by string. Prose and every other section are no part of it.
 function runConfiguration(raw) {
-  const { full, focused, whole } = verificationCommandsOf(raw, true);
+  const { full } = verificationCommandsOf(raw, true);
   const tests = configuredTestPaths(raw);
+  const selector = completeSelector(raw);
   return [
     ['full command', JSON.stringify(full)],
-    ['focused command', JSON.stringify(focused)],
-    ['whole-repo command', JSON.stringify(whole)],
     ['prepare command', JSON.stringify(prepareCommandOf(raw))],
     ['test paths', JSON.stringify(tests && tests.map((re) => re.source))],
-    ['complete-selector declaration', JSON.stringify(completeSelector(raw))],
+    ['complete-selector command', JSON.stringify(selector && selector.command)],
+    ['complete-selector files', JSON.stringify(selector && selector.files)],
   ];
 }
 
@@ -45,21 +45,32 @@ function configRefusal(g, from, to, toText) {
   return part ? `${VERIFICATION} changed its ${part[0]}` : null;
 }
 
-// The first failed full, whole, or path run recorded at commit `to`, or undefined: a failure there is never hidden by a later pass.
+// The run kinds whose failure stands against a reuse or a carry. A `focused` or `whole` line an earlier release wrote is no evidence.
+const RUN_KINDS = ['full', 'path', 'selector'];
+
+// The first failed full, path, or selector run recorded at commit `to`, or undefined: a failure there is never hidden by a later pass.
 function failedRunAt(events, to) {
-  return events.find((e) => ['full', 'whole', 'path'].includes(e.fields[0]) && e.fields[2] === to && e.fields[1] === 'fail');
+  return events.find((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to && e.fields[1] === 'fail');
 }
 
-// Whether the latest full or whole run at commit `tip` (whole only, for a `whole` gate) passed on a clean tree.
-function passedAtTip(events, tip, whole) {
-  const kinds = whole ? ['whole'] : ['full', 'whole'];
-  const runs = events.filter((e) => kinds.includes(e.fields[0]) && e.fields[2] === tip);
-  if (!runs.length) return false;
-  const [, result, , tree] = runs[runs.length - 1].fields;
-  return result === 'pass' && tree === 'clean';
+// The first run after trace position `at` whose commit could not be read and whose result is no pass, or undefined. It could be a
+// failed run at any commit, so it stands against the record the run at `at` backs (triage #265, INV-0009).
+function unknownAfter(events, at) {
+  return events.slice(at + 1).find((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === 'unknown' && e.fields[1] !== 'pass');
 }
 
-// The ledger's `**Suite:**` value as `{ result, sha, kind }` (`kind` `whole` or undefined), or null where it is absent or unreadable.
+// The trace position of the latest full run at commit `sha`, or -1.
+const lastFullAt = (events, sha) => events.findLastIndex((e) => e.fields[0] === 'full' && e.fields[2] === sha);
+
+// Whether the latest full run at commit `tip` passed on a clean tree and no run of unreadable commit and no pass followed it.
+function passedAtTip(events, tip) {
+  const at = lastFullAt(events, tip);
+  if (at < 0) return false;
+  const [, result, , tree] = events[at].fields;
+  return result === 'pass' && tree === 'clean' && !unknownAfter(events, at);
+}
+
+// The ledger's `**Suite:**` value as `{ result, sha, kind }` (`kind` `whole` for a record an earlier release wrote, else undefined), or null where it is absent or unreadable.
 function parseSuiteRecord(raw) {
   const m = raw && raw.match(/^(\S+)\s+@\s+(\S+)(?:\s+(whole))?$/);
   return m ? { result: m[1], sha: m[2], kind: m[3] } : null;
@@ -98,16 +109,15 @@ function runEvents(root) {
 // read half is `get suite`. `sha` must resolve to a commit in the caller's repository — a refusal here
 // is what keeps a typo or a stale sha from being trusted as a real record later. The record carries the
 // *resolved* full commit, never the literal argument: a ref like `HEAD` moves, and a short sha never
-// string-matches the branch tip's full sha that a later reuse compares it against (INV-0017). `whole`
-// marks a run of the repository's whole-repo command rather than its (possibly affected-form) full
-// command — a step that needs a whole-repo run reuses only a record carrying it (ADR 0105).
-function verbSuite(cwd, root, sub, result, sha, whole) {
+// string-matches the branch tip's full sha that a later reuse compares it against (INV-0017). The record carries no kind: a
+// `whole` marker an earlier release wrote parses and backs nothing.
+function verbSuite(cwd, root, sub, result, sha) {
   if (sub !== 'set') fail(`unknown suite subcommand "${sub}" — use set`);
   if (!SUITE_RESULTS.includes(result)) fail(`unknown suite result "${result}" (${SUITE_RESULTS.join('|')})`);
   if (!sha) fail('suite set needs a <sha>');
   const commit = resolveCommit(sha, cwd);
   if (!commit) fail(`sha "${sha}" does not resolve to a commit in this repository`);
-  upsertHeader(root, 'Suite', `${result} @ ${commit}${whole ? ' whole' : ''}`);
+  upsertHeader(root, 'Suite', `${result} @ ${commit}`);
 }
 
 // Writes `value` as the ledger's one `**<name>:**` record, in place or as a new header line.
@@ -146,27 +156,26 @@ const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e
 const redRefusal = (why) => `suite record is red, not green (${why}) — not reusable`;
 
 // INV-0017's reuse rule: a green suite record is reusable on the exact commit it was recorded on, and
-// only where the run trace backs it (the latest matching `run` line there reads `pass` and `clean`).
+// only where the run trace backs it (the latest full `run` line there reads `pass` and `clean`).
 // No slice store commits its own records on the scope branch (ADR 0110), so a commit since the record
-// can change what a suite run exercises. The exceptions are a Markdown-only range (ADR 0128) and, under the complete-selector
-// declaration, a range a focused run covered (ADR 0175): see `carryRefusal`. A red record at the tip, or at an
-// ancestor of it followed by Markdown-only commits, is the rerun's (ADR 0172, ADR 0189): see `reusableOnRerun`. Reads via `fail()` (a thrown refusal, exit 1) for "not reusable" — the same channel
-// every other verb already uses to report a no — and prints `reusable` (exit 0) when it is. Returns whether it wrote the `Suite` header, so the caller traces the write.
-// `whole` is INV-0017's kind gate (ADR 0105): a step that needs a whole-repo run passes it, and refuses
-// a record with no kind even when it is green and tip-matched; a step content with either kind omits it.
-function verbSuiteReusable(cwd, root, branch, whole, base) {
+// can change what a suite run exercises. The exceptions are the carries of `carryRefusal`: a Markdown-only range (ADR 0128), a range of
+// Markdown and test files a file run passed, and a range a passing selector run covered (ADR 0313). A red record at the tip, or at an
+// ancestor of it followed by Markdown-only commits, is the rerun's (ADR 0172, ADR 0189): see `reusableOnRerun`. Every reader refuses where a
+// failed run whose commit could not be read stands after the record (triage #265). Reads via `fail()` (a thrown refusal, exit 1) for
+// "not reusable" — the same channel every other verb already uses to report a no — and prints `reusable` (exit 0) when it is.
+// Returns whether it wrote the `Suite` header, so the caller traces the write.
+function verbSuiteReusable(cwd, root, branch) {
   const g = gitReads(cwd);
   const raw = getHeader(readLines(root), 'Suite');
   const m = parseSuiteRecord(raw);
   if (raw && !m) fail(`unreadable suite record: ${raw}`);
   // ADR 0182: a passing full-suite run at the exact tip meets the gate, whoever wrote it. A record at the tip that is not
   // green decides on its own below, so a red record there stays the rerun's (ADR 0172). An accepted run becomes the record,
-  // `whole` where a whole run passed at the tip, so `get suite` names the commit the gate passed on (ADR 0186).
+  // so `get suite` names the commit the gate passed on (ADR 0186).
   const exactTip = g.commit(branch);
   if (exactTip && (!m || m.sha !== exactTip || m.result === 'green')) {
-    const events = runEvents(root);
-    if (passedAtTip(events, exactTip, whole)) {
-      const value = `green @ ${exactTip}${passedAtTip(events, exactTip, true) ? ' whole' : ''}`;
+    if (passedAtTip(runEvents(root), exactTip)) {
+      const value = `green @ ${exactTip}`;
       if (raw !== value) upsertHeader(root, 'Suite', value);
       console.log('reusable');
       return raw !== value;
@@ -174,33 +183,24 @@ function verbSuiteReusable(cwd, root, branch, whole, base) {
   }
   if (!raw) fail('no suite record to reuse');
   const { result, sha: recordedSha, kind } = m;
+  if (kind) fail(`suite record carries the kind "${kind}", which this release no longer makes and which backs nothing — not reusable`);
   if (result === 'red') {
-    // Each route returns its refusal reason, or null where it accepts. A red record whose failures a fix cycle since
-    // repaired carries to a later tip (ADR 0237) where the rerun does not; a refusal names both routes' reasons.
-    const why = reusableOnRerun(g, root, branch, recordedSha, kind, whole, base);
-    if (why) {
-      const failed = failedRecord(root);
-      if (!failed || failed.sha !== recordedSha) fail(redRefusal(why));
-      const fixWhy = reusableAfterFix(g, root, branch, recordedSha, kind, whole, failed.files);
-      if (fixWhy) fail(redRefusal(`${why}; repaired-failure carry: ${fixWhy}`));
-    }
+    const why = reusableOnRerun(g, root, branch, recordedSha);
+    if (why) fail(redRefusal(why));
     console.log('reusable');
     return;
   }
   if (result !== 'green') fail(`suite record is ${result}, not green — not reusable`);
-  if (whole && kind !== 'whole') fail('suite record carries no kind — a whole-repo run needs one');
   const tip = tipOf(g, branch);
-  // The run trace backs the record (ADR 0117, INV-0017): the latest `run` line of the matching kind at
-  // the recorded commit, compared against the full sha, must read `pass` and `clean`.
-  // For a plain check, either `full` or `whole` kind is accepted; for --whole, only `whole`.
+  // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` line at the recorded commit, compared
+  // against the full sha, must read `pass` and `clean`.
   // simplicity: exact full-sha match, so an abbreviated sha in a trace line never backs reuse; upgrade: prefix match if a writer abbreviates
-  const acceptedKinds = whole ? ['whole'] : ['full', 'whole'];
   const events = runEvents(root);
-  const runs = events.filter((e) => acceptedKinds.includes(e.fields[0]) && e.fields[2] === recordedSha);
-  const kindList = acceptedKinds.join(' or ');
-  if (!runs.length) fail(`no ${kindList} run recorded at ${recordedSha} in the run trace — not reusable`);
-  const [, result2, , tree] = runs[runs.length - 1].fields;
-  if (result2 !== 'pass' || tree !== 'clean') fail(`latest ${kindList} run at ${recordedSha} is ${result2} on a ${tree} tree — not reusable`);
+  const backing = lastFullAt(events, recordedSha);
+  if (backing < 0) fail(`no full run recorded at ${recordedSha} in the run trace — not reusable`);
+  const [, result2, , tree] = events[backing].fields;
+  if (result2 !== 'pass' || tree !== 'clean') fail(`latest full run at ${recordedSha} is ${result2} on a ${tree} tree — not reusable`);
+  if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${recordedSha} — not reusable`);
   if (tip !== recordedSha) {
     const why = carryRefusal(g, recordedSha, tip, events);
     if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${why} — not reusable`);
@@ -208,18 +208,14 @@ function verbSuiteReusable(cwd, root, branch, whole, base) {
   console.log('reusable');
 }
 
-// ADR 0172: a red record at commit R is reusable once the ledger records one rerun for R, the rerun's test file
-// alone passed (and never failed) on a clean tree there after the failed full run, a focused run over paths passed
-// clean there, and exactly one full run (a whole run for `--whole`) at R failed, under R's complete-selector
-// declaration. Whether the failure was one test file is the controller's reading, quoted in the triage record; this
-// checks the trace and ledger.
-// The focused run's path set must cover every path the scope's range changed up to R: `base` is the base branch, and the
-// range base is the one `base resolve` prints. Without `base` the range cannot be judged and the record stays red.
+// ADR 0172, ADR 0313: a red record at commit R is reusable once the ledger's `Failed` record names exactly one failing test file for
+// R, the ledger records one rerun of that file for R, exactly one full run at R failed, and the file alone passed (and never failed)
+// on a clean tree there after the failed full run. A full run that names no failing file stays red. No run of a
+// whole or wider kind is needed.
 // R is the tip, or (ADR 0189) an ancestor of it where every path changed since R passes the Markdown-only rule at the tip.
 // Returns the reason the route refuses, or null where it accepts.
-function reusableOnRerun(g, root, branch, recordedSha, kind, whole, base) {
+function reusableOnRerun(g, root, branch, recordedSha) {
   const tip = tipOf(g, branch);
-  if (whole && kind !== 'whole') return 'the record carries no kind — a whole-repo run needs one';
   const events = runEvents(root);
   if (tip !== recordedSha) {
     const no = notAncestorReason(g, recordedSha, tip, 'the failed run is neither at the tip nor an ancestor of it');
@@ -232,56 +228,32 @@ function reusableOnRerun(g, root, branch, recordedSha, kind, whole, base) {
   const raw = getHeader(readLines(root), 'Rerun');
   const rm = raw && raw.match(/^(\S+) @ (\S+) (\S+)$/);
   if (!rm || rm[2] !== recordedSha) return 'no rerun recorded for the failed run\'s commit';
-  const config = g.fileAt(recordedSha, VERIFICATION);
-  if (config === null) return 'git could not read the failed run\'s verification configuration';
-  if (!completeSelector(config)) return `${VERIFICATION} carries no complete-selector declaration`;
+  const named = failedRecord(root);
+  if (!named || named.sha !== recordedSha) return 'the failed run names no failing test file: no failed record for its commit';
+  if (named.files.length !== 1 || named.files[0] !== rm[1]) return `the failed run names ${named.files.length} failing test files, the rerun covers exactly the one it records`;
   const at = events.filter((e) => e.fields[2] === recordedSha);
-  const kinds = whole ? ['whole'] : ['full', 'whole'];
-  const failed = failedRuns(at, recordedSha, kinds);
+  const failed = failedRuns(at, recordedSha, ['full']);
   if (failed !== 1) return `${failed} failed full runs at the failed run's commit, the rerun covers exactly one`;
-  const top = g.top;
-  const file = rootRelative(rm[1], top);
+  const file = rootRelative(rm[1], g.top);
   // The directory the run was made in (the eighth field), decoded from its trace encoding; undefined where the line has none.
   const runDir = (e) => (e.fields[7] === undefined ? undefined : untraceField(e.fields[7]));
   const ofFile = (e) => {
     if (e.fields[0] !== 'path') return false;
-    // A name is as typed, relative to the directory the run was made in: resolve it against that
-    // directory when the directory is relative and inside the tree. A line with no directory field reads root-relative;
-    // a directory outside the tree makes the run one of no file in it.
-    const raw = runDir(e);
-    const dir = raw === undefined ? null : rootRelative(raw, top);
-    if (raw !== undefined && dir === null) return false;
-    const files = decodePaths(e.fields[4]).map((p) => rootRelative(dir && !/^([\\/]|[A-Za-z]:[\\/])/.test(p) ? path.posix.join(dir, p.replace(/\\/g, '/')) : p, top));
+    const files = pathRunFiles(g, e);
     return files.length === 1 && files[0] === file;
   };
   // Only a run at the tree root counts as the rerun (ADR 0232): a line with no directory field reads as not at the root.
   const isAlone = (e) => ofFile(e) && runDir(e) === '.';
   const other = at.find((e) => e.fields[0] === 'path' && e.fields[1] === 'fail' && !ofFile(e));
-  if (other) return 'a path run of another test file at the failed run\'s commit failed';
-  // The file and the range then passed: only runs the trace records after the failed full run count.
-  const after = at.slice(at.findIndex((e) => kinds.includes(e.fields[0]) && e.fields[1] === 'fail') + 1);
+  if (other) return 'a file run of another test file at the failed run\'s commit failed';
+  // The file then passed: only runs the trace records after the failed full run count.
+  const failedFull = at.findIndex((e) => e.fields[0] === 'full' && e.fields[1] === 'fail');
+  const failedAt = events.indexOf(at[failedFull]);
+  const after = at.slice(failedFull + 1);
   const alone = after.filter(isAlone);
   if (!alone.length) return `no run of ${rm[1]} alone recorded at the failed run's commit after the failed full run`;
   if (after.filter(ofFile).some((e) => e.fields[1] !== 'pass' || e.fields[3] !== 'clean')) return `a run of ${rm[1]} alone at the failed run's commit after the failed full run failed or ran on a dirty tree`;
-  const foc = after.filter((e) => e.fields[0] === 'focused');
-  const lastFocused = foc[foc.length - 1];
-  if (!lastFocused) return 'no focused run recorded at the failed run\'s commit after the failed full run';
-  if (lastFocused.fields[1] !== 'pass' || lastFocused.fields[3] !== 'clean') return 'the latest focused run at the failed run\'s commit failed or ran on a dirty tree';
-  if (!decodePaths(lastFocused.fields[4]).length) return 'the latest focused run at the failed run\'s commit carries no recorded path set';
-  if (!base) return 'the scope\'s range cannot be judged without --base <base-branch>';
-  // A range base `base resolve` cannot name is this route's refusal, so the repaired-failure carry is still tried. A read
-  // with no verdict (ADR 0290) is no such reason: it refuses the whole verb.
-  let from;
-  try {
-    from = rangeBase(g, root, branch, base);
-  } catch (err) {
-    if (!err.isRefusal || err.noVerdict) throw err;
-    return err.message;
-  }
-  const changed = g.changed(from, recordedSha);
-  if (!changed) return 'git could not list the paths the scope\'s range changed';
-  const uncovered = coverageRefusal(g, changed, foc);
-  if (uncovered) return uncovered;
+  if (unknownAfter(events, failedAt)) return 'a run whose commit could not be read failed after the failed full run';
   return null;
 }
 
@@ -292,41 +264,19 @@ function failedRecord(root) {
   return m ? { files: m[1].split(' ').filter(Boolean), sha: m[2] } : null;
 }
 
-// ADR 0237: a red record at commit R, whose failed full run the ledger's `**Failed:**` record names the failing test files
-// of, carries to a later tip T under T's complete-selector declaration when R is an ancestor of T, exactly one full run
-// failed at R, each named file passed on a clean tree at T in a `path` run from the tree root, and the complete-selector
-// carry from R to T holds: a passing clean focused run at T covers every path changed since R, and no full, whole, or path
-// run at T failed. Every test outside the named files passed at R, and the focused run selects every test the change
-// since R reaches. Which files failed is the controller's reading of the failed run's output. Returns the reason the
-// route refuses, or null where it accepts.
-function reusableAfterFix(g, root, branch, from, kind, whole, files) {
-  if (whole || kind === 'whole') return 'a repaired failure carries a full run only, never a whole-repo one';
-  const tip = tipOf(g, branch);
-  if (tip === from) return 'the failed run is at the tip';
-  const no = notAncestorReason(g, from, tip, 'the failed run is not an ancestor of the tip');
-  if (no) return no;
-  const events = runEvents(root);
-  const failedFull = failedRuns(events, from, ['full', 'whole']);
-  if (failedFull !== 1) return `${failedFull} failed full runs at the failed run's commit, the record names the failures of exactly one`;
-  const paths = g.changed(from, tip);
-  if (!paths) return 'git could not list the paths changed since the failed run';
-  const why = completeRefusal(g, from, tip, events, paths);
-  if (why === undefined) return `${VERIFICATION} carries no complete-selector declaration`;
-  if (why) return why;
-  for (const file of files) {
-    if (!pathRunPassed(g, events, tip, file)) return `no passing clean run of ${file} from the tree root at the tip`;
-  }
-  return null;
-}
-
 // Whether the trace `events` hold a passing `path` run of `file` on a clean tree at commit `at`, made from the tree root.
 function pathRunPassed(g, events, at, file) {
-  return events.some((e) => e.fields[0] === 'path' && e.fields[2] === at && e.fields[1] === 'pass' && e.fields[3] === 'clean'
+  return pathRunPassIndex(g, events, at, file) >= 0;
+}
+
+// The trace position of the first such passing run of `file` at commit `at`, or -1.
+function pathRunPassIndex(g, events, at, file) {
+  return events.findIndex((e) => e.fields[0] === 'path' && e.fields[2] === at && e.fields[1] === 'pass' && e.fields[3] === 'clean'
     && e.fields[7] !== undefined && untraceField(e.fields[7]) === '.'
     && decodePaths(e.fields[4]).map((p) => rootRelative(p, g.top)).includes(file));
 }
 
-// `suite failed <test-file>...` (ADR 0237): the ledger's one `**Failed:**` record, `<file>... @ <tip>`, naming the test files
+// `suite failed <test-file>...` (ADR 0237, ADR 0313): the ledger's one `**Failed:**` record, `<file>... @ <tip>`, naming the test files
 // a full run at the tip failed in, with the tip the checkout's HEAD. Each file is reduced to a root-relative path that is a
 // blob at the tip. A record for another tip is replaced. Returns the recorded paths.
 function verbSuiteFailed(cwd, root, files) {
@@ -387,36 +337,29 @@ function gitReads(cwd) {
   };
 }
 
-// ADR 0175: under the tip's complete-selector declaration, a green record at `from` carries to `to` when a passing
-// clean focused run at the tip named every changed path itself. A directory the run named covers no file under it.
-// Returns undefined where no declaration applies (the caller's Markdown reason stands), null where the carry
-// holds, or the reason it fails. Judged from the record's own commit only; nothing is written.
-function completeRefusal(g, from, to, events, paths) {
-  const config = g.fileAt(to, VERIFICATION);
-  if (config === null) return 'git could not read the tip\'s verification configuration';
+// ADR 0175, ADR 0313: under the tip's complete-selector declaration, a green record at `from` carries to `to` when a passing
+// clean selector run at the tip named every changed path itself (`test selector --since`). A directory the run named covers no file
+// under it. `why` names the path the file carry could not take. Returns the reason it fails, or null where the carry holds. Judged
+// from the record's own commit only; nothing is written.
+function selectorRefusal(g, from, to, events, paths, config, why) {
   const declared = completeSelector(config);
-  if (!declared) return undefined;
-  const { focused } = verificationCommandsOf(config);
-  if (!focused || !focused.includes('{paths}')) return 'the verification configuration declares the selector complete but its focused command takes no {paths}';
-  if (paths.includes(VERIFICATION)) {
-    const changed = configRefusal(g, from, to, config);
-    if (changed) return changed;
-  }
+  if (!declared) return `${why}, and ${VERIFICATION} carries no complete-selector declaration`;
+  if (!declared.command || !declared.command.includes('{paths}')) return `${why}, and the verification configuration declares the selector complete but its selector command takes no {paths}`;
   // A listed path covers itself and every path under it, a trailing `/` being optional.
   const own = declared.files.map((f) => path.posix.normalize(f).replace(/\/$/, ''));
   const sel = paths.find((p) => own.some((f) => p === f || p.startsWith(`${f}/`)));
   if (sel) return `${sel} is a selector file`;
   const red = failedRunAt(events, to);
   if (red) return `a ${red.fields[0]} run at the tip failed`;
-  const at = events.filter((e) => e.fields[0] === 'focused' && e.fields[2] === to);
-  if (!at.length) return 'no focused run recorded at the tip';
+  const at = events.filter((e) => e.fields[0] === 'selector' && e.fields[2] === to);
+  if (!at.length) return `${why}, and no selector run is recorded at the tip`;
   const [, result, , tree] = at[at.length - 1].fields;
-  if (result !== 'pass' || tree !== 'clean') return `the latest focused run at the tip is ${result} on a ${tree} tree`;
+  if (result !== 'pass' || tree !== 'clean') return `the latest selector run at the tip is ${result} on a ${tree} tree`;
   return coverageRefusal(g, paths, at);
 }
 
-// Whether one passing clean focused run among `at` (a tip's focused runs) covers every path in `paths`: null where one
-// does, or the reason none does. Coverage counts only runs after the last failed focused run in `at`.
+// Whether one passing clean selector run among `at` (a tip's selector runs) covers every path in `paths`: null where one
+// does, or the reason none does. Coverage counts only runs after the last failed selector run in `at`.
 function coverageRefusal(g, paths, at) {
   const top = g.top;
   const lastFail = at.map((e) => e.fields[1]).lastIndexOf('fail');
@@ -430,45 +373,56 @@ function coverageRefusal(g, paths, at) {
     if (paths.every((c) => set.has(c))) return null;
   }
   if (top.failed) return 'git could not find the repository root to resolve a recorded path';
-  return sawSet ? 'the focused run at the tip covered fewer paths than changed since' : 'the focused run at the tip carries no recorded path set';
+  return sawSet ? 'the selector run at the tip covered fewer paths than changed since' : 'the selector run at the tip carries no recorded path set';
 }
 
-// ADR 0128 as amended by ADR 0189: a green record at `from` also covers `to` when `from` is an ancestor of `to`,
-// every path changed between them is Markdown, none is a test path, the run configuration agrees at both (ADR 0230), no full,
-// whole, path, or focused run recorded at `to` failed, and the latest run at `to`, if any, does not read unknown.
-// No run at `to` is needed. Under the complete-selector declaration the two carries also chain: the record covers `to`
-// when a commit M on the ancestry path from `from` to `to` passes the complete-selector carry from `from`, and M..`to`
-// passes this Markdown-only rule. Returns the reason the carry fails, or null when it holds; where the chain fails on a
-// Markdown-only tail, the tail's own reason.
+// The root-relative test files a `path` run line names, each resolved against the directory the run was made in: none where that
+// directory lies outside the tree. A line with no directory field reads root-relative.
+function pathRunFiles(g, e) {
+  const raw = e.fields[7] === undefined ? undefined : untraceField(e.fields[7]);
+  const dir = raw === undefined ? null : rootRelative(raw, g.top);
+  if (raw !== undefined && dir === null) return [];
+  return decodePaths(e.fields[4])
+    .map((p) => rootRelative(dir && !/^([\\/]|[A-Za-z]:[\\/])/.test(p) ? path.posix.join(dir, p.replace(/\\/g, '/')) : p, g.top))
+    .filter((p) => p !== null);
+}
+
+// ADR 0128, ADR 0189, ADR 0313: the carry ladder. A green record at `from` covers `to` when `from` is an ancestor of `to`, the run
+// configuration agrees at both (ADR 0230), and the paths changed between them take one rung. Every path Markdown and none a test
+// path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run line of the
+// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--since` line names no file): a passing clean file run of those test files at `to`. Any
+// other path (code, a deleted or renamed-away test file, a helper): a passing clean selector run over the paths at `to` under the
+// declared complete selector (`selectorRefusal`). Returns the reason the carry fails, or null when it holds.
 function carryRefusal(g, from, to, events) {
   const no = notAncestorReason(g, from, to, 'it is not an ancestor of the tip');
   if (no) return no;
   const paths = g.changed(from, to);
   if (!paths) return 'git could not list the paths changed since';
-  const other = paths.find((p) => !p.endsWith('.md'));
-  if (!other) return markdownRefusal(g, from, to, events, paths);
-  const complete = completeRefusal(g, from, to, events, paths);
-  if (complete === undefined) return `${other} changed since and is not Markdown`;
-  if (complete === null) return null;
-  // Children before parents (`--topo-order`, never commit dates). A tail with a non-Markdown path rules out every ancestor
-  // of its commit unjudged: an ancestor's tail holds every path the commit's does, short of a revert. A commit on
-  // another line of history is still judged. The first refusing Markdown-only tail ends the walk.
-  const list = gitSpawn(['rev-list', '--topo-order', '--parents', '--ancestry-path', `${from}..${to}`], g.cwd);
-  const rows = list.status === 0 ? list.stdout.split('\n').filter(Boolean).map((l) => l.split(' ')) : [];
-  const ruledOut = new Set();
-  for (const [mid, ...parents] of rows) {
-    if (mid === to) continue;
-    const tail = ruledOut.has(mid) ? null : g.changed(mid, to);
-    if (!tail || tail.some((p) => !p.endsWith('.md'))) {
-      parents.forEach((p) => ruledOut.add(p));
-      continue;
-    }
-    const why = markdownRefusal(g, mid, to, events, tail);
-    if (why !== null) return why;
-    const head = g.changed(from, mid);
-    if (head && completeRefusal(g, from, mid, events, head) === null) return null;
+  const config = g.fileAt(to, VERIFICATION);
+  if (config === null) return 'git could not read the tip\'s verification configuration';
+  if (paths.includes(VERIFICATION)) {
+    const changed = configRefusal(g, from, to, config);
+    if (changed) return changed;
   }
-  return complete;
+  // The files a file run ran by name before the carry run: a line at the tip is the carry run itself, and a `--since` line (it ends
+  // in a `since=` field) lists every changed test-path file, a helper included, so neither names a file.
+  const named = new Set(events.filter((e) => e.fields[0] === 'path' && e.fields[2] !== to && !e.fields.slice(9).some((f) => f.startsWith('since='))).flatMap((e) => pathRunFiles(g, e)));
+  const isFile = (p) => isTestPath(config, p) && g.exists(to, p) === true && named.has(p);
+  const left = paths.find((p) => !(p.endsWith('.md') && !isTestPath(config, p)) && !isFile(p));
+  if (left === undefined) {
+    const files = paths.filter(isFile);
+    return files.length ? fileCarryRefusal(g, to, events, files) : markdownRefusal(g, from, to, events, paths);
+  }
+  return selectorRefusal(g, from, to, events, paths, config, `${left} changed since and is not Markdown or a test file a file run named`);
+}
+
+// The carry of a delta of Markdown and named test files: null where a passing clean file run of each of `files` stands at `to` and no
+// run there failed or reads unknown, else the reason.
+function fileCarryRefusal(g, to, events, files) {
+  const why = tipRunRefusal(events, to);
+  if (why) return why;
+  const missing = files.find((f) => !pathRunPassed(g, events, to, f));
+  return missing ? `no passing clean file run of ${missing} from the tree root at the tip` : null;
 }
 
 // The Markdown-only rule over `paths`, changed from `from` to `to`: null where it holds, or the reason it fails.
@@ -484,11 +438,15 @@ function markdownRefusal(g, from, to, events, paths) {
   }
   const test = paths.find((p) => isTestPath(config, p));
   if (test) return `${test} is a test path`;
-  // No recorded run at the tip is fine. A failed full, whole, path, or focused run there is never hidden by a later
-  // pass, and a latest run reading unknown refuses; a passing run on a dirty tree refuses nothing.
-  const at = events.filter((e) => ['focused', 'full', 'whole', 'path'].includes(e.fields[0]) && e.fields[2] === to);
-  const red = at.find((e) => e.fields[1] === 'fail');
+  return tipRunRefusal(events, to);
+}
+
+// The reason the runs recorded at commit `to` refuse a carry, or null: a failed full, path, or selector run there is never hidden by
+// a later pass, and a latest run reading unknown refuses. No recorded run, or a passing run on a dirty tree, refuses nothing.
+function tipRunRefusal(events, to) {
+  const red = failedRunAt(events, to);
   if (red) return `a ${red.fields[0]} run at the tip failed`;
+  const at = events.filter((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to);
   if (at.length && at[at.length - 1].fields[1] === 'unknown') return `the latest ${at[at.length - 1].fields[0]} run at the tip is unknown`;
   return null;
 }
@@ -632,5 +590,5 @@ function verbState(root, json) {
 
 module.exports = {
   verbState, verbSuite, verbSuiteRerun, verbSuiteFailed, verbSuiteReusable, verbBaseSet, verbBaseResolve, verbGet,
-  VERIFICATION, gitReads, runEvents, rangeBase, failedRuns, failedRecord, coverageRefusal, pathRunPassed, parseSuiteRecord, ancestorOrRefuse,
+  VERIFICATION, RUN_KINDS, gitReads, runEvents, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
 };

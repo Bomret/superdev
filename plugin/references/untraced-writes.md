@@ -3,7 +3,7 @@
 ## Untraced writes
 
 **Its readers.** Applies to `slice-reviewer` and `final-reviewer`. The run trace records an edit only from an Edit,
-Write, or NotebookEdit tool call, and a test run only from `scope.js test` and `scope.js fail-to-pass`. Read the
+Write, or NotebookEdit tool call, and a test run only from `scope.js test`. Read the
 commits, which show every change, against the trace.
 
 - `review-checklist.md`'s `## Binding rules` bind every lens of this section.
@@ -21,8 +21,8 @@ id> <slice> <from> <until|open>`.
   recorded range has none to list: the report names the gap.
 
 **The untraced-write listing.** Applies to `slice-reviewer` for every full-tier slice and every fix cycle with
-commits, and to `final-reviewer` (an `unknown` tier reads as `lite`, INV-0056) for the windows `fail-to-pass.md`'s
-`## Fail-to-pass run` gives it: the `lite` slices and the scope's fix cycles. Run `node
+commits, and to `final-reviewer` (an `unknown` tier reads as `lite`, INV-0056) for the `lite` slices and the scope's
+fix cycles. Run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root
 <run-root>`.
 
@@ -45,13 +45,11 @@ commits, and to `final-reviewer` (an `unknown` tier reads as `lite`, INV-0056) f
 diff, and give it the severity the entry it falls under states.
 
 - **A write through a shell** → no defect of its own: a `git mv`, a formatter, and a generator are ordinary.
-- `fail-to-pass-check` (`fail-to-pass.md`'s `### The verdict`) reads every path the range's commits change, a listed
-  one included.
 
-**Implementer suite run.** Applies to a `run full`, `run whole`, or `run timing` line inside an `implementer` window, read with
+**Implementer suite run.** Applies to a `run full`, `run whole`, `run selector`, or `run timing` line inside an `implementer` window, read with
 `scope.js trace --window <dispatch id> --kind run --root <run-root>`. Report it as a Minor finding naming the line's
-time, its slice, and its kind. The implementer owns focused and path runs only (`implementer.md`'s `### Running
-tests`).
+time, its slice, and its kind. The implementer owns file runs only (`implementer.md`'s `### Running
+tests`), and a selector run is the ship step's (`test-selection.md`'s `## Complete selector`).
 
-- A `run focused` line, a `run path` line, and the controller's own lines, which fall outside every implementer
+- A `run path` line and the controller's own lines, which fall outside every implementer
   window, raise none.

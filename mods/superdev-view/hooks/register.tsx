@@ -354,7 +354,7 @@ export const register: Register = on => {
           ], isInGroup)
         case 'sliceSummary': {
           const group = (name: string, g: { fail: number; pass: number }) => g.fail + g.pass > 0 && `${name} ✗${g.fail} ✓${g.pass}`
-          const text = [group('path', e.path), group('suite', e.suite), e.review > 0 && `review ×${e.review}`, e.f2p !== '' && `f2p ${e.f2p}`].filter(Boolean).join(' · ')
+          const text = [group('path', e.path), group('suite', e.suite), e.review > 0 && `review ×${e.review}`].filter(Boolean).join(' · ')
           return row(key, [{ text: `      ${text}`, dim: true, shrink: true }], isInGroup)
         }
         case 'run': {

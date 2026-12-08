@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0312](0312-a-raw-text-guard-routes-test-runs-in-a-run-tree-through-scope-js.md), which adds a raw-text test guard as a second exception.
+
 **Supersedes:** [ADR 0135](0135-bash-hooks-read-shell-words-with-one-shared-scanner.md),
 [ADR 0159](0159-run-trace-reads-a-bash-call-s-starting-directory-from-a-pretooluse-stash.md),
 [ADR 0160](0160-run-trace-readers-share-one-command-word-and-word-reader.md),

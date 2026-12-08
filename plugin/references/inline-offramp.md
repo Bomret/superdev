@@ -39,9 +39,9 @@
 
 ## 5. The closing checks
 
-**Prepare, then run the focused command.** Applies once the inline work is done. In `<tree>`, by `## 4. The work`'s subshell form, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` when `<tree>`'s `docs/agents/verification.md` sets a `## Prepare command`. Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test focused --since <cut>`, which takes committed, uncommitted, and untracked changes alike. Run each in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
+**Prepare, then run the changed test files.** Applies once the inline work is done. In `<tree>`, by `## 4. The work`'s subshell form, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` when `<tree>`'s `docs/agents/verification.md` sets a `## Prepare command`. Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --since <cut> -- <command>` from `<tree>`'s root, `<command>` being the repository's test runner limited to the files appended to it (`test-selection.md`'s `## The two commands`). The run takes committed, uncommitted, and untracked test files alike. Run each in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
 
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` run in `<tree>` printing `absent`, `none`, or `full` (no focused command), or no path changed since `<cut>`** → run no test and record `not run: <reason>`.
+- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` run in `<tree>` printing `absent` or `none`, or no test file changed since `<cut>`** → run no test and record `not run: <reason>`.
 - **A failed preparation** → record `not run: <the command and its reason>`.
 
 ## 6. The exit report
@@ -50,6 +50,6 @@
 
 - `<tree>` and `<branch>`.
 - `<cut>`.
-- The focused-run outcome, or its `not run: <reason>`.
+- The file-run outcome, or its `not run: <reason>`.
 - That committing, merging, `git -C <main> worktree remove <tree>`, and `git -C <main> branch -D <branch>` stay the operator's.
 - The offered review: after committing, run an ad-hoc `/superdev:review <cut>..<branch>`. A working-tree review from the main checkout sees the ignored worktree as empty.

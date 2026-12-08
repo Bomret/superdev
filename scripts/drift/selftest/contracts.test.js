@@ -86,8 +86,7 @@ module.exports = ({ assert, path, fixture, found }) => {
     'references/code-management-forgejo.md': '# Code management (Forgejo)\n\n## Commit messages\n',
     // the real body carries the output sections inside its fenced template
     'agents/final-reviewer.md':
-      '## Scope dispatch\n\n### Judge every criterion\n\n```\n### Criteria\n\n### Ceiling\n\n' +
-      '### Fail-to-pass unknown [scope dispatch only]\n```\n',
+      '## Scope dispatch\n\n### Judge every criterion\n\n```\n### Criteria\n\n### Ceiling\n\n```\n',
     'agents/slice-reviewer.md': '## Inherited failures\n',
     'agents/implementer.md': '## Documentation\n',
     'agents/doc-reader.md': '## Pass 1: cold read\n',
@@ -128,7 +127,6 @@ module.exports = ({ assert, path, fixture, found }) => {
     ['agents/final-reviewer.md', '### Judge every criterion\n\n'],
     ['agents/final-reviewer.md', '### Criteria\n\n'],
     ['agents/final-reviewer.md', '### Ceiling\n\n'],
-    ['agents/final-reviewer.md', '### Fail-to-pass unknown [scope dispatch only]\n'],
     ['agents/slice-reviewer.md', '## Inherited failures\n'],
     ['agents/implementer.md', '## Documentation\n'],
     ['agents/doc-reader.md', '## Pass 1: cold read\n'],

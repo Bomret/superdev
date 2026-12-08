@@ -1,6 +1,8 @@
 # 0215: Fail-to-pass reuses a traced control
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0314](0314-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md)
 
 **Amended by:** [ADR 0234](0234-test-runs-overlap-and-skip-repeated-preparation.md), whose implementer runs the range's test files through
 `scope.js test path` before the verb, which reuses that run as its control.

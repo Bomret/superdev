@@ -21,10 +21,9 @@ function parseBase(docText) {
   return token && !/\s/.test(token) ? token : null;
 }
 
-// Which of the full and focused test-command slots `verification.md` fills: `full focused`, `full`, `focused`, or `none`.
+// Whether `verification.md` fills the full test-command slot: `full` or `none`.
 function commandsOf(docText) {
-  const { full, focused } = verificationCommandsOf(docText);
-  return [full && 'full', focused && 'focused'].filter(Boolean).join(' ') || 'none';
+  return verificationCommandsOf(docText).full ? 'full' : 'none';
 }
 
 // The unattended-deploy opt-in: `allowed` where any line of `deployment.md` reads `Unattended deploy: allowed` (the value plain or

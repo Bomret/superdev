@@ -1,17 +1,13 @@
 # Verification
 
-The repo's test command, the first fence, and the focused command, the second. The full command runs every suite under
-`tests/`, the superdev-view mod's suites (`claude plugin test mods/superdev-view`), and the tail:
+The repo's full command, the first fence. It runs every suite under `tests/`, the superdev-view mod's suites
+(`claude plugin test mods/superdev-view`), and the tail:
 
 ```sh
 node scripts/run-tests.js
 ```
 
-```sh
-node scripts/run-tests.js --related {paths}
-```
-
-**The focused command runs the tail and only the suites the change set reaches.** The tail is the invariant
+**The selector runs the tail and only the suites the change set reaches** (`## Complete selector`). The tail is the invariant
 register check, the drift selftest, drift-check, and plugin validation, and it always runs. A suite runs when its
 own text names a changed file, or when relative `require` edges, walked transitively through modules (`plugin/lib/`
 files, `scripts/drift/` files, and non-suite files under `tests/`), lead from the file its name pins (a hook, a `plugin/lib/` module, or a
@@ -25,19 +21,18 @@ which reach only the suites that name them. An empty path list runs the tail alo
 `mods/superdev-view/` runs the mod's own suites (`claude plugin test mods/superdev-view`) before the tail (`scripts/AGENTS.md`,
 `references/test-selection.md`, ADR 0025, ADR 0074, ADR 0085).
 
-**Both commands run their steps concurrently.** A step is one suite or one tail command. The runner starts as many
+**The runner runs its steps concurrently.** A step is one suite or one tail command. The runner starts as many
 steps at once as `os.availableParallelism()` reports, and prints each step's output whole when that step ends. The
 first failing step ends the steps still running, which print one `cancelled` line each, and starts no further step
 (`scripts/AGENTS.md`).
 
 **Measured cost, 2026-11-22.** The machine is the maintainer's 8-core Apple M1 (4 performance and 4 efficiency
 cores). The Node build is the official Node.js v26.12.1 build from nodejs.org, installed through fnm. One full run at
-commit `c24d2572` took 90 s wall clock, timed around `node scripts/run-tests.js` by the shell. Under concurrency, the
-longest step was `scope-fail-to-pass-concurrency` (24 s, its `run-tests: <label>: <ms> ms` line). The figure holds for
+commit `c24d2572` took 90 s wall clock, timed around `node scripts/run-tests.js` by the shell. The figure holds for
 that commit; a run of `node scripts/run-tests.js` at another commit measures that commit. The sequential figures below were measured on
 2026-10-26 at commit `b382c879` and not measured again on 2026-11-22: the suites run alone one after another took
 about 375 s of wall clock and about 330 s of CPU time together, and the linear-time pins (`tests/linear-time.js`)
-about 70 s of that wall clock. A focused
+about 70 s of that wall clock. A selector
 run for a change set whose `.md` paths no suite names runs the tail alone, about 2 s.
 
 ## Prepare command
@@ -56,14 +51,27 @@ tests/<suite>.test.js`. The pattern is a regular expression, so escape a charact
 name holds literally. The other cases of the suite are skipped. A case that uses state from an earlier case can fail
 when it runs alone. To time
 one suite alone, run it the same way under `time`, for example `time node tests/merge-guard.test.js`: no
-other step shares the machine with it. A one-suite run does not replace the focused command before the merge. `package.json` carries no test script,
+other step shares the machine with it. A one-suite run does not replace the full command before the merge. `package.json` carries no test script,
 so every test run names exactly what it runs (ADR 0166).
 
 ## Complete selector
 
-The focused command selects every test a changed path can affect (`references/test-selection.md`, ADR 0175).
+The selector's command selects every test a changed path can affect (`references/test-selection.md`, ADR 0175, ADR 0313).
+
+```sh
+node scripts/run-tests.js --related {paths}
+```
 
 - `scripts/run-tests.js` — the selector
+
+## Test runners
+
+Every runner this repository's tests run under, each in a backtick span (`references/test-selection.md`).
+
+- `node tests/`
+- `node scripts/run-tests.js`
+- `node --test`
+- `node --test-name-pattern`
 
 ## Timing command
 
@@ -91,7 +99,7 @@ their own cost, time each one alone (`## One-suite run`).
 
 The full-suite workflow under .github/workflows runs the full command on Linux for every pull request to main, and its
 one job reports the check run named above. /superdev:ship merges when that check is green on the head it merges, and
-runs no local suite (ADR 0255). The cross-platform workflow runs the knowledge-base template suite and the write-fence suite on three platforms and
+runs no local suite (ADR 0255). The cross-platform workflow runs the knowledge-base template suite, the write-fence suite, and the test-run guard suite on three platforms and
 counts for nothing here. This explanation carries no backtick span, because every span in this section reads as a check name.
 
 ## Verify skill

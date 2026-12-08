@@ -2,7 +2,7 @@
 
 // Suite for the refusals of plugin/scripts/scope.js when its input is malformed or a file it reads is present but unreadable:
 // `init` given a slices entry that is no object, `discard` given a run root that is no directory or whose ledger cannot be read,
-// every ledger read and the digest check before a writing verb, the Definition-of-Done reads, `fail-to-pass`, and the slice-id rule.
+// every ledger read and the digest check before a writing verb, the Definition-of-Done reads, and the slice-id rule.
 // Each case runs the real CLI in a child process and expects one stderr line, a nonzero exit, and no stack trace.
 // An absent file keeps its own outcome (INV-0181). An unreadable file is a directory (EISDIR) or, where the process is not root, mode 000 (EACCES).
 
@@ -128,7 +128,7 @@ test('dod.md unreadable: stage set implementing, reviewed check, dod-merge', () 
   }
 });
 
-test('fail-to-pass and the scope-branch header read refuse on an unreadable ledger', () => {
+test('the scope-branch header read and `test` refuse on an unreadable ledger', () => {
   {
     const { root } = sealed();
     const ledger = path.join(root, 'ledger.md');
@@ -156,39 +156,6 @@ test('fail-to-pass and the scope-branch header read refuse on an unreadable ledg
     assertSpawnDecided(r, 'scope.js test path');
     refused(r, /ledger\.md/, 'test path with a directory ledger');
     assert.ok(!fs.existsSync(marker), 'the command did not run');
-  }
-  if (canBlockReads) {
-    const { f2pFixture, verif } = require('./scope-setup');
-    const { CMD, scenario, done } = f2pFixture();
-    try {
-      const s = scenario({
-        base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD, '\n## Prepare command\n\n`none`\n') },
-        tip: { 'src.txt': 'b\n', 'tests/t.sh': 'grep -q b src.txt\n' },
-      });
-      fs.chmodSync(path.join(s.root, 'ledger.md'), 0);
-      try {
-        refused(s.run(s.range), /ledger\.md.*EACCES/, 'fail-to-pass with an unreadable ledger');
-      } finally {
-        fs.chmodSync(path.join(s.root, 'ledger.md'), 0o644);
-      }
-    } finally {
-      done();
-    }
-  }
-  {
-    const { f2pFixture, verif } = require('./scope-setup');
-    const { CMD, scenario, done } = f2pFixture();
-    try {
-      const s = scenario({
-        base: { 'src.txt': 'a\n', 'docs/agents/verification.md': verif(CMD, CMD, '\n## Prepare command\n\n`none`\n') },
-        tip: { 'src.txt': 'b\n', 'tests/t.sh': 'grep -q b src.txt\n' },
-      });
-      fs.rmSync(path.join(s.root, 'ledger.md'));
-      fs.mkdirSync(path.join(s.root, 'ledger.md'));
-      refused(s.run(s.range), /ledger\.md.*EISDIR/, 'fail-to-pass with a directory ledger');
-    } finally {
-      done();
-    }
   }
 });
 

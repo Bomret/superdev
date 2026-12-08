@@ -1,6 +1,6 @@
 'use strict';
 
-// test-slots.js: the repository's pool of Test slots, which the `test`, `fail-to-pass`, and `prepare` verbs hold while their command runs (ADR 0291, INV-0212).
+// test-slots.js: the repository's pool of Test slots, which the `test` and `prepare` verbs hold while their command runs (ADR 0291, INV-0212).
 
 const fs = require('fs');
 const os = require('os');

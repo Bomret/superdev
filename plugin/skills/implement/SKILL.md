@@ -50,8 +50,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 - **Clean** → the loop ends.
 - **`full`, only Minor findings left, warranted cuts included** → the loop ends at once. The slice merges and its Minors join the Minor queue, which one sweep fixes before run handoff. `lite` runs no queue.
-- **The only Critical or Important findings left are Pass-to-pass or Missing fail-to-pass run** → the slice proceeds, and the final report names each finding with its slice. Any of them beside a Critical or Important finding of another kind blocks.
-- **An unclosable Pass-to-pass finding** (`fail-to-pass.md`'s `## Fail-to-pass run`) → it takes that escape at once, before the cap. It enters no fix list, and no fix cycle runs when no other finding is left. The final report names it with its slice or range, its case, and its reason.
 
 **The RED test.** Applies to every fix. A fix for a finding that names failing behaviour opens with a RED test reproducing it. A fix for a finding that names none (style, naming, doc polish) takes no RED test, and the re-review verifies it by reading. The implementer's report names the rule it applied to each finding.
 
@@ -76,7 +74,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **A verification dispatch** → `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc rather than a shell argument.
 - **Then, for either** → ask `scope.js denial <pass> [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → do the pass inline, a `block …` verdict blocks, and `relay` makes a relayed stop. On the `full` tier, `implement-full-denied.md` owns the inline pass, the verify skill on a `behavior` slice included.
 
-**Agents carry their own discipline.** Applies to every dispatch. Pass specifics, not lectures. A `mechanical` or `docs` slice invents no tests: the loop's runs and the full-suite evidence `/superdev:ship` takes, from the named CI checks or a local run (a full run, or the carry or recorded rerun `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md` admits), are the net.
+**Agents carry their own discipline.** Applies to every dispatch. Pass specifics, not lectures. A `mechanical` or `docs` slice invents no tests: the existing suite is the net: the run handoff's full run, or the named CI checks (`${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md`'s **The full run**).
 
 ## Config + input
 
@@ -87,7 +85,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 **The config.** Applies to every start. Read `docs/agents/issue-tracker.md` (slice store), `docs/agents/code-management.md` (code host), `docs/agents/documentation.md` (documentation convention), `docs/agents/knowledge-base.md` (optional KB), and `docs/agents/verification.md` (test command).
 
 - **Slice store or code host missing** → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Under `--unattended`, block.
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` printing `full`** → the focused command was never recorded. Call the Skill tool with `superdev:setup` (no argument), then continue. Under `--unattended`, block. `absent`, `none`, `focused`, and `full focused` need no such command.
 - **The verify skill** → read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. The playbook hands its path, or `none`, wherever it builds or fixes a `behavior` slice, and to the Minor sweep's fix and re-review. An absent section or `none` calls no setup and blocks nothing, `--unattended` included.
 - **`docs/agents/toolchain.md` absent while the repo has build manifests** (`package.json`, `*.csproj`/`*.sln`, `pom.xml`/`build.gradle*`, `pyproject.toml`, `Cargo.toml`, `go.mod`, …) → suggest **`/superdev:setup`** and continue.
 

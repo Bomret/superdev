@@ -163,7 +163,7 @@ A `SendMessage` to the agent id of a finished subagent resumes it, and the resum
 subagent's own start and stop events mark the new run.
 
 **Mitigation:** `run-trace.js` reads `PreToolUse` on `SendMessage`. When `tool_input.to` names an agent id that
-a `dispatch-bind` line ties to an ended dispatch, foreground or background, it appends a `dispatch-resume <tool_use_id> <agent_id>
+a `dispatch-bind` line ties to an ended dispatch, foreground or background, or names the `name` the sending session's Agent call set (the session's latest dispatch of that name, across runs), it appends a `dispatch-resume <tool_use_id> <agent_id>
 <session_id> <sendmessage_tool_use_id>` line on that dispatch's slice, which opens a new run. The resumed run's `SubagentStop` writes its
 own `dispatch-end`, and a session end with the resumed run open ends it `session-end`. The `SendMessage` call
 that opened the run, named by the line's last field, ends that run `failed` or `denied` when it fails
@@ -180,6 +180,10 @@ A `SendMessage` with `tool_input.to` equal to that agent id then fired `PreToolU
 `SendMessage`. The `PostToolUse` response carried `success: true` and `resumedAgentId` equal to the agent id. A
 `SubagentStart` and a second `SubagentStop` for the same `agent_id` followed. The `SendMessage` tool is deferred, so
 the probe loaded it through `ToolSearch` first.
+
+The `name` path is unverified: the probe addressed the subagent by agent id only. That a `SendMessage` can address a
+subagent by the `name` its `Agent` call set, and that the name is scoped to the session that set it, is what the hook
+implements and no dated probe observed.
 
 ## A subagent spawns subagents of its own
 
@@ -228,7 +232,7 @@ A PreToolUse hook can return `updatedInput`, which replaces a tool's arguments b
 A PostToolUse or PostToolUseFailure hook then receives the rewritten `tool_input`, because that is the
 command that ran. RTK, a third-party output filter, ships such a hook: it rewrites `bun run test` to
 `rtk bun run test`. The run trace reads no Bash command (ADR 0227): it records a test run only from
-`scope.js test` and `scope.js fail-to-pass`, which write the run line themselves, so a rewrite hides no run.
+`scope.js test`, which writes the run line itself, so a rewrite hides no run.
 
 **Mitigation (implemented):** merge-guard reads each line as raw text and needs no `rtk` handling: a lead word
 (`git`, `gh`, `tea`, or `scope.js`) followed later on the line by a verb word is denied wherever `rtk`, or any
@@ -298,8 +302,7 @@ parent has already exited is outside the tree `taskkill /t` walks, so it can out
 
 - `/superdev:publish-kb` publishes a staged page, and a live page reads back.
 - `scope.js test` records the test command's exit status, for a test command in POSIX syntax and for a
-  focused command over quoted paths.
-- `scope.js fail-to-pass` kills a run that exceeds its bound and leaves no worktree behind.
+  `scope.js test path` over quoted paths.
 - The Stop hook sweeps a merged slicetree. It reaps a scope when four conditions hold:
   - the ledger reads `closed`;
   - the run root has sat unchanged past the seven-day staleness window;
@@ -397,8 +400,8 @@ Verified 2026-11-27, on Claude Code 2.1.330, in a main session: the wait command
 `timeout 170 sh -c 'until grep -q "^exit=" "$f"; do sleep 5; done'` returned exit 0 once a background run appended its
 `exit=` line, across repeated calls over several minutes of runs, and a foreground call with `timeout` 170000 that
 outlasted it was moved to the background at that timeout ("Command did not complete within its 170s timeout and was
-moved to the background"). ADR 0291 extends the mitigation to the main session: every test run, `scope.js fail-to-pass`
-call, and `scope.js prepare` call runs in the background and is waited out this way, since a run may first wait for a
+moved to the background"). ADR 0291 extends the mitigation to the main session: every test run
+and `scope.js prepare` call runs in the background and is waited out this way, since a run may first wait for a
 test slot.
 
 ## A PostToolUse note on a Bash call reaches the agent that made the call

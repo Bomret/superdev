@@ -90,7 +90,7 @@ test('On win32 the watcher ends a running command through `taskkill` when its ch
     const src = `Object.defineProperty(process,'platform',{value:'win32'});const spawnSync=(c,a)=>{require('fs').appendFileSync(${JSON.stringify(log)},[c,...a].join(' ')+'\\n');return {status:0}};const endRun=${scope.endRun};(${scope.watchMain})()`;
     const driver = `const cp=require('child_process'),fs=require('fs');
       const [src,cwd,exitFirst]=process.argv.slice(1);
-      const w=cp.spawn(process.execPath,['-e',src,'','','SIGTERM'],{stdio:['ignore','ignore','ignore','ipc']});
+      const w=cp.spawn(process.execPath,['-e',src,'SIGTERM'],{stdio:['ignore','ignore','ignore','ipc']});
       w.on('exit',(code)=>process.stdout.write(String(code)));
       if (exitFirst==='1') w.on('message',(m)=>{ if (!('started' in m)) w.disconnect(); });
       else { const t=setInterval(()=>{ if (fs.existsSync(cwd+'/pid')) { clearInterval(t); w.disconnect(); } },20); }

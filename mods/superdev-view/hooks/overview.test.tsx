@@ -326,7 +326,7 @@ test('an info.json of null draws no assignee line, and the overview renders its 
 })
 
 test('only the issue-tracker role names the assignee: other roles add no entry', async ($, on) => {
-  const info = '{"issue-tracker":{"assignee":"stefan","displayName":"Stefan Reichel"},"code-host":{"pushTimeoutMs":5000},"verification":{"failToPassFloorMs":1}}'
+  const info = '{"issue-tracker":{"assignee":"stefan","displayName":"Stefan Reichel"},"code-host":{"pushTimeoutMs":5000},"verification":{"testSlots":2}}'
   expect((await assigneeLine($, on, info))?.text).toBe('🪪 Stefan Reichel')
 })
 

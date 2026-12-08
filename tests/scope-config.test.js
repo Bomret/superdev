@@ -63,7 +63,7 @@ test('Each key prints its configured value from the top level and from a subdire
     assert.equal(value(cwd, 'remote'), 'upstream', 'remote');
     assert.equal(value(cwd, 'base'), 'trunk', 'base');
     assert.equal(value(cwd, 'posture'), 'manual', 'posture');
-    assert.equal(value(cwd, 'commands'), 'full focused', 'commands');
+    assert.equal(value(cwd, 'commands'), 'full', 'commands');
   }
   assert.equal(value(sub, 'remote'), resolveRemote(sub), 'config remote prints what resolveRemote returns (INV-0203)');
 });
@@ -76,7 +76,7 @@ test('Both bullet spellings and CRLF line ends read the same values.', () => {
   assert.equal(value(r, 'remote'), 'upstream', 'the colon-outside-bold remote spelling, CRLF');
   assert.equal(value(r, 'base'), 'trunk', 'the colon-outside-bold base spelling, CRLF');
   assert.equal(value(r, 'posture'), 'manual', 'posture, CRLF');
-  assert.equal(value(r, 'commands'), 'full focused', 'commands, CRLF');
+  assert.equal(value(r, 'commands'), 'full', 'commands, CRLF');
   assert.equal(value(r, 'remote'), resolveRemote(r), 'the same remote resolveRemote reads');
 });
 
@@ -113,14 +113,14 @@ test('base reads a value written as one bare token, with or without trailing pun
   assert.equal(value(r, 'base'), 'develop', 'a bare token ending in a period');
 });
 
-test('commands counts no Prepare-command or CI fence and no unclosed fence, and an empty first fence leaves only focused.', () => {
+test('commands counts no Prepare-command, CI, Complete-selector, or Test-runners fence and no unclosed fence, and a second fence runs nowhere.', () => {
   const r = repo();
-  write(r, 'verification.md', '# V\n\n## Prepare command\n\n```sh\nnpm ci\n```\n\n## CI\n\n```\nbuild\n```\n');
-  assert.equal(value(r, 'commands'), 'none', 'Prepare-command and CI fences are no test command');
+  write(r, 'verification.md', '# V\n\n## Prepare command\n\n```sh\nnpm ci\n```\n\n## CI\n\n```\nbuild\n```\n\n## Complete selector\n\n```sh\nnode sel.js {paths}\n```\n\n## Test runners\n\n```sh\nnode\n```\n');
+  assert.equal(value(r, 'commands'), 'none', 'the fences of those sections are no test command');
   write(r, 'verification.md', '# V\n\n```sh\nnode run-all.js\n```\n\n```sh\nnode run-some.js\n');
   assert.equal(value(r, 'commands'), 'full', 'an unclosed second fence holds no block');
   write(r, 'verification.md', '# V\n\n```sh\n```\n\n```sh\nnode run-some.js\n```\n');
-  assert.equal(value(r, 'commands'), 'focused', 'an empty first fence followed by a command');
+  assert.equal(value(r, 'commands'), 'none', 'an empty first fence leaves no full command; the second fence runs nowhere');
   write(r, 'verification.md', '# V\n\n## Prepare command\n\n```sh\nnpm ci\n```\n\n## Test\n\n```sh\nnode run-all.js\n```\n');
   assert.equal(value(r, 'commands'), 'full', 'a fence after the Prepare-command section counts');
 });
@@ -138,7 +138,7 @@ test('--at <commit> prints the value the document held at that commit, for a bra
     assert.equal(value(r, 'remote', '--at', at), 'upstream', `remote at ${at}`);
     assert.equal(value(r, 'base', '--at', at), 'trunk', `base at ${at}`);
     assert.equal(value(r, 'posture', '--at', at), 'manual', `posture at ${at}`);
-    assert.equal(value(r, 'commands', '--at', at), 'full focused', `commands at ${at}`);
+    assert.equal(value(r, 'commands', '--at', at), 'full', `commands at ${at}`);
   }
   assert.equal(value(r, '--at', 'HEAD', 'remote'), 'fork', 'the flag before the key, at HEAD, not the working tree');
   assert.equal(value(r, 'base', '--at', 'main'), 'develop', 'a branch name');
@@ -267,5 +267,5 @@ test('config --help lists the verb, its keys, --at, and the absent and refusal r
   const out = res.stdout;
   assert.match(out, /^ {2}config <remote\|base\|posture\|unattended-deploy\|commands> \[--at <commit>\]/m, 'the verb, its keys, and --at');
   assert.doesNotMatch(out, /^ {2}route /m, 'only the config entry');
-  for (const word of ['absent', 'full focused', 'starts with -', 'cannot be read', 'not held', 'signal']) assert.ok(out.includes(word), `the help names ${word}`);
+  for (const word of ['absent', 'full or none', 'starts with -', 'cannot be read', 'not held', 'signal']) assert.ok(out.includes(word), `the help names ${word}`);
 });

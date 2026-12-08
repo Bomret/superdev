@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0314](0314-test-strength-is-a-review-judgment-and-fail-to-pass-is-removed.md), whose implementer runs no fail-to-pass run.
+
 **Amended by:** [ADR 0192](0192-the-full-suite-runs-once-after-review-comes-back-clean.md), under which the only controller suite gates are the scope review's exit run, submit-pr's whole-repo run, and ship's moved-base gate.
 
 **Amends:** [ADR 0125](0125-missing-red-never-blocks-a-slice-at-the-fix-cap.md), whose escape path keeps
