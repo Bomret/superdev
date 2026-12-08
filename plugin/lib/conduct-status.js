@@ -11,6 +11,7 @@ const { lastRunLine } = require('./dispatch-lines.js');
 const { runStarts } = require('./run-starts.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
+const { steerFile, parseEntries, takenOf } = require('./steering.js');
 
 const TAIL_LINES = 20;
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
@@ -97,11 +98,28 @@ function participantLines(name, fields, slug, now) {
   return out;
 }
 
-// All participants of `rec` in record order, one block each.
-function statusLines(rec, slug) {
+// The participant's Steering entries as `<name> steering <n> pending since <time> hint <target> "<text>"` or
+// `<name> steering <n> taken by <who> at <time> hint <target> "<text>"`, in entry order; archived entries sit elsewhere and are not read.
+function steeringLines(name, file) {
+  const text = read(file);
+  if (text === null) return [`${name} steering none`];
+  const entries = parseEntries(text);
+  if (entries === null) return [`${name} steering unreadable`];
+  if (!entries.length) return [`${name} steering none`];
+  return entries.map((e) => {
+    const marker = takenOf(file, e.n);
+    const state = marker === null ? `pending since ${e.at}` : `taken by ${marker.replace(/ (\S+)$/, ' at $1')}`;
+    return `${name} steering ${e.n} ${state} ${e.kind} ${e.target} ${JSON.stringify(printable(e.text))}`;
+  });
+}
+
+// All participants of `rec` in record order, one block each, each followed by its steering entries from `steering.dir`, the conduct directory.
+function statusLines(rec, slug, steering) {
   const now = Date.now();
   const out = [];
-  for (const [name, fields] of rec.components) out.push(...participantLines(name, fields, slug, now));
+  for (const [name, fields] of rec.components) {
+    out.push(...participantLines(name, fields, slug, now), ...steeringLines(name, steerFile(steering.dir, steering.label, name)));
+  }
   return out.map(printable);
 }
 
