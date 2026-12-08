@@ -141,7 +141,7 @@ test('status strips escape sequences from a tail and a progress line', () => {
 
 test('the conduct skill names `conduct status` as the step for an operator status request', () => {
   const skill = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'skills', 'conduct', 'SKILL.md'), 'utf8');
-  assert.match(skill, /asks[^\n]*\n[^\n]*`scope\.js conduct status <L>`/);
+  assert.match(skill, /operator asks[^\n]*`scope\.js conduct status <L>`/);
 });
 
 test('status refuses an absent record', () => {
