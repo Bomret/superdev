@@ -1444,9 +1444,9 @@ Paths: plugin/lib/trace-log.js
 
 Class: architecture
 Concepts: Guardrail
-Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's and test-guard's raw-text checks (ADR 0227, ADR 0312).
+Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's and test-guard's raw-text checks (ADR 0227, ADR 0312) and the steering hook's check, while a stop is in force, of whether the controller's call runs `scope.js` (ADR 0316).
 Breaks: silently
-Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js and test-guard.js alone, and the same scan finds a fixture file outside `plugin/` that reads it
+Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js, test-guard.js, and the steering hook alone, and the same scan finds a fixture file outside `plugin/` that reads it
 Paths: plugin/hooks/*.js, plugin/lib/*.js, plugin/scripts/*.js
 
 ### INV-0188
@@ -1736,7 +1736,7 @@ Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-m
 
 Class: architecture
 Concepts: Conductor, Conduct record, Run root
-Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, through the `scope.js` verb that owns it, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
+Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record and the steering files beside it (ADR 0316), through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
@@ -1893,3 +1893,27 @@ Statement: No verb reruns a range's tests with its changes put back to show the 
 Breaks: silently
 Check: scripts/drift-check.js `no-fail-to-pass` — no shipped prose or code names the fail-to-pass run, its verbs, its outcomes, or its findings
 Paths: plugin/skills/**, plugin/agents/**, plugin/references/**, plugin/lib/**, plugin/scripts/**, plugin/hooks/**, mods/superdev-view/**
+
+### INV-0238
+
+Class: safety
+Concepts: Steering entry, Conductor, Conducted run, Carried consent
+Statement: A hint reaches an agent only as data attributed to the operator through the conductor. It is never consent, never an answer to a relayed question, never a ship yes, and never a Definition-of-Done judgment. The conductor writes a steering entry only on the operator's own typed words (ADR 0316).
+Breaks: silently
+Check: none — that a hint is never read as consent is a model behaviour; final-reviewer's invariant compliance judges the prose, and the steering hook's suite pins the attribution wrapper
+
+### INV-0239
+
+Class: architecture
+Concepts: Steering entry, Conductor, Conducted run, Run lock
+Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process. A stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it
+
+### INV-0240
+
+Class: security
+Concepts: Output tail, Run-state ref
+Statement: A test run's Output tail stays in the local run root and never reaches the Run-state ref, since a test's output can hold secrets.
+Breaks: silently
+Check: the run-state push suite — a run root holding an Output tail pushes a ref that holds no tail
