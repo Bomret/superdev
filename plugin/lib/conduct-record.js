@@ -12,6 +12,7 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE, STAGES } = require('./ledger.js');
+const { statusLines } = require('./conduct-status.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
 // record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
@@ -230,6 +231,15 @@ function get(cwd, args) {
   if (lines.length) console.log(lines.join('\n'));
 }
 
+// One block per participant, in record order. Reads the record without its lock and writes nothing (INV-0220).
+function status(cwd, args) {
+  const [label, ...extra] = args;
+  noExtra('status', extra);
+  const rec = readRecord(cwd, label);
+  const lines = statusLines(rec, label.split('/')[1]);
+  if (lines.length) console.log(lines.join('\n'));
+}
+
 function remove(cwd, args) {
   const [label, ...extra] = args;
   noExtra('remove', extra);
@@ -321,14 +331,14 @@ function auth(args, stdin) {
   console.log('usable');
 }
 
-const SUBS = { init, add, set, clear, get, remove, elsewhere };
+const SUBS = { init, add, set, clear, get, status, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
   if (sub === 'auth') return auth(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify|auth`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 

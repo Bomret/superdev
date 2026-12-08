@@ -1,6 +1,6 @@
 'use strict';
 
-// printable.js: the one definition of what outside text may reach the terminal (INV-0216). Routing keeps its own
+// printable.js: the one definition of what outside text (a remote's, a backend's, a test's, an agent's) may reach the terminal (INV-0216). Routing keeps its own
 // definition (`lib/route.js`).
 
 const printable = (v) =>

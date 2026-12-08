@@ -153,7 +153,11 @@ Applies to every end that reached `completed`, and to a participant whose run en
 3. **An unpaired line.** A `dod.md` line that no owned anchor line pairs with is reported once, naming its participant and text, for a hand sync. The conductor retries nothing for it.
 4. A `dod-own` refusal is reported with its lines and fix, and nothing more runs for that participant.
 
-## 6. Closing
+## 6. Status
+
+Applies whenever the operator asks, at any point of the run, how the participants stand. Run `scope.js conduct status <L>` from this checkout and print its output. It reads each participant's run root and writes nothing, so it runs beside a session that is running, and it needs no record write and no resume.
+
+## 7. Closing
 
 Applies when no session is running, no wait is pending, and no participant is runnable.
 
