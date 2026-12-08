@@ -23,20 +23,123 @@ function endRun(pid, { signal = 'SIGKILL' } = {}) {
 // verb, SIGKILL included, closes it too. A command message the verb sent is read before the close, so the watcher knows
 // every command it started. It reports `{started: <pid>}` as it starts each command. On the close it sends the running command's group the signal the argv names (`test` sends
 // SIGTERM, so a runner that traps it finishes its cleanup; `prepare` sends SIGKILL) and repeats that signal on the group
-// once the leader is gone until the group is empty (at most 5 s).
+// once the leader is gone until the group is empty (at most 5 s). A teed command's output pipes outlive that: the watcher exits
+// only once its last pipe closed, after a dead verb and after the verb's `{release}` message alike, so a process that outlives the
+// verb never meets a broken pipe the watcher chose.
 function watchMain() {
   const cp = require('child_process');
+  // The Output tail of a teed command (INV-0240's file is written by the verb, never here): the last TAIL_LINES lines, at most
+  // TAIL_BYTES bytes, of the command's two pipes in arrival order. New chunks wait in `pend` and join `kept` once 8 KiB have
+  // gathered, so a command printing many tiny lines costs amortized linear time; the bound holds again at every `settle`.
+  const TAIL_LINES = 200;
+  const TAIL_BYTES = 65536;
+  function teeTail(child) {
+    const fs = require('fs');
+    let kept = Buffer.alloc(0);
+    let nl = 0; // newlines in `kept`
+    let pend = [];
+    let pendSize = 0;
+    let closed = false;
+    let onClose = null;
+    let onIdle = null;
+    const sinks = [];
+    const idle = () => {
+      if (!onIdle || sinks.some((s) => s.size)) return;
+      const f = onIdle;
+      onIdle = null;
+      f();
+    };
+    // The live copy to a caller's descriptor is written asynchronously, so a caller whose reader stalls never blocks the event
+    // loop (the `disconnect` of a dead verb still runs). Past 64 KiB waiting, the command's pipe is paused until the queue drains,
+    // which backs the command up as a full pipe does. A write that fails other than by a full pipe is dropped: a caller that
+    // closed its end loses the live copy and the tail keeps filling.
+    const sink = (fd, stream) => {
+      const s = { size: 0, push: null };
+      const q = [];
+      let busy = false;
+      let off = 0;
+      let gone = false;
+      const pump = () => {
+        if (busy) return;
+        if (!q.length) { s.size = 0; stream.resume(); return idle(); }
+        busy = true;
+        const b = q[0];
+        fs.write(fd, b, off, b.length - off, null, (e, n) => {
+          busy = false;
+          if (e && e.code === 'EAGAIN') return void setTimeout(pump, 5);
+          if (e) { gone = true; q.length = 0; s.size = 0; stream.resume(); return idle(); }
+          off += n;
+          s.size -= n;
+          if (off >= b.length) { q.shift(); off = 0; }
+          if (s.size < 65536) stream.resume();
+          pump();
+        });
+      };
+      s.push = (c) => {
+        if (gone) return;
+        q.push(c);
+        s.size += c.length;
+        if (s.size >= 65536) stream.pause();
+        pump();
+      };
+      sinks.push(s);
+      return s;
+    };
+    const outSink = sink(1, child.stdout);
+    const errSink = sink(2, child.stderr);
+    const flush = () => {
+      if (!pend.length) return;
+      const c = Buffer.concat(pend);
+      pend = [];
+      pendSize = 0;
+      kept = kept.length ? Buffer.concat([kept, c]) : c;
+      for (let i = c.indexOf(10); i >= 0; i = c.indexOf(10, i + 1)) nl++;
+      if (kept.length > TAIL_BYTES) {
+        let s = kept.length - TAIL_BYTES;
+        while (s < kept.length && (kept[s] & 0xc0) === 0x80) s++; // start on a character boundary
+        for (let i = kept.indexOf(10); i >= 0 && i < s; i = kept.indexOf(10, i + 1)) nl--;
+        kept = kept.subarray(s);
+      }
+      while (nl + (kept.length && kept[kept.length - 1] !== 10 ? 1 : 0) > TAIL_LINES) { kept = kept.subarray(kept.indexOf(10) + 1); nl--; }
+    };
+    const take = (s) => (c) => { s.push(c); pend.push(c); pendSize += c.length; if (pendSize >= 8192) flush(); };
+    child.stdout.on('data', take(outSink));
+    child.stderr.on('data', take(errSink));
+    piped++;
+    child.on('close', () => { piped--; closed = true; if (onClose) onClose(); });
+    // Calls `done(tailAsBase64)` once the pipes ended, or 250 ms after the leader exited where a process the command left
+    // behind holds them open, and once the live copy has drained. The watcher keeps reading the pipes afterwards while a
+    // process the command left behind holds them (`piped`), so that process never meets a broken pipe the watcher chose.
+    return {
+      settle: (done) => {
+        let sent = false;
+        const fin = () => {
+          if (sent) return;
+          sent = true;
+          clearTimeout(timer);
+          flush();
+          const go = () => done(kept.toString('base64'));
+          if (sinks.some((s) => s.size)) onIdle = go; else go();
+        };
+        const timer = setTimeout(fin, 250);
+        if (closed) fin(); else onClose = fin;
+      },
+    };
+  }
   const [signal] = process.argv.slice(1);
   let run = null;
   let last = null; // the pid (and group) of the last command started, kept after it exits while its group has members
   let dead = false;
-  const finish = () => process.exit(0);
+  let released = false; // the verb ended normally: nothing is left to end, and the watcher only relays what a survivor still writes
+  let piped = 0; // teed commands whose output pipes are still open
+  // The watcher ends with its last open pipe: a command's group that outlives the verb keeps its reader until its last writer is gone.
+  const finish = () => { if (!piped) process.exit(0); };
   // The callback takes the error of a write to a channel the verb closed before the watcher read the close, which would
   // otherwise crash the watcher before it ends the run.
   const send = (m) => { if (!dead) process.send(m, () => {}); };
   process.on('disconnect', () => {
     dead = true;
-    if (!last) return finish();
+    if (released || !last) return finish();
     if (process.platform === 'win32') { if (run) endRun(last, { signal }); return finish(); }
     // A process the command forks while the signal goes out can join the group after the signal passed it, and a leader
     // that ends on the signal leaves it behind holding the caller's output. The leader may already be gone when the channel
@@ -54,14 +157,19 @@ function watchMain() {
   });
   process.on('message', (m) => {
     if (dead) return;
+    if (m.release) { released = true; return; }
     if (m.end) { if (run) endRun(run.pid); return; }
     let child;
     try {
-      child = cp.spawn('sh', ['-c', m.command], { cwd: m.cwd, stdio: 'inherit', detached: true, windowsHide: true });
+      child = cp.spawn('sh', ['-c', m.command], { cwd: m.cwd, stdio: m.tee ? ['inherit', 'pipe', 'pipe'] : 'inherit', detached: true, windowsHide: true });
     } catch (e) { return send({ error: e.code || e.message }); }
     run = child;
     last = child.pid;
     if (child.pid) send({ started: child.pid });
+    // A teed run: the watcher reads the command's two output pipes, writes each chunk to the descriptor it came for (the
+    // caller's own, which the watcher inherited) and keeps the Output tail. The watcher reads the pipes until the command's
+    // group is gone, so a command whose verb died ends by the watcher's signal and never by a broken pipe.
+    const tails = m.tee ? teeTail(child) : null;
     child.on('error', (e) => { run = null; send({ error: e.code || e.message }); });
     child.on('exit', (code, signal) => {
       // A sweep ends what the command left behind in its group, so nothing outlives a run whose worktree goes next.
@@ -69,16 +177,18 @@ function watchMain() {
       run = null;
       // An empty group takes no late fork, and its id may name an unrelated group once the pid is reused, so nothing signals it later.
       try { process.kill(-child.pid, 0); } catch { if (last === child.pid) last = null; }
-      send({ code, signal });
+      if (tails) tails.settle((tail) => send({ code, signal, tail }));
+      else send({ code, signal });
     });
   });
 }
 
 // Starts the watcher. `stdio` is the command's own three descriptors; `signal` is what the watcher sends the command's group when the verb dies; `onStart(pid)`, where given, is called as the watcher
 // starts each command, with the command's pid, which is its process group on POSIX.
-// `run(command, cwd, sweep)` resolves `{code, signal}` or `{error}`. `detach()` closes the channel, which hands the running
+// `run(command, cwd, sweep, tee)` resolves `{code, signal}` or `{error}`; a `tee` run pipes the command's output through the watcher, which
+// writes it to the stdio descriptors live (asynchronously, with backpressure) and adds `tail`, the Output tail (the last 200 lines, at most 64 KiB, as base64), to `{code, signal}`. `detach()` closes the channel, which hands the running
 // command to the watcher as a dead verb does; no run settles after it, and the promise it returns resolves once the watcher
-// has exited.
+// has exited. `stop()` releases the watcher after a normal end: it signals nothing and exits once the output pipes are closed.
 function superviseRuns(stdio, signal, { onStart } = {}) {
   const cp = require('child_process');
   const src = `const {spawnSync}=require('child_process');const endRun=${endRun};(${watchMain})()`;
@@ -88,19 +198,23 @@ function superviseRuns(stdio, signal, { onStart } = {}) {
   let detached = false;
   const sup = {
     end: () => { try { watcher.send({ end: true }); } catch { /* the channel is closed */ } },
-    stop: () => watcher.kill('SIGKILL'),
+    // The verb ends with its command done: the watcher ends the run's bookkeeping and exits once the pipes a surviving process
+    // holds are closed. It signals nothing, so a survivor keeps running as it did before the watcher relayed its output.
+    stop: () => {
+      try { watcher.send({ release: true }, () => { try { watcher.disconnect(); } catch { /* already closed */ } }); } catch { watcher.kill('SIGKILL'); }
+    },
     detach: () => new Promise((resolve) => {
       detached = true;
       if (watcher.exitCode !== null || watcher.signalCode !== null) return resolve();
       watcher.once('exit', () => resolve());
       if (watcher.connected) watcher.disconnect();
     }),
-    run: (command, cwd, sweep) => new Promise((resolve) => {
+    run: (command, cwd, sweep, tee) => new Promise((resolve) => {
       const settle = (m) => { if ('started' in m) return; watcher.off('message', settle); watcher.off('exit', onExit); if (!detached) resolve(m); };
       const onExit = () => settle({ error: 'watcher-exited' });
       watcher.on('message', settle);
       watcher.on('exit', onExit);
-      try { watcher.send({ command, cwd, sweep }); } catch { settle({ error: 'watcher-exited' }); }
+      try { watcher.send({ command, cwd, sweep, tee }); } catch { settle({ error: 'watcher-exited' }); }
     }),
   };
   return sup;

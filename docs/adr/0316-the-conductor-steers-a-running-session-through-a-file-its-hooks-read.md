@@ -21,7 +21,9 @@ running dispatch. The conductor writes no participant's run root (INV-0220).
    archives the file. The `scope.js test` watcher polls the file and ends a running test on a stop. The session ends
    on its own `conducted: stopped` marker, and the conductor resumes it only on the operator's choice.
 3. A failing test run keeps an **Output tail** and points its trace line at it. superdev parses no runner's output,
-   so it stays generic across languages and frameworks.
+   so it stays generic across languages and frameworks. The test watcher (ADR 0150) reads the command's output pipes
+   and relays them to the caller until the last process holding them closes them, so a process that outlives the verb
+   is never ended by a broken pipe the watcher chose.
 
 ## Considered options
 

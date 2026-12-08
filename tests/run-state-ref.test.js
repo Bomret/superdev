@@ -96,6 +96,15 @@ test('#first-push: the ref is absent; the tree holds exactly the handoff items, 
   assert.strictEqual(git(['show', `${refName}:reports/S1/progress.md`], f.origin), 'p');
 });
 
+test('#tails: a run root holding an Output tail pushes a ref that holds no tail (INV-0240).', () => {
+  const f = fixture();
+  fs.mkdirSync(path.join(f.root, 'tails'));
+  fs.writeFileSync(path.join(f.root, 'tails', 'abc.log'), 'secret output\n');
+  const r = step(f);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(remoteFiles(f), ['dod.md', 'interfaces.md', 'reports/S1/progress.md', 'trace.digest', 'trace.log']);
+});
+
 test('#block and #parentless: block pushes the same way; a second push is a parentless commit.', () => {
   const f = fixture();
   step(f, 'block');

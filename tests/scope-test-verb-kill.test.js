@@ -50,3 +50,26 @@ test('A process the command forks as its leader is dying (here from the TERM tra
   assert.equal(r.stdout.trim().split('\n').pop(), 'gone', 'a process forked while the command ends is ended too: ' + r.stdout + r.stderr);
 });
 
+test('A process the command leaves behind past a normal end keeps its output: the line it writes later reaches the caller and it is not ended by a broken pipe.', () => {
+  reset();
+  const k = path.join(D, 'kLeft');
+  fs.mkdirSync(k);
+  verif(`(sleep 0.5; echo left-behind; touch ${k}/wrote) & echo main`, 'true');
+  const r = bash(`node ${scopePath} test full; for i in $(seq 500); do [ -f ${k}/wrote ] && { echo wrote; exit 0; }; sleep 0.02; done; echo missing`);
+  assert.match(r.stdout, /left-behind/, 'the survivor\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.equal(r.stdout.trim().split('\n').pop(), 'wrote', 'the survivor ran on past its write: ' + r.stdout + r.stderr);
+});
+
+test('A TERM trap that writes while the verb is dead has its line reach the caller, and a runner that ignores SIGTERM and writes past the watcher\'s 5 s window is not ended by a broken pipe.', () => {
+  reset();
+  const k = path.join(D, 'kWrite');
+  fs.mkdirSync(k);
+  verif(`trap "echo trapped; sleep 0.2; touch ${k}/cleaned" TERM; (trap "" TERM; sleep 6.5; echo late-line; touch ${k}/late) & touch ${k}/ready; wait`, 'true');
+  const r = bash(`node ${scopePath} test full & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.02; done; kill -KILL $V; wait $V;` +
+    ` for i in $(seq 500); do [ -f ${k}/late ] && break; sleep 0.02; done; [ -f ${k}/cleaned ] && echo cleaned; [ -f ${k}/late ] && echo late`);
+  assert.match(r.stdout, /trapped/, 'the trap\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.match(r.stdout, /late-line/, 'the late writer\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.match(r.stdout, /cleaned/, 'the trap finished: ' + r.stdout + r.stderr);
+  assert.equal(r.stdout.trim().split('\n').pop(), 'late', 'the late writer survived its write: ' + r.stdout + r.stderr);
+});
+

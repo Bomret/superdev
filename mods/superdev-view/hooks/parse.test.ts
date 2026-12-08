@@ -369,6 +369,16 @@ test('a run line with the tree hash field, and one ending in a reused field, cou
   expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 3 } })
 })
 
+test('a failing run line ending in a tail= mark reads as the failing run it records', () => {
+  const hash = '0123456789012345678901234567890123456789'
+  const [g] = groups([
+    `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
+    `${at('10:01:00')} 01 main run path fail 6e9 dirty a.js 5 true . ${hash} since=abc tail=tails/000000abc-1-ab12.log`,
+    `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
+  ])
+  expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 0 } })
+})
+
 test('a merged slice with four review rounds draws review ×4 and holds its runs and summary', () => {
   const round = (n: number, m: number, verdict: string) => [
     `${at(`10:${m}:00`)} 01 main dispatch superdev:slice-reviewer r${n} Review s1`,

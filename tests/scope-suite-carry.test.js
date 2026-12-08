@@ -175,6 +175,9 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     const again = branchCommit(repo, 'helper-again', R, () => put(repo, 'tests/helper.js', 'h3\n'));
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, since(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --since line names refuses the file carry: ' + (r.err || ''));
+    const tailed = (sha, files) => ({ kind: 'run', fields: ['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`, 'tail=tails/x.log'] });
+    r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, tailed(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
+    assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a --since line that also ends in a tail= mark still names no file: ' + (r.err || ''));
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(r.ok, 'a file run that named it explicitly counts: ' + (r.err || ''));
     // A deletion-only test change takes the selector too.
