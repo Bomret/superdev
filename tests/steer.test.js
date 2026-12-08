@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { OURS } = require('../plugin/hooks/run-trace.js');
-const { AGENT_RE, appendHint } = require('../plugin/lib/steering.js');
+const { AGENT_RE, appendHint, appendStop } =require('../plugin/lib/steering.js');
 
 const plugin = path.join(__dirname, '..', 'plugin');
 const hook = path.join(plugin, 'hooks', 'steer.js');
@@ -130,6 +130,52 @@ test('hooks.json registers the hook with no matcher, shell-gated so an unset var
   assert.ok(!fs.existsSync(path.join(bin, 'spawned')));
   cp.spawnSync('sh', ['-c', command], { env: { ...env, SUPERDEV_STEER_FILE: '/x' }, encoding: 'utf8' });
   assert.ok(fs.existsSync(path.join(bin, 'spawned')));
+});
+
+const stopFile = (...hints) => {
+  const file = steeringFile(...hints);
+  appendStop(file);
+  return file;
+};
+const bash = (command, extra = {}) => call({ tool_name: 'Bash', tool_input: { command }, ...extra });
+const denied = (r, pattern) => { assert.strictEqual(r.status, 2, `${r.stdout}${r.stderr}`); assert.match(r.stderr, pattern); };
+
+test('with a stop in force every call carrying agent_id is denied with the stop reason', () => {
+  const file = stopFile();
+  for (const tool_name of ['Read', 'Bash', 'Edit']) denied(run(call({ agent_id: 'a1', agent_type: 'superdev:implementer', tool_name }), file), /stop and return at once/);
+  denied(run(call({ agent_id: 'g', agent_type: 'general-purpose' }), file), /stop and return at once/);
+});
+
+test('with a stop in force the controller is denied Agent, SendMessage, Edit, Write, and NotebookEdit and keeps Read', () => {
+  const file = stopFile();
+  for (const tool_name of ['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']) denied(run(call({ tool_name }), file), /conducted: stopped/);
+  assert.strictEqual(run(call({ tool_name: 'Read' }), file).status, 0);
+});
+
+test('with a stop in force the controller\'s Bash call passes only where each command runs scope.js with a verb other than test', () => {
+  const file = stopFile();
+  const S = 'node "/p/plugin/scripts/scope.js"';
+  for (const c of [`${S} step block --root /r`, `${S} ledger show --root /r | ${S} trace`,`scope.js step block; ${S} trace`]) {
+    assert.strictEqual(run(bash(c), file).status, 0, c);
+  }
+  for (const c of [`${S} ledger show | grep x`, `${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
+    `${S} step block || ls`, `${S} step block & ls`, `${S} step block $(ls)`, 'ls', '']) {
+    denied(run(bash(c), file), /conducted: stopped/);
+  }
+});
+
+test('a stop and a pending hint together deny the call and leave the hint pending', () => {
+  const file = stopFile(['*', 'later']);
+  denied(run(implementer(), file), /stop and return/);
+  denied(run(call({ tool_name: 'Agent' }), file), /stop/);
+  assert.ok(!fs.existsSync(`${file}.taken.1`));
+});
+
+test('a file with no stop denies nothing, and a malformed file with a stop line denies nothing', () => {
+  assert.strictEqual(run(bash('git push'), steeringFile(['*', 'x'])).status, 0);
+  const bad = stopFile();
+  fs.appendFileSync(bad, 'junk\n');
+  assert.strictEqual(run(implementer(), bad).status, 0);
 });
 
 test('the lib\'s agent-name pattern is the run-trace hook\'s OURS', () => {

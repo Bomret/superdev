@@ -190,6 +190,7 @@ test('classify prints each verdict then the session id for a well-formed result'
     ['conducted: question which database?', 'relayed which database?'],
     ['conducted: ship-question merge now?', 'ship-question merge now?'],
     ['text\n\nconducted: waiting\n\n', 'waiting'],
+    ['stopped as told\nconducted: stopped\n', 'stopped'],
   ];
   for (const [text, verdict] of cases) assert.deepStrictEqual(classify(result(text)), [verdict, `session ${UUID}`]);
 });

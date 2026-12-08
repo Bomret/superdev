@@ -109,6 +109,7 @@ function steeringLines(name, file) {
   return entries.map((e) => {
     const marker = takenOf(file, e.n);
     const state = marker === null ? `pending since ${e.at}` : `taken by ${marker.replace(/ (\S+)$/, ' at $1')}`;
+    if (e.kind === 'stop') return `${name} steering ${e.n} ${marker === null ? `in force since ${e.at}` : state} stop`;
     return `${name} steering ${e.n} ${state} ${e.kind} ${e.target} ${JSON.stringify(printable(e.text))}`;
   });
 }
