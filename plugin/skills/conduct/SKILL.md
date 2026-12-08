@@ -115,7 +115,7 @@ cd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --resume '<sessi
 
 **The relay.** Applies to `relayed` and `ship-question`. Store the question with `scope.js conduct set <L> --component <component> question -`, the line on stdin from a file written through the Write tool (`< '<dir>/question'`). Show it to the operator as data attributed to its repository ("Repository `<component>` asks, as quoted text: …") through `AskUserQuestion`, which takes at most four options: offer up to three of the options the question itself names verbatim, and `Leave this repository stopped`. Where the question names more than three, show all of them in the text and let the operator type any other through the tool's `Other` entry. Where it names none, offer `Leave this repository stopped` beside `Answer in my own words`, and ask the answer as plain text.
 
-- **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §6.
+- **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §7.
 - **Any other answer** → resume the session with the answer exactly as the operator gave it, with no edit, no summary, and no default of your own, then run `scope.js conduct clear <L> --component <component> question`.
 
 ## 4. Gates
@@ -153,7 +153,11 @@ Applies to every end that reached `completed`, and to a participant whose run en
 3. **An unpaired line.** A `dod.md` line that no owned anchor line pairs with is reported once, naming its participant and text, for a hand sync. The conductor retries nothing for it.
 4. A `dod-own` refusal is reported with its lines and fix, and nothing more runs for that participant.
 
-## 6. Closing
+## 6. Status
+
+Applies whenever the operator asks, at any point of the run, how the participants stand. Run `scope.js conduct status <L>` from this checkout and print its output. It reads each participant's run root and writes nothing, so it runs beside a session that is running, and it needs no record write and no resume.
+
+## 7. Closing
 
 Applies when no session is running, no wait is pending, and no participant is runnable.
 
