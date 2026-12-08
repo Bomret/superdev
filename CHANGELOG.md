@@ -1,3 +1,17 @@
+# [0.135.0](https://github.com/Bomret/superdev/compare/v0.134.1...v0.135.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **operator-config:** name an unparsable info.json for every reader ([88b1251](https://github.com/Bomret/superdev/commit/88b1251cd44fa8760e23164777ba25c84c306a47)), closes [#800](https://github.com/Bomret/superdev/issues/800)
+
+
+### Features
+
+* **cross-repo-dod-ownership:** give a cross-repository criterion to its integrating repository ([0d2d854](https://github.com/Bomret/superdev/commit/0d2d854376eb3257cef9c21860a15ede1c04661b)), closes [#792](https://github.com/Bomret/superdev/issues/792) [#792](https://github.com/Bomret/superdev/issues/792) [#793](https://github.com/Bomret/superdev/issues/793) [#795](https://github.com/Bomret/superdev/issues/795) [#794](https://github.com/Bomret/superdev/issues/794) [#796](https://github.com/Bomret/superdev/issues/796) [#792](https://github.com/Bomret/superdev/issues/792) [#792](https://github.com/Bomret/superdev/issues/792) [#792](https://github.com/Bomret/superdev/issues/792)
+* **fewer-test-runs:** two test commands, no fail-to-pass, reuse of a passing run, and a test guard ([#809](https://github.com/Bomret/superdev/issues/809)) ([bca0e69](https://github.com/Bomret/superdev/commit/bca0e695ae908368331b4c37c55cc9a6fb1b7aeb)), closes [#813](https://github.com/Bomret/superdev/issues/813) [#814](https://github.com/Bomret/superdev/issues/814) [#817](https://github.com/Bomret/superdev/issues/817) [#811](https://github.com/Bomret/superdev/issues/811) [#744](https://github.com/Bomret/superdev/issues/744) [#816](https://github.com/Bomret/superdev/issues/816) [#810](https://github.com/Bomret/superdev/issues/810) [#812](https://github.com/Bomret/superdev/issues/812) [#812](https://github.com/Bomret/superdev/issues/812) [#815](https://github.com/Bomret/superdev/issues/815)
+* **sibling-repositories:** start a shared scope from any sibling repository ([#785](https://github.com/Bomret/superdev/issues/785)) ([7ce7b3a](https://github.com/Bomret/superdev/commit/7ce7b3afa0de2d314593ac6e2f2e3f6a4bdb48f2)), closes [#788](https://github.com/Bomret/superdev/issues/788) [#788](https://github.com/Bomret/superdev/issues/788) [#787](https://github.com/Bomret/superdev/issues/787) [#786](https://github.com/Bomret/superdev/issues/786) [#789](https://github.com/Bomret/superdev/issues/789) [#790](https://github.com/Bomret/superdev/issues/790) [#790](https://github.com/Bomret/superdev/issues/790) [#787](https://github.com/Bomret/superdev/issues/787) [#786](https://github.com/Bomret/superdev/issues/786) [#789](https://github.com/Bomret/superdev/issues/789) [#789](https://github.com/Bomret/superdev/issues/789) [#790](https://github.com/Bomret/superdev/issues/790) [#791](https://github.com/Bomret/superdev/issues/791)
+
 ## [0.134.1](https://github.com/Bomret/superdev/compare/v0.134.0...v0.134.1) (2026-12-07)
 
 
