@@ -233,12 +233,12 @@ test('Both SessionStart version hooks take the release pattern from lib/release-
 });
 
 // The scan takes a root, so the fixture is a temporary tree outside plugin/.
-test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks read a Bash call\'s `tool_input.command` (ADR 0227).', () => {
+test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks and the steering module\'s stop check read a Bash call\'s `tool_input.command` (ADR 0227, ADR 0316).', () => {
   const READS = /\b(?:ti|tool_input|toolInput)\s*(?:\??\.\s*command\b|\[\s*['"]command['"]\s*\])|\{[^}]*\bcommand\b[^}]*\}\s*=\s*(?:input\.)?(?:ti|tool_input)\b/;
   const readers = (root) => fs.readdirSync(root, { recursive: true })
     .filter((f) => f.endsWith('.js') && READS.test(fs.readFileSync(path.join(root, f), 'utf8')))
     .map((f) => f.split(path.sep).join('/')).sort();
-  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js'], 'only merge-guard and test-guard read a Bash call\'s command');
+  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js', 'lib/steering.js'], 'only merge-guard, test-guard, and the steering module read a Bash call\'s command');
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-0187-'));
   try {
     fs.writeFileSync(path.join(T, 'reader.js'), "const cmd = input.tool_input.command;\n");

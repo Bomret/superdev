@@ -87,8 +87,27 @@ test('steer refuses with no record, an unknown component, an unknown agent, an e
     assert.match(r.err, /--agent/);
   }
   assert.strictEqual(steer(cwd, 'api', 'hint', [], '\n').ok, false);
-  assert.strictEqual(steer(cwd, 'api', 'stop').ok, false);
+  assert.strictEqual(steer(cwd, 'api', 'pause').ok, false);
+  assert.strictEqual(steer(cwd, 'api', 'stop', ['--agent', 'implementer']).ok, false);
   assert.deepStrictEqual(entriesOf(fileOf(cwd, 'api')), []);
+});
+
+test('stop appends one stop entry with no stdin, and archive clears it', () => {
+  const cwd = started('api');
+  const file = fileOf(cwd, 'api');
+  assert.ok(steer(cwd, 'api', 'stop').ok);
+  const lines = entriesOf(file);
+  assert.strictEqual(lines.length, 1);
+  assert.match(lines[0], /^1 \d{4}-\d\d-\d\dT[\d:.]+Z stop$/);
+  assert.ok(steer(cwd, 'api', 'hint', [], 'after').ok);
+  assert.match(entriesOf(file)[1], /^2 \S+ hint \* "after"$/);
+  assert.deepStrictEqual(entriesOf(fileOf(cwd, 'api')), []);
+});
+
+test('status lists a stop entry as in force since its time', () => {
+  const cwd = started('api');
+  assert.ok(steer(cwd, 'api', 'stop').ok);
+  assert.match(conduct(cwd, ['status', LABEL]).out, /api steering 1 in force since \S+Z stop$/m);
 });
 
 test('archive moves one participant\'s entries and markers aside and leaves another participant\'s in place', () => {
