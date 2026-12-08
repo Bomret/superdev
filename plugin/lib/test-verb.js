@@ -95,7 +95,9 @@ function reusablePass(traceFile, key) {
 // tails, and ends its `run` line with `tail=tails/<run id>.log`. A reused pass, a pass, and a run outside every run tree write none.
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
-// runner that ignores SIGTERM can outlive the verb.
+// runner that ignores SIGTERM can outlive the verb. The watcher keeps relaying the command's output to the caller until the last
+// process holding the pipes closes them, after a normal end of the verb as after a dead one, so a process that outlives the verb
+// never meets a broken pipe the watcher chose.
 // `test path <file>… -- <command>` runs the command as given, from the current directory, against the test files its caller names,
 // and classifies nothing (ADR 0227). The line records the files (`encodePaths`) and the command as typed, which the run state
 // carries to the remote, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.

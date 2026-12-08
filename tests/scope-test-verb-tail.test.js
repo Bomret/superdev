@@ -53,7 +53,7 @@ test('Output past the caps leaves a tail of at most 200 lines and 64 KiB, and th
   let body = fs.readFileSync(path.join(root, tailMark(runLines()[0])), 'utf8');
   const lines = body.split('\n').filter(Boolean);
   assert.equal(lines[lines.length - 1], '5000', 'the tail ends at the last line');
-  assert.ok(lines.length <= 200 && lines.length >= 190, 'about 200 lines: ' + lines.length);
+  assert.equal(lines.length, 200, 'exactly the last 200 lines');
   clean();
   verif('head -c 3000000 /dev/zero | tr "\\0" x; exit 1', 'true');
   r = verb(['full'], { maxBuffer: 16 * 1024 * 1024 });
@@ -105,8 +105,13 @@ test('A reused pass writes no tail, and a failing run elsewhere at the same tree
   clean();
   verif('echo ok', 'true');
   assert.equal(verb(['full']).status, 0);
-  assert.equal(verb(['path', 'services/x/tests/a.bats', '--', 'exit 2']).status, 2);
+  assert.equal(verb(['path', 'services/x/tests/a.bats', '--', 'echo path-out; exit 2']).status, 2);
   assert.equal(fs.readdirSync(tails).length, 1, 'the failing run left one tail');
+  const pe = runLines().pop();
+  const pmark = tailMark(pe);
+  assert.match(pmark, /^tails\/[0-9a-z]+-\d+-[0-9a-f]{4}\.log$/, 'a failing path run names a run-root-relative mark');
+  assert.equal(pe.fields[pe.fields.length - 1], `tail=${pmark}`, 'the mark ends the path run\'s line');
+  assert.ok(fs.readFileSync(path.join(root, pmark), 'utf8').includes('path-out'), 'the path run\'s tail holds its output');
   const r = verb(['full']);
   assert.match(r.stdout, /test: passed at [0-9a-f]+ by /, 'the earlier pass is reused after the tail was written: ' + r.stdout);
   assert.equal(fs.readdirSync(tails).length, 1, 'a reused pass writes no tail');
