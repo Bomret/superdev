@@ -126,3 +126,46 @@ test('A reused pass writes no tail, and a failing run elsewhere at the same tree
     fs.rmSync(out, { recursive: true, force: true });
   }
 });
+
+test('A failing run in a run tree whose slice has a progress log ends its output with a line naming the log and the tail; a pass, a missing log, and slice scope print none.', () => {
+  const log = path.join(root, 'reports', '03', 'progress.md');
+  const lastLine = (r) => r.stdout.split('\n').filter(Boolean).pop();
+  clean();
+  verif('echo to-out; exit 4', 'true');
+  let r = verb(['full']);
+  assert.doesNotMatch(lastLine(r), /progress\.md/, 'no progress log: no line, so no missing path is named');
+  fs.mkdirSync(path.dirname(log), { recursive: true });
+  fs.writeFileSync(log, '# log\n');
+  try {
+    clean();
+    r = verb(['path', 'services/x/tests/a.bats', '--', 'echo to-out; exit 4']);
+    const mark = tailMark(runLines()[0]);
+    const last = lastLine(r);
+    assert.ok(last.includes(log) && last.includes(path.join(root, mark)), 'the last line names the log and the tail: ' + last);
+    assert.match(last, /what failed.*what you try next/, 'and asks for one line: ' + last);
+    clean();
+    verif('echo fine', 'true');
+    r = verb(['full']);
+    assert.doesNotMatch(r.stdout, /progress\.md/, 'a pass prints no such line');
+    clean();
+    // No slice in progress: a scopetree run is at slice `scope`, whatever log another slice keeps.
+    const ledger = path.join(root, 'ledger.md');
+    const open = fs.readFileSync(ledger, 'utf8');
+    fs.writeFileSync(ledger, open.replace('in-progress', 'merged'));
+    const st = path.join(root, 'scopetree');
+    fs.mkdirSync(path.join(st, 'docs', 'agents'), { recursive: true });
+    fs.copyFileSync(path.join(S, 'docs', 'agents', 'verification.md'), path.join(st, 'docs', 'agents', 'verification.md'));
+    fs.writeFileSync(path.join(st, 'x.js'), '');
+    sh(st, ['init', '-q']);
+    sh(st, ['add', '-A']);
+    sh(st, ['commit', '-q', '-m', 'v']);
+    r = spawnSync(process.execPath, [scopePath, 'test', 'path', 'x.js', '--', 'echo st-out; exit 4'], { cwd: st, encoding: 'utf8', timeout: 20000 });
+    assert.equal(r.status, 4);
+    assert.match(r.stdout, /st-out/, 'the run happened in the scopetree');
+    assert.doesNotMatch(r.stdout, /progress\.md/, 'a scopetree run at slice scope prints no such line');
+    fs.writeFileSync(ledger, open);
+    fs.rmSync(st, { recursive: true, force: true });
+  } finally {
+    fs.rmSync(path.dirname(log), { recursive: true, force: true });
+  }
+});

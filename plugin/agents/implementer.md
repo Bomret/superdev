@@ -320,6 +320,12 @@ Append to the progress log as you work. It may hold a header or earlier entries,
 - A line per real decision or `simplicity:` shortcut. The run trace records every test run, so the log carries no RED, GREEN, or test-result line.
 - A self-check entry, after your other lines, where `## Self-check` applies.
 
+### After a failing run
+
+Applies to a slice dispatch, a slice fix dispatch, and a review fix dispatch that hand a progress-log path. A sweep fix dispatch and an inline fix dispatch are outside it.
+
+After each failing `scope.js test` run, append one line saying what failed and what you try next. An expected RED run takes one short line. The verb's last output line names the log and the run's tail, so read the tail where you need the output again. Write the line in the append shape `merge-guard` and `test-guard` exempt (INV-0236, ADR 0300): `cat >> "<log path>" <<'SUPERDEV_TEXT_EOF'`, the line, then `SUPERDEV_TEXT_EOF`. The log stays append-only (INV-0079).
+
 ## Self-check
 
 Applies to a slice dispatch, a slice fix dispatch, and a sweep fix dispatch on the full tier. The review fix dispatch and the inline fix dispatch keep no self-check.
