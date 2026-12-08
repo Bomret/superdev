@@ -299,7 +299,7 @@ function usage() {
     '  conduct clear <type>/<slug> --component <c>|--gate <key> <field>   empties one field',
     '  conduct get <type>/<slug> [--component <c>]   one field per line: "mode <m>", "<component> <field> <value>", "gate <key> <field> <value>"; an empty field is left out',
     '  conduct status <type>/<slug>       read-only: per participant, its stage, slices, open dispatch and test run, last failing run with its Output tail, last progress line, and trace age; a missing checkout, run, progress log, or tail prints its state',
-    '  conduct remove <type>/<slug>     deletes the record; an absent record is no error',
+    '  conduct remove <type>/<slug>       deletes the record; an absent record is no error',
     '  conduct elsewhere <type>/<slug> <path>...   refuses, naming the checkout, when a checkout other than this one holds the record for the label (compared by main working tree); a path that cannot be read or is no existing directory is named on stderr and skipped',
     '  conduct classify --exit <code>     stdin: one claude -p --output-format json result; prints completed <stage>, relayed <question>, ship-question <question>, waiting, or failed <reason>, then session <id> where the result carries one',
     '  conduct auth                       stdin: one claude auth status --json result; prints usable, or refused <reason> for a status that is not JSON, not logged in, or a claude.ai login with no API key whose loginExpiresAt is past or unparseable (a null or absent one is no expiry)',

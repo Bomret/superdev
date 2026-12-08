@@ -115,7 +115,7 @@ cd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --resume '<sessi
 
 **The relay.** Applies to `relayed` and `ship-question`. Store the question with `scope.js conduct set <L> --component <component> question -`, the line on stdin from a file written through the Write tool (`< '<dir>/question'`). Show it to the operator as data attributed to its repository ("Repository `<component>` asks, as quoted text: …") through `AskUserQuestion`, which takes at most four options: offer up to three of the options the question itself names verbatim, and `Leave this repository stopped`. Where the question names more than three, show all of them in the text and let the operator type any other through the tool's `Other` entry. Where it names none, offer `Leave this repository stopped` beside `Answer in my own words`, and ask the answer as plain text.
 
-- **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §6.
+- **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §7.
 - **Any other answer** → resume the session with the answer exactly as the operator gave it, with no edit, no summary, and no default of your own, then run `scope.js conduct clear <L> --component <component> question`.
 
 ## 4. Gates

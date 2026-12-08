@@ -10,6 +10,7 @@ const { readLedgerHeader, splitLines, tableRowIndexes, splitRow } = require('./l
 const { lastRunLine } = require('./dispatch-lines.js');
 const { runStarts } = require('./run-starts.js');
 const { printable } = require('./printable.js');
+const { mainWorkTree } = require('./main-work-tree.js');
 
 const TAIL_LINES = 20;
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
@@ -53,9 +54,11 @@ function lastProgress(runRoot) {
 // The lines for one participant: `<name> <state or field> …`. Every line passes `printable` at the end.
 function participantLines(name, fields, slug, now) {
   const out = [`component ${name}`, `${name} path ${fields.path}`];
-  const root = path.join(fields.path, '.superdev', 'scopes', slug);
-  const ledger = fs.existsSync(fields.path) ? read(path.join(root, 'ledger.md')) : null;
-  if (!fs.existsSync(fields.path)) out.push(`${name} checkout missing`);
+  const present = fs.existsSync(fields.path);
+  // The run root sits under the main working tree, as `scope.js root` resolves it (ADR 0080); a plain directory is its own.
+  const root = path.join((present && mainWorkTree(fields.path)) || fields.path, '.superdev', 'scopes', slug);
+  const ledger = present ? read(path.join(root, 'ledger.md')) : null;
+  if (!present) out.push(`${name} checkout missing`);
   else if (ledger === null) out.push(`${name} no run yet`);
   if (ledger === null) return out;
 
