@@ -25,7 +25,8 @@ function endRun(pid, { signal = 'SIGKILL' } = {}) {
 // SIGTERM, so a runner that traps it finishes its cleanup; `prepare` sends SIGKILL) and repeats that signal on the group
 // once the leader is gone until the group is empty (at most 5 s). A teed command's output pipes outlive that: the watcher exits
 // only once its last pipe closed, after a dead verb and after the verb's `{release}` message alike, so a process that outlives the
-// verb never meets a broken pipe the watcher chose.
+// verb never meets a broken pipe the watcher chose. A command message that names a steering file (`steer`) has the watcher poll it
+// about once a second while that command runs, and a stop entry there ends the command's group with the same signal, repeated on the group once the leader is gone until it is empty (at most 5 s) before the watcher reports `stopped`.
 function watchMain() {
   const cp = require('child_process');
   // The Output tail of a teed command (INV-0240's file is written by the verb, never here): the last TAIL_LINES lines, at most
@@ -126,6 +127,22 @@ function watchMain() {
       },
     };
   }
+  // A stop entry stands in the steering file `file`: every line is a hint or a stop entry and one is a stop, the line forms of
+  // steering.js's `parseEntries` (kept equal to its HINT_RE and STOP_RE by a test), since the watcher names nothing outside itself.
+  const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
+  const STOP_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) stop$/;
+  const stopStands = (file) => {
+    let lines;
+    try { lines = require('fs').readFileSync(file, 'utf8').split('\n').filter((l) => l !== ''); } catch { return false; }
+    let stop = false;
+    for (const l of lines) {
+      if (STOP_RE.test(l)) { stop = true; continue; }
+      const m = HINT_RE.exec(l);
+      if (!m) return false;
+      try { if (typeof JSON.parse(m[4]) !== 'string') return false; } catch { return false; }
+    }
+    return stop;
+  };
   const [signal] = process.argv.slice(1);
   let run = null;
   let last = null; // the pid (and group) of the last command started, kept after it exits while its group has members
@@ -170,22 +187,45 @@ function watchMain() {
     // caller's own, which the watcher inherited) and keeps the Output tail. The watcher reads the pipes until the command's
     // group is gone, so a command whose verb died ends by the watcher's signal and never by a broken pipe.
     const tails = m.tee ? teeTail(child) : null;
-    child.on('error', (e) => { run = null; send({ error: e.code || e.message }); });
+    // A run told to follow a steering file ends its group with the verb's own signal once a stop entry stands, polled about
+    // once a second, and reports `stopped` with its result.
+    let stopped = false;
+    const poll = m.steer ? setInterval(() => {
+      if (stopped || !stopStands(m.steer)) return;
+      stopped = true;
+      endRun(child.pid, { signal: process.argv[1] });
+    }, 1000) : null;
+    child.on('error', (e) => { clearInterval(poll); run = null; send({ error: e.code || e.message }); });
     child.on('exit', (code, signal) => {
+      clearInterval(poll);
       // A sweep ends what the command left behind in its group, so nothing outlives a run whose worktree goes next.
       if (m.sweep) endRun(child.pid);
       run = null;
       // An empty group takes no late fork, and its id may name an unrelated group once the pid is reused, so nothing signals it later.
       try { process.kill(-child.pid, 0); } catch { if (last === child.pid) last = null; }
-      if (tails) tails.settle((tail) => send({ code, signal, tail }));
-      else send({ code, signal });
+      const report = () => { if (tails) tails.settle((tail) => send({ code, signal, tail, stopped })); else send({ code, signal, stopped }); };
+      if (!stopped || process.platform === 'win32' || last !== child.pid) return report();
+      // A stop ends the group as an interrupt does: with the leader gone the group gets the signal again until it is empty
+      // (at most 5 s), and the verb hears of the stop once it is.
+      const pid = child.pid;
+      const until = Date.now() + 5000;
+      endRun(pid, { signal: process.argv[1] });
+      const again = setInterval(() => {
+        let alive = true;
+        try { process.kill(-pid, 0); } catch { alive = false; }
+        if (alive && Date.now() <= until) return endRun(pid, { signal: process.argv[1] });
+        clearInterval(again);
+        if (!alive && last === pid) last = null;
+        report();
+      }, 50);
     });
   });
 }
 
 // Starts the watcher. `stdio` is the command's own three descriptors; `signal` is what the watcher sends the command's group when the verb dies; `onStart(pid)`, where given, is called as the watcher
 // starts each command, with the command's pid, which is its process group on POSIX.
-// `run(command, cwd, sweep, tee)` resolves `{code, signal}` or `{error}`; a `tee` run pipes the command's output through the watcher, which
+// `run(command, cwd, sweep, tee, steer)` resolves `{code, signal, stopped}` or `{error}`; `steer`, where given, is the path of a steering
+// file the watcher polls while the command runs: a stop entry in it ends the command's group with the watcher's signal and sets `stopped`. A `tee` run pipes the command's output through the watcher, which
 // writes it to the stdio descriptors live (asynchronously, with backpressure) and adds `tail`, the Output tail (the last 200 lines, at most 64 KiB, as base64), to `{code, signal}`. `detach()` closes the channel, which hands the running
 // command to the watcher as a dead verb does; no run settles after it, and the promise it returns resolves once the watcher
 // has exited. `stop()` releases the watcher after a normal end: it signals nothing and exits once the output pipes are closed.
@@ -209,12 +249,12 @@ function superviseRuns(stdio, signal, { onStart } = {}) {
       watcher.once('exit', () => resolve());
       if (watcher.connected) watcher.disconnect();
     }),
-    run: (command, cwd, sweep, tee) => new Promise((resolve) => {
+    run: (command, cwd, sweep, tee, steer) => new Promise((resolve) => {
       const settle = (m) => { if ('started' in m) return; watcher.off('message', settle); watcher.off('exit', onExit); if (!detached) resolve(m); };
       const onExit = () => settle({ error: 'watcher-exited' });
       watcher.on('message', settle);
       watcher.on('exit', onExit);
-      try { watcher.send({ command, cwd, sweep, tee }); } catch { settle({ error: 'watcher-exited' }); }
+      try { watcher.send({ command, cwd, sweep, tee, steer }); } catch { settle({ error: 'watcher-exited' }); }
     }),
   };
   return sup;
