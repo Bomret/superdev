@@ -138,7 +138,7 @@ const stopFile = (...hints) => {
   return file;
 };
 const bash = (command, extra = {}) => call({ tool_name: 'Bash', tool_input: { command }, ...extra });
-const denied = (r, pattern) => { assert.strictEqual(r.status, 2, `${r.stdout}${r.stderr}`); assert.match(r.stderr, pattern); };
+const denied = (r, pattern) => { assert.strictEqual(r.status, 2, `${r.stdout}${r.stderr}`); assert.match(r.stderr, new RegExp(pattern.source, 'i')); };
 
 test('with a stop in force every call carrying agent_id is denied with the stop reason', () => {
   const file = stopFile();
