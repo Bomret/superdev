@@ -136,6 +136,10 @@ test('A failing run in a run tree whose slice has a progress log ends its output
   assert.doesNotMatch(lastLine(r), /progress\.md/, 'no progress log: no line, so no missing path is named');
   fs.mkdirSync(path.dirname(log), { recursive: true });
   fs.writeFileSync(log, '# log\n');
+  const scopeLog = path.join(root, 'reports', 'scope', 'progress.md');
+  const ledger = path.join(root, 'ledger.md');
+  const open = fs.readFileSync(ledger, 'utf8');
+  const st = path.join(root, 'scopetree');
   try {
     clean();
     r = verb(['path', 'services/x/tests/a.bats', '--', 'echo to-out; exit 4']);
@@ -149,10 +153,10 @@ test('A failing run in a run tree whose slice has a progress log ends its output
     assert.doesNotMatch(r.stdout, /progress\.md/, 'a pass prints no such line');
     clean();
     // No slice in progress: a scopetree run is at slice `scope`, whatever log another slice keeps.
-    const ledger = path.join(root, 'ledger.md');
-    const open = fs.readFileSync(ledger, 'utf8');
-    fs.writeFileSync(ledger, open.replace('in-progress', 'merged'));
-    const st = path.join(root, 'scopetree');
+    // A log at `reports/scope/progress.md` exists, so only the slice `scope` guard keeps the line off.
+    fs.mkdirSync(path.dirname(scopeLog), { recursive: true });
+    fs.writeFileSync(scopeLog, '# log\n');
+    fs.writeFileSync(ledger, open.replace(/in-progress/g, 'merged'));
     fs.mkdirSync(path.join(st, 'docs', 'agents'), { recursive: true });
     fs.copyFileSync(path.join(S, 'docs', 'agents', 'verification.md'), path.join(st, 'docs', 'agents', 'verification.md'));
     fs.writeFileSync(path.join(st, 'x.js'), '');
@@ -163,9 +167,10 @@ test('A failing run in a run tree whose slice has a progress log ends its output
     assert.equal(r.status, 4);
     assert.match(r.stdout, /st-out/, 'the run happened in the scopetree');
     assert.doesNotMatch(r.stdout, /progress\.md/, 'a scopetree run at slice scope prints no such line');
+  } finally {
     fs.writeFileSync(ledger, open);
     fs.rmSync(st, { recursive: true, force: true });
-  } finally {
+    fs.rmSync(path.dirname(scopeLog), { recursive: true, force: true });
     fs.rmSync(path.dirname(log), { recursive: true, force: true });
   }
 });
