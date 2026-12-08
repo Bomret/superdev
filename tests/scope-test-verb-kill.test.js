@@ -46,6 +46,7 @@ test('A SIGKILLed verb whose caller never reads its stdout, with the command wri
   verif(`trap "touch ${k}/cleaned" TERM; touch ${k}/ready; head -c 400000 /dev/zero & wait`, 'true');
   const r = bash(`mkfifo ${k}/out; exec 3<>${k}/out; node ${scopePath} test full >${k}/out 3<&- & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.02; done; sleep 0.5; kill -KILL $V; wait $V;` +
     ` for i in $(seq 500); do [ -f ${k}/cleaned ] && { echo cleaned; exit 0; }; sleep 0.02; done; echo missing`);
+  assert.ok(!r.error, 'the driver ended before its bound: ' + (r.error && r.error.code));
   assert.equal(r.stdout.trim().split('\n').pop(), 'cleaned', 'the trap ran although the live copy was backed up: ' + r.stdout + r.stderr);
 });
 
