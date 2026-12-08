@@ -100,7 +100,8 @@ function reusablePass(traceFile, key) {
 // held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
 // (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
 // Where `SUPERDEV_STEER_FILE` is set, the watcher polls that file about once a second while the command runs; a stop entry in it
-// ends the command's group like an interrupt, and the verb prints that the run was ended by a stop, writes no line whatever the
+// ends the command's group like an interrupt (the signal repeats on the group until it is empty, and a group that outlives that keeps the
+// slot on POSIX), and the verb prints that the run was ended by a stop, writes no line whatever the
 // runner returned, and exits 1 (the start reads `ended unrecorded`, so reuse and red evidence are untouched, ADR 0316).
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
@@ -221,7 +222,8 @@ async function verbTest(cwd, args) {
       sup.stop();
       if (stopped) {
         // Whatever the runner returned after trapping the signal, no run line is written: the start reads `ended unrecorded`.
-        slot.release();
+        // As after an interrupt, a group that outlives the watcher's repeated signal keeps the slot on POSIX; Windows frees it.
+        if (process.platform === 'win32') slot.release();
         process.stderr.write('test: the run was ended by a stop; no run is recorded\n');
         process.exit(1);
       }

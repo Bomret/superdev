@@ -26,7 +26,7 @@ function endRun(pid, { signal = 'SIGKILL' } = {}) {
 // once the leader is gone until the group is empty (at most 5 s). A teed command's output pipes outlive that: the watcher exits
 // only once its last pipe closed, after a dead verb and after the verb's `{release}` message alike, so a process that outlives the
 // verb never meets a broken pipe the watcher chose. A command message that names a steering file (`steer`) has the watcher poll it
-// about once a second while that command runs, and a stop entry there ends the command's group with the same signal.
+// about once a second while that command runs, and a stop entry there ends the command's group with the same signal, repeated on the group once the leader is gone until it is empty (at most 5 s) before the watcher reports `stopped`.
 function watchMain() {
   const cp = require('child_process');
   // The Output tail of a teed command (INV-0240's file is written by the verb, never here): the last TAIL_LINES lines, at most
@@ -136,8 +136,10 @@ function watchMain() {
     try { lines = require('fs').readFileSync(file, 'utf8').split('\n').filter((l) => l !== ''); } catch { return false; }
     let stop = false;
     for (const l of lines) {
-      if (STOP_RE.test(l)) stop = true;
-      else if (!HINT_RE.test(l)) return false;
+      if (STOP_RE.test(l)) { stop = true; continue; }
+      const m = HINT_RE.exec(l);
+      if (!m) return false;
+      try { if (typeof JSON.parse(m[4]) !== 'string') return false; } catch { return false; }
     }
     return stop;
   };
@@ -201,8 +203,21 @@ function watchMain() {
       run = null;
       // An empty group takes no late fork, and its id may name an unrelated group once the pid is reused, so nothing signals it later.
       try { process.kill(-child.pid, 0); } catch { if (last === child.pid) last = null; }
-      if (tails) tails.settle((tail) => send({ code, signal, tail, stopped }));
-      else send({ code, signal, stopped });
+      const report = () => { if (tails) tails.settle((tail) => send({ code, signal, tail, stopped })); else send({ code, signal, stopped }); };
+      if (!stopped || process.platform === 'win32' || last !== child.pid) return report();
+      // A stop ends the group as an interrupt does: with the leader gone the group gets the signal again until it is empty
+      // (at most 5 s), and the verb hears of the stop once it is.
+      const pid = child.pid;
+      const until = Date.now() + 5000;
+      endRun(pid, { signal: process.argv[1] });
+      const again = setInterval(() => {
+        let alive = true;
+        try { process.kill(-pid, 0); } catch { alive = false; }
+        if (alive && Date.now() <= until) return endRun(pid, { signal: process.argv[1] });
+        clearInterval(again);
+        if (!alive && last === pid) last = null;
+        report();
+      }, 50);
     });
   });
 }
