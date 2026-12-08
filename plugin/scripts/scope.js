@@ -88,7 +88,7 @@ function verbRoot(cwd, slug) {
 // --- trace and windows: the read-only verbs over `lib/trace-window.js` (ADR 0117, ADR 0261, INV-0117, INV-0196) ---------
 
 // The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
+const TRACE_KINDS = ['edit', 'run', 'run-start', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
 const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
 
 // Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice`, `--kind` (a comma

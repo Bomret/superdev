@@ -144,11 +144,12 @@ const testVerbFixture = () => {
     sh(S, ['commit', '-q', '--allow-empty', '-m', 'v']);
   };
   const traceFile = path.join(root, 'trace.log');
-  // The trace's lines without their timestamp, and a `run` line without its duration, which the duration case reads itself.
+  // The trace's lines without their timestamp, and a `run` line without its duration, which the duration case reads itself, and
+  // without its `start=` mark; the `run-start` lines are left out, the start suite (`scope-test-verb-start.test.js`) reads them.
   const lines = () => (fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean).map((l) => {
     const w = l.split(' ').slice(1);
-    return (w[2] === 'run' && w.length >= 9 ? [...w.slice(0, 8), ...w.slice(9)] : w).join(' ');
-  }) : []);
+    return (w[2] === 'run' && w.length >= 9 ? [...w.slice(0, 8), ...w.slice(9).filter((f) => !f.startsWith('start='))] : w).join(' ');
+  }).filter((l) => !/^\S+ \S+ run-start /.test(l)) : []);
   const verb = (argv, o) => {
     const r = spawnSync(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', timeout: 20000, env }, o));
     assertSpawnDecided(r, 'scope.js test ' + argv.join(' '));

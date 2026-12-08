@@ -497,7 +497,7 @@ digest, and none runs a test. Each grading verb prints a verdict or the trace li
   `slice-readiness-reviewer` or `intent-challenger`, or a `dispatch-resume` of a reviewer's dispatch of that slice. A root with no `ledger.md` is refused.
   The agent type matches on the name part of a plugin-scoped type.
 - **`trace`** prints every recorded line that passes the filters given, byte-identical and in file order. `--slice`, `--kind` (a comma
-  list of `edit`, `run`, `dispatch`, `dispatch-bind`, `dispatch-end`, `dispatch-resume`, `ledger`, `tamper`, or the
+  list of `edit`, `run`, `run-start`, `dispatch`, `dispatch-bind`, `dispatch-end`, `dispatch-resume`, `ledger`, `tamper`, or the
   older releases' `verdict`, `final-verdict`, `revert`, `restore`, and the outcome kind of the removed run, whose lines count as no evidence), and `--window` combine as AND, and `--last <n>` keeps the last n
   they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that matches nothing on a non-empty trace
   prints `no match: the filter matched no line of this run's trace`.
