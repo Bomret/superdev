@@ -11,7 +11,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { OURS } = require('../plugin/hooks/run-trace.js');
-const { AGENT_RE, appendHint, appendStop } =require('../plugin/lib/steering.js');
+const { AGENT_RE, appendHint, appendStop } = require('../plugin/lib/steering.js');
 
 const plugin = path.join(__dirname, '..', 'plugin');
 const hook = path.join(plugin, 'hooks', 'steer.js');
@@ -169,6 +169,23 @@ test('a stop and a pending hint together deny the call and leave the hint pendin
   denied(run(implementer(), file), /stop and return/);
   denied(run(call({ tool_name: 'Agent' }), file), /stop/);
   assert.ok(!fs.existsSync(`${file}.taken.1`));
+});
+
+test('a controller call a stop lets through claims no entry and delivers no pending hint', () => {
+  const file = stopFile(['*', 'later'], ['controller', 'also later']);
+  const r = run(call({ tool_name: 'Read' }), file);
+  assert.strictEqual(context(r), null);
+  const s = run(bash('node "/p/plugin/scripts/scope.js" step block --root /r'), file);
+  assert.strictEqual(context(s), null);
+  for (const n of [1, 2, 3]) assert.ok(!fs.existsSync(`${file}.taken.${n}`), `taken.${n}`);
+});
+
+test('a scope.js call with a redirect to a file, a backslash path, or a single-quoted path is judged as the call it is', () => {
+  const file = stopFile();
+  denied(run(bash('node "/p/scope.js" ledger show > src/x.js'), file), /conducted: stopped/);
+  for (const c of ['node "C:\\p\\plugin\\scripts\\scope.js" step block', "node '/p/plugin/scripts/scope.js' step block", 'node "/p/scope.js" ledger show 2>&1']) {
+    assert.strictEqual(run(bash(c), file).status, 0, c);
+  }
 });
 
 test('a file with no stop denies nothing, and a malformed file with a stop line denies nothing', () => {

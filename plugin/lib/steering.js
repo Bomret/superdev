@@ -21,7 +21,7 @@ const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$
 
 const STOP_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) stop$/;
 
-const steerDir =(dir, label) => path.join(dir, `${label.replace('/', '-')}.steer`);
+const steerDir = (dir, label) => path.join(dir, `${label.replace('/', '-')}.steer`);
 const steerFile = (dir, label, component) => path.join(steerDir(dir, label), `${Buffer.from(component).toString('base64url')}.log`);
 
 // The line for one hint: the text as one JSON string, which escapes every newline and carriage return.
@@ -99,15 +99,16 @@ function aims(target, caller) {
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
 const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with a verb other than `test` passes, one command per line, with no `;`, `&&`, `||`, `|`, `&`, or substitution beside a non-`scope.js` command. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
-const SCOPE_CALL = /^\s*(?:node\s+)?"?(?:[^\s"]*\/)?scope\.js"?\s+(\S+)/;
+// The path may end in either separator (a Windows path, ADR 0150) and sit in single or double quotes.
+const SCOPE_CALL = /^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)/;
 
 // Whether every command of a Bash call runs `scope.js` with a verb other than `test`: the raw text split on newlines, `;`, `&&`, `||`,
-// and `|`. simplicity: a command built at run time slips past, as merge-guard's does (INV-0187 records this read).
+// and `|`, a segment with a `>` redirect other than `2>&1` or `>&2` refused. simplicity: a command built at run time slips past, as merge-guard's does (INV-0187 records this read).
 function runsOnlyScope(command) {
   if (typeof command !== 'string') return false;
   return command.split(/\n|;|&&|\|\||\|/).every((seg) => {
     const m = SCOPE_CALL.exec(seg);
-    if (!m || /`|\$\(|<\(/.test(seg) || /&/.test(seg.replace(/\d?>&\d?|&>/g, ''))) return false;
+    if (!m || /`|\$\(|<\(/.test(seg) || /[&>]/.test(seg.replace(/\d?>&\d/g, ''))) return false;
     return m[1].replace(/["'\\]/g, '') !== 'test';
   });
 }
@@ -132,7 +133,7 @@ function deliver(input, given) {
   const file = path.resolve(drivePath(given));
   let entries = null;
   try { entries = parseEntries(fs.readFileSync(file, 'utf8')); } catch { return null; }
-  if (!entries) return null;
+  if (!entries || entries.some((e) => e.kind === 'stop')) return null; // a stop claims nothing: its hints stay pending
   const caller = callerOf(input);
   const who = (caller.controller ? 'controller' : caller.type || input.agent_id).replace(/\s+/g, '_').slice(0, 80);
   const claimed = [];

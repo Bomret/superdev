@@ -81,6 +81,13 @@ test('two set calls started together on one record both persist', async () => {
   assert.match(out, /beta last-end waiting/);
 });
 
+test('set accepts last-end stopped and get reads it back', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'last-end', 'stopped']).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha last-end stopped/);
+});
+
 test('a question argument, a command outside its set, a non-UUID session, a bad version, and a relative path are refused naming the field', () => {
   const cwd = started();
   const p = other();

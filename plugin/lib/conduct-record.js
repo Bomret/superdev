@@ -250,7 +250,8 @@ function steer(cwd, args, stdin) {
   const [label, action, ...extra] = args;
   noExtra('steer', extra);
   if (action !== 'hint' && action !== 'stop' && action !== 'archive') fail(`conduct steer: "${action || ''}" is none of hint|stop|archive`);
-  if (agent !== undefined && action !== 'hint') fail('conduct steer: --agent belongs to hint');  if (agent !== undefined && agent !== 'controller' && !AGENT_RE.test(agent)) {
+  if (agent !== undefined && action !== 'hint') fail('conduct steer: --agent belongs to hint');
+  if (agent !== undefined && agent !== 'controller' && !AGENT_RE.test(agent)) {
     fail(`conduct steer: --agent "${agent}" is neither controller nor the name of one of superdev's agents`);
   }
   const text = stdin.replace(/\r?\n$/, '');
