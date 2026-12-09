@@ -672,6 +672,7 @@ function helpTarget(argv) {
 const isConductStdinInvocation = (argv) => {
   if (argv[0] !== 'conduct') return false;
   if (argv[1] === 'classify' || argv[1] === 'auth') return true;
+  if (argv[1] === 'alive') return !argv.includes('--gone');
   if (argv[1] !== 'set' && argv[1] !== 'steer') return false;
   const positional = [];
   for (let i = 2; i < argv.length; i++) {

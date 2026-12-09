@@ -14,6 +14,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE, STAGES } = require('./ledger.js');
 const { statusLines } = require('./conduct-status.js');
 const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipant, archiveAll } = require('./steering.js');
+const { SESSION_ID_RE: UUID_RE, findTranscript } = require('./session-transcript.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
 // record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
@@ -21,7 +22,6 @@ const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipan
 const MODES = ['auto', 'acceptEdits', 'default'];
 const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
 const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'failed'];
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The form of a released version, owned here: the gate's `version-before` and `version` hold it.
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
 const GATE_KEY_RE = /^[#0-9A-Za-z][0-9A-Za-z._#-]{0,63}$/;
@@ -34,13 +34,15 @@ const COMPONENT_FIELDS = {
   session: (v) => (UUID_RE.test(v) ? v.toLowerCase() : null),
   question: (v) => (ONE_LINE_RE.test(v) ? v : null),
   'last-end': (v) => (LAST_ENDS.includes(v) ? v : null),
+  // The id of the participant's session that runs now (ADR 0318); `session` keeps the resumable id of the last end.
+  live: (v) => (UUID_RE.test(v) ? v.toLowerCase() : null),
 };
 const GATE_FIELDS = {
   'version-before': (v) => (VERSION_RE.test(v) ? v : null),
   version: (v) => (VERSION_RE.test(v) ? v : null),
   'wait-start': (v) => (ISO_UTC_RE.test(v) && !Number.isNaN(Date.parse(v)) ? v : null),
 };
-const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end'];
+const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end', 'live'];
 const GATE_ORDER = ['version-before', 'version', 'wait-start'];
 
 // references/issue-tracker-jira.md `The name rule`, and one line without surrounding space.
@@ -268,6 +270,58 @@ function steer(cwd, args, stdin) {
   if (action === 'archive') console.log(file);
 }
 
+// `{ ids }`, the session ids of one `claude agents --json` output lowercased, or `{ error }` holding `unreadable <reason>` where the
+// output is no list of rows that each carry a `sessionId`.
+function agentSessions(stdin) {
+  if (!stdin.trim()) return { error: 'unreadable empty input' };
+  let rows;
+  try { rows = JSON.parse(stdin); } catch { return { error: 'unreadable input is not JSON' }; }
+  if (!Array.isArray(rows)) return { error: 'unreadable input is not a JSON array' };
+  if (rows.some((r) => !r || typeof r !== 'object' || typeof r.sessionId !== 'string')) return { error: 'unreadable a row has no sessionId' };
+  return { ids: new Set(rows.map((r) => r.sessionId.toLowerCase())) };
+}
+
+// `alive <L> [--component <c>]… [--gone]`: `running <c>` or `gone <c>` for each participant whose `live` is set, the named ones alone
+// where `--component` is given (ADR 0318). It judges under the record lock against the record as it stands then, so an end another
+// conductor recorded meanwhile, which cleared `live`, is never judged. A gone verdict sets `last-end failed`, clears `live`, and sets
+// `session` to that id only where its transcript exists. Nothing to judge, or unreadable input, writes nothing.
+function alive(cwd, args, stdin) {
+  const named = [];
+  for (let i = args.indexOf('--component'); i >= 0; i = args.indexOf('--component')) {
+    const v = args[i + 1];
+    if (v === undefined || v === '' || v.startsWith('--')) fail('conduct alive: --component needs a value');
+    named.push(v);
+    args.splice(i, 2);
+  }
+  const gi = args.indexOf('--gone');
+  const gone = gi >= 0;
+  if (gone) args.splice(gi, 1);
+  const [label, ...extra] = args;
+  noExtra('alive', extra);
+  if (gone && !named.length) fail('conduct alive: --gone needs at least one --component');
+  parseLabel(label);
+  const dir = conductDir(cwd);
+  const lines = withRunLock(dir, () => {
+    const { target, rec } = load(dir, label);
+    for (const n of named) if (!rec.components.has(n)) fail(`conduct: no component "${n}" in the record`);
+    const judged = [...rec.components].filter(([name, f]) => f.live && (!named.length || named.includes(name)));
+    if (!judged.length) return [];
+    const sessions = gone ? { ids: new Set() } : agentSessions(stdin);
+    if (sessions.error) return [sessions.error];
+    const out = [];
+    for (const [name, f] of judged) {
+      if (sessions.ids.has(f.live.toLowerCase())) { out.push(`running ${name}`); continue; }
+      if (findTranscript(f.live) !== null) f.session = f.live.toLowerCase();
+      f['last-end'] = 'failed';
+      delete f.live;
+      out.push(`gone ${name}`);
+    }
+    if (out.some((l) => l.startsWith('gone '))) writeFileAtomic(target, serialize(label, rec));
+    return out;
+  });
+  if (lines.length) console.log(lines.join('\n'));
+}
+
 // Removes the record, and archives every participant's steering entries and taken markers with it.
 function remove(cwd, args) {
   const [label, ...extra] = args;
@@ -364,14 +418,14 @@ function auth(args, stdin) {
   console.log('usable');
 }
 
-const SUBS = { init, add, set, clear, get, status, steer, remove, elsewhere };
+const SUBS = { init, add, set, clear, get, status, steer, alive, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
   if (sub === 'auth') return auth(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|remove|elsewhere|classify|auth`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|alive|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 

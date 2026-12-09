@@ -12,6 +12,7 @@ const { runStarts } = require('./run-starts.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { steerFile, parseEntries, takenOf } = require('./steering.js');
+const { nowLine } = require('./now-line.js');
 
 const TAIL_LINES = 20;
 const read = (file) => { try { return fs.readFileSync(file, 'utf8'); } catch { return null; } };
@@ -114,12 +115,14 @@ function steeringLines(name, file) {
   });
 }
 
-// All participants of `rec` in record order, one block each, each followed by its steering entries from `steering.dir`, the conduct directory.
+// All participants of `rec` in record order, one block each, then its Now line where the record holds a session id (ADR 0318), then its
+// steering entries from `steering.dir`, the conduct directory.
 function statusLines(rec, slug, steering) {
   const now = Date.now();
   const out = [];
   for (const [name, fields] of rec.components) {
-    out.push(...participantLines(name, fields, slug, now), ...steeringLines(name, steerFile(steering.dir, steering.label, name)));
+    const nowText = nowLine(name, fields, now, age);
+    out.push(...participantLines(name, fields, slug, now), ...(nowText === null ? [] : [nowText]), ...steeringLines(name, steerFile(steering.dir, steering.label, name)));
   }
   return out.map(printable);
 }
