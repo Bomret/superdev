@@ -15,9 +15,8 @@ const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('./drive-path.js');
 
-// The agent names `hooks/run-trace.js` accepts as superdev's own, in every prefix spelling Claude Code may report. That hook owns the
-// pattern because its spawn guard requires no module (INV-0230), so this module takes it from there: one source.
-const { OURS: AGENT_RE } = require('../hooks/run-trace.js');
+// The agent names `hooks/run-trace.js` accepts as superdev's own, in every prefix spelling Claude Code may report.
+const AGENT_RE = /^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger)$/;
 const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
 
 const STOP_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) stop$/;
