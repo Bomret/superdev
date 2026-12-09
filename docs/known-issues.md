@@ -590,3 +590,23 @@ every start and resume.
 
 Verified 2026-12-07, on Claude Code 2.1.334: `claude auth status --json` printed `loggedIn` `true`, `authMethod`
 `claude.ai`, no `apiKeySource` key, and `loginExpiresAt` `2027-01-05T22:08:42.016Z`.
+
+## A hook inherits the session's environment, fires inside subagents, and adds context to a PreToolUse call
+
+`/superdev:conduct` steers a headless participant through the `steer` hook (ADR 0316). Three Claude Code behaviours carry it.
+A hook process inherits the `claude` process's environment (less the `OTEL_*` exporter variables, and the variables
+`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` strips), so `SUPERDEV_STEER_FILE`, set on the start or resume line, reaches it. A subagent's tool
+call fires the same configured `PreToolUse` hooks as the main conversation, and its input carries `agent_id` and `agent_type`.
+A `PreToolUse` hook's `hookSpecificOutput.additionalContext` reaches the model as a system reminder beside the tool result.
+
+**Mitigation (implemented):** `hooks/steer.js` reads the file only when the variable is set (its `hooks.json` command is shell-gated),
+matches a hint's target against `agent_type` and the absence of `agent_id`, and delivers it once as `additionalContext` wrapped as
+operator data. It holds no fallback for a session whose hooks do not run: the hint stays pending, and `conduct status` shows it so.
+
+**Fix required at:** none.
+
+Verified 2026-12-09, on the documentation at code.claude.com/docs/en/hooks.md (read for the plan on 2026-12-08 and again on 2026-12-09):
+"A hook process inherits the parent environment, apart from the `OTEL_*` exporter variables"; "When a subagent calls a tool,
+tool events such as `PreToolUse` and `PostToolUse` fire the same configured hooks as in the main conversation, and the input carries
+the `agent_id` and `agent_type`"; "Claude Code wraps the string in a system reminder and inserts it into the conversation at the point
+where the hook fired", placed next to the tool result for `PreToolUse`. A live conducted session was not run for this entry.

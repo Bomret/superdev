@@ -3,6 +3,7 @@
 // test-slots.js: the repository's pool of Test slots, which the `test` and `prepare` verbs hold while their command runs (ADR 0291, INV-0212).
 
 const fs = require('fs');
+const { spawnSync } = require('child_process');
 const os = require('os');
 const path = require('path');
 const { gitSpawn } = require('./git-spawn.js');
@@ -16,7 +17,20 @@ const RECORD = 'record.json';
 
 const bootStamp = () => Date.now() - os.uptime() * 1000;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
-const groupAlive = (pgid) => process.platform !== 'win32' && pgid > 0 && alive(-pgid);
+// The start time of process `pid` in epoch milliseconds, whole seconds, read through `ps`, or null where `ps` cannot say (Windows, a gone pid).
+function procStart(pid) {
+  if (process.platform === 'win32') return null;
+  const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' }, timeout: 5000 });
+  const t = r.status === 0 ? Date.parse(r.stdout.trim()) : NaN;
+  return Number.isFinite(t) ? t : null;
+}
+// Whether `pid` still runs the process that started at `recorded` (epoch ms): true where either start is unknown, since nothing then shows a reuse.
+// The tolerance is `BOOT_MARGIN_MS`: on Linux `ps` derives a start from the boot time, so a wall-clock step moves it by that much at most.
+const sameProcess = (pid, recorded) => {
+  const now = procStart(pid);
+  return !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
+};
+const groupAlive =(pgid) => process.platform !== 'win32' && pgid > 0 && alive(-pgid);
 const olderThanGrace = (p) => { try { return Date.now() - fs.statSync(p).mtimeMs > GRACE_MS; } catch { return false; } };
 const parse = (text) => { try { const r = JSON.parse(text); return r && typeof r === 'object' && r.pid > 0 ? r : null; } catch { return null; } };
 
@@ -127,4 +141,4 @@ async function acquireSlot(cwd, { kind, tree }) {
   }
 }
 
-module.exports = { acquireSlot };
+module.exports = { acquireSlot, bootStamp, alive, procStart, sameProcess, BOOT_MARGIN_MS };

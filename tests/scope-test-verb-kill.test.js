@@ -39,6 +39,17 @@ test('A SIGKILLed verb cannot signal: only its watcher does, and it also sends S
   assert.equal(r.stdout.trim().split('\n').pop(), 'cleaned', 'after SIGKILL of the verb the TERM trap finishes its cleanup: ' + r.stdout + r.stderr);
 });
 
+test('A SIGKILLed verb whose caller never reads its stdout, with the command writing past 64 KiB, still has its command\'s TERM trap finish.', () => {
+  reset();
+  const k = path.join(D, 'kStall');
+  fs.mkdirSync(k);
+  verif(`trap "touch ${k}/cleaned" TERM; touch ${k}/ready; head -c 400000 /dev/zero & wait`, 'true');
+  const r = bash(`mkfifo ${k}/out; exec 3<>${k}/out; node ${scopePath} test full >${k}/out 3<&- & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.02; done; sleep 0.5; kill -KILL $V; wait $V;` +
+    ` for i in $(seq 500); do [ -f ${k}/cleaned ] && { echo cleaned; exit 0; }; sleep 0.02; done; echo missing`);
+  assert.ok(!r.error, 'the driver ended before its bound: ' + (r.error && r.error.code));
+  assert.equal(r.stdout.trim().split('\n').pop(), 'cleaned', 'the trap ran although the live copy was backed up: ' + r.stdout + r.stderr);
+});
+
 test('A process the command forks as its leader is dying (here from the TERM trap, after the watcher\'s signal went out) is still in the group and still gets ended: it neither outlives the verb nor holds the caller\'s output open.', () => {
   reset();
   const k = path.join(D, 'kLate');
@@ -48,5 +59,28 @@ test('A process the command forks as its leader is dying (here from the TERM tra
     ` for i in $(seq 500); do [ -s ${k}/late ] && break; sleep 0.02; done;` +
     ` for i in $(seq 500); do kill -0 $(cat ${k}/late) 2>/dev/null || { echo gone; exit 0; }; sleep 0.02; done; echo alive`);
   assert.equal(r.stdout.trim().split('\n').pop(), 'gone', 'a process forked while the command ends is ended too: ' + r.stdout + r.stderr);
+});
+
+test('A process the command leaves behind past a normal end keeps its output: the line it writes later reaches the caller and it is not ended by a broken pipe.', () => {
+  reset();
+  const k = path.join(D, 'kLeft');
+  fs.mkdirSync(k);
+  verif(`(sleep 0.5; echo left-behind; touch ${k}/wrote) & echo main`, 'true');
+  const r = bash(`node ${scopePath} test full; for i in $(seq 500); do [ -f ${k}/wrote ] && { echo wrote; exit 0; }; sleep 0.02; done; echo missing`);
+  assert.match(r.stdout, /left-behind/, 'the survivor\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.equal(r.stdout.trim().split('\n').pop(), 'wrote', 'the survivor ran on past its write: ' + r.stdout + r.stderr);
+});
+
+test('A TERM trap that writes while the verb is dead has its line reach the caller, and a runner that ignores SIGTERM and writes past the watcher\'s 5 s window is not ended by a broken pipe.', () => {
+  reset();
+  const k = path.join(D, 'kWrite');
+  fs.mkdirSync(k);
+  verif(`trap "echo trapped; sleep 0.2; touch ${k}/cleaned" TERM; (trap "" TERM; sleep 6.5; echo late-line; touch ${k}/late) & touch ${k}/ready; wait`, 'true');
+  const r = bash(`node ${scopePath} test full & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.02; done; kill -KILL $V; wait $V;` +
+    ` for i in $(seq 500); do [ -f ${k}/late ] && break; sleep 0.02; done; [ -f ${k}/cleaned ] && echo cleaned; [ -f ${k}/late ] && echo late`);
+  assert.match(r.stdout, /trapped/, 'the trap\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.match(r.stdout, /late-line/, 'the late writer\'s line reaches the caller: ' + r.stdout + r.stderr);
+  assert.match(r.stdout, /cleaned/, 'the trap finished: ' + r.stdout + r.stderr);
+  assert.equal(r.stdout.trim().split('\n').pop(), 'late', 'the late writer survived its write: ' + r.stdout + r.stderr);
 });
 

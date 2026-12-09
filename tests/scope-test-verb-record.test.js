@@ -25,7 +25,7 @@ test('A failing suite piped into tail: the command\'s own status is recorded, on
   sha = sh(S, ['rev-parse', 'HEAD']);
   r = bash(`node ${scopePath} test full | tail -1`);
   assert.equal(r.stdout.trim(), 'hello', 'the command output streams through');
-  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40}$/, '')), [`03 main run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run line with the real outcome, whatever the pipe');
+  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40} tail=tails\/\S+$/, '')), [`03 main run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run line with the real outcome, whatever the pipe');
   assert.equal(verb(['full']).status, 3, 'the verb exits with the command status');
   reset();
   verif('echo ok', 'echo FOCUSED {paths}');

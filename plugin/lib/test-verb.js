@@ -10,9 +10,32 @@ const { verificationCommands, completeSelector } = require('./verification.js');
 const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
-const { acquireSlot } = require('./test-slots.js');
+const { drivePath } = require('./drive-path.js');
+const { acquireSlot, bootStamp, procStart } = require('./test-slots.js');
 const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
+
+// The newest tails a run root keeps (`<run-root>/tails/`).
+const TAILS_KEPT = 20;
+
+// A run id unique per run and per machine, fixed-width in its time so ids sort oldest first: nine base-36 digits of the start
+// in milliseconds, the verb's pid, and four random hex digits. Safe in a file name and in a trace field.
+const newRunId = () => `${Date.now().toString(36).padStart(9, '0')}-${process.pid}-${require('crypto').randomBytes(2).toString('hex')}`;
+
+// Writes a failing run's Output tail to `<runRoot>/tails/<id>.log` and deletes all but the newest TAILS_KEPT. Returns the
+// run-root-relative path, or null where the write failed: the run line is then written without the mark and nothing else changes.
+function writeTail(runRoot, id, tail) {
+  const rel = `tails/${id}.log`;
+  try {
+    fs.mkdirSync(path.join(runRoot, 'tails'), { recursive: true });
+    fs.writeFileSync(path.join(runRoot, rel), tail);
+  } catch { return null; }
+  try {
+    const old = fs.readdirSync(path.join(runRoot, 'tails')).filter((n) => n.endsWith('.log')).sort().slice(0, -TAILS_KEPT);
+    for (const n of old) fs.rmSync(path.join(runRoot, 'tails', n), { force: true });
+  } catch { /* an unpruned tail is deleted by the next run */ }
+  return rel;
+}
 
 // A word as the shell reads it back: left bare where it needs no quoting.
 const shellWord = (w) => (/^[\w@%+=:,./-]+$/.test(w) ? w : `'${w.replace(/'/g, "'\\''")}'`);
@@ -67,9 +90,24 @@ function reusablePass(traceFile, key) {
 // was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
 // The line also records the tree hash (`treeHash`); where the latest run of the same kind, files, command, and directory at that hash passed
 // and no failing run followed it, a kind other than `timing` runs nothing and writes a `reused=` pass line instead (ADR 0315, INV-0235).
+// The command's stdout and stderr are teed through the watcher (`superviseRuns`): each still reaches the caller's own descriptors live,
+// and a failing run inside a run tree writes the last 200 lines, at most 64 KiB, of the combined output to `<run-root>/tails/<run id>.log`
+// (the Output tail, INV-0240: outside `reports/` and every tree, so it is never pushed and never moves the tree hash), keeps the newest 20
+// tails, and ends its `run` line with `tail=tails/<run id>.log`. A reused pass, a pass, and a run outside every run tree write none.
+// Where the located slice's `<run-root>/reports/<slice>/progress.md` exists, a failing run's last stdout line names that log and the
+// tail and asks for one line, what failed and what the agent tries next; slice `scope` and a slice with no log get none (ADR 0316).
+// Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp> [<process start>]` line (once the slot is
+// held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
+// (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
+// Where `SUPERDEV_STEER_FILE` is set, the watcher polls that file about once a second while the command runs; a stop entry in it
+// ends the command's group like an interrupt (the signal repeats on the group until it is empty, and a group that outlives that keeps the
+// slot on POSIX), and the verb prints that the run was ended by a stop, writes no line whatever the
+// runner returned, and exits 1 (the start reads `ended unrecorded`, so reuse and red evidence are untouched, ADR 0316).
 // A command ended by a signal, or a verb killed first, writes no line, and a verb that is killed or interrupted
 // has its command's process group sent SIGTERM by the watcher, whatever ended the verb (`taskkill /t /f` on Windows), so a
-// runner that ignores SIGTERM can outlive the verb.
+// runner that ignores SIGTERM can outlive the verb. The watcher keeps relaying the command's output to the caller until the last
+// process holding the pipes closes them, after a normal end of the verb as after a dead one, so a process that outlives the verb
+// never meets a broken pipe the watcher chose.
 // `test path <file>… -- <command>` runs the command as given, from the current directory, against the test files its caller names,
 // and classifies nothing (ADR 0227). The line records the files (`encodePaths`) and the command as typed, which the run state
 // carries to the remote, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
@@ -163,6 +201,13 @@ async function verbTest(cwd, args) {
     // the watcher starts the command leaves nothing to end.
     // The slot's record names each command's group, so on POSIX a command that outlives this verb keeps the slot until its group
     // is empty; on Windows the verb's pid alone holds it, so an interrupt frees it.
+    // The run's start line: written once the slot is held and the reuse lookup has found no pass, before the command exists, so a
+    // reader sees a run that is under way (ADR 0316, INV-0212).
+    const runId = newRunId();
+    if (at) {
+      const started = procStart(process.pid);
+      appendTrace(at.runRoot, { slice: at.slice, kind: 'run-start', fields: [runId, kind, String(process.pid), String(Math.round(bootStamp())), ...(started === null ? [] : [String(started)])] });
+    }
     const sup = superviseRuns(['inherit', 'inherit', 'inherit'], 'SIGTERM', { onStart: slot.setGroup });
     // An interrupt ends the run the way a SIGKILL of the verb does: the closed channel makes the watcher end the command.
     const stop = (sig) => () => {
@@ -172,9 +217,19 @@ async function verbTest(cwd, args) {
     };
     for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, stop(sig));
     const started = performance.now();
-    sup.run(command, runCwd, false).then(({ code, signal, error }) => {
+    // The command's output is teed through the watcher: the caller sees it live and a failing run keeps its Output tail.
+    // Where SUPERDEV_STEER_FILE is set, the watcher also ends the command's group once a stop entry stands in that file.
+    const steerFile = process.env.SUPERDEV_STEER_FILE ? path.resolve(drivePath(process.env.SUPERDEV_STEER_FILE)) : undefined;
+    sup.run(command, runCwd, false, true, steerFile).then(({ code, signal, error, tail, stopped }) => {
       const ms = String(Math.round(performance.now() - started));
       sup.stop();
+      if (stopped) {
+        // Whatever the runner returned after trapping the signal, no run line is written: the start reads `ended unrecorded`.
+        // As after an interrupt, a group that outlives the watcher's repeated signal keeps the slot on POSIX; Windows frees it.
+        if (process.platform === 'win32') slot.release();
+        process.stderr.write('test: the run was ended by a stop; no run is recorded\n');
+        process.exit(1);
+      }
       if (error) {
         slot.release();
         process.stderr.write(`test: cannot run sh: ${error}\n`);
@@ -202,8 +257,15 @@ async function verbTest(cwd, args) {
         // The tree hash the run line records matches a later run only where the tree held still from start to end.
         const hash1 = treeHash(at.tree);
         const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
-        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks] })) {
+        // A failing run's Output tail is written before its line, so the line's `tail=` mark names a file that exists.
+        const tailMark = outcome === 'fail' && tail !== undefined ? writeTail(at.runRoot, runId, Buffer.from(tail, 'base64')) : null;
+        if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks, `start=${runId}`, ...(tailMark ? [`tail=${tailMark}`] : [])] })) {
           process.stderr.write('test: the run line could not be written to the run trace\n');
+        }
+        // A failing run whose slice keeps a progress log asks for one line there; slice `scope` and a slice with no log get none.
+        const log = path.join(at.runRoot, 'reports', at.slice, 'progress.md');
+        if (tailMark && at.slice !== 'scope' && fs.existsSync(log)) {
+          process.stdout.write(`test: failed; append one line to ${log} saying what failed and what you try next (output tail: ${path.join(at.runRoot, tailMark)})\n`);
         }
       }
       slot.release();

@@ -321,6 +321,7 @@ test('a missing or empty trace draws nothing; a torn line, a bad time, and an un
   const trace = [
     `${at('10:00:00')} scope main dispatch superdev:implementer i1 Build s1`,
     `${at('10:00:30')} scope main ${OLD_KIND} a..b ${OLD_KIND} control=0,put-back=1`,
+    `${at('10:00:35')} scope main run-start 00000abcd-123-ab12 full 123 1700000000000`,
     `${at('10:00:40')} scope main run unit pass`,
     `not-a-time scope main dispatch-end superdev:implementer i1 completed`,
     `${at('10:01:00')} scope main dispatch-end superdev:implementer i1 completed`,
@@ -367,6 +368,16 @@ test('a run line with the tree hash field, and one ending in a reused field, cou
     `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
   ])
   expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 3 } })
+})
+
+test('a failing run line ending in a tail= mark reads as the failing run it records', () => {
+  const hash = '0123456789012345678901234567890123456789'
+  const [g] = groups([
+    `${at('10:00:00')} 01 main ledger slice 01 in-progress`,
+    `${at('10:01:00')} 01 main run path fail 6e9 dirty a.js 5 true . ${hash} since=abc tail=tails/000000abc-1-ab12.log`,
+    `${at('10:05:00')} 01 main ledger slice 01 merged a..b`,
+  ])
+  expect(g?.entries.find(e => e.kind === 'sliceSummary')).toMatchObject({ path: { fail: 1, pass: 0 } })
 })
 
 test('a merged slice with four review rounds draws review ×4 and holds its runs and summary', () => {

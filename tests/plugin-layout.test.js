@@ -62,6 +62,7 @@ test('The export names of each entry point, sorted.', () => {
     'hooks/run-trace.js': ['OURS', 'decide', 'record'],
     'hooks/scope-prune.js': ['TTL_MS', 'branchNamesFrom', 'main', 'readBranch', 'readHeader', 'readStage', 'selectPrunable'],
     'hooks/slicetree-sweep.js': ['git', 'main', 'selectRemovable'],
+    'hooks/steer.js': [],
     'hooks/test-guard.js': ['decide'],
     'hooks/tree-guard.js': ['decide'],
     'hooks/update-check.js': [],
@@ -167,6 +168,8 @@ test('INV-0068: each hook run as a process acts.', () => {
   fs.mkdirSync(path.join(checkoutDir, 'plugin', '.claude-plugin'), { recursive: true });
   fs.writeFileSync(path.join(checkoutDir, 'plugin', '.claude-plugin', 'plugin.json'), JSON.stringify({ name: 'superdev', version: '0.0.2' }));
   const updateMarker = path.join(updateData, 'https-get-calls');
+  const steerFile = path.join(dir('steer'), 'p.log');
+  require('../plugin/lib/steering.js').appendHint(steerFile, '*', 'layout hint');
 
   const pruneRepo = repoIn('prune-repo');
   const pruneScope = path.join(pruneRepo, '.superdev', 'scopes', 'gone');
@@ -203,6 +206,8 @@ test('INV-0068: each hook run as a process acts.', () => {
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(fs.existsSync(path.join(runRoot, 'tree-snapshots', 'slicetrees-01.json')), 'stores the baseline snapshot'); } },
     'slicetree-sweep.js': { input: { cwd: sweepRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(sweepTree), 'sweeps the merged-and-worked slice'); } },
+    'steer.js': { input: { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {} }, env: { SUPERDEV_STEER_FILE: steerFile },
+      check: (r) => { assert.strictEqual(r.status, 0); assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /layout hint/, 'delivers the pending hint'); } },
     'test-guard.js': { input: { tool_input: { command: 'node tests/x.test.js' }, cwd: slicetree },
       check: (r) => { assert.strictEqual(r.status, 2, 'denies a listed runner outside scope.js'); assert.match(r.stderr, /scope\.js test path/); } },
     'tree-guard.js': { input: implementer({ tool_name: 'Write', cwd: runRepo, tool_input: { file_path: path.join(runRepo, 'a.txt'), content: 'x' } }),
@@ -228,12 +233,12 @@ test('Both SessionStart version hooks take the release pattern from lib/release-
 });
 
 // The scan takes a root, so the fixture is a temporary tree outside plugin/.
-test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks read a Bash call\'s `tool_input.command` (ADR 0227).', () => {
+test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks and the steering module\'s stop check read a Bash call\'s `tool_input.command` (ADR 0227, ADR 0316).', () => {
   const READS = /\b(?:ti|tool_input|toolInput)\s*(?:\??\.\s*command\b|\[\s*['"]command['"]\s*\])|\{[^}]*\bcommand\b[^}]*\}\s*=\s*(?:input\.)?(?:ti|tool_input)\b/;
   const readers = (root) => fs.readdirSync(root, { recursive: true })
     .filter((f) => f.endsWith('.js') && READS.test(fs.readFileSync(path.join(root, f), 'utf8')))
     .map((f) => f.split(path.sep).join('/')).sort();
-  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js'], 'only merge-guard and test-guard read a Bash call\'s command');
+  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js', 'lib/steering.js'], 'only merge-guard, test-guard, and the steering module read a Bash call\'s command');
   const T = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-0187-'));
   try {
     fs.writeFileSync(path.join(T, 'reader.js'), "const cmd = input.tool_input.command;\n");

@@ -86,6 +86,16 @@ module.exports = ({ assert, path, fixture }) => {
     2,
     'a document naming the variable does not allow its read',
   );
+  assert.deepEqual(
+    scan({ 'plugin/hooks/steer.js': 'const v = process.env.SUPERDEV_STEER_FILE;', 'plugin/skills/c.md': 'Set `SUPERDEV_STEER_FILE` on the start line.\n' }),
+    [],
+    'SUPERDEV_STEER_FILE passes in code and in shipped Markdown (ADR 0316)',
+  );
+  assert.equal(
+    scan({ 'plugin/hooks/rogue.js': 'const v = process.env.SUPERDEV_STEER_FILE_X;' }).length,
+    1,
+    'a longer name that starts with SUPERDEV_STEER_FILE is still flagged',
+  );
 
   // --- what passes ---
   const clean = {

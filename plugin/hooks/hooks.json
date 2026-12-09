@@ -20,6 +20,14 @@
     ],
     "PreToolUse": [
       {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$SUPERDEV_STEER_FILE\" ] || node \"${CLAUDE_PLUGIN_ROOT}/hooks/steer.js\""
+          }
+        ]
+      },
+      {
         "matcher": "Bash",
         "hooks": [
           {

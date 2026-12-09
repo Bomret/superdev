@@ -17,7 +17,7 @@
 //      `'SUPERDEV_X': v`, `['SUPERDEV_X']: v`, shorthand `{ SUPERDEV_X }`), a `const SUPERDEV_X` binding, or a `SUPERDEV_X=` prefix in text. A string that
 //      only contains the name (`includes('SUPERDEV_KB_')`) is neither a read nor a write and passes.
 //   4. A shipped Markdown file that names a `SUPERDEV_` identifier.
-//   The heredoc delimiter `SUPERDEV_TEXT_EOF` is allowed by name in every form.
+//   The heredoc delimiter `SUPERDEV_TEXT_EOF` and the steering-file path variable `SUPERDEV_STEER_FILE` (ADR 0316) are allowed by name in every form.
 // simplicity: regexes over comment-stripped text, not a parser; `process.env` held in an alias escapes the non-`SUPERDEV_` read form, a computed key matches no form (one
 // built by concatenation, `process.env['SUPERDEV_' + k]`, or held in a variable, `process.env[name]`), and a destructuring default nests braces one level deep at most. upgrade: a JS tokenizer if shipped code ever hides a read in one.
 
@@ -55,7 +55,7 @@ function envReads(text) {
   return names;
 }
 
-const OWN = 'SUPERDEV_(?!TEXT_EOF(?![A-Za-z0-9_]))[A-Za-z0-9_]*';
+const OWN = 'SUPERDEV_(?!(?:TEXT_EOF|STEER_FILE)(?![A-Za-z0-9_]))[A-Za-z0-9_]*';
 const OWN_RE = new RegExp(`^${OWN}$`);
 
 // The `SUPERDEV_` names the text uses on any object: a property read or write, a bracket read or write, a

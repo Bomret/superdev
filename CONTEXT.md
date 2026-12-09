@@ -583,6 +583,12 @@ _Avoid: "headless run" (that names the process, not the posture)_
 **Relayed stop**: the end of a conducted session at a question: one line naming the question, no blocked status or block comment in the slice store, and the ledger step closed as a block closes it. The conductor shows the question to the operator and resumes the same session with the answer verbatim (ADR 0304).
 _Avoid: "block" (a block writes the store), "pause"_
 
+**Steering entry**: one numbered instruction the operator gives a participant's running **Conducted run** through the conductor: a hint or a stop. A hint is text an agent takes once as attributed data. A stop denies every later subagent call and the controller's dispatches, edits, and test runs until the conductor next starts or resumes that participant. The entry lives in a steering file beside the **Conduct record**. The participant's own hooks read it (ADR 0316).
+_Avoid: "message" (a cross-session message is no steering entry), "interrupt", "kill"_
+
+**Output tail**: the capped last lines of one test run's output. `scope.js test` keeps it in the run root, outside the files the run-state push carries. The run's **Run trace** line points at it. It is the generic record of why a run failed, and superdev reads no runner's output format.
+_Avoid: "test log" (the runner's own report), "failure parse"_
+
 **Gate**: a cross-repository blocker `/superdev:plan` marks with a kind on the gated slice. A `base` gate clears once the producer's pull request merged into the producer's own base branch. The conductor then fast-forwards that checkout's local base. A `release` gate clears once the producer's deploy-target `Version:` command prints a version other than the one it printed before the producer's merge. An unmarked cross-repository blocker is no gate (ADR 0305).
 _Avoid: "release gate" for every kind, "hard dependency"_
 

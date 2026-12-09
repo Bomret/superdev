@@ -71,7 +71,9 @@ oldest-first, git-ignored record of how the slice unfolded, and you own it.
 - **Seed it** with a header (slice `<id>` and title) before the slice's first dispatch, or before you start a tiny
   slice.
 - **Pass its path** to every agent you dispatch for the slice, implementer, fix implementers, and reviewers, and tell
-  each to append to it as it works.
+  each to append to it as it works. Tell each implementer, build and fix dispatches alike, to append one line after
+  each failing `scope.js test` run, what failed and what it tries next (an expected RED run, one short line), in the
+  append shape `merge-guard` and `test-guard` exempt (INV-0236, ADR 0300). The sweep fix dispatch is outside this.
 - **After each agent returns**, append a one-line outcome yourself: agent, status, commit range or finding count.
 
 **Mark each dispatch.** Applies before each `implementer` or `slice-reviewer` dispatch, and before each resume message

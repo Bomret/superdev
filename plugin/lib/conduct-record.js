@@ -12,13 +12,15 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE, STAGES } = require('./ledger.js');
+const { statusLines } = require('./conduct-status.js');
+const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipant, archiveAll } = require('./steering.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
 // record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
 // gate, each holding `<field>: <value>` lines (an empty field has no line). Only this module reads and writes it.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
-const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'failed'];
+const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'failed'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The form of a released version, owned here: the gate's `version-before` and `version` hold it.
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
@@ -230,12 +232,52 @@ function get(cwd, args) {
   if (lines.length) console.log(lines.join('\n'));
 }
 
+// One block per participant, in record order. Reads the record without its lock and writes nothing (INV-0220).
+function status(cwd, args) {
+  const [label, ...extra] = args;
+  noExtra('status', extra);
+  const rec = readRecord(cwd, label);
+  const lines = statusLines(rec, label.split('/')[1], { dir: conductDir(cwd), label });
+  if (lines.length) console.log(lines.join('\n'));
+}
+
+// `steer <L> --component <c> hint [--agent <type>|controller]` appends one Steering entry, the hint read from stdin; `stop` appends a
+// stop entry and reads no stdin; `archive` moves the participant's entries and taken markers aside. Each prints nothing but `archive`,
+// which prints the steering file's absolute path.
+function steer(cwd, args, stdin) {
+  const component = need('steer', '--component', takeOption(args, '--component', 'conduct steer: '));
+  const agent = takeOption(args, '--agent', 'conduct steer: ');
+  const [label, action, ...extra] = args;
+  noExtra('steer', extra);
+  if (action !== 'hint' && action !== 'stop' && action !== 'archive') fail(`conduct steer: "${action || ''}" is none of hint|stop|archive`);
+  if (agent !== undefined && action !== 'hint') fail('conduct steer: --agent belongs to hint');
+  if (agent !== undefined && agent !== 'controller' && !AGENT_RE.test(agent)) {
+    fail(`conduct steer: --agent "${agent}" is neither controller nor the name of one of superdev's agents`);
+  }
+  const text = stdin.replace(/\r?\n$/, '');
+  if (action === 'hint' && text.trim() === '') fail('conduct steer: hint needs its text on stdin');
+  parseLabel(label);
+  const dir = conductDir(cwd);
+  const file = steerFile(dir, label, component);
+  withRunLock(dir, () => {
+    if (!load(dir, label).rec.components.has(component)) fail(`conduct: no component "${component}" in the record`);
+    if (action === 'hint') appendHint(file, agent === undefined ? '*' : agent, text);
+    else if (action === 'stop') appendStop(file);
+    else archiveParticipant(file);
+  });
+  if (action === 'archive') console.log(file);
+}
+
+// Removes the record, and archives every participant's steering entries and taken markers with it.
 function remove(cwd, args) {
   const [label, ...extra] = args;
   noExtra('remove', extra);
   const { file } = parseLabel(label);
   const dir = conductDir(cwd);
-  withRunLock(dir, () => fs.rmSync(path.join(dir, file), { force: true }));
+  withRunLock(dir, () => {
+    archiveAll(steerDir(dir, label));
+    fs.rmSync(path.join(dir, file), { force: true });
+  });
 }
 
 // Refuses, naming each checkout and the remedy, when a checkout other than this one holds this label's record. `conduct elsewhere <label> <path>...`:
@@ -301,6 +343,7 @@ function markerVerdict(text) {
   if ((m = /^conducted: question (.+)$/.exec(last))) return `relayed ${m[1]}`;
   if ((m = /^conducted: ship-question (.+)$/.exec(last))) return `ship-question ${m[1]}`;
   if (last === 'conducted: waiting') return 'waiting';
+  if (last === 'conducted: stopped') return 'stopped';
   return 'failed no-marker';
 }
 
@@ -321,14 +364,14 @@ function auth(args, stdin) {
   console.log('usable');
 }
 
-const SUBS = { init, add, set, clear, get, remove, elsewhere };
+const SUBS = { init, add, set, clear, get, status, steer, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
   if (sub === 'auth') return auth(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|remove|elsewhere|classify|auth`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 

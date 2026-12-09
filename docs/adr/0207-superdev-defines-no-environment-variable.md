@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0316](0316-the-conductor-steers-a-running-session-through-a-file-its-hooks-read.md), which
+excepts `SUPERDEV_STEER_FILE`, the steering-file path the conductor sets on its own `claude -p` lines.
+
 **Amends:** [ADR 0069](0069-the-knowledge-base-backend-is-five-command-templates.md), whose templates take
 their placeholders as one JSON file instead of environment variables;
 [ADR 0130](0130-a-backend-command-runs-under-a-time-bound.md) and

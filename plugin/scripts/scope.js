@@ -88,7 +88,7 @@ function verbRoot(cwd, slug) {
 // --- trace and windows: the read-only verbs over `lib/trace-window.js` (ADR 0117, ADR 0261, INV-0117, INV-0196) ---------
 
 // The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
+const TRACE_KINDS = ['edit', 'run', 'run-start', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
 const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
 
 // Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice`, `--kind` (a comma
@@ -608,7 +608,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-own':
       libDodOwn().verbDodOwn(args, stdinJson);
       break;
-    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, and `set … question -` read stdin.
+    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, `set … question -`, and `steer … hint` read stdin.
     case 'conduct':
       libConduct().verbConduct(cwd, args, stdinJson);
       break;
@@ -641,7 +641,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--window', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--window', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 function asksForHelp(argv) {
@@ -667,17 +667,18 @@ function helpTarget(argv) {
   return [argv[0]];
 }
 
-// True for `conduct classify`, `conduct auth`, and `conduct set <label> question -` (flags may stand anywhere, each with its values), the
-// `conduct` calls that read stdin.
+// True for `conduct classify`, `conduct auth`, `conduct set <label> question -`, and `conduct steer <label> … hint` (flags may stand
+// anywhere, each with its values), the `conduct` calls that read stdin.
 const isConductStdinInvocation = (argv) => {
   if (argv[0] !== 'conduct') return false;
   if (argv[1] === 'classify' || argv[1] === 'auth') return true;
-  if (argv[1] !== 'set') return false;
+  if (argv[1] !== 'set' && argv[1] !== 'steer') return false;
   const positional = [];
   for (let i = 2; i < argv.length; i++) {
     if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
     else positional.push(argv[i]);
   }
+  if (argv[1] === 'steer') return positional[1] === 'hint';
   return positional[1] === 'question' && positional[2] === '-';
 };
 
