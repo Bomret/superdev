@@ -283,22 +283,20 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   fs.utimesSync(lock, old, old);
   assert.strictEqual(append().status, 0, 'an append lands over an old lock');
   assert.ok(!fs.existsSync(lock), 'the old lock is gone');
-  // A holder killed with its lock fresh: its token names a dead process, so the append breaks the lock at once, long before the
-  // stale age. The child records the lock's age at the moment it is moved aside; a waiter with no dead-process check breaks it only at the stale age.
+  // A holder killed with its lock in place: its token names a dead process. The lock's mtime is set an hour into the future, so
+  // the stale-age rule can never break it and only the dead-holder check can. A waiter with no dead-holder check waits forever,
+  // and its 90 s bound kills it, which assertSpawnDecided reports as no verdict (INV-0009).
   const holder = spawn(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(lock)}, process.pid + '-tok', { flag: 'wx' }); console.log('held'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   holder.kill('SIGKILL');
   await new Promise((resolve) => holder.on('exit', resolve));
   assert.ok(fs.existsSync(lock), 'the killed holder left its lock');
-  const code = `const fs = require('fs'); const lock = ${JSON.stringify(lock)}; let age = null; const rename = fs.renameSync;` +
-    `fs.renameSync = (a, b) => { if (a === lock && age === null) age = Date.now() - fs.statSync(a).mtimeMs; return rename(a, b); };` +
-    `const ok = require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'late'] }); console.log(JSON.stringify({ ok, age }));`;
+  const ahead = new Date(Date.now() + 3600 * 1000);
+  fs.utimesSync(lock, ahead, ahead);
+  const code = `const ok = require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'late'] }); console.log(JSON.stringify({ ok }));`;
   const dead = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 90000, killSignal: 'SIGKILL' });
   assertSpawnDecided(dead, 'append behind a dead holder');
-  const { ok, age } = JSON.parse(dead.stdout);
-  assert.ok(ok, 'an append lands behind the killed holder\'s lock');
-  const staleMs = Number(/const LOCK_STALE_MS = (\d+)/.exec(fs.readFileSync(require.resolve('../plugin/lib/run-digest.js'), 'utf8'))[1]);
-  assert.ok(age !== null && age < staleMs / 2, `the dead holder's lock was broken while young (age ${age} ms, half the stale age bounds it)`);
+  assert.ok(JSON.parse(dead.stdout).ok, 'an append lands behind the killed holder\'s lock');
   assert.strictEqual(traceText(f).split('\n').filter((l) => l.includes(' edit impl late')).length, 2, 'both appends landed');
   assert.ok(!fs.existsSync(lock), 'the lock was broken and released');
   assert.strictEqual(write(f).stderr, '', 'no tamper after the broken lock');
@@ -322,27 +320,39 @@ test('#lock-live: a lock a live process holds, younger than the stale age, is wa
   assert.ok(!fs.existsSync(path.join(f.root, 'digest.lock')), 'the lock is released');
 });
 
+// The holders hand off through marker files, never a clock: the first stays inside its hold until the second is inside its own,
+// and the second stays inside until the test releases it. Each wait has a 30 s ceiling that only turns a hang into its own exit
+// code, so a regressed lock fails with a decided verdict naming the wait (INV-0009).
 test('#lock-owner: a holder whose lock was broken after the stale bound removes no lock but its own, so the holder after it keeps its lock.', async () => {
   const f = fixture();
   const lock = path.join(f.root, 'digest.lock');
+  const secondIn = path.join(f.root, 'second-in');
+  const release = path.join(f.root, 'release');
   const digestPath = require.resolve('../plugin/lib/run-digest.js');
-  const nap = 'const nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);';
-  const run = (body) => spawn(process.execPath, ['-e',
-    `const { withRunLock } = require(${JSON.stringify(digestPath)}); ${nap} withRunLock(${JSON.stringify(f.root)}, () => { ${body} });`], { stdio: ['ignore', 'pipe', 'ignore'] });
-  const first = run("console.log('held'); nap(1500);");
-  let firstGone = false;
-  first.on('exit', () => { firstGone = true; });
+  const waitFor = 'const waitFor = (file, code) => { const until = Date.now() + 30000; while (!require("fs").existsSync(file)) {' +
+    ' if (Date.now() > until) process.exit(code); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5); } };';
+  const run = (body) => {
+    const p = spawn(process.execPath, ['-e',
+      `const { withRunLock } = require(${JSON.stringify(digestPath)}); ${waitFor} withRunLock(${JSON.stringify(f.root)}, () => { ${body} });`], { stdio: ['ignore', 'pipe', 'ignore'] });
+    p.exited = new Promise((resolve) => p.on('exit', (code, signal) => resolve(code ?? signal)));
+    return p;
+  };
+  const first = run(`console.log('held'); waitFor(${JSON.stringify(secondIn)}, 4);`);
   await new Promise((resolve) => first.stdout.once('data', resolve));
   const aged = new Date(Date.now() - 3600 * 1000);
   fs.utimesSync(lock, aged, aged);
-  const second = run("console.log('in'); nap(3500);");
-  let secondIn = false;
-  second.stdout.on('data', () => { secondIn = true; });
-  await new Promise((resolve) => first.on('exit', resolve));
-  assert.ok(secondIn, 'the second holder broke the old lock and was inside before the first ended');
-  assert.ok(fs.existsSync(lock), 'the first holder left the second holder\'s lock alone');
-  await new Promise((resolve) => second.on('exit', resolve));
-  assert.ok(!fs.existsSync(lock), 'the second holder released its own lock');
+  const second = run(`require('fs').writeFileSync(${JSON.stringify(secondIn)}, ''); waitFor(${JSON.stringify(release)}, 5);`);
+  try {
+    assert.strictEqual(await first.exited, 0, 'the second holder broke the old lock and was inside before the first ended (exit 4: the first holder\'s wait for the second reached its ceiling)');
+    assert.ok(fs.existsSync(lock), 'the first holder left the second holder\'s lock alone');
+    fs.writeFileSync(release, '');
+    assert.strictEqual(await second.exited, 0, 'the second holder ended its hold (exit 5: its wait for the release marker reached its ceiling)');
+    assert.ok(!fs.existsSync(lock), 'the second holder released its own lock');
+  } finally {
+    // A failed assertion leaves the second holder waiting on a marker the test never writes.
+    second.kill('SIGKILL');
+    await second.exited;
+  }
 });
 
 // The test holds the lock and watches whether the trace appears under it: adopt that moves the trace outside the lock
