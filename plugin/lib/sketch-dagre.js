@@ -23,20 +23,21 @@ function load() {
 }
 
 // Lays out a top-to-bottom graph. `nodes` are `{ id, width, height }`, `edges` are `{ from, to, width, height }` in
-// source order. Returns the node centres, each edge's points and label centre, and the graph's size.
+// source order. Returns the node centres, each edge's points and label centre.
 function layout(nodes, edges) {
   const d = load();
   const g = new d.graphlib.Graph({ multigraph: true });
-  g.setGraph({ rankdir: 'TB', nodesep: 40, ranksep: 50, edgesep: 20, marginx: 12, marginy: 12 });
-  for (const n of nodes) g.setNode(n.id, { width: n.width, height: n.height });
-  edges.forEach((e, i) => g.setEdge(e.from, e.to, { width: e.width, height: e.height, labelpos: 'c' }, `e${i}`));
+  g.setGraph({ rankdir: 'TB', nodesep: 40, ranksep: 50, edgesep: 20 });
+  // graphlib keys plain objects by id, so an id such as `constructor` or `__proto__` reaches `Object.prototype`:
+  // the layout sees opaque keys instead.
+  const key = new Map(nodes.map((n, i) => [n.id, `n${i}`]));
+  for (const n of nodes) g.setNode(key.get(n.id), { width: n.width, height: n.height });
+  edges.forEach((e, i) => g.setEdge(key.get(e.from), key.get(e.to), { width: e.width, height: e.height, labelpos: 'c' }, `e${i}`));
   d.layout(g);
   return {
-    width: g.graph().width,
-    height: g.graph().height,
-    nodes: nodes.map((n) => ({ x: g.node(n.id).x, y: g.node(n.id).y })),
+    nodes: nodes.map((n) => ({ x: g.node(key.get(n.id)).x, y: g.node(key.get(n.id)).y })),
     edges: edges.map((e, i) => {
-      const l = g.edge(e.from, e.to, `e${i}`);
+      const l = g.edge(key.get(e.from), key.get(e.to), `e${i}`);
       return { points: l.points.map((p) => ({ x: p.x, y: p.y })), x: l.x, y: l.y };
     }),
   };

@@ -118,8 +118,9 @@ opens (ADR 0319).
   page. The page is a function of the source: write and correct the source only.
 - **Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.**
 - **HTML with an inline `<style>` block and no script.** No network request, no external stylesheet, no build step,
-  and no local server. The renderer refuses a source holding a script, an event handler, a `javascript:` link, or a
-  reference to a remote resource. The page opens by double-click and draws whole with no network.
+  and no local server. The renderer refuses a source holding a script, an event handler, a `javascript:` link, a
+  link or resource reference other than a `#fragment` of the page, or a diagram block not written exactly
+  `<pre class="mermaid">`. The page opens by double-click and draws whole with no network.
 - **Throwaway.** Neither file enters the epic, the pull request, or the knowledge base, and `/superdev:document`
   never reconciles them.
 

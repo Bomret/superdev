@@ -5,7 +5,7 @@
 // Reads `.superdev/design/src/<feature-slug>.html`, replaces the text of each `<pre class="mermaid">` block with one
 // inline `<svg>`, and writes `.superdev/design/<feature-slug>.html` atomically, creating `.superdev/design/` when
 // absent. Everything outside the blocks' text passes through byte for byte. Exit 0 on a written page; exit 1 on a
-// render refusal, which writes no page and removes a page already at the output path; exit 2 on a mistaken call.
+// render refusal, which writes no page and removes a page already at the output path (an unexpected error removes it too); exit 2 on a mistaken call.
 // Each refusal and each mistaken call prints one stderr line. `--help` or `-h` anywhere prints the usage on stdout
 // and exits 0, reading nothing (INV-0205).
 
@@ -59,8 +59,8 @@ function main() {
   try {
     out = renderPage(text);
   } catch (err) {
-    if (!err.isRefusal) throw err;
     fs.rmSync(page, { force: true });
+    if (!err.isRefusal) throw err;
     const where = err.block ? `block ${err.block}, line ${err.line}` : `line ${err.line}`;
     process.stderr.write(`sketch-render: refused: ${src}: ${where}: ${err.message}\n`);
     process.exit(1);

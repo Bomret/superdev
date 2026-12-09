@@ -1177,9 +1177,13 @@ segment removed, `.superdev/design/` created when absent. The page is written at
   is not a file directly inside a `.superdev/design/src/` folder. `--help` or `-h` anywhere prints the usage on
   stdout and exits 0, reading nothing (INV-0205).
 - **Whole-source refusal** (`lib/sketch-scan.js`), before any block is parsed: a `<script` tag in any case, an
-  `on<letters>=` attribute inside a tag, a `javascript:` attribute value, and a remote reference (`http:`, `https:`,
-  or protocol-relative `//`) as a `src` or `href` value, in a CSS `url(`, or in an `@import`. It reads tags, their
-  attributes, and `<style>` blocks, so text between tags that mentions an address renders as written.
+  `on<letters>` attribute, a `javascript:` attribute value (character references decoded), a URL-bearing attribute
+  (`href`, `xlink:href`, `src`, and the like) holding anything but a `#fragment`, an attribute that loads or embeds
+  a resource whatever it holds (`srcdoc`, `srcset`, `data`, `poster`, `action`, `formaction`), a `<meta http-equiv>`,
+  and CSS (`<style>` block, `style` attribute, SVG paint attribute) holding `url(` or `src(` with anything but a
+  `#fragment`, `image-set(`, `@import`, or a backslash outside a quoted string. It tokenizes every tag as a browser
+  does, quoted values and comments included, so text between tags that mentions an address renders as written. A
+  `<pre>` whose class names `mermaid` in any form but exactly `<pre class="mermaid">` refuses too.
 - **Blocks** (`lib/sketch-source.js`). A block is a `<pre class="mermaid">` element. Its ordinal is 1-based in
   source order, and its line numbers are the source file's, a CRLF counted as one line end. Its text is HTML-decoded
   first: every numeric character reference and the named references `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,

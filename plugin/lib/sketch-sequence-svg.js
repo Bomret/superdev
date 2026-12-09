@@ -5,7 +5,7 @@
 // call solid and a reply dashed, a self-message as a loop beside its lifeline, and each band as a filled rectangle
 // behind the messages it wraps. Every id carries the block's ordinal (ADR 0319).
 
-const { bounds, num, svg, text, textWidth } = require('./sketch-svg.js');
+const { bounds, marker, num, svg, text, textWidth } = require('./sketch-svg.js');
 
 const PAD = 14;
 const BOX_HEIGHT = 34;
@@ -69,21 +69,18 @@ function rows(chart, { index, centres }) {
 function drawSequence(chart, ordinal) {
   const cols = columns(chart);
   const placed = rows(chart, cols);
-  const bottom = (placed.length ? Math.max(...placed.map((p) => p.box[1].y)) : BOX_HEIGHT) + ROW / 2;
+  const bottom = Math.max(...placed.map((p) => p.box[1].y)) + ROW / 2;
+  const parts = [marker(ordinal, LINE)];
   const arrow = `sk${ordinal}-arrow`;
-  const parts = [
-    `<defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"`
-      + ` orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${LINE}"/></marker></defs>`,
-  ];
   const extent = [];
   for (const b of chart.bands) {
     const covered = placed.slice(b.first, b.last + 1).flatMap((p) => p.box);
     const x = Math.min(...covered.map((c) => c.x)) - BAND_PAD;
     const y = Math.min(...covered.map((c) => c.y)) - BAND_PAD;
-    const w = Math.max(...covered.map((c) => c.x)) + BAND_PAD - x;
-    const h = Math.max(...covered.map((c) => c.y)) + BAND_PAD - y;
-    extent.push({ x, y }, { x: x + w, y: y + h });
-    parts.push(`<rect x="${num(x)}" y="${num(y)}" width="${num(w)}" height="${num(h)}" fill="rgb(${b.rgb.join(',')})"/>`);
+    const x2 = Math.max(...covered.map((c) => c.x)) + BAND_PAD;
+    const y2 = Math.max(...covered.map((c) => c.y)) + BAND_PAD;
+    extent.push({ x, y }, { x: x2, y: y2 });
+    parts.push(`<rect x="${num(x)}" y="${num(y)}" width="${num(x2 - x)}" height="${num(y2 - y)}" fill="rgb(${b.rgb.join(',')})"/>`);
   }
   chart.participants.forEach((p, i) => {
     const c = cols.centres[i];

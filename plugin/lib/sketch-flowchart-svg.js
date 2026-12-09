@@ -5,7 +5,7 @@
 // on a background. Every id carries the block's ordinal, so two diagrams on one page share none (ADR 0319).
 
 const { layout } = require('./sketch-dagre.js');
-const { bounds, esc, num, svg, text, textWidth } = require('./sketch-svg.js');
+const { bounds, esc, marker, num, svg, text, textWidth } = require('./sketch-svg.js');
 
 const NODE_PAD = 14;
 const NODE_HEIGHT = 34;
@@ -30,10 +30,7 @@ function layoutFlowchart(chart) {
 function drawFlowchart(chart, laid, ordinal) {
   const { sized, edges, placed } = laid;
   const arrow = `sk${ordinal}-arrow`;
-  const parts = [
-    `<defs><marker id="${arrow}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"`
-      + ` orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${LINE}"/></marker></defs>`,
-  ];
+  const parts = [marker(ordinal, LINE)];
   placed.edges.forEach((e) => {
     const d = e.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${num(p.x)},${num(p.y)}`).join(' ');
     parts.push(`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.5" marker-end="url(#${arrow})"/>`);

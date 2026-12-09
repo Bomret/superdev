@@ -111,9 +111,9 @@ function parseFlowchart(lines, block) {
       const close = s.indexOf('|', pos + 1);
       if (close === -1) refuse('edge label is not closed with |');
       label = s.slice(pos + 1, close).trim();
-      if (label.startsWith('"') && label.endsWith('"') && label.length >= 2) label = label.slice(1, -1);
-      if (label.trim() === '') refuse('edge label contains nothing');
-      label = mermaidText(label.trim());
+      if (label.startsWith('"') && label.endsWith('"') && label.length >= 2) label = label.slice(1, -1).trim();
+      if (label === '') refuse('edge label contains nothing');
+      label = mermaidText(label);
       pos = skipSpace(s, close + 1);
     }
     const to = nodeRef(s, pos, refuse);

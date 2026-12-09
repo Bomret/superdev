@@ -1,6 +1,6 @@
 'use strict';
 
-// sketch-svg.js: the SVG text a design sketch diagram is drawn with: XML escaping, fixed-precision numbers, the
+// sketch-svg.js: the SVG text a design sketch diagram is drawn with: XML escaping, the arrowhead marker, fixed-precision numbers, the
 // monospace label sizing at 0.6 em per character, and a `<text>` fitted to that width (ADR 0319).
 
 const FONT = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
@@ -27,6 +27,12 @@ function text(s, x, y, fill) {
     + ` textLength="${num(textWidth(s))}" lengthAdjust="spacingAndGlyphs">${esc(s)}</text>`;
 }
 
+// The `<defs>` holding the block's arrowhead `<marker>`, id `sk<ordinal>-arrow`, filled with `fill`.
+function marker(ordinal, fill) {
+  return `<defs><marker id="sk${ordinal}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"`
+    + ` orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${fill}"/></marker></defs>`;
+}
+
 const MARGIN = 12;
 
 // The smallest box holding every point given, grown by a margin: `{ x, y, width, height }`.
@@ -46,4 +52,4 @@ function svg(box, body) {
     + `${body}</svg>`;
 }
 
-module.exports = { CHAR, FONT_SIZE, bounds, esc, num, svg, text, textWidth };
+module.exports = { CHAR, FONT_SIZE, bounds, esc, marker, num, svg, text, textWidth };

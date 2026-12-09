@@ -171,6 +171,33 @@ test('A whole-source refusal exits 1 naming the line and no block, removes a pag
     'a remote url( in the style block': '<style>\nbody { background: url( "https://example.com/a.png" ); }\n</style>',
     'a remote @import in the style block': '<style>\n@import "https://example.com/a.css";\n</style>',
     'a protocol-relative @import url(': '<style>\n@import url(//example.com/a.css);\n</style>',
+    'a handler after a > inside a quoted value': '<div title="a>b" onclick="alert(1)">x</div>',
+    'a handler after a quote in an attribute name': "<a b'c>x</a><div onclick=alert(1) d'>y</div>",
+    'a handler with slashes for spaces': '<img/src=x/onerror=alert(1)>',
+    'a handler after an empty comment': '<!--><div onclick="x()">y</div>-->',
+    'a handler after a comment closed by --!>': '<!-- x --!><div onclick="x()">y</div>',
+    'a javascript: href spelled with a named reference': '<a href="java&Tab;script:alert(1)">x</a>',
+    'a srcdoc': '<iframe srcdoc="&lt;b&gt;x&lt;/b&gt;"></iframe>',
+    'a data: iframe src': '<iframe src="data:text/html;base64,PGI+eDwvYj4="></iframe>',
+    'a data: img src': '<img src="data:image/png;base64,AAAA">',
+    'a relative img src': '<img src="a.png">',
+    'a srcset': '<img srcset="https://example.com/a.png 1x">',
+    'an object data': '<object data="https://example.com/a.swf"></object>',
+    'a video poster': '<video poster="https://example.com/a.png"></video>',
+    'a form action': '<form action="https://example.com"></form>',
+    'a formaction': '<button formaction="https://example.com">x</button>',
+    'a meta refresh': '<meta http-equiv="refresh" content="0;url=https://example.com">',
+    'a CSS image-set': '<div style="background:image-set(\'https://example.com/a.png\' 1x)">x</div>',
+    'a CSS escape in a style attribute': '<div style="background:u\\72l(https://example.com/a.png)">x</div>',
+    'a CSS url( spelled with a character reference': '<div style="background:&#117;rl(https://example.com/a.png)">x</div>',
+    'a remote url( in an SVG paint attribute': '<svg><rect fill="url(https://example.com/p.svg#a)"/></svg>',
+    'a remote url( after a > in a quoted style': '<div title="a>b" style="background:url(//example.com/a.png)">x</div>',
+    'a diagram block with single quotes': "<pre class='mermaid'>flowchart TB</pre>",
+    'a diagram block with an extra attribute': '<pre class="mermaid" id="a">flowchart TB</pre>',
+    'a diagram block with an attribute first': '<pre id="a" class="mermaid">flowchart TB</pre>',
+    'a diagram block with extra whitespace': '<pre  class="mermaid">flowchart TB</pre>',
+    'a diagram block in upper case': '<PRE CLASS="mermaid">flowchart TB</PRE>',
+    'a diagram block with a second class': '<pre class="mermaid wide">flowchart TB</pre>',
   };
   for (const [name, bad] of Object.entries(cases)) {
     const html = source(BEFORE).replace('</body>', `${bad}\n</body>`);
@@ -229,6 +256,35 @@ test('A block refusal exits 1 naming the block ordinal and the line, removes a p
   }
   const empty = source(BEFORE, '%% nothing here\n');
   assertRefused(empty, 2, lineOf(empty, '<pre class="mermaid">', 2), 'an empty block');
+});
+
+test('Fragment links, a fragment url(), a quoted > in a value, and a comment mentioning markup render.', () => {
+  const extra = '<a href="#top">up</a><div title="a>b" style="background:url(#g)">x</div><!-- a note -->';
+  const d = design(source(BEFORE).replace('</body>', `${extra}\n</body>`));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(fs.readFileSync(d.page, 'utf8').includes(extra), 'the extra markup passes through');
+});
+
+test('Node and participant ids that name Object.prototype members render.', () => {
+  const ids = ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__'];
+  const flow = `flowchart TB\n${ids.map((id, i) => `  ${id} --> ${ids[(i + 1) % ids.length]}`).join('\n')}`;
+  const seq = `sequenceDiagram\n${ids.map((id, i) => `  ${id}->>${ids[(i + 1) % ids.length]}: hi`).join('\n')}`;
+  const d = design(source(flow, seq));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [f, q] = svgs(fs.readFileSync(d.page, 'utf8'));
+  assert.strictEqual((f.match(/<rect/g) || []).length, ids.length, 'a box per flowchart node');
+  for (const id of ids) assert.ok(f.includes(`>${id}</text>`) && q.includes(`>${id}</text>`), `${id} is drawn in both`);
+});
+
+test('A large flowchart of chained edges renders with a box per node.', () => {
+  const n = 200;
+  const body = Array.from({ length: n - 1 }, (_, i) => `  N${i} --> N${i + 1}`).join('\n');
+  const d = design(source(`flowchart TB\n${body}`));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual((svgs(fs.readFileSync(d.page, 'utf8'))[0].match(/<rect/g) || []).length, n);
 });
 
 test('Self-loops, cycles, isolated nodes, and a node named only in an edge render.', () => {

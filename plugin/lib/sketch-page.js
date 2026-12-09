@@ -12,7 +12,7 @@ const { drawFlowchart, layoutFlowchart } = require('./sketch-flowchart-svg.js');
 const { parseSequence } = require('./sketch-sequence.js');
 const { drawSequence } = require('./sketch-sequence-svg.js');
 
-// The block parsed and laid out, ready to draw, by the diagram type its first significant line names.
+// The block's `<svg>`, drawn by the diagram type its first significant line names.
 function prepare(block) {
   const sig = significant(block.lines);
   if (sig.length === 0) {
@@ -23,11 +23,10 @@ function prepare(block) {
   if (head === 'flowchart TB') {
     const chart = parseFlowchart(block.lines, block.ordinal);
     const laid = layoutFlowchart(chart);
-    return () => drawFlowchart(chart, laid, block.ordinal);
+    return drawFlowchart(chart, laid, block.ordinal);
   }
   if (head === 'sequenceDiagram') {
-    const chart = parseSequence(block.lines, block.ordinal);
-    return () => drawSequence(chart, block.ordinal);
+    return drawSequence(parseSequence(block.lines, block.ordinal), block.ordinal);
   }
   return fail(`diagram type "${head}" is not supported; the first line is "flowchart TB" or "sequenceDiagram"`,
     { block: block.ordinal, line: sig[0].line });
@@ -36,11 +35,11 @@ function prepare(block) {
 function renderPage(text) {
   scanSource(text);
   const found = blocks(text);
-  const drawers = found.map(prepare);
+  const svgs = found.map(prepare);
   let out = '';
   let at = 0;
   found.forEach((b, i) => {
-    out += text.slice(at, b.start) + drawers[i]();
+    out += text.slice(at, b.start) + svgs[i];
     at = b.end;
   });
   return out + text.slice(at);

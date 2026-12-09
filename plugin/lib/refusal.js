@@ -1,6 +1,6 @@
 'use strict';
 
-// refusal.js: the refusal error, an Error that the CLIs (`scope.js`, `publish-kb.js`, `kb-patch.js`) print as one stderr line before they exit nonzero,
+// refusal.js: the refusal error, an Error that the CLIs (`scope.js`, `publish-kb.js`, `kb-patch.js`, `sketch-render.js`) print as one stderr line before they exit nonzero,
 // and `readPresent`, the read that keeps an absent file apart from one that is present but unreadable.
 
 const fs = require('fs');
