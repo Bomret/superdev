@@ -57,6 +57,16 @@ test('hint appends one numbered entry to the participant file under the conduct 
   assert.match(lines[1], /^2 \S+ hint implementer "second"$/);
 });
 
+test('a component named with a parent path writes its steering file inside the label\'s steer directory', () => {
+  const cwd = started('../x');
+  const file = fileOf(cwd, '../x');
+  const steerDir = path.join(cwd, '.superdev', 'conduct', 'feat-x.steer');
+  assert.ok(steer(cwd, '../x', 'hint', [], 'hi\n').ok);
+  assert.strictEqual(path.dirname(file), steerDir);
+  assert.strictEqual(entriesOf(file).length, 1);
+  assert.ok(!fs.existsSync(path.join(cwd, '.superdev', 'x.log')) && !fs.existsSync(path.join(cwd, '.superdev', 'conduct', 'x.log')));
+});
+
 test('a hint holding a newline and a line shaped like a stop entry stays one hint entry', () => {
   const cwd = started('api');
   const file = fileOf(cwd, 'api');

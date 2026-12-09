@@ -171,6 +171,16 @@ test('status reads no file for a tail mark outside tails/<id>.log and prints tai
   assert.doesNotMatch(r.out, /LEAKED/);
 });
 
+test('status reads no file for a tail mark that climbs out of the run root and prints tail missing', () => {
+  const a = dir();
+  const root = runRootOf(a, { tailMark: '../../ledger.md' });
+  fs.writeFileSync(path.join(root, '..', '..', 'ledger.md'), 'LEAKED\n');
+  const r = conduct(conductOf([['alpha', a]]), ['status', LABEL]);
+  assert.ok(r.ok);
+  assert.match(r.out, /alpha tail missing/);
+  assert.doesNotMatch(r.out, /LEAKED/);
+});
+
 test('status finds the run root of a participant whose record path is a linked worktree', () => {
   const main = dir();
   git(main, 'init', '-q');
