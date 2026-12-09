@@ -101,8 +101,10 @@ is the lone slice.
   (`state=all`, so a shipped feature's closed epic stays a candidate), keeping the issues whose `/parent`
   is `404`, pull requests skipped. Where the kept roots span both states, the open root is the anchor. A
   single closed root with no open one is the anchor too.
-- **List the slices beneath it.** **List feature slices** (`state=all`). The slices are every issue in
-  that response whose `/parent` resolves to this anchor's `number` (multi-slice), or none (single-slice).
+- **List the slices beneath it.** **List feature slices** (`state=all`, pull requests skipped). On a
+  multi-slice feature the slices are every issue in that response other than the anchor; on a single-slice
+  feature there are none. The parent relation decides the root only, never which issues are slices
+  (INV-0027).
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body. No
   such line means no dependency. **Resolve `#<n>`** with **Read a slice**: its `labels` array is the

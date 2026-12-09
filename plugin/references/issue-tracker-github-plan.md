@@ -35,8 +35,14 @@ calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) t
   resolves to `none`. With `gh`, `gh issue create` prints the issue URL: parse the `number` off it and
   fetch the `id` with **Read a slice**.
 - **Link a slice to its epic (sub-issue):** `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues`
-  with `{ "sub_issue_id": <the slice's global id> }`. Skip it for a single-slice feature. **Best-effort:**
-  log a `403`/`404` and carry on; the feature label, not the link, is how slices are found.
+  with `{ "sub_issue_id": <the slice's global id> }`. Skip it for a single-slice feature. **Not
+  best-effort:** the anchor rule reads the parent relation, so a slice left without a parent reads as a second
+  root (INV-0028). Whatever the link call returned, read the parent back with
+  `GET /repos/<owner>/<repo>/issues/<n>/parent`, and let the read-back alone decide: a `200` whose `number` is
+  the epic's is a linked slice. Anything else, a `404`, another parent, or a failed read, is a failed write.
+  Name every unlinked slice as `#<n>` with the exact link call that repairs it, and end `/plan` reporting
+  failure. Nothing is deleted, rolled back, or created again: the plan is repaired by writing the missing
+  links.
 - **Record a dependency (`depends-on`):**
   `POST /repos/<owner>/<repo>/issues/<blocked-number>/dependencies/blocked_by` with
   `{ "issue_id": <the blocker's global id> }` → `201`. **Not best-effort:** `/implement` reads blockers
@@ -44,7 +50,8 @@ calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) t
   and end `/plan` reporting failure. Nothing is deleted or rolled back: the plan is repaired by writing the
   missing edges. A token lacking Issues write fails every edge at once; report that as the single cause.
 - **Parallel-safe creation order:** create the epic first, then all slice creates in parallel, then the
-  sub-issue links and the dependency writes in parallel once every slice's `number` and `id` are known.
+  sub-issue links and the dependency writes in parallel once every slice's `number` and `id` are known,
+  then the parent read-backs in parallel once every link call has returned.
 
 ## Anchor lines
 
@@ -118,7 +125,8 @@ line whose tag `dod-line` cannot read or whose slice id the map lacks, so the ga
   as the global DoD, then links every new slice as its sub-issue. It also links the former lone slice, open
   or closed, under the new epic: `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues` with
   `{ "sub_issue_id": <the lone slice's global id> }`, so the epic stays the feature's one root. That link is
-  best-effort like every sub-issue link: log a failure and carry on. The lone issue is never edited, with two
+  checked like every sub-issue link, by the parent read-back **Link a slice to its epic** states, and a miss
+  ends `/plan` the same way. The lone issue is never edited, with two
   exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, and
   `**Intent:**` lines **migrate to the new epic's own body** and are removed from the lone issue, and it
   gains the epic as its sub-issue parent, since the epic is the anchor now.
