@@ -293,11 +293,16 @@ before `checkRun`, `treeState`, and the trace mark, so the wait reaches no field
 `lib/test-slots.js`'s `acquireSlot(cwd, { kind, tree })` resolves once the caller holds a slot, to `{ release, setGroup }`. The pool
 is `superdev-test-slots/<n>/` in the repository's git common dir, so every checkout and worktree shares it, `<n>` from 1 to the count. `test-slots.js` also exports `bootStamp`, `alive`, `procStart`, `sameProcess`, and `BOOT_MARGIN_MS`. `lib/run-starts.js`'s `runStarts(events)` takes `readTrace`'s events and returns one `{ id, kind, pid, at, slice, state }` per `run-start` line, oldest first. `state` is `ended` where a `run` line carries the `start=<id>` mark, `running` where the verb's pid is alive and its boot stamp is this boot's, and `ended unrecorded` otherwise. A `run-start` line carries an optional fifth field, the verb's process start in epoch milliseconds, which `runStarts` compares with `sameProcess` within `BOOT_MARGIN_MS`. A line without the field reads as before.
 A claim is an atomic `mkdir`. The slot then holds `record.json`. It names the verb's pid, its command's process group
-(`setGroup`, called through `superviseRuns`'s `onStart` as the watcher starts each command), the boot stamp, the verb, and the tree.
-A slot is free when its record names another boot (a stamp more than 10 minutes off). It is also free when the record names a dead
-pid whose group has no member on POSIX. On Windows the pid alone decides. A slot with no record, or with a record that does not
-parse, is free once 10 s old. A waiter takes a stale record by renaming it to a name of its own.
-It polls every 200 ms and prints one stderr line naming the holder and the record path. It ends at once on SIGINT, SIGTERM, or
+(`setGroup`, called through `superviseRuns`'s `onStart` as the watcher starts each command), the boot stamp, the verb's process
+start, the verb, and the tree. The record's `start` is the verb's `procStart` reading, and is `null` where `ps` cannot read it.
+`procStart` runs `ps` with `TZ=UTC` and parses its text as UTC, so every reader reads one start whatever its own time zone (ADR 0317).
+A slot is free when its record names another boot (a stamp more than 10 minutes off). It is also free when its holder is gone and,
+on POSIX, its group has no member. The holder is gone when its pid is dead or runs a process whose start differs from `start` by
+more than `BOOT_MARGIN_MS`. On Windows the pid alone decides. A record with no `start` is judged by its pid and group alone. A slot with no record, or with a
+record that does not parse, is free once 10 s old. A waiter takes a stale record by renaming it to a name of its own.
+It polls every 200 ms and reads the pid's liveness on every poll. It keeps each start comparison per pid beside the `start` it
+judged, so it reads a live holder's start once. A poll that finds the pid dead drops the kept comparison, and a start `ps` cannot
+read is never kept. It prints one stderr line naming the holder and the record path. It ends at once on SIGINT, SIGTERM, or
 SIGHUP, holding nothing. Outside a repository, or where the pool cannot be written, the caller runs with no slot and one stderr
 line says so. A verb removes its record when its run ends with an exit status. A verb interrupted or killed while its command
 runs leaves the record, so on POSIX the slot frees once the command's group is empty.

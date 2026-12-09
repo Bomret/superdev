@@ -7,6 +7,9 @@ Bash ceiling no longer holds for the main session, and
 [ADR 0264](0264-a-subagent-waits-out-a-test-run-claude-code-moves-to-the-background.md), whose background wait every
 test run, fail-to-pass run, and prepare call follows, in the main session too.
 
+**Amended by:** [ADR 0317](0317-a-test-slot-holder-is-its-pid-and-its-process-start-time.md), which makes a slot
+holder its pid plus its process start time, so a reused pid no longer holds a slot.
+
 ## Context
 
 Several superdev sessions, and the parallel implementers inside one full-tier run, run test commands in one
