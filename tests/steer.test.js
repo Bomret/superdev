@@ -155,10 +155,10 @@ test('with a stop in force the controller is denied Agent, SendMessage, Edit, Wr
 test('with a stop in force the controller\'s Bash call passes only where each command runs scope.js with a verb a stopped step closes with', () => {
   const file = stopFile();
   const S = 'node "/p/plugin/scripts/scope.js"';
-  for (const c of [`${S} step block --root /r`, `${S} state --root /r | ${S} trace`, `scope.js step block; ${S} trace`, `${S} get anchor --root /r`, `${S} lock --root /r`, `${S} root x`, `${S} section f`, `${S} reviewed clear --root /r`, `${S} reviewed clear --root /r && ${S} step block --root /r`]) {
+  for (const c of [`${S} step block --root /r`, `${S} state --root /r | ${S} trace`, `scope.js step block; ${S} trace`, `${S} get anchor --root /r`, `${S} lock --root /r`, `${S} root x`, `${S} section f`, `${S} reviewed clear --root /r`, `${S} reviewed clear --root /r && ${S} step block --root /r`, `${S} reviewed check --branch b --base main --root /r`]) {
     assert.strictEqual(run(bash(c), file).status, 0, c);
   }
-  for (const c of [`${S} state | grep x`, `${S} push --root /r`, `${S} abandon x`, `${S} discard x`, `${S} publish x`, `${S} step block; ${S} push`, `${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
+  for (const c of [`${S} state | grep x`, `${S} push --root /r`, `${S} abandon x`, `${S} discard x`, `${S} publish x`, `${S} step block; ${S} push`, `${S} reviewed set abc --root /r`, `${S} reviewed`, `${S} reviewed clear; ${S} reviewed set x`,`${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
     `${S} step block || ls`, `${S} step block & ls`, `${S} step block $(ls)`, 'ls', '']) {
     denied(run(bash(c), file), /conducted: stopped/);
   }

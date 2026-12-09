@@ -97,12 +97,14 @@ function aims(target, caller) {
 }
 
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
-const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with the verb `step`, `reviewed`, `lock`, `get`, `state`, `trace`, `root`, or `section` passes. Calls may be joined by a newline, `;`, `&&`, `||`, or `|`, and every joined command must be such a call. No call may hold `&`, a substitution, or a `>` redirect, except the redirects `2>&1` and `>&2`. (steer)';
+const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with the verb `step`, `reviewed` (`clear` or `check` only), `lock`, `get`, `state`, `trace`, `root`, or `section` passes. Calls may be joined by a newline, `;`, `&&`, `||`, or `|`, and every joined command must be such a call. No call may hold `&`, a substitution, or a `>` redirect, except the redirects `2>&1` and `>&2`. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
 // The path may end in either separator (a Windows path, ADR 0150) and sit in single or double quotes.
 // The verbs a stopped controller closes its step with: `step` blocks or clears it, and the rest read the run's state.
 const STOP_VERBS = new Set(['step', 'reviewed', 'lock', 'get', 'state', 'trace', 'root', 'section']);
-const SCOPE_CALL =/^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)/;
+const SCOPE_CALL =/^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)(?:\s+(\S+))?/;
+// `reviewed` passes only with `clear` or `check`: `reviewed set` would record a tip a stopped review never cleanly judged (INV-0201).
+const REVIEWED_SUBVERBS = new Set(['clear', 'check']);
 
 // Whether every command of a Bash call runs `scope.js` with a verb of `STOP_VERBS`: the raw text split on newlines, `;`, `&&`, `||`,
 // and `|`, a segment holding `&`, a substitution, or a `>` redirect other than `2>&1` or `>&2` refused. simplicity: a command built at run time slips past, as merge-guard's does (INV-0187 records this read).
@@ -111,7 +113,9 @@ function runsOnlyScope(command) {
   return command.split(/\n|;|&&|\|\||\|/).every((seg) => {
     const m = SCOPE_CALL.exec(seg);
     if (!m || /`|\$\(|<\(/.test(seg) || /[&>]/.test(seg.replace(/\d?>&\d/g, ''))) return false;
-    return STOP_VERBS.has(m[1].replace(/["'\\]/g, ''));
+    const verb = m[1].replace(/["'\\]/g, '');
+    if (!STOP_VERBS.has(verb)) return false;
+    return verb !== 'reviewed' || REVIEWED_SUBVERBS.has((m[2] || '').replace(/["'\\]/g, ''));
   });
 }
 
