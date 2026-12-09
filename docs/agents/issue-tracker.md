@@ -286,7 +286,7 @@ feature) → the global DoD is the lone slice issue's own `acceptance`.
 
 ## Reverting native relations
 
-These documents may be reverted to `**Depends on:**` body lines only while no slice planned under them is
+This file and `docs/agents/issue-tracker-plan.md` may be reverted to `**Depends on:**` body lines only while no slice planned under them is
 open, or once each such open slice's blockers are written back as `**Depends on:** #<n>` lines.
 
 A feature still open at the switch to native relations has its slices linked with

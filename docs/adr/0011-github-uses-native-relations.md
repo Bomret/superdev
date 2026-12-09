@@ -46,7 +46,7 @@ the epic-less shape, and the two would have to agree on the same slice set. One 
 The seed must capture **two** identifiers per slice: the `number` that is the slice `id`, and the global
 `id` that `sub_issue_id` and `issue_id` take. Both relation calls mix them, taking a `number` in the
 path and an `id` in the body. That distinction reads like a typo and is restated wherever it appears. The
-two relations degrade differently: a failed sub-issue link is cosmetic and logged, while a failed
-dependency write silently corrupts the execution order and stops the run instead. Backends differ in how a
+two relations degrade differently: a failed sub-issue link is cosmetic and logged (**Superseded by ADR 0320:** a failed
+link stops the plan), while a failed dependency write silently corrupts the execution order and stops the run instead. Backends differ in how a
 slice reaches its epic and its blockers, so both mappings are per-seed rather than shared rules in
 `plan-contract.md`.

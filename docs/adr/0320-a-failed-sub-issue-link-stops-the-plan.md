@@ -26,9 +26,9 @@ reads as Ambiguous, and nothing names the cause.
 
 ## Considered options
 
-- *Keep the link best-effort, and let recognition pick the `epic`-labelled root among several*. Rejected for now
-  (Deferred): a plan never stops on a link failure, but recognition then needs a second signal, the option ADR 0017
-  rejected, and status must report the orphaned roots.
+- *Keep the link best-effort, and let recognition pick the `epic`-labelled root among several*. **Deferred:** a
+  later run may take it up. A plan then never stops on a link failure, but recognition needs a second signal, the
+  `epic` label, which is the first option ADR 0017 rejected, and status must report the orphaned roots.
 
 ## Consequences
 
