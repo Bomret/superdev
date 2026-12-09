@@ -20,23 +20,40 @@ const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { 
 // The start time of process `pid` in epoch milliseconds, whole seconds, read through `ps`, or null where `ps` cannot say (Windows, a gone pid).
 function procStart(pid) {
   if (process.platform === 'win32') return null;
-  const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C' }, timeout: 5000 });
-  const t = r.status === 0 ? Date.parse(r.stdout.trim()) : NaN;
+  const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' }, timeout: 5000 });
+  const t = r.status === 0 && r.stdout.trim() ? Date.parse(`${r.stdout.trim()} UTC`) : NaN;
   return Number.isFinite(t) ? t : null;
 }
-// Whether `pid` still runs the process that started at `recorded` (epoch ms): true where either start is unknown, since nothing then shows a reuse.
+// Whether a process read to start at `now` (epoch ms, null where unread) is the one recorded to start at `recorded`: true where either start is unknown, since nothing then shows a reuse.
 // The tolerance is `BOOT_MARGIN_MS`: on Linux `ps` derives a start from the boot time, so a wall-clock step moves it by that much at most.
-const sameProcess = (pid, recorded) => {
-  const now = procStart(pid);
-  return !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
-};
+const sameStart = (now, recorded) => !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
+const sameProcess = (pid, recorded) => sameStart(procStart(pid), recorded);
 const groupAlive =(pgid) => process.platform !== 'win32' && pgid > 0 && alive(-pgid);
 const olderThanGrace = (p) => { try { return Date.now() - fs.statSync(p).mtimeMs > GRACE_MS; } catch { return false; } };
 const parse = (text) => { try { const r = JSON.parse(text); return r && typeof r === 'object' && r.pid > 0 ? r : null; } catch { return null; } };
 
-// The record's holder still holds the slot: a record of this boot whose verb lives, or, on POSIX, whose command's group still
-// has a member. Windows has no process group, so there the verb's pid alone decides.
-const held = (r) => Math.abs(r.boot - bootStamp()) <= BOOT_MARGIN_MS && (alive(r.pid) || groupAlive(r.group));
+// The record's holder still holds the slot: a record of this boot whose verb lives, its pid still running the process that started
+// at the record's `start`, or, on POSIX, whose command's group still has a member. Windows has no process group, so there the
+// verb's pid alone decides.
+const held = (r, verdicts) => Math.abs(r.boot - bootStamp()) <= BOOT_MARGIN_MS && (pidHolds(r, verdicts) || groupAlive(r.group));
+
+// Whether the record's pid is alive and still runs the process that started at the record's `start`. `verdicts` keeps the start
+// comparison per pid, beside the start it judged, so a waiter reads a live holder's start once; a dead pid drops it, and a start
+// `ps` could not read is never kept. A record with no `start`, or a start `ps` cannot read, holds by its pid alone (ADR 0317).
+function pidHolds(r, verdicts) {
+  if (!alive(r.pid)) {
+    verdicts.delete(r.pid);
+    return false;
+  }
+  if (!Number.isFinite(r.start)) return true;
+  const kept = verdicts.get(r.pid);
+  if (kept && kept.start === r.start) return kept.same;
+  const now = procStart(r.pid);
+  if (now === null) return true;
+  const same = sameStart(now, r.start);
+  verdicts.set(r.pid, { start: r.start, same });
+  return same;
+}
 
 // The pool directory of the repository `cwd` is in, in its git common dir, so every checkout and worktree shares it; null outside a repository.
 function poolDir(cwd) {
@@ -48,8 +65,8 @@ function poolDir(cwd) {
 // Frees slot `dir` when it is stale, so the next claim can take it; reports the holder that keeps it otherwise. A stale record
 // is taken by renaming it to a name of this waiter's own, so one waiter wins it; the slot goes only when the won file is still
 // the record this waiter judged, and the file goes back otherwise. A slot with no record past the grace is taken by creating the
-// record, which a holder also creates exclusively.
-function judge(dir) {
+// record, which a holder also creates exclusively. `verdicts` is the waiter's kept start comparisons (`pidHolds`).
+function judge(dir, verdicts) {
   const file = path.join(dir, RECORD);
   let text;
   try { text = fs.readFileSync(file, 'utf8'); } catch (e) {
@@ -59,7 +76,7 @@ function judge(dir) {
     return { holder: null, freed: true };
   }
   const r = parse(text);
-  if (r && held(r)) return { holder: r };
+  if (r && held(r, verdicts)) return { holder: r };
   if (!r && !olderThanGrace(file)) return { holder: null };
   const won = `${file}.taken-${process.pid}`;
   try { fs.renameSync(file, won); } catch { return { holder: r }; }
@@ -96,11 +113,12 @@ async function acquireSlot(cwd, { kind, tree }) {
     return none;
   }
   const count = operatorCount(cwd, 'verification', 'testSlots', 1, 1, 64);
-  const record = { pid: process.pid, group: null, boot: bootStamp(), kind, tree };
+  const record = { pid: process.pid, group: null, boot: bootStamp(), start: procStart(process.pid), kind, tree };
   const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
   const onSignal = (sig) => process.exit(128 + os.constants.signals[sig]);
   for (const sig of signals) process.on(sig, onSignal);
   let said = false;
+  const verdicts = new Map();
   try {
     for (;;) {
       let shown = null;
@@ -112,7 +130,7 @@ async function acquireSlot(cwd, { kind, tree }) {
           fs.mkdirSync(dir);
         } catch (e) {
           if (e.code !== 'EEXIST') throw e;
-          const j = judge(dir);
+          const j = judge(dir, verdicts);
           if (j.freed) freed = true;
           else if (!shown) shown = { holder: j.holder, file };
           continue;

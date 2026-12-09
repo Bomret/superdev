@@ -5,12 +5,12 @@ require('./fixture-git');
 
 // Suite for plugin/scripts/scope.js's `test` verb, the `run-start` line a run writes once it holds the test slot and before its
 // command starts, the `start=<run id>` mark of the matching `run` line, and `lib/run-starts.js`'s reading of a start as running,
-// ended, or ended unrecorded (ADR 0316, INV-0117, INV-0212).
+// ended, or ended unrecorded, whatever time zone the reader runs in (ADR 0316, ADR 0317, INV-0117, INV-0212).
 
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
 const { readTrace, traceLine } = require('../plugin/lib/trace-log.js');
 const { runStarts } = require('../plugin/lib/run-starts.js');
@@ -126,6 +126,20 @@ test('A start whose process start moved by a wall-clock step of a minute still r
   const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
   const stepped = readTrace(traceLine({ slice: '03', kind: 'run-start', fields: ['a-1-0000', 'full', String(process.pid), boot, String(procStart(process.pid) - 60000)] }))[0];
   assert.deepEqual(runStarts([stepped]).map((s) => s.state), ['running']);
+});
+
+test('A process start reads the same to readers in different time zones, so a start one zone recorded reads running to another.', () => {
+  if (procStart(process.pid) === null) return; // no `ps` (Windows): the start field is never written
+  const lib = path.join(__dirname, '..', 'plugin', 'lib', 'test-slots.js');
+  const readIn = (tz) => Number(spawnSync(process.execPath, ['-e', `process.stdout.write(String(require(${JSON.stringify(lib)}).procStart(${process.pid})))`], { encoding: 'utf8', env: { ...process.env, TZ: tz } }).stdout);
+  // `ps` honours a POSIX `TZ` such as `<+05>-5` that Node's own date parsing reads otherwise, so a reading taken in the reader's
+  // zone lands hours off.
+  const east = readIn('Pacific/Kiritimati');
+  assert.equal(readIn('<+05>-5'), east, 'every reader reads one start');
+  assert.ok(Math.abs(east - Date.now()) < 24 * 3600000 && east <= Date.now(), 'the reading is the start in epoch ms: ' + east);
+  const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
+  const recorded = readTrace(traceLine({ slice: '03', kind: 'run-start', fields: ['a-1-0000', 'full', String(process.pid), boot, String(east)] }))[0];
+  assert.deepEqual(runStarts([recorded]).map((s) => s.state), ['running']);
 });
 
 test('A run records its own process start beside its pid.', () => {
