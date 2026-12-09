@@ -156,11 +156,16 @@ end of this document names the files that own each subtree's contracts.
   millisecond the process spent descheduled, and a correctly bounded call under scheduler starvation
   produces the same reading as a real defect (ADR 0086). Compare against what the same run itself
   measured instead, or against the bound the test itself configured (`tests/publish-kb-setup.js`'s `hangBound()`, ten times
-  the slowest healthy backend spawn that run timed, and the checks relative to it). A bound that a healthy
-  command must also clear is itself taken from the same run, never fixed. Where the failure
+  the slowest healthy backend spawn that run timed, and the checks relative to it). A bound a check measures
+  a healthy command against is itself taken from the same run, never fixed. Where the failure
   the assertion catches is qualitative — catastrophic backtracking is effectively unbounded — a loose
   ceiling still falsifies exactly what a tight one did, so keep the ceiling and loosen it rather than
-  drop it. A
+  drop it. A fixed window between two processes' acts is a duration assertion too. A case that expects one
+  process to act within a set time of another's startup, exit, or signal reads a slow scheduler as a defect.
+  Order such acts by a handshake instead: a marker file one process writes and the other waits for, or a pid
+  that answers `ESRCH` once its process is reaped. A ceiling that only turns a hang into a failure is no bound
+  a check measures against. It sits far above any healthy run, ends the wait with an exit code or message of
+  its own, and judges no speed. A
   linear-time pin takes both readings through `tests/linear-time.js`'s `timePair`, which measures the CPU
   time of the thread running the code, so time the process spends descheduled reaches neither reading
   (ADR 0149). It keeps its own input ratio and a multiplier ceiling between linear and quadratic growth,

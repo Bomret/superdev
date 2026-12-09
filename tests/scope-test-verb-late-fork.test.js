@@ -21,12 +21,15 @@ after(() => {
 const { D, verif, bash, reset, end } = testVerbFixture();
 
 // The late child is still ended. Several rounds, because the order of the verb's exit, the leader's exit, and the
-// channel's close is a race; each round is its own bash driver.
+// channel's close is a race; each round is its own bash driver. The command's shell runs a foreground loop of short
+// sleeps, so the group's SIGTERM runs its trap within one loop step: a shell blocked in `wait` may defer the trap past
+// the group signal (macOS /bin/sh, bash 3.2), and the round would then miss its late child. The trap forks the late
+// child after the group SIGTERM, and the watcher must end it.
 test('The same late fork on the interrupted path: the verb itself gets SIGTERM, closes the watcher\'s channel and exits, and the watcher ends the group as it does for a SIGKILLed verb.', () => {
   reset();
   const k = path.join(D, 'kLateTerm');
   fs.mkdirSync(k);
-  verif(`trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; touch ${k}/ready; sleep 30 & wait`, 'true');
+  verif(`trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; touch ${k}/ready; i=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done`, 'true');
   for (let n = 1; n <= 10; n++) {
     // Polls step 0.02 s over the same 10 s bounds (500 steps).
     const out = bash(`rm -f ${k}/ready ${k}/late; node ${scopePath} test full & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.01; done;` +

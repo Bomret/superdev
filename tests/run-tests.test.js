@@ -350,13 +350,16 @@ test('A step whose spawn throws synchronously (a command with a NUL byte is refu
 });
 
 // Step b exits 1 at once, but a grandchild in a process group of its own holds b's pipes open until the runner has
-// printed a's FAILED line, so b's end reaches the runner while it is stopping.
+// printed a's FAILED line, so b's end reaches the runner while it is stopping. Step a fails only once b's pid answers
+// ESRCH: b is reaped, so the runner already recorded its exit. That wait gives up with exit 5 when it reaches its ceiling.
 test('A step that ended on its own before another step\'s failure stopped the run is no cancelled step: it prints its own output and result.', async () => {
   const holder = `const g = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(
     `const fs = require('node:fs'); const i = setInterval(() => { if (fs.existsSync(process.argv[1])) process.exit(0); }, 10); setTimeout(() => process.exit(3), 30000);`,
   )}, path.join(R, 'release')], { detached: true, stdio: ['ignore', 'inherit', 'inherit'] }); g.unref();`;
+  const reaped = `const b = Number(fs.readFileSync(path.join(R, 'b.done'), 'utf8')); let t = 0;` +
+    ` const i = setInterval(() => { try { process.kill(b, 0); } catch (e) { if (e.code === 'ESRCH') process.exit(1); } if (++t > 3000) process.exit(5); }, 10);`;
   const root = tree({
-    'tests/a.test.js': step(`waitFor('b.done', () => setTimeout(() => process.exit(1), 100));`),
+    'tests/a.test.js': step(`waitFor('b.done', () => { ${reaped} });`),
     'tests/b.test.js': step(`${holder} console.log('b-output'); mark('b.done'); process.exit(1);`),
   });
   const lines = [];
@@ -367,6 +370,7 @@ test('A step that ended on its own before another step\'s failure stopped the ru
   const status = await runAll({ root, tail: [], modSuite: NO_MOD, out, parallelism: 2 });
   const text = lines.join('\n');
   assert.notStrictEqual(status, 0);
+  assert.match(text, /^run-tests: FAILED tests\/a\.test\.js \(exit 1\)$/m, `step a failed after b was reaped (exit 5: its wait for b's reap reached its ceiling):\n${text}`);
   assert.ok(!/tests\/b\.test\.js: cancelled/.test(text), `a step that ended on its own is not labelled cancelled:\n${text}`);
   assert.match(text, /b-output/, 'a step that ended on its own prints its output');
   assert.match(text, /^run-tests: FAILED tests\/b\.test\.js \(exit 1\)$/m, 'a step that failed on its own names its own failure');
@@ -725,8 +729,7 @@ test('#342 F50: `--related` takes repository-relative file paths.', () => {
 
 // Every step appends its name to <root>/log.
 test('The CLI, driven end to end from a copy of the runner in a fixture tree (its root comes from `__dirname`), so a regression starts the fixture\'s steps, never this repository\'s suites.', () => {
-  const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided, boundFromSamples } = require('./spawn-verdict');
+  const { spawnDecided } = require('./spawn-verdict');
   const note = (name) => `require('node:fs').appendFileSync(require('node:path').join(__dirname, '..', 'log'), '${name}\\n');`;
   const root = tree({
     'scripts/run-tests.js': fs.readFileSync(path.join(repoRoot, 'scripts', 'run-tests.js'), 'utf8'),
@@ -740,23 +743,17 @@ test('The CLI, driven end to end from a copy of the runner in a fixture tree (it
   fs.chmodSync(path.join(root, 'bin', 'claude'), 0o755);
   const log = path.join(root, 'log');
   const durations = path.join(root, 'node_modules', '.cache', 'run-tests.json');
-  let bound = 0;
+  // Every spawn runs under spawnDecided's qualitative ceiling, so a hung runner fails with a decided verdict (AGENTS.md, ADR 0086).
   const cli = (args) => {
     for (const f of [log, durations]) fs.rmSync(f, { force: true });
-    const r = spawnSync(process.execPath, [path.join(root, 'scripts', 'run-tests.js'), ...args], {
+    const r = spawnDecided(process.execPath, [path.join(root, 'scripts', 'run-tests.js'), ...args], {
       encoding: 'utf8',
       env: { ...process.env, PATH: `${path.join(root, 'bin')}${path.delimiter}${process.env.PATH}` },
-      ...(bound ? { timeout: bound, killSignal: 'SIGKILL' } : {}),
     });
-    assertSpawnDecided(r, `run-tests ${JSON.stringify(args)}`);
     const steps = logOf(root).split('\n').filter(Boolean).sort().join(',');
     return { ...r, steps, recorded: fs.existsSync(durations) };
   };
-  // The bound is taken from this run's own healthy full runs (AGENTS.md, ADR 0086).
-  let full;
-  bound = boundFromSamples(() => {
-    full = cli([]);
-  });
+  const full = cli([]);
   assert.strictEqual(full.status, 0, full.stdout + full.stderr);
   assert.strictEqual(full.steps, 'a,b,claude,claude,drift,drift,invariant', 'no argument starts every suite, the mod suite, and every tail step');
   assert.strictEqual(full.recorded, true, 'the full run records durations');
