@@ -1665,7 +1665,7 @@ Class: architecture
 Concepts: Test slot, Operator configuration
 Statement: The `test` and `prepare` verbs start no command without holding a test slot from their repository's pool. The count of slots held at once never exceeds the configured count while every holder's supervising verb lives. A verb takes its slot before it reads the tree state, marks the run trace, or starts any run bound. The wait then changes no recorded duration, tree state, outcome, or exit status, and records no run (ADR 0291).
 Breaks: silently
-Check: tests named for the verbs — two runs from two worktrees at one slot never overlap, a dead holder's slot is reclaimed, and a queued run's line carries no wait time
+Check: tests named for the verbs — two runs from two worktrees at one slot never overlap, a dead holder's slot is reclaimed, a slot whose holder's pid now runs another process is reclaimed too, and a queued run's line carries no wait time
 Paths: plugin/lib/test-slots.js, plugin/lib/test-verb.js, plugin/lib/prepare.js, plugin/scripts/scope.js
 
 ### INV-0213

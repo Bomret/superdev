@@ -228,6 +228,25 @@ test('#reused-pid: a record of this boot naming a live pid whose process started
   }
 });
 
+test('#reused-pid-race: two runs that start together against one reused-pid record never overlap and both succeed.', async () => {
+  const holder = orphanSleep(30);
+  try {
+    const started = procStart(holder.pid);
+    if (started === null) return; // no `ps` (Windows): no record carries a start
+    const { K, script } = fresh();
+    fs.mkdirSync(path.join(pool, '1'), { recursive: true });
+    fs.writeFileSync(path.join(pool, '1', 'record.json'), JSON.stringify({ pid: holder.pid, group: null, boot: bootStamp(), start: started - 3600000, kind: 'test', tree: '/x' }));
+    const s = script('o.sh', overlapScript(K));
+    const a = start(one.S, s);
+    const b = start(W, s);
+    const [ra, rb] = await Promise.all([a.done, b.done]);
+    assert.deepStrictEqual([ra.code, rb.code], [0, 0], a.err() + b.err());
+    assert.equal(fs.existsSync(path.join(K, 'overlap')), false, 'one waiter wins the reclaimed slot');
+  } finally {
+    holder.kill();
+  }
+});
+
 test('#reused-pid-group: a record whose pid was reused stays held while its command\'s group still has a member, and frees once the group is empty.', async () => {
   if (process.platform === 'win32') return; // no process group: the pid alone decides
   const reused = orphanSleep(30);

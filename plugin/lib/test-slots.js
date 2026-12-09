@@ -18,26 +18,23 @@ const RECORD = 'record.json';
 const bootStamp = () => Date.now() - os.uptime() * 1000;
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
 // The start time of process `pid` in epoch milliseconds, whole seconds, read through `ps`, or null where `ps` cannot say (Windows, a gone pid).
-// `ps` prints it in UTC and it is parsed as UTC, so every reader reads one start whatever its own time zone (ADR 0317).
 function procStart(pid) {
   if (process.platform === 'win32') return null;
   const r = spawnSync('ps', ['-o', 'lstart=', '-p', String(pid)], { encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', TZ: 'UTC' }, timeout: 5000 });
   const t = r.status === 0 && r.stdout.trim() ? Date.parse(`${r.stdout.trim()} UTC`) : NaN;
   return Number.isFinite(t) ? t : null;
 }
-// Whether `pid` still runs the process that started at `recorded` (epoch ms): true where either start is unknown, since nothing then shows a reuse.
+// Whether a process read to start at `now` (epoch ms, null where unread) is the one recorded to start at `recorded`: true where either start is unknown, since nothing then shows a reuse.
 // The tolerance is `BOOT_MARGIN_MS`: on Linux `ps` derives a start from the boot time, so a wall-clock step moves it by that much at most.
-const sameProcess = (pid, recorded) => {
-  const now = procStart(pid);
-  return !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
-};
+const sameStart = (now, recorded) => !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
+const sameProcess = (pid, recorded) => sameStart(procStart(pid), recorded);
 const groupAlive =(pgid) => process.platform !== 'win32' && pgid > 0 && alive(-pgid);
 const olderThanGrace = (p) => { try { return Date.now() - fs.statSync(p).mtimeMs > GRACE_MS; } catch { return false; } };
 const parse = (text) => { try { const r = JSON.parse(text); return r && typeof r === 'object' && r.pid > 0 ? r : null; } catch { return null; } };
 
 // The record's holder still holds the slot: a record of this boot whose verb lives, its pid still running the process that started
 // at the record's `start`, or, on POSIX, whose command's group still has a member. Windows has no process group, so there the
-// verb's pid alone decides. A record with no `start` is judged by its pid and group alone (ADR 0317).
+// verb's pid alone decides.
 const held = (r, verdicts) => Math.abs(r.boot - bootStamp()) <= BOOT_MARGIN_MS && (pidHolds(r, verdicts) || groupAlive(r.group));
 
 // Whether the record's pid is alive and still runs the process that started at the record's `start`. `verdicts` keeps the start
@@ -53,7 +50,7 @@ function pidHolds(r, verdicts) {
   if (kept && kept.start === r.start) return kept.same;
   const now = procStart(r.pid);
   if (now === null) return true;
-  const same = Math.abs(now - r.start) <= BOOT_MARGIN_MS;
+  const same = sameStart(now, r.start);
   verdicts.set(r.pid, { start: r.start, same });
   return same;
 }
