@@ -1,3 +1,16 @@
+# [0.137.0](https://github.com/Bomret/superdev/compare/v0.136.0...v0.137.0) (2026-12-09)
+
+
+### Bug Fixes
+
+* **slot-holder-pid-reuse:** reclaim a test slot whose holder's pid was reused ([0aa0567](https://github.com/Bomret/superdev/commit/0aa0567b0597c53b4c2aa1a55f7646a079a0e3cb)), closes [#831](https://github.com/Bomret/superdev/issues/831) [#831](https://github.com/Bomret/superdev/issues/831) [#831](https://github.com/Bomret/superdev/issues/831) [#831](https://github.com/Bomret/superdev/issues/831) [#831](https://github.com/Bomret/superdev/issues/831) [#831](https://github.com/Bomret/superdev/issues/831)
+
+
+### Features
+
+* **conduct-now-line:** show what each running session is doing now ([653718a](https://github.com/Bomret/superdev/commit/653718adc55c3b190c57260e71d06c7539a73cd7)), closes [#836](https://github.com/Bomret/superdev/issues/836) [#837](https://github.com/Bomret/superdev/issues/837) [#838](https://github.com/Bomret/superdev/issues/838) [#835](https://github.com/Bomret/superdev/issues/835)
+* **sketch-static-diagrams:** render design sketch diagrams as static SVG in every viewer ([2f15c56](https://github.com/Bomret/superdev/commit/2f15c56730a00257708d2c2d8352ddf4f77083ee)), closes [#840](https://github.com/Bomret/superdev/issues/840) [#843](https://github.com/Bomret/superdev/issues/843) [#841](https://github.com/Bomret/superdev/issues/841) [#842](https://github.com/Bomret/superdev/issues/842) [#840](https://github.com/Bomret/superdev/issues/840) [#840](https://github.com/Bomret/superdev/issues/840) [#840](https://github.com/Bomret/superdev/issues/840)
+
 # [0.136.0](https://github.com/Bomret/superdev/compare/v0.135.0...v0.136.0) (2026-12-09)
 
 
