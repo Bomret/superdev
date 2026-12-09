@@ -29,7 +29,7 @@ test('The same late fork on the interrupted path: the verb itself gets SIGTERM, 
   reset();
   const k = path.join(D, 'kLateTerm');
   fs.mkdirSync(k);
-  verif(`trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; touch ${k}/ready; while :; do sleep 0.1; done`, 'true');
+  verif(`trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; touch ${k}/ready; i=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done`, 'true');
   for (let n = 1; n <= 10; n++) {
     // Polls step 0.02 s over the same 10 s bounds (500 steps).
     const out = bash(`rm -f ${k}/ready ${k}/late; node ${scopePath} test full & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.01; done;` +

@@ -320,9 +320,7 @@ test('#lock-live: a lock a live process holds, younger than the stale age, is wa
   assert.ok(!fs.existsSync(path.join(f.root, 'digest.lock')), 'the lock is released');
 });
 
-// The holders hand off through marker files, never a clock: the first stays inside its hold until the second is inside its own,
-// and the second stays inside until the test releases it. Each wait has a 30 s ceiling that only turns a hang into its own exit
-// code, so a regressed lock fails with a decided verdict naming the wait (INV-0009).
+// The holders hand off through marker files, never a clock; each wait's 30 s ceiling only turns a hang into its own exit code (INV-0009).
 test('#lock-owner: a holder whose lock was broken after the stale bound removes no lock but its own, so the holder after it keeps its lock.', async () => {
   const f = fixture();
   const lock = path.join(f.root, 'digest.lock');
