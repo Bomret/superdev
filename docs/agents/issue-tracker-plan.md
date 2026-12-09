@@ -14,6 +14,9 @@ The calls `/superdev:plan` makes on `Bomret/superdev` and no other command makes
 
 ## Creating issues
 
+- **Check the CLI version first.** Before the first write, run `gh --version`. A version older than
+  2.94.0 stops `/plan` before any write, naming 2.94.0 as the minimum (*Tooling* in
+  `docs/agents/issue-tracker.md`).
 - **Labels exist first.** Before the first issue that carries a label, run **Create a missing label** for
   the feature label, the release label (`released`), the status labels (`ready`, `in-progress`,
   `in-review`, `blocked`), the `behavior`/`mechanical`/`docs` set, `epic`, `triage`, and `intent`. Labels
@@ -24,19 +27,26 @@ The calls `/superdev:plan` makes on `Bomret/superdev` and no other command makes
   `$(` in it stays literal. Omit `--assignee` when the assignee resolves to `none`. Capture the new
   issue's `<n>` from the URL `gh` prints, which ends in `/issues/<n>`, as the slice's `id`. Then read its
   labels back. A create keeps its heredoc stdin, because nothing upstream of it can fail.
-- **Record a dependency (`depends-on`):** append a `**Depends on:** #<blocker>` line to the issue body
-  through **Edit an issue's body**. Never the native `dependencies/blocked_by` endpoint. **Not
-  best-effort:** `/implement` reads blockers from these lines and cannot detect a lost edge. On any failed
-  edit, name every failed edge as a slice-id pair and end `/plan` reporting failure. Nothing is deleted or
-  rolled back: the plan is repaired by writing the missing lines. A `gh` login lacking Issues write fails
-  every edge at once; report that as the single cause.
-- **Parallel-safe creation order:** create the epic first (slices reference `#<epic>`), then all slice
-  creates in parallel, then the `depends-on` body edits in parallel once every `<n>` is known.
+- **Link a slice to its epic.** Each slice of a feature with two or more slices is created with
+  `--parent <epic>` on **Create an issue**. Then read the parent back with **Read a slice**: a `parent`
+  whose `number` is the epic's is a linked slice. A missing or wrong parent is a failed write: name every
+  unlinked slice as `#<n>` with `gh issue edit <n> --repo Bomret/superdev --parent <epic>`, and end `/plan`
+  reporting failure. A create that exits non-zero after printing an issue URL takes that `<n>` into the
+  repair, never a second create. Nothing is deleted or rolled back.
+- **Record a dependency (`depends-on`):** `gh issue edit <blocked> --repo Bomret/superdev --add-blocked-by
+  <blocker>`, one native `blocked_by` relationship per edge. **Not best-effort:** `/implement` reads
+  blockers from this relationship and cannot detect a lost edge. On any failed edit, name every failed
+  edge as a slice-id pair and end `/plan` reporting failure. Nothing is deleted or rolled back: the plan is
+  repaired by writing the missing edges. A `gh` login lacking Issues write fails every edge at once; report
+  that as the single cause.
+- **Parallel-safe creation order:** create the epic first (slices reference `#<epic>` and take it as
+  `--parent`), then all slice creates in parallel, then the parent read-backs and the `depends-on` edits in
+  parallel once every `<n>` is known.
 
 ## Anchor lines
 
-Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never the native
-dependencies endpoint, so the slice-level and feature-level relations never collide on one issue.
+Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never a native
+relation, so the slice-level and feature-level relations never collide on one issue.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
@@ -85,7 +95,7 @@ maintainer's account.
 
 `/superdev:plan` §6 writes each criterion's tag in `plan-contract.md`'s own notation (a slice `id`,
 `scope`, or `docs`) when it creates the epic. Once every slice issue exists, the controller rewrites each
-slice-id tag into `#<n>`, in the same parallel body-edit step **Record a dependency** uses, each rewrite a
+slice-id tag into `#<n>`, in the same parallel step as **Record a dependency**, each rewrite a
 body edit through **Edit an issue's body** whose producer is
 `node plugin/scripts/scope.js dod-tags --map-file <path>`, the map file holding one `<id> #<n>` pair per
 slice. A tag naming several slices becomes `#<n>, #<m>`, never bracketed. The controller types no store
@@ -97,14 +107,18 @@ whose slice id the map lacks, so the gate stops the edit.
 `/superdev:plan` can extend a feature that already has issues (`plan-authoring.md` → *Append mode*).
 
 - **Create only new records. Never edit, close, or delete a merged slice.** Append creates issues for the
-  new slices alone. It never edits or closes an issue a prior run merged, and never rewrites its labels
-  or body. A merged issue's number is a satisfied `depends-on` root for a new one.
-- **Create the epic first when none exists.** A feature whose lone issue carries the feature label with no
+  new slices alone. It never edits or closes an issue a prior run merged, and never rewrites its labels,
+  body, parent, or `blocked_by` relationships. The one link it adds is the former lone slice's parent
+  under a new epic (next rule). A merged issue's number is a satisfied `depends-on` root for a new one.
+- **Create the epic first when none exists.** A feature whose lone issue has no parent and no
   `epic`-labelled sibling has no epic yet. Append creates the epic issue first, its body holding the lone
-  slice's `acceptance` checklist as the global DoD, then references it (`#<epic>`) from every new slice
-  issue. The lone issue is never edited, with one exception: its `**Blocked by feature:**`,
-  `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, and `**Intent:**` lines **migrate to the new epic's own
-  body** and are removed from the lone issue, since the epic is the anchor now.
+  slice's `acceptance` checklist as the global DoD, then creates every new slice issue as its sub-issue
+  (**Link a slice to its epic**). It also makes the former lone slice, open or closed, a sub-issue of the
+  new epic with `gh issue edit <lone> --repo Bomret/superdev --parent <epic>`, so the epic stays the
+  feature's one root, and reads that parent back the same checked way. The lone issue is never edited
+  otherwise, with one exception: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
+  `**Absorbs:**`, and `**Intent:**` lines **migrate to the new epic's own body** and are removed from the
+  lone issue, since the epic is the anchor now.
 - **Amend the epic's own body, the one sanctioned edit.** One edit through **Edit an issue's body** folds
   the interview's new criteria into the epic's Definition of Done in place, and deletes a resolved parked
   question's line from its `## Parked questions` section.
@@ -113,14 +127,13 @@ The issue number is server-assigned, unique, and stable, so append names no cont
 
 ## When a skill says "write slices to the store"
 
-**≥2 slices**: create the epic first (global DoD), then one issue per slice, then append each slice's
-`**Depends on:** #<n>` body lines once every number is known. **Exactly one slice**: skip the epic, create
-only the slice issue with the global DoD folded into its `acceptance` checklist, and skip the depends-on
-step. Either way, when the interview named a prerequisite feature, write the anchor dependency on the
+**≥2 slices**: create the epic first (global DoD), then one issue per slice as its sub-issue, then read
+each parent back and write each `depends-on` edge as a native `blocked_by` relationship once every number
+is known. **Exactly one slice**: skip the epic, create only the slice issue with the global DoD folded into
+its `acceptance` checklist, and skip both relation steps. Either way, when the interview named a prerequisite feature, write the anchor dependency on the
 anchor: the epic, or the lone slice issue.
 
 ## Seed deviations
 
-- Seed deviation: the native `blocked_by` dependencies and sub-issues (*Two identifiers per issue*, "Link a slice to its epic", the REST "Record a dependency", and the sub-issue steps of *Append mode* and "write slices to the store") — this repository leaves both unused, so the `**Depends on:**` body line is the one parse path for every blocker relation (2026-11-02)
-- Seed deviation: the REST path and the token env var (*Create an issue*, *Assignee*) — this repository reaches GitHub through the `gh` CLI and its own login only (2026-11-02)
+- Seed deviation: the REST path and the token env var (*Two identifiers per issue*, *Create an issue*, "Link a slice to its epic", "Record a dependency", the link step of *Append mode*, and *Assignee*) — this repository reaches GitHub through the `gh` CLI and its own login only, so an issue's `number` is the one identifier, the link is `--parent`, and a dependency is `--add-blocked-by` (2026-12-10)
 - Seed deviation: the `scope.js` path in the `dod-tags` producer (`node plugin/scripts/scope.js`, not `node ${CLAUDE_PLUGIN_ROOT}/scripts/scope.js`) — this repository dogfoods its own checkout's `scope.js` (2026-09-30)
