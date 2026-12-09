@@ -80,7 +80,7 @@ test('A verb killed mid-run leaves its start ended unrecorded even while the com
   reset();
   const pidFile = path.join(D, 'lingerpid');
   fs.rmSync(pidFile, { force: true });
-  verif(`trap "" TERM; echo $$ > ${pidFile}; while :; do sleep 0.1; done`, 'true');
+  verif(`trap "" TERM; echo $$ > ${pidFile}; exec sleep 120`, 'true');
   const { child, done } = spawnVerb();
   try {
     await until('the command', () => fs.existsSync(pidFile) && ofKind('run-start').length === 1);
