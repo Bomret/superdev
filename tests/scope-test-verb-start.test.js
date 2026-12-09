@@ -5,7 +5,7 @@ require('./fixture-git');
 
 // Suite for plugin/scripts/scope.js's `test` verb, the `run-start` line a run writes once it holds the test slot and before its
 // command starts, the `start=<run id>` mark of the matching `run` line, and `lib/run-starts.js`'s reading of a start as running,
-// ended, or ended unrecorded (ADR 0316, INV-0117, INV-0212).
+// ended, or ended unrecorded, whatever time zone the reader runs in (ADR 0316, ADR 0317, INV-0117, INV-0212).
 
 const assert = require('node:assert');
 const fs = require('node:fs');

@@ -6,7 +6,7 @@ require('./fixture-git');
 
 // Suite for plugin/scripts/scope.js's `test` verb and its Test slot (plugin/lib/test-slots.js, ADR 0291, INV-0212): runs from
 // two checkouts of one repository share the repository's pool and never overlap past its count, two repositories never wait on
-// each other, a dead or rebooted holder's slot is reclaimed, a command that outlives its verb keeps its slot until its group is
+// each other, a dead or rebooted holder's slot is reclaimed, and so is one whose pid now runs another process (ADR 0317), a command that outlives its verb keeps its slot until its group is
 // empty, a waiter says once what it waits on and ends at once on SIGINT, a refusal never waits, and the wait reaches no field
 // of the run line. Each case drives `scope.js test path <file> -- sh <script>` with a script of its own.
 
