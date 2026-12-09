@@ -87,7 +87,7 @@ README.md · RELEASING.md · CONTRIBUTING.md · SECURITY.md · CODE_OF_CONDUCT.m
 The plugin ships as markdown and JS hooks. There is **no build step**: the marketplace source's `path`,
 `plugin`, is what limits an install to the shipped tree, and its `ref` pins the install to the release
 tag (ADR 0131), so releasing stays a plain commit. `skills/`,
-`agents/`, and `references/` are prose. `hooks/`, `lib/`, and both `scripts/` dirs are executable. Paths inside
+`agents/`, and `references/` are prose. `hooks/`, `lib/`, `vendor/`, and both `scripts/` dirs are executable. Paths inside
 `plugin/` resolve against the plugin root at runtime, so prose there names them without the `plugin/`
 prefix; `scripts/drift/lib.js`'s `docPath()` resolves the same plugin-relative paths for the
 maintainer-side checks.
