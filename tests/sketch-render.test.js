@@ -1,0 +1,326 @@
+'use strict';
+
+// Suite for plugin/scripts/sketch-render.js, the design sketch renderer (ADR 0319, INV-0054). Every case runs the CLI
+// through its real argv on a source under a `.superdev/design/src/` folder inside a temporary directory the suite
+// made, and reads the page it wrote beside `src/`.
+
+const { test, after } = require('node:test');
+const assert = require('node:assert');
+const cp = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const made = [];
+after(() => {
+  for (const d of made) fs.rmSync(d, { recursive: true, force: true });
+});
+
+const CLI = path.join(__dirname, '..', 'plugin', 'scripts', 'sketch-render.js');
+
+function tmpDir() {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'sketch-render-'));
+  made.push(d);
+  return d;
+}
+
+function run(args, cwd) {
+  return cp.spawnSync(process.execPath, [CLI, ...args], { cwd: cwd || tmpDir(), encoding: 'utf8' });
+}
+
+// Writes `html` as `.superdev/design/src/<slug>.html` in a fresh directory, and returns the source and page paths.
+function design(html, slug = 'feat-x') {
+  const root = tmpDir();
+  const src = path.join(root, '.superdev', 'design', 'src', `${slug}.html`);
+  fs.mkdirSync(path.dirname(src), { recursive: true });
+  fs.writeFileSync(src, html);
+  return { root, src, page: path.join(root, '.superdev', 'design', `${slug}.html`) };
+}
+
+test('--help and -h print the usage on stdout, exit 0, and write nothing.', () => {
+  for (const flag of ['--help', '-h']) {
+    const d = design('<p>x</p>');
+    const r = run([flag, d.src], d.root);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.match(r.stdout, /usage: node sketch-render\.js/);
+    assert.ok(!fs.existsSync(d.page), 'no page written');
+  }
+});
+
+test('A mistaken call exits 2 with one stderr line that is no refusal, and writes no page.', () => {
+  const d = design('<p>x</p>');
+  const nested = path.join(path.dirname(d.src), 'deeper', 'feat-x.html');
+  fs.mkdirSync(path.dirname(nested), { recursive: true });
+  fs.writeFileSync(nested, '<p>x</p>');
+  const plain = path.join(d.root, 'feat-x.html');
+  fs.writeFileSync(plain, '<p>x</p>');
+  const txt = path.join(path.dirname(d.src), 'feat-x.txt');
+  fs.writeFileSync(txt, '<p>x</p>');
+  const cases = {
+    'no argument': [],
+    'a missing source': [path.join(path.dirname(d.src), 'gone.html')],
+    'an unreadable source (a directory)': [fs.mkdirSync(path.join(path.dirname(d.src), 'dir.html'), { recursive: true })],
+    'a source not ending in .html': [txt],
+    'a source outside .superdev/design/src/': [plain],
+    'a source nested deeper under src/': [nested],
+    'a second argument': [d.src, d.src],
+  };
+  for (const [name, args] of Object.entries(cases)) {
+    const r = run(args, d.root);
+    assert.strictEqual(r.status, 2, `${name}: exit 2 (${r.stderr})`);
+    const lines = r.stderr.trimEnd().split('\n');
+    assert.strictEqual(lines.length, 1, `${name}: one stderr line`);
+    assert.match(lines[0], /^sketch-render: mistaken call: /, `${name}: told apart from a refusal`);
+  }
+  assert.ok(!fs.existsSync(d.page), 'no page written');
+});
+
+// A source page holding each given diagram text in its own `<pre class="mermaid">` block.
+function source(...blocks) {
+  return [
+    '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>t</title>\n',
+    '<style>\n  pre.mermaid { margin:0; display:flex; justify-content:center; }\n</style>\n</head>\n<body>\n',
+    ...blocks.map((b) => `<figure>\n<pre class="mermaid">\n${b}\n</pre>\n</figure>\n`),
+    '</body>\n</html>\n',
+  ].join('');
+}
+
+const BEFORE = [
+  'flowchart TB',
+  '  A[Planner] -->|reads| B["scope.js (CLI)"]',
+  '  B -->|writes| C[Ledger]',
+  '  classDef del fill:#fef2f2,stroke:#dc2626,stroke-width:2px;',
+  '  classDef chg fill:#fffbeb,stroke:#d97706,stroke-width:2px;',
+  '  class B chg',
+  '  class C del',
+].join('\n');
+const AFTER = [
+  'flowchart TB',
+  '  A[Planner] -->|reads| B["scope.js (CLI)"]',
+  '  B -->|renders| D[Renderer]',
+  '  classDef add fill:#ecfdf5,stroke:#059669,stroke-width:2px;',
+  '  class D add',
+].join('\n');
+
+function svgs(page) {
+  return page.match(/<svg[\s\S]*?<\/svg>/g) || [];
+}
+
+test('Two flowchart blocks give two <svg> elements, each with its labels, verbs, arrowheads, and classDef colours, and no id shared.', () => {
+  const d = design(source(BEFORE, AFTER));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const page = fs.readFileSync(d.page, 'utf8');
+  const [one, two] = svgs(page);
+  assert.strictEqual(svgs(page).length, 2, 'one <svg> per block');
+  for (const label of ['>Planner<', '>scope.js (CLI)<', '>Ledger<', '>reads<', '>writes<']) assert.ok(one.includes(label), `block 1 shows ${label}`);
+  for (const label of ['>Planner<', '>Renderer<', '>renders<']) assert.ok(two.includes(label), `block 2 shows ${label}`);
+  for (const svg of [one, two]) {
+    assert.match(svg, /<marker /, 'an arrowhead marker');
+    assert.match(svg, /marker-end="url\(#[^"]+\)"/, 'edges end in the arrowhead');
+    assert.match(svg, /<text[^>]* textLength="[\d.]+" lengthAdjust="spacingAndGlyphs"/, 'text fitted to its computed width');
+  }
+  assert.match(one, /fill="#fffbeb" stroke="#d97706" stroke-width="2"/, 'block 1 draws the chg class');
+  assert.match(one, /fill="#fef2f2" stroke="#dc2626" stroke-width="2"/, 'block 1 draws the del class');
+  assert.match(two, /fill="#ecfdf5" stroke="#059669" stroke-width="2"/, 'block 2 draws the add class');
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 2, 'each svg carries an id');
+  assert.strictEqual(new Set(ids).size, ids.length, 'no id is shared');
+  assert.match(page, /<pre class="mermaid"><svg [^>]*viewBox="-?[\d.]+ -?[\d.]+ [\d.]+ [\d.]+"[^>]*width="100%"/, 'the svg replaces the block text, scaled by viewBox');
+});
+
+// The page's text with each `<svg>…</svg>` cut out, to compare with the source with each block's text cut out.
+function outsideBlocks(html) {
+  return html.replace(/(<pre class="mermaid">)[\s\S]*?(<\/pre>)/g, '$1$2');
+}
+
+// Asserts the INV-0054 shape of `html`: no script tag, no event-handler attribute, no `javascript:` value, and no
+// remote src, href, url(, or @import.
+function assertSelfContained(html, what) {
+  assert.doesNotMatch(html, /<script/i, `${what}: no <script`);
+  assert.doesNotMatch(html, /<[^>]*\son[a-z]+\s*=/i, `${what}: no on…= attribute in a tag`);
+  assert.doesNotMatch(html, /=\s*["']?\s*javascript:/i, `${what}: no javascript: value`);
+  assert.doesNotMatch(html, /\b(?:src|href)\s*=\s*["']?\s*(?:https?:|\/\/)/i, `${what}: no remote src or href`);
+  assert.doesNotMatch(html, /url\(\s*["']?\s*(?:https?:|\/\/)/i, `${what}: no remote url(`);
+  assert.doesNotMatch(html, /@import[^;]*(?:https?:|\/\/)/i, `${what}: no remote @import`);
+}
+
+test('The page is self-contained, and everything outside the blocks\' text equals the source byte for byte.', () => {
+  const html = source(BEFORE, AFTER).replace('</body>', '<article><p>See https://example.com and //cdn for context.</p></article>\n</body>');
+  const d = design(html);
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const page = fs.readFileSync(d.page, 'utf8');
+  assertSelfContained(page, 'the page');
+  for (const s of svgs(page)) assertSelfContained(s, 'the svg');
+  assert.strictEqual(outsideBlocks(page), outsideBlocks(html), 'outside the blocks, the page is the source');
+  assert.ok(page.includes('<p>See https://example.com and //cdn for context.</p>'), 'card text mentioning an address renders as written');
+});
+
+test('A whole-source refusal exits 1 naming the line and no block, removes a page already there, and leaves the source unchanged.', () => {
+  const cases = {
+    'a script tag': '<script>alert(1)</script>',
+    'a script tag in upper case': '<SCRIPT src="x.js"></SCRIPT>',
+    'an event handler': '<div onclick="x()">card</div>',
+    'an event handler in mixed case': '<img alt="" ONLOAD="x()">',
+    'a javascript: href': '<a href="javascript:alert(1)">x</a>',
+    'a javascript: value in single quotes': "<a href=' JavaScript:x'>x</a>",
+    'a remote img src': '<img src="https://example.com/a.png">',
+    'a protocol-relative link href': '<link rel="stylesheet" href="//cdn.example.com/a.css">',
+    'a remote url( in a style attribute': '<div style="background:url(http://example.com/a.png)">x</div>',
+    'a remote url( in the style block': '<style>\nbody { background: url( "https://example.com/a.png" ); }\n</style>',
+    'a remote @import in the style block': '<style>\n@import "https://example.com/a.css";\n</style>',
+    'a protocol-relative @import url(': '<style>\n@import url(//example.com/a.css);\n</style>',
+  };
+  for (const [name, bad] of Object.entries(cases)) {
+    const html = source(BEFORE).replace('</body>', `${bad}\n</body>`);
+    const d = design(html);
+    fs.writeFileSync(d.page, 'stale page');
+    const r = run([d.src], d.root);
+    const line = html.split('\n').findIndex((l) => l.includes(bad.split('\n')[bad.includes('\n') ? 1 : 0])) + 1;
+    assert.strictEqual(r.status, 1, `${name}: exit 1 (${r.stderr})`);
+    assert.match(r.stderr, new RegExp(`^sketch-render: refused: .*: line ${line}: `), `${name}: names line ${line}`);
+    assert.doesNotMatch(r.stderr, /block \d/, `${name}: names no block`);
+    assert.ok(!fs.existsSync(d.page), `${name}: the stale page is gone`);
+    assert.strictEqual(fs.readFileSync(d.src, 'utf8'), html, `${name}: the source is unchanged`);
+  }
+});
+
+// Renders `html`, with a stale page already at the output path, and asserts a refusal naming `block` and `line`.
+function assertRefused(html, block, line, name) {
+  const d = design(html);
+  fs.writeFileSync(d.page, 'stale page');
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 1, `${name}: exit 1 (${r.stderr})`);
+  assert.match(r.stderr, new RegExp(`^sketch-render: refused: .*: block ${block}, line ${line}: \\S`), `${name}: names block ${block}, line ${line} (${r.stderr})`);
+  assert.strictEqual(r.stderr.trimEnd().split('\n').length, 1, `${name}: one stderr line`);
+  assert.ok(!fs.existsSync(d.page), `${name}: the stale page is gone`);
+  assert.strictEqual(fs.readFileSync(d.src, 'utf8'), html, `${name}: the source is unchanged`);
+}
+
+// The 1-based line of the `n`th line of `html` equal to `text` once trimmed.
+function lineOf(html, text, n = 1) {
+  const lines = html.split(/\r?\n/);
+  let seen = 0;
+  for (let i = 0; i < lines.length; i++) if (lines[i].trim() === text && ++seen === n) return i + 1;
+  throw new Error(`no line ${text}`);
+}
+
+test('A block refusal exits 1 naming the block ordinal and the line, removes a page already there, and leaves the source unchanged.', () => {
+  const firstLines = ['flowchart LR', 'graph TD', 'sequenceDiagram', 'pie title x'];
+  for (const head of firstLines) {
+    const html = source(BEFORE, `${head}\n  A --> B`);
+    assertRefused(html, 2, lineOf(html, head), `first line ${head}`);
+  }
+  const bodyLines = [
+    'A(Round)', 'A{Decide}', 'A((Circle))', 'A>Flag]', 'A[(Store)]', 'A[[Sub]]', 'A[/Slant/]',
+    'A --- B', 'A -.-> B', 'A ==> B', 'A --x B', 'A <--> B', 'A ---> B',
+    'A --> B --> C', 'A -->|x| B -->|y| C',
+    'subgraph S', 'style A fill:#fff', 'linkStyle 0 stroke:#f00', 'click A callback',
+    'X[Other start]', 'A[ ]', 'A -->| | B', 'A[""]',
+    'class Nope chg', 'class X undefinedClass',
+    'classDef c fill:red', 'classDef c color:#fff', 'classDef c stroke-width:2', 'classDef c fill:#12345',
+    'classDef c fill:#fff;;', 'classDef c fill:#fff;stroke:#000',
+    'A[Copy &copy; right]', 'A --> &',
+  ];
+  for (const bad of bodyLines) {
+    const html = source(BEFORE, `flowchart TB\n  X[Start] -->|goes| A\n  classDef chg fill:#fff;\n  ${bad}`);
+    assertRefused(html, 2, lineOf(html, bad), bad);
+  }
+  const empty = source(BEFORE, '%% nothing here\n');
+  assertRefused(empty, 2, lineOf(empty, '<pre class="mermaid">', 2), 'an empty block');
+});
+
+test('Self-loops, cycles, isolated nodes, and a node named only in an edge render.', () => {
+  const d = design(source('flowchart TB\n  A --> A\n  A --> B\n  B --> A\n  Lone["Isolated node"]\n  %% a comment\n\n    C[Deep indent]'));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const [one] = svgs(fs.readFileSync(d.page, 'utf8'));
+  for (const label of ['>A<', '>B<', '>Isolated node<', '>Deep indent<']) assert.ok(one.includes(label), label);
+  assert.strictEqual((one.match(/<path [^>]*marker-end=/g) || []).length, 3, 'one path per edge');
+});
+
+test('Every drawn shape lies inside the viewBox, a labelled self-loop included.', () => {
+  const d = design(source('flowchart TB\n  A[Planner] -->|reads| B["scope.js dod-line"]\n  B -->|renders| D[Renderer]\n  B -->|loops| B\n  D -->|calls back| A'));
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  const [one] = svgs(fs.readFileSync(d.page, 'utf8'));
+  const [x0, y0, w, h] = /viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"/.exec(one).slice(1).map(Number);
+  const inside = (x, y, what) => assert.ok(x >= x0 && x <= x0 + w && y >= y0 && y <= y0 + h, `${what} (${x},${y}) inside ${x0} ${y0} ${w} ${h}`);
+  for (const m of one.matchAll(/<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)) {
+    const [x, y, rw, rh] = m.slice(1).map(Number);
+    inside(x, y, 'rect corner');
+    inside(x + rw, y + rh, 'rect corner');
+  }
+  for (const m of one.matchAll(/<path d="([^"]+)"[^>]*marker-end/g)) {
+    for (const p of m[1].matchAll(/[ML](-?[\d.]+),(-?[\d.]+)/g)) inside(Number(p[1]), Number(p[2]), 'edge point');
+  }
+});
+
+test('Label text that looks like markup, an ampersand, Mermaid angle codes, and a spaced verb show as text.', () => {
+  const html = source([
+    'flowchart TB',
+    '  A["&lt;/text&gt;&lt;script&gt;x&lt;/script&gt;"] -->|reads and writes| B["Fish &amp; chips"]',
+    '  B --> C["Map#lt;K,V#gt;"]',
+    '  C --> D["quote &quot;q&quot; &#39;s&#x27;"]',
+  ].join('\n'));
+  const d = design(html);
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const page = fs.readFileSync(d.page, 'utf8');
+  const [one] = svgs(page);
+  assert.ok(one.includes('>&lt;/text&gt;&lt;script&gt;x&lt;/script&gt;</text>'), 'the markup-like label is escaped text');
+  assert.ok(one.includes('>Fish &amp; chips</text>'), 'the ampersand shows as text');
+  assert.ok(one.includes('>Map&lt;K,V&gt;</text>'), '#lt; and #gt; show as angle brackets');
+  assert.ok(one.includes('>quote &quot;q&quot; &#39;s&#39;</text>'), 'quotes show as text');
+  assert.ok(one.includes('>reads and writes</text>'), 'the spaced verb shows whole');
+  assert.doesNotMatch(page, /<script/i, 'the page holds no <script');
+});
+
+test('A CRLF source reports the same line numbers as its LF form.', () => {
+  const lf = source(BEFORE, 'flowchart TB\n  A --> B\n  A{Bad}');
+  const crlf = lf.replace(/\n/g, '\r\n');
+  const line = lineOf(lf, 'A{Bad}');
+  assertRefused(lf, 2, line, 'LF');
+  assertRefused(crlf, 2, line, 'CRLF');
+  const scriptLf = lf.replace('</body>', '<script></script>\n</body>');
+  const scriptLine = lineOf(scriptLf, '<script></script>');
+  for (const html of [scriptLf, scriptLf.replace(/\n/g, '\r\n')]) {
+    const d = design(html);
+    assert.match(run([d.src], d.root).stderr, new RegExp(`: line ${scriptLine}: `));
+  }
+  const ok = design(source(BEFORE).replace(/\n/g, '\r\n'));
+  assert.strictEqual(run([ok.src], ok.root).status, 0, 'a CRLF source renders');
+});
+
+test('Rendering the same source twice gives identical bytes.', () => {
+  const d = design(source(BEFORE, AFTER, 'flowchart TB\n  A --> A\n  A --> B\n  B --> A'));
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  const first = fs.readFileSync(d.page);
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  assert.ok(fs.readFileSync(d.page).equals(first), 'byte-identical');
+});
+
+test('The vendored dagre is the pinned @dagrejs/dagre 3.1.4 dist/dagre.min.js, with its own licence beside it.', () => {
+  const vendor = path.join(__dirname, '..', 'plugin', 'vendor', 'dagre');
+  const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(vendor, 'dagre.min.js'))).digest('hex');
+  assert.strictEqual(sha, '413e0ebe0fe7bfe47140ad029d7ebf9296f6867d181e1d4a12db87b99feaaf61');
+  assert.match(fs.readFileSync(path.join(vendor, 'LICENSE'), 'utf8'), /^Copyright \(c\) 2012-2014 Chris Pettitt\n[\s\S]*Permission is hereby granted, free of charge/);
+});
+
+test('The reference skeleton\'s diagram blocks, as they stand, render.', () => {
+  const md = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'design-sketch.md'), 'utf8');
+  const blocks = md.match(/<pre class="mermaid">[\s\S]*?<\/pre>/g);
+  assert.ok(blocks && blocks.length >= 2, 'the skeleton holds its diagram blocks');
+  const html = `<!doctype html>\n<html><body>\n${blocks.join('\n')}\n</body></html>\n`.replace(/\{\{[^}]*\}\}/g, 'word');
+  const d = design(html);
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(svgs(fs.readFileSync(d.page, 'utf8')).length, blocks.length, 'one svg per skeleton block');
+});
+
+test('A relative source path renders to the page beside src/.', () => {
+  const d = design('<p>plain</p>\n');
+  const r = run([path.join('.superdev', 'design', 'src', 'feat-x.html')], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(fs.readFileSync(d.page, 'utf8'), '<p>plain</p>\n');
+});

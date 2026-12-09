@@ -57,6 +57,8 @@ plugin/                — the SHIPPED tree: everything a user's install copies,
                          it, so the directory is the list of modules
   references/          — backend seed templates and the runtime references; its own AGENTS.md routes them
   scripts/             — the runtime CLIs, entry points over `lib/`
+  vendor/              — third-party code shipped unmodified with its licence, one folder per package; a
+                         `lib/` module loads it, and `NOTICE` names it
   LICENSE · NOTICE     — copies of the root files, so the shipped tree carries its own attribution
 tests/                 — one suite per shipped executable, named for it, plus a suite for a module or a
                          maintainer-only script where one is named for it; named `node:test` cases that

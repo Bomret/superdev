@@ -5,7 +5,7 @@
 Standalone deterministic code that `package.json` runs, alongside `plugin/hooks/`.
 The shipped CLIs live in `plugin/scripts/`: `scope.js` (the run-state CLI, ADR 0022), `kb-patch.js`
 (the knowledge-base section merge, ADR 0027), `publish-kb.js` (the backend-independent half of publishing a scope's staged
-knowledge-base pages, ADR 0069), and `plugin/lib/md-to-storage.js` (the markdown to Confluence `storage` conversion
+knowledge-base pages, ADR 0069), `sketch-render.js` (the design sketch renderer, ADR 0319), and `plugin/lib/md-to-storage.js` (the markdown to Confluence `storage` conversion
 `lib/kb-apply.js` requires, ADR 0109). Every other module behind them lives in `plugin/lib/` (ADR 0151). The maintainer-only ones live here in `scripts/`: `drift-check.js`
 (the checks of mechanical facts and forbidden forms, ADR 0153), `invariant-check.js` (the invariant register validator,
 ADR 0093), and `run-tests.js` (the suite runner). This doc owns them all regardless of which dir each lives in.
@@ -1162,6 +1162,49 @@ The module guards its CLI entry with `require.main === module`. It exports `reso
 configuration refusals and scope selection), `publish-kb-publish` (`upsert` and `delete` end to end), `publish-kb-patch`, `publish-kb-guard` (the live-hash
 guard, the storage body, and `parent:`), `publish-kb-parent-link-<topic>` (the parent link under `- **Hierarchy:** links`: add, delete, hang-add, hang-delete, placeholder, pure, and refused;
 `pure` calls `addParentLink` and `removeParentLink` directly to pin the link-line readers), `publish-kb-gate` (the publish gate), `kb-staleness` (the staleness stop, through the same `run()`), `publish-kb-read`, `publish-kb-timeout`, and `publish-kb-templates` (the backend templates this repository ships).
+
+### sketch-render.js, the design sketch renderer (ADR 0319)
+
+`node plugin/scripts/sketch-render.js <source>` turns a design sketch's source into the page the operator opens
+(INV-0054). `<source>` is `.superdev/design/src/<feature-slug>.html`, absolute or relative, a Git Bash drive path
+normalized first (`lib/drive-path.js`, ADR 0150). The page is `.superdev/design/<feature-slug>.html`: the `src`
+segment removed, `.superdev/design/` created when absent. The page is written atomically (`lib/atomic-write.js`).
+
+- **Exit codes.** 0 on a written page. 1 on a render refusal: one stderr line `sketch-render: refused: <source>:
+  block <n>, line <l>: <reason>`, or `line <l>` alone for a whole-source refusal; no page is written, and a page
+  already at the output path is removed. 2 on a mistaken call: one stderr line `sketch-render: mistaken call: …` for
+  no argument, a second argument, a missing or unreadable source, a source not ending in `.html`, or a source that
+  is not a file directly inside a `.superdev/design/src/` folder. `--help` or `-h` anywhere prints the usage on
+  stdout and exits 0, reading nothing (INV-0205).
+- **Whole-source refusal** (`lib/sketch-scan.js`), before any block is parsed: a `<script` tag in any case, an
+  `on<letters>=` attribute inside a tag, a `javascript:` attribute value, and a remote reference (`http:`, `https:`,
+  or protocol-relative `//`) as a `src` or `href` value, in a CSS `url(`, or in an `@import`. It reads tags, their
+  attributes, and `<style>` blocks, so text between tags that mentions an address renders as written.
+- **Blocks** (`lib/sketch-source.js`). A block is a `<pre class="mermaid">` element. Its ordinal is 1-based in
+  source order, and its line numbers are the source file's, a CRLF counted as one line end. Its text is HTML-decoded
+  first: every numeric character reference and the named references `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,
+  and `&nbsp;`; any other named reference refuses. Mermaid's `#lt;` and `#gt;` apply to labels after that. The
+  first line that is neither blank nor a `%%` comment names the diagram type.
+- **The flowchart subset** (`lib/sketch-flowchart.js`). A first line `flowchart TB`; rectangle nodes `A[Label]` and
+  `A["Label (with) punctuation"]`, on their own line or as either endpoint of an edge; edges `A --> B` and
+  `A -->|verb| B`, one per line; `classDef <name> <style>`, the style `fill:` and `stroke:` a `#` hex colour of 3 or
+  6 digits and `stroke-width:<n>px`, comma-separated with one optional trailing `;`; `class <id>[,<id>…] <name>`;
+  `%%` comments; blank lines; any indentation. A node named only in an edge takes its id as its label. Every other
+  first line, node shape, edge form, a chained edge, `subgraph`, `style`, `linkStyle`, `click`, one id declared with
+  two labels, a `class` naming an unknown node or classDef, an empty block, and an empty label refuse.
+- **Layout and drawing.** `lib/sketch-dagre.js` runs the vendored `vendor/dagre/dagre.min.js` through `node:vm` on
+  first call, never at `require` (INV-0068), with ranks top to bottom. `lib/sketch-flowchart-svg.js` draws one
+  `<svg>` per block: rectangles in their classDef fill, stroke, and stroke width, edge paths from dagre's points
+  ending in an arrowhead, and edge labels on a white background. The viewBox bounds everything drawn, a self-loop
+  included, and `width="100%"` with a `max-width` of the drawn width scales it to its column. `lib/sketch-svg.js`
+  sets every label in a monospace font at 0.6 em per character, each `<text>` carrying `textLength` and
+  `lengthAdjust="spacingAndGlyphs"`, and XML-escapes every text. Each `id` carries the block's ordinal.
+- **All or nothing** (`lib/sketch-page.js`). Every block is parsed and laid out before any text is produced. Every
+  byte outside the blocks' text, the `<pre>` tags included, passes through, and an unchanged source renders to a
+  byte-identical page.
+
+The CLI exports nothing. `tests/sketch-render.test.js` runs it through its real argv on files in a temporary
+directory, and pins the vendored file's sha256.
 
 ### run-tests.js, the suite runner
 
