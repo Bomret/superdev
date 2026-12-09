@@ -39,7 +39,7 @@ const held = (r, verdicts) => Math.abs(r.boot - bootStamp()) <= BOOT_MARGIN_MS &
 
 // Whether the record's pid is alive and still runs the process that started at the record's `start`. `verdicts` keeps the start
 // comparison per pid, beside the start it judged, so a waiter reads a live holder's start once; a dead pid drops it, and a start
-// `ps` could not read is never kept.
+// `ps` could not read is never kept. A record with no `start`, or a start `ps` cannot read, holds by its pid alone (ADR 0317).
 function pidHolds(r, verdicts) {
   if (!alive(r.pid)) {
     verdicts.delete(r.pid);
