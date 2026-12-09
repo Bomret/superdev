@@ -1917,3 +1917,13 @@ Concepts: Output tail, Run-state ref
 Statement: A test run's Output tail stays in the local run root and never reaches the Run-state ref, since a test's output can hold secrets.
 Breaks: silently
 Check: the run-state push suite — a run root holding an Output tail pushes a ref that holds no tail
+
+### INV-0241
+
+Class: architecture
+Concepts: Conductor, Conduct record, Now line
+Statement: The conductor learns what a participant's running session is doing only through `scope.js conduct` verbs, which print a bounded line per participant. `conduct status` prints at most one Now line per participant, capped in length, and reads at most a fixed number of bytes from each transcript file. The conductor never reads a session's transcript or log itself, so a long run never floods the conductor's context with session output.
+Breaks: silently
+Check: tests/scope-conduct-status.test.js — a transcript whose last tool result is longer than the read cap prints a capped Now line or `now: unknown`, and never the result's text
+Symbols: statusLines
+Paths: plugin/lib/conduct-status.js, plugin/skills/conduct/SKILL.md

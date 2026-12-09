@@ -574,8 +574,14 @@ _Avoid: "home repo" (any sibling can start the work), "satellite"_
 **Conductor**: the session running `/superdev:conduct` for a feature on a **Shared anchor**, from any **Sibling repository**'s checkout, one owning no slice of the anchor included. It starts every participating repository's chain as a headless `claude -p` session inside that repository's checkout, relays each session's questions to the operator, and clears **Gate**s. It builds no slice and writes no run root (ADR 0303, ADR 0310).
 _Avoid: "orchestrator" (the glossary avoids it for the **Controller**), "driver"_
 
-**Conduct record**: the conductor's local state for one feature, kept git-ignored in the conductor's checkout and written only through a `scope.js` verb. Per repository it holds six values. They are the checkout path, the Repository component, the running command, the headless session id, a pending relayed question, and a released version. Each repository's ledger and the slice store win over it (ADR 0303).
+**Conduct record**: the conductor's local state for one feature, kept git-ignored in the conductor's checkout and written only through a `scope.js` verb. Per repository it holds the checkout path, the Repository component, the running command, the resumable session id, the live session id of a session running now, a pending relayed question, and the last end. Per gate it holds the released version. Each repository's ledger and the slice store win over it (ADR 0303).
 _Avoid: "conductor ledger" (the ledger is one run's), "manifest"_
+
+**Live session**: the participant's session the conductor started and has not yet seen end. The conductor chooses its id before the start and keeps it in the **Conduct record** until the end, so a status read can find its transcript and a rerun can ask Claude Code whether it still runs (ADR 0318).
+_Avoid: "active session" (Claude Code's own session list says active for every session it lists)_
+
+**Now line**: the one line `conduct status` prints per participant naming the newest tool call in that participant's session, who made it, its age, and whether it is still running, read from the session's transcript. The conductor relays it to the operator as data from that repository (ADR 0318).
+_Avoid: "live view", "activity feed"_
 
 **Conducted run**: one chain-command invocation carrying `--conducted`. It runs as an **Unattended run** does, standing answers included, except that where an unattended run would block it makes a **Relayed stop** (ADR 0304).
 _Avoid: "headless run" (that names the process, not the posture)_
