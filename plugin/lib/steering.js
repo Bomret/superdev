@@ -15,8 +15,9 @@ const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('./drive-path.js');
 
-// The agent names `hooks/run-trace.js` accepts as superdev's own, in every prefix spelling Claude Code may report.
-const AGENT_RE = /^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger)$/;
+// The agent names `hooks/run-trace.js` accepts as superdev's own, in every prefix spelling Claude Code may report. That hook owns the
+// pattern because its spawn guard requires no module (INV-0230), so this module takes it from there: one source.
+const { OURS: AGENT_RE } = require('../hooks/run-trace.js');
 const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
 
 const STOP_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) stop$/;
@@ -97,19 +98,21 @@ function aims(target, caller) {
 }
 
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
-const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with a verb other than `test` passes. Calls may be joined by a newline, `;`, `&&`, `||`, or `|`, and every joined command must be such a call. No call may hold `&`, a substitution, or a `>` redirect, except the redirects `2>&1` and `>&2`. (steer)';
+const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with the verb `step`, `lock`, `get`, `state`, `trace`, `root`, or `section` passes. Calls may be joined by a newline, `;`, `&&`, `||`, or `|`, and every joined command must be such a call. No call may hold `&`, a substitution, or a `>` redirect, except the redirects `2>&1` and `>&2`. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
 // The path may end in either separator (a Windows path, ADR 0150) and sit in single or double quotes.
-const SCOPE_CALL = /^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)/;
+// The verbs a stopped controller closes its step with: `step` blocks or clears it, and the rest read the run's state.
+const STOP_VERBS = new Set(['step', 'lock', 'get', 'state', 'trace', 'root', 'section']);
+const SCOPE_CALL =/^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)/;
 
-// Whether every command of a Bash call runs `scope.js` with a verb other than `test`: the raw text split on newlines, `;`, `&&`, `||`,
+// Whether every command of a Bash call runs `scope.js` with a verb of `STOP_VERBS`: the raw text split on newlines, `;`, `&&`, `||`,
 // and `|`, a segment holding `&`, a substitution, or a `>` redirect other than `2>&1` or `>&2` refused. simplicity: a command built at run time slips past, as merge-guard's does (INV-0187 records this read).
 function runsOnlyScope(command) {
   if (typeof command !== 'string') return false;
   return command.split(/\n|;|&&|\|\||\|/).every((seg) => {
     const m = SCOPE_CALL.exec(seg);
     if (!m || /`|\$\(|<\(/.test(seg) || /[&>]/.test(seg.replace(/\d?>&\d/g, ''))) return false;
-    return m[1].replace(/["'\\]/g, '') !== 'test';
+    return STOP_VERBS.has(m[1].replace(/["'\\]/g, ''));
   });
 }
 

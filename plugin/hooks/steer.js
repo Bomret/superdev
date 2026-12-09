@@ -10,7 +10,7 @@
 // relayed through the conductor. PreToolUse fires inside subagents too, so a subagent's own call takes a hint aimed at its type.
 // While a stop entry is in force the hook denies instead (exit 2, the reason on stderr), before any hint is claimed, so a pending hint
 // stays pending: every call carrying agent_id is told to stop and return at once, and the controller's Agent, SendMessage, Edit,
-// Write, and NotebookEdit calls and every Bash call that is not `scope.js` with a verb other than `test` are denied. Reading the Bash
+// Write, and NotebookEdit calls and every Bash call that is not `scope.js` with a verb a stopped step closes with (`steering.js`'s `STOP_VERBS`) are denied. Reading the Bash
 // command for that is the one INV-0187 exception this hook's module records. No process signal, stdin write, or cross-session message
 // is sent (INV-0239). A call a stop lets through, such as a controller Read or a `scope.js` call, is neither denied nor given a hint: it claims and delivers none. Otherwise the hook only adds context, and an unreadable or malformed file, an unloadable `lib/` module, or any
 // error delivers nothing, denies nothing, and exits 0 (INV-0159). The env path is normalized before use (ADR 0150).

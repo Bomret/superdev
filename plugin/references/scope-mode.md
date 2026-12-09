@@ -318,7 +318,8 @@ classify` reads:
 **A stop.** Applies to a conducted controller whose Agent, SendMessage, Edit, Write, NotebookEdit, or Bash call is
 denied with the operator's stop reason, which the conductor's `scope.js conduct steer … stop` set in force (ADR 0316).
 Close the step as a relayed stop closes it, in its steps 1 and 2 (`scope.js step block` where a step stands, which a
-stop leaves callable; no blocked status and no store comment, INV-0223), and print `conducted: stopped` as the
+stop leaves callable, as it does a `scope.js` call with the verb `lock`, `get`, `state`, `trace`, `root`, or `section`
+and no other verb, `push`, `abandon`, `discard`, and `publish` among those denied; no blocked status and no store comment, INV-0223), and print `conducted: stopped` as the
 session's last line. Tick no criterion and record no review from the partial report of a subagent the stop denied. No
 process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are all of it.
 

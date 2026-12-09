@@ -10,8 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { OURS } = require('../plugin/hooks/run-trace.js');
-const { AGENT_RE, appendHint, appendStop } = require('../plugin/lib/steering.js');
+const { appendHint, appendStop } = require('../plugin/lib/steering.js');
 
 const plugin = path.join(__dirname, '..', 'plugin');
 const hook = path.join(plugin, 'hooks', 'steer.js');
@@ -152,13 +151,13 @@ test('with a stop in force the controller is denied Agent, SendMessage, Edit, Wr
   assert.strictEqual(run(call({ tool_name: 'Read' }), file).status, 0);
 });
 
-test('with a stop in force the controller\'s Bash call passes only where each command runs scope.js with a verb other than test', () => {
+test('with a stop in force the controller\'s Bash call passes only where each command runs scope.js with a verb a stopped step closes with', () => {
   const file = stopFile();
   const S = 'node "/p/plugin/scripts/scope.js"';
-  for (const c of [`${S} step block --root /r`, `${S} ledger show --root /r | ${S} trace`,`scope.js step block; ${S} trace`]) {
+  for (const c of [`${S} step block --root /r`, `${S} state --root /r | ${S} trace`, `scope.js step block; ${S} trace`, `${S} get anchor --root /r`, `${S} lock --root /r`, `${S} root x`, `${S} section f`]) {
     assert.strictEqual(run(bash(c), file).status, 0, c);
   }
-  for (const c of [`${S} ledger show | grep x`, `${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
+  for (const c of [`${S} state | grep x`, `${S} push --root /r`, `${S} abandon x`, `${S} discard x`, `${S} publish x`, `${S} step block; ${S} push`, `${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
     `${S} step block || ls`, `${S} step block & ls`, `${S} step block $(ls)`, 'ls', '']) {
     denied(run(bash(c), file), /conducted: stopped/);
   }
@@ -182,8 +181,8 @@ test('a controller call a stop lets through claims no entry and delivers no pend
 
 test('a scope.js call with a redirect to a file, a backslash path, or a single-quoted path is judged as the call it is', () => {
   const file = stopFile();
-  denied(run(bash('node "/p/scope.js" ledger show > src/x.js'), file), /conducted: stopped/);
-  for (const c of ['node "C:\\p\\plugin\\scripts\\scope.js" step block', "node '/p/plugin/scripts/scope.js' step block", 'node "/p/scope.js" ledger show 2>&1']) {
+  denied(run(bash('node "/p/scope.js" state > src/x.js'), file), /conducted: stopped/);
+  for (const c of ['node "C:\\p\\plugin\\scripts\\scope.js" step block', "node '/p/plugin/scripts/scope.js' step block", 'node "/p/scope.js" state 2>&1']) {
     assert.strictEqual(run(bash(c), file).status, 0, c);
   }
 });
@@ -193,8 +192,4 @@ test('a file with no stop denies nothing, and a malformed file with a stop line 
   const bad = stopFile();
   fs.appendFileSync(bad, 'junk\n');
   assert.strictEqual(run(implementer(), bad).status, 0);
-});
-
-test('the lib\'s agent-name pattern is the run-trace hook\'s OURS', () => {
-  assert.strictEqual(AGENT_RE.source, OURS.source);
 });
