@@ -13,17 +13,17 @@ running dispatch. The conductor writes no participant's run root (INV-0220).
 1. The conductor appends numbered **Steering entries** (a hint or a stop) to a steering file beside its conduct
    record, and passes that file's path in an environment variable on every `claude -p` start and resume of the
    participant. A hook process inherits the `claude` process's environment (code.claude.com/docs/en/hooks.md,
-   checked 2026-12-08), so the participant's hooks find the file wherever an agent works, the controller in the main
-   checkout included. A session started without the variable is never steered.
+   checked 2026-12-08). The participant's hooks therefore find the file wherever an agent works. The controller in the
+   main checkout is included. A session started without the variable is never steered.
 2. A PreToolUse hook with no matcher reads the file on every tool call. A hint goes to the first call whose agent
-   matches the entry's target, once, as attributed `additionalContext`. A stop denies every subagent call, and the
-   controller's dispatches, edits, and test runs, until the conductor next starts or resumes the participant and
-   archives the file. The `scope.js test` watcher polls the file and ends a running test on a stop. The session ends
+   matches the entry's target, once, as attributed `additionalContext`. A stop denies every subagent call. It also denies the
+   controller's dispatches, edits, and test runs. The denial holds until the conductor next starts or resumes the
+   participant and archives the file. The `scope.js test` watcher polls the file and ends a running test on a stop. The session ends
    on its own `conducted: stopped` marker, and the conductor resumes it only on the operator's choice.
 3. A failing test run keeps an **Output tail** and points its trace line at it. superdev parses no runner's output,
    so it stays generic across languages and frameworks. The test watcher (ADR 0150) reads the command's output pipes
-   and relays them to the caller until the last process holding them closes them, so a process that outlives the verb
-   is never ended by a broken pipe the watcher chose.
+   and relays them to the caller until the last process holding them closes them. A process that outlives the verb is
+   therefore never ended by a broken pipe the watcher chose.
 
 ## Considered options
 
