@@ -1170,42 +1170,60 @@ guard, the storage body, and `parent:`), `publish-kb-parent-link-<topic>` (the p
 normalized first (`lib/drive-path.js`, ADR 0150). The page is `.superdev/design/<feature-slug>.html`: the `src`
 segment removed, `.superdev/design/` created when absent. The page is written atomically (`lib/atomic-write.js`).
 
-- **Exit codes.** 0 on a written page. 1 on a render refusal: one stderr line `sketch-render: refused: <source>:
-  block <n>, line <l>: <reason>`, or `line <l>` alone for a whole-source refusal; no page is written, and a page
-  already at the output path is removed. 2 on a mistaken call: one stderr line `sketch-render: mistaken call: …` for
-  no argument, a second argument, a missing or unreadable source, a source not ending in `.html`, or a source that
-  is not a file directly inside a `.superdev/design/src/` folder. `--help` or `-h` anywhere prints the usage on
-  stdout and exits 0, reading nothing (INV-0205).
-- **Whole-source refusal** (`lib/sketch-scan.js`), before any block is parsed: a `<script` tag in any case, an
-  `on<letters>` attribute, a `javascript:` attribute value (character references decoded), a URL-bearing attribute
-  (`href`, `xlink:href`, `src`, and the like) holding anything but a `#fragment`, an attribute that loads or embeds
-  a resource whatever it holds (`srcdoc`, `srcset`, `data`, `poster`, `action`, `formaction`), a `<meta http-equiv>`,
-  and CSS (`<style>` block, `style` attribute, SVG paint attribute) holding `url(` or `src(` with anything but a
-  `#fragment`, `image-set(`, `@import`, or a backslash outside a quoted string. It tokenizes the source as a browser
-  does, so text between tags that mentions an address renders as written: a comment ends at its first `-->` or
-  `--!>` (`<!-->` and `<!--->` are empty), `<!`, `<?`, and `</` before a non-letter run to the first `>`, and a quoted
-  value ends at its quote. The text of `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`,
-  `noscript`, and `plaintext` is read as raw text up to its end tag (any case) and also as markup bounded by that end
-  tag, so a quote or comment opened inside it hides no tag after it. A `<![CDATA[` section refuses. A
-  `<pre>` whose class names `mermaid` in any form but exactly `<pre class="mermaid">` refuses too.
+- **Exit codes.** 0 on a written page. 1 on a render refusal. A refusal prints one stderr line
+  `sketch-render: refused: <source>: block <n>, line <l>: <reason>`, or `line <l>` alone for a whole-source refusal.
+  It writes no page and removes a page already at the output path. 2 on a mistaken call. A mistaken call prints one
+  stderr line `sketch-render: mistaken call: …`. The causes are no argument, a second argument, any other argument
+  starting with `-`, a missing or unreadable source, a source not ending in `.html`, and a source that is not a file
+  directly inside a `.superdev/design/src/` folder. `--help` or `-h` anywhere prints the usage on stdout and exits 0,
+  reading nothing (INV-0205).
+- **Whole-source refusal** (`lib/sketch-scan.js`). It runs before any block is parsed. The scan refuses these:
+  - a `<script` tag in any case;
+  - an `on<letters>` attribute;
+  - a `javascript:` attribute value, character references decoded;
+  - a URL-bearing attribute (`href`, `xlink:href`, `src`, and the like) holding anything but a `#fragment`;
+  - an attribute that loads or embeds a resource whatever it holds (`srcdoc`, `srcset`, `data`, `poster`, `action`,
+    `formaction`);
+  - a `<meta http-equiv>`;
+  - CSS (`<style>` block, `style` attribute, SVG paint attribute) holding `url(` or `src(` with anything but a
+    `#fragment`, `image-set(`, `@import`, or a backslash outside a quoted string;
+  - a `<![CDATA[` section;
+  - a `<pre>` whose class names `mermaid` in any form but exactly `<pre class="mermaid">`.
+
+  The scan tokenizes the source as a browser does, so text between tags that mentions an address renders as written.
+  A comment ends at its first `-->` or `--!>`, and `<!-->` and `<!--->` are empty. `<!`, `<?`, and `</` before a
+  non-letter run to the first `>`. A quoted value ends at its quote. The text of `title`, `textarea`, `style`, `xmp`,
+  `iframe`, `noembed`, `noframes`, and `noscript` is read as raw text up to its end tag, in any case, and also as
+  markup bounded by that end tag. A quote or comment opened inside it then hides no tag after it. `plaintext` has no
+  end tag, so its text runs to the end of the source.
 - **Blocks** (`lib/sketch-source.js`). A block is a `<pre class="mermaid">` element. Its ordinal is 1-based in
-  source order, and its line numbers are the source file's, a CRLF counted as one line end. Its text is HTML-decoded
+  source order. Its line numbers are the source file's, a CRLF counted as one line end. Its text is HTML-decoded
   first: every numeric character reference and the named references `&amp;`, `&lt;`, `&gt;`, `&quot;`, `&apos;`,
-  and `&nbsp;`; any other named reference refuses. Mermaid's `#lt;` and `#gt;` apply to labels after that. The
+  and `&nbsp;`. Any other named reference refuses. Mermaid's `#lt;` and `#gt;` apply to labels after that. The
   first line that is neither blank nor a `%%` comment names the diagram type.
-- **The flowchart subset** (`lib/sketch-flowchart.js`). A first line `flowchart TB`; rectangle nodes `A[Label]` and
-  `A["Label (with) punctuation"]`, on their own line or as either endpoint of an edge; edges `A --> B` and
-  `A -->|verb| B`, one per line; `classDef <name> <style>`, the style `fill:` and `stroke:` a `#` hex colour of 3 or
-  6 digits and `stroke-width:<n>px`, comma-separated with one optional trailing `;`; `class <id>[,<id>…] <name>`;
-  `%%` comments; blank lines; any indentation. A node named only in an edge takes its id as its label. Every other
-  node shape, edge form, a chained edge, `subgraph`, `style`, `linkStyle`, `click`, one id declared with two labels,
-  a `class` naming an unknown node or classDef, an empty block, and an empty label refuse.
-- **The sequence subset** (`lib/sketch-sequence.js`). A first line `sequenceDiagram`; `participant A` and
-  `participant A as Label`; messages `A->>B: text`, a call, and `A-->>B: text`, a reply; `rect rgb(<r>,<g>,<b>)` …
-  `end` bands, each value an integer 0 to 255; `%%` comments; blank lines; any indentation. A participant first named
-  in a message joins in order of first appearance, and a self-message renders. `Note`, `loop`, `alt`, `opt`, `par`,
-  `autonumber`, `activate`, `actor`, every other arrow, a nested `rect`, a `rect` without `end`, an `end` without
-  `rect`, a `rect` colour outside the grammar, and a block with no message refuse.
+- **The flowchart subset** (`lib/sketch-flowchart.js`). The first line is `flowchart TB`. The block then holds only
+  these forms:
+  - rectangle nodes `A[Label]` and `A["Label (with) punctuation"]`, on their own line or as either endpoint of an
+    edge;
+  - edges `A --> B` and `A -->|verb| B`, one per line;
+  - `classDef <name> <style>`, the style `fill:` and `stroke:` a `#` hex color of 3 or 6 digits and
+    `stroke-width:<n>px`, comma-separated with one optional trailing `;`;
+  - `class <id>[,<id>…] <name>`;
+  - `%%` comments and blank lines, with any indentation.
+
+  A node named only in an edge takes its id as its label. Every other node shape and edge form refuses. So do a
+  chained edge, `subgraph`, `style`, `linkStyle`, `click`, one id declared with two labels, a `class` naming an
+  unknown node or classDef, an empty block, and an empty label.
+- **The sequence subset** (`lib/sketch-sequence.js`). The first line is `sequenceDiagram`. The block then holds only
+  these forms:
+  - `participant A` and `participant A as Label`;
+  - messages `A->>B: text`, a call, and `A-->>B: text`, a reply;
+  - `rect rgb(<r>,<g>,<b>)` … `end` bands, each value an integer 0 to 255;
+  - `%%` comments and blank lines, with any indentation.
+
+  A participant first named in a message joins in order of first appearance, and a self-message renders. `Note`,
+  `loop`, `alt`, `opt`, `par`, `autonumber`, `activate`, `actor`, every other arrow, a nested `rect`, a `rect`
+  without `end`, an `end` without `rect`, a `rect` color outside the grammar, and a block with no message refuse.
 - **Any other first line** refuses, naming the block and that line.
 - **Layout and drawing.** `lib/sketch-dagre.js` runs the vendored `vendor/dagre/dagre.min.js` through `node:vm` on
   first call, never at `require` (INV-0068), with ranks top to bottom. Each block becomes one `<svg>`.

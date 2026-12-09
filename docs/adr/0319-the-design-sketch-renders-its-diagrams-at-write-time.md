@@ -8,7 +8,7 @@
 
 ADR 0266 gave the design sketch drawn diagrams through one `<script type="module">` that imports Mermaid from
 jsDelivr when the page opens. It accepted that a page opened without the network shows each diagram as its source
-text, on the premise that the operator opens the sketch on the machine that planned, so the fallback is rare.
+text. Its premise was that the operator opens the sketch on the machine that planned, so the fallback is rare.
 
 The premise fails in the viewer the operator uses most. The Claude desktop app opens a local HTML file in its
 Browser pane as a `data:` URL with no network access. Scripts run there and inline SVG draws, but the jsDelivr import
@@ -37,11 +37,11 @@ The design sketch renders its diagrams when it is written, and the page the oper
   source and writes `.superdev/design/<feature-slug>.html`, each block replaced by inline SVG. A correction edits the
   source and renders again. The rendered page is a function of the source, and the agent never reads SVG back.
 - **A fixed Mermaid subset.** The renderer draws the flowchart and the sequence diagram the reference prescribes, and
-  nothing else. A block outside the subset, a syntax error, or a `<script>` in the source makes it exit non-zero,
-  naming the block and the line, and it writes no page.
+  nothing else. A block outside the subset or a syntax error makes it exit non-zero, naming the block and the line.
+  A `<script>` in the source makes it exit non-zero, naming the line. Either way it writes no page.
 - **Layout by a vendored dagre.** Flowcharts are laid out by `@dagrejs/dagre`, the layout library Mermaid's own
   flowcharts use, shipped unmodified as its self-contained `dist/dagre.min.js` under `plugin/vendor/dagre/` with its
-  licence, and loaded through Node's `vm`. Sequence diagrams need no layout engine and are drawn directly.
+  license, and loaded through Node's `vm`. Sequence diagrams need no layout engine and are drawn directly.
 - **Label widths without a browser.** Labels are set in a monospace font and sized at 0.6 em per character. Each
   `<text>` carries `textLength` and `lengthAdjust="spacingAndGlyphs"`, so every viewer fits the glyphs to the computed
   width.
@@ -77,7 +77,7 @@ loop on Mermaid text, so a second render never meets a page it drew itself.
 
 ## Consequences
 
-superdev ships a renderer and third-party code: `plugin/vendor/` holds dagre unmodified with its licence, and every
+superdev ships a renderer and third-party code: `plugin/vendor/` holds dagre unmodified with its license, and every
 `NOTICE` copy names it. Raising dagre's version replaces the vendored file. The Mermaid the agent writes is held to
 the subset, so a diagram shape outside it is refused at write time instead of drawn badly. `.superdev/design/`
 holds one source and one page per feature slug, the source under `src/`, so a reader listing the folder's
