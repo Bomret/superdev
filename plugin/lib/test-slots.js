@@ -25,9 +25,10 @@ function procStart(pid) {
   return Number.isFinite(t) ? t : null;
 }
 // Whether `pid` still runs the process that started at `recorded` (epoch ms): true where either start is unknown, since nothing then shows a reuse.
+// The tolerance is `BOOT_MARGIN_MS`: on Linux `ps` derives a start from the boot time, so a wall-clock step moves it by that much at most.
 const sameProcess = (pid, recorded) => {
   const now = procStart(pid);
-  return !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= 2000;
+  return !Number.isFinite(recorded) || now === null || Math.abs(now - recorded) <= BOOT_MARGIN_MS;
 };
 const groupAlive =(pgid) => process.platform !== 'win32' && pgid > 0 && alive(-pgid);
 const olderThanGrace = (p) => { try { return Date.now() - fs.statSync(p).mtimeMs > GRACE_MS; } catch { return false; } };

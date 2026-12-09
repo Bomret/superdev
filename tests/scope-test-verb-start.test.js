@@ -121,6 +121,13 @@ test('A start whose pid is alive but belongs to another process reads ended unre
   assert.deepEqual(runStarts([reused, same, old]).map((s) => s.state), ['ended unrecorded', 'running', 'running']);
 });
 
+test('A start whose process start moved by a wall-clock step of a minute still reads running.', () => {
+  if (procStart(process.pid) === null) return; // no `ps` (Windows): the start field is never written
+  const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
+  const stepped = readTrace(traceLine({ slice: '03', kind: 'run-start', fields: ['a-1-0000', 'full', String(process.pid), boot, String(procStart(process.pid) - 60000)] }))[0];
+  assert.deepEqual(runStarts([stepped]).map((s) => s.state), ['running']);
+});
+
 test('A run records its own process start beside its pid.', () => {
   reset();
   verif('true', 'true');

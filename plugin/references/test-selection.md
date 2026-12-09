@@ -57,7 +57,7 @@ and `test whole` are refused with a message naming `test path` and `test full`, 
 - **Trimming output.** Pipe the runner into `tail`, or redirect it to a file outside the working tree, such as one
   from `mktemp` under `$TMPDIR`, and read the file afterwards. A redirect into the working tree leaves an untracked
   file, and on a passing run it also records an implementation edit.
-- **A terminal check.** The runner pipes the command's stdout and stderr through its watcher, so a runner that checks for a terminal finds none and prints no colour and no live progress.
+- **A terminal check.** The runner pipes the command's stdout and stderr through its watcher, so a test command that checks for a terminal finds none and prints no colour and no live progress.
 - **A run outside the runner.** The run trace records it as `unknown` whenever its exit status does not reflect the
   test. An `unknown` run is no passing run: `scope.js suite reusable` never reuses it, and the suite runs again at
   the next gate.
