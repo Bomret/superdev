@@ -86,7 +86,8 @@ repositories share. The conductor starts each repository's chain as a headless `
 repository's checkout, passing `--conducted`. A conducted session runs as an unattended one does. Where it would
 block, it ends on one line naming its question. The conductor shows you that question and resumes the same session
 with your answer. A conducted submit-pr relays its ship question the same way, and only your yes starts that
-repository's ship.
+repository's ship. Ask the conductor how the participants stand, and it shows each repository's stage and a Now line:
+the tool call its session or one of its agents runs now, read from the session's transcript.
 
 A **gate** is a cross-repository blocker that `/superdev:plan` marks as `base` or `release`. A `base` gate clears when
 the producer's pull request merges into its base. A `release` gate clears when the producer's deploy target prints a
