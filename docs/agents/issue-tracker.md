@@ -289,6 +289,11 @@ feature) → the global DoD is the lone slice issue's own `acceptance`.
 These documents may be reverted to `**Depends on:**` body lines only while no slice planned under them is
 open, or once each such open slice's blockers are written back as `**Depends on:** #<n>` lines.
 
+A feature still open at the switch to native relations has its slices linked with
+`gh issue edit <n> --repo Bomret/superdev --parent <epic>` and its blockers written with `--add-blocked-by`
+before status, implement, or wrap-up reads it. Until then every issue is an open root, the feature reads
+Ambiguous, and its `**Depends on:**` lines are not read.
+
 ## Seed deviations
 
 - Seed deviation: the REST path and the token env var (*Configuration*, *REST conventions*, *Tooling*, "Read a slice's blockers", and the `/parent` reads of `## Scope anchor`) — this repository reaches GitHub through the `gh` CLI and its own login only, reading blockers and parents from the `blockedBy` and `parent` JSON fields (2026-12-10)

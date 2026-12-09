@@ -245,7 +245,7 @@ Paths: plugin/agents/implementer.md, plugin/references/implement-lite.md
 
 Class: architecture
 Concepts: Feature label, Slice store, Epic, Depends-on
-Statement: On the GitHub store, a feature's slices are listed by feature label only: the slices are every labelled issue but the anchor. The parent relation identifies the root and never decides which issues are slices, and dependency relations record structure only.
+Statement: On the GitHub store, a feature's slices are listed by feature label only: the slices are every labelled issue but the anchor. The parent relation identifies the root and never decides which issues are slices, and dependency relations never decide which issues are slices.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/references/issue-tracker-github.md
