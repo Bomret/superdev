@@ -294,7 +294,7 @@ function usage() {
     '                                     each verdict the existing dod.md carries on a line the anchor leaves without a note',
     '  conduct init <type>/<slug> --mode auto|acceptEdits|default   writes the conduct record (ADR 0303) under the main working tree\'s .superdev/conduct/; refuses where .superdev/ is not git-ignored and where the record exists',
     '  conduct add <type>/<slug> --component <c> --path <abs>   records a participant; refuses a relative path, a component name with ",", "(", ")" or " — ", a duplicate component, and a path of an already recorded repository',
-    '  conduct set <type>/<slug> --component <c> <field> <value|->   field: command (implement|review|document|submit-pr|ship|verify-ship|wrap-up), session (a UUID), question (one line, "-" reads stdin), last-end (completed|relayed|ship-question|waiting|failed)',
+    '  conduct set <type>/<slug> --component <c> <field> <value|->   field: command (implement|review|document|submit-pr|ship|verify-ship|wrap-up), session (a UUID), question (one line, "-" reads stdin), last-end (completed|relayed|ship-question|waiting|failed), live (a UUID: the session that runs now, ADR 0318)',
     '  conduct set <type>/<slug> --gate <key> <field> <value>   field: version-before|version (a version), wait-start (ISO-8601 UTC)',
     '  conduct clear <type>/<slug> --component <c>|--gate <key> <field>   empties one field',
     '  conduct get <type>/<slug> [--component <c>]   one field per line: "mode <m>", "<component> <field> <value>", "gate <key> <field> <value>"; an empty field is left out',

@@ -519,7 +519,9 @@ re-invokes it when the call exits.
 
 **Mitigation (implemented):** ship's CI wait runs as a background Bash call, and the afk driver waits on the session's
 own exit. `--session-id` names the session the driver starts, so the driver records the id before the session runs, and
-`scope.js afk consent` compares that recorded id with the invoking session's own.
+`scope.js afk consent` compares that recorded id with the invoking session's own. The conductor's start
+(`skills/conduct/SKILL.md` §3) passes `--session-id` the same way and records the id as the participant's `live`
+session before the start (ADR 0318).
 
 **Fix required at:** none. The behaviour is what afk needs.
 
@@ -528,6 +530,10 @@ call and ended its turn. The session was re-invoked when the call exited and pri
 
 Verified 2026-12-05, on Claude Code 2.1.327: `claude -p --session-id 2f0f9b2d-b757-441d-ad12-03d50eafca0c --model haiku
 --output-format json --permission-mode default` printed `session_id` `2f0f9b2d-b757-441d-ad12-03d50eafca0c`, the id it was given.
+
+Verified 2026-12-09, on Claude Code 2.1.327: `claude -p --session-id 14567ed4-0e3b-4412-b33d-b61acd20262b --model haiku
+--output-format json --permission-mode default "Reply with exactly the word ONE."` printed `session_id`
+`14567ed4-0e3b-4412-b33d-b61acd20262b` and wrote `~/.claude/projects/<dir>/14567ed4-0e3b-4412-b33d-b61acd20262b.jsonl`.
 
 ## `claude -p` stops background work ten minutes after its last turn
 

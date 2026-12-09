@@ -34,13 +34,15 @@ const COMPONENT_FIELDS = {
   session: (v) => (UUID_RE.test(v) ? v.toLowerCase() : null),
   question: (v) => (ONE_LINE_RE.test(v) ? v : null),
   'last-end': (v) => (LAST_ENDS.includes(v) ? v : null),
+  // The id of the participant's session that runs now (ADR 0318); `session` keeps the resumable id of the last end.
+  live: (v) => (UUID_RE.test(v) ? v.toLowerCase() : null),
 };
 const GATE_FIELDS = {
   'version-before': (v) => (VERSION_RE.test(v) ? v : null),
   version: (v) => (VERSION_RE.test(v) ? v : null),
   'wait-start': (v) => (ISO_UTC_RE.test(v) && !Number.isNaN(Date.parse(v)) ? v : null),
 };
-const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end'];
+const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end', 'live'];
 const GATE_ORDER = ['version-before', 'version', 'wait-start'];
 
 // references/issue-tracker-jira.md `The name rule`, and one line without surrounding space.

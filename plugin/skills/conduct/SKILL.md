@@ -78,9 +78,9 @@ Applies when §1 found the record. The record holds what the conductor last saw,
 
 1. Re-validate every recorded path as §1 does. A path that no longer exists refuses, naming it and its participant. A path that fails another test refuses with that reason.
 2. For each participant, read its ledger from its own checkout: `cd '<path>' && node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names the run root, and `scope.js state --json --root <run-root>` run from there prints its stage. An absent run root means no run yet.
-3. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question and session with `scope.js conduct clear`. A recorded `waiting` whose blocker and gates read satisfied is re-weighed by §3.
+3. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question, session, and live session with `scope.js conduct clear`. A recorded `waiting` whose blocker and gates read satisfied is re-weighed by §3.
 4. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
-5. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question`, before §3 weighs the participant.
+5. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question` and `live`, before §3 weighs the participant.
 6. A participant whose record holds a pending question is asked it again (§3's relay).
 7. Ask the operator, once per participant whose `last-end` is `stopped`, the choice §3's `stopped` end asks.
 
@@ -94,21 +94,21 @@ Applies once §1 and §2 pass. The conductor starts and resumes sessions, relays
 
 **The steering file.** Applies before every start and every resume, once the login check passed. Run `scope.js conduct steer <L> --component <component> archive`: it moves that participant's earlier steering entries and taken markers aside, touches no other participant's, and prints the steering file's absolute path, named `<steer>` in the start and resume lines. A hint or stop never outlives the session it was typed for (ADR 0316). `<steer>` travels single-quoted under the same rule as every value in a shell command.
 
-**The start.** Applies to each runnable participant with no recorded session. Make one directory per start or resume with `mktemp -d`, and name its absolute path `<dir>` in every later call for that component, since shell variables do not persist across Bash calls. Write the prompt `/superdev:implement <L> --conducted` through the Write tool to `<dir>/prompt`, and start the session in the background from the participant's checkout:
+**The start.** Applies to each runnable participant with no recorded session. Make one directory per start or resume with `mktemp -d`, and name its absolute path `<dir>` in every later call for that component, since shell variables do not persist across Bash calls. Generate a UUID, `<uuid>`, and record it as the participant's **Live session** (`CONTEXT.md`, ADR 0318) with `scope.js conduct set <L> --component <component> live '<uuid>'` before the start. Write the prompt `/superdev:implement <L> --conducted` through the Write tool to `<dir>/prompt`, and start the session in the background from the participant's checkout:
 
 ```sh
-cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
+cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --session-id '<uuid>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
 Record the start with `scope.js conduct set <L> --component <component> command implement`. Every start and resume carries the `--permission-mode` of the record, from `auto`, `acceptEdits`, and `default` only (INV-0224). Every start and resume also sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and ends on its marker line (INV-0232, `docs/known-issues.md`). Every start and resume also sets `SUPERDEV_STEER_FILE` to `<steer>`, so the session's `steer` hook finds its participant's steering file. No prompt and no operator answer reaches the shell as text: each travels in a file, read through `<`. A checkout path that passed §1's checks, and a session id, travel single-quoted.
 
-**The resume.** Applies to a recorded session. Make a directory and write the prompt to its file the same way, and run, from the same checkout:
+**The resume.** Applies to a recorded session. Make a directory and write the prompt to its file the same way. Record the recorded session as `live` with `scope.js conduct set <L> --component <component> live '<session>'` before the resume, since a resumed session keeps its id (`docs/known-issues.md`). Run, from the same checkout:
 
 ```sh
 cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --resume '<session>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
 ```
 
-**An end.** Applies to each background session that exits. Run `scope.js conduct classify --exit "$(cat '<dir>/exit')" < '<dir>/out'`. It prints one verdict and a session id. Record the id with `scope.js conduct set <L> --component <component> session '<id>'`, and the verdict word as `last-end`.
+**An end.** Applies to each background session that exits. Run `scope.js conduct classify --exit "$(cat '<dir>/exit')" < '<dir>/out'`. It prints one verdict and a session id. Record the id with `scope.js conduct set <L> --component <component> session '<id>'`, and the verdict word as `last-end`. Then run `scope.js conduct clear <L> --component <component> live`, whatever the verdict: a `failed` end whose result names no session id and a start that never ran (an empty `out`, a nonzero exit) clear it too.
 
 - **`completed <stage>`** → the only verdict that reads as completed, with the stage it reached. Go to §5.
 - **`relayed <question>`** → relay it as below.

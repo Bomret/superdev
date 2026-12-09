@@ -88,6 +88,42 @@ test('set accepts last-end stopped and get reads it back', () => {
   assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha last-end stopped/);
 });
 
+test('live takes the session id form lowercased, prints in get, and refuses any other value naming the field', () => {
+  const cwd = started();
+  const p = other();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID.toUpperCase()]).ok);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}\nalpha live ${UUID}`);
+  const before = fs.readFileSync(recordOf(cwd), 'utf8');
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', '../../x']), /"live"/);
+  assert.strictEqual(fs.readFileSync(recordOf(cwd), 'utf8'), before);
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'beta', 'live', UUID]), /no component "beta"/);
+});
+
+test('clearing live leaves session, question, and last-end as they were', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  const other2 = '223e4567-e89b-42d3-a456-426614174000';
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'session', UUID]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'question', '-'], 'which db?\n').ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'last-end', 'failed']).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', other2]).ok);
+  assert.ok(conduct(cwd, ['clear', 'feat/x', '--component', 'alpha', 'live']).ok);
+  const out = conduct(cwd, ['get', 'feat/x', '--component', 'alpha']).out;
+  assert.doesNotMatch(out, /live/);
+  assert.match(out, new RegExp(`alpha session ${UUID}\nalpha question which db\\?\nalpha last-end failed`));
+});
+
+test('a record written with no live line loads, prints, and takes every verb', () => {
+  const cwd = started();
+  const p = other();
+  fs.writeFileSync(recordOf(cwd), `# Conduct record: feat/x\n\nmode: auto\n\n## component: alpha\npath: ${p}\ncommand: implement\nsession: ${UUID}\nlast-end: failed\n`);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}\nalpha command implement\nalpha session ${UUID}\nalpha last-end failed`);
+  assert.ok(conduct(cwd, ['clear', 'feat/x', '--component', 'alpha', 'session']).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID]).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, new RegExp(`alpha last-end failed\nalpha live ${UUID}$`));
+});
+
 test('a question argument, a command outside its set, a non-UUID session, a bad version, and a relative path are refused naming the field', () => {
   const cwd = started();
   const p = other();
