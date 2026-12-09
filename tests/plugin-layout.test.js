@@ -73,6 +73,7 @@ test('The export names of each entry point, sorted.', () => {
     'scripts/scope.js': ['SLUG_RE', 'appendTrace', 'baseHistoryHasPatch', 'endRun', 'findCollisions', 'inProgressSlices',
       'isTestPath', 'publishText', 'readLedgerHeader', 'readTrace', 'run', 'testContainment',
       'verificationCommandsOf', 'watchMain'],
+    'scripts/sketch-render.js': [],
   };
   for (const [rel, names] of Object.entries(EXPORTS)) {
     assert.deepStrictEqual(Object.keys(require(path.join(plugin, rel))).sort(), names, `${rel} exports exactly the names a requirer uses`);

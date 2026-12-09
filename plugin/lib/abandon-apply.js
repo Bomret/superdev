@@ -92,12 +92,14 @@ function removeBranch(ctx, item) {
   return leasedDelete(ctx, label, item.subject, item.tip, name, byHand);
 }
 
-// A draft or capture in `.superdev/`, the design sketch in `.superdev/design/`, or an intent file in `.superdev/brainstorm/`,
+// A draft or capture in `.superdev/`, the design sketch in `.superdev/design/` or its source in `.superdev/design/src/`, or an intent file in `.superdev/brainstorm/`,
 // removed as a file or a link and never followed.
 function removeFile(ctx, item) {
   const p = item.subject;
   const k = item.kind;
-  const sub = k === 'intent-file' ? 'brainstorm' : path.basename(path.dirname(p)) === 'design' ? 'design' : '';
+  const parent = path.basename(path.dirname(p));
+  const inSrc = parent === 'src' && path.basename(path.dirname(path.dirname(p))) === 'design';
+  const sub = k === 'intent-file' ? 'brainstorm' : inSrc ? path.join('design', 'src') : parent === 'design' ? 'design' : '';
   const dir = path.join(ctx.realSd, sub);
   return guardedRm(k, p, {
     tip: item.tip,

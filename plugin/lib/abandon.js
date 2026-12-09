@@ -392,9 +392,10 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
     else if (seenTip.why) items.push(makeItem('run-state-seen', seen, null, [unknown(seenTip.why)]));
   }
 
-  // Drafts, captures, the design sketch, staged pages, the lock, the unregistered trees, and the run root last.
+  // Drafts, captures, the design sketch and its source, staged pages, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
-  for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`, path.join('design', `${scope}.html`)]) {
+  for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`, path.join('design', `${scope}.html`),
+    path.join('design', 'src', `${scope}.html`)]) {
     const it = fileItem(path.join(sd, f));
     if (it) items.push(it);
   }

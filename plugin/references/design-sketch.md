@@ -107,17 +107,22 @@ print no placeholder.
 
 ## The artifact
 
-**The file.** Applies to every sketch written. Write the artifact by these rules.
+**The files.** Applies to every sketch written. Write the source, and let the renderer write the page the operator
+opens (ADR 0319).
 
-- **One file, at `.superdev/design/<feature-slug>.html`**, resolved as an absolute path from the invoking checkout.
-  `<feature-slug>` is the feature label's slug, and re-planning the same feature overwrites the same file.
+- **The source, at `.superdev/design/src/<feature-slug>.html`**, resolved as an absolute path from the invoking
+  checkout. `<feature-slug>` is the feature label's slug, and re-planning the same feature overwrites the same file.
+  It is the skeleton below with each diagram in a `<pre class="mermaid">` block.
+- **The page, at `.superdev/design/<feature-slug>.html`.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js"
+  <source>` with the source's absolute path. It replaces each block's text with an inline SVG drawing and writes the
+  page. The page is a function of the source: write and correct the source only.
 - **Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.**
-- **HTML with an inline `<style>` block and one script: Mermaid 12.3.0 from jsDelivr**, exactly as the skeleton
-  imports it. No other script, no other network request, no external stylesheet, no build step, and no local server.
-  The page opens by double-click. Without the network, each Mermaid block shows its source, and every other part of
-  the page renders.
-- **Throwaway.** It never enters the epic, the pull request, or the knowledge base, and `/superdev:document` never
-  reconciles it.
+- **HTML with an inline `<style>` block and no script.** No network request, no external stylesheet, no build step,
+  and no local server. The renderer refuses a source holding a script, an event handler, a `javascript:` link, a
+  link or resource reference other than a `#fragment` of the page, or a diagram block not written exactly
+  `<pre class="mermaid">`. The page opens by double-click and draws whole with no network.
+- **Throwaway.** Neither file enters the epic, the pull request, or the knowledge base, and `/superdev:document`
+  never reconciles them.
 
 ## The skeleton
 
@@ -130,14 +135,6 @@ and leave the shape of the page and the stylesheet alone.
 <head>
 <meta charset="utf-8">
 <title>Design sketch — {{feature label}}</title>
-<script type="module">
-  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@12.3.0/dist/mermaid.esm.min.mjs";
-  mermaid.initialize({ startOnLoad: true, theme: "base", securityLevel: "strict", htmlLabels: false,
-                       flowchart: { curve: "basis" },
-                       themeVariables: { fontFamily: "ui-sans-serif,-apple-system,sans-serif", fontSize: "13px",
-                                         primaryColor: "#f8fafc", primaryBorderColor: "#cbd5e1",
-                                         lineColor: "#94a3b8", edgeLabelBackground: "#ffffff" } });
-</script>
 <style>
   :root { --ink:#0f172a; --mute:#64748b; --line:#e2e8f0; --bg:#fafaf9; --card:#fff;
           --add:#059669; --chg:#d97706; --del:#dc2626; --acc:#4f46e5; }
@@ -301,15 +298,30 @@ same `<figure>`:
 </div>
 ```
 
-**Mermaid source.** Applies to every Mermaid block. Write its source flush left. Give each node a short id and its
-component name as the label.
-
-- Quote a label that holds punctuation: `A["scope.js dod-line"]`.
-- Write an angle bracket inside a label as Mermaid's entity code `#lt;` or `#gt;`: `A["Map#lt;K,V#gt;"]` keeps its type
-  parameters. A label written with `<` or `&lt;` loses the bracketed text.
-
 **Drop a whole section whose list is empty.** Applies to the `Decisions` and `Components` sections. A plan with no
 decision worth a card carries no `Decisions` heading. Order the component cards added, then changed, then deleted.
+
+## The Mermaid subset
+
+**Write only what the renderer draws.** Applies to every `<pre class="mermaid">` block. The renderer draws the
+flowchart and the sequence diagram below and nothing else, and refuses any other line, naming the block and the line.
+Write the source flush left. Give each node or participant a short id and its component name as the label.
+
+- **A flowchart.** The first line is `flowchart TB`. A node is a rectangle, `A[Label]` or `A["Label"]`, written on its
+  own line or as either end of an edge. An edge is `A --> B` or `A -->|verb| B`, one edge per line. A class is
+  `classDef <name> fill:#<hex>,stroke:#<hex>,stroke-width:<n>px;`, the hex 3 or 6 digits, then `class <id>[,<id>…]
+  <name>`. A node named only in an edge takes its id as its label.
+- **A sequence diagram.** The first line is `sequenceDiagram`. A participant is `participant A` or `participant A as
+  Label`. A message is `A->>B: text`, a call drawn solid, or `A-->>B: text`, a reply drawn dashed. A band is
+  `rect rgb(<r>,<g>,<b>)`, each value 0 to 255, then the messages it wraps, then `end`, never nested.
+- **Both.** `%%` starts a comment line. Blank lines and indentation are free.
+
+**Labels the renderer shows as written.** Applies to every node label, edge verb, participant label, and message
+text.
+
+- Quote a label that holds punctuation: `A["scope.js dod-line"]`.
+- Write an angle bracket as Mermaid's entity code `#lt;` or `#gt;`: `A["Map#lt;K,V#gt;"]` shows `Map<K,V>`.
+- Write `&` as `&amp;`, because the source is HTML. Every other character shows as written.
 
 ## The prose on the page
 
@@ -326,8 +338,15 @@ understood is redrawn, not explained.
 
 ## The wait
 
-**Write the file, print its path, and stop there.** Applies once the sketch is written. The operator opens it.
+**Render the source, print the page's path, and stop there.** Applies once the source is written. Run the renderer
+(`## The artifact`), and print the page's absolute path only after it exits 0. The operator opens the page.
 
-- **A correction** rewrites the same file and presents it again. Repeat until the operator approves.
+- **Exit 1** → the renderer refused the source and left no page. Its one stderr line names the block and the line, or
+  the line alone. Correct the source there, by `## The Mermaid subset` or the artifact rules, and render again. Present
+  nothing until a render exits 0.
+- **Exit 2** → the call itself was wrong: the path is not `.superdev/design/src/<feature-slug>.html`. Fix the call and
+  render again.
+- **A correction** edits the source and renders again, and the page the operator sees next is that render. Repeat until
+  the operator approves.
 - **Approval** is what releases §3 to decompose, and it decomposes the design that was approved.
 

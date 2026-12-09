@@ -376,6 +376,19 @@ test('the design sketch of the feature is listed as a file and apply removes it'
   assert.ok(!fs.existsSync(sketch));
 });
 
+test('the design sketch source of the feature is listed as a file and apply removes it', () => {
+  const f = fixture();
+  const source = path.join(f.repo, '.superdev', 'design', 'src', `${SCOPE}.html`);
+  fs.mkdirSync(path.dirname(source), { recursive: true });
+  fs.writeFileSync(source, '<html>src</html>\n');
+  const r = inv(f);
+  assert.ok(find(r, 'file', `${SCOPE}.html`), r.out);
+  const a = apply(f, r.token);
+  assert.strictEqual(a.status, 0, a.out + a.err);
+  assert.ok(a.lines.some((l) => l.startsWith(`file deleted ${source}`)), a.out);
+  assert.ok(!fs.existsSync(source));
+});
+
 test('abandon apply without its options and an unknown subverb refuse', () => {
   const f = fixture();
   for (const sub of ['apply', 'bogus']) {

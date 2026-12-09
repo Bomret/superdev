@@ -1,8 +1,11 @@
 # 0266: The design sketch draws the design and states why
 
-**Status:** Accepted
+**Status:** Superseded
 
 **Supersedes:** [ADR 0036](0036-the-plan-sketches-its-design-before-it-decomposes.md).
+
+**Superseded by:** [ADR 0319](0319-the-design-sketch-renders-its-diagrams-at-write-time.md), which keeps the
+sketch's content and draws its diagrams at write time instead of loading Mermaid when the page opens.
 
 ## Context
 

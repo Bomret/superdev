@@ -461,10 +461,10 @@ Paths: plugin/references/plan-contract.md, plugin/skills/implement/SKILL.md, plu
 
 Class: process
 Concepts: Design sketch, Component, Epic
-Statement: A design sketch is written only when the operator asks, after the grounding and before decomposition, and blocks until approved. It is one HTML file with inline CSS whose only script is Mermaid at one pinned version from jsDelivr, and it makes no other network request. It stays git-ignored and unreconciled, and never reaches the epic or the pull request.
+Statement: A design sketch is written only when the operator asks, after the grounding and before decomposition, and blocks until approved. The operator approves only a rendered page: one HTML file with inline CSS and every diagram as inline SVG, carrying no script and making no network request. The renderer needs only `node` and the plugin tree, and a source diagram it cannot draw, or a script in the source, writes no page. The source and the page stay git-ignored and unreconciled, and never reach the epic or the pull request.
 Breaks: silently
-Check: none — ADR 0036 rejected a pin on cost
-Paths: plugin/skills/plan/SKILL.md, plugin/references/design-sketch.md
+Check: tests/sketch-render.test.js — a rendered page holds no `<script>` and no external URL, and a refused source writes no page
+Paths: plugin/skills/plan/SKILL.md, plugin/references/design-sketch.md, plugin/scripts/sketch-render.js
 
 ### INV-0055
 
