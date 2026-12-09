@@ -70,7 +70,7 @@ An accepted path is held until **A cycle**, **The Definition-of-Done check**, an
 - **Every run passes** → go on.
 - **Any refusal** → show the refused lines to the operator once: a line refused for several participants appears once with all their names, and each missing-line refusal names its participant. Write nothing to the record, start and resume nothing, and end on the Next block naming `/superdev:plan` (extend) to fix the anchor and `/superdev:conduct <L>` to rerun.
 
-**A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** and **The Definition-of-Done check** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 4's refusal, and a present record takes each held `conduct add` once §1 passes.
+**A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** and **The Definition-of-Done check** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 5's refusal, and a present record takes each held `conduct add` once §1 passes.
 
 ## 2. A rerun
 
@@ -78,11 +78,16 @@ Applies when §1 found the record. The record holds what the conductor last saw,
 
 1. Re-validate every recorded path as §1 does. A path that no longer exists refuses, naming it and its participant. A path that fails another test refuses with that reason.
 2. For each participant, read its ledger from its own checkout: `cd '<path>' && node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names the run root, and `scope.js state --json --root <run-root>` run from there prints its stage. An absent run root means no run yet.
-3. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question, session, and live session with `scope.js conduct clear`. A recorded `waiting` whose blocker and gates read satisfied is re-weighed by §3.
-4. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
-5. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question` and `live`, before §3 weighs the participant.
-6. A participant whose record holds a pending question is asked it again (§3's relay).
-7. Ask the operator, once per participant whose `last-end` is `stopped`, the choice §3's `stopped` end asks.
+3. **The live check.** Applies before this conductor starts or resumes anything. Pipe `claude agents --json` into `scope.js conduct alive <L>`, with no `--component`. It judges each participant whose record holds a **Live session** (`CONTEXT.md`), one an earlier conductor started and never saw end, and prints `running <component>`, `gone <component>`, or one `unreadable <reason>` line (ADR 0318, `docs/known-issues.md`).
+   - **`running`** → leave the participant alone. Step 4 corrects nothing for it, so its `live`, `session`, and `question` stay, a run root that does not exist yet included. No step of §2 or §3 starts, resumes, or asks anything for it, or archives its steering file. §5 does not compare it, and §7 counts it as running. Every other participant goes on through §2 and §3.
+   - **The wait** → while a participant reads `running`, run the check again every 120 seconds, `claude agents --json` piped into `scope.js conduct alive <L>` with one `--component` for each participant the first check read `running`, so a session this conductor starts is never judged. Each wait is a background Bash call that holds only `sleep 120`, handled beside §3's other ends as §4's release poll is. A participant that turns `gone` goes to step 6's question.
+   - **`gone`** → the verb recorded a `failed` end, and step 6 asks.
+   - **`unreadable`, or a `claude agents` call that fails** → ask the operator, once per participant the check would judge, through `AskUserQuestion`: treat its session as gone, or leave it and stop. The gone answer runs `scope.js conduct alive <L> --component <component> --gone`, then step 6. The stop answer starts and resumes nothing, and the run closes per §7.
+4. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question, session, and live session with `scope.js conduct clear`. A recorded `waiting` whose blocker and gates read satisfied is re-weighed by §3.
+5. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
+6. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question` and `live`, before §3 weighs the participant.
+7. A participant whose record holds a pending question is asked it again (§3's relay).
+8. Ask the operator, once per participant whose `last-end` is `stopped`, the choice §3's `stopped` end asks.
 
 ## 3. Sessions
 

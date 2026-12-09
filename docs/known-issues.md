@@ -616,3 +616,21 @@ Verified 2026-12-09, on the documentation at code.claude.com/docs/en/hooks.md (r
 tool events such as `PreToolUse` and `PostToolUse` fire the same configured hooks as in the main conversation, and the input carries
 the `agent_id` and `agent_type`"; "Claude Code wraps the string in a system reminder and inserts it into the conversation at the point
 where the hook fired", placed next to the tool result for `PreToolUse`. A live conducted session was not run for this entry.
+
+## `claude agents --json` lists a running headless `claude -p` session
+
+A conductor that stopped before a participant's session ended leaves that session running with nothing waiting on it. A rerun
+must tell such a session from one that is gone (ADR 0318). The documentation describes `claude agents` as listing interactive
+and background sessions, and says nothing of headless `-p` sessions.
+
+**Mitigation (implemented):** `skills/conduct/SKILL.md` §2 pipes `claude agents --json` into `scope.js conduct alive`, which
+reads a participant whose `live` id a row's `sessionId` names as running. Output the verb cannot read, or a failed
+`claude agents` call, asks the operator before any session is treated as gone.
+
+**Fix required at:** none.
+
+Verified 2026-12-09, on Claude Code 2.1.327: a `claude -p --session-id d865c44d-6186-4bea-ae1f-df8018377a0a --model haiku
+--output-format json --permission-mode default` session started in a temporary directory ran a 30 s foreground Bash call.
+`claude agents --json`, run from `/tmp` 15 s after the start, printed a row with `sessionId`
+`d865c44d-6186-4bea-ae1f-df8018377a0a`, `pid` `53474`, `cwd` the temporary directory, `kind` `interactive`, and `status`
+`busy`. Run again after the session printed its result, the listing held no row with that `sessionId`.
