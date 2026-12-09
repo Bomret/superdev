@@ -1,8 +1,10 @@
 'use strict';
 
 // sketch-scan.js: the whole-source refusal a design sketch source takes before any block is parsed (ADR 0319,
-// INV-0054). It reads every tag the way a browser's tokenizer does, quoted attribute values and comments included,
-// and refuses: a `<script` tag in any case; an `on<letters>` attribute; a `javascript:` value; a URL-bearing
+// INV-0054). It reads every tag the way a browser's tokenizer does: a comment ends at its first `-->` or `--!>`,
+// `<!`, `<?`, and `</` before a non-letter run to the first `>`, a quoted value ends at its quote, and the text of
+// `title`, `textarea`, `style`, and the other raw-text elements is read as raw text up to its end tag and also as
+// markup bounded by that end tag. A `<![CDATA[` section refuses. The scan refuses: a `<script` tag in any case; an `on<letters>` attribute; a `javascript:` value; a URL-bearing
 // attribute (`href`, `src`, and the like) holding anything but a `#fragment`; the attributes that load or embed a
 // resource whatever they hold (`srcdoc`, `srcset`, `data`, `poster`, `action`, `formaction`, and the like); a
 // `<meta http-equiv>`; CSS `url(`, `src(`, `image-set(`, `@import`, or a backslash escape in a `<style>` block, a
@@ -20,6 +22,8 @@ const LOADING_ATTRS = new Set(['srcdoc', 'srcset', 'imagesrcset', 'data', 'poste
 // SVG presentation attributes that take a CSS `url()`.
 const PAINT_ATTRS = new Set(['fill', 'stroke', 'filter', 'mask', 'clip-path', 'cursor', 'marker-start', 'marker-mid',
   'marker-end']);
+// Elements whose content a browser reads as raw text, escapable raw text, or (plaintext) to the end of the source.
+const RAW_TEXT = new Set(['title', 'textarea', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext']);
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', sol: '/', lpar: '(', rpar: ')', num: '#',
   bsol: '\\', Tab: '\t', NewLine: '\n' };
 
@@ -51,8 +55,8 @@ const SPACE = /[\t\n\f\r ]/;
 
 // The tag whose name starts at `from`, tokenized as an HTML parser does: `{ name, attrs, end }`, each attribute
 // `{ name, raw, at }` with `raw` the value as written.
-function parseTag(text, from) {
-  const n = text.length;
+function parseTag(text, from, limit) {
+  const n = limit;
   let i = from;
   while (i < n && !SPACE.test(text[i]) && text[i] !== '/' && text[i] !== '>') i++;
   const name = text.slice(from, i).toLowerCase();
@@ -71,7 +75,8 @@ function parseTag(text, from) {
       while (j < n && SPACE.test(text[j])) j++;
       const q = text[j];
       if (q === '"' || q === "'") {
-        const close = text.indexOf(q, j + 1);
+        const found = text.indexOf(q, j + 1);
+        const close = found === -1 || found >= n ? -1 : found;
         attr.raw = text.slice(j + 1, close === -1 ? n : close);
         i = close === -1 ? n : close + 1;
       } else {
@@ -117,19 +122,75 @@ function scanTag(text, start, tag) {
   }
 }
 
+const COMMENT_END = /--!?>/g;
+
+// The offset just past the comment or bogus comment opening at `i`, or `limit` where it never closes.
+function commentEnd(text, i, limit) {
+  let end;
+  if (text.startsWith('<!--', i)) {
+    if (text[i + 4] === '>') return Math.min(i + 5, limit);
+    if (text.startsWith('->', i + 4)) return Math.min(i + 6, limit);
+    COMMENT_END.lastIndex = i + 4;
+    const m = COMMENT_END.exec(text);
+    end = m ? m.index + m[0].length : -1;
+  } else {
+    const j = text.indexOf('>', i + 2);
+    end = j === -1 ? -1 : j + 1;
+  }
+  return end === -1 || end > limit ? limit : end;
+}
+
+// Walks the source as a browser's tokenizer does: a comment ends at its first `-->` or `--!>`, `<!` and `<?` and `</`
+// before a non-letter run to the first `>`, and a tag's quoted values end where the quote does. The text of title,
+// textarea, style, and the other raw-text elements is read both ways: as raw text, so the walk resumes at the end tag a
+// browser stops at, and as markup bounded by that end tag, since a parser that ignores the element (inside a select)
+// or a scripting-off browser (noscript) reads it as markup. A quote or comment opened inside it ends there.
 function scanSource(text) {
   const script = /<script/i.exec(text);
   if (script) fail('a <script> tag is not allowed; the page runs nothing', { line: lineAt(text, script.index) });
-  const open = /<(?=[A-Za-z])/g;
-  for (let m = open.exec(text); m; m = open.exec(text)) {
-    const tag = parseTag(text, m.index + 1);
-    scanTag(text, m.index, tag);
-    open.lastIndex = tag.end;
-    if (tag.name === 'style') {
-      const close = /<\/style/i.exec(text.slice(tag.end));
-      const end = close ? tag.end + close.index : text.length;
-      scanCss(text, text.slice(tag.end, end), tag.end);
-      open.lastIndex = end;
+  const cdata = /<!\[CDATA\[/i.exec(text);
+  if (cdata) fail('a CDATA section is not allowed; browsers read it as a comment or as text by context', { line: lineAt(text, cdata.index) });
+  const limits = [text.length];
+  const ends = new Map();
+  let i = 0;
+  for (;;) {
+    i = text.indexOf('<', i);
+    if (i === -1) return;
+    while (limits.length > 1 && i >= limits[limits.length - 1]) limits.pop();
+    const limit = limits[limits.length - 1];
+    if (i + 1 >= limit) {
+      if (limits.length === 1) return;
+      i = limit;
+      continue;
+    }
+    const c = text[i + 1];
+    if (c === '!' || c === '?') {
+      i = commentEnd(text, i, limit);
+    } else if (c === '/') {
+      if (/[A-Za-z]/.test(text[i + 2] || '')) i = parseTag(text, i + 2, limit).end;
+      else i = commentEnd(text, i, limit);
+    } else if (/[A-Za-z]/.test(c)) {
+      const tag = parseTag(text, i + 1, limit);
+      scanTag(text, i, tag);
+      i = tag.end;
+      if (RAW_TEXT.has(tag.name)) {
+        let end = limit;
+        if (tag.name !== 'plaintext') {
+          let found = ends.get(tag.name);
+          if (!found || (found.at !== -1 && found.at < tag.end)) {
+            const re = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />]|$)`, 'gi');
+            re.lastIndex = tag.end;
+            const m = re.exec(text);
+            found = { at: m ? m.index : -1 };
+            ends.set(tag.name, found);
+          }
+          if (found.at !== -1 && found.at < limit) end = found.at;
+        }
+        if (tag.name === 'style') scanCss(text, text.slice(tag.end, end), tag.end);
+        if (end > tag.end) limits.push(end);
+      }
+    } else {
+      i++;
     }
   }
 }

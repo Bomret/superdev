@@ -1181,8 +1181,12 @@ segment removed, `.superdev/design/` created when absent. The page is written at
   (`href`, `xlink:href`, `src`, and the like) holding anything but a `#fragment`, an attribute that loads or embeds
   a resource whatever it holds (`srcdoc`, `srcset`, `data`, `poster`, `action`, `formaction`), a `<meta http-equiv>`,
   and CSS (`<style>` block, `style` attribute, SVG paint attribute) holding `url(` or `src(` with anything but a
-  `#fragment`, `image-set(`, `@import`, or a backslash outside a quoted string. It tokenizes every tag as a browser
-  does, quoted values and comments included, so text between tags that mentions an address renders as written. A
+  `#fragment`, `image-set(`, `@import`, or a backslash outside a quoted string. It tokenizes the source as a browser
+  does, so text between tags that mentions an address renders as written: a comment ends at its first `-->` or
+  `--!>` (`<!-->` and `<!--->` are empty), `<!`, `<?`, and `</` before a non-letter run to the first `>`, and a quoted
+  value ends at its quote. The text of `title`, `textarea`, `style`, `xmp`, `iframe`, `noembed`, `noframes`,
+  `noscript`, and `plaintext` is read as raw text up to its end tag (any case) and also as markup bounded by that end
+  tag, so a quote or comment opened inside it hides no tag after it. A `<![CDATA[` section refuses. A
   `<pre>` whose class names `mermaid` in any form but exactly `<pre class="mermaid">` refuses too.
 - **Blocks** (`lib/sketch-source.js`). A block is a `<pre class="mermaid">` element. Its ordinal is 1-based in
   source order, and its line numbers are the source file's, a CRLF counted as one line end. Its text is HTML-decoded

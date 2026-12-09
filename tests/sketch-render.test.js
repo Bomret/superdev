@@ -2,7 +2,8 @@
 
 // Suite for plugin/scripts/sketch-render.js, the design sketch renderer (ADR 0319, INV-0054). Every case runs the CLI
 // through its real argv on a source under a `.superdev/design/src/` folder inside a temporary directory the suite
-// made, and reads the page it wrote beside `src/`.
+// made, and reads the page it wrote beside `src/`. The whole-source refusal cases include sources a browser's
+// tokenizer reads differently from a naive scan: comments, bogus comments, and raw-text elements holding a quote.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -176,6 +177,20 @@ test('A whole-source refusal exits 1 naming the line and no block, removes a pag
     'a handler with slashes for spaces': '<img/src=x/onerror=alert(1)>',
     'a handler after an empty comment': '<!--><div onclick="x()">y</div>-->',
     'a handler after a comment closed by --!>': '<!-- x --!><div onclick="x()">y</div>',
+    'a handler after a comment closed by --!> that holds an open quote': '<!-- <a title=" --!><img src=x onerror=alert(1)><!-- " -->',
+    'a handler after a comment that holds an open quote': '<!-- <a title=" --><img src=x onerror=alert(1)><!-- " -->',
+    'a handler after a comment that holds a style tag': '<!-- <style> --><img src=x onerror=alert(1)><!-- </style> -->',
+    'a handler after the empty comment <!--->': '<!---><img src=x onerror=alert(1)>',
+    'a handler after a bogus <! comment that holds an open quote': '<! <a title=" ><img src=x onerror=alert(1)><! " >',
+    'a handler after a bogus <? comment that holds an open quote': '<? <a title=" ><img src=x onerror=alert(1)><? " >',
+    'a handler after a textarea that holds an open quote': '<textarea><a title="</textarea><img src=x onerror=alert(1)>"></textarea>',
+    'a handler after a textarea closed in upper case': '<TEXTAREA><a title="</TEXTAREA ><img src=x onerror=alert(1)>"></TEXTAREA>',
+    'a handler after a title that holds an open quote': '<title><a title="</title><img src=x onerror=alert(1)>"></title>',
+    'a handler after an xmp that holds an open quote': '<xmp><a title="</xmp><img src=x onerror=alert(1)>"></xmp>',
+    'a handler after a noscript that holds an open quote': '<noscript><a title="</noscript><img src=x onerror=alert(1)>"></noscript>',
+    'a handler inside a title': '<select><title><img src=x onerror=alert(1)></title></select>',
+    'a handler after a plaintext': '<plaintext><img src=x onerror=alert(1)>',
+    'a CDATA section': '<svg><![CDATA[ a > b ]]></svg>',
     'a javascript: href spelled with a named reference': '<a href="java&Tab;script:alert(1)">x</a>',
     'a srcdoc': '<iframe srcdoc="&lt;b&gt;x&lt;/b&gt;"></iframe>',
     'a data: iframe src': '<iframe src="data:text/html;base64,PGI+eDwvYj4="></iframe>',
@@ -264,6 +279,15 @@ test('Fragment links, a fragment url(), a quoted > in a value, and a comment men
   const r = run([d.src], d.root);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(fs.readFileSync(d.page, 'utf8').includes(extra), 'the extra markup passes through');
+});
+
+test('A quote or markup inside comment, title, textarea, or style text hides nothing, and a benign one renders.', () => {
+  const extra = '<!-- <a title=" --><p>after</p><!-- " --><textarea>it\'s "x" <b></textarea><TITLE>a <i> b</TITLE ><p>ok</p>'
+    + '<style>.a::after { content: "<b>"; }</style>';
+  const d = design(source(BEFORE).replace('</body>', `${extra}\n</body>`));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(fs.readFileSync(d.page, 'utf8').includes(extra), 'the markup passes through');
 });
 
 test('Node and participant ids that name Object.prototype members render.', () => {
