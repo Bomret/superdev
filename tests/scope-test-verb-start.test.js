@@ -123,6 +123,7 @@ test('A start whose pid is alive but belongs to another process reads ended unre
 
 test('A run records its own process start beside its pid.', () => {
   reset();
+  verif('true', 'true');
   assert.equal(verb(['full']).status, 0);
   const f = ofKind('run-start')[0].fields;
   if (process.platform === 'win32') assert.equal(f.length, 4);
