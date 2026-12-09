@@ -14,6 +14,7 @@ const { spawn } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
 const { readTrace, traceLine } = require('../plugin/lib/trace-log.js');
 const { runStarts } = require('../plugin/lib/run-starts.js');
+const { procStart } = require('../plugin/lib/test-slots.js');
 
 after(() => {
   end();
@@ -52,7 +53,7 @@ test('A run writes a run-start line before its command starts and a run line car
   assert.equal(kind, 'full');
   assert.match(pid, /^\d+$/);
   assert.match(boot, /^\d+$/);
-  assert.equal(starts[0].fields.length, 4, 'a fixed arity');
+  assert.ok([4, 5].includes(starts[0].fields.length), 'a fixed arity, the process start field absent only where it cannot be read');
   const run = ofKind('run')[0];
   assert.ok(run.fields.includes(`start=${id}`), 'the run line names the start: ' + run.fields);
   assert.ok(events().findIndex((e) => e.kind === 'run-start') < events().findIndex((e) => e.kind === 'run'), 'the start comes first');
@@ -107,6 +108,25 @@ test('A start of another boot reads ended unrecorded even when its pid is alive;
   assert.deepEqual(runStarts([live, matched]).map((s) => s.state), ['ended']);
   const lookalike = { ...matched, fields: ['full', 'pass', 's', 'clean', '-', '1', 'start=a-1-0000', 'start=a-1-0000', 'h'] };
   assert.deepEqual(runStarts([live, lookalike]).map((s) => s.state), ['running'], 'a command or directory beginning start= is no mark');
+});
+
+test('A start whose pid is alive but belongs to another process reads ended unrecorded; a start with no process start field reads as before.', () => {
+  const line = (fields) => readTrace(traceLine({ slice: '03', kind: 'run-start', fields }))[0];
+  const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
+  if (procStart(process.pid) === null) return; // no `ps` (Windows): the start field is never written
+  const mine = String(procStart(process.pid));
+  const reused = line(['a-1-0000', 'full', String(process.pid), boot, String(procStart(process.pid) - 3600000)]);
+  const same = line(['b-2-0000', 'full', String(process.pid), boot, mine]);
+  const old = line(['c-3-0000', 'full', String(process.pid), boot]);
+  assert.deepEqual(runStarts([reused, same, old]).map((s) => s.state), ['ended unrecorded', 'running', 'running']);
+});
+
+test('A run records its own process start beside its pid.', () => {
+  reset();
+  assert.equal(verb(['full']).status, 0);
+  const f = ofKind('run-start')[0].fields;
+  if (process.platform === 'win32') assert.equal(f.length, 4);
+  else assert.ok(Math.abs(Number(f[4]) - Date.now()) < 600000, 'the fifth field is the verb\'s start time: ' + f);
 });
 
 test('A run waiting for a slot writes no start line, and a reused pass writes none.', async () => {

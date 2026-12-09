@@ -11,7 +11,7 @@ const { appendTrace, readTrace, encodePaths, traceField } = require('./trace-log
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { drivePath } = require('./drive-path.js');
-const { acquireSlot, bootStamp } = require('./test-slots.js');
+const { acquireSlot, bootStamp, procStart } = require('./test-slots.js');
 const { treeHash } = require('./tree-hash.js');
 const { usage } = require('./usage.js');
 
@@ -96,7 +96,7 @@ function reusablePass(traceFile, key) {
 // tails, and ends its `run` line with `tail=tails/<run id>.log`. A reused pass, a pass, and a run outside every run tree write none.
 // Where the located slice's `<run-root>/reports/<slice>/progress.md` exists, a failing run's last stdout line names that log and the
 // tail and asks for one line, what failed and what the agent tries next; slice `scope` and a slice with no log get none (ADR 0316).
-// Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp>` line (once the slot is
+// Inside a run tree, a run that executes its command first appends a `run-start <run id> <kind> <pid> <boot stamp> [<process start>]` line (once the slot is
 // held and the reuse lookup found no pass, so a waiting run and a reused pass write none), and its `run` line carries `start=<run id>`
 // (`run-starts.js` reads the pair as running, ended, or ended unrecorded, ADR 0316).
 // Where `SUPERDEV_STEER_FILE` is set, the watcher polls that file about once a second while the command runs; a stop entry in it
@@ -204,7 +204,10 @@ async function verbTest(cwd, args) {
     // The run's start line: written once the slot is held and the reuse lookup has found no pass, before the command exists, so a
     // reader sees a run that is under way (ADR 0316, INV-0212).
     const runId = newRunId();
-    if (at) appendTrace(at.runRoot, { slice: at.slice, kind: 'run-start', fields: [runId, kind, String(process.pid), String(Math.round(bootStamp()))] });
+    if (at) {
+      const started = procStart(process.pid);
+      appendTrace(at.runRoot, { slice: at.slice, kind: 'run-start', fields: [runId, kind, String(process.pid), String(Math.round(bootStamp())), ...(started === null ? [] : [String(started)])] });
+    }
     const sup = superviseRuns(['inherit', 'inherit', 'inherit'], 'SIGTERM', { onStart: slot.setGroup });
     // An interrupt ends the run the way a SIGKILL of the verb does: the closed channel makes the watcher end the command.
     const stop = (sig) => () => {
