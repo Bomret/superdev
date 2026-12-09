@@ -307,15 +307,29 @@ test('The vendored dagre is the pinned @dagrejs/dagre 3.1.4 dist/dagre.min.js, w
   assert.match(fs.readFileSync(path.join(vendor, 'LICENSE'), 'utf8'), /^Copyright \(c\) 2012-2014 Chris Pettitt\n[\s\S]*Permission is hereby granted, free of charge/);
 });
 
-test('The reference skeleton\'s diagram blocks, as they stand, render.', () => {
-  const md = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'design-sketch.md'), 'utf8');
-  const blocks = md.match(/<pre class="mermaid">[\s\S]*?<\/pre>/g);
-  assert.ok(blocks && blocks.length >= 2, 'the skeleton holds its diagram blocks');
-  const html = `<!doctype html>\n<html><body>\n${blocks.join('\n')}\n</body></html>\n`.replace(/\{\{[^}]*\}\}/g, 'word');
+const REFERENCE = path.join(__dirname, '..', 'plugin', 'references', 'design-sketch.md');
+const PLAN_SKILL = path.join(__dirname, '..', 'plugin', 'skills', 'plan', 'SKILL.md');
+
+test('The reference\'s skeleton, its placeholders filled with plain words, renders to a page with an <svg> per block and no script.', () => {
+  const md = fs.readFileSync(REFERENCE, 'utf8');
+  const skeleton = /## The skeleton[\s\S]*?```html\n([\s\S]*?)\n```/.exec(md)[1];
+  const html = skeleton.replace(/\{\{[^}]*\}\}/g, 'word');
+  const blocks = html.match(/<pre class="mermaid">/g) || [];
+  assert.ok(blocks.length >= 2, 'the skeleton holds its diagram blocks');
   const d = design(html);
   const r = run([d.src], d.root);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(svgs(fs.readFileSync(d.page, 'utf8')).length, blocks.length, 'one svg per skeleton block');
+  const page = fs.readFileSync(d.page, 'utf8');
+  assert.strictEqual(svgs(page).length, blocks.length, 'one svg per skeleton block');
+  assertSelfContained(page, 'the skeleton page');
+});
+
+test('The reference and the plan skill name no CDN and no Mermaid import.', () => {
+  for (const file of [REFERENCE, PLAN_SKILL]) {
+    const text = fs.readFileSync(file, 'utf8');
+    assert.ok(!text.includes('cdn.jsdelivr.net'), `${path.basename(file)} names no cdn.jsdelivr.net`);
+    assert.doesNotMatch(text, /import\s+mermaid|<script/i, `${path.basename(file)} carries no Mermaid import and no script`);
+  }
 });
 
 const SEQUENCE = [
