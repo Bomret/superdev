@@ -634,3 +634,28 @@ Verified 2026-12-09, on Claude Code 2.1.327: a `claude -p --session-id d865c44d-
 `claude agents --json`, run from `/tmp` 15 s after the start, printed a row with `sessionId`
 `d865c44d-6186-4bea-ae1f-df8018377a0a`, `pid` `53474`, `cwd` the temporary directory, `kind` `interactive`, and `status`
 `busy`. Run again after the session printed its result, the listing held no row with that `sessionId`.
+
+## A running `claude -p` session's transcript shows its tool calls and its subagents' calls
+
+`conduct status` prints each participant's Now line from its session's transcript (ADR 0318). It relies on four facts the
+documentation does not state. A `-p` session writes `<config>/projects/<dir>/<id>.jsonl` while it runs. Each subagent writes
+`<config>/projects/<dir>/<id>/subagents/agent-<agentId>.jsonl` beside a `.meta.json` carrying `agentType` and `finished`. A
+`tool_use` block's `id` pairs with a later `tool_result` block's `tool_use_id` in the same file. A background `Agent` or `Bash`
+call gets a prompt `tool_result` within seconds, and its work shows in the subagent's own file. The documentation states the
+opposite of a stable format: "The entry format is internal to Claude Code and changes between versions"
+([sessions](https://code.claude.com/docs/en/sessions.md), *Where transcripts are stored*, read 2026-12-09).
+
+**Mitigation (implemented):** `lib/now-line.js` checks every field it reads, skips an entry or a subagent file it cannot read,
+and prints `now: unknown (<reason>)` where no call can be named, so a changed format costs the Now line and no other status line.
+It reads unfinished subagent files whatever their age, so a background call's prompt result does not hide an agent still working.
+
+**Fix required at:** none.
+
+Verified 2026-12-09, on Claude Code 2.1.327: `claude -p --session-id 9951bfae-f1f3-4c70-adbc-370a7b2190a8 --model haiku
+--output-format json --permission-mode default --allowedTools "Bash(python3:*)"` ran a 25 s foreground Bash call. 14 s after the
+start its transcript's last assistant entry held the `tool_use` `toolu_013mXNmi5yWeQZrfoMkHDY1g` (`Bash`) with no `tool_result`.
+After the session printed `DONE`, a user entry held the `tool_result` with that `tool_use_id`. A transcript of an earlier
+interactive session held `subagents/agent-a459982bda9cca642.jsonl` and its `.meta.json` with `agentType`
+`superdev:final-reviewer`, `requestShape` `background`, and `finished` `true`. Its parent's `Agent` call
+`toolu_01NonQzDhYhNJT5dKq5zNTH9` got the `tool_result` "Async agent launched successfully." 2 s after the call, and the
+subagent's own file holds its later calls.
