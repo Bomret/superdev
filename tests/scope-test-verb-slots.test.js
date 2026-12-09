@@ -16,6 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
+const { procStart } = require('../plugin/lib/test-slots.js');
 
 const one = testVerbFixture();
 const two = testVerbFixture();
@@ -73,6 +74,11 @@ async function waitFor(pred, what) {
     await sleep(20);
   }
   throw new Error('timed out waiting for ' + what);
+}
+// A `sleep <s>` left to init by its shell, so it is reaped as it ends even while this process blocks in a `spawnSync`.
+function orphanSleep(s) {
+  const pid = Number(spawnSync('sh', ['-c', `sleep ${s} >/dev/null 2>&1 & echo $!`], { encoding: 'utf8' }).stdout.trim());
+  return { pid, kill: () => { try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ } } };
 }
 const waits = (s) => (s.match(/waiting for a test slot/g) || []).length;
 const records = () => (fs.existsSync(pool) ? fs.readdirSync(pool).map((d) => fs.readFileSync(path.join(pool, d, 'record.json'), 'utf8')) : []);
@@ -203,6 +209,93 @@ test('#stale-records: a record naming a dead pid with no live group, or a boot s
     assert.equal(r.status, 0, r.stderr);
     assert.equal(waits(r.stderr), 0, JSON.stringify(rec) + ': ' + r.stderr);
     assert.deepStrictEqual(records(), [], 'the run frees its slot when it ends');
+  }
+});
+
+test('#reused-pid: a record of this boot naming a live pid whose process started at another time than the record says, with no group, is reclaimed with no wait.', () => {
+  const holder = orphanSleep(5);
+  try {
+    const started = procStart(holder.pid);
+    if (started === null) return; // no `ps` (Windows): no record carries a start
+    const { script } = fresh();
+    fs.mkdirSync(path.join(pool, '1'), { recursive: true });
+    fs.writeFileSync(path.join(pool, '1', 'record.json'), JSON.stringify({ pid: holder.pid, group: null, boot: bootStamp(), start: started - 3600000, kind: 'test', tree: '/x' }));
+    const r = one.verb(['path', FILE, '--', 'sh', script('t.sh', 'exit 0')]);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(waits(r.stderr), 0, 'a reused pid holds no slot: ' + r.stderr);
+  } finally {
+    holder.kill();
+  }
+});
+
+test('#reused-pid-group: a record whose pid was reused stays held while its command\'s group still has a member, and frees once the group is empty.', async () => {
+  if (process.platform === 'win32') return; // no process group: the pid alone decides
+  const reused = orphanSleep(30);
+  const group = spawn('sleep', ['30'], { detached: true, stdio: 'ignore' });
+  try {
+    const started = procStart(reused.pid);
+    if (started === null) return; // no `ps`: no record carries a start
+    const { K, script } = fresh();
+    fs.mkdirSync(path.join(pool, '1'), { recursive: true });
+    fs.writeFileSync(path.join(pool, '1', 'record.json'), JSON.stringify({ pid: reused.pid, group: group.pid, boot: bootStamp(), start: started - 3600000, kind: 'test', tree: '/x' }));
+    const b = start(one.S, script('t.sh', `touch ${K}/ran`));
+    await waitFor(() => waits(b.err()) === 1, 'the waiting line');
+    await sleep(600);
+    assert.equal(fs.existsSync(path.join(K, 'ran')), false, 'a live group keeps the slot whatever process holds the pid');
+    process.kill(-group.pid, 'SIGKILL');
+    assert.equal((await b.done).code, 0, b.err());
+    assert.ok(fs.existsSync(path.join(K, 'ran')));
+  } finally {
+    reused.kill();
+    try { process.kill(-group.pid, 'SIGKILL'); } catch { /* already gone */ }
+  }
+});
+
+test('#record-start: a run records its own process start in its slot; a run whose start cannot be read records none and still takes its slot.', () => {
+  if (procStart(process.pid) === null) return; // no `ps` (Windows): no record carries a start
+  const { K, script } = fresh();
+  const s = script('t.sh', `cat ${path.join(pool, '1', 'record.json')} > ${K}/rec`);
+  const r = one.verb(['path', FILE, '--', 'sh', s]);
+  assert.equal(r.status, 0, r.stderr);
+  const rec = JSON.parse(fs.readFileSync(path.join(K, 'rec'), 'utf8'));
+  assert.ok(Number.isFinite(rec.start) && Math.abs(rec.start - Date.now()) < 600000, 'the record names the verb\'s start: ' + JSON.stringify(rec));
+  const bin = path.join(K, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'ps'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  const failing = one.verb(['path', FILE, '--', 'sh', s], { env: { ...one.env, PATH: `${bin}${path.delimiter}${one.env.PATH || process.env.PATH}` } });
+  assert.equal(failing.status, 0, failing.stderr);
+  assert.equal(waits(failing.stderr), 0, failing.stderr);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(K, 'rec'), 'utf8')).start, null, 'an unreadable start is written as null');
+});
+
+test('#start-reads: a waiter reads a live holder\'s process start once across its polls and the holder\'s record rewrite, and frees the slot once the holder ends.', async () => {
+  const holder = orphanSleep(30);
+  try {
+    const started = procStart(holder.pid);
+    if (started === null) return; // no `ps` (Windows): no record carries a start
+    const { K, script } = fresh();
+    const bin = path.join(K, 'bin');
+    const log = path.join(K, 'ps.log');
+    const real = spawnSync('sh', ['-c', 'command -v ps'], { encoding: 'utf8' }).stdout.trim();
+    fs.mkdirSync(bin);
+    fs.writeFileSync(path.join(bin, 'ps'), `#!/bin/sh\necho "$*" >> ${log}\nexec ${real} "$@"\n`, { mode: 0o755 });
+    const file = path.join(pool, '1', 'record.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    const rec = { pid: holder.pid, group: null, boot: bootStamp(), start: started, kind: 'test', tree: '/x' };
+    fs.writeFileSync(file, JSON.stringify(rec));
+    const b = start(one.S, script('t.sh', `touch ${K}/ran`), { ...one.env, PATH: `${bin}${path.delimiter}${one.env.PATH || process.env.PATH}` });
+    await waitFor(() => waits(b.err()) === 1, 'the waiting line');
+    await sleep(1000);
+    fs.writeFileSync(file, JSON.stringify({ ...rec, group: holder.pid }));
+    await sleep(1000);
+    const reads = () => fs.readFileSync(log, 'utf8').split('\n').filter((l) => l.endsWith(`-p ${holder.pid}`)).length;
+    assert.equal(reads(), 1, 'one read over about ten polls and a rewrite: ' + fs.readFileSync(log, 'utf8'));
+    assert.equal(fs.existsSync(path.join(K, 'ran')), false, 'the live holder keeps the slot');
+    holder.kill();
+    assert.equal((await b.done).code, 0, b.err());
+    assert.ok(fs.existsSync(path.join(K, 'ran')));
+  } finally {
+    holder.kill();
   }
 });
 

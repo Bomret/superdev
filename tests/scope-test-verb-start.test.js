@@ -10,7 +10,7 @@ require('./fixture-git');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
 const { readTrace, traceLine } = require('../plugin/lib/trace-log.js');
 const { runStarts } = require('../plugin/lib/run-starts.js');
@@ -126,6 +126,20 @@ test('A start whose process start moved by a wall-clock step of a minute still r
   const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
   const stepped = readTrace(traceLine({ slice: '03', kind: 'run-start', fields: ['a-1-0000', 'full', String(process.pid), boot, String(procStart(process.pid) - 60000)] }))[0];
   assert.deepEqual(runStarts([stepped]).map((s) => s.state), ['running']);
+});
+
+test('A process start reads the same to readers in different time zones, so a start one zone recorded reads running to another.', () => {
+  if (procStart(process.pid) === null) return; // no `ps` (Windows): the start field is never written
+  const lib = path.join(__dirname, '..', 'plugin', 'lib', 'test-slots.js');
+  const readIn = (tz) => Number(spawnSync(process.execPath, ['-e', `process.stdout.write(String(require(${JSON.stringify(lib)}).procStart(${process.pid})))`], { encoding: 'utf8', env: { ...process.env, TZ: tz } }).stdout);
+  // `ps` honours a POSIX `TZ` such as `<+05>-5` that Node's own date parsing reads otherwise, so a reading taken in the reader's
+  // zone lands hours off; the named zones span UTC+14 to UTC-10.
+  const east = readIn('Pacific/Kiritimati');
+  assert.deepEqual([readIn('Pacific/Honolulu'), readIn('<+05>-5')], [east, east], 'every reader reads one start');
+  assert.ok(Math.abs(east - Date.now()) < 24 * 3600000 && east <= Date.now(), 'the reading is the start in epoch ms: ' + east);
+  const boot = String(Math.round(Date.now() - require('node:os').uptime() * 1000));
+  const recorded = readTrace(traceLine({ slice: '03', kind: 'run-start', fields: ['a-1-0000', 'full', String(process.pid), boot, String(east)] }))[0];
+  assert.deepEqual(runStarts([recorded]).map((s) => s.state), ['running']);
 });
 
 test('A run records its own process start beside its pid.', () => {
