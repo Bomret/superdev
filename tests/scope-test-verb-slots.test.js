@@ -262,7 +262,8 @@ test('#record-start: a run records its own process start in its slot; a run whos
   const bin = path.join(K, 'bin');
   fs.mkdirSync(bin);
   fs.writeFileSync(path.join(bin, 'ps'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
-  const failing = one.verb(['path', FILE, '--', 'sh', s], { env: { ...one.env, PATH: `${bin}${path.delimiter}${one.env.PATH || process.env.PATH}` } });
+  // A command of its own, so the verb runs it rather than reusing the first run's pass.
+  const failing = one.verb(['path', FILE, '--', 'sh', script('t2.sh', fs.readFileSync(s, 'utf8'))], { env: { ...one.env, PATH: `${bin}${path.delimiter}${one.env.PATH || process.env.PATH}` } });
   assert.equal(failing.status, 0, failing.stderr);
   assert.equal(waits(failing.stderr), 0, failing.stderr);
   assert.equal(JSON.parse(fs.readFileSync(path.join(K, 'rec'), 'utf8')).start, null, 'an unreadable start is written as null');
