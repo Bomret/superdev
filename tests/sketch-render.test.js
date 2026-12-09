@@ -207,7 +207,7 @@ function lineOf(html, text, n = 1) {
 }
 
 test('A block refusal exits 1 naming the block ordinal and the line, removes a page already there, and leaves the source unchanged.', () => {
-  const firstLines = ['flowchart LR', 'graph TD', 'sequenceDiagram', 'pie title x'];
+  const firstLines = ['flowchart LR', 'graph TD', 'sequenceDiagram2', 'pie title x'];
   for (const head of firstLines) {
     const html = source(BEFORE, `${head}\n  A --> B`);
     assertRefused(html, 2, lineOf(html, head), `first line ${head}`);
@@ -316,6 +316,90 @@ test('The reference skeleton\'s diagram blocks, as they stand, render.', () => {
   const r = run([d.src], d.root);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(svgs(fs.readFileSync(d.page, 'utf8')).length, blocks.length, 'one svg per skeleton block');
+});
+
+const SEQUENCE = [
+  'sequenceDiagram',
+  '  %% the plan step talks to the renderer',
+  '  participant P as Plan step',
+  '  participant R',
+  '  P->>R: render source',
+  '  rect rgb(236,253,245)',
+  '    R->>D: lay out',
+  '    D-->>R: points',
+  '  end',
+  '  R-->>P: page written',
+  '  R->>R: self check',
+].join('\n');
+
+test('A flowchart and a sequence diagram give two <svg> elements; the sequence one holds participants, messages by kind, and its band behind the messages it wraps.', () => {
+  const d = design(source(AFTER, SEQUENCE));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const page = fs.readFileSync(d.page, 'utf8');
+  const all = svgs(page);
+  assert.strictEqual(all.length, 2, 'one <svg> per block');
+  const seq = all[1];
+  for (const label of ['>Plan step<', '>R<', '>D<', '>render source<', '>lay out<', '>points<', '>page written<', '>self check<']) {
+    assert.ok(seq.includes(label), `the sequence shows ${label}`);
+  }
+  const msgs = [...seq.matchAll(/<(?:line|path) [^>]*class="(call|reply)"[^>]*>/g)];
+  assert.deepStrictEqual(msgs.map((m) => m[1]), ['call', 'call', 'reply', 'reply', 'call'], 'messages in source order, by kind');
+  for (const m of msgs) {
+    if (m[1] === 'reply') assert.match(m[0], /stroke-dasharray=/, 'a reply is dashed');
+    else assert.doesNotMatch(m[0], /stroke-dasharray=/, 'a call is solid');
+    assert.match(m[0], /marker-end="url\(#sk2-/, 'each message ends in the block\'s own arrowhead');
+  }
+  const band = /<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="rgb\(236,253,245\)"/.exec(seq);
+  assert.ok(band, 'the band is drawn in its rgb fill');
+  assert.ok(seq.indexOf(band[0]) < seq.indexOf(msgs[0][0]), 'the band is drawn behind the messages');
+  const [, , by, , bh] = band.map(Number);
+  const ys = msgs.map((m) => Number(/\by1="([-\d.]+)"|M[-\d.]+,([-\d.]+)/.exec(m[0]).slice(1).find((v) => v !== undefined)));
+  assert.ok(ys[1] > by && ys[1] < by + bh && ys[2] > by && ys[2] < by + bh, 'the band covers the messages it wraps');
+  assert.ok(!(ys[0] > by && ys[0] < by + bh) && !(ys[3] > by && ys[3] < by + bh), 'and no message outside it');
+  const ids = [...page.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+  assert.strictEqual(new Set(ids).size, ids.length, 'no id is shared');
+});
+
+test('A sequence refusal exits 1 naming the block ordinal and the line, and writes no page.', () => {
+  const body = (bad) => `sequenceDiagram\n  participant A\n  A->>B: hello\n  ${bad}\n  B-->>A: bye`;
+  const bodyLines = [
+    'Note over A: x', 'note right of A: x', 'loop every minute', 'alt ok', 'opt maybe', 'par both', 'autonumber',
+    'activate A', 'actor C', 'A->B: open arrow', 'A-->B: dotted open', 'A-xB: cross', 'A--xB: dotted cross',
+    'A-)B: async', 'A<<->>B: both', 'A->>+B: activating', 'end',
+    'rect rgba(1,2,3,0.5)', 'rect rgb(256,0,0)', 'rect rgb(1,2)', 'rect #fff', 'rect rgb(1.5,2,3)',
+    'participant A as One\n  participant A as Two', 'participant Z as  ', 'just words',
+  ];
+  for (const bad of bodyLines) {
+    const html = source(AFTER, body(bad));
+    const target = (bad.includes('\n') ? bad.split('\n')[1] : bad).trim();
+    assertRefused(html, 2, lineOf(html, target), bad);
+  }
+  const nested = source(AFTER, 'sequenceDiagram\n  rect rgb(1,2,3)\n  A->>B: x\n  rect rgb(4,5,6)\n  B->>A: y\n  end\n  end');
+  assertRefused(nested, 2, lineOf(nested, 'rect rgb(4,5,6)'), 'a nested rect');
+  const unclosed = source(AFTER, 'sequenceDiagram\n  A->>B: x\n  rect rgb(1,2,3)\n  B->>A: y');
+  assertRefused(unclosed, 2, lineOf(unclosed, 'rect rgb(1,2,3)'), 'a rect without end');
+  const silent = source(AFTER, 'sequenceDiagram\n  participant A\n  participant B');
+  assertRefused(silent, 2, lineOf(silent, 'sequenceDiagram'), 'a block with no message');
+});
+
+test('Sequence text that looks like markup or holds & or " shows as text, and a re-render gives identical bytes.', () => {
+  const d = design(source([
+    'sequenceDiagram',
+    '  participant A as Map#lt;K,V#gt; &amp; co',
+    '  A->>B: &lt;/text&gt;&lt;script&gt;x&lt;/script&gt;',
+    '  B-->>A: fish &amp; "chips"',
+    '  A->>A: loop back',
+  ].join('\n')));
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  const page = fs.readFileSync(d.page, 'utf8');
+  const [seq] = svgs(page);
+  assert.ok(seq.includes('>Map&lt;K,V&gt; &amp; co</text>'), 'participant label as text');
+  assert.ok(seq.includes('>&lt;/text&gt;&lt;script&gt;x&lt;/script&gt;</text>'), 'markup-like message as text');
+  assert.ok(seq.includes('>fish &amp; &quot;chips&quot;</text>'), 'ampersand and quotes as text');
+  assert.doesNotMatch(page, /<script/i, 'the page holds no <script');
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  assert.strictEqual(fs.readFileSync(d.page, 'utf8'), page, 'byte-identical');
 });
 
 test('A relative source path renders to the page beside src/.', () => {

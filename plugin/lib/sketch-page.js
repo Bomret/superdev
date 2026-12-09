@@ -9,6 +9,8 @@ const { blocks, significant } = require('./sketch-source.js');
 const { scanSource } = require('./sketch-scan.js');
 const { parseFlowchart } = require('./sketch-flowchart.js');
 const { drawFlowchart, layoutFlowchart } = require('./sketch-flowchart-svg.js');
+const { parseSequence } = require('./sketch-sequence.js');
+const { drawSequence } = require('./sketch-sequence-svg.js');
 
 // The block parsed and laid out, ready to draw, by the diagram type its first significant line names.
 function prepare(block) {
@@ -23,7 +25,12 @@ function prepare(block) {
     const laid = layoutFlowchart(chart);
     return () => drawFlowchart(chart, laid, block.ordinal);
   }
-  return fail(`diagram type "${head}" is not supported; the first line is "flowchart TB"`, { block: block.ordinal, line: sig[0].line });
+  if (head === 'sequenceDiagram') {
+    const chart = parseSequence(block.lines, block.ordinal);
+    return () => drawSequence(chart, block.ordinal);
+  }
+  return fail(`diagram type "${head}" is not supported; the first line is "flowchart TB" or "sequenceDiagram"`,
+    { block: block.ordinal, line: sig[0].line });
 }
 
 function renderPage(text) {

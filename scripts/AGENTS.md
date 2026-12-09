@@ -1190,13 +1190,24 @@ segment removed, `.superdev/design/` created when absent. The page is written at
   `A -->|verb| B`, one per line; `classDef <name> <style>`, the style `fill:` and `stroke:` a `#` hex colour of 3 or
   6 digits and `stroke-width:<n>px`, comma-separated with one optional trailing `;`; `class <id>[,<id>…] <name>`;
   `%%` comments; blank lines; any indentation. A node named only in an edge takes its id as its label. Every other
-  first line, node shape, edge form, a chained edge, `subgraph`, `style`, `linkStyle`, `click`, one id declared with
-  two labels, a `class` naming an unknown node or classDef, an empty block, and an empty label refuse.
+  node shape, edge form, a chained edge, `subgraph`, `style`, `linkStyle`, `click`, one id declared with two labels,
+  a `class` naming an unknown node or classDef, an empty block, and an empty label refuse.
+- **The sequence subset** (`lib/sketch-sequence.js`). A first line `sequenceDiagram`; `participant A` and
+  `participant A as Label`; messages `A->>B: text`, a call, and `A-->>B: text`, a reply; `rect rgb(<r>,<g>,<b>)` …
+  `end` bands, each value an integer 0 to 255; `%%` comments; blank lines; any indentation. A participant first named
+  in a message joins in order of first appearance, and a self-message renders. `Note`, `loop`, `alt`, `opt`, `par`,
+  `autonumber`, `activate`, `actor`, every other arrow, a nested `rect`, a `rect` without `end`, an `end` without
+  `rect`, a `rect` colour outside the grammar, and a block with no message refuse.
+- **Any other first line** refuses, naming the block and that line.
 - **Layout and drawing.** `lib/sketch-dagre.js` runs the vendored `vendor/dagre/dagre.min.js` through `node:vm` on
-  first call, never at `require` (INV-0068), with ranks top to bottom. `lib/sketch-flowchart-svg.js` draws one
-  `<svg>` per block: rectangles in their classDef fill, stroke, and stroke width, edge paths from dagre's points
+  first call, never at `require` (INV-0068), with ranks top to bottom. Each block becomes one `<svg>`.
+  `lib/sketch-flowchart-svg.js` draws a flowchart: rectangles in their classDef fill, stroke, and stroke width, edge paths from dagre's points
   ending in an arrowhead, and edge labels on a white background. The viewBox bounds everything drawn, a self-loop
-  included, and `width="100%"` with a `max-width` of the drawn width scales it to its column. `lib/sketch-svg.js`
+  included, and `width="100%"` with a `max-width` of the drawn width scales it to its column.
+  `lib/sketch-sequence-svg.js` draws a sequence diagram with no layout library: participant boxes across the top with
+  dashed lifelines, messages as horizontal arrows in source order with their text above, a call solid and a reply
+  dashed, a self-message as a loop beside its lifeline, and each band as a filled `rgb()` rectangle behind the
+  messages it wraps, across the participants they touch. Columns widen to fit each message text. `lib/sketch-svg.js`
   sets every label in a monospace font at 0.6 em per character, each `<text>` carrying `textLength` and
   `lengthAdjust="spacingAndGlyphs"`, and XML-escapes every text. Each `id` carries the block's ordinal.
 - **All or nothing** (`lib/sketch-page.js`). Every block is parsed and laid out before any text is produced. Every
