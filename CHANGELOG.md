@@ -1,3 +1,10 @@
+# [0.136.0](https://github.com/Bomret/superdev/compare/v0.135.0...v0.136.0) (2026-12-09)
+
+
+### Features
+
+* **conduct-observe-steer:** let the conductor see and steer running sessions ([908cdee](https://github.com/Bomret/superdev/commit/908cdeecffc45526cf24c00e7d239fd864ba091f)), closes [#821](https://github.com/Bomret/superdev/issues/821) [#825](https://github.com/Bomret/superdev/issues/825) [#825](https://github.com/Bomret/superdev/issues/825) [#828](https://github.com/Bomret/superdev/issues/828) [#826](https://github.com/Bomret/superdev/issues/826) [#827](https://github.com/Bomret/superdev/issues/827) [#827](https://github.com/Bomret/superdev/issues/827) [#826](https://github.com/Bomret/superdev/issues/826) [#827](https://github.com/Bomret/superdev/issues/827) [#822](https://github.com/Bomret/superdev/issues/822) [#822](https://github.com/Bomret/superdev/issues/822) [#822](https://github.com/Bomret/superdev/issues/822) [#822](https://github.com/Bomret/superdev/issues/822) [#823](https://github.com/Bomret/superdev/issues/823) [#823](https://github.com/Bomret/superdev/issues/823) [#823](https://github.com/Bomret/superdev/issues/823) [#823](https://github.com/Bomret/superdev/issues/823) [#824](https://github.com/Bomret/superdev/issues/824) [#824](https://github.com/Bomret/superdev/issues/824) [#821](https://github.com/Bomret/superdev/issues/821)
+
 # [0.135.0](https://github.com/Bomret/superdev/compare/v0.134.1...v0.135.0) (2026-12-08)
 
 
