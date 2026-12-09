@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amends:** [ADR 0207](0207-superdev-defines-no-environment-variable.md), whose rule that superdev defines no
+environment variable excepts `SUPERDEV_STEER_FILE`.
+
 ## Context
 
 A conducted session runs headless for long stretches, a 25-minute fix dispatch included. The conductor could see
@@ -11,8 +14,10 @@ running dispatch. The conductor writes no participant's run root (INV-0220).
 ## Decision
 
 1. The conductor appends numbered **Steering entries** (a hint or a stop) to a steering file beside its conduct
-   record, and passes that file's path in an environment variable on every `claude -p` start and resume of the
-   participant. A hook process inherits the `claude` process's environment (code.claude.com/docs/en/hooks.md,
+   record, and passes that file's path in the environment variable `SUPERDEV_STEER_FILE` on every `claude -p` start and resume of
+   the participant. This is a narrow exception to ADR 0207 and INV-0180: superdev sets the variable only on the
+   conduct skill's own `claude -p` start and resume lines, it carries a runtime handle and no knob, and when it is
+   unset nothing is steered and no per-call cost is paid. A hook process inherits the `claude` process's environment (code.claude.com/docs/en/hooks.md,
    checked 2026-12-08). The participant's hooks therefore find the file wherever an agent works. The controller in the
    main checkout is included. A session started without the variable is never steered.
 2. A PreToolUse hook with no matcher reads the file on every tool call. A hint goes to the first call whose agent
@@ -34,5 +39,12 @@ running dispatch. The conductor writes no participant's run root (INV-0220).
 - *Kill the session's process.* Deferred: it loses the work in flight and leaves the run lock stale.
 - *The steering file in the participant's run root.* Lost: it breaks INV-0220, and the hooks find a run root only
   through a path under a scopetree or slicetree, so a controller working in the main checkout is never reached.
+- *A file keyed by the session id.* Deferred: the `scope.js test` watcher would have no handle to find the file.
+- *A hook argument through `--settings`.* Deferred: the `scope.js test` watcher would have no handle to find the file.
 - *A parser per test runner.* Rejected: superdev stays generic to the languages and frameworks it runs in. The agent
   names the failing tests from the Output tail in its progress log.
+
+## Consequences
+
+An operator who exports `SUPERDEV_STEER_FILE` in their shell steers every session started there from that file,
+conducted or not.

@@ -1390,10 +1390,10 @@ Paths: plugin/lib/ledger-lifecycle.js, plugin/scripts/scope.js
 
 Class: architecture
 Concepts: Operator configuration, Backend command contract, Knowledge base
-Statement: The shipped plugin reads no environment variable that superdev defines, and passes none to a child process. Every knob comes from the operator configuration, and a knowledge-base backend command takes its values only from the JSON file named by `$1`, never from its command text (ADR 0207).
+Statement: The shipped plugin reads no environment variable that superdev defines, and passes none to a child process, except `SUPERDEV_STEER_FILE`, the steering-file path the conductor sets on its own `claude -p` start and resume lines (ADR 0316). Every knob comes from the operator configuration, and a knowledge-base backend command takes its values only from the JSON file named by `$1`, never from its command text (ADR 0207).
 Breaks: silently
 Check: the drift check that forbids a `SUPERDEV_` environment variable in shipped code and prose; the publish-kb suites that run a template against the values file
-Paths: plugin/lib/push.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-config.js, plugin/lib/operator-config.js, plugin/references/assignee.md, plugin/references/knowledge-base-forgejo.md, plugin/references/knowledge-base-confluence.md
+Paths: plugin/lib/push.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-config.js, plugin/lib/operator-config.js, plugin/references/assignee.md, plugin/references/knowledge-base-forgejo.md, plugin/references/knowledge-base-confluence.md, plugin/hooks/steer.js, plugin/lib/test-verb.js, plugin/hooks/hooks.json, plugin/skills/conduct/SKILL.md
 
 ### INV-0181
 
