@@ -270,15 +270,15 @@ function steer(cwd, args, stdin) {
   if (action === 'archive') console.log(file);
 }
 
-// The session ids of one `claude agents --json` output, lowercased, or `unreadable <reason>` where the output is no list of rows
-// that each carry a `sessionId`.
+// `{ ids }`, the session ids of one `claude agents --json` output lowercased, or `{ error }` holding `unreadable <reason>` where the
+// output is no list of rows that each carry a `sessionId`.
 function agentSessions(stdin) {
-  if (!stdin.trim()) return 'unreadable empty input';
+  if (!stdin.trim()) return { error: 'unreadable empty input' };
   let rows;
-  try { rows = JSON.parse(stdin); } catch { return 'unreadable input is not JSON'; }
-  if (!Array.isArray(rows)) return 'unreadable input is not a JSON array';
-  if (rows.some((r) => !r || typeof r !== 'object' || typeof r.sessionId !== 'string')) return 'unreadable a row has no sessionId';
-  return new Set(rows.map((r) => r.sessionId.toLowerCase()));
+  try { rows = JSON.parse(stdin); } catch { return { error: 'unreadable input is not JSON' }; }
+  if (!Array.isArray(rows)) return { error: 'unreadable input is not a JSON array' };
+  if (rows.some((r) => !r || typeof r !== 'object' || typeof r.sessionId !== 'string')) return { error: 'unreadable a row has no sessionId' };
+  return { ids: new Set(rows.map((r) => r.sessionId.toLowerCase())) };
 }
 
 // `alive <L> [--component <c>]… [--gone]`: `running <c>` or `gone <c>` for each participant whose `live` is set, the named ones alone
@@ -306,11 +306,11 @@ function alive(cwd, args, stdin) {
     for (const n of named) if (!rec.components.has(n)) fail(`conduct: no component "${n}" in the record`);
     const judged = [...rec.components].filter(([name, f]) => f.live && (!named.length || named.includes(name)));
     if (!judged.length) return [];
-    const running = gone ? new Set() : agentSessions(stdin);
-    if (typeof running === 'string') return [running];
+    const sessions = gone ? { ids: new Set() } : agentSessions(stdin);
+    if (sessions.error) return [sessions.error];
     const out = [];
     for (const [name, f] of judged) {
-      if (running.has(f.live.toLowerCase())) { out.push(`running ${name}`); continue; }
+      if (sessions.ids.has(f.live.toLowerCase())) { out.push(`running ${name}`); continue; }
       if (findTranscript(f.live) !== null) f.session = f.live.toLowerCase();
       f['last-end'] = 'failed';
       delete f.live;

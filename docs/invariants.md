@@ -1922,7 +1922,7 @@ Check: the run-state push suite — a run root holding an Output tail pushes a r
 
 Class: architecture
 Concepts: Conductor, Conduct record, Now line
-Statement: The conductor learns what a participant's running session is doing only through `scope.js conduct` verbs, which print a bounded line per participant. `conduct status` prints at most one Now line per participant, capped in length, and reads at most a fixed number of bytes from each transcript file. The conductor never reads a session's transcript or log itself, so a long run never floods the conductor's context with session output.
+Statement: The conductor learns what a participant's running session is doing only through `scope.js conduct` verbs, which print a bounded line per participant. `conduct status` prints at most one Now line per participant, capped in length, and reads at most a fixed number of bytes from each transcript file and each subagent meta file. The conductor never reads a session's transcript or log itself, so a long run never floods the conductor's context with session output.
 Breaks: silently
 Check: tests/scope-conduct-now.test.js — a transcript whose last tool result is longer than the read cap prints `now: unknown`, and never the result's text, and no Now line exceeds its length cap
 Symbols: statusLines, nowLine, readEntries

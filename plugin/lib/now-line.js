@@ -2,7 +2,8 @@
 
 // now-line.js: the Now line `conduct status` prints for one participant, read from its session's transcript (ADR 0318, INV-0241).
 // It opens files for reading only and writes nothing under the configuration directory (INV-0220). The transcript's entry format is
-// internal to Claude Code (docs/known-issues.md); every field it reads is checked, and an entry it cannot read is skipped.
+// internal to Claude Code (docs/known-issues.md); every field it reads is checked, and an entry it cannot read is skipped. A subagent
+// meta file is read up to META_CAP bytes; a larger one reads as missing.
 
 const fs = require('fs');
 const path = require('path');
@@ -11,6 +12,7 @@ const { SESSION_ID_RE, findTranscript } = require('./session-transcript.js');
 
 const CHUNK = 64 * 1024;
 const CAP = 1024 * 1024;
+const META_CAP = 4 * 1024;
 const MAX_UNFINISHED = 16;
 const LINE_MAX = 240;
 const TARGET_MAX = 80;
@@ -91,6 +93,19 @@ function callsOf(entries, actor) {
   return calls;
 }
 
+// The text of `file` where it is at most `max` bytes; throws where it is larger or unreadable, so an oversized meta file reads as none.
+function readCapped(file, max) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const b = Buffer.alloc(max + 1);
+    const n = fs.readSync(fd, b, 0, max + 1, 0);
+    if (n > max) throw new Error('over the cap');
+    return b.subarray(0, n).toString('utf8');
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 // The subagent transcripts to read: every unfinished one, the most recently modified MAX_UNFINISHED where more, and the most
 // recently modified finished one; each as { file, actor }. A meta file that is missing or unreadable reads as unfinished, type `agent`.
 function subagentFiles(dir) {
@@ -104,7 +119,7 @@ function subagentFiles(dir) {
     let mtime;
     try { mtime = fs.statSync(file).mtimeMs; } catch { continue; }
     let meta = null;
-    try { meta = JSON.parse(fs.readFileSync(file.replace(/\.jsonl$/, '.meta.json'), 'utf8')); } catch { /* no meta */ }
+    try { meta = JSON.parse(readCapped(file.replace(/\.jsonl$/, '.meta.json'), META_CAP)); } catch { /* no meta */ }
     const actor = meta && typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'agent';
     const f = { file, actor, mtime };
     if (meta && meta.finished === true) { if (!finished || mtime > finished.mtime) finished = f; } else unfinished.push(f);
@@ -135,7 +150,7 @@ function nowLine(name, fields, now, age) {
   if (!calls.length) return done('unknown (no call in the last 1 MB)');
   const newest = calls.reduce((a, b) => (b.at > a.at ? b : a));
   const live = Boolean(fields.live);
-  const state = newest.answered ? 'done' : live ? 'running' : 'ended';
+  const state = !live ? 'ended' : newest.answered ? 'done' : 'running';
   let text = `${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
   const others = calls.filter((c) => c !== newest && !c.answered);
   if (live && others.length) {

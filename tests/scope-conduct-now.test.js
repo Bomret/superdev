@@ -99,6 +99,22 @@ test('with live unset and session set, an unanswered last call reads ended, neve
   assert.match(line, /^alpha now: controller Bash "sleep 1" ended 1 minutes ago$/);
 });
 
+test('with live unset and session set, an answered last call reads ended, never done', () => {
+  const s = setup({ session: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'sleep 1' }, 60000), result('t1', 50000), use('t2', 'Read', { file_path: '/a' }, 40000)]));
+  s.agent('a1', jsonl([use('u1', 'Grep', { pattern: 'x' }, 20000), result('u1', 10000)]), { agentType: 'superdev:doc-reader', finished: false });
+  const [line] = s.now();
+  assert.match(line, /^alpha now: superdev:doc-reader Grep "x" ended \d+ seconds ago$/);
+});
+
+test('a subagent meta file over its read cap reads as no meta, type agent', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([]));
+  s.agent('big', jsonl([use('b1', 'Grep', { pattern: 'x' }, 5000)]), { agentType: 'superdev:doc-reader', finished: false, pad: 'x'.repeat(8192) });
+  const [line] = s.now();
+  assert.match(line, /^alpha now: agent Grep "x" running \d+ seconds ago$/);
+});
+
 test('a last line of one tool result over 1 MB gives no call in the last 1 MB, and a subagent call is named instead', () => {
   const s = setup({ live: ID });
   s.main(jsonl([use('t1', 'Read', { file_path: '/big' }, 60000), result('t1', 59000, 'SECRET'.repeat(200000))]));
