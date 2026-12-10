@@ -258,8 +258,8 @@ invariant of this section. A slice's `id` is the key the backend's server assign
 numbering rule of its own.
 
 **Merged slices are immutable.** Applies to every merged slice's issue. Append never edits, renumbers, closes, or
-deletes it. The anchor lines that migrate when append promotes a single-slice feature are the one exception
-(**Extending a single-slice feature creates the epic first**).
+deletes it. The anchor lines that migrate when append promotes a single-slice feature, and the `repair` label that
+moves with a Repairs line, are the exceptions (**Extending a single-slice feature creates the epic first**).
 
 **Ids are never reused or renumbered.** Applies to every new slice. A new slice's `depends-on` may name an
 already-merged slice's `id` as a satisfied root.
@@ -274,7 +274,12 @@ leave the lone slice byte-identical.
 
 - **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice.
 - The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, and the Intent line
-  (`plan-contract.md`'s `## Scope anchor`). Nothing else about the slice changes.
+  (`plan-contract.md`'s `## Scope anchor`).
+- **The `repair` label** → the second exception: where a Repairs line moves, the label moves with it. The new epic
+  gains `repair` as the store document's **Record the Repairs line** adds it, read back, and the lone slice loses it.
+  Nothing else about the slice changes, except the parent link the store document's `## Append mode` writes.
+- **The copied criteria** → every criterion copied from the lone slice's `acceptance` takes the lone slice's store
+  reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (INV-0182).
 - Two slices under one feature label with no epic is the shape a store's `## Scope anchor` section calls
   **Ambiguous**.
 

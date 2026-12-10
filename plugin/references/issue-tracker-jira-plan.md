@@ -30,6 +30,14 @@ Every create sends its payload file through the **Transport** rule.
   component the create is given, the slice's `repository` field on a multi-repository plan (`plan-contract.md`
   → *Fields*), and the configured *Repository component* otherwise. Capture the returned `key` (e.g.
   `<PROJ>-123`) as this slice's external id.
+- **Read a create back.** Once a slice or Epic create returned, read
+  `GET <base>/rest/api/3/issue/<key>?fields=labels,assignee,parent` and compare it with what the create sent.
+  A `fields.labels` lacking a label it sent, or a `fields.assignee` whose `accountId` is not the one it sent, is
+  reported once per run, and the plan continues, as GitHub's empty `labels` and `assignees` are. A
+  `fields.parent.key` that is not the Epic's, where the create sent `parent`, is a failed write: name every
+  unlinked slice with the repair `PUT <base>/rest/api/3/issue/<key>` and `{ "fields": { "parent":
+  {"key":"<epic>"} } }`, and end `/plan` reporting failure (INV-0028), because the anchor rule reads the parent
+  and a slice without one reads as a second root. Nothing is deleted, rolled back, or created again.
 - **Create the Epic** (the scope anchor, an issue of the *Scope anchor* role's type, by id): the same
   `POST` with `"summary": "<feature title>"`, `"issuetype": {"id":"<anchor type id>"}`,
   `"description": <ADF body: the global DoD checklist and the plan-only sections>`,
@@ -41,18 +49,28 @@ Every create sends its payload file through the **Transport** rule.
   <target>`, `<producer-key>` the producer slice's Jira key and `<target>` the name of its deploy target, after the
   specification and before the acceptance checklist. The slice create carries each line whose producer key exists
   by then. A producer created in the same batch has no key until that batch ends, so its line is appended through
-  **Edit an issue's body** once every key is known, in the step that links the dependencies, and read back there
-  through **Read a slice's gates**: a `Gate` line it prints no `open` or `cleared` for is a failed write.
+  **Edit an issue's body** once every key is known, in the step that links the dependencies. A slice with several
+  such lines takes all of them in one edit, never one edit per line, so no two edits of one description race in
+  that parallel step. The edit is read back through **Read a slice's gates**: a `Gate` line it prints no `open` or
+  `cleared` for is a failed write. Name every failed one with its gated slice and its producer, and the edit that
+  repairs it, the same **Edit an issue's body** appending that line, and end `/plan` reporting failure, as a failed
+  dependency link does.
 - **A label-refused create** is retried once without `labels`, as `docs/agents/issue-tracker.md` states.
 - **Link a dependency** (`depends-on`):
   `POST <base>/rest/api/3/issueLink` with
   `{ "type": {"name":"<link type name>"}, "inwardIssue":{"key":"<blocker>"}, "outwardIssue":{"key":"<this slice>"} }`
-  so the blocker blocks the slice (**Link direction**). Read the link back once after writing it.
+  so the blocker blocks the slice (**Link direction**). Read the link back once after writing it:
+  `GET <base>/rest/api/3/issue/<this slice>?fields=issuelinks` holds a link of that type to `<blocker>`.
+  **Not best-effort:** `/implement` reads blockers from these links and cannot detect a lost edge. A missing
+  link, a failed read-back, or a rejected `POST` is a failed edge: name every failed edge as a slice-id pair and
+  end `/plan` reporting failure (INV-0028), as GitHub and Forgejo do. Nothing is deleted or rolled back: the plan
+  is repaired by writing the missing links.
 
 ## Anchor lines
 
 Each is an ADF line (**ADF lines**) appended to the **anchor issue's own** description through **Edit an
-issue's body**, never an issue link.
+issue's body**, never an issue link. Each write's read-back looks for the line it appended or revised, read
+as **Read an anchor line** reads it.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** <blocker-anchor-key>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
@@ -125,12 +143,14 @@ description edit through **Edit an issue's body** whose producer is the per-para
 holding one `<id> <PROJ>-<n>` pair per slice. A tag naming several slices becomes `<PROJ>-<n>, <PROJ>-<m>`,
 never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`. The controller types no store tag
 itself. The verb runs per checklist paragraph, as `dod-line` does in
-`docs/agents/issue-tracker.md`'s *Definition of Done ticks*: each `paragraph` whose joined text begins
+`docs/agents/issue-tracker.md`'s *Definition of Done ticks*: each `paragraph` whose text, joined as its
+**A checklist line is read across all its text nodes** (*REST conventions*) states, begins
 `[ ]` or `[x]` goes through `dod-tags --line --map-file <path>` on its own file, and the output replaces
 that paragraph's content through the same `nodes` filter, so every node stays a `text` node with its
 `code` marks and the description stays valid ADF. Any one refusal (an unjudged line whose tag `dod-line`
 cannot read, or a slice id the map lacks) prints nothing and stops the whole edit at the gate, so the
-description stays as it was.
+description stays as it was. The edit's read-back looks for every rewritten tag, each checklist line joined
+as the filter joins it, and a description still holding a slice-id tag is a failed write.
 
 ## Append mode
 
@@ -147,17 +167,25 @@ description stays as it was.
   is configured, its description holding the lone slice's `acceptance` checklist as the global DoD. Then
   it sets every new slice issue's parent to it, and the former lone slice's too, open or closed:
   `PUT <base>/rest/api/3/issue/<lone-key>` with `{ "fields": { "parent": {"key":"<epic>"} } }`, sent through
-  the **Transport** rule, so the Epic stays the feature's one root. That link is best-effort: log a rejection
-  with Jira's answer and carry on. The lone issue is never edited, with two exceptions: each anchor line it
-  carries (`**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, `**Intent:**`)
-  **migrates to the new Epic's own description** and is removed from the lone issue, and it gains the Epic as
-  its parent, since the Epic is the anchor now. The new Epic carries the feature label from its create, and
-  the `repair` label too where a Repairs line migrates, added as **Record the Repairs line** adds it. The
-  former lone slice keeps the feature label while it is open, and its close removes it like any slice's
+  the **Transport** rule, so the Epic stays the feature's one root. Read `GET <base>/rest/api/3/issue/<lone-key>?fields=parent`
+  back: a `fields.parent.key` that is not the Epic's is a failed write, named with that repair `PUT`, and ends
+  `/plan` reporting failure, as a slice create's missing parent does. The lone issue is never edited, with three
+  exceptions: each anchor line it carries (`**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
+  `**Absorbs:**`, `**Intent:**`) **migrates to the new Epic's own description** and is removed from the lone
+  issue, it gains the Epic as its parent, since the Epic is the anchor now, and where a Repairs line migrates,
+  its `repair` label moves too. The Epic's read-back looks for each migrated line, and the lone issue's for each
+  line's absence. The new Epic carries the feature label from its create, and gains `repair` as **Record the
+  Repairs line** adds it, read back. The lone issue loses it through `PUT <base>/rest/api/3/issue/<lone-key>`
+  with `{ "update": { "labels": [{ "remove": "repair" }] } }`, sent through the **Transport** rule, and
+  `GET <base>/rest/api/3/issue/<lone-key>?fields=labels` read back: a `repair` left on it is reported with
+  Jira's answer. Every criterion copied from the lone slice's `acceptance` takes the lone slice's `key` as its
+  tag (`plan-authoring.md` → *Extending a single-slice feature creates the epic first*). The former lone slice
+  keeps the feature label while it is open, and its close removes it like any slice's
   (`docs/agents/issue-tracker.md`'s **Close an issue**).
 - **Amend the Epic's own description, the one sanctioned edit.** One edit through **Edit an issue's
   body** folds the interview's new criteria into the Epic's Definition of Done in place, and deletes a
-  resolved parked question's line from the description's Parked questions block.
+  resolved parked question's line from the description's Parked questions block. Its read-back looks for each
+  folded criterion and for each deleted question's absence.
 
 The `key` is assigned by Jira, unique and stable, so append names no continuation rule for `id`.
 

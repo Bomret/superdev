@@ -6,6 +6,8 @@
 plan-file store, so point 7 below describes a store superdev no longer ships.
 **Amended by:** [ADR 0116](0116-ship-names-wrap-up-when-nothing-is-left-to-verify.md), which qualifies
 point 1 below: ship prints `/superdev:wrap-up <scope>` instead when nothing is left to verify.
+**Amended by:** [ADR 0326](0326-an-abandoned-prerequisite-keeps-its-dependents-waiting.md), under which an
+anchor closed as abandoned no longer satisfies an anchor dependency.
 **Amended by:** [ADR 0124](0124-a-failed-verification-is-repaired-by-its-own-fix-feature.md), which routes a
 `shipped` run holding a `not met:` line to `/superdev:plan`'s repair choice.
 **Amended by:** [ADR 0132](0132-ship-is-the-only-human-only-skill-and-offers-the-rest.md), which lifts the

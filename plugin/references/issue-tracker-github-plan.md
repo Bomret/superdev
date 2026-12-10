@@ -56,7 +56,8 @@ calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) t
 ## Anchor lines
 
 Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never a native
-relation, so the slice-level and feature-level relations never collide on one issue.
+relation, so the slice-level and feature-level relations never collide on one issue. Each write's read-back
+looks for the line it appended or revised.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
@@ -97,7 +98,8 @@ every slice** in the create call. The claim `/superdev:implement` writes later i
   *Claim* **Resolve the operator** returns.
 - **`"assignee": "none"`** → omit `assignees` entirely. No warning, no error.
 - **A token without push access silently drops the assignment**, and `labels` and `milestone` with it: the
-  create returns `201` with `assignees` empty. Nothing is retried or rolled back.
+  create returns `201` with `assignees` empty. Read the response's `assignees`: when it is empty while an
+  assignee was configured, report it once per run. Nothing is retried or rolled back.
 - **A login GitHub cannot assign rejects the whole create** with `422` (`field: assignees`, `code:
   invalid`), and no issue exists. Retry that one create with `assignees` omitted, and report it once per
   run.
@@ -113,7 +115,8 @@ edit through **Edit an issue's body** whose producer is
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one
 `<id> #<number>` pair per slice. A tag naming several slices becomes `#<number>, #<number>`, never
 bracketed. The controller types no store tag itself. `dod-tags` refuses, printing nothing, on any unjudged
-line whose tag `dod-line` cannot read or whose slice id the map lacks, so the gate stops the edit.
+line whose tag `dod-line` cannot read or whose slice id the map lacks, so the gate stops the edit. The
+edit's read-back looks for every rewritten tag, and a body still holding a slice-id tag is a failed write.
 
 ## Append mode
 
@@ -130,13 +133,21 @@ line whose tag `dod-line` cannot read or whose slice id the map lacks, so the ga
   or closed, under the new epic: `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues` with
   `{ "sub_issue_id": <the lone slice's global id> }`, so the epic stays the feature's one root. That link is
   checked like every sub-issue link, by the parent read-back **Link a slice to its epic** states, and a miss
-  ends `/plan` the same way. The lone issue is never edited, with two
+  ends `/plan` the same way. The lone issue is never edited, with three
   exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, and
-  `**Intent:**` lines **migrate to the new epic's own body** and are removed from the lone issue, and it
-  gains the epic as its sub-issue parent, since the epic is the anchor now.
+  `**Intent:**` lines **migrate to the new epic's own body** and are removed from the lone issue, it
+  gains the epic as its sub-issue parent, since the epic is the anchor now, and where a Repairs line
+  migrates, its `repair` label moves too. The epic's read-back looks for each migrated line, and the lone
+  issue's for each line's absence. The new epic gains `repair` as **Record the Repairs line** adds it, read
+  back, and the lone issue loses it through
+  `DELETE /repos/<owner>/<repo>/issues/<lone-number>/labels/repair`, its `labels` read back: a `repair`
+  left on the lone issue is reported. Every criterion copied from the lone slice's `acceptance` takes the
+  lone slice's `#<number>` as its tag (`plan-authoring.md` → *Extending a single-slice feature creates the
+  epic first*).
 - **Amend the epic's own body, the one sanctioned edit.** One edit through **Edit an issue's body** folds
   the interview's new criteria into the epic's Definition of Done in place, and deletes a resolved parked
-  question's line from its `## Parked questions` section.
+  question's line from its `## Parked questions` section. Its read-back looks for each folded criterion and
+  for each deleted question's absence.
 
 The `number` is server-assigned, unique, and stable, so append names no continuation rule for `id`.
 

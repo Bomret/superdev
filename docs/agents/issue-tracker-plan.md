@@ -46,7 +46,8 @@ The calls `/superdev:plan` makes on `Bomret/superdev` and no other command makes
 ## Anchor lines
 
 Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never a native
-relation, so the slice-level and feature-level relations never collide on one issue.
+relation, so the slice-level and feature-level relations never collide on one issue. Each write's read-back
+looks for the line it appended or revised.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
@@ -104,7 +105,8 @@ body edit through **Edit an issue's body** whose producer is
 `node plugin/scripts/scope.js dod-tags --map-file <path>`, the map file holding one `<id> #<n>` pair per
 slice. A tag naming several slices becomes `#<n>, #<m>`, never bracketed. The controller types no store
 tag itself. `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or
-whose slice id the map lacks, so the gate stops the edit.
+whose slice id the map lacks, so the gate stops the edit. The edit's read-back looks for every rewritten
+tag, and a body still holding a slice-id tag is a failed write.
 
 ## Append mode
 
@@ -120,12 +122,19 @@ whose slice id the map lacks, so the gate stops the edit.
   (**Link a slice to its epic**). It also makes the former lone slice, open or closed, a sub-issue of the
   new epic with `gh issue edit <lone> --repo Bomret/superdev --parent <epic>`, so the epic stays the
   feature's one root, and reads that parent back the same checked way. The lone issue is never edited
-  otherwise, with one exception: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
+  otherwise, with two exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
   `**Absorbs:**`, and `**Intent:**` lines **migrate to the new epic's own body** and are removed from the
-  lone issue, since the epic is the anchor now.
+  lone issue, since the epic is the anchor now, and where a Repairs line migrates, its `repair` label moves
+  too. The epic's read-back looks for each migrated line, and the lone issue's for each line's absence. The
+  new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone issue loses it
+  through `gh issue edit <lone> --repo Bomret/superdev --remove-label repair`, read back (**Read every label
+  write back**): a `repair` left on the lone issue is reported. Every criterion copied from the lone slice's
+  `acceptance` takes the lone slice's `#<n>` as its tag (`plan-authoring.md` → *Extending a single-slice
+  feature creates the epic first*).
 - **Amend the epic's own body, the one sanctioned edit.** One edit through **Edit an issue's body** folds
   the interview's new criteria into the epic's Definition of Done in place, and deletes a resolved parked
-  question's line from its `## Parked questions` section.
+  question's line from its `## Parked questions` section. Its read-back looks for each folded criterion and
+  for each deleted question's absence.
 
 The issue number is server-assigned, unique, and stable, so append names no continuation rule for `id`.
 

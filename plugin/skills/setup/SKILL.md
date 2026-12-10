@@ -85,6 +85,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - A knowledge-base outline entry holding a placeholder (`<...>`, such as `How it works: <mechanism>`), or an outline lacking the rule, contradicts the seed's **Every outline entry names a topic page** rule. Explicit entries that differ from the seed's example entries are filled-in values, no gap.
 - A slice-store close that strips no status label contradicts the seed's **Close an issue** rule: a bare `tea issues close <index>` (Forgejo), a bare close `PATCH` (GitHub), or a bare `merged` transition where the ready marker is a label (Jira). An abandoned record's close follows **Close as abandoned**: a plain `completed` close of it (GitHub), a close with no abandoned comment (Forgejo), or a done transition with no **Abandoned resolution** (Jira) contradicts it. The `## Triage record` **Close it** call is no such close.
+- A Jira store document whose `## Status workflow` table records transition ids, or whose **Perform a transition** posts a recorded id, contradicts the seed's status-name rule: offer the seed's status-name table, filled with the status names the document's table already carries, and its **Perform a transition**.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
 - A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the seed's **A refusal names the reason** rule: ship reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296).
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
@@ -149,7 +150,9 @@ Applies to the full interview. Scan these before any decision:
 - Keep write access to the tracker (or the feature label) restricted to trusted authors.
 - Run `/superdev:implement` only on slices the run owner authored or approved.
 
-**The status map.** Applies to Jira and Other, whose statuses no seed fixes. Probe or ask for the available statuses and transitions. Agree a status map from superdev's lifecycle (`todo` → `in-progress` → `in-review` → `merged`/done, plus `blocked`) to the tracker's statuses, with how to perform each move (transition name or id, or CLI verb). Record it in `issue-tracker.md`.
+**The status map.** Applies to Jira and Other, whose statuses no seed fixes. Probe or ask for the available statuses and transitions. Agree a status map from superdev's lifecycle (`todo` → `in-progress` → `in-review` → `merged`/done, plus `blocked`) to the tracker's statuses, and on Other how to perform each move (a transition name or id, or a CLI verb). Record it in `issue-tracker.md`.
+
+- **Jira** → record one status name per lifecycle status and no transition id: the seed's **Perform a transition** resolves the transition per issue by its target status (ADR 0327).
 
 - A missing state (no separate `in-review` or `blocked`) maps to the nearest sensible status with the collapse noted.
 
