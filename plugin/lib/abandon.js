@@ -27,7 +27,7 @@ const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
 const { realish } = require('./discard.js');
 const { resolveRemote } = require('./remote.js');
-const { readLock, STALENESS_MS } = require('./run-lock.js');
+const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
@@ -287,9 +287,13 @@ function checkRun(cwd, rootArg, base, given) {
   const type = branch.split('/')[0];
   if (branch !== `${type}/${scope}` || !CHANGE_TYPES.includes(type)) fail(`abandon: the **Branch:** line ${branch} is not <type>/${scope}`);
   const lock = readLock(path.join(root, 'run.lock'), 'abandon');
-  if (lock && lock.age < STALENESS_MS) {
+  const verdict = lock && lockJudge()(lock);
+  if (lock && verdict.live) {
+    const lockFile = path.join(root, 'run.lock');
+    const text = lock.text.replace(/\s+/g, ' ');
+    if (verdict.bySession) fail(`abandon: the run lock ${lockFile} is held by the live session ${lock.session} (${text}). Abandon offers no override while that session lives`);
     const staleAt = new Date(Date.now() - lock.age + STALENESS_MS).toISOString();
-    fail(`abandon: the run lock ${path.join(root, 'run.lock')} is under an hour old (${lock.text.replace(/\s+/g, ' ')}); it goes stale at ${staleAt}. Abandon cannot tell a stopped session from a live one and offers no override`);
+    fail(`abandon: the run lock ${lockFile} is under an hour old (${text}); it goes stale at ${staleAt}. Abandon cannot tell a stopped session from a live one and offers no override`);
   }
   return { mwt, root, scope, stage, branch, remote, lock };
 }

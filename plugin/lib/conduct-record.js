@@ -15,6 +15,7 @@ const { CHANGE_TYPES, SLUG_RE, STAGES } = require('./ledger.js');
 const { statusLines } = require('./conduct-status.js');
 const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipant, archiveAll } = require('./steering.js');
 const { SESSION_ID_RE: UUID_RE, findTranscript } = require('./session-transcript.js');
+const { agentSessions } = require('./agent-sessions.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
 // record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
@@ -268,17 +269,6 @@ function steer(cwd, args, stdin) {
     else archiveParticipant(file);
   });
   if (action === 'archive') console.log(file);
-}
-
-// `{ ids }`, the session ids of one `claude agents --json` output lowercased, or `{ error }` holding `unreadable <reason>` where the
-// output is no list of rows that each carry a `sessionId`.
-function agentSessions(stdin) {
-  if (!stdin.trim()) return { error: 'unreadable empty input' };
-  let rows;
-  try { rows = JSON.parse(stdin); } catch { return { error: 'unreadable input is not JSON' }; }
-  if (!Array.isArray(rows)) return { error: 'unreadable input is not a JSON array' };
-  if (rows.some((r) => !r || typeof r !== 'object' || typeof r.sessionId !== 'string')) return { error: 'unreadable a row has no sessionId' };
-  return { ids: new Set(rows.map((r) => r.sessionId.toLowerCase())) };
 }
 
 // `alive <L> [--component <c>]… [--gone]`: `running <c>` or `gone <c>` for each participant whose `live` is set, the named ones alone
