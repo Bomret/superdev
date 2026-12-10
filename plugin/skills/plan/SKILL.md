@@ -71,7 +71,8 @@ A new-feature plan loads neither reference.
 - **A page line that fails the takeover** (a value that is no draft name, such as a path, or a page missing from this clone) → say so in one line, naming the value, then ask the question.
 - **Yes** → read design-sketch.md, take the draft name its `## The name` gives, and follow the reference through §3's **The design page approval**.
 - **No, or a run under an authorization to run unattended** → load nothing of design-sketch.md. An operator who asks for a page at any later point gets it by the yes branch.
-- **A page this plan created that no run reaches** → a plan that ends before it opens a run (a `locked`, `not-contained`, `dirty`, or `held` stop of §2's **Opening the run**, or a multi-repository plan whose invoking repository opens none, §3) removes that page's `<page>` and `<src>`, as the inline off-ramp does. A page taken over from a seeded intent stays, since the intent's page line names it for `/superdev:abandon`.
+
+**A design page no run reaches.** Applies to every exit of a plan that opened no run, while a page this plan created exists: an exit before `scope.js open` succeeded, such as an operator stop, a `locked`, `dirty`, or `held` stop of §2's **Opening the run**, a failed store write, or a multi-repository plan whose invoking repository opens none (§3). Remove that page's `<page>` and `<src>`, as the inline off-ramp does. A page taken over from a seeded intent stays, since the intent's page line names it for `/superdev:abandon`.
 
 **Dropped directions.** Applies to the dropped directions and the non-goals a seeded intent carries, a sweep's or a review-tests' intent included. Read each one's **Horizon** from its lead word, an entry with no horizon or an uncertain one reading as `Deferred`. §2 routes each dropped direction to a durable home before this plan ends.
 

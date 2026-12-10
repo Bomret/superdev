@@ -262,5 +262,4 @@ what the code has not confirmed**). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ske
 - **A correction** edits the named fragment and renders the final page again.
 
 **The page is throwaway.** Applies to `<src>` and `<page>`. Neither enters the epic, the pull request, or the
-knowledge base, and `/superdev:document` never reconciles them. Abandon and scope-prune remove them with their scope, and a plan that ends with no run for a page it created removes
-them itself (plan §1's **The design page**).
+knowledge base, and `/superdev:document` never reconciles them. Abandon and scope-prune remove them with their scope; plan names the rest.
