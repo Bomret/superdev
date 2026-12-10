@@ -31,9 +31,11 @@ function drawFlowchart(chart, laid, ordinal) {
   const { sized, edges, placed } = laid;
   const arrow = `sk${ordinal}-arrow`;
   const parts = [marker(ordinal, LINE)];
-  placed.edges.forEach((e) => {
+  placed.edges.forEach((e, i) => {
     const d = e.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${num(p.x)},${num(p.y)}`).join(' ');
-    parts.push(`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.5" marker-end="url(#${arrow})"/>`);
+    const mark = chart.edges[i].mark && chart.classDefs.get(chart.edges[i].mark);
+    parts.push(`<path d="${d}" fill="none" stroke="${mark ? mark.stroke : LINE}" stroke-width="${mark ? 2.5 : 1.5}"`
+      + `${chart.edges[i].mark === 'del' ? ' stroke-dasharray="6 3"' : ''} marker-end="url(#${arrow})"/>`);
   });
   chart.nodes.forEach((n, i) => {
     const { x, y } = placed.nodes[i];

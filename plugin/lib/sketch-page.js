@@ -14,6 +14,7 @@ const { parseSequence } = require('./sketch-sequence.js');
 const { drawSequence } = require('./sketch-sequence-svg.js');
 const { componentCards, decisionCards } = require('./sketch-cards.js');
 const { esc } = require('./sketch-svg.js');
+const { applyOption, checkQuestion, overlayChart, parseOption, settledText } = require('./sketch-question.js');
 
 // A diagram fragment `{ rel, lines }` parsed and drawn as `{ kind, chart, svg }`; `ordinal` keeps ids apart.
 function diagram({ rel, lines }, ordinal, final) {
@@ -69,6 +70,28 @@ function decisionSection(cards) {
   return `<section id="decisions"><h2>Decisions</h2><div class="cards">${html.join('')}</div></section>`;
 }
 
+// The open question: its text and each option as the whole after flowchart with the option's marks, side by side.
+// Each option's svg takes the ordinal after the diagrams' own (3, 4, ...).
+function requireFlowchart(q, after) {
+  checkQuestion(q);
+  const refuse = (msg) => fail(msg, { fragment: q.options[0].rel });
+  if (!after) refuse('an option marks the after diagram, and the source holds no after.mmd');
+  if (after.kind !== 'flowchart') {
+    refuse('options need a flowchart, and after.mmd is a sequenceDiagram; an option marks the added and removed nodes and edges of the after flowchart');
+  }
+}
+
+function questionSection(q, after) {
+  requireFlowchart(q, after);
+  const figs = q.options.map((o, i) => inFragment(o.rel, () => {
+    const chart = overlayChart(applyOption(after.chart, parseOption(o.lines)), after.chart.classDefs);
+    return `<figure class="diagram option" id="option-${o.letter}"><figcaption>Option ${o.letter.toUpperCase()}</figcaption>`
+      + `${drawFlowchart(chart, layoutFlowchart(chart), i + 3)}</figure>`;
+  }));
+  return `<section id="question"><h2>Open question</h2>${p('question', '', q.fields.question.text)}`
+    + `<div class="diagrams options">${figs.join('')}</div></section>`;
+}
+
 const BADGE = { added: 'Added', changed: 'Changed', deleted: 'Deleted' };
 
 function componentSection(cards) {
@@ -107,8 +130,21 @@ function renderPage(src, name, { final }) {
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     + (final ? '' : '<meta http-equiv="refresh" content="5">\n')
     + `<title>${esc(name)}</title>\n<style>\n${STYLESHEET}\n</style>\n</head>\n<body>\n<h1>${esc(name)}</h1>\n`
-    + [summary(src.header), diagrams(before, after), decisionSection(decisions), componentSection(components)].filter(Boolean).join('\n')
+    + [summary(src.header), diagrams(before, after), src.question && questionSection(src.question, after),
+      decisionSection(decisions), componentSection(components)].filter(Boolean).join('\n')
     + '\n</body>\n</html>\n';
 }
 
-module.exports = { renderPage };
+// The source with option `letter` of its question settled: the after diagram is what the option's overlay showed and
+// the question is gone. The source is returned changed in memory only, for the caller to render and then write.
+function settle(src, letter) {
+  const q = src.question;
+  const after = src.after && diagram(src.after, 2, false);
+  requireFlowchart(q, after);
+  const opt = q.options.find((o) => o.letter === letter);
+  const text = inFragment(opt.rel, () => settledText(applyOption(after.chart, parseOption(opt.lines)), after.chart.classDefs));
+  const lines = text.split('\n').map((t, i) => ({ line: i + 1, text: t }));
+  return { text, src: { ...src, after: { rel: src.after.rel, lines }, question: null } };
+}
+
+module.exports = { renderPage, settle };
