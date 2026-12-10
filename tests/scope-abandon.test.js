@@ -416,6 +416,25 @@ test('a design/src directory that is itself a link leading elsewhere is refused 
   assert.ok(fs.existsSync(f.root), 'the run root stays while an item failed');
 });
 
+test('a regular file at .superdev/design or .superdev/design/src lists no design item and crashes nothing', () => {
+  for (const atSrc of [false, true]) {
+    const f = fixture();
+    const design = path.join(f.repo, '.superdev', 'design');
+    if (atSrc) {
+      fs.mkdirSync(design, { recursive: true });
+      fs.writeFileSync(path.join(design, 'src'), 'x\n');
+    } else {
+      fs.writeFileSync(design, 'x\n');
+    }
+    const r = inv(f);
+    assert.strictEqual(r.status, 0, r.err);
+    assert.ok(!find(r, 'design-source'), r.out);
+    assert.ok(!atSrc || !find(r, 'design-page'), r.out);
+    const a = apply(f, r.token);
+    assert.strictEqual(a.status, 0, a.out + a.err);
+  }
+});
+
 test('a design page file that is a link is unlinked and its target stays', () => {
   const f = fixture();
   const d = designPair(f, SCOPE);

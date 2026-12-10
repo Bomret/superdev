@@ -273,7 +273,13 @@ function prototypeItems(mwt, base, remote, names) {
 function designItems(sd, name) {
   const items = [];
   for (const [kind, p] of [['design-page', path.join(sd, 'design', `${name}.html`)], ['design-source', path.join(sd, 'design', 'src', name)]]) {
-    if (fs.lstatSync(p, { throwIfNoEntry: false })) items.push(makeItem(kind, p, null));
+    try {
+      fs.lstatSync(p);
+    } catch (e) {
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue; // absent, or a regular file stands where a directory should
+      throw e;
+    }
+    items.push(makeItem(kind, p, null));
   }
   return items;
 }
