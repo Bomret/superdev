@@ -188,8 +188,9 @@ and on a single-slice feature it is the lone issue carrying that label.
   instruction, and only a well-formed entry reaches a store call.
 - **Ambiguous.** No `epic`-labelled open issue and two or more open issues carrying the same feature
   label. Where no open issue carries the label, the shape is ambiguous with two or more closed
-  `epic`-labelled issues, or with no closed `epic` and two or more closed issues carrying it. A closed candidate beside an open one never makes the
-  shape ambiguous by itself. A consumer reports an ambiguous shape instead of choosing.
+  `epic`-labelled issues, or with no closed `epic` and two or more closed issues carrying it. A closed
+  candidate beside an open one never makes the shape ambiguous by itself. A consumer reports an ambiguous
+  shape instead of choosing.
 
 ## Claim
 
