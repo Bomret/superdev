@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0322](0322-a-lock-names-its-holder-session.md), under which a lock naming a holder
+session is live while Claude Code's session list names it, and this record's mtime rule reads every other lock.
+
 ## Context
 
 A run's liveness is the mtime of `<run-root>/run.lock`: under an hour old is live, older is crashed. Only a chain

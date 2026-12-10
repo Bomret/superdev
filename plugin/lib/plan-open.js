@@ -18,7 +18,9 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { verbInit, verbStep, validateLabel } = require('./ledger-lifecycle.js');
 const { appendTrace } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
-const { STALENESS_MS, readLock: readRunLock } = require('./run-lock.js');
+const { readLock: readRunLock, lockJudge } = require('./run-lock.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
+const { preRunRecords } = require('./pre-run-lock.js');
 
 // Every outcome that set up nothing exits with this status, apart from the 1 a refusal exits with.
 const STOPPED_EXIT = 3;
@@ -30,12 +32,17 @@ function parseArgs(args) {
   const label = args[0];
   if (!label || label.startsWith('--')) fail('open needs a <type>/<slug> label');
   const opts = { label };
-  const flags = { '--base': 'base', '--remote': 'remote', '--lock': 'lock' };
+  const flags = { '--base': 'base', '--remote': 'remote', '--lock': 'lock', '--session': 'session' };
   const rest = args.slice(1);
   while (rest.length) {
     const flag = rest[0];
     if (!Object.hasOwn(flags, flag)) fail(`open: unrecognized argument "${flag}"`);
-    opts[flags[flag]] = takeOption(rest, flag, 'open: ');
+    // A `--session` value that is no session id, an unsubstituted placeholder or an empty one included, only leaves the lock without a holder.
+    if (flag === '--session') {
+      const value = rest[1] === undefined || rest[1].startsWith('--') ? undefined : rest[1];
+      rest.splice(0, value === undefined ? 1 : 2);
+      opts.session = value;
+    } else opts[flags[flag]] = takeOption(rest, flag, 'open: ');
   }
   if (!opts.base) fail('open needs --base <base-ref>');
   if (opts.lock !== undefined && !/^[0-9a-f]+$/.test(opts.lock)) fail('open: --lock takes lowercase hexadecimal, the nonce a first open prints');
@@ -117,7 +124,7 @@ function cut(cwd, branch, base, remote, scopetree) {
 }
 
 function verbOpen(cwd, args) {
-  const { label, base, remote, lock } = parseArgs(args);
+  const { label, base, remote, lock, session } = parseArgs(args);
   const { slug } = validateLabel(label);
   const workTree = mainWorkTree(cwd) || cwd;
   const root = path.join(workTree, '.superdev', 'scopes', slug);
@@ -154,11 +161,16 @@ function verbOpen(cwd, args) {
   }
   const existing = stage === 'planned';
 
-  // A fresh lock held by another nonce stops the run. On a planned ledger the other session counts as live only
+  // A fresh lock held by another nonce and another session stops the run. On a planned ledger the other session counts as live only
   // while its step stands, the rule /superdev:status applies (ADR 0163): a plan run that finished cleared it.
   const held = readRunLock(lockPath, 'open');
-  if (held && held.age < STALENESS_MS && held.nonce !== lock && (!existing || step !== null)) {
-    return report(stop('locked', [`a run lock under an hour old (${Math.round(held.age / 60000)} min) names another session: ${held.text}`]));
+  const judge = lockJudge();
+  const verdict = held && judge(held);
+  // The caller's own session counts as a matching nonce: a plan interrupted before its step block re-runs in the same window (ADR 0322).
+  const ownSession = Boolean(held && held.session && session !== undefined && held.session === session.toLowerCase());
+  if (held && verdict.live && held.nonce !== lock && !ownSession && (!existing || step !== null)) {
+    const age = verdict.bySession ? `held by the live session ${held.session}` : `under an hour old (${Math.round(held.age / 60000)} min)`;
+    return report(stop('locked', [`a run lock ${age} names another session: ${held.text}`]));
   }
 
   let outcome;
@@ -170,9 +182,16 @@ function verbOpen(cwd, args) {
   if (outcome.exitCode) return report(outcome);
 
   const nonce = lock || crypto.randomBytes(6).toString('hex');
+  // Holder lines follow the first line: this call's own, once the session list names its id, else the ones a repeat call of this nonce finds.
+  const sessions = session !== undefined && SESSION_ID_RE.test(session) ? judge.sessions() : {};
+  const holder = sessions.ids && sessions.ids.has(session.toLowerCase())
+    ? ['command=plan', 'step=plan', `session=${session.toLowerCase()}`]
+    : lock && held && held.nonce === lock ? held.holderLines : [];
+  // The pre-run lock's records join the holder on every call that writes holder lines, a repeat call and a revised label included; the pre-run lock stays.
+  if (holder.length) for (const l of preRunRecords(cwd, session || '')) if (!holder.includes(l)) holder.push(l);
   try {
     fs.mkdirSync(root, { recursive: true });
-    fs.writeFileSync(lockPath, `plan ${nonce}\n`);
+    fs.writeFileSync(lockPath, [`plan ${nonce}`, ...holder].join('\n') + '\n');
   } catch (e) {
     fail(`open: cannot write the run lock ${lockPath}: ${e.code || e.message}; a second open reuses the branch ${label} and the scopetree ${scopetree}`);
   }

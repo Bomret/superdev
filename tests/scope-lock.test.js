@@ -44,8 +44,8 @@ test('proceed: stage planned at any lock age, no lock, a lock over an hour old.'
 test('live: a ten-minute-old lock at implementing prints its age, the stage, and the content on one line.', () => {
   assert.strictEqual(
     ok(setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: 'plan abc123\nsecond line\n' })),
-    'live 10m implementing plan abc123 second line',
-    'a fresh lock at another stage is live'
+    'live 10m implementing plan abc123',
+    'a fresh lock at another stage is live, and the line prints the first line alone'
   );
 });
 
@@ -113,3 +113,291 @@ test('The verb leaves the lock\'s mtime and content as they were.', () => {
   assert.ok(!fs.existsSync(path.join(root, 'trace.log')), 'no trace line written');
 });
 
+
+// ---- A lock that names its holder session (INV-0244, INV-0245, ADR 0322) ----
+// A fake `claude` first on PATH answers `claude agents --json` from a mode file beside it. `open` and `abandon` run as child processes
+// under that PATH; the repository is a copy of one template with a bare `origin`.
+
+const { spawnSync, execFileSync } = require('node:child_process');
+const { scopePath } = require('./scope-setup');
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { assertSpawnDecided } = require('./spawn-verdict');
+const { readLock } = require('../plugin/lib/run-lock.js');
+
+const SID = '3f2a9c1e-5b7d-4e8a-9c3b-1d2e3f4a5b6c';
+const OTHER = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+const gitIn = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const template = templateOnce((dir) => {
+  const repo = path.join(dir, 'repo');
+  const origin = path.join(dir, 'origin');
+  fs.mkdirSync(repo);
+  fs.mkdirSync(origin);
+  gitIn(['init', '-q', '--bare', '-b', 'main'], origin);
+  gitIn(['init', '-q', '-b', 'main'], repo);
+  gitIn(['config', 'user.email', 'test@example.com'], repo);
+  gitIn(['config', 'user.name', 'test'], repo);
+  fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'code-management.md'), '- **Remote:** `origin`.\n');
+  fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
+  gitIn(['add', '.'], repo);
+  gitIn(['commit', '-q', '-m', 'init'], repo);
+  gitIn(['remote', 'add', 'origin', origin], repo);
+  gitIn(['push', '-q', 'origin', 'main'], repo);
+}, 'scope-lock-template-');
+
+// A repository, and a `bin` directory holding the fake `claude` (`mode` picks its answer: `list` prints `list.json`, `fail`, `junk`,
+// `empty`, or `hang`, which records its pid in `pid` and sleeps) and a link to git alone, for the `absent` PATH.
+function fixture() {
+  const copy = copyFixture(template(), 'scope-lock-');
+  dirs.push(copy);
+  const repo = path.join(copy, 'repo');
+  gitIn(['remote', 'set-url', 'origin', path.join(copy, 'origin')], repo);
+  const bin = path.join(copy, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'claude'), [
+    '#!/bin/sh', 'd=$(dirname "$0")', '[ "$1 $2" = "agents --json" ] || exit 9',
+    'case "$(cat "$d/mode")" in', ' fail) exit 3;;', ' junk) echo nope;;', " empty) echo '[]';;",
+    ' hang) echo $$ > "$d/pid"; exec sleep 600;;', ' *) cat "$d/list.json";; esac', ''].join('\n'), { mode: 0o755 });
+  const only = path.join(copy, 'only-git');
+  fs.mkdirSync(only);
+  fs.symlinkSync(execFileSync('which', ['git'], { encoding: 'utf8' }).trim(), path.join(only, 'git'));
+  const f = { copy, repo, bin, only, root: path.join(repo, '.superdev', 'scopes', 'repro') };
+  f.listing = (...ids) => {
+    fs.writeFileSync(path.join(bin, 'mode'), 'list');
+    fs.writeFileSync(path.join(bin, 'list.json'), JSON.stringify(ids.map((id) => ({ pid: 1, kind: 'interactive', sessionId: id, status: 'waiting' }))));
+  };
+  f.mode = (m) => fs.writeFileSync(path.join(bin, 'mode'), m);
+  f.lock = path.join(f.root, 'run.lock');
+  f.age = (ms) => { const t = (Date.now() - ms) / 1000; fs.utimesSync(f.lock, t, t); };
+  f.run = (argv, { absent = false } = {}) => {
+    const env = { ...process.env, PATH: absent ? only : bin + path.delimiter + process.env.PATH };
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env });
+    assertSpawnDecided(r, 'scope.js ' + argv[0]);
+    return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim(), word: r.stdout.split('\n')[0] };
+  };
+  f.open = (extra = [], o) => f.run(['open', 'fix/repro', '--base', 'main', ...extra], o);
+  f.abandon = (o) => f.run(['abandon', 'inventory', '--root', f.root, '--base', 'main', '--remote', 'origin'], o);
+  f.verb = (o) => f.run(['lock', '--root', f.root], o);
+  return f;
+}
+const withStage = (f, stage) => {
+  const p = path.join(f.root, 'ledger.md');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8').replace(/\*\*Stage:\*\* \w+/, `**Stage:** ${stage}`));
+};
+
+test('a plan lock past the hour whose holder the session list names stays live: open stops locked, abandon refuses naming the session, lock reads live', () => {
+  const f = fixture();
+  f.listing(SID);
+  const first = f.open(['--session', SID]);
+  assert.strictEqual(first.word, 'cut', first.err);
+  const nonce = first.out.match(/^lock (\w+)$/m)[1];
+  assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${nonce}\ncommand=plan\nstep=plan\nsession=${SID}\n`);
+  f.age(61 * 60 * 1000);
+  const second = f.open();
+  assert.strictEqual(second.word, 'locked', second.out + second.err);
+  assert.strictEqual(second.status, 3);
+  assert.ok(!/^lock /m.test(second.out), 'no new nonce');
+  const ab = f.abandon();
+  assert.strictEqual(ab.status, 1);
+  assert.ok(ab.err.includes(SID) && !/goes stale at/.test(ab.err), ab.err);
+  withStage(f, 'implementing');
+  assert.match(f.verb().out, /^live 61m implementing plan \w+$/);
+});
+
+test('a holder the session list does not name reads by nothing but its age: lock proceeds stale, open and abandon proceed under the hour', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.open(['--session', SID]);
+  f.listing(OTHER);
+  f.age(10 * 60 * 1000);
+  withStage(f, 'implementing');
+  assert.strictEqual(f.verb().out, 'proceed stale 10m');
+  withStage(f, 'planned');
+  const ab = f.abandon();
+  assert.strictEqual(ab.status, 0, ab.err);
+  assert.ok(ab.out.includes('\tstale') || /lock\b.*stale/.test(ab.out), ab.out);
+  const again = f.open();
+  assert.strictEqual(again.word, 'existing', again.out + again.err);
+});
+
+for (const mode of ['fail', 'junk', 'empty', 'hang', 'absent']) {
+  test(`an unreadable session list (${mode}) judges a holder lock by its mtime, a hang is reaped`, () => {
+    const f = fixture();
+    f.listing(SID);
+    f.open(['--session', SID]);
+    withStage(f, 'implementing');
+    f.mode(mode === 'absent' ? 'fail' : mode);
+    const o = { absent: mode === 'absent' };
+    f.age(61 * 60 * 1000);
+    assert.strictEqual(f.verb(o).out, 'proceed stale 61m');
+    f.age(10 * 60 * 1000);
+    assert.match(f.verb(o).out, /^live 10m implementing plan \w+$/);
+    if (mode === 'fail') {
+      withStage(f, 'planned');
+      const opened = f.open(['--session', OTHER], o);
+      assert.strictEqual(opened.word, 'locked', opened.out + opened.err);
+      const ab = f.abandon(o);
+      assert.strictEqual(ab.status, 1);
+      assert.match(ab.err, /goes stale at/);
+    }
+    if (mode === 'hang') {
+      const pid = Number(fs.readFileSync(path.join(f.bin, 'pid'), 'utf8'));
+      assert.throws(() => process.kill(pid, 0), { code: 'ESRCH' }, 'the hung listing is reaped');
+    }
+  });
+}
+
+test('holder lines change no printed lock text, no abandon token, and no nonce; implement locks read as before', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.open();
+  const nonce = fs.readFileSync(f.lock, 'utf8').split(' ')[1].trim();
+  f.age(61 * 60 * 1000);
+  const plain = f.abandon();
+  assert.strictEqual(plain.status, 0, plain.err);
+  assert.match(plain.out, /^token [0-9a-f]+$/m);
+  assert.match(plain.out, /lock\b.*stale/);
+  fs.writeFileSync(f.lock, `plan ${nonce}\ncommand=plan\nstep=plan\nsession=${OTHER}\n`);
+  f.age(61 * 60 * 1000);
+  assert.strictEqual(f.abandon().out, plain.out, 'same token and lock item');
+  fs.writeFileSync(f.lock, `plan ${nonce}\nnote=extra\n`);
+  f.age(61 * 60 * 1000);
+  assert.strictEqual(f.abandon().out, plain.out, 'a later non-holder line changes no token');
+  const a = setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: 'plan abc123\n' });
+  const b = setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: `plan abc123\ncommand=plan\nstep=plan\nrecord=x\nsession=${SID}\n` });
+  fs.writeFileSync(path.join(f.bin, 'mode'), 'list');
+  fs.writeFileSync(path.join(f.bin, 'list.json'), JSON.stringify([{ sessionId: SID }]));
+  const saved = process.env.PATH;
+  process.env.PATH = f.bin + path.delimiter + saved;
+  try { assert.strictEqual(ok(b), ok(a), 'the same live line'); } finally { process.env.PATH = saved; }
+  assert.strictEqual(readLock(path.join(b, 'run.lock'), 'x').nonce, 'abc123');
+  const c = setup({ stage: 'implementing', ageMs: 1000, content: 'implement abc123\nplan deadbeef\n' });
+  assert.strictEqual(readLock(path.join(c, 'run.lock'), 'x').nonce, null, 'a later plan line is no nonce');
+  assert.strictEqual(ok(setup({ stage: 'implementing', ageMs: 5000, content: 'conducted 3f2a9c1e\n' })), 'live 0m implementing conducted 3f2a9c1e');
+});
+
+test('open --session writes holder lines only for a valid id the listing names, and a repeat --lock call keeps them', () => {
+  for (const bad of ['../../x', 'not-a-uuid', '{session_id}', '-', '', null]) {
+    const f = fixture();
+    f.listing(SID);
+    const r = f.open(bad === null ? ['--session'] : ['--session', bad]);
+    assert.strictEqual(r.word, 'cut', r.err);
+    assert.match(fs.readFileSync(f.lock, 'utf8'), /^plan \w+\n$/, `no holder for ${bad}`);
+  }
+  const unlisted = fixture();
+  unlisted.listing(OTHER);
+  unlisted.open(['--session', SID]);
+  assert.match(fs.readFileSync(unlisted.lock, 'utf8'), /^plan \w+\n$/, 'a listing that does not name the id');
+  const f = fixture();
+  f.listing(SID);
+  const first = f.open(['--session', SID]);
+  const nonce = first.out.match(/^lock (\w+)$/m)[1];
+  const before = fs.readFileSync(f.lock, 'utf8');
+  const again = f.open(['--lock', nonce]);
+  assert.strictEqual(again.word, 'existing', again.out + again.err);
+  assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), before);
+});
+
+// ---- A step's end strips the holder lines (INV-0244, ADR 0322) ----
+// `step clear`, `step block`, and a stage move rewrite a lock that carries holder lines to its first line, so the lock reads by its mtime.
+
+const ENDS = {
+  'step clear': (f) => f.run(['step', 'clear', '--root', f.root]),
+  'step block': (f) => f.run(['step', 'block', '--root', f.root]),
+  'stage set': (f) => f.run(['stage', 'set', 'merged', '--root', f.root]),
+};
+for (const [name, end] of Object.entries(ENDS)) {
+  for (const standing of [true, false]) {
+    test(`${name} ${standing ? 'with' : 'without'} a standing step leaves a holder lock as its first line, judged by its mtime`, () => {
+      const f = fixture();
+      f.listing(SID);
+      const opened = f.open(['--session', SID]);
+      const nonce = opened.out.match(/^lock (\w+)$/m)[1];
+      withStage(f, 'implementing');
+      if (standing) assert.strictEqual(f.run(['step', 'set', 'implement', '--root', f.root]).status, 0);
+      f.age(10 * 60 * 1000);
+      assert.match(f.verb().out, /^live 10m /, 'the listed holder keeps it live');
+      f.listing(OTHER);
+      assert.strictEqual(f.verb().out, 'proceed stale 10m', 'the holder is judged by its mtime alone once the listing omits it');
+      f.listing(SID);
+      f.age(61 * 60 * 1000);
+      assert.match(f.verb().out, /^live 61m /, 'the listed holder keeps an old lock live');
+      const r = end(f);
+      assert.strictEqual(r.status, 0, r.err);
+      assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${nonce}\n`);
+      f.listing(OTHER);
+      assert.match(f.verb().out, /^live 0m /, 'the fresh mtime reads live with the old holder unlisted');
+      f.age(61 * 60 * 1000);
+      f.listing(SID);
+      assert.strictEqual(f.verb().out, 'proceed stale 61m', 'the old mtime reads stale though a listing names the old holder');
+    });
+  }
+}
+
+test('a step end leaves an absent lock absent, a symlinked lock and its target untouched, and a holder-free lock byte-identical', () => {
+  for (const end of Object.values(ENDS)) {
+    const absent = fixture();
+    absent.open();
+    withStage(absent, 'implementing');
+    fs.rmSync(absent.lock);
+    assert.strictEqual(end(absent).status, 0);
+    assert.ok(!fs.existsSync(absent.lock), 'no lock created');
+
+    const linked = fixture();
+    linked.open();
+    withStage(linked, 'implementing');
+    const target = path.join(linked.copy, 'target.lock');
+    const body = `plan abc\ncommand=plan\nsession=${SID}\n`;
+    fs.writeFileSync(target, body);
+    fs.rmSync(linked.lock);
+    fs.symlinkSync(target, linked.lock);
+    assert.strictEqual(end(linked).status, 0);
+    assert.ok(fs.lstatSync(linked.lock).isSymbolicLink());
+    assert.strictEqual(fs.readFileSync(target, 'utf8'), body, 'the target is untouched');
+
+    const plain = fixture();
+    plain.open();
+    withStage(plain, 'implementing');
+    fs.writeFileSync(plain.lock, 'plan abc\nnote=x\n');
+    assert.strictEqual(end(plain).status, 0);
+    assert.strictEqual(fs.readFileSync(plain.lock, 'utf8'), 'plan abc\nnote=x\n');
+  }
+});
+
+test('a step end rewrites a holder lock through a replacement file, so a name that still links the lock keeps its bytes', () => {
+  for (const end of Object.values(ENDS)) {
+    const f = fixture();
+    f.listing(SID);
+    f.open(['--session', SID]);
+    withStage(f, 'implementing');
+    const before = fs.readFileSync(f.lock, 'utf8');
+    const link = path.join(f.copy, 'lock.link');
+    fs.linkSync(f.lock, link);
+    assert.strictEqual(end(f).status, 0);
+    assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), before.split('\n')[0] + '\n', 'the lock reads as its first line');
+    assert.strictEqual(fs.readFileSync(link, 'utf8'), before, 'the old file was never truncated');
+  }
+});
+
+test('a step end refreshes a holder-free lock\'s mtime as every trace line does and rewrites no byte, and leaves a directory at the lock path alone', () => {
+  for (const end of Object.values(ENDS)) {
+    const plain = fixture();
+    plain.open();
+    withStage(plain, 'implementing');
+    const before = fs.readFileSync(plain.lock, 'utf8');
+    plain.age(61 * 60 * 1000);
+    assert.strictEqual(end(plain).status, 0);
+    assert.strictEqual(fs.readFileSync(plain.lock, 'utf8'), before);
+    assert.ok(Date.now() - fs.statSync(plain.lock).mtimeMs < 10 * 60 * 1000, 'the end verb\'s trace line refreshed the mtime');
+
+    const dir = fixture();
+    dir.open();
+    withStage(dir, 'implementing');
+    fs.rmSync(dir.lock);
+    fs.mkdirSync(dir.lock);
+    end(dir);
+    assert.ok(fs.lstatSync(dir.lock).isDirectory(), 'the directory stays');
+    assert.deepStrictEqual(fs.readdirSync(dir.lock), [], 'nothing is written into it');
+  }
+});
