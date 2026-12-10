@@ -429,7 +429,7 @@ test('a regular file at .superdev/design or .superdev/design/src lists no design
     const r = inv(f);
     assert.strictEqual(r.status, 0, r.err);
     assert.ok(!find(r, 'design-source'), r.out);
-    assert.ok(!atSrc || !find(r, 'design-page'), r.out);
+    assert.ok(!find(r, 'design-page'), r.out);
     const a = apply(f, r.token);
     assert.strictEqual(a.status, 0, a.out + a.err);
   }
