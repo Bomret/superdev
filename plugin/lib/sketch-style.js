@@ -1,6 +1,6 @@
 'use strict';
 
-// sketch-style.js: the presentation a design sketch page owns (ADR 0321, INV-0243): the stylesheet the page inlines
+// sketch-style.js: the presentation a design sketch page owns (ADR 0324, INV-0248): the stylesheet the page inlines
 // and the four marks (`add`, `chg`, `del`, `unverified`) with their diagram colors. A fragment defines none of them.
 
 // Each mark's diagram style, as the flowchart drawer reads it: `{ fill, stroke, width }`, plus `dash` for a dashed outline.

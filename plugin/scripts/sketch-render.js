@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 
-// sketch-render.js: renders a design sketch's source directory into the page the operator opens (ADR 0321, INV-0054,
-// INV-0243). Reads `.superdev/design/src/<name>/`, a directory of fragments, and writes `.superdev/design/<name>.html`
+// sketch-render.js: renders a design sketch's source directory into the page the operator opens (ADR 0324, INV-0054,
+// INV-0248). Reads `.superdev/design/src/<name>/`, a directory of fragments, and writes `.superdev/design/<name>.html`
 // atomically, creating `.superdev/design/` when absent. `<name>` is a slug `lib/ledger.js` accepts. A forming render
 // (no `--final`) carries a refresh tag and, on a refusal, leaves the last good page in place. `--final` carries no
 // refresh tag, refuses an unverified mark and an open question, and removes the page on a refusal. Exit 0 on a

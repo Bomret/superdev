@@ -7,7 +7,7 @@
 **Superseded by:** [ADR 0266](0266-the-design-sketch-draws-the-design-and-states-why.md), which keeps the
 sketch's place and wait, and adds diagrams drawn by a pinned Mermaid and the reasoning behind the design.
 
-**Amended by:** [ADR 0321](0321-the-design-sketch-lives-through-brainstorm-and-plan.md), which moves the sketch's
+**Amended by:** [ADR 0324](0324-the-design-sketch-lives-through-brainstorm-and-plan.md), which moves the sketch's
 start to brainstorm's and plan's first question and keeps it living until plan §3's approval.
 
 ## Context

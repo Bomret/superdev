@@ -1,7 +1,7 @@
 'use strict';
 
 // sketch-page.js: a design sketch's source turned into its page, every diagram parsed and every card derived before
-// any text is produced, or a refusal (ADR 0321). The page skeleton is the renderer's: header text, the before and
+// any text is produced, or a refusal (ADR 0324). The page skeleton is the renderer's: header text, the before and
 // after diagrams as inline `<svg>`, then the mockups as wireframes, then decision and component cards, with the stylesheet inline. Every text taken
 // from a fragment is HTML-escaped once. A forming page carries a five-second refresh with no URL.
 

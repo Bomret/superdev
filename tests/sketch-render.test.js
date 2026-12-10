@@ -1,6 +1,6 @@
 'use strict';
 
-// Suite for plugin/scripts/sketch-render.js, the design sketch renderer (ADR 0321, INV-0054, INV-0243). Every case runs
+// Suite for plugin/scripts/sketch-render.js, the design sketch renderer (ADR 0324, INV-0054, INV-0248). Every case runs
 // the CLI through its real argv on a source directory of fragments under a `.superdev/design/src/` folder inside a
 // temporary directory the suite made, and reads the page it wrote beside `src/`.
 

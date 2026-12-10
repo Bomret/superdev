@@ -1937,7 +1937,7 @@ Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
 
-### INV-0243
+### INV-0248
 
 Class: architecture
 Concepts: Design sketch

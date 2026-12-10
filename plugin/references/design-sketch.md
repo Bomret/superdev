@@ -9,7 +9,7 @@
 
 A living HTML page that shows the operator the design the interview holds, and why. `skills/brainstorm/SKILL.md` and
 `skills/plan/SKILL.md` read this once the operator said yes to their design page question, or asked for a page later
-(ADR 0321).
+(ADR 0324).
 
 **The reader.** Applies to every page. Write it for the operator running the interview. It draws what the feature is
 made of and why it takes that shape. The epic's `## Slice graph` and `## Touch map` are unaffected by it.

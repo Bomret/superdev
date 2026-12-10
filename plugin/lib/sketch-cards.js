@@ -1,7 +1,7 @@
 'use strict';
 
 // sketch-cards.js: a design sketch's decision and component cards derived from the fragments and the parsed
-// diagrams, or a refusal naming the fragment and its line (ADR 0321). Decisions sort by number and carry what
+// diagrams, or a refusal naming the fragment and its line (ADR 0324). Decisions sort by number and carry what
 // supersedes them. A component's status and interactions are read from the diagrams, never written.
 
 const { fail } = require('./refusal.js');

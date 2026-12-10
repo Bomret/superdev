@@ -1,7 +1,7 @@
 'use strict';
 
 // sketch-wireframe.js: a mockup's markup checked against the closed wireframe vocabulary, or a refusal naming the
-// line (ADR 0321, INV-0243). The elements are `div`, `span`, `p`, `ul`, and `li`; an element takes no attribute but
+// line (ADR 0324, INV-0248). The elements are `div`, `span`, `p`, `ul`, and `li`; an element takes no attribute but
 // `class`, whose names come from the wireframe set; text keeps the entity references `&amp;`, `&lt;`, `&gt;`, and
 // `&quot;` and refuses any other `&`. Nesting follows what a browser's parser keeps as written: a `p` holds only
 // text and `span`, so a `div`, `p`, or `ul` is refused anywhere inside a `p`; a `ul` holds only `li`, and an `li`

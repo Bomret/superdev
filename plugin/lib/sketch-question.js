@@ -1,7 +1,7 @@
 'use strict';
 
 // sketch-question.js: an open question's options applied to the after flowchart, or a refusal naming the option's
-// line (ADR 0321). An option is a `flowchart TB` line and then `+ <node or edge>` and `- <node or edge>` lines in the
+// line (ADR 0324). An option is a `flowchart TB` line and then `+ <node or edge>` and `- <node or edge>` lines in the
 // flowchart subset. Elements match by parse: a node by id, an edge by source, target, and label. The result of one
 // option is a state of marked nodes and edges, drawn as an overlay or written back as the settled after diagram.
 

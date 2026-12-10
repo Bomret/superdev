@@ -1,7 +1,7 @@
 'use strict';
 
 // sketch-source.js: a design sketch's source directory read into fragments, or a refusal naming the fragment and,
-// where one line holds the fault, the line (ADR 0321, INV-0243). The directory holds `header`, `before.mmd`,
+// where one line holds the fault, the line (ADR 0324, INV-0248). The directory holds `header`, `before.mmd`,
 // `after.mmd`, `decisions/<n>`, `components/<name>`, `mockups/<name>.html`, and `question/`. Every fragment passes the whole-source scan, and
 // a card fragment is a list of `<field>: <text>` lines over its kind's closed set of fields. Diagram text is read as
 // plain text with no entity decoding.
