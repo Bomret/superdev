@@ -24,6 +24,7 @@ const {
   scanMergeMessageRequired,
   scanCommitFormatOwner,
   scanRetiredScopeTerms,
+  scanObservationCausation,
   scanConductPermissionModes,
   scanHeadlessBgWait,
 } = require('../scanners');
@@ -838,6 +839,28 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     }).length,
     0,
     'retired-scope-terms: lowercase mlp, the plural MLPs, a backticked rejected, clean prose, and shipped code pass',
+  );
+
+  // --- observation-causation (ADR 0325, INV-0010): no shipped file decides an observation by causation ---
+
+  const causation = (files) => found(scanObservationCausation(fixture(files)));
+  assert.deepEqual(
+    causation({
+      'plugin/skills/implement/SKILL.md': '# Implement\n\nA defect that no slice covers and the scope did not cause.\n',
+      'plugin/references/issue-tracker-x.md': 'Why:\nthat no slice of the scope covers it and the scope did not\ncause it.\n',
+      'plugin/agents/AGENTS.md': 'Before.\n\n```md\nno slice covers it and the scope did not cause it\n```\n',
+    }).map((g) => `${g.source}:${g.line}`),
+    ['agents/AGENTS.md:4', 'references/issue-tracker-x.md:2', 'skills/implement/SKILL.md:3'],
+    'observation-causation: the form in a skill, a wrapped form in a seed, and the form in a fence are each caught, by file and line',
+  );
+  assert.equal(
+    causation({
+      'plugin/agents/implementer.md': '## A failing test your slice did not cause\n\nA failing test the scope did not cause is a Critical finding.\n',
+      'plugin/references/scope-findings.md': 'A defect the relation test finds unrelated to the scope is an observation.\n',
+      'plugin/lib/z.js': '// no slice covers it and the scope did not cause it\n',
+    }).length,
+    0,
+    'observation-causation: the inherited-failing-test wording, the relation test, and shipped code pass',
   );
 
   // --- conduct-permission-modes (INV-0224): the conduct skill names neither bypassPermissions nor dontAsk ---

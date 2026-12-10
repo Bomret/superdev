@@ -106,7 +106,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **A pass the writer could not stage.** Applies to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
 
-**An observation.** Applies to a defect a writer or reader report surfaces that no slice of this scope covers and the scope did not cause. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. File the triage record yourself, at once.
+**An observation.** Applies to a defect a writer or reader report surfaces that no slice of this scope covers and that `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test finds unrelated to the scope. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. File the triage record yourself, at once.
 
 ## 5. Report
 

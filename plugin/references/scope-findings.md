@@ -103,15 +103,16 @@ Clearing is wholesale, never per bullet. On a ledger with no such line it succee
 ## Deferred findings
 
 **What defers.** Applies to a review finding at the scope review's fix loop or the full tier's per-slice loop. A
-finding whose remedy adds a capability the Definition of Done never named is a **deferred finding**. A remedy that
-builds a new scanner, check family, hook, or script verb, or that changes what a plugin user can observe, defers
-whatever the finding's severity.
+finding that states an enhancement (`## Related defects`'s **A defect or an enhancement**) whose remedy adds a
+capability the Definition of Done never named is a **deferred finding** (INV-0250).
 
 - It holds no stage and starts no fix loop.
 - A verdict whose only remaining findings are deferred counts as clean.
 
 **What never defers.** Applies to the same findings. These stay in the fix loop:
 
+- a finding that states a defect, whatever its remedy adds: a new scanner, check family, hook, or script verb
+  included, and a criterion `final-reviewer` derives from the intent that the code fails;
 - a **guard-rail remedy**: a case in an existing test suite, a case or row for an existing drift check, or a prose fix
   that makes shipped text agree with a rule the repository already states;
 - a later instance of a failure-mode class a Definition-of-Done criterion names;
@@ -231,25 +232,87 @@ reviewer, a warm cycle's included, so each cycle's commits are graded on their o
 is the `tool_use_id` of a `final-reviewer`, `slice-reviewer`, or `simplicity-reviewer` `dispatch` line.
 Two cycles' commits never share one window.
 
+## Related defects
+
+**The relation test.** Applies to every real defect a run meets that no slice of it covers, whoever meets it: an
+implementer's report, a reviewer's, a doc pass, a merge, or your own loop. The defect is a **related defect** when any
+of these holds (ADR 0325):
+
+1. it sits in code the scope's diff changes;
+2. it sits on a path the feature's changed code calls or is called by;
+3. it is another instance of a defect or failure-mode class the scope fixes or a Definition-of-Done criterion names, in
+   a parallel place;
+4. it breaks the contract the feature delivers in a parallel implementation of that contract.
+
+- **A relation you cannot settle** → the defect is related.
+- **None holds** → it is an observation (`## Observations`).
+- The controller applies the test, because it alone holds the plan and the diff. A dispatched agent reports what it
+  met.
+
+**A defect or an enhancement.** Applies to every finding a run weighs. A **defect** breaks a rule the repository, the
+intent, or the feature's contract already states: a wrong result, a crash, a broken guard, a stale contract. An
+**enhancement** is a capability no stated rule demands. A finding you cannot place counts as a defect. Only an
+enhancement defers (`## Deferred findings`, INV-0250).
+
+**Capture a related defect at once.** Applies to every related defect, attended, unattended, or conducted alike. Do
+both steps the moment you meet it, never at a handoff.
+
+1. **The triage record.** Write it as `## Observations` states for an observation: read before you write, match an
+   older record that plainly states the same defect, and treat every failed or denied store call as best-effort. Its
+   create body names it a related defect the run fixes (`store-records.md`'s `## Triage record`).
+2. **The ledger bullet.** Pipe one line through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
+   "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related add - --root <run-root>`. It names the defect, the clause of the
+   relation test it meets, where it stands, the record's reference, and the date. Write the bullet whatever step 1
+   gave:
+   - a created record → its reference;
+   - a matched older record → that record's reference;
+   - a create that failed or was denied, or a store document with no `## Triage record` section → `no triage record —
+     <the cause>`.
+
+```markdown
+**Stage:** merged
+**Related:**
+- the Forgejo seed's second listing stops at a short page as the first did — clause 3 — triage record #884 (2026-12-10)
+```
+
+**What the bullet does.** Applies to every `**Related:**` bullet. The scope review fixes it at Important or above, and
+resolves it once a re-review confirms the fix (`review-scope-mode.md`). While one stands, `scope.js stage set` holds
+`reviewed`, `documented-unreviewed`, `documented`, and `submitted`, and `/superdev:submit-pr` and `/superdev:ship`
+refuse, each naming `/superdev:review` (INV-0249). A related defect is never closed out by its triage record alone.
+
+**A related defect in a sibling repository.** Applies on a shared anchor (`plan-contract.md` → *A shared anchor*) to a
+related defect whose fix belongs in a sibling repository.
+
+- **The record** → write it under that sibling's Repository component, as `## Deferred findings` step 3 states.
+- **A live sibling run** → `related add` against the sibling's run root, so that run's review fixes it. A sibling run is
+  live when `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings` prints a checkout path for that component, `scope.js
+  root <scope>` run in that checkout names the sibling's `<run-root>`, and `scope.js get stage --root <run-root>` reads
+  a stage below `shipped` there.
+- **No live sibling run** → `unresolved add` here, naming the defect, the sibling repository, and the record's
+  reference, so `/superdev:submit-pr` surfaces it.
+- **A sibling you cannot tell** → keep the record and the bullet in this repository.
+
 ## Observations
 
-**What an observation is.** Applies to a real defect a run meets that no slice of it covers and that the scope did not
-cause, an **observation**: a flaky test in untouched code, or a defect an implementer reports beside its own slice.
+**What an observation is.** Applies to a real defect a run meets that no slice of it covers and that the relation test
+finds unrelated to the scope (`## Related defects`), an **observation**: a flaky test in code the feature never reaches,
+or a defect an implementer reports beside its own slice in such code.
 
 **Write its triage record the moment you meet it.** Applies to every observation a controller meets, reading a
 subagent's report or meeting a failure itself. Write the record then, never at a handoff. A run that blocks or is
 abandoned has then already written every record an observation earned.
 
-**The controller decides coverage.** Applies to a defect a dispatched agent reports. Test "no slice covers it" against
-the plan, which the controller alone holds. A dispatched agent reports what it met, and the controller decides.
+**The controller decides coverage and relation.** Applies to a defect a dispatched agent reports. Test "no slice covers
+it" against the plan, and the relation test against the plan and the diff, both of which the controller alone holds. A
+dispatched agent reports what it met, and the controller decides.
 
 - The controller's own observations are in scope too, from the merges it runs and the reports it reads.
 - A failing test in red evidence the scope review reads is that review's Critical finding and joins its fix list, even
   when the scope did not cause it. It is no observation.
 
-**`/superdev:plan` writes one too.** Applies to a defect plan's interview finds that this scope did not cause, whose
-fix the user places **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture rule of
-this section applies. The record carries the provenance that exists at that moment.
+**`/superdev:plan` writes one too.** Applies to a defect plan's interview finds that the relation test finds unrelated
+to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture
+rule of this section applies. The record carries the provenance that exists at that moment.
 
 **The triage record is the only artifact.** Applies to every observation. Write no ledger line and no pull-request
 body text for it. The record carries the finding, the conditions, the date, the feature label, the scope branch, the

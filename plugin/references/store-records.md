@@ -6,9 +6,16 @@ the generic contract, and the active `docs/agents/issue-tracker.md` specialises 
 
 ## Triage record
 
-**What gets one.** Applies to a deferred finding and to an observation. Each gets a **triage record** in the slice
-store. `references/scope-findings.md`'s `## Deferred findings` owns what defers and what never defers, and its
-`## Observations` owns what an observation is.
+**What gets one.** Applies to a deferred finding, a related defect, and an observation. Each gets a **triage record**
+in the slice store. `references/scope-findings.md`'s `## Deferred findings` owns what defers and what never defers,
+its `## Related defects` owns the relation test and a related defect's capture, and its `## Observations` owns what an
+observation is.
+
+**Three kinds.** Applies to every record's create body, which names its kind:
+
+- **A deferred enhancement** → the run carries it as a `**Deferred:**` ledger bullet into the pull-request body.
+- **A related defect the run fixes** → the run carries it as a `**Related:**` ledger bullet to the scope review.
+- **An unrelated observation** → the run writes no ledger bullet for it.
 
 - **The record** → outlives the run's ledger bullet and the pull request, whether or not the scope ever ships.
 
@@ -16,9 +23,9 @@ store. `references/scope-findings.md`'s `## Deferred findings` owns what defers 
 
 - **A deferred finding** → the scope review's fix loop (`review-scope-mode.md`'s `### 4.4 The fix boundary`) or the
   full tier's per-slice loop writes it the moment it defers.
-- **An observation** → whichever chain command is running writes it the moment a controller meets one, per
-  `references/scope-findings.md`'s `## Observations` section.
-- **A defect `/superdev:plan`'s interview places later** → `/superdev:plan` writes it at that moment.
+- **A related defect or an observation** → whichever chain command is running writes it the moment a controller meets
+  one, per `references/scope-findings.md`'s `## Related defects` and `## Observations` sections.
+- **An unrelated defect `/superdev:plan`'s interview places later** → `/superdev:plan` writes it at that moment.
 
 **Neither a slice nor a scope anchor.** Applies to every triage record. No candidate listing and no slice loader ever
 selects it. Only a human, or a later `/superdev:plan` interview a human starts, acts on it.
@@ -30,7 +37,10 @@ selects it. Only a human, or a later `/superdev:plan` interview a human starts, 
 label, the scope branch, and the scope anchor's reference. It never names a pull request.
 
 - **Why, for a deferred finding** → why no Definition of Done criterion covered it.
-- **Why, for an observation** → that no slice of the scope covers it and the scope did not cause it.
+- **Why, for a related defect** → that no slice of the scope covers it, the clause of the relation test it meets, and
+  that the run fixes it before the pull request opens.
+- **Why, for an observation** → that no slice of the scope covers it and the relation test finds it unrelated to the
+  scope.
 
 **Read before write.** Applies to every trigger, before it creates a record. List the open records through the active
 store's `## Triage record` **List the records** call; the deferred trigger lists them after its run-scoped `get deferred` check. A record
@@ -56,6 +66,8 @@ owns the mechanism.
 **Best-effort.** Applies to every record write. A failed or denied write is reported once per run.
 
 - **The deferred trigger** → the ledger bullet stays written, and the review stays unblocked.
+- **The related-defect trigger** → the `**Related:**` bullet is still written, naming `no triage record — <the cause>`,
+  per `references/scope-findings.md`'s `## Related defects` section.
 - **The observation trigger** → it writes no ledger bullet, and whichever command met it reports the failure once, per
   `references/scope-findings.md`'s `## Observations` section.
 

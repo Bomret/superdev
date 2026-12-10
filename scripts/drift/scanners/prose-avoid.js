@@ -495,6 +495,27 @@ function scanRetiredScopeTerms(root) {
   return gaps;
 }
 
+// scanObservationCausation(): the `observation-causation` check, whose contract `scripts/AGENTS.md` owns (ADR 0325).
+// simplicity: the ceiling is the one spelling the observation test used: a paraphrase of causation ("a defect the scope
+// never introduced") walks past, and the inherited-failing-test wording ("a failing test the scope did not cause") is
+// no observation test and passes.
+const OBSERVATION_CAUSATION = /\bcovers(?:\s+it)?\s+and\s+the\s+scope\s+did\s+not\s+cause\b/gi;
+function scanObservationCausation(root) {
+  const tree = path.join(root, 'plugin');
+  const gaps = [];
+  if (!fs.existsSync(tree)) return gaps; // no shipped tree → nothing to scan
+  const files = fs
+    .readdirSync(tree, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.md'))
+    .map((entry) => path.relative(tree, path.join(entry.parentPath ?? entry.path, entry.name)).split(path.sep).join('/'))
+    .sort();
+  for (const rel of files) {
+    const text = fs.readFileSync(path.join(tree, rel), 'utf8');
+    for (const hit of text.matchAll(OBSERVATION_CAUSATION)) gaps.push({ source: rel, line: text.slice(0, hit.index).split('\n').length });
+  }
+  return gaps;
+}
+
 // scanConductPermissionModes(): the `conduct-permission-modes` check (INV-0224, INV-0226). The conduct skill and the afk
 // skill offer only `auto`, `acceptEdits`, and `default`, so each names neither `bypassPermissions` nor `dontAsk`, in any
 // case. It reads those two files.
@@ -539,6 +560,7 @@ module.exports = {
   scanHeadlessBgWait,
   scanConductPermissionModes,
   scanRetiredScopeTerms,
+  scanObservationCausation,
   scanScopeReviewNoFullRun,
   scanKbNoBackendCall,
   scanAgentToolAgnostic,

@@ -174,7 +174,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.3 Observations
 
-**An observation.** Applies to a defect `final-reviewer`'s report surfaces, or a fix cycle meets, that no slice of this scope covers and the scope did not cause. Write its triage record at once per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`. It never joins the fix list. The loop carries on without it.
+**An observation.** Applies to a defect `final-reviewer`'s report surfaces, or a fix cycle meets, that no slice of this scope covers and that `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test finds unrelated to the scope. Write its triage record at once per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`. It never joins the fix list. The loop carries on without it.
 
 ### 4.4 The fix boundary
 

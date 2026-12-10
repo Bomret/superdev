@@ -106,8 +106,8 @@ function verbUnresolved(root, sub, text) {
 }
 
 // `**Deferred:**` carries a finding a fix loop (the scope review's, or the full tier's per-slice loop) handed
-// to `/superdev:plan` rather than fixed: its
-// remedy would add a capability the Definition of Done never named (ADR 0035, ADR 0097). It has no `clear`, unlike
+// to `/superdev:plan` rather than fixed: it states an enhancement whose
+// remedy would add a capability the Definition of Done never named (ADR 0035, ADR 0097, ADR 0325). It has no `clear`, unlike
 // the unresolved record it otherwise mirrors — a defect stops being true once a run re-verifies clean,
 // while unplanned work stays unplanned until somebody plans it. `resolve` removes one finding instead: the
 // one a later cycle of the same run fixed with a guard-rail remedy after all (ADR 0121). It matches the

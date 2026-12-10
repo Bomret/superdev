@@ -152,7 +152,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      follows step 3's BLOCKED handling, with git's own output.
    - A failing test the slice did not cause is named in your report, never fixed.
    - A tiny slice you cannot finish follows step 3's BLOCKED handling.
-   - Step 3's observation concept, its skipped per-slice review, and step 4's merge, cleanup, ledger, interface, and
+   - Step 3's **Defects no slice covers** concept, its skipped per-slice review, and step 4's merge, cleanup, ledger, interface, and
      tick steps apply unchanged, the tick from the report you write yourself.
 
    **Mark it started.** Applies to each dispatched slice, and each tiny slice as you start it. Move it to
@@ -168,8 +168,10 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      → `blocked` while it is stuck. **`--unattended` → block** once the cheap remedies are spent, per `scope-mode.md`'s
      `## Unattended`; **`--conducted` → relayed stop** then, per its `## Conducted`.
 
-   **Observations.** Applies to a defect the implementer reports, or one you meet in its report, that no slice of
-   this scope covers and the scope did not cause. Capture it now, per `scope-findings.md`'s `## Observations`.
+   **Defects no slice covers.** Applies to a defect the implementer reports, or one you meet in its report, that no
+   slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply
+   `scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
+   section, with its `**Related:**` bullet, an unrelated one per `## Observations`.
 
    **A report whose log holds no self-check entry goes back.** Applies before the slice review of a slice's build,
    and before the re-review of a slice fix. Read the slice's progress log for the current entry under the heading this
@@ -213,7 +215,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      `${CLAUDE_PLUGIN_ROOT}/references/implement-full-fix-cycle.md` and run its `## Fix cycles` until the slice's loop
      ends.
    - **A finding whose remedy may add a capability the `spec` and the Definition of Done never named** → read that
-     file's `## Deferring a finding` before you act. A deferred finding joins neither the fix list nor the Minor queue.
+     file's `## Deferring a finding` before you act. Only a finding that states an enhancement defers; one that states
+     a defect stays on the fix list (INV-0250). A deferred finding joins neither the fix list nor the Minor queue.
 
    **Warranted cuts.** Applies to the cuts a first review lists under `### Simplicity`. Warrant each recommended cut by
    `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §2's warranted-cut concept, and name each cut you decline in the

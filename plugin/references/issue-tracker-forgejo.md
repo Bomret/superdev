@@ -228,14 +228,18 @@ and nothing else: no feature label and no `ready` label.
 - **Create it:** run **Create a missing label** for `<triage>` (color `#ededed`), then
   `tea issues create -t "$title" --description-file -`, with `title` (the finding, one line) set from a
   quoted heredoc (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`) and the body on stdin: the
-  finding, why it needed a record — for a deferred finding, why no Definition of Done criterion covered it;
-  for an observation, that no slice of the scope covers it and the scope did not cause it — the date, the
-  feature label, the scope branch, the scope anchor's reference, and a copy-pasteable
-  /superdev:plan "<the finding>" line. Then add the triage label by id and read it back (*tea
-  conventions*). Pass no `-a`: a triage record is created **unassigned**. The body names no pull-request
-  URL. Capture the created `<n>` as the record's reference: the deferred trigger puts it in the ledger
-  bullet; an observation reports it to the operator and writes no ledger bullet
-  (`references/scope-findings.md`'s `## Observations` section).
+  finding, its kind — a deferred enhancement (a ledger `**Deferred:**` bullet), a related defect the run
+  fixes (a ledger `**Related:**` bullet), or an unrelated observation (no ledger bullet) — why it needed a
+  record — for a deferred enhancement, why no Definition of Done criterion covered it; for a related
+  defect, the relation-test clause it meets and that the run fixes it before the pull request opens; for
+  an observation, that no slice of the scope covers it and the relation test finds it unrelated to the
+  scope — the date, the feature label, the scope branch, the scope anchor's reference, and a
+  copy-pasteable /superdev:plan "<the finding>" line. Then add the triage label by id and read it back
+  (*tea conventions*). Pass no `-a`: a triage record is created **unassigned**. The body names no
+  pull-request URL. Capture the created `<n>` as the record's reference: the deferred trigger puts it in
+  its `**Deferred:**` bullet; a related defect puts it in its `**Related:**` bullet
+  (`references/scope-findings.md`'s `## Related defects` section); an observation reports it to the
+  operator and writes no ledger bullet (`references/scope-findings.md`'s `## Observations` section).
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <triage> --state open
   --page <p> --limit 50`, read to its end. Each result's `index`, `title`,
   and `body` is the whole record. A label never created yields an empty list, no error.

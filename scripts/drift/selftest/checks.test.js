@@ -35,6 +35,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'commit-format-owner',
     'no-offer-start',
     'retired-scope-terms',
+    'observation-causation',
     'no-ci-wait',
     'unterminated-fence',
     'call-citations',
@@ -102,6 +103,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'retired-scope-terms': [
       { source: 'skills/x/SKILL.md', line: 5 },
       'plugin/skills/x/SKILL.md:5 names `MLP`, "Minimal Lovable Product", or "rejected direction" — write the run goal, and lead each cut with its horizon (ADR 0289)',
+    ],
+    'observation-causation': [
+      { source: 'skills/x/SKILL.md', line: 6 },
+      'plugin/skills/x/SKILL.md:6 decides an observation by whether the scope caused the defect — apply the relation test (scope-findings.md `## Related defects`, ADR 0325)',
     ],
     'no-ci-wait': [
       { source: 'skills/x/SKILL.md', line: 7 },
