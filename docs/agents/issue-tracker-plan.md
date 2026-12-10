@@ -114,8 +114,8 @@ whose slice id the map lacks, so the gate stops the edit.
   new slices alone. It never edits or closes an issue a prior run merged, and never rewrites its labels,
   body, parent, or `blocked_by` relationships. The one link it adds is the former lone slice's parent
   under a new epic (next rule). A merged issue's number is a satisfied `depends-on` root for a new one.
-- **Create the epic first when none exists.** A feature whose lone issue has no parent and no
-  `epic`-labelled sibling has no epic yet. Append creates the epic issue first, its body holding the lone
+- **Create the epic first when none exists.** A feature whose lone issue has no sub-issue parent
+  has no epic yet. Append creates the epic issue first, its body holding the lone
   slice's `acceptance` checklist as the global DoD, then creates every new slice issue as its sub-issue
   (**Link a slice to its epic**). It also makes the former lone slice, open or closed, a sub-issue of the
   new epic with `gh issue edit <lone> --repo Bomret/superdev --parent <epic>`, so the epic stays the

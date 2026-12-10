@@ -193,7 +193,7 @@ the lone issue.
 ## Triage record
 
 `store-records.md` → *Triage record*. Here it is an ordinary GitHub issue carrying the label **`triage`**
-and nothing else: no feature label and no `ready` label.
+and nothing else: no feature label, no `ready` label, and no sub-issue link.
 
 - **Create it:** run **Create a missing label** for `triage` (color `ededed`), then
   `gh issue create --repo Bomret/superdev --title "$title" --body-file - --label triage`, with `title`
@@ -322,4 +322,5 @@ Ambiguous, and its `**Depends on:**` lines are not read.
 ## Seed deviations
 
 - Seed deviation: the REST path and the token env var (*Configuration*, *REST conventions*, *Tooling*, "Read a slice's blockers", and the `/parent` reads of `## Scope anchor`) — this repository reaches GitHub through the `gh` CLI and its own login only, reading blockers and parents from the `blockedBy` and `parent` JSON fields (2026-12-10)
+- Seed deviation: *Ambiguous* (`## Scope anchor`) — the seed leaves two or more closed roots with no open root undefined, neither the anchor nor ambiguous, and this store reports that shape as ambiguous instead of choosing (2026-12-10)
 - Seed deviation: the `scope.js` path in "Tick a criterion" (`node plugin/scripts/scope.js`, not `node ${CLAUDE_PLUGIN_ROOT}/scripts/scope.js`) — this repository dogfoods its own checkout's `scope.js` (2026-09-30)

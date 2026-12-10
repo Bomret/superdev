@@ -20,7 +20,8 @@ concern, see `docs/agents/knowledge-base.md`.
 
 superdev usage: `/superdev:plan` records ADRs (`docs/adr/`), the glossary (`CONTEXT.md`), the
 invariant register (`docs/invariants.md`), and the target architecture (`docs/architecture.md`) in their conventional locations, and the `AGENTS.md` tree indexes and points to them. `/superdev:document`
-reconciles the `AGENTS.md` tree and `README.md` with the code and removes stale text. It is the third command of the implement
+runs the **documentation pass**: it brings the affected `AGENTS.md` (and other in-repo docs) up to the current
+state and removes stale text. It is the third command of the implement
 chain (`/superdev:implement`, then `/superdev:review`, then `/superdev:document`, then
 `/superdev:submit-pr`), and it also runs on demand at any time.
 
@@ -40,7 +41,8 @@ entries like any other doc. No rejections yet → no directory; never scaffold a
 **Standard:** `controlled`
 
 The doc agents write prose to `${CLAUDE_PLUGIN_ROOT}/references/controlled-prose.md` (ADR 0012). It binds
-only the prose an agent writes or rewrites, so untouched text is never reformatted.
+only the prose an agent writes or rewrites in a dispatch. Untouched text is never reformatted, so docs
+converge on the standard as they are touched.
 
 `README.md`'s hero and its before-and-after section are voiced prose, and are exempt by the standard's own
 scope rule. The reference material below them is not exempt.
