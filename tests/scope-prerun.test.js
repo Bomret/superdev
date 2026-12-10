@@ -1,0 +1,255 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `prerun` verbs and `open --session`'s copy of the pre-run lock's records (ADR 0322, INV-0244,
+// INV-0245): the lock path from a linked worktree, the .gitignore entry, the sweep, the listing, and the refusal of a bad session id.
+// A fake `claude` first on PATH answers `claude agents --json` from a mode file beside it; every call runs as a child process.
+
+const { test, after } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync, execFileSync } = require('node:child_process');
+const { scopePath } = require('./scope-setup');
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { assertSpawnDecided } = require('./spawn-verdict');
+
+const SID = '3f2a9c1e-5b7d-4e8a-9c3b-1d2e3f4a5b6c';
+const OTHER = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+const dirs = [];
+after(() => dirs.forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
+const gitIn = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+const template = templateOnce((dir) => {
+  const repo = path.join(dir, 'repo');
+  const origin = path.join(dir, 'origin');
+  fs.mkdirSync(repo);
+  fs.mkdirSync(origin);
+  gitIn(['init', '-q', '--bare', '-b', 'main'], origin);
+  gitIn(['init', '-q', '-b', 'main'], repo);
+  gitIn(['config', 'user.email', 'test@example.com'], repo);
+  gitIn(['config', 'user.name', 'test'], repo);
+  fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'code-management.md'), '- **Remote:** `origin`.\n');
+  fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
+  gitIn(['add', '.'], repo);
+  gitIn(['commit', '-q', '-m', 'init'], repo);
+  gitIn(['remote', 'add', 'origin', origin], repo);
+  gitIn(['push', '-q', 'origin', 'main'], repo);
+}, 'scope-prerun-template-');
+
+// A repository, a linked worktree of it, and a `bin` holding the fake `claude` (`mode` `list` prints `list.json`, `fail` exits 3).
+function fixture() {
+  const copy = copyFixture(template(), 'scope-prerun-');
+  dirs.push(copy);
+  const repo = path.join(copy, 'repo');
+  gitIn(['remote', 'set-url', 'origin', path.join(copy, 'origin')], repo);
+  const wt = path.join(copy, 'wt');
+  gitIn(['worktree', 'add', '-q', '-b', 'side', wt], repo);
+  const bin = path.join(copy, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'claude'), [
+    '#!/bin/sh', 'd=$(dirname "$0")', '[ "$1 $2" = "agents --json" ] || exit 9',
+    'case "$(cat "$d/mode")" in', ' fail) exit 3;;', ' *) cat "$d/list.json";; esac', ''].join('\n'), { mode: 0o755 });
+  const f = { repo, wt, bin, locks: path.join(repo, '.superdev', 'locks') };
+  f.listing = (...rows) => {
+    fs.writeFileSync(path.join(bin, 'mode'), 'list');
+    fs.writeFileSync(path.join(bin, 'list.json'), JSON.stringify(rows.map((r) => ({ pid: 1, kind: 'interactive', status: 'waiting', ...(typeof r === 'string' ? { sessionId: r } : r) }))));
+  };
+  f.unreadable = () => fs.writeFileSync(path.join(bin, 'mode'), 'fail');
+  f.run = (argv, cwd = wt) => {
+    const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env });
+    assertSpawnDecided(r, 'scope.js ' + argv[0]);
+    return { status: r.status, out: r.stdout.replace(/\n$/, ''), err: r.stderr.trim() };
+  };
+  f.lockOf = (id) => path.join(f.locks, `${id}.lock`);
+  f.age = (p, ms) => { const t = (Date.now() - ms) / 1000; fs.utimesSync(p, t, t); };
+  return f;
+}
+const read = (p) => fs.readFileSync(p, 'utf8');
+
+test('write then record from a linked worktree writes the lock in the main checkout and ignores .superdev/', () => {
+  const f = fixture();
+  f.listing(SID);
+  assert.strictEqual(f.run(['prerun', 'write', '--session', SID, '--command', 'brainstorm']).out, '');
+  assert.strictEqual(f.run(['prerun', 'record', '--session', SID, '#875']).status, 0);
+  assert.strictEqual(read(f.lockOf(SID)), `pre-run\ncommand=brainstorm\nrecord=#875\nsession=${SID}\n`);
+  assert.ok(read(path.join(f.repo, '.gitignore')).split('\n').includes('.superdev/'), '.gitignore names .superdev/');
+  assert.ok(!fs.existsSync(path.join(f.wt, '.superdev')), 'nothing in the worktree');
+  assert.strictEqual(gitIn(['status', '--porcelain', '--untracked-files=all'], f.repo).includes('.superdev'), false, 'no untracked lock');
+  assert.strictEqual(gitIn(['status', '--porcelain', '--untracked-files=all'], f.wt).includes('.superdev'), false, 'no untracked lock from the worktree');
+});
+
+test('list prints the lock live while the listing names it, dead once it does not, and live by mtime when the listing is unreadable', () => {
+  const f = fixture();
+  f.listing({ sessionId: SID, name: 'Plan the thing' });
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  f.run(['prerun', 'record', '--session', SID, '#875', '#876']);
+  const cells = (o) => o.out.split('\t');
+  let c = cells(f.run(['prerun', 'list']));
+  assert.deepStrictEqual([c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[8]], ['live', 'other', '0m', 'plan', '-', '#875,#876', SID, 'Plan the thing']);
+  assert.strictEqual(path.basename(c[7]), `${SID}.lock`);
+  f.listing(OTHER);
+  assert.strictEqual(cells(f.run(['prerun', 'list']))[0], 'dead');
+  f.unreadable();
+  f.age(f.lockOf(SID), 10 * 60 * 1000);
+  c = cells(f.run(['prerun', 'list']));
+  assert.deepStrictEqual([c[0], c[2], c[8]], ['live', '10m', '-']);
+  f.age(f.lockOf(SID), 2 * 60 * 60 * 1000);
+  assert.strictEqual(cells(f.run(['prerun', 'list']))[0], 'dead', 'an unreadable listing reads an old lock dead');
+});
+
+test('list writes nothing and leaves the mtime; a lock without a holder prints no line', () => {
+  const f = fixture();
+  f.unreadable();
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.strictEqual(read(f.lockOf(SID)), 'pre-run\n', 'no holder lines without a listing naming the session');
+  assert.strictEqual(f.run(['prerun', 'list']).out, '');
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  f.age(f.lockOf(SID), 5 * 60 * 1000);
+  const before = fs.statSync(f.lockOf(SID)).mtimeMs;
+  f.run(['prerun', 'list']);
+  assert.strictEqual(fs.statSync(f.lockOf(SID)).mtimeMs, before);
+});
+
+test('write removes a lock whose session the listing does not name, and keeps every lock when the listing is unreadable', () => {
+  const f = fixture();
+  fs.mkdirSync(f.locks, { recursive: true });
+  const gone = f.lockOf(OTHER);
+  const body = `pre-run\ncommand=plan\nsession=${OTHER}\n`;
+  fs.writeFileSync(gone, body);
+  f.age(gone, 60 * 1000);
+  f.unreadable();
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.strictEqual(read(gone), body, 'kept on an unreadable listing');
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.ok(!fs.existsSync(gone), 'removed once a readable listing omits it');
+  assert.ok(fs.existsSync(f.lockOf(SID)), 'own lock stays');
+});
+
+test('the sweep keeps a lock newer than the listing, a symbolic link, and a lock the listing names', () => {
+  const f = fixture();
+  f.listing(SID, OTHER);
+  fs.mkdirSync(f.locks, { recursive: true });
+  const named = f.lockOf(OTHER);
+  fs.writeFileSync(named, `pre-run\ncommand=plan\nsession=${OTHER}\n`);
+  const ghost = '99999999-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+  const future = f.lockOf(ghost);
+  fs.writeFileSync(future, `pre-run\ncommand=plan\nsession=${ghost}\n`);
+  f.age(future, -60 * 60 * 1000);
+  const target = path.join(f.repo, 'target');
+  fs.writeFileSync(target, 'x');
+  const link = f.lockOf('11111111-4e5f-4a6b-8c7d-9e0f1a2b3c4d');
+  fs.symlinkSync(target, link);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.ok(fs.existsSync(named) && fs.existsSync(future), 'listed and newer locks stay');
+  assert.ok(fs.lstatSync(link).isSymbolicLink() && read(target) === 'x', 'the link and its target stay');
+});
+
+test('a bad session id writes no file anywhere; a record with a newline adds no line', () => {
+  const f = fixture();
+  f.listing(SID);
+  for (const bad of ['../x', '', '${CLAUDE_SESSION_ID}']) {
+    const r = f.run(['prerun', 'write', '--session', bad, '--command', 'brainstorm']);
+    assert.strictEqual(r.status, 0);
+    assert.match(r.out, /^prerun write: /);
+  }
+  assert.strictEqual(f.run(['prerun', 'write', '--command', 'plan']).status, 0, 'no --session at all');
+  assert.ok(!fs.existsSync(path.join(f.repo, '.superdev')) && !fs.existsSync(path.join(f.repo, 'x.lock')) && !fs.existsSync(path.join(f.repo, '..', 'x.lock')));
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  f.run(['prerun', 'record', '--session', SID, '#1\nsession=evil\ncommand=plan']);
+  const lines = read(f.lockOf(SID)).trimEnd().split('\n');
+  assert.strictEqual(lines.filter((l) => l.startsWith('session=')).length, 1);
+  assert.deepStrictEqual(lines, ['pre-run', 'command=plan', 'record=#1 session=evil command=plan', `session=${SID}`]);
+});
+
+test('open --session copies the pre-run lock records into run.lock, and list names it under the run root', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan'], f.repo);
+  f.run(['prerun', 'record', '--session', SID, '#875'], f.repo);
+  const o = f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const lock = path.join(f.repo, '.superdev', 'scopes', 'repro', 'run.lock');
+  assert.ok(read(lock).split('\n').includes('record=#875'), read(lock));
+  assert.ok(fs.existsSync(f.lockOf(SID)), 'the pre-run lock stays');
+  const nonce = o.out.match(/^lock (\w+)$/m)[1];
+  f.run(['prerun', 'record', '--session', SID, '#900'], f.repo);
+  f.run(['open', 'fix/repro', '--base', 'main', '--session', SID, '--lock', nonce], f.repo);
+  assert.deepStrictEqual(read(lock).split('\n').filter((l) => l.startsWith('record=')), ['record=#875', 'record=#900']);
+  const rows = f.run(['prerun', 'list'], f.repo).out.split('\n').map((l) => l.split('\t'));
+  assert.ok(rows.some((c) => c[7] === lock && c[5] === '#875,#900'), 'the run lock is listed');
+});
+
+test('open --session under a revised label copies the pre-run lock records into the new run.lock', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan'], f.repo);
+  f.run(['prerun', 'record', '--session', SID, '#875'], f.repo);
+  assert.strictEqual(f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo).out.split('\n')[0], 'cut');
+  const o = f.run(['open', 'fix/repro-two', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const lock = path.join(f.repo, '.superdev', 'scopes', 'repro-two', 'run.lock');
+  assert.ok(read(lock).split('\n').includes('record=#875'), read(lock));
+});
+
+test('open --session writes no holder lines, and so no record line, when the listing is unreadable', () => {
+  const f = fixture();
+  fs.mkdirSync(f.locks, { recursive: true });
+  fs.writeFileSync(f.lockOf(SID), `pre-run\ncommand=plan\nrecord=#875\nsession=${SID}\n`);
+  f.unreadable();
+  const o = f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const lock = read(path.join(f.repo, '.superdev', 'scopes', 'repro', 'run.lock'));
+  assert.ok(!lock.includes('record='), lock);
+});
+
+test('the sweep judges a lock with no holder lines by its file stem', () => {
+  const f = fixture();
+  fs.mkdirSync(f.locks, { recursive: true });
+  const bare = f.lockOf(OTHER);
+  fs.writeFileSync(bare, 'pre-run\n');
+  f.age(bare, 60 * 1000);
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.ok(!fs.existsSync(bare), 'a holder-less lock of an unlisted session is removed');
+});
+
+test('list and remove refuse --command, which only write takes', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  for (const argv of [['list', '--command', 'plan'], ['remove', '--command', 'plan']]) {
+    const r = f.run(['prerun', ...argv]);
+    assert.notStrictEqual(r.status, 0, argv[0]);
+    assert.match(r.err, /unrecognized argument "--command"/, argv[0]);
+  }
+});
+
+test('list marks the --session holder own, and a name with a tab, newline, or | prints on one line', () => {
+  const f = fixture();
+  f.listing({ sessionId: SID, name: 'a\tb\nc|d' });
+  f.run(['prerun', 'write', '--session', SID, '--command', 'brainstorm']);
+  const own = f.run(['prerun', 'list', '--session', SID]);
+  assert.strictEqual(own.out.split('\n').length, 1);
+  const c = own.out.split('\t');
+  assert.strictEqual(c.length, 9);
+  assert.deepStrictEqual([c[1], c[8]], ['own', 'a b c d']);
+  assert.strictEqual(f.run(['prerun', 'list', '--session', OTHER]).out.split('\t')[1], 'other');
+});
+
+test('remove deletes the own lock only, and a write that cannot succeed prints one line and exits 0', () => {
+  const f = fixture();
+  f.listing(SID, OTHER);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  f.run(['prerun', 'write', '--session', OTHER, '--command', 'plan']);
+  f.run(['prerun', 'remove', '--session', SID]);
+  assert.ok(!fs.existsSync(f.lockOf(SID)) && fs.existsSync(f.lockOf(OTHER)));
+  fs.rmSync(f.locks, { recursive: true });
+  fs.writeFileSync(f.locks, 'a file where the directory belongs');
+  const r = f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.strictEqual(r.status, 0);
+  assert.match(r.out, /^prerun write: [^\n]+$/);
+});

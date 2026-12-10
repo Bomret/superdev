@@ -8,7 +8,8 @@ const { spawnSync } = require('child_process');
 // The bound on one `claude agents --json` call; a call past it is killed and reaped and reads as unreadable.
 const LIST_TIMEOUT_MS = 5000;
 
-// `{ ids }`, the session ids of one `claude agents --json` output lowercased, or `{ error }` holding `unreadable <reason>` where the
+// `{ ids, names }`, the session ids of one `claude agents --json` output lowercased and a map from each id to its row's `name` (a row with
+// no string `name` has no entry), or `{ error }` holding `unreadable <reason>` where the
 // output is no list of rows that each carry a `sessionId`. An empty list is readable and holds no ids.
 function agentSessions(stdin) {
   if (!stdin.trim()) return { error: 'unreadable empty input' };
@@ -16,7 +17,9 @@ function agentSessions(stdin) {
   try { rows = JSON.parse(stdin); } catch { return { error: 'unreadable input is not JSON' }; }
   if (!Array.isArray(rows)) return { error: 'unreadable input is not a JSON array' };
   if (rows.some((r) => !r || typeof r !== 'object' || typeof r.sessionId !== 'string')) return { error: 'unreadable a row has no sessionId' };
-  return { ids: new Set(rows.map((r) => r.sessionId.toLowerCase())) };
+  const names = new Map();
+  for (const r of rows) if (typeof r.name === 'string' && r.name) names.set(r.sessionId.toLowerCase(), r.name);
+  return { ids: new Set(rows.map((r) => r.sessionId.toLowerCase())), names };
 }
 
 // Runs `claude agents --json` once, bounded, and returns `agentSessions` of its output, or `{ error }` where `claude` is missing, cannot
