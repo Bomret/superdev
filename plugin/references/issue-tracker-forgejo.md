@@ -280,7 +280,8 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <intent> --state open
   --page <p> --limit 50`, read to its end. A label never created yields
   an empty list.
-- **Comment on it**, **Read its comments**, and **Close it:** as the triage record's calls above.
+- **Comment on it** and **Close it:** as the triage record's calls above.
+- **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 

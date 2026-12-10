@@ -246,7 +246,8 @@ and nothing else: no feature label, no `ready` label, and no sub-issue link.
   with `<n>`; the caller keeps its local file.
 - **List the records:** `gh issue list --repo Bomret/superdev --label intent --state open --limit 1000
   --json number,title,body`. No label of that name reads as an empty list.
-- **Comment on it**, **Read its comments**, and **Close it:** as the triage record's calls above.
+- **Comment on it** and **Close it:** as the triage record's calls above.
+- **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 

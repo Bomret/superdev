@@ -367,7 +367,8 @@ no triage signal, no issue link, no parent, and no status transition until **Clo
   parenthesised group) and `fields=summary,description,status,labels,issuetype`. Keep a summary-half hit
   only when `fields.summary` starts with `[intent] `, deduplicate on `key`, and keep only the records whose
   `issuetype.id` a role allows.
-- **Comment on it**, **Read its comments**, and **Close it:** as the triage record's calls above.
+- **Comment on it** and **Close it:** as the triage record's calls above.
+- **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 

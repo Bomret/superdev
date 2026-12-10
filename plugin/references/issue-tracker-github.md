@@ -239,7 +239,8 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
   file. Otherwise capture the returned `number` as the record's reference.
 - **List the records:** `GET /repos/<owner>/<repo>/issues?labels=<intent>&state=open`, pull requests
   skipped, paged to the end. A label never created yields an empty list.
-- **Comment on it**, **Read its comments**, and **Close it:** as the triage record's calls above.
+- **Comment on it** and **Close it:** as the triage record's calls above.
+- **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 
