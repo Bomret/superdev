@@ -139,6 +139,14 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **A failed absorbed-record call.** Applies to an absorbed record's store call. Report it by record name. Continue with the next record and the anchor close.
 
+**The label delete.** Applies after the anchor close, before §6. Delete this scope's feature label, the `branch` field of §2's `scope.js state` read, through the store document's **Delete a feature label** call (ADR 0321). Delete no other label. The decision reads the store alone, never a run root (INV-0243).
+
+- **The store document lacks List the repair anchors or Delete a feature label** → delete nothing, name `/superdev:setup` once in the report, whose re-run offers both calls, and go on to §6.
+- **Delete a feature label reads `none`** → delete nothing, say nothing, and go on to §6.
+- **The anchor stays open** (a shared anchor whose **The anchor-close check** did not pass) → delete nothing: the repository whose check passes deletes the label.
+- **A delete, or a label already gone** → go on to §6. A rerun after the delete finds no issue under the label, and reads every close above as done.
+- **A refusal for an open issue, or a failed delete** → stop as **A failed store call** states, naming the open issue or the error: every close stands, the stage stays `shipped`, and §6 removes nothing. Running `/superdev:wrap-up <scope>` again retries the delete.
+
 ## 6. Clean up
 
 **Where cleanup runs.** Applies after a successful close, and only then. Run it from the invoking checkout, not from the scopetree. Each removal tolerates an item already gone.
