@@ -24,6 +24,18 @@ the scope branch in the same resolution, and name each renumber, old and new, in
 
 - In the base merge, base's number never moves.
 
+**Two targets resolve row by row.** Applies to a conflict in `docs/architecture.md`, add/add or amend/amend, after
+the numbering collision above has moved this scope's numbers and their citations. Resolve it three-way against the
+merge base into one file with one frontmatter block and one table per part of `references/target-architecture.md`'s
+`## The form`. The plain union rule applies to no line of the frontmatter block. Settle each row of each part by the
+table below, each line of the dependency diagram counting as a row.
+
+| A row, keyed by its first cell, on the two sides against the merge base | Result |
+|---|---|
+| Added on one side, or added on both sides with the same cells | Kept, once |
+| Removed on one side and unchanged on the other | Stays removed, so a migration's removed divergence row stays gone |
+| Changed on both sides, added on both sides with different cells, or changed on one side and removed on the other | Escalated per **A genuine winner-picking overlap escalates**, never resolved by picking a side |
+
 **Conclude a resolved conflict with `git -c commit.cleanup=scissors -C <run-root>/scopetree merge --continue`.**
 Applies to every resolved conflict. Stage the resolution first. The merge's own `-F <file>` message waits in
 `MERGE_MSG`, and the scissors cleanup keeps every line of it while dropping git's `# Conflicts:` block. Spell
