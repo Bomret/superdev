@@ -364,3 +364,40 @@ test('a step end leaves an absent lock absent, a symlinked lock and its target u
     assert.strictEqual(fs.readFileSync(plain.lock, 'utf8'), 'plan abc\nnote=x\n');
   }
 });
+
+test('a step end rewrites a holder lock through a replacement file, so a name that still links the lock keeps its bytes', () => {
+  for (const end of Object.values(ENDS)) {
+    const f = fixture();
+    f.listing(SID);
+    f.open(['--session', SID]);
+    withStage(f, 'implementing');
+    const before = fs.readFileSync(f.lock, 'utf8');
+    const link = path.join(f.copy, 'lock.link');
+    fs.linkSync(f.lock, link);
+    assert.strictEqual(end(f).status, 0);
+    assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), before.split('\n')[0] + '\n', 'the lock reads as its first line');
+    assert.strictEqual(fs.readFileSync(link, 'utf8'), before, 'the old file was never truncated');
+  }
+});
+
+test('a step end refreshes a holder-free lock\'s mtime as every trace line does and rewrites no byte, and leaves a directory at the lock path alone', () => {
+  for (const end of Object.values(ENDS)) {
+    const plain = fixture();
+    plain.open();
+    withStage(plain, 'implementing');
+    const before = fs.readFileSync(plain.lock, 'utf8');
+    plain.age(61 * 60 * 1000);
+    assert.strictEqual(end(plain).status, 0);
+    assert.strictEqual(fs.readFileSync(plain.lock, 'utf8'), before);
+    assert.ok(Date.now() - fs.statSync(plain.lock).mtimeMs < 10 * 60 * 1000, 'the end verb\'s trace line refreshed the mtime');
+
+    const dir = fixture();
+    dir.open();
+    withStage(dir, 'implementing');
+    fs.rmSync(dir.lock);
+    fs.mkdirSync(dir.lock);
+    end(dir);
+    assert.ok(fs.lstatSync(dir.lock).isDirectory(), 'the directory stays');
+    assert.deepStrictEqual(fs.readdirSync(dir.lock), [], 'nothing is written into it');
+  }
+});

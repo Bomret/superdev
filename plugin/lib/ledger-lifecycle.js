@@ -218,16 +218,21 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
 }
 
 // Rewrites `<root>/run.lock` to its first line when it carries holder lines (INV-0244), so a plan that has ended, blocked, or moved
-// its run is judged by the lock's mtime. It creates no lock, follows no symbolic link (`O_NOFOLLOW`), and leaves a non-regular file alone.
+// its run is judged by the lock's mtime. It creates no lock, leaves a symbolic link and a non-regular file alone, and renames a replacement
+// file over the lock, so a reader sees the whole old or the whole new lock and a failed write leaves the old one.
 function stripHolder(root) {
+  let tmp;
   try {
     const lock = path.join(root, 'run.lock');
     if (!fs.lstatSync(lock).isFile()) return;
     const held = readLock(lock, 'strip');
     if (!held || !held.holderLines.length) return;
-    const fd = fs.openSync(lock, fs.constants.O_WRONLY | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW);
-    try { fs.writeSync(fd, held.first + '\n'); } finally { fs.closeSync(fd); }
+    tmp = path.join(root, `run.lock.${process.pid}.tmp`);
+    fs.writeFileSync(tmp, held.first + '\n', { flag: 'wx' });
+    fs.renameSync(tmp, lock);
+    tmp = undefined;
   } catch {
+    if (tmp) fs.rmSync(tmp, { force: true });
     // simplicity: silent by design (a failed strip must not fail a ledger verb); ceiling: the lock keeps its holder and reads by the session list
   }
 }
@@ -271,13 +276,10 @@ function verbStep(root, sub, value) {
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe('Step').test(l));
   if (sub === 'clear') {
-    if (at < 0) {
-      stripHolder(root);
-      return false;
-    }
+    stripHolder(root);
+    if (at < 0) return false;
     lines.splice(at, 1);
     writeLines(root, lines);
-    stripHolder(root);
     return true;
   }
   // `block` records a stop with the step standing (ADR 0147): the ledger stays, so a resumed run reads its own step.
@@ -320,4 +322,4 @@ function verbSlice(root, id, status, range) {
   fail(`no slice row with id "${id}" in ${ledgerPath(root)}`);
 }
 
-module.exports = { verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), validateLabel, STEPS };
+module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), validateLabel, STEPS };

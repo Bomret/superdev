@@ -7,7 +7,8 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { mainWorkTree, scopesDirFor } =require('./main-work-tree.js');
+const { mainWorkTree, scopesDirFor } = require('./main-work-tree.js');
+const { ensureSuperdevIgnored } = require('./ledger-lifecycle.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 
@@ -20,20 +21,6 @@ const LINE_BREAKS = /[\p{Cc}\p{Zl}\p{Zp}]+/gu;
 const mainTree = (cwd) => mainWorkTree(cwd) || cwd;
 const locksDir = (tree) => path.join(tree, '.superdev', 'locks');
 const clean = (v) => String(v).replace(LINE_BREAKS, ' ').trim();
-
-// Appended, never read-concat-written, as `ledger-lifecycle.js`'s `ensureSuperdevIgnored` does: it takes the main checkout's `.gitignore`.
-function ensureIgnored(tree) {
-  const gi = path.join(tree, '.gitignore');
-  let text = '';
-  try {
-    text = fs.readFileSync(gi, 'utf8');
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
-  if (!text.split('\n').some((l) => l.trim() === '.superdev/' || l.trim() === '.superdev')) {
-    fs.appendFileSync(gi, (text && !text.endsWith('\n') ? '\n' : '') + '.superdev/\n', 'utf8');
-  }
-}
 
 // Removes `--session <v>` from `args` and returns `v`, or '' where the flag is absent or has no value. The value is not validated here.
 function takeSession(args) {
@@ -84,7 +71,7 @@ function write(cwd, session, command) {
   const target = lockPathOf(tree, session);
   if (!target) return 'no session id, no pre-run lock written';
   if (!COMMANDS.includes(command)) return '--command takes brainstorm or plan, no pre-run lock written';
-  ensureIgnored(tree);
+  ensureSuperdevIgnored(tree);
   const dir = locksDir(tree);
   fs.mkdirSync(dir, { recursive: true });
   try {
@@ -186,7 +173,8 @@ function verbPrerun(cwd, args) {
     if (rest.length) fail(`prerun list: unrecognized argument "${rest[0]}"`);
     return list(cwd, session);
   }
-  if (sub !== 'record' && rest.length) fail(`prerun ${sub}: unrecognized argument "${rest[0]}"`);
+  const stray = sub === 'record' ? rest.find((a) => a.startsWith('--')) : rest[0];
+  if (stray !== undefined) fail(`prerun ${sub}: unrecognized argument "${stray}"`);
   let problem;
   try {
     problem = sub === 'write' ? write(cwd, session, command) : sub === 'record' ? record(cwd, session, rest) : remove(cwd, session);

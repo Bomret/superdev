@@ -23,13 +23,17 @@ Applies to every start. Write only these: the session's pre-run lock (**The pre-
 
 ## The pre-run lock
 
-**Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command brainstorm`. Applies also when `$ARGUMENTS` names a store record, right after the write: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>`, with the reference as the store document writes it.
+**Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command brainstorm`.
 
-**A failure.** Applies to a `prerun` call that prints a failure. The interview goes on.
+**Recording.** Applies when `$ARGUMENTS` names a store record, right after the write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>` with the reference as `$ARGUMENTS` gives it.
+
+**A failure.** Applies to a `prerun` call that prints a failure. The command goes on.
 
 ## The closing message
 
-Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` first, so every exit removes the pre-run lock, and a failure it prints ends nothing. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
+**Removing the lock.** Applies to every message this command ends on. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
+
+**Closing.** Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 ## The mode
 

@@ -226,6 +226,10 @@ test('list and remove refuse --command, which only write takes', () => {
     assert.notStrictEqual(r.status, 0, argv[0]);
     assert.match(r.err, /unrecognized argument "--command"/, argv[0]);
   }
+  const rec = f.run(['prerun', 'record', '--session', SID, '--command', 'plan', '#875']);
+  assert.notStrictEqual(rec.status, 0, 'record');
+  assert.match(rec.err, /unrecognized argument "--command"/, 'record');
+  assert.ok(!f.run(['prerun', 'list', '--session', SID]).out.includes('--command'), 'no record was written');
 });
 
 test('list marks the --session holder own, and a name with a tab, newline, or | prints on one line', () => {

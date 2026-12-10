@@ -31,11 +31,13 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 **Recording.** Applies whenever the operator picks or absorbs an intent record or a triage record, at the moment of the pick. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>...` with each such reference as the store document writes it.
 
-**A failure.** Applies to a `prerun` call that prints a failure. The interview goes on.
+**A failure.** Applies to a `prerun` call that prints a failure. The command goes on.
 
 ## The closing message
 
-Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` first, so every exit removes the pre-run lock, and a failure it prints ends nothing. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead.
+**Removing the lock.** Applies to every message this command ends on. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
+
+**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead.
 
 ## 0. Config
 
