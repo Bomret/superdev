@@ -49,6 +49,9 @@ Adapted into superdev:
   - improve-codebase-architecture → references/design-sketch.md (page structure,
                                     before/after diagrams, Problem / Solution / Wins
                                     fields, diagram patterns, style direction)
+  - codebase-design → references/target-architecture.md (the deep-module vocabulary:
+                      module, interface, depth, seam, adapter, leverage, locality,
+                      the deletion test)
   - writing-for-agents → AGENTS.md (repository root) prompt-architecture rules (prompt the
                          positive, demanding completion criteria, hiding later steps only across a
                          context boundary, front-loaded descriptions)
