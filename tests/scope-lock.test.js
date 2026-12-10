@@ -305,7 +305,7 @@ test('open --session writes holder lines only for a valid id the listing names, 
 const ENDS = {
   'step clear': (f) => f.run(['step', 'clear', '--root', f.root]),
   'step block': (f) => f.run(['step', 'block', '--root', f.root]),
-  'stage set': (f) => f.run(['stage', 'set', 'reviewing', '--root', f.root]),
+  'stage set': (f) => f.run(['stage', 'set', 'merged', '--root', f.root]),
 };
 for (const [name, end] of Object.entries(ENDS)) {
   for (const standing of [true, false]) {
@@ -326,7 +326,11 @@ for (const [name, end] of Object.entries(ENDS)) {
       const r = end(f);
       assert.strictEqual(r.status, 0, r.err);
       assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${nonce}\n`);
-      assert.strictEqual(f.verb().out, 'proceed stale ' + Math.round((Date.now() - fs.statSync(f.lock).mtimeMs) / 60000) + 'm', 'judged by mtime, the fresh mtime');
+      f.listing(OTHER);
+      assert.match(f.verb().out, /^live 0m /, 'the fresh mtime reads live with the old holder unlisted');
+      f.age(61 * 60 * 1000);
+      f.listing(SID);
+      assert.strictEqual(f.verb().out, 'proceed stale 61m', 'the old mtime reads stale though a listing names the old holder');
     });
   }
 }
