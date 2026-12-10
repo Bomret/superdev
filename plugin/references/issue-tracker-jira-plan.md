@@ -61,7 +61,12 @@ issue's body**, never an issue link.
   `**Deploy (<component>):** none` instead, one line per participating repository, `<component>` that repository's
   Repository component, each revised in place on its own answer.
 - **Record the Repairs line:** append `**Repairs:** <original-anchor-key>` when `/superdev:plan` creates a
-  repair, and never edit it afterwards. Nothing is written to the original anchor.
+  repair, and never edit it afterwards. Then add the `repair` label to the repair's anchor with `PUT
+  <base>/rest/api/3/issue/<anchor-key>` and `{ "update": { "labels": [{ "add": "repair" }] } }`, sent
+  through the **Transport** rule, and read `GET <base>/rest/api/3/issue/<anchor-key>?fields=labels` back: a
+  `fields.labels` without `repair` is reported with Jira's answer, because **List the repair anchors**
+  cannot find that repair once its feature label is gone. A Jira label needs no create of its own. Nothing
+  is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** <key>[, <key>]` (every absorbed record's key),
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** <key>[, <key>]` (every seeding intent record's key),
@@ -146,7 +151,10 @@ description stays as it was.
   with Jira's answer and carry on. The lone issue is never edited, with two exceptions: each anchor line it
   carries (`**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, `**Intent:**`)
   **migrates to the new Epic's own description** and is removed from the lone issue, and it gains the Epic as
-  its parent, since the Epic is the anchor now.
+  its parent, since the Epic is the anchor now. The new Epic carries the feature label from its create, and
+  the `repair` label too where a Repairs line migrates, added as **Record the Repairs line** adds it. The
+  former lone slice keeps the feature label while it is open, and its close removes it like any slice's
+  (`docs/agents/issue-tracker.md`'s **Close an issue**).
 - **Amend the Epic's own description, the one sanctioned edit.** One edit through **Edit an issue's
   body** folds the interview's new criteria into the Epic's Definition of Done in place, and deletes a
   resolved parked question's line from the description's Parked questions block.
