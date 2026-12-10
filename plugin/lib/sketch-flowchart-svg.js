@@ -1,8 +1,8 @@
 'use strict';
 
 // sketch-flowchart-svg.js: a parsed flowchart laid out top to bottom by the vendored dagre and drawn as one `<svg>`:
-// rectangles in each node's classDef colours, edge paths from dagre's points ending in an arrowhead, and edge labels
-// on a background. Every id carries the block's ordinal, so two diagrams on one page share none (ADR 0319).
+// rectangles in each node's mark or classDef colours, edge paths from dagre's points ending in an arrowhead, and edge labels
+// on a background. Every id carries the diagram's ordinal, so two diagrams on one page share none (ADR 0324).
 
 const { layout } = require('./sketch-dagre.js');
 const { bounds, esc, marker, num, svg, text, textWidth } = require('./sketch-svg.js');
@@ -31,16 +31,23 @@ function drawFlowchart(chart, laid, ordinal) {
   const { sized, edges, placed } = laid;
   const arrow = `sk${ordinal}-arrow`;
   const parts = [marker(ordinal, LINE)];
-  placed.edges.forEach((e) => {
+  placed.edges.forEach((e, i) => {
     const d = e.points.map((p, i) => `${i === 0 ? 'M' : 'L'}${num(p.x)},${num(p.y)}`).join(' ');
-    parts.push(`<path d="${d}" fill="none" stroke="${LINE}" stroke-width="1.5" marker-end="url(#${arrow})"/>`);
+    const mark = chart.edges[i].mark && chart.classDefs.get(chart.edges[i].mark);
+    parts.push(`<path d="${d}" fill="none" stroke="${mark ? mark.stroke : LINE}" stroke-width="${mark ? 2.5 : 1.5}"`
+      + `${chart.edges[i].mark === 'del' ? ' stroke-dasharray="6 3"' : ''} marker-end="url(#${arrow})"/>`);
   });
   chart.nodes.forEach((n, i) => {
     const { x, y } = placed.nodes[i];
     const { width, height } = sized[i];
     const style = { ...PLAIN, ...(n.cls ? chart.classDefs.get(n.cls) : {}) };
+    if (n.unverified) {
+      const mark = chart.classDefs.get('unverified');
+      Object.assign(style, n.cls ? { dash: mark.dash } : mark);
+    }
     parts.push(`<rect x="${num(x - width / 2)}" y="${num(y - height / 2)}" width="${num(width)}" height="${num(height)}"`
-      + ` rx="4" fill="${esc(style.fill)}" stroke="${esc(style.stroke)}" stroke-width="${style.width}"/>`);
+      + ` rx="4" fill="${esc(style.fill)}" stroke="${esc(style.stroke)}" stroke-width="${style.width}"`
+      + `${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/>`);
     parts.push(text(n.label, x, y, INK));
   });
   chart.edges.forEach((e, i) => {

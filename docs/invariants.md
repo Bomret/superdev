@@ -461,10 +461,10 @@ Paths: plugin/references/plan-contract.md, plugin/skills/implement/SKILL.md, plu
 
 Class: process
 Concepts: Design sketch, Component, Epic
-Statement: A design sketch is written only when the operator asks, after the grounding and before decomposition, and blocks until approved. The operator approves only a rendered page: one HTML file with inline CSS and every diagram as inline SVG, carrying no script and making no network request. The renderer needs only `node` and the plugin tree, and a source diagram it cannot draw, or a script in the source, writes no page. The source and the page stay git-ignored and unreconciled, and never reach the epic or the pull request.
+Statement: A design sketch exists only when the operator said yes to brainstorm's or plan's one question, or asked for one later, and plan decomposes only after the operator approved its final render. The operator approves only a rendered page: one HTML file with an inline stylesheet and every diagram as inline SVG, carrying no script and making no network request; only a page still forming carries a refresh tag. The renderer needs only `node` and the plugin tree. A final render refuses a source it cannot draw, an unverified mark, or an open question, and leaves no page. The source and the page live in the main working tree's `.superdev/design/`, stay git-ignored and unreconciled, and never reach the epic or the pull request.
 Breaks: silently
-Check: tests/sketch-render.test.js — a rendered page holds no `<script>` and no external URL, and a refused source writes no page
-Paths: plugin/skills/plan/SKILL.md, plugin/references/design-sketch.md, plugin/scripts/sketch-render.js
+Check: tests/sketch-render.test.js — a rendered page holds no `<script>` and no external URL, only a forming page carries the refresh tag, and a refused final render leaves no page
+Paths: plugin/skills/plan/SKILL.md, plugin/skills/brainstorm/SKILL.md, plugin/references/design-sketch.md, plugin/scripts/sketch-render.js
 
 ### INV-0055
 
@@ -633,9 +633,9 @@ Paths: plugin/references/assignee.md, plugin/skills/status/SKILL.md, plugin/refe
 
 Class: architecture
 Concepts: Operator configuration, Run root, Slicetree
-Statement: The reaping hooks delete only inside `.superdev/scopes/<scope>/`, with one exception: `hooks/scope-prune.js` removes a `.superdev/kb-pending/<name>/` directory that holds no entry at all when no `.superdev/scopes/<name>/` run root exists. They never touch `.superdev/info.json`, and never remove a staged page.
+Statement: The reaping hooks delete only inside `.superdev/scopes/<scope>/`, with two exceptions. `hooks/scope-prune.js` removes a `.superdev/kb-pending/<name>/` directory that holds no entry at all when no `.superdev/scopes/<name>/` run root exists. It also removes a reaped scope's design page `.superdev/design/<scope>.html` and source `.superdev/design/src/<scope>/`, on the same reap verdict as the run root, with no link followed. They never touch `.superdev/info.json`, and never remove a staged page.
 Breaks: silently
-Check: tests/scope-prune-kb-pending.test.js
+Check: tests/scope-prune-kb-pending.test.js; tests/scope-prune-reap.test.js (the design page reap cases)
 Paths: plugin/hooks/scope-prune.js, plugin/hooks/slicetree-sweep.js, plugin/lib/git-spawn.js
 
 ### INV-0077
@@ -1963,3 +1963,12 @@ Statement: Only `/superdev:plan` writes a repository's target architecture, exce
 Breaks: silently
 Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/merge-conflicts.md
+
+### INV-0248
+
+Class: architecture
+Concepts: Design sketch
+Statement: A design sketch's source holds content only, in a closed vocabulary. A card fragment holds only its kind's fields, a diagram fragment only the renderer's Mermaid subset, and a mockup only the wireframe classes and elements. No fragment carries a stylesheet, an inline style, a script, an event handler, a reference outside the page, or a definition of the added, changed, deleted, or unverified marks. The renderer refuses any other content and names the fragment and the line.
+Breaks: silently
+Check: tests/sketch-render.test.js — a fragment with an unknown field, an inline style, a class outside the wireframe set, or a redefined mark is refused with its fragment and line
+Paths: plugin/scripts/sketch-render.js, plugin/references/design-sketch.md

@@ -7,9 +7,9 @@
 
 A throwaway artifact that answers **one design question** conversation cannot settle, such as "does this state model
 feel right" or "which of these two shapes survives real data". An interview detours here through
-`cross-exam.md`'s **Prototype what must be seen or run**. The answer feeds the interview, never the codebase. A
-prototype answers one open question during the interview; the design sketch (`design-sketch.md`) draws the whole held
-design after it.
+`cross-exam.md`'s **Prototype what must be seen or run**. The answer feeds the interview, never the codebase. The
+design sketch (`design-sketch.md`) is the running picture the interview keeps of the whole held design. A prototype is
+the detour for one question that must run before it can be answered.
 
 **The values.** Applies to every step.
 

@@ -7,346 +7,259 @@
 
 # Design sketch
 
-An HTML page that shows the operator the design `/superdev:plan` is holding, and why. `skills/plan/SKILL.md` §3
-reads this after its grounding step and before it decomposes, and only when the operator asked for a sketch.
+A living HTML page that shows the operator the design the interview holds, and why. `skills/brainstorm/SKILL.md` and
+`skills/plan/SKILL.md` read this once the operator said yes to their design page question, or asked for a page later
+(ADR 0324).
 
-**The reader.** Applies to every sketch. Write it for the operator running the interview. It draws what the feature
-is made of and why it takes that shape. The epic's `## Slice graph` and `## Touch map` are unaffected by it.
+**The reader.** Applies to every page. Write it for the operator running the interview. It draws what the feature is
+made of and why it takes that shape. The epic's `## Slice graph` and `## Touch map` are unaffected by it.
 
 **The diagrams carry the weight.** Applies to the page as a whole. The header and the before/after diagram alone show
-what the plan builds, what it changes, and why. The decision and component cards are the detail under that picture.
+what the design builds, what it changes, and why. The cards, the open question, and the screens are the detail under
+that picture.
 
-## What the page holds
+## The values
 
-**The parts.** Applies to every page. It holds four parts, in this order:
+**The values.** Applies to every step below.
 
-1. **Header.** The feature label, the date, a legend, then `Problem`, `Solution`, and `Wins`.
-2. **Before / after.** The affected part of the system as it is, and as the plan leaves it, side by side.
-3. **Decisions.** One card per design decision the interview settled.
-4. **Components.** One card per component the plan adds, changes, or deletes.
+- `<main>`: the main working tree, resolved as `review-inline-fix.md`'s **The values** resolves it. Brainstorm and plan
+  write here from whichever checkout they run in.
+- `<name>`: the page's name. A page starts under a draft name `draft-<slug>` and takes the feature slug when plan opens
+  the run under its label (`## The name`).
+- `<src>`: the source directory, `<main>/.superdev/design/src/<name>/`.
+- `<page>`: the rendered page, `<main>/.superdev/design/<name>.html`.
+
+## The name
+
+**A new page takes a draft name.** Applies to the first write of a page. Run `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design name <text>` with the intent's heading as `<text>`, or with the feature's working title where the
+plan has no seeded intent, and use the name it prints. It prints a `draft-<slug>` name no page or source holds yet in `<main>`.
+
+- Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.
+
+**The feature label renames the page.** Applies to plan's opening of the run under the picked feature label, which gives
+the page a run root a cleanup reaches, and to every label revision after it. Until then the page keeps its draft name,
+which the intent's page line names. Run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design move <current name> <feature-slug>`, and print the page path it
+prints. It moves the page and its source together and replaces any page and source already under `<feature-slug>`.
+
+- It prints `missing` when neither the page nor the source exists, and moves nothing.
+- It exits 2 on a name that is no slug, on a `draft-` target, and on a target equal to the current name.
+
+## The cadence
+
+**The page exists before the first option.** Applies to a page the operator asked for. Write the header and the before
+and after diagrams you hold, and render, before the first direction or option is discussed.
+
+**Re-render on a shape change only.** Applies to every later turn. Re-render only when a decision settles, or when
+options that differ in shape are on the table. A message that re-rendered the page carries one line `Design page
+updated: <what changed>`.
+
+**One fact per fragment.** Applies to every write to `<src>`. Each update rewrites one fragment or adds one. Write
+content only: the renderer owns the page skeleton, the stylesheet, the marks' colours, and each component card's
+interactions.
+
+## The source
+
+**The fragment kinds.** Applies to every file in `<src>`. Write only these. The renderer refuses any other file, a
+subfolder outside the list, and a link to a file elsewhere. It ignores dotfiles and editor backups (`*~`, `*.swp`).
+
+| Fragment | Holds |
+|---|---|
+| `header` | field lines `problem:`, `solution:`, and `win:`, the last repeated once per win |
+| `before.mmd` | the before diagram (`## The Mermaid subset`) |
+| `after.mmd` | the after diagram |
+| `decisions/<n>` | one decision card, `<n>` its number |
+| `components/<name>` | one component card |
+| `question/question` | the open question: `question:`, and `screen: <name>` for a screen question |
+| `question/<letter>.mmd` | one option over the after diagram (`## Options`) |
+| `question/<letter>.html` | one option of a screen question, a wireframe (`## Screens`) |
+| `mockups/<name>.html` | one screen, a wireframe |
+
+**A field line.** Applies to every card fragment: `header`, `decisions/<n>`, `components/<name>`, and
+`question/question`. Write one `<field>: <text>` per line, and nothing else. The renderer refuses an unknown field, a
+repeated field other than `win`, and a missing required field.
 
 ### Header
 
-| Field | What it says |
-|---|---|
-| `Problem` | one sentence: what hurts or is missing today, from the operator's intent |
-| `Solution` | one sentence: what the plan builds or changes to answer it |
-| `Wins` | two to five bullets of six words or fewer, each a gain the operator can check after the merge |
+| Field | Required | What it says |
+|---|---|---|
+| `problem` | yes | one sentence: what hurts or is missing today, from the operator's intent |
+| `solution` | yes | one sentence: what the design builds or changes to answer it |
+| `win` | no | one gain of six words or fewer the operator can check after the merge, two to five lines |
 
-**A win.** Applies to every `Wins` bullet. Name a concrete gain in the repository's own terms: "one reader of the
-ledger", "reviews see the trace". It never reads as a generic quality, such as "cleaner code" or "easier to
-maintain".
+**A win.** Applies to every `win` line. Name a concrete gain in the repository's own terms: "one reader of the ledger",
+"reviews see the trace". It never reads as a generic quality, such as "cleaner code" or "easier to maintain".
 
-### Before / after
+### Before and after
 
-**Draw every component the plan touches, and the untouched components they talk to.** Applies to both diagrams. Draw
-untouched neighbours plain. Leave out components neither touched nor adjacent.
+**Draw every component the design touches, and the untouched components they talk to.** Applies to both diagrams.
+Draw untouched neighbours plain. Leave out components neither touched nor adjacent.
 
-- **Before** draws the system as the grounding read it. Components the plan deletes appear here, marked deleted.
-- **After** draws the system the plan leaves. Added components appear here, marked added. Changed components appear
-  in both, marked changed in both diagrams, so a plain node in either diagram is always an untouched neighbour.
+- **Before** draws the system as it is. Components the design deletes appear here, marked `del`.
+- **After** draws the system the design leaves. Added components appear here, marked `add`. Changed components appear
+  in both, marked `chg` in both, so a plain node in either diagram is an untouched neighbour.
 - **Each edge is labelled with its verb**, read from the component that starts the interaction: `reads`, `writes`,
   `calls`, `dispatches`, `subscribes to` are examples of the shape, not a closed list.
-- **A plan that only adds components** draws the after diagram alone, full width, with its neighbours. A plan that
-  changes no components replaces the section with one `<div class="none">` saying so.
+- **A design that only adds components** writes `after.mmd` alone. The renderer draws it full width.
 
-**Pick the diagram pattern that shows the change.** Applies to every diagram.
+**Mark what the code has not confirmed.** Applies to every node drawn before a check against the code. Add `class <id>
+unverified`. Brainstorm draws the before diagram from what the conversation and a light read hold. Plan's grounding
+corrects it and clears or fixes every unverified mark.
 
-| Pattern | Use it when | How |
-|---|---|---|
-| Mermaid flowchart | the change is in who talks to whom: a new edge, a removed hop, a rerouted call | `flowchart TB`, `classDef` for added, changed, deleted |
-| Mermaid sequence diagram | the change is in order or count of calls: "before 4 round trips, after 1" | `sequenceDiagram`; it takes no `classDef`, so wrap the added, changed, or deleted messages in `rect rgb(236,253,245)`, `rect rgb(255,251,235)`, or `rect rgb(254,242,242)`, the flowchart classes' fills |
-| Cross-section | a call passes through layers, and the plan adds, removes, or merges layers | stacked bands, one per layer, labelled with its responsibility |
-| Collapse | several components merge into one, or one splits into several | the merged component as one thick box, its former parts faded inside it |
+**Pick the diagram that shows the change.** Applies to every diagram.
 
-**Diagram size and direction.** Applies to every diagram. A flowchart runs top to bottom. A Mermaid diagram stays at
-14 nodes or fewer, and a larger change draws one diagram per area, each with its own caption.
+| Diagram | Use it when |
+|---|---|
+| flowchart | the change is in who talks to whom: a new edge, a removed hop, a rerouted call |
+| sequence diagram | the change is in order or count of calls: "before 4 round trips, after 1" |
 
-- Hand-built patterns are HTML boxes in the skeleton's `.stack` and `.collapse` classes, with inline SVG only where an
-  arrow is needed.
+- An `after.mmd` that is a sequence diagram takes no options and no component cards. The renderer refuses both and
+  names the flowchart requirement.
+- A diagram stays at 14 nodes or fewer.
 
 ### Decisions
 
 **A decision card.** Applies to every design decision the interview settled that a reader of the diagram would
-otherwise question: a component's placement, a contract between components, a data shape, a dependency the plan takes
-or refuses. Give it one card. A choice left to the implementer gets no card.
+otherwise question: a component's placement, a contract between components, a data shape, a dependency the design
+takes or refuses. Write one `decisions/<n>`, numbered in the order it settled. A choice left to the implementer gets
+no card.
 
-| Line | What it says |
-|---|---|
-| decision | the choice, as a short imperative: "Keep the trace writer in the hook" |
-| why | one sentence: the reason this choice wins |
-| instead of | the alternative that lost, and in a few words why |
-| ADR | where the decision rests on or reopens an ADR: its number and one line; omit the line otherwise |
+| Field | Required | What it says |
+|---|---|---|
+| `decision` | yes | the choice, as a short imperative: "Keep the trace writer in the hook" |
+| `why` | yes | one sentence: the reason this choice wins |
+| `instead of` | no | each alternative that lost, and in a few words why |
+| `adr` | no | the ADR the decision rests on or reopens: its number and one line |
+| `supersedes` | no | the number of an earlier decision this one reverses |
 
-**A reopened ADR.** Applies to a decision that reopens an ADR. Mark it as such in its callout, and name why the
-friction warrants it.
+**A settled option leaves a card.** Applies after every `settle`. Write the next `decisions/<n>`, its `instead of`
+naming each losing option and why it lost.
+
+**A reversal supersedes.** Applies to a decision that reverses an earlier one. Give it `supersedes: <n>`, and leave
+the earlier card as written. The renderer greys the earlier card and points it at its replacement.
+
+**A reopened ADR.** Applies to a decision that reopens an ADR. Say so in its `adr` line, and name why the friction
+warrants it.
 
 ### Components
 
-**A component card.** Applies to every **component** (`CONTEXT.md`) the plan intends to **add**, **change**, or
-**delete**. Give it one card, and the same name in the diagrams. A component is a unit that acts (a module, a class, a
-command file, a hook, a service), distinct from a **domain shape**, which is data the code declares.
+**A component card.** Applies to every **component** (`CONTEXT.md`) the design adds, changes, or deletes. Write one
+`components/<name>`, its `name` field equal to the component's node label in the diagrams. The renderer derives the
+card's status from that node's mark and lists its interactions from the after diagram's outgoing edges.
 
-**Name each component in the implementation language's own terms.** Applies to every card's `kind` and name. Take the
-word the language `docs/agents/toolchain.md` records uses: class, struct, module, trait, protocol, command, hook.
+**Name each component in the implementation language's own terms.** Applies to every card's `kind` and `name`. Take
+the word the language `docs/agents/toolchain.md` records uses: class, struct, module, trait, protocol, command, hook.
 
-- **No recorded language** → plain component names and no invented terms. Its cards take a plain `kind` word, or omit
-  the line.
+- **No recorded language** → plain component names and no invented terms. A card takes a plain `kind` word, or omits
+  the field.
 
-| Line | On which cards | What it says |
+| Field | On which cards | What it says |
 |---|---|---|
-| kind | every card, where the language has one | the language's word for this kind of component |
-| name | every card | the component's own name, in `CONTEXT.md`'s vocabulary |
-| why | every card | one sentence: why the plan adds, changes, or deletes it |
-| `now` / `after` | changed only | what the component does today, and what it becomes |
-| talks to | every card | this component's outgoing interactions, as in the after diagram |
-| shapes | where the language has them | the domain shapes this component introduces, by name |
+| `kind` | every card, where the language has one | the language's word for this kind of component |
+| `name` | every card, required | the component's node label, in `CONTEXT.md`'s vocabulary |
+| `why` | every card, required | one sentence: why the design adds, changes, or deletes it |
+| `now` / `after` | changed cards, required there | what the component does today, and what it becomes |
+| `shapes` | where the language has them | the domain shapes this component introduces, comma-separated |
 
-**A card with no shapes line is correct.** Applies to a repository whose language has no shapes. Omit the line, and
-print no placeholder.
+- A card names a node marked `add` in the after diagram, `chg` in both diagrams, or present only in the before
+  diagram. The renderer refuses a card naming an unmarked node, a node no diagram holds, or a label two nodes share.
+- A card with no `shapes` field is correct in a repository whose language has no shapes.
 
-## The artifact
+## Options
 
-**The files.** Applies to every sketch written. Write the source, and let the renderer write the page the operator
-opens (ADR 0319).
+**An open question draws its options.** Applies to a question the interview holds where the options differ in shape.
+Write `question/question` and one option per file, at least two. The renderer draws each option as the whole current
+after diagram with that option's changes marked, side by side under the question.
 
-- **The source, at `.superdev/design/src/<feature-slug>.html`**, resolved as an absolute path from the invoking
-  checkout. `<feature-slug>` is the feature label's slug, and re-planning the same feature overwrites the same file.
-  It is the skeleton below with each diagram in a `<pre class="mermaid">` block.
-- **The page, at `.superdev/design/<feature-slug>.html`.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js"
-  <source>` with the source's absolute path. It replaces each block's text with an inline SVG drawing and writes the
-  page. The page is a function of the source: write and correct the source only.
-- **Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.**
-- **HTML with an inline `<style>` block and no script.** No network request, no external stylesheet, no build step,
-  and no local server. The renderer refuses a source holding a script, an event handler, a `javascript:` link, a
-  link or resource reference other than a `#fragment` of the page, or a diagram block not written exactly
-  `<pre class="mermaid">`. The page opens by double-click and draws whole with no network.
-- **Throwaway.** Neither file enters the epic, the pull request, or the knowledge base, and `/superdev:document`
-  never reconciles them.
+**An option is a delta.** Applies to every `question/<letter>.mmd`. Its first line is `flowchart TB`. Each later line
+is `+ <node or edge line>` or `- <node or edge line>` in `## The Mermaid subset`.
 
-## The skeleton
+- The renderer matches each line by parsed element: a node by its id, an edge by its source, target, and label.
+- It refuses a `-` naming an element the after diagram lacks, and a `+` naming one it already holds.
+- A `-` of a node also removes every edge of that node, each on its own `-` line.
 
-**The structure.** Applies to every sketch. Follow this structure. Extend the lists and pick the diagram patterns,
-and leave the shape of the page and the stylesheet alone.
+**Settle with the verb.** Applies once the operator picks an option. Run `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js" settle <src> <letter>`. It applies the option to `after.mmd`, or
+writes a screen option to `mockups/<screen>.html`, removes `question/`, and renders the forming page.
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>Design sketch — {{feature label}}</title>
-<style>
-  :root { --ink:#0f172a; --mute:#64748b; --line:#e2e8f0; --bg:#fafaf9; --card:#fff;
-          --add:#059669; --chg:#d97706; --del:#dc2626; --acc:#4f46e5; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  main { max-width:1120px; margin:0 auto; padding:56px 24px 96px; }
-  h1 { font:600 30px/1.2 ui-serif,Georgia,serif; margin:0 0 4px; letter-spacing:-.01em; }
-  .sub { color:var(--mute); font-size:13px; margin:0 0 20px; }
-  .legend { display:flex; gap:18px; flex-wrap:wrap; font-size:12px; color:var(--mute); margin:0 0 32px; }
-  .legend span { display:flex; align-items:center; gap:7px; }
-  .dot { width:10px; height:10px; border-radius:2px; display:inline-block; }
-  .brief { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .brief > div { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; }
-  .brief .wins { grid-column:1 / -1; }
-  .label { font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--mute); font-weight:600;
-           margin:0 0 6px; }
-  .brief p { margin:0; font-size:16px; }
-  .wins ul { margin:0; padding:0; list-style:none; display:flex; flex-wrap:wrap; gap:8px; }
-  .wins li { background:#ecfdf5; color:#065f46; border-radius:999px; padding:4px 12px; font-size:13px; }
-  h2 { font:600 20px/1.3 ui-serif,Georgia,serif; margin:56px 0 16px; }
-  .ba { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  .ba.single { grid-template-columns:1fr; }
-  figure { margin:0; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
-  figcaption { font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--mute); font-weight:600;
-               margin:0 0 10px; }
-  pre.mermaid { margin:0; background:none; display:flex; justify-content:center; font-size:12px; }
-  .stack { display:flex; flex-direction:column; gap:6px; }
-  .stack div { border:1px solid var(--line); border-left:4px solid var(--mute); border-radius:6px;
-               padding:8px 12px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; }
-  .collapse { border:3px solid var(--ink); border-radius:10px; padding:12px; }
-  .collapse .title { font:600 13px ui-monospace,SFMono-Regular,Menlo,monospace; margin:0 0 8px; }
-  .collapse .inner { display:flex; flex-wrap:wrap; gap:6px; opacity:.45; }
-  .collapse .inner span { border:1px dashed var(--mute); border-radius:4px; padding:3px 8px; font-size:11px; }
-  .add { border-left-color:var(--add) !important; }
-  .chg { border-left-color:var(--chg) !important; }
-  .del { border-left-color:var(--del) !important; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:16px; }
-  article { background:var(--card); border:1px solid var(--line); border-left:4px solid var(--acc);
-            border-radius:10px; padding:16px 18px; }
-  .kind { font-size:10px; text-transform:uppercase; letter-spacing:.09em; color:var(--mute); }
-  .name { font:600 15px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace; margin:2px 0 12px; word-break:break-word; }
-  .decision { font-weight:600; margin:0 0 12px; }
-  dl { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:0; font-size:13px; }
-  dt { color:var(--mute); font-size:10px; text-transform:uppercase; letter-spacing:.06em; padding-top:3px; }
-  dd { margin:0; }
-  dd ul { margin:0; padding:0; list-style:none; }
-  dd li::before { content:"\2192\00a0"; color:var(--mute); }
-  .shapes { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; }
-  .adr { margin:12px 0 0; background:#fffbeb; border:1px solid #fde68a; border-radius:6px; padding:6px 10px;
-         font-size:12px; color:#92400e; }
-  .none { background:var(--card); border:1px dashed var(--line); border-radius:10px; padding:28px;
-          text-align:center; color:var(--mute); }
-  @media (max-width:760px) { .brief, .ba { grid-template-columns:1fr; } }
-</style>
-</head>
-<body>
-<main>
-  <h1>{{feature label}}</h1>
-  <p class="sub">Design sketch · /superdev:plan · {{YYYY-MM-DD}}</p>
-  <div class="legend">
-    <span><i class="dot" style="background:var(--add)"></i> added</span>
-    <span><i class="dot" style="background:var(--chg)"></i> changed</span>
-    <span><i class="dot" style="background:var(--del)"></i> deleted</span>
-    <span><i class="dot" style="background:#f8fafc;border:1px solid #cbd5e1"></i> untouched neighbour</span>
-    <span>edge label = what the source does to the target</span>
-  </div>
+- Exit 0 → it prints the page path. Write the decision card (`### Decisions`).
+- Exit 1 → the option or the render was refused, and `after.mmd` and `question/` stand as they were. Correct the
+  named fragment and settle again.
+- Exit 2 → a mistaken call: no `question/`, no option of that letter, or a `<src>` the renderer refuses.
 
-  <section class="brief">
-    <div><p class="label">Problem</p><p>{{one sentence}}</p></div>
-    <div><p class="label">Solution</p><p>{{one sentence}}</p></div>
-    <div class="wins"><p class="label">Wins</p><ul><li>{{six words or fewer}}</li></ul></div>
-  </section>
+## Screens
 
-  <h2>Before / after</h2>
-  <div class="ba">
-    <figure>
-      <figcaption>Before</figcaption>
-      <pre class="mermaid">
-flowchart TB
-  A[{{Component}}] -->|{{verb}}| B[{{Component}}]
-  B -->|{{verb}}| C[{{Component}}]
-  classDef del fill:#fef2f2,stroke:#dc2626,stroke-width:2px;
-  classDef chg fill:#fffbeb,stroke:#d97706,stroke-width:2px;
-  class B chg
-  class C del
-      </pre>
-    </figure>
-    <figure>
-      <figcaption>After</figcaption>
-      <pre class="mermaid">
-flowchart TB
-  A[{{Component}}] -->|{{verb}}| B[{{Component}}]
-  B -->|{{verb}}| D[{{Component}}]
-  classDef add fill:#ecfdf5,stroke:#059669,stroke-width:2px;
-  classDef chg fill:#fffbeb,stroke:#d97706,stroke-width:2px;
-  class B chg
-  class D add
-      </pre>
-    </figure>
-  </div>
+**A screen is a wireframe.** Applies to every `mockups/<name>.html` and every `question/<letter>.html`. Build it from
+the wireframe vocabulary alone. The renderer draws it grey and plain, so it never looks like the finished product.
 
-  <h2>Decisions</h2>
-  <div class="grid">
-    <article>
-      <p class="decision">{{the choice, as a short imperative}}</p>
-      <dl>
-        <dt>why</dt>        <dd>{{one sentence}}</dd>
-        <dt>instead of</dt> <dd>{{the alternative that lost, and why}}</dd>
-      </dl>
-      <p class="adr">ADR {{NNNN}} · {{one line}}</p>
-    </article>
-  </div>
+| Part | Allowed |
+|---|---|
+| elements | `div`, `span`, `p`, `ul`, `li` |
+| attribute | `class="…"` alone, its value quoted |
+| classes | `wf-screen`, `wf-box`, `wf-text`, `wf-button`, `wf-input`, `wf-image`, `wf-list` |
+| entities | `&amp;`, `&lt;`, `&gt;`, `&quot;` |
 
-  <h2>Components</h2>
-  <div class="grid">
-    <article class="add">
-      <div class="kind">{{language's word for the kind}}</div>
-      <div class="name">{{ComponentName}}</div>
-      <dl>
-        <dt>why</dt>      <dd>{{one sentence}}</dd>
-        <dt>talks to</dt> <dd><ul><li>{{verb}} {{OtherComponent}}</li></ul></dd>
-        <dt>shapes</dt>   <dd class="shapes">{{ShapeName}}</dd>
-      </dl>
-    </article>
-    <article class="chg">
-      <div class="kind">{{kind}}</div>
-      <div class="name">{{ComponentName}}</div>
-      <dl>
-        <dt>why</dt>      <dd>{{one sentence}}</dd>
-        <dt>now</dt>      <dd>{{what it does today}}</dd>
-        <dt>after</dt>    <dd>{{what it becomes}}</dd>
-        <dt>talks to</dt> <dd><ul><li>{{verb}} {{OtherComponent}}</li></ul></dd>
-      </dl>
-    </article>
-    <article class="del">
-      <div class="kind">{{kind}}</div>
-      <div class="name">{{ComponentName}}</div>
-      <dl>
-        <dt>why</dt>      <dd>{{one sentence}}</dd>
-      </dl>
-    </article>
-  </div>
-</main>
-</body>
-</html>
-```
+- A `p` holds text and `span` only, a `ul` holds `li` only, and every element closes.
+- The renderer refuses any other element, class, attribute, entity, a comment, and a self-closing tag.
 
-**Hand-built patterns.** Applies to a cross-section or a collapse. It replaces a `<pre class="mermaid">` inside the
-same `<figure>`:
-
-```html
-<div class="stack">
-  <div>{{layer responsibility}}</div>
-  <div class="del">{{layer the plan removes}}</div>
-</div>
-
-<div class="collapse">
-  <p class="title">{{MergedComponent}}</p>
-  <div class="inner"><span>{{former part}}</span><span>{{former part}}</span></div>
-</div>
-```
-
-**Drop a whole section whose list is empty.** Applies to the `Decisions` and `Components` sections. A plan with no
-decision worth a card carries no `Decisions` heading. Order the component cards added, then changed, then deleted.
+**A screen question.** Applies to options that are alternative screens. Give `question/question` a `screen: <name>`
+line, and write every option as `question/<letter>.html`. `settle` writes the chosen one to `mockups/<name>.html`.
 
 ## The Mermaid subset
 
-**Write only what the renderer draws.** Applies to every `<pre class="mermaid">` block. The renderer draws the
-flowchart and the sequence diagram below and nothing else, and refuses any other line, naming the block and the line.
-Write the source flush left. Give each node or participant a short id and its component name as the label.
+**Write only what the renderer draws.** Applies to `before.mmd`, `after.mmd`, and every option line. The renderer draws
+the flowchart and the sequence diagram below and nothing else, and refuses any other line, naming the fragment and the
+line. Give each node or participant a short id and its component name as the label.
 
 - **A flowchart.** The first line is `flowchart TB`. A node is a rectangle, `A[Label]` or `A["Label"]`, written on its
-  own line or as either end of an edge. An edge is `A --> B` or `A -->|verb| B`, one edge per line. A class is
-  `classDef <name> fill:#<hex>,stroke:#<hex>,stroke-width:<n>px;`, the hex 3 or 6 digits, then `class <id>[,<id>…]
-  <name>`. A node named only in an edge takes its id as its label.
+  own line or as either end of an edge. An edge is `A --> B` or `A -->|verb| B`, one edge per line. A node named only
+  in an edge takes its id as its label.
+- **The marks.** `class <id>[,<id>…] <mark>`, the mark `add`, `chg`, `del`, or `unverified`. A node takes one of
+  `add`, `chg`, `del`, and `unverified` beside it. The page owns the marks' colours, and the renderer refuses a
+  `classDef` naming one.
+- **A class of your own.** `classDef <name> fill:#<hex>,stroke:#<hex>,stroke-width:<n>px;`, the hex 3 or 6 digits.
 - **A sequence diagram.** The first line is `sequenceDiagram`. A participant is `participant A` or `participant A as
   Label`. A message is `A->>B: text`, a call drawn solid, or `A-->>B: text`, a reply drawn dashed. A band is
   `rect rgb(<r>,<g>,<b>)`, each value 0 to 255, then the messages it wraps, then `end`, never nested.
 - **Both.** `%%` starts a comment line. Blank lines and indentation are free.
 
-**Labels the renderer shows as written.** Applies to every node label, edge verb, participant label, and message
-text.
+**Labels show as written.** Applies to every node label, edge verb, participant label, and message text. Every
+character shows as written.
 
 - Quote a label that holds punctuation: `A["scope.js dod-line"]`.
 - Write an angle bracket as Mermaid's entity code `#lt;` or `#gt;`: `A["Map#lt;K,V#gt;"]` shows `Map<K,V>`.
-- Write `&` as `&amp;`, because the source is HTML. Every other character shows as written.
 
 ## The prose on the page
 
-**Prose is sparse and plain.** Applies to every line of text on the page. A diagram that needs a paragraph to be
+**Prose is sparse and plain.** Applies to every line of fragment text. A diagram that needs a paragraph to be
 understood is redrawn, not explained.
 
-- `Problem`, `Solution`, and every `why` line is one sentence. Every other line runs to six words or fewer where it
+- `problem`, `solution`, and every `why` line is one sentence. Every other line runs to six words or fewer where it
   can.
 - Component names come from `CONTEXT.md`'s vocabulary, and the diagrams and the cards use the same name, never a
   synonym. A concept the glossary lacks is reported, never renamed.
 - `now` and `after` state behaviour, never a diff of the file.
-- The page carries no paragraph beyond the header fields, and no closing summary. A sentence that could be a bullet is
-  a bullet, and a bullet that could be cut is cut.
 
-## The wait
+## The renders
 
-**Render the source, print the page's path, and stop there.** Applies once the source is written. Run the renderer
-(`## The artifact`), and print the page's absolute path only after it exits 0. The operator opens the page.
+**Render the forming page.** Applies after every write the cadence calls for. Run `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js" <src>`, and print `<page>` the first time it exits 0. The forming
+page reloads itself every five seconds, so the operator's open tab follows each render.
 
-- **Exit 1** → the renderer refused the source and left no page. Its one stderr line names the block and the line, or
-  the line alone. Correct the source there, by `## The Mermaid subset` or the artifact rules, and render again. Present
-  nothing until a render exits 0.
-- **Exit 2** → the call itself was wrong: the path is not `.superdev/design/src/<feature-slug>.html`. Fix the call and
-  render again.
-- **A correction** edits the source and renders again, and the page the operator sees next is that render. Repeat until
-  the operator approves.
-- **Approval** is what releases §3 to decompose, and it decomposes the design that was approved.
+- **Exit 1** → the renderer refused the source and kept the last good page. Its stderr line names the fragment, and
+  the line where one line holds the fault. Correct that fragment and render again.
+- **Exit 2** → the call was wrong: `<src>` is not a directory directly inside `.superdev/design/src/`, or its name is
+  no slug. Fix the call and render again.
 
+**Render the final page for approval.** Applies to plan §3, once the grounding settled every unverified mark (**Mark
+what the code has not confirmed**). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js" --final <src>`, print
+`<page>`, and wait for the operator's approval.
+
+- The final page carries no reload.
+- **Exit 1** → the renderer refused an unverified mark, an open question, or another fault, and left no page. Fix
+  the named fragment and render the final page again.
+- **A correction** edits the named fragment and renders the final page again.
+
+**The page is throwaway.** Applies to `<src>` and `<page>`. Neither enters the epic, the pull request, or the
+knowledge base, and `/superdev:document` never reconciles them. Abandon and scope-prune remove them with their scope; plan names the rest.
