@@ -14,6 +14,7 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { appendTrace } = require('./trace-log.js');
 const { readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
+const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
 
@@ -221,18 +222,13 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
 // its run is judged by the lock's mtime. It creates no lock, leaves a symbolic link and a non-regular file alone, and renames a replacement
 // file over the lock, so a reader sees the whole old or the whole new lock and a failed write leaves the old one.
 function stripHolder(root) {
-  let tmp;
   try {
     const lock = path.join(root, 'run.lock');
     if (!fs.lstatSync(lock).isFile()) return;
     const held = readLock(lock, 'strip');
     if (!held || !held.holderLines.length) return;
-    tmp = path.join(root, `run.lock.${process.pid}.tmp`);
-    fs.writeFileSync(tmp, held.first + '\n', { flag: 'wx' });
-    fs.renameSync(tmp, lock);
-    tmp = undefined;
+    writeFileAtomic(lock, held.first + '\n');
   } catch {
-    if (tmp) fs.rmSync(tmp, { force: true });
     // simplicity: silent by design (a failed strip must not fail a ledger verb); ceiling: the lock keeps its holder and reads by the session list
   }
 }

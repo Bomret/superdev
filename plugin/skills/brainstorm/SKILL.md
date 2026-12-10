@@ -31,7 +31,7 @@ Applies to every start. Write only these: the session's pre-run lock (**The pre-
 
 ## The closing message
 
-**Removing the lock.** Applies to every message this command ends on. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
+**Removing the lock.** Applies to every message this command ends on with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
 
 **Closing.** Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
