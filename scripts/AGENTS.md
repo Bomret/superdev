@@ -609,6 +609,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 - **`lock --root <run-root>`** prints implement's entry liveness verdict: `proceed planned`, `proceed absent`,
   `proceed stale <age>` (a lock an hour old or older), or `live <age> <stage> <lock content>`. It refuses a lock that is no regular
   file, and writes no trace line, so it never refreshes the lock it measures (INV-0186). The code lives in `plugin/lib/run-lock.js`.
+  A lock with a `session=` holder line is judged by `lib/agent-sessions.js`'s bounded `claude agents --json` read, once per verb
+  call, and by its mtime where that read fails (INV-0244). Suites put a fake `claude` first on `PATH`.
 - **`denial <pass> [--unattended] --root <run-root>`** prints one verdict for a denied dispatch the caller already recorded:
   `inline`, or `block implementer | unknown-tier | authored | second-denial`. `<pass>` is `implementer`, `fix`, `final-reviewer`,
   `slice-reviewer`, or `doc-reader`. It refuses an unknown pass and a verification pass with no denial recorded since the last

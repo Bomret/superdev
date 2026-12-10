@@ -635,6 +635,17 @@ Verified 2026-12-09, on Claude Code 2.1.327: a `claude -p --session-id d865c44d-
 `d865c44d-6186-4bea-ae1f-df8018377a0a`, `pid` `53474`, `cwd` the temporary directory, `kind` `interactive`, and `status`
 `busy`. Run again after the session printed its result, the listing held no row with that `sessionId`.
 
+The run lock names its holder session by this listing too: a lock is live exactly while a readable listing names the holder's
+id, and a listing that fails, hangs past its 5 s bound, prints no JSON array of rows with a string `sessionId`, or prints `[]`
+reads the lock by its mtime (ADR 0322, INV-0244). A `claude` that is missing or cannot start reads the same way.
+
+Verified 2026-12-10, on Claude Code 2.1.327: `claude agents --json`, run from the repository during a plan session, printed four
+rows of `kind` `interactive`, two with `status` `busy` and two with `status` `waiting`, so an idle interactive session
+waiting on the operator is listed. The call took about 0.2 s. The evidence that a row disappears once its session ends comes
+from a headless `claude -p` session (2026-12-09, above), and no interactive session was watched to its end. Open check: whether
+a session's id stays the same across `/clear`. A lock holder whose id changed would read as gone, and epic #885 lists a session id
+changing on `/clear` as a deferred non-goal.
+
 ## A running `claude -p` session's transcript shows its tool calls and its subagents' calls
 
 `conduct status` prints each participant's Now line from its session's transcript (ADR 0318). It relies on four facts the
