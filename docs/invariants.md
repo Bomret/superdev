@@ -461,10 +461,10 @@ Paths: plugin/references/plan-contract.md, plugin/skills/implement/SKILL.md, plu
 
 Class: process
 Concepts: Design sketch, Component, Epic
-Statement: A design sketch is written only when the operator asks, after the grounding and before decomposition, and blocks until approved. The operator approves only a rendered page: one HTML file with inline CSS and every diagram as inline SVG, carrying no script and making no network request. The renderer needs only `node` and the plugin tree, and a source diagram it cannot draw, or a script in the source, writes no page. The source and the page stay git-ignored and unreconciled, and never reach the epic or the pull request.
+Statement: A design sketch exists only when the operator said yes to brainstorm's or plan's one question, or asked for one later, and plan decomposes only after the operator approved its final render. The operator approves only a rendered page: one HTML file with an inline stylesheet and every diagram as inline SVG, carrying no script and making no network request; only a page still forming carries a refresh tag. The renderer needs only `node` and the plugin tree. A final render refuses a source it cannot draw, an unverified mark, or an open question, and leaves no page. The source and the page live in the main working tree's `.superdev/design/`, stay git-ignored and unreconciled, and never reach the epic or the pull request.
 Breaks: silently
-Check: tests/sketch-render.test.js — a rendered page holds no `<script>` and no external URL, and a refused source writes no page
-Paths: plugin/skills/plan/SKILL.md, plugin/references/design-sketch.md, plugin/scripts/sketch-render.js
+Check: tests/sketch-render.test.js — a rendered page holds no `<script>` and no external URL, only a forming page carries the refresh tag, and a refused final render leaves no page
+Paths: plugin/skills/plan/SKILL.md, plugin/skills/brainstorm/SKILL.md, plugin/references/design-sketch.md, plugin/scripts/sketch-render.js
 
 ### INV-0055
 
@@ -1936,3 +1936,12 @@ Statement: A slice store identifies each native blocker it reads by its reposito
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
+
+### INV-0243
+
+Class: architecture
+Concepts: Design sketch
+Statement: A design sketch's source holds content only, in a closed vocabulary. A card fragment holds only its kind's fields, a diagram fragment only the renderer's Mermaid subset, and a mockup only the wireframe classes and elements. No fragment carries a stylesheet, an inline style, a script, an event handler, a reference outside the page, or a definition of the added, changed, deleted, or unverified marks. The renderer refuses any other content and names the fragment and the line.
+Breaks: silently
+Check: tests/sketch-render.test.js — a fragment with an unknown field, an inline style, a class outside the wireframe set, or a redefined mark is refused with its fragment and line
+Paths: plugin/scripts/sketch-render.js, plugin/references/design-sketch.md
