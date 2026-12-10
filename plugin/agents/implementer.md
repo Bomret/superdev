@@ -216,6 +216,12 @@ Applies to every dispatch that writes code.
 - Prefer deep modules: a small interface over a substantial implementation. Push complexity behind the interface.
 - Read `CONTEXT.md`, or the project glossary, and use its vocabulary in names and tests.
 - Respect every ADR in the area you touch. Escalate where the work forces you to contradict one.
+- Where `docs/architecture.md` carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The
+  marker** states, read it, and take the vocabulary from that reference. Code your work adds or changes follows the
+  target, inside a divergence too. Escalate with `NEEDS_CONTEXT` or `BLOCKED` where the target would force a
+  contradiction, as for an ADR (INV-0246).
+- Migrate a divergence as a whole, and remove its row from the target, only in a slice whose `spec` names that
+  migration (INV-0246, INV-0247).
 
 ## Verify before you assume
 

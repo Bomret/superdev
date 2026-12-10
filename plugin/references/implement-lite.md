@@ -67,6 +67,12 @@ implementer subagent carries, because no agent body is loaded on this tier:
   file a git command, a formatter, or a generator wrote is fine.
 - **Every acceptance criterion gets at least one increment.** On a `behavior` slice each criterion, its failure and
   boundary cases included, is the RED test of its own increment.
+- **The target architecture.** Where `docs/architecture.md` carries the marker
+  `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, read it, and take the vocabulary
+  from that reference. Code the slice adds or changes follows the target, inside a divergence too. Escalate where the
+  target would force a contradiction, as for an ADR, per **Escalation** below (INV-0246).
+- **A divergence's migration.** Migrate a divergence as a whole, and remove its row from the target, only in a slice
+  whose `spec` names that migration (INV-0246, INV-0247).
 - **A `mechanical` or `docs` slice** needs no new test: the existing suite is its net.
 - **The verify skill.** On a `behavior` slice, with a skill path the run read (`skills/implement/SKILL.md`'s **The
   config**), follow `verify-skill.md`'s `## Following the skill` before the slice's `merged` write, its **Stop on
