@@ -91,6 +91,7 @@ function write(cwd, session, command) {
 function record(cwd, session, refs) {
   const target = lockPathOf(mainTree(cwd), session);
   if (!target) return 'no session id, nothing recorded';
+  if (!refs.some((r) => clean(r))) return 'no reference given, nothing recorded';
   const held = readLock(target, 'prerun');
   if (!held || !held.session) return 'no pre-run lock names this session, nothing recorded';
   const lines = held.holderLines.filter((l) => !l.startsWith('session=')).concat(held.holderLines.filter((l) => l.startsWith('session=')));

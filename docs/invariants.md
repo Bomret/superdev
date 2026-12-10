@@ -1046,7 +1046,7 @@ Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 Class: architecture
 Concepts: Run lock, Run root
-Statement: A fresh run lock stops a second plan session, through `scope.js open`'s nonce check, and a second implement session, through implement's entry liveness check. No hook refuses a scopetree's creation, so a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).
+Statement: A fresh run lock stops a second plan session, except that a lock naming a holder is fresh exactly while that holder is listed and passes its own session (INV-0244), through `scope.js open`'s nonce check, and a second implement session, through implement's entry liveness check. No hook refuses a scopetree's creation, so a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).
 Breaks: silently
 Check: tests/scope-open.test.js — `scope.js open` stops a second plan session on a fresh lock; tests/plugin-layout.test.js — no run-lock hook exists or is registered
 Paths: plugin/lib/plan-open.js
@@ -1282,7 +1282,7 @@ Paths: plugin/skills/status/SKILL.md
 
 Class: process
 Concepts: Backlog survey, Ledger, Run lock
-Statement: The backlog survey never recommends, and never offers to delete, a run live in another session: a run root whose ledger carries a standing `**Step:**` line and whose `run.lock` is under an hour old takes the `running` bucket, whatever its stage or anchor match, and is never the recommended move (ADR 0163).
+Statement: The backlog survey never recommends, and never offers to delete, a run live in another session: a run root whose ledger carries a standing `**Step:**` line and whose `run.lock` is under an hour old takes the `running` bucket (a lock that names a holder session is that old exactly while the holder is listed, INV-0244), whatever its stage or anchor match, and is never the recommended move (ADR 0163).
 Breaks: silently
 Check: none — the survey is prose a model runs, and final-reviewer's invariant compliance judges it
 Paths: plugin/skills/status/SKILL.md
@@ -1950,10 +1950,10 @@ Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plug
 
 Class: correctness
 Concepts: Run lock, Lock holder, Pre-run lock
-Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, or cannot be read, or a missing `claude`, reads a lock by its mtime and never as gone. Every lock reader (`/superdev:status`, `abandon`, the `lock` verb, and `scope.js open`) takes its verdict from this one rule, so no two of them disagree on one lock.
+Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, or cannot be read, or a missing `claude`, reads a lock by its mtime and never as gone. Every lock reader (`/superdev:status`, `abandon`, the `lock` verb, and `scope.js open`) takes its verdict from this one rule, so no two of them disagree on one lock. A lock whose holder is the caller's own session, named by `--session`, is no other session's: `scope.js open` and `abandon` pass it like a matching nonce.
 Breaks: silently
-Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable
-Symbols: readLock, verbLock
+Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable; tests/scope-prerun.test.js — `open` and `abandon` given the holder's own `--session` pass its lock and another session's stay refused
+Symbols: readLock, verbLock, lockJudge
 Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js
 
 ### INV-0245

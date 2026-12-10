@@ -25,7 +25,7 @@ Applies to every start. Write only these: the session's pre-run lock (**The pre-
 
 **Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command brainstorm`.
 
-**Recording.** Applies when `$ARGUMENTS` names a store record, right after the write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>` with the reference as `$ARGUMENTS` gives it.
+**Recording.** Applies when `$ARGUMENTS` names a store record, right after the write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} '<reference>'` with the reference as `$ARGUMENTS` gives it, single-quoted so a leading `#` stays part of the argument.
 
 **A failure.** Applies to a `prerun` call that prints a failure. The command goes on.
 

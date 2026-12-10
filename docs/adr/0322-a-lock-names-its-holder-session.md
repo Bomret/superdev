@@ -30,6 +30,9 @@ participant's liveness from that listing, and rejected a process id because a pi
    the lock by its mtime, never as gone.
 3. A writer records a holder only after a readable listing names its own session id. Otherwise it writes the lock
    without one.
+3a. A lock whose holder session is the caller's own is no other session's lock: `scope.js open` and `abandon`, each
+   given `--session`, treat it as they treat a matching nonce, so an interrupted plan re-run in the same window opens
+   again and abandons its own run.
 4. `/superdev:brainstorm` and `/superdev:plan` each write a **pre-run lock**, `.superdev/locks/<session>.lock` in the
    main checkout, from their start, and remove it at every exit. Every `scope.js open` call copies plan's holder and
    records into `run.lock`, a re-open under a revised label included, and status counts a record both locks name once.

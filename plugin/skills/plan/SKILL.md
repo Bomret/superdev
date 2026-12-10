@@ -30,15 +30,15 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 **Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command plan`. Keep the lock through the whole plan, `open` included.
 
-**Recording.** Applies whenever the operator picks or absorbs an intent record or a triage record, at the moment of the pick. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>...` with each such reference as the store document writes it.
+**Recording.** Applies whenever the operator picks or absorbs an intent record or a triage record, at the moment of the pick. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} '<reference>'...` with each such reference as the store document writes it, each one single-quoted so a leading `#` stays part of the argument.
 
 **A failure.** Applies to a `prerun` call that prints a failure. The command goes on.
 
 ## The closing message
 
-**Removing the lock.** Applies to every message this command ends on. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
+**Removing the lock.** Applies to every message this command ends on with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
 
-**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead.
+**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 ## 0. Config
 
@@ -172,7 +172,7 @@ A new-feature plan loads neither reference.
 | First line | Action |
 |---|---|
 | `cut`, `reused`, or `existing` | Write that capture, and every capture after it (`CONTEXT.md`, every `docs/adr/` file, `docs/invariants.md`, `docs/architecture.md`), into the scopetree. Nothing this step writes lands in the invoking checkout. |
-| `locked` | Another plan session holds this feature: stop, naming the lock it printed. |
+| `locked` | Another plan session holds this feature: stop, naming the lock it printed. A lock held by this session's own id never answers `locked`. |
 | `not-contained` | Show the commits it printed, ask, and name the rename remedy it printed. Where its last line is `refetch timed-out` or `refetch failed`, the refetch ended without a base, so the answer is the local one and carries no verdict on the branch (INV-0003, INV-0009): say the second pass did not run, name that line, and ask with the answer named as local. Where its last line is `local <verb> no verdict`, a signal ended that local read, so the answer is no verdict on the branch (INV-0003, INV-0009): say so, name the read, offer to run `open` again, and name no rename remedy. |
 | `dirty` or `held` | Name what it printed and stop. |
 

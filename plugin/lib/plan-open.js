@@ -161,12 +161,14 @@ function verbOpen(cwd, args) {
   }
   const existing = stage === 'planned';
 
-  // A fresh lock held by another nonce stops the run. On a planned ledger the other session counts as live only
+  // A fresh lock held by another nonce and another session stops the run. On a planned ledger the other session counts as live only
   // while its step stands, the rule /superdev:status applies (ADR 0163): a plan run that finished cleared it.
   const held = readRunLock(lockPath, 'open');
   const judge = lockJudge();
   const verdict = held && judge(held);
-  if (held && verdict.live && held.nonce !== lock && (!existing || step !== null)) {
+  // The caller's own session counts as a matching nonce: a plan interrupted before its step block re-runs in the same window (ADR 0322).
+  const ownSession = Boolean(held && held.session && session !== undefined && held.session === session.toLowerCase());
+  if (held && verdict.live && held.nonce !== lock && !ownSession && (!existing || step !== null)) {
     const age = verdict.bySession ? `held by the live session ${held.session}` : `under an hour old (${Math.round(held.age / 60000)} min)`;
     return report(stop('locked', [`a run lock ${age} names another session: ${held.text}`]));
   }

@@ -165,6 +165,35 @@ test('a bad session id writes no file anywhere; a record with a newline adds no 
   assert.deepStrictEqual(lines, ['pre-run', 'command=plan', 'record=#1 session=evil command=plan', `session=${SID}`]);
 });
 
+test('a record with no reference, as an unquoted #<n> leaves it in a shell, prints one line and changes nothing', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  const before = read(f.lockOf(SID));
+  const r = f.run(['prerun', 'record', '--session', SID]);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(r.out, 'prerun record: no reference given, nothing recorded');
+  assert.strictEqual(read(f.lockOf(SID)), before);
+});
+
+test('a plan re-run by the session that holds the run lock opens again, and abandon takes --session to pass the same lock', () => {
+  const f = fixture();
+  f.listing(SID);
+  const o = f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const again = f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(again.out.split('\n')[0], 'existing', again.err);
+  const other = f.run(['open', 'fix/repro', '--base', 'main', '--session', OTHER], f.repo);
+  assert.strictEqual(other.out.split('\n')[0], 'locked', 'a different session stays locked out');
+  const root = path.join(f.repo, '.superdev', 'scopes', 'repro');
+  const refused = f.run(['abandon', 'inventory', '--root', root, '--base', 'main'], f.repo);
+  assert.notStrictEqual(refused.status, 0);
+  assert.match(refused.err, /held by the live session/);
+  assert.notStrictEqual(f.run(['abandon', 'inventory', '--root', root, '--base', 'main', '--session', OTHER], f.repo).status, 0, 'another session is refused');
+  const own = f.run(['abandon', 'inventory', '--root', root, '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(own.status, 0, own.err);
+});
+
 test('open --session copies the pre-run lock records into run.lock, and list names it under the run root', () => {
   const f = fixture();
   f.listing(SID);

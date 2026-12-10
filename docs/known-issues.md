@@ -637,7 +637,9 @@ Verified 2026-12-09, on Claude Code 2.1.327: a `claude -p --session-id d865c44d-
 
 The run lock names its holder session by this listing too: a lock is live exactly while a readable listing names the holder's
 id, and a listing that fails, hangs past its 5 s bound, prints no JSON array of rows with a string `sessionId`, or prints `[]`
-reads the lock by its mtime (ADR 0322, INV-0244). A `claude` that is missing or cannot start reads the same way.
+reads the lock by its mtime (ADR 0322, INV-0244). A `claude` that is missing or cannot start reads the same way. On native Windows
+the listing spawns `claude` without a shell, which does not resolve a `claude.cmd` shim, so the call fails with `ENOENT` and every
+holder lock reads by its mtime. This is the same fallback and is untested on Windows.
 
 Verified 2026-12-10, on Claude Code 2.1.327: `claude agents --json`, run from the repository during a plan session, printed four
 rows of `kind` `interactive`, two with `status` `busy` and two with `status` `waiting`, so an idle interactive session
