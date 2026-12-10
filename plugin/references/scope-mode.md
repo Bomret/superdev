@@ -174,10 +174,11 @@ nearest and written `<n>m`:
 
 - **`proceed planned`** → stage `planned`, any lock age: `/superdev:plan` cut this and nobody has implemented a slice
   yet. Proceed.
-- **`proceed absent`** and **`proceed stale <age>`** → no lock, or a lock an hour old or older, at any other stage.
+- **`proceed absent`** and **`proceed stale <age>`** → no lock, a lock an hour old or older, or a lock whose holder session
+  `claude agents --json` no longer lists, at any other stage.
   Proceed.
 - **`live <age> <stage> <lock content>`** → a lock under an hour old at any other stage, a lock dated in the future
-  included: a live implement run (`CONTEXT.md`). Attended: name the lock's age and content and the ledger's stage, and
+  included, or a lock whose holder session `claude agents --json` lists: a live implement run (`CONTEXT.md`). Attended: name the lock's age and content and the ledger's stage, and
   ask whether to continue. Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
 - **A lock that is no regular file, or cannot be read**, at any stage, `planned` included → the verb refuses with one
   line naming it. Surface that line and stop.
@@ -193,13 +194,13 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
   while it works.
 - A session end: its closing trace lines leave the lock fresh for an hour after the session stopped.
 - Another session's work in the run's trees: its trace lines keep the run's lock fresh too.
-- An identity scheme: this check reads the lock's mtime and never its content, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
+- An identity scheme: this check reads the lock's mtime and its holder lines and never its first line, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.
 
 **Plan's check.** Applies to `/superdev:plan`, which checks through `scope.js open` and not through the liveness check.
 Each plan run writes a nonce of its own into the lock, `plan <nonce>`, and passes it back on its later calls. `open`
-stops with `locked` on a lock under an hour old that names another nonce: with no live ledger, on any such lock; on a
+stops with `locked` on a live lock (under an hour old, or held by a listed session) that names another nonce: with no live ledger, on any such lock; on a
 `planned` ledger, only while the ledger's step stands.
 
 **Writing the lock.** Applies to the execution playbooks and `/superdev:plan`, right after their own cut. Write
@@ -224,7 +225,7 @@ Never create the lock: a missing lock there means no live run to refresh. A cond
 lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
-chain, and a lock older than an hour is dead. Every line written to the run's `trace.log` refreshes it too, from the
+chain, and a lock older than an hour is dead (INV-0244). A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young (ADR 0322). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every line written to the run's `trace.log` refreshes it too, from the
 run-trace hook's edit, run, and dispatch lines and the `scope.js` verbs' lines; that refresh creates no lock and
 leaves its content as it is.
 

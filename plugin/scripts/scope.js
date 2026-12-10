@@ -71,6 +71,7 @@ const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
+const libPreRunLock = () => require('../lib/pre-run-lock.js');
 const libRedEvidence = () => require('../lib/red-evidence.js');
 const libRoute = () => require('../lib/route.js');
 const libConfig = () => require('../lib/config.js');
@@ -616,6 +617,10 @@ function run(argv, cwd, stdinJson) {
     // No --root: dod-own trims an anchor's Definition of Done on stdin to one component's lines, no ledger, no store call (ADR 0285).
     case 'dod-own':
       libDodOwn().verbDodOwn(args, stdinJson);
+      break;
+    // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
+    case 'prerun':
+      libPreRunLock().verbPrerun(cwd, args);
       break;
     // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, `set … question -`, and `steer … hint` read stdin.
     case 'conduct':

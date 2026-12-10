@@ -32,7 +32,7 @@ const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
 const { realish } = require('./discard.js');
 const { resolveRemote } = require('./remote.js');
-const { readLock, STALENESS_MS } = require('./run-lock.js');
+const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
@@ -71,7 +71,7 @@ const isPrototypeName = (v) => v.startsWith(PROTOTYPE_PREFIX) && SLUG_RE.test(v.
 
 function parseArgs(sub, args) {
   const opts = {};
-  const flags = { '--root': 'root', '--base': 'base', '--remote': 'remote', '--intent-file': 'intentFile', ...(sub === 'apply' ? { '--token': 'token' } : {}) };
+  const flags = { '--root': 'root', '--base': 'base', '--remote': 'remote', '--intent-file': 'intentFile', '--session': 'session', ...(sub === 'apply' ? { '--token': 'token' } : {}) };
   const ownFlag = (v) => Object.hasOwn(flags, v) || v === '--prototype' || v === '--design-page';
   const prefix = `abandon ${sub}: `;
   const rest = [...args];
@@ -301,7 +301,7 @@ function detourInventory(cwd, { base, remote: given, intentFile, prototypes, des
 
 // Refuses a run that cannot be abandoned and returns what the inventory reads from: the run root, its scope, ledger values,
 // and the repository's main working tree.
-function checkRun(cwd, rootArg, base, given) {
+function checkRun(cwd, rootArg, base, given, session) {
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const scopes = realish(path.join(mwt, '.superdev', 'scopes'));
@@ -322,18 +322,24 @@ function checkRun(cwd, rootArg, base, given) {
   const type = branch.split('/')[0];
   if (branch !== `${type}/${scope}` || !CHANGE_TYPES.includes(type)) fail(`abandon: the **Branch:** line ${branch} is not <type>/${scope}`);
   const lock = readLock(path.join(root, 'run.lock'), 'abandon');
-  if (lock && lock.age < STALENESS_MS) {
+  const verdict = lock && lockJudge()(lock);
+  // A lock held by the caller's own session is no other session's run (ADR 0322): the session that runs `abandon` may remove it.
+  const own = Boolean(lock && lock.session && session !== undefined && lock.session === String(session).toLowerCase());
+  if (lock && verdict.live && !own) {
+    const lockFile = path.join(root, 'run.lock');
+    const text = lock.text.replace(/\s+/g, ' ');
+    if (verdict.bySession) fail(`abandon: the run lock ${lockFile} is held by the live session ${lock.session} (${text}). Abandon offers no override while that session lives`);
     const staleAt = new Date(Date.now() - lock.age + STALENESS_MS).toISOString();
-    fail(`abandon: the run lock ${path.join(root, 'run.lock')} is under an hour old (${lock.text.replace(/\s+/g, ' ')}); it goes stale at ${staleAt}. Abandon cannot tell a stopped session from a live one and offers no override`);
+    fail(`abandon: the run lock ${lockFile} is under an hour old (${text}); it goes stale at ${staleAt}. Abandon cannot tell a stopped session from a live one and offers no override`);
   }
   return { mwt, root, scope, stage, branch, remote, lock };
 }
 
 // The inventory of a run: `{ items, lines, token, root, scope, branch, remote, stateRemote, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
-function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designPages = [] }) {
+function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designPages = [], session }) {
   if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages });
-  const run = checkRun(cwd, rootArg, base, given);
+  const run = checkRun(cwd, rootArg, base, given, session);
   const { mwt, root, scope, stage, branch, remote, lock } = run;
   const items = [];
   // A `git remote` read with no verdict (ADR 0290) leaves the tracking ref unread: it is listed at tip `-`, marked unknown.

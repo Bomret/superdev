@@ -102,6 +102,8 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       'conduct',
       // afk writes the afk record under .superdev/afk/, no run root, so it has no trace to append to (ADR 0306).
       'afk',
+      // prerun writes the pre-run lock under .superdev/locks/, no run root, so it has no trace to append to (ADR 0322).
+      'prerun',
       // gate decides from stdin and writes nothing (ADR 0305).
       'gate',
       // design names and moves a design page under .superdev/design/, no run root, so it has no trace to append to.

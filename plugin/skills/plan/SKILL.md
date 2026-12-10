@@ -28,9 +28,19 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
+## The pre-run lock
+
+**Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command plan`. Keep the lock through the whole plan, `open` included.
+
+**Recording.** Applies whenever the operator picks or absorbs an intent record or a triage record, at the moment of the pick. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} '<reference>'...` with each such reference as the store document writes it, each one single-quoted so a leading `#` stays part of the argument.
+
+**A failure.** Applies to a `prerun` call that prints a failure. The command goes on.
+
 ## The closing message
 
-Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead.
+**Removing the lock.** Applies to every message this command ends on with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
+
+**Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 ## 0. Config
 
@@ -171,14 +181,14 @@ A new-feature plan loads neither reference.
 
 **Lazy durable files.** Applies to every capture file. Create it only when the first term, decision, or rule crystallises, never as empty scaffolding. Follow `docs/agents/documentation.md` for where it lives, updating the relevant `AGENTS.md` concisely, and leave the authoritative reconcile and stale removal to `/superdev:document`.
 
-**Opening the run.** Applies the moment the first capture crystallises, never earlier. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" open <type>/<scope> --base <base> --remote <remote>`, leaving out `--remote` when `<remote>` is `absent`. Keep the `root` and `lock` lines it prints, and act on its first line by the table below.
+**Opening the run.** Applies the moment the first capture crystallises, never earlier. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" open <type>/<scope> --base <base> --remote <remote> --session ${CLAUDE_SESSION_ID}`, leaving out `--remote` when `<remote>` is `absent`. Keep the `root` and `lock` lines it prints, and act on its first line by the table below.
 
 - `open` applies `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and `scope-mode.md`'s `## The run lock` for `/superdev:plan`: it cuts or reuses `<type>/<scope>` into the scopetree (an append onto a `planned` ledger finds both there and cuts nothing), writes `<run-root>/run.lock`, writes an empty `planned` ledger when none exists, and records the plan step.
 
 | First line | Action |
 |---|---|
 | `cut`, `reused`, or `existing` | Write that capture, and every capture after it (`CONTEXT.md`, every `docs/adr/` file, `docs/invariants.md`, `docs/architecture.md`), into the scopetree. Nothing this step writes lands in the invoking checkout. |
-| `locked` | Another plan session holds this feature: stop, naming the lock it printed. |
+| `locked` | Another plan session holds this feature: stop, naming the lock it printed. A lock held by this session's own id never answers `locked`. |
 | `not-contained` | Show the commits it printed, ask, and name the rename remedy it printed. Where its last line is `refetch timed-out` or `refetch failed`, the refetch ended without a base, so the answer is the local one and carries no verdict on the branch (INV-0003, INV-0009): say the second pass did not run, name that line, and ask with the answer named as local. Where its last line is `local <verb> no verdict`, a signal ended that local read, so the answer is no verdict on the branch (INV-0003, INV-0009): say so, name the read, offer to run `open` again, and name no rename remedy. |
 | `dirty` or `held` | Name what it printed and stop. |
 
@@ -205,7 +215,7 @@ A kept design page still under its draft name → after `cut`, `reused`, or `exi
 5. `git branch -D <old-type>/<old-slug>`.
 6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
 7. Delete `.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
-8. Run `open` under the revised label.
+8. Run `open` under the revised label, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index .superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
 10. **The page.** A kept design page moves to the revised slug by design-sketch.md's **The feature label renames the page**. No kept page skips this step.
 
@@ -358,7 +368,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The expected tier.** Applies to every plan. Tell the user the execution tier `/superdev:implement` derives fresh from the final count of `behavior` slices, informational only and persisted nowhere: **3 or fewer `behavior` slices → `lite`**, whatever the number of `mechanical` and `docs` slices (the controller implements each slice inline in a single scopetree, no per-slice review), **more than 3 `behavior` slices → `full`** (parallel slicetrees + implementer/reviewer subagents, the controller building each `docs` and one-file `mechanical` slice itself). Either tier hands off to `/superdev:review` once every slice is on the scope branch, whatever the slices' types.
 
-**Opening the run again.** Applies to every plan, except a multi-repository plan whose invoking repository gets no slice and no capture (§3). Run §2's `scope.js open` call, adding `--lock <nonce>` with the nonce §2's call printed when there was one; its outcomes are §2's. Where no capture crystallised, this is the run's first `open`, and it cuts; otherwise it reads `existing` and refreshes the lock.
+**Opening the run again.** Applies to every plan, except a multi-repository plan whose invoking repository gets no slice and no capture (§3). Run §2's `scope.js open` call, with its `--session ${CLAUDE_SESSION_ID}` and adding `--lock <nonce>` with the nonce §2's call printed when there was one; its outcomes are §2's. Where no capture crystallised, this is the run's first `open`, and it cuts; otherwise it reads `existing` and refreshes the lock.
 
 **The scopetree commit.** Applies to every plan, except a multi-repository plan whose invoking repository gets no slice and no capture (§3). Run `git -C <run-root>/scopetree add` and `commit` on whatever `CONTEXT.md`, `docs/adr/`, `docs/invariants.md`, and `docs/architecture.md` changes §2 wrote there, which is nothing on a run where no capture crystallised. Compose its message per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, with this plan's change type, its slug, and the scope anchor's store reference. Where §2's **A target in another scope** recorded a seed, add its line `Target seeded from <full commit>` to the message. A commit git refuses is reported with git's own output, and the plan stops there with the changes uncommitted in the scopetree. The invoking checkout is never staged, committed, or switched.
 
