@@ -282,8 +282,8 @@ lands the same way whether or not this store carries a snapshot.
 | `blocked` | open + label `blocked` | swap label while stuck |
 | `merged` (done) | **closed**, no status label | **Close an issue** after merge |
 
-The **epic** takes the label `in-progress` when the run starts, and closes once every slice issue is
-closed. A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
+The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
+`/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
 merge, and closes once, when `/superdev:wrap-up` runs. Every status write is best-effort: the run ledger
 drives control flow, so a failed label or close call is logged and the run continues.
 

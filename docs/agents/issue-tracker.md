@@ -290,8 +290,8 @@ every lifecycle point (`plan-contract.md` → *Slice lifecycle & status*):
 | `blocked` | open + label `blocked` | swap label while stuck |
 | `merged` (done) | **closed**, no status label | **Close an issue** (*gh conventions*) after merge |
 
-The **epic** takes the label `in-progress` when the run starts, and closes once every slice issue is
-closed. A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
+The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
+`/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
 merge, and closes once, when `/superdev:wrap-up` runs. Every label swap is read back. All of this is
 best-effort, because the run ledger drives control flow: a failed label or close call is logged and the
 run continues.

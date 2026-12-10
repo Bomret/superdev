@@ -115,8 +115,10 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
      clause), in every status, so a merged slice, whose close removed the label, still lists under its
      anchor. A single-slice feature's lone issue is the anchor, and this search returns nothing for it.
 
-  The listing is both responses together, deduplicated on `key`. No anchor in the first response (every
-  root done, or none) leaves the second search unmade.
+  The listing is both responses together, deduplicated on `key`. The second search runs for whatever
+  anchor **Recognise one** finds in the first response, a single done root included: a root closed outside
+  superdev's **Close an issue**, which keeps its feature label, lists its children this way. No anchor in
+  the first response (no root, or an Ambiguous shape) leaves the second search unmade.
 - **Delete a feature label**: `none`. A Jira label is no object of its own and lives only while an issue
   carries it, and every close removes the feature label from its issue, so this store deletes no label.
   `/superdev:wrap-up` and `/superdev:abandon` read `none` as a store that deletes no label.
@@ -166,7 +168,8 @@ Epic on a multi-slice feature and the lone slice issue on a single-slice one. An
 allows is skipped by every listing below.
 
 - **Recognise one.** An absent `fields.parent` key and a `null` value both mark a root. Prefer the root
-  that is not done (**Done**); a single done root with no other candidate is the anchor too.
+  that is not done (**Done**); with no root that is not done, a single done root is the anchor too, and
+  **List feature slices** lists its children.
 - **List the candidates.** The live feature labels: one open-issue listing, `GET
   <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND statusCategory != Done` (plus the
   component clause) and `fields=labels`, paged per **Paging**, keeping each label an open issue carries
