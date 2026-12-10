@@ -122,6 +122,9 @@ function init(cwd, args) {
     const label = at < 0 ? '' : g.slice(at + 1);
     if (!KEY_RE.test(key) || !isLabel(label)) fail(`afk init: --anchor "${g}" is not <key>:<type>/<slug> (a key with no ":", a feature label)`);
     if (anchors.some((a) => a.key === key)) fail(`afk init: anchor key "${key}" is given twice`);
+    const slug = label.slice(label.indexOf('/') + 1);
+    const same = anchors.find((a) => a.label.slice(a.label.indexOf('/') + 1) === slug);
+    if (same) fail(`afk init: anchors ${same.key} (${same.label}) and ${key} (${label}) share the slug "${slug}", which names one run root; give each anchor its own slug`);
     anchors.push({ key, label, state: 'pending' });
   }
   const dir = afkDir(cwd);
