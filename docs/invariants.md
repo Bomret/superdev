@@ -1936,3 +1936,23 @@ Statement: A slice store identifies each native blocker it reads by its reposito
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
+
+### INV-0244
+
+Class: correctness
+Concepts: Run lock, Lock holder, Pre-run lock
+Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, or cannot be read, or a missing `claude`, reads a lock by its mtime and never as gone. Every lock reader (`/superdev:status`, `abandon`, the `lock` verb, and `scope.js open`) takes its verdict from this one rule, so no two of them disagree on one lock.
+Breaks: silently
+Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable
+Symbols: readLock, verbLock
+Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js
+
+### INV-0245
+
+Class: correctness
+Concepts: Run lock, Lock holder
+Statement: A lock's first line is its compatibility surface. Holder lines follow it as `key=value` lines, and every nonce match, every printed lock text, and `abandon`'s confirmation hash read the first line alone, so a holder written, rewritten, or stripped changes none of them, and an older plugin version reading the lock still matches its nonce.
+Breaks: silently
+Check: tests/scope-lock.test.js — a lock carrying holder lines prints the same `live` line, and `abandon` the same confirmation token, as the same lock without them
+Symbols: readLock, verbLock
+Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js
