@@ -262,7 +262,6 @@ closed once the slice's commit lands on the scope branch.
 ## When a skill says "load slices from the store"
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
-the mapping above, each slice's blockers through **Read a slice's blockers**, which states how a blocker
-maps to a slice. Fan the per-slice reads out in
+the mapping above, each slice's blockers through **Read a slice's blockers**. Fan the per-slice reads out in
 parallel. No epic among the results (single-slice feature) → the global DoD is the lone slice issue's own
 `acceptance`.

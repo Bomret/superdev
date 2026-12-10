@@ -33,7 +33,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   `false`; the write and its refusals are `docs/agents/issue-tracker-plan.md`'s **Record a dependency**.
 - **List a slice's native blockers:** `tea api -i '/repos/{owner}/{repo}/issues/<index>/dependencies?page=<p>&limit=50'`,
   paged from `page=1` until a page returns fewer than 50 entries. Each entry is an issue. Identify it by
-  its repository and number (INV-0242): match its `html_url` against the `url` of each slice beneath the
+  its repository and number (INV-0242): match its `html_url` against tea's `url` (the issue's web URL) of each slice beneath the
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
   bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
@@ -80,8 +80,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   listing lacks the name.
 - **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels,url --labels
   <type>/<feature> --state all --page <p> --limit 50`, paged until a page returns fewer than 50 entries.
-  `tea issues list` returns issues only. Its `url` field is the issue's web URL, the form **List a
-  slice's native blockers** matches against.
+  `tea issues list` returns issues only.
 - **Read a slice:** `tea issues <index> -o json`.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
@@ -298,7 +297,6 @@ closed once the slice's commit lands on the scope branch.
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
 the mapping above, each slice's blockers parsed from its `**Depends on:**` body lines, or read through
-**List a slice's native blockers**, every page, when the unit is enabled, which states how a blocker
-maps to a slice. Fan the per-slice reads out in parallel. No `epic`-labelled
+**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. No `epic`-labelled
 issue among the results (single-slice feature) → the global DoD is the lone slice issue's own
 `acceptance`.

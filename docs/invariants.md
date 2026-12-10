@@ -1932,7 +1932,7 @@ Paths: plugin/lib/conduct-status.js, plugin/lib/now-line.js, plugin/skills/condu
 
 Class: correctness
 Concepts: Slice store, Slice, Depends-on
-Statement: A slice store identifies each native blocker it reads by the blocker's repository and number, never by its bare number, so an issue of another repository never reads as a slice of this feature that shares its number.
+Statement: A slice store identifies each native blocker it reads by its repository and number, or by an identifier that already names its project (a Jira key), never by a bare number, so an issue of another repository never reads as a slice of this feature that shares its number.
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
