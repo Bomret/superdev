@@ -1,3 +1,11 @@
+## [0.139.1](https://github.com/Bomret/superdev/compare/v0.139.0...v0.139.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **scope-anchor:** read two or more closed roots with no open one as ambiguous ([#916](https://github.com/Bomret/superdev/issues/916)) ([82c1823](https://github.com/Bomret/superdev/commit/82c1823e8d8f2227af0d42190dd37838a32314f7))
+* **slice-store-seed-holes:** define every shape a slice-store seed meets and agree with its callers ([36fb6d1](https://github.com/Bomret/superdev/commit/36fb6d1a03bd1ac8c0325de17a498c1774f392f0)), closes [#917](https://github.com/Bomret/superdev/issues/917) [#924](https://github.com/Bomret/superdev/issues/924) [#920](https://github.com/Bomret/superdev/issues/920) [#922](https://github.com/Bomret/superdev/issues/922) [#918](https://github.com/Bomret/superdev/issues/918) [#919](https://github.com/Bomret/superdev/issues/919) [#921](https://github.com/Bomret/superdev/issues/921) [#923](https://github.com/Bomret/superdev/issues/923)
+
 # [0.139.0](https://github.com/Bomret/superdev/compare/v0.138.1...v0.139.0) (2026-12-10)
 
 
