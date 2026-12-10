@@ -49,6 +49,7 @@ const {
   scanPastPrSkills,
   scanNoOfferStart,
   scanRetiredScopeTerms,
+  scanObservationCausation,
   scanNoCiWait,
   scanConductPermissionModes,
   scanHeadlessBgWait,
@@ -211,6 +212,12 @@ module.exports = [
     ok: 'no shipped Markdown names `MLP`, "Minimal Lovable Product", or "rejected direction" (ADR 0289)',
     run: scanRetiredScopeTerms,
     format: (g) => `plugin/${g.source}:${g.line} names \`MLP\`, "Minimal Lovable Product", or "rejected direction" — write the run goal, and lead each cut with its horizon (ADR 0289)`,
+  },
+  {
+    id: 'observation-causation',
+    ok: 'no shipped Markdown decides an observation by whether the scope caused the defect (ADR 0325)',
+    run: scanObservationCausation,
+    format: (g) => `plugin/${g.source}:${g.line} decides an observation by whether the scope caused the defect — apply the relation test (scope-findings.md \`## Related defects\`, ADR 0325)`,
   },
   {
     id: 'no-ci-wait',

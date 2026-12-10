@@ -39,6 +39,10 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Degraded:**`** — the run's degrade record, per `scope-findings.md`'s `## Degraded passes`.
 - **`**Unresolved:**`** — the run's unresolved-defect record, per `scope-findings.md`'s `## Unresolved defects`.
 - **`**Deferred:**`** — the run's deferred-finding record, per `scope-findings.md`'s `## Deferred findings`.
+- **`**Related:**`** — the run's related defects awaiting the scope review, per `scope-findings.md`'s `## Related
+  defects`. Written with `related add`, removed bullet by bullet with `related resolve`, and read with `get related`.
+  While one bullet stands, `stage set` refuses `reviewed`, `documented-unreviewed`, `documented`, and `submitted`,
+  naming `/superdev:review` (INV-0249).
 - **`**Minors:**`** — the run's Minor queue. Its rules are in **The Minor queue**.
 - **`**Prototypes:**`** — the prototype branches this run pushed, one bullet `- prototype/<scope>/<slug> <commit>` per
   branch, keyed by branch. `prototype push` writes it, `init` over a `planned` ledger keeps it, and `prototype push
@@ -169,7 +173,7 @@ stopped.
 
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
-`unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `minors add`, `minors clear`, `docs set`,
+`unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
 `docs clear`, `pr set`, `pr clear`, `reviewed set`, `reviewed clear`, `suite set`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the

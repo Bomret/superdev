@@ -18,8 +18,8 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'minors', 'denials', 'suite', 'failed'];
-const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'minors', 'failed'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed'];
+const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
 const spawnState = (args, env) => {
   const res = cp.spawnSync(process.execPath, [scopePath, 'state', ...args], { cwd: tmp, encoding: 'utf8', timeout: 30000, env });
@@ -44,6 +44,7 @@ test('A run fixture carrying every ledger field initialises', () => {
     ['unresolved', 'add', 'second'],
     ['degraded', 'add', 'pass degraded (2026-08-06)'],
     ['deferred', 'add', 'later thing'],
+    ['related', 'add', 'a related defect — #7'],
     ['minors', 'add', '01'],
   ]) {
     const [verb, ...rest] = a;

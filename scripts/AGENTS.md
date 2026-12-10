@@ -54,7 +54,7 @@ loads when a verb that uses it runs, through an accessor that names the module i
 `--related` require scan still reaches it. `scope.js` exports only the names a requirer uses. A name it re-exports from a
 lazily loaded module is a getter that returns that module's own value. No module requires an entry point. `scope.js` owns the ledger's schema through `ledger.js` and is the only `ledger.md` read and write path in the chain:
 `open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>]`, `init`, `stage set`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`,
-`deferred add|resolve`, `minors add <slice-id>|clear`,
+`deferred add|resolve`, `related add|resolve`, `minors add <slice-id>|clear`,
 `docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `ledger docs restart` claim to the trace, INV-0229), `pr set <n>|clear`,
 `reviewed set --branch <b> [--tip <sha>]|clear` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
@@ -62,7 +62,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite set <green|red|denied|none> <sha>`,
 `suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
-`get stage|branch|anchor|slices|unresolved|degraded|deferred|minors|denials|docs|pr|reviewed|covered|suite|failed`,
+`get stage|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
@@ -153,8 +153,8 @@ an unattended run caps at two (ADR 0041). `degraded reset-denials` appends a bul
 returns the whole budget while every recorded denial stays on the line (ADR 0044). Both prefixes are
 structural, so plain `degraded add` refuses a text beginning with either and names the subcommand that
 owns it. `get degraded` prints every bullet whatever its prefix, prefixes intact.
-`unresolved add -`, `deferred add -`, `deferred resolve -`, `degraded add -`, `degraded add-denial -`, and `degraded
-reset-denials -` — the sole word `-` past the subcommand — read the
+`unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,
+`degraded add-denial -`, and `degraded reset-denials -` — the sole word `-` past the subcommand — read the
 bullet text from stdin, one trailing newline stripped, instead of a shell-interpolated argument
 (`references/dod-ticks.md`, triage #680); a classifier's own refusal (`add-denial`) or an operator's own
 reason (`reset-denials`) can carry a quote just as easily as any other bullet text. Any other shape of
@@ -203,12 +203,18 @@ ledger stage reads `shipped` prints a row with no slice count and no tally, and 
 ledger stage reads `closed` prints no row. When every run root is closed and carries no note, `status` prints
 `No open superdev runs in this repo.`
 `hooks/scope-prune.js` (ADR 0007) is about to reap that run root, so per-slice detail is no longer
-work in flight. Its `**Degraded:**` line, its `**Unresolved:**` line, its `**Deferred:**` line, its `**Minors:**` line, and its
+work in flight. Its `**Degraded:**` line, its `**Unresolved:**` line, its `**Deferred:**` line, its `**Related:**` line, its `**Minors:**` line, and its
 staged-page notes still print, because each is otherwise recorded nowhere else. `deferred add`
 carries no `clear` counterpart: a defect stops being true once a run re-verifies the scope green, while
 unplanned work stays unplanned until somebody plans it (ADR 0035). `deferred resolve` removes one finding
 the same run fixed after all (ADR 0121). It matches the exact bullet text, removes every identical bullet,
 drops the line once none remain, and refuses text that matches no bullet, leaving the ledger unchanged.
+
+`related add` and `related resolve` write the `**Related:**` line, one bullet per related defect awaiting the scope
+review (ADR 0325, INV-0249). `resolve` matches as `deferred resolve` does. While a bullet stands, `stage set` refuses
+`reviewed`, `documented-unreviewed`, `documented`, and `submitted`, naming `/superdev:review` and the standing bullets
+(`ledger-lifecycle.js`'s `verbStage`). A same-stage write, every earlier stage, and `shipped` and `closed` pass.
+`adopt` refuses a payload with more than one `**Related:**` line.
 
 `minors add <slice-id>` and `minors clear` write the Minor queue (ADR 0174, INV-0171). They write the `**Minors:**`
 line, which holds one bullet per full-tier slice that merged with open Minor findings. Each bullet names the slice by
@@ -483,7 +489,7 @@ token names is dead. A waiter also breaks `digest.lock` when the lock is older t
 holds a root's lock and takes it again runs inside its own hold. Neither file is pushed with the run state. `run-check.js`'s
 `checkRun(root)` compares both files with the digest before a verb writes to the run: `scope.js` calls it once from
 `writtenRoot` for every verb that names `--root` and writes
-(`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
+(`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
 `base set`, every `suite` subcommand), and `init`, `open`, and `test` call it in their own verbs. A file that
 differs, or that was deleted while its digest was present, prints one stderr warning naming the file and appends a `tamper <file>`
 trace line. The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
@@ -1522,6 +1528,7 @@ document, and that check's row names it.
 | `past-pr-skills` | the skills a chain start reaches (review, document, submit-pr, ship, verify-ship, wrap-up), plus publish-kb, carry no `disable-model-invocation: true` in their frontmatter, where CRLF reads as LF. A verify-ship or wrap-up that names `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`. Ship, verify-ship, and `references/response-shapes.md` name no `--from-ship`. Every line of `references/review-scope-mode.md` and `skills/document/SKILL.md` that starts `/superdev:ship` names `scope.js consent`. Every line of `skills/submit-pr/SKILL.md` that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0253, ADR 0268) | structural |
 | `no-offer-start` | no file of the shipped tree, `AGENTS.md` included, names `start_session` or the removed offer's marker line; the bare word "offer" stays free, so plan's intent and triage offers pass (ADR 0253) | prohibition |
 | `retired-scope-terms` | no Markdown file at any depth under `plugin/`, its `AGENTS.md` files included, names a retired scope term: `MLP` as a whole, case-sensitive word, the phrase "Minimal Lovable Product", or the phrase "rejected direction" or "rejected directions", the phrases case-insensitive. Fenced blocks are read too, and each phrase matches across any run of whitespace, a line break included, so a wrapped phrase is caught. Each gap names its file and line. The scan reads `plugin/` alone, so `mods/` is outside it. Ceiling: a paraphrase, lowercase `mlp`, and the plural `MLPs` pass (ADR 0289) | prohibition |
+| `observation-causation` | no Markdown file at any depth under `plugin/`, its `AGENTS.md` files included, decides an observation by causation: the form "covers and the scope did not cause" or "covers it and the scope did not cause", case-insensitive. Fenced blocks are read too, and the form matches across any run of whitespace, a line break included. Each gap names its file and line. The relation test decides an observation (`references/scope-findings.md`'s `## Related defects`). Ceiling: a paraphrase of causation passes, and so does the inherited-failing-test wording ("a failing test the scope did not cause"), which is no observation test (ADR 0325) | prohibition |
 | `no-ci-wait` | no Markdown file of the shipped tree, its `AGENTS.md` files included, names a wait or a poll on CI: a `--watch` flag (`gh pr checks --watch`), `gh run watch`, or a line pairing `sleep` with a check or a status. A shell loop written over several lines is read as one line, from its `until` or `while … do` line through its `done`, so a multi-line CI wait loop is caught. A local loop on a run file and one paging through results pass. Shipped code is not scanned: the only wait on a check is `scope.js ci --wait`, bounded, which ship runs in the background (INV-0192, ADR 0255, ADR 0280) | prohibition |
 | `no-base-branch-commit` | no file under `skills/` or `references/` instructs a commit, a push, or a merge to the base branch, other than ship's host-API merge and setup's push offer (INV-0001, ADR 0282) | prohibition |
 | `conduct-permission-modes` | `skills/conduct/SKILL.md` and `skills/afk/SKILL.md` name neither `bypassPermissions` nor `dontAsk`, in any case, so the conductor and the afk driver offer only `auto`, `acceptEdits`, and `default` (INV-0224, INV-0226). A missing skill file is a gap | prohibition |

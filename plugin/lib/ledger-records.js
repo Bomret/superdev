@@ -1,6 +1,6 @@
 'use strict';
 
-// ledger-records.js: the verbs that record one fact on a ledger header or bullet line, `degraded`, `unresolved`, `deferred`, `minors`, `docs`, `pr`, and `deploy`.
+// ledger-records.js: the verbs that record one fact on a ledger header or bullet line, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, and `deploy`.
 
 const { fail } = require('./refusal.js');
 const { underRunLock } = require('./run-digest.js');
@@ -12,7 +12,7 @@ const { checkSliceId, ledgerPath, readLines, writeLines, headerRe, getHeader, in
 // names the invoked subcommand verbatim (`degraded add`, `degraded reset-denials`, …), so a refusal
 // names what the caller actually typed rather than a sibling subcommand's shape; `noun` names what the
 // missing text is called there — `reset-denials` takes a reason, everything else a bullet.
-// `unresolved add -`, `deferred add -`, `deferred resolve -`, `degraded add -`, `degraded add-denial -`, and
+// `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`, `degraded add-denial -`, and
 // `degraded reset-denials -` (every sentinel `BULLET_STDIN_SUBS` holds, for the record kinds that take it) read their
 // bullet text from stdin instead of a shell-interpolated argument (triage #680): the sentinel `-` as the sole word past
 // the subcommand means "read stdin," one trailing newline stripped, as `dod-line`'s own stdin path strips it.
@@ -106,28 +106,48 @@ function verbUnresolved(root, sub, text) {
 }
 
 // `**Deferred:**` carries a finding a fix loop (the scope review's, or the full tier's per-slice loop) handed
-// to `/superdev:plan` rather than fixed: its
-// remedy would add a capability the Definition of Done never named (ADR 0035, ADR 0097). It has no `clear`, unlike
+// to `/superdev:plan` rather than fixed: it states an enhancement whose
+// remedy would add a capability the Definition of Done never named (ADR 0035, ADR 0097, ADR 0325). It has no `clear`, unlike
 // the unresolved record it otherwise mirrors — a defect stops being true once a run re-verifies clean,
 // while unplanned work stays unplanned until somebody plans it. `resolve` removes one finding instead: the
 // one a later cycle of the same run fixed with a guard-rail remedy after all (ADR 0121). It matches the
 // exact text `get deferred` printed, removes every identical bullet, and drops the line once none remain.
 function verbDeferred(root, sub, text) {
   if (sub === 'resolve') {
-    if (!text) fail('deferred resolve needs the bullet text');
-    if (text.includes('\n')) fail('deferred resolve text must not contain a newline');
-    const lines = readLines(root);
-    const at = lines.findIndex((l) => headerRe('Deferred').test(l));
-    let end = at + 1;
-    while (at >= 0 && end < lines.length && lines[end].startsWith('- ')) end++;
-    const kept = at < 0 ? [] : lines.slice(at + 1, end).filter((l) => l !== `- ${text}`);
-    if (at < 0 || kept.length === end - at - 1) fail(`no deferred bullet reads exactly "${text}" in ${ledgerPath(root)}`);
-    lines.splice(at, end - at, ...(kept.length ? [lines[at], ...kept] : []));
-    writeLines(root, lines);
+    resolveBullet(root, 'Deferred', 'deferred', text);
     return;
   }
   if (sub !== 'add') fail(`unknown deferred subcommand "${sub}" — use add|resolve`);
   addBullet(root, 'Deferred', 'deferred add', text);
+}
+
+// The `resolve` half of a bullet record: removes every bullet under `**<name>:**` that reads exactly `text`, and the line
+// once none remain. Text no bullet matches is refused, and the ledger stays as it was. `noun` is the record's verb.
+function resolveBullet(root, name, noun, text) {
+  if (!text) fail(`${noun} resolve needs the bullet text`);
+  if (text.includes('\n')) fail(`${noun} resolve text must not contain a newline`);
+  const lines = readLines(root);
+  const at = lines.findIndex((l) => headerRe(name).test(l));
+  let end = at + 1;
+  while (at >= 0 && end < lines.length && lines[end].startsWith('- ')) end++;
+  const kept = at < 0 ? [] : lines.slice(at + 1, end).filter((l) => l !== `- ${text}`);
+  if (at < 0 || kept.length === end - at - 1) fail(`no ${noun} bullet reads exactly "${text}" in ${ledgerPath(root)}`);
+  lines.splice(at, end - at, ...(kept.length ? [lines[at], ...kept] : []));
+  writeLines(root, lines);
+}
+
+// `**Related:**` carries a related defect awaiting the scope review: a defect the run met that is related to the scope,
+// or whose relation is unclear (scope-findings `## Related defects`, ADR 0325, INV-0249). The scope review fixes it, and
+// `resolve` removes it once a re-review confirms the fix, or once the fix-loop cap moves it to `**Unresolved:**`.
+// `resolve` matches the exact text `get related` printed, as `deferred resolve` does. While a bullet stands, `stage set`
+// refuses every stage from `reviewed` on that a pull request precedes (`lib/ledger-lifecycle.js`).
+function verbRelated(root, sub, text) {
+  if (sub === 'resolve') {
+    resolveBullet(root, 'Related', 'related', text);
+    return;
+  }
+  if (sub !== 'add') fail(`unknown related subcommand "${sub}" — use add|resolve`);
+  addBullet(root, 'Related', 'related add', text);
 }
 
 // `**Minors:**` is the Minor queue (ADR 0174, INV-0171): one bullet per full-tier slice that merged with open Minor
@@ -301,5 +321,5 @@ module.exports = {
   BULLET_STDIN_SUBS, DENIAL_PREFIX, RESET_PREFIX, denialCount,
   resolveBulletText, verbDeployGet, readDeployRecord, checkDocsValue, checkPrValue, checkDeployValue,
   verbDegraded: underRunLock(verbDegraded), verbUnresolved: underRunLock(verbUnresolved), verbDeferred: underRunLock(verbDeferred),
-  verbMinors: underRunLock(verbMinors), verbDocs: underRunLock(verbDocs), verbPr: underRunLock(verbPr), verbDeploySet: underRunLock(verbDeploySet),
+  verbRelated: underRunLock(verbRelated), verbMinors: underRunLock(verbMinors), verbDocs: underRunLock(verbDocs), verbPr: underRunLock(verbPr), verbDeploySet: underRunLock(verbDeploySet),
 };

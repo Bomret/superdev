@@ -85,7 +85,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 ## 2. Scope checkout
 
-Applies to every start past §1. Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields.
+Applies to every start past §1. Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage`, `pr`, `related`, and `unresolved` fields.
 
 - **`closed`** → say the scope is already closed and change nothing. Recreate no checkout.
 - **`shipped`** → recreate nothing here. §3 decides whether the run needs a checkout.
@@ -139,6 +139,8 @@ Applies to every start past §1. Read the stage and the pull request number with
 - **`uncovered <reason>`** → add exactly one bullet with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, which carries commits no review or doc pass covered: <commits>"`, `<commits>` the commit lines the verdict lists, or, where it lists none, the reason it could not read them (a `head.sha` absent locally, as when the commits were pushed on the host, reads `missing-commit`). The adopt still writes `shipped`.
 
 **The adopt's stage write.** Applies after the adopt's bullet. Set the stage to `shipped` with `scope.js stage set shipped --root <run-root>` unless it already reads that. Go to §5.
+
+**A related defect standing.** Applies to an open pull request, on every start that reaches it, before **The covered-tip gate** and before anything merges or pushes, attended, `--unattended`, and `--conducted` alike (INV-0249). Read the `related` field of the `scope.js state` call §2 made. Any bullet → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name every bullet, say that the scope review fixes each one, and print `/superdev:review <scope>`. No answer merges past it.
 
 **The covered-tip gate.** Applies to an open pull request, on every start that reaches it, before **The deploy gate** and before anything merges or pushes (ADR 0299, INV-0215). `/superdev:ship` merges only a scope tip that a scope review judged or a doc pass made from a covered tip. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`: the ref review's base fetch moves, so the review that covered a tip and this gate judge base alike.
 

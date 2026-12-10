@@ -118,7 +118,7 @@ function adoptLines(root, body, shipped = false) {
   }
   // The writers' own value rules, applied to each header's raw text before getHeader's token normalization, and a header line
   // the ledger's writers would never write twice.
-  for (const name of [...APPENDED_HEADERS, 'Degraded', 'Unresolved', 'Deferred', 'Minors']) {
+  for (const name of [...APPENDED_HEADERS, 'Degraded', 'Unresolved', 'Deferred', 'Related', 'Minors']) {
     if (payload.filter((l) => headerRe(name).test(l)).length > 1) fail(`run-state payload carries more than one **${name}:** line`);
   }
   const raw = (name) => { const m = payload.map((l) => l.match(headerRe(name))).find(Boolean); return m ? m[1].trim() : null; };

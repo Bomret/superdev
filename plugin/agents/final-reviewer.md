@@ -75,6 +75,7 @@ The dispatch names the subject. Assume no range exists beyond it. `${CLAUDE_PLUG
 - **Reach.** The code and prose the subject bears on, read at the subject's tip with `git grep -F`, never in the working tree. For each file the subject changes, search for its path in every spelling: the repository path, the plugin-relative path, `${CLAUDE_PLUGIN_ROOT}/…`, a relative `require`, and the basename, and for each glob or directory citation that covers it, such as an invariant's `Paths:` glob. For each changed or removed `## ` heading and bold concept label, search its old wording and its new, a label with and without its trailing period. For each changed or removed exported or defined symbol, search it as a whole word. Read each hit's enclosing concept or function, never the whole file.
 - **Fix cycle's range.** A re-review's dispatch names it. It feeds `### Run-trace findings` and, outside a warm re-review, is never your subject.
 - **Named instances.** A re-review's dispatch hands the same-defect instances the fix report names. Read each, and report any instance of the defect still standing in the files the scope changes.
+- **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Report each one the subject leaves unfixed under `### Issues` at Important or above, never Minor (INV-0249). Leave out one the subject shows fixed, and say so under `### Strengths`.
 - **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's file run, or `not run: no test file`, and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
 - **Ad-hoc dispatch subject.** The diff the dispatch names. For a working-tree or path scope diffed against `HEAD`, the controller stages untracked files with `git add -N :/` or says it could not. You mutate nothing.
 - **Standing-code dispatch subject.** The files under the path at `HEAD`. Read them as they stand and apply every check to the code itself.
@@ -117,6 +118,15 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` and `${CLAUDE_PLUGIN
 
 - Apply `## Binding rules` in `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md` to every finding.
 - A finding judges the subject. Read outside the subject wherever the subject's code or a finding leads you.
+
+### Defects outside the subject
+
+Applies to a scope dispatch, to every defect you meet outside your subject while you read where the subject or a finding leads you.
+
+Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` to it. This adds no search: judge the defects your reading already met.
+
+- **Related, or a relation you cannot settle** → a finding under `### Issues` at Important or above, never Minor. Name the clause of the relation test it meets, or say the relation is unclear.
+- **Unrelated** → report it under `### Observations`, outside the severity ladder (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
 
 ### Plan alignment
 
@@ -211,6 +221,9 @@ behaviour.
 [scope dispatch only; omit this section entirely otherwise. One line per `dod.md` line, in
 document order: `<criterion>` — holds | broken: <why> | ceiling: <partial evidence and the outward-facing change it needs> | accepted: <reason> | doc pass: <what the `AGENTS.md` text still lacks>]
 
+### Observations
+[scope dispatch only; one entry per unrelated defect of `### Defects outside the subject`: file:line · what is wrong; omit this section entirely when none]
+
 ### Ceiling
 [scope dispatch only; one note, per the four gates in `### The ceiling note`; omit this section entirely when nothing qualifies]
 
@@ -224,6 +237,7 @@ Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>):
 - Categorize each finding by its actual severity. Acknowledge what is done well. Give a clear verdict.
 - `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
 - A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
+- `### Observations` sits outside the severity ladder and weighs nothing against `Ready to merge?`.
 - `### Ceiling` sits outside the severity ladder, because the Issues format has a *what's wrong* field and a ceiling note has none.
 
 ## Scope dispatch

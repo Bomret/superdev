@@ -58,7 +58,7 @@ The findings are Minors that full-tier slice reviews left on slices the run alre
 - Fix each Minor the current code still shows.
 - Close a Minor a later slice already resolved with no change made for it, and name the evidence in your report: the file and line, or the commit.
 - Fix a Minor that duplicates another collected Minor once, and close the copy under the Minor you fixed.
-- A Minor whose remedy adds a capability the plan and the Definition of Done never named goes in your report unedited, and you change nothing for it.
+- A Minor that states an enhancement whose remedy adds a capability the plan and the Definition of Done never named goes in your report unedited, and you change nothing for it. A Minor that states a defect you fix, whatever its remedy adds.
 - Your report lists every collected Minor as fixed, closed (with its evidence), or reported unedited.
 
 ## Resume, don't restart
@@ -114,7 +114,7 @@ Applies to a fix dispatch.
 Search your checkout for every other place that states the rule or behaviour your fix changes: prose, docs, the glossary, code comments, and tests. Bring each place into agreement. On a red-suite fix the rule is the behaviour the failing test pins.
 
 - Beside the places that state the changed rule, fix every other instance of the defect a finding names within the files the scope changes: the paths changed over the range the dispatch names (a scope's `<range-base>..HEAD`, a slice's `<base>..HEAD` on a slice fix dispatch, the reviewed subject's changed files on an inline fix dispatch). Search those files for the defect's pattern and fix each hit. Your report names each instance you fixed.
-- An instance in a file outside those files goes into the report as an observation (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`), left unfixed.
+- An instance in a file outside those files goes into the report, left unfixed. The controller judges whether it relates to the scope (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`), and a related one returns to the scope review's fix loop.
 - Your report names each place you checked and each place you changed. It names every file your search hit.
 - A place outside your checkout, such as a slice-store issue, goes into the report unedited.
 - The `AGENTS.md` hierarchy and the knowledge base: `## Documentation` states how a fix dispatch reports them.
@@ -187,7 +187,7 @@ Applies to every dispatch.
 A test your slice did not cause also fails at your base commit before your first change. How you establish that is your call.
 
 - Name each such test in your report with how you established it.
-- Fix none of them and block on none. The scope review's fix loop repairs them once its runs reach the integrated scope.
+- Fix none of them and block on none. The controller judges each one's relation to the scope, and the scope review's fix loop repairs them once its runs reach the integrated scope.
 - A named inherited failure is no `BLOCKED` and no strike.
 - Every other test your work reaches goes green as usual.
 - A red-suite fix dispatch makes the failing tests your task: a review fix dispatch whose finding is red evidence, a red suite record or a failed named check. A slice fix dispatch, a sweep fix dispatch, and an inline fix dispatch do not.
@@ -201,7 +201,7 @@ A test is flaky when it both passes and fails at one commit with nothing changed
 - **A flaky test your range adds or modifies** is never skipped, slept around, or retried until green. Find its root cause and fix it.
 - **No root cause found** → delete a test your range added, or put back a test your range modified as it stood at `<range-start>` (`### Running tests`). Where that version no longer matches the behaviour your range changed, delete the test instead. Report why as a concern.
 - **An acceptance item that removal leaves without a test** is `not covered` (`## Self-check`): write a stable test for it, or report it untested.
-- **A flaky test your range did not touch** is an inherited failure (INV-0157), named as `## A failing test your slice did not cause` states. It need not fail at your base, since a flaky test may pass there. Report it as an observation (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`), and the controller records it.
+- **A flaky test your range did not touch** is an inherited failure (INV-0157), named as `## A failing test your slice did not cause` states. It need not fail at your base, since a flaky test may pass there. Report it, and the controller judges its relation to the scope and records it (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`).
 
 ## The verify skill
 
@@ -368,7 +368,7 @@ Return the report only to the controller that dispatched you. You never talk to 
 - Each flaky test you met, with what you did about it (`## A flaky test`).
 - Each piece of pre-existing dead code you left in place, as an observation (`## Surgical edits`).
 - The `AGENTS.md`-hierarchy and knowledge-base places you left unedited (`## Documentation`).
-- On a fix dispatch: the rule you applied to each finding (`### RED-test rule`), each place you checked and each you changed (`### Sibling surfaces`), each same-defect instance you fixed, each such instance outside the scope's changed files as an observation, and each place outside your checkout left unedited.
+- On a fix dispatch: the rule you applied to each finding (`### RED-test rule`), each place you checked and each you changed (`### Sibling surfaces`), each same-defect instance you fixed, each such instance outside the scope's changed files, unfixed, for the controller to judge, and each place outside your checkout left unedited.
 - On a review fix dispatch that followed a verify skill: per behavior-changing finding, what you observed in the running app, quoted, or `not observable` with its reason (`## The verify skill`).
 - On a dispatch that repairs a defect: the ranked hypotheses your diagnosis wrote, in rank order (`### Defect repair`).
 - On a sweep fix dispatch: each collected Minor as fixed, closed with its evidence, or reported unedited (`## The sweep fix dispatch`).

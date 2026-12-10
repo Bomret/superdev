@@ -99,10 +99,11 @@ slice's own test files. A slice that changes no test file makes no run, and you 
 base commit, and to a flaky test the slice did not touch, even when it passes at that base. Name it in your report. Fix none, block on none, and count no strike for it; the scope review's fix loop
 repairs it.
 
-**A flaky test.** Applies to a test that both passes and fails at one commit with nothing changed, seen within the slice's own runs. Follow `agents/implementer.md`'s `## A flaky test`, with the slice base as `<range-start>`. Record a flaky test the slice did not touch as an observation yourself (**Observations** below).
+**A flaky test.** Applies to a test that both passes and fails at one commit with nothing changed, seen within the slice's own runs. Follow `agents/implementer.md`'s `## A flaky test`, with the slice base as `<range-start>`. Capture a flaky test the slice did not touch yourself (**Defects no slice covers** below).
 
-**Observations.** Applies to a defect you meet that no slice of this scope covers and the scope did not cause. Capture
-it now, per `scope-findings.md`'s `## Observations`.
+**Defects no slice covers.** Applies to a defect you meet that no slice of this scope covers. Apply
+`scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or unclear one per that
+section, with its `**Related:**` bullet for the scope review, an unrelated one per `## Observations`.
 
 **Escalation.** Applies to a slice you cannot get green after reasonable effort, and to a slice the target would force into a contradiction. It is a **wrong cut**: move the slice
 → `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,

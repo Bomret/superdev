@@ -74,6 +74,10 @@ const cases = {
     [['deferred', 'add', '-', '--root', root], 'piped deferred text\n', () => assert.match(ledger(), /- piped deferred text/)],
     [['deferred', 'resolve', '-', '--root', root], 'piped deferred text\n', () => assert.doesNotMatch(ledger(), /piped deferred text/)],
   ],
+  related: [
+    [['related', 'add', '-', '--root', root], 'piped related text\n', () => assert.match(ledger(), /- piped related text/)],
+    [['related', 'resolve', '-', '--root', root], 'piped related text\n', () => assert.doesNotMatch(ledger(), /piped related text/)],
+  ],
   adopt: [], // filled below from publish's own output
   'dod-merge': [[['dod-merge', '--root', root], '- [ ] a piped criterion\n', () => assert.match(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), /a piped criterion/)]],
   'dod-line': [],

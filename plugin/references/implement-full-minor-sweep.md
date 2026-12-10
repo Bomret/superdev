@@ -63,8 +63,9 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
    Hand it no text from an implementer's report. `agents/slice-reviewer.md`'s `## Sweep review`, `## Run-trace
    findings`, `## Progress-log append`, and `## Report` own the rest. After it returns, append your own outcome line,
    send a missing current entry back to the same reviewer through SendMessage, and read the entry for the fix list.
-   Defer a Minor whose remedy adds a capability the plan never named, per `implement-full-fix-cycle.md`'s `##
-   Deferring a finding`.
+   Defer a Minor that states an enhancement whose remedy adds a capability the plan never named, per
+   `implement-full-fix-cycle.md`'s `## Deferring a finding`. A Minor that states a defect stays on the fix list,
+   whatever its remedy adds (INV-0250).
 
 **The sweep's end.** Applies to every sweep re-review. The cycle ends the sweep when the re-review lists no finding
 outside the deferred ones, or after cycle 3. No cycle dispatches an implementer when its list would

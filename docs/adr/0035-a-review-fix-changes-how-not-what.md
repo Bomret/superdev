@@ -7,6 +7,9 @@ remedy in the fix loop: a test, a drift contract row, or a consistency fix that 
 [ADR 0121](0121-a-run-resolves-a-deferred-finding-it-later-fixes.md) lets a run resolve a deferred finding
 that it later fixes with a guard-rail remedy.
 
+**Amended by:** [ADR 0325](0325-a-defect-related-to-the-scope-is-fixed-in-the-run.md), under which a finding that
+states a defect never defers, whatever its remedy adds. Only an enhancement defers.
+
 ## Context
 
 `/superdev:review`'s scope mode drives a fix loop: it asks once, then dispatches one implementer with the

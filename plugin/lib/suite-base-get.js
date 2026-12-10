@@ -494,9 +494,9 @@ function verbGet(root, field) {
     }
     return;
   }
-  const bulletFields = { unresolved: 'Unresolved', degraded: 'Degraded', deferred: 'Deferred', minors: 'Minors' };
+  const bulletFields = { unresolved: 'Unresolved', degraded: 'Degraded', deferred: 'Deferred', related: 'Related', minors: 'Minors' };
   if (bulletFields[field]) {
-    // The read half of `unresolved add`/`degraded add`/`deferred add`: every bullet, one per line, so a
+    // The read half of `unresolved add`/`degraded add`/`deferred add`/`related add`: every bullet, one per line, so a
     // caller (`/superdev:submit-pr`'s gate and its pull-request body step) never has to split a joined
     // string back apart — a bullet containing a comma stays intact this way, unlike `status`'s
     // `, `-joined line.
@@ -545,8 +545,8 @@ function verbGet(root, field) {
 // `verbGet` itself, so the two cannot drift. A slice row that does not carry the 7 columns is named under `malformed`
 // and every other row and field still prints. List fields stay arrays in `--json`, `failed` as the failed test files; the others are one string.
 // `GET_FIELDS` is the one field list: `get`'s refusal names it and `state` reads each member.
-const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'minors', 'denials', 'suite', 'failed'];
-const STATE_LISTS = ['unresolved', 'degraded', 'deferred', 'minors', 'failed'];
+const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed'];
+const STATE_LISTS = ['unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 function verbState(root, json) {
   const read = (field) => {
     const out = [];
