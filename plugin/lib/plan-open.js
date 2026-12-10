@@ -185,7 +185,7 @@ function verbOpen(cwd, args) {
   const holder = sessions.ids && sessions.ids.has(session.toLowerCase())
     ? ['command=plan', 'step=plan', `session=${session.toLowerCase()}`]
     : lock && held && held.nonce === lock ? held.holderLines : [];
-  // The pre-run lock's records join the holder on every call, a repeat call and a revised label included; the pre-run lock stays.
+  // The pre-run lock's records join the holder on every call that writes holder lines, a repeat call and a revised label included; the pre-run lock stays.
   if (holder.length) for (const l of preRunRecords(cwd, session || '')) if (!holder.includes(l)) holder.push(l);
   try {
     fs.mkdirSync(root, { recursive: true });

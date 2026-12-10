@@ -183,6 +183,51 @@ test('open --session copies the pre-run lock records into run.lock, and list nam
   assert.ok(rows.some((c) => c[7] === lock && c[5] === '#875,#900'), 'the run lock is listed');
 });
 
+test('open --session under a revised label copies the pre-run lock records into the new run.lock', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan'], f.repo);
+  f.run(['prerun', 'record', '--session', SID, '#875'], f.repo);
+  assert.strictEqual(f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo).out.split('\n')[0], 'cut');
+  const o = f.run(['open', 'fix/repro-two', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const lock = path.join(f.repo, '.superdev', 'scopes', 'repro-two', 'run.lock');
+  assert.ok(read(lock).split('\n').includes('record=#875'), read(lock));
+});
+
+test('open --session writes no holder lines, and so no record line, when the listing is unreadable', () => {
+  const f = fixture();
+  fs.mkdirSync(f.locks, { recursive: true });
+  fs.writeFileSync(f.lockOf(SID), `pre-run\ncommand=plan\nrecord=#875\nsession=${SID}\n`);
+  f.unreadable();
+  const o = f.run(['open', 'fix/repro', '--base', 'main', '--session', SID], f.repo);
+  assert.strictEqual(o.out.split('\n')[0], 'cut', o.err);
+  const lock = read(path.join(f.repo, '.superdev', 'scopes', 'repro', 'run.lock'));
+  assert.ok(!lock.includes('record='), lock);
+});
+
+test('the sweep judges a lock with no holder lines by its file stem', () => {
+  const f = fixture();
+  fs.mkdirSync(f.locks, { recursive: true });
+  const bare = f.lockOf(OTHER);
+  fs.writeFileSync(bare, 'pre-run\n');
+  f.age(bare, 60 * 1000);
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  assert.ok(!fs.existsSync(bare), 'a holder-less lock of an unlisted session is removed');
+});
+
+test('list and remove refuse --command, which only write takes', () => {
+  const f = fixture();
+  f.listing(SID);
+  f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
+  for (const argv of [['list', '--command', 'plan'], ['remove', '--command', 'plan']]) {
+    const r = f.run(['prerun', ...argv]);
+    assert.notStrictEqual(r.status, 0, argv[0]);
+    assert.match(r.err, /unrecognized argument "--command"/, argv[0]);
+  }
+});
+
 test('list marks the --session holder own, and a name with a tab, newline, or | prints on one line', () => {
   const f = fixture();
   f.listing({ sessionId: SID, name: 'a\tb\nc|d' });

@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { mainWorkTree } = require('./main-work-tree.js');
+const { mainWorkTree, scopesDirFor } =require('./main-work-tree.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 
@@ -139,7 +139,7 @@ function list(cwd, session) {
   };
   const lockDir = locksDir(tree);
   for (const n of names(lockDir, (d) => d.isFile() && d.name.endsWith('.lock'))) paths.push(path.join(lockDir, n));
-  const scopes = path.join(tree, '.superdev', 'scopes');
+  const scopes = scopesDirFor(tree);
   for (const n of names(scopes, (d) => d.isDirectory())) paths.push(path.join(scopes, n, 'run.lock'));
   const judge = lockJudge();
   const cell = (v) => String(v).replace(/[\p{Cc}\p{Zl}\p{Zp}|]/gu, ' ');
@@ -180,7 +180,7 @@ function verbPrerun(cwd, args) {
   const rest = args.slice(1);
   const session = takeSession(rest);
   let command = '';
-  const ci = rest.indexOf('--command');
+  const ci = sub === 'write' ? rest.indexOf('--command') : -1;
   if (ci >= 0) command = rest.splice(ci, 2)[1] || '';
   if (sub === 'list') {
     if (rest.length) fail(`prerun list: unrecognized argument "${rest[0]}"`);

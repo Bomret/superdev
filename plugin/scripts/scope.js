@@ -609,11 +609,11 @@ function run(argv, cwd, stdinJson) {
     case 'dod-own':
       libDodOwn().verbDodOwn(args, stdinJson);
       break;
-    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, `set … question -`, and `steer … hint` read stdin.
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
       libPreRunLock().verbPrerun(cwd, args);
       break;
+    // No --root: conduct reads and writes the conductor's local record under the main working tree's `.superdev/conduct/` (ADR 0303); `classify`, `auth`, `set … question -`, and `steer … hint` read stdin.
     case 'conduct':
       libConduct().verbConduct(cwd, args, stdinJson);
       break;
