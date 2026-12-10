@@ -1,12 +1,15 @@
 'use strict';
 
-// sketch-source.js: a design sketch source's diagram blocks, the `<pre class="mermaid">` elements, each with its
-// ordinal and its decoded lines numbered as the source file counts them, a CRLF counted as one line end (ADR 0319).
+// sketch-source.js: a design sketch's source directory read into fragments, or a refusal naming the fragment and,
+// where one line holds the fault, the line (ADR 0321, INV-0243). The directory holds `header`, `before.mmd`,
+// `after.mmd`, `decisions/<n>`, `components/<name>`, and `question/`. Every fragment passes the whole-source scan, and
+// a card fragment is a list of `<field>: <text>` lines over its kind's closed set of fields. Diagram text is read as
+// plain text with no entity decoding.
 
+const fs = require('fs');
+const path = require('path');
 const { fail } = require('./refusal.js');
-
-const BLOCK = /<pre class="mermaid">([\s\S]*?)<\/pre>/g;
-const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+const { scanSource } = require('./sketch-scan.js');
 
 // The 1-based source line holding `offset`.
 function lineAt(text, offset) {
@@ -15,44 +18,121 @@ function lineAt(text, offset) {
   return n;
 }
 
-// One line's text with every numeric character reference and the named ones in NAMED decoded. Any other named
-// reference, or a number that is no code point, refuses with the line.
-function decodeLine(s, block, line) {
-  return s.replace(/&(#[0-9]+|#[xX][0-9a-fA-F]+|[A-Za-z][A-Za-z0-9]*);/g, (ref, body) => {
-    if (body[0] !== '#') {
-      if (Object.hasOwn(NAMED, body)) return NAMED[body];
-      return fail(`character reference ${ref} is not supported`, { block, line });
-    }
-    const code = body[1] === 'x' || body[1] === 'X' ? parseInt(body.slice(2), 16) : parseInt(body.slice(1), 10);
-    if (code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff) || code === 0) {
-      return fail(`character reference ${ref} names no character`, { block, line });
-    }
-    return String.fromCodePoint(code);
-  });
-}
-
-// Every block in source order: `{ ordinal, start, end, lines }`, `start` and `end` bounding the block's text inside
-// its tags, and `lines` its `{ line, text }` entries, HTML-decoded.
-function blocks(text) {
-  const out = [];
-  for (const m of text.matchAll(BLOCK)) {
-    const ordinal = out.length + 1;
-    const start = m.index + m[0].length - m[1].length - '</pre>'.length;
-    const first = lineAt(text, start);
-    const lines = m[1].split(/\r?\n/).map((t, i) => ({ line: first + i, text: decodeLine(t, ordinal, first + i) }));
-    out.push({ ordinal, start, end: start + m[1].length, lines });
-  }
-  return out;
-}
-
-// Mermaid's own entity codes for angle brackets, applied after the HTML decoding.
+// Mermaid's own entity codes for angle brackets.
 function mermaidText(s) {
   return s.replace(/#lt;/g, '<').replace(/#gt;/g, '>');
 }
 
-// The block's lines that are neither blank nor a `%%` comment.
+// The diagram's lines that are neither blank nor a `%%` comment.
 function significant(lines) {
   return lines.filter((l) => l.text.trim() !== '' && !l.text.trim().startsWith('%%'));
 }
 
-module.exports = { blocks, lineAt, mermaidText, significant };
+// Each card kind's fields: `one` written at most once, `many` repeatable, and the ones a fragment must hold.
+const KINDS = {
+  header: { fields: { problem: 'one', solution: 'one', win: 'many' }, required: ['problem', 'solution'] },
+  decision: {
+    fields: { decision: 'one', why: 'one', 'instead of': 'one', adr: 'one', supersedes: 'one' },
+    required: ['decision', 'why'],
+  },
+  component: {
+    fields: { kind: 'one', name: 'one', why: 'one', now: 'one', after: 'one', shapes: 'one' },
+    required: ['name', 'why'],
+  },
+};
+
+// Dotfiles and editor backups are no part of the source.
+function ignored(name) {
+  return name.startsWith('.') || name.endsWith('~') || name.endsWith('.swp');
+}
+
+function entries(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !ignored(e.name))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+}
+
+// Refuses an entry that is a symlink, or is not the kind of entry the source holds there.
+function expect(e, rel, wantDir) {
+  if (e.isSymbolicLink()) fail('a symbolic link is no fragment', { fragment: rel });
+  if (wantDir ? !e.isDirectory() : !e.isFile()) fail(wantDir ? 'is no directory' : 'is no regular file', { fragment: rel });
+}
+
+// A fragment's lines as `{ line, text }`, after the whole-source scan.
+function readLines(file, rel) {
+  const text = fs.readFileSync(file, 'utf8');
+  try {
+    scanSource(text);
+  } catch (e) {
+    if (e.isRefusal) e.fragment = rel;
+    throw e;
+  }
+  return text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t }));
+}
+
+// A card fragment's fields: each single field `{ text, line }`, each repeatable field a list of them.
+function parseFields(lines, rel, kind) {
+  const { fields, required } = KINDS[kind];
+  const out = {};
+  for (const { line, text } of lines) {
+    if (text.trim() === '') continue;
+    const m = /^([a-z]+(?: [a-z]+)*):[ \t]*(.*?)\s*$/.exec(text);
+    if (!m) fail('not a field line; a line reads "<field>: <text>"', { fragment: rel, line });
+    const [, name, value] = m;
+    if (!Object.hasOwn(fields, name)) fail(`unknown field "${name}" for a ${kind}`, { fragment: rel, line });
+    if (value === '') fail(`field "${name}" has no text`, { fragment: rel, line });
+    const entry = { text: value, line };
+    if (fields[name] === 'many') (out[name] = out[name] || []).push(entry);
+    else if (out[name]) fail(`field "${name}" is repeated; it is first written on line ${out[name].line}`, { fragment: rel, line });
+    else out[name] = entry;
+  }
+  for (const r of required) if (!out[r]) fail(`missing required field "${r}"`, { fragment: rel });
+  return out;
+}
+
+// The cards under `<dir>/`, each `{ id, rel, f }` with `id` its file name.
+function readCards(root, dirName, kind, nameOk) {
+  const cards = [];
+  for (const e of entries(path.join(root, dirName))) {
+    const rel = `${dirName}/${e.name}`;
+    expect(e, rel, false);
+    if (!nameOk.test(e.name)) fail(`is no ${kind} fragment name`, { fragment: rel });
+    cards.push({ id: e.name, rel, f: parseFields(readLines(path.join(root, rel), rel), rel, kind) });
+  }
+  return cards;
+}
+
+// The source at `dir`: `{ header, before, after, decisions, components }`, a diagram `{ rel, lines }`, `header` the
+// fields or null, decisions and components their cards. A final read refuses a `question/` holding any entry; a
+// forming read passes over it.
+function readSource(dir, { final }) {
+  const src = { header: null, before: null, after: null, decisions: [], components: [] };
+  let found = false;
+  for (const e of entries(dir)) {
+    const rel = e.name;
+    const file = path.join(dir, rel);
+    found = true;
+    if (rel === 'header') {
+      expect(e, rel, false);
+      src.header = parseFields(readLines(file, rel), rel, 'header');
+    } else if (rel === 'before.mmd' || rel === 'after.mmd') {
+      expect(e, rel, false);
+      src[rel === 'before.mmd' ? 'before' : 'after'] = { rel, lines: readLines(file, rel) };
+    } else if (rel === 'decisions') {
+      expect(e, rel, true);
+      src.decisions = readCards(dir, rel, 'decision', /^[0-9]+$/);
+    } else if (rel === 'components') {
+      expect(e, rel, true);
+      src.components = readCards(dir, rel, 'component', /^.+$/);
+    } else if (rel === 'question') {
+      expect(e, rel, true);
+      const held = entries(file);
+      if (final && held.length > 0) fail('an open question is still held; settle it before the final render', { fragment: `question/${held[0].name}` });
+    } else {
+      fail('belongs to no fragment kind of a design sketch source', { fragment: rel });
+    }
+  }
+  if (!found) fail('the source holds no fragment', { fragment: '.' });
+  return src;
+}
+
+module.exports = { lineAt, mermaidText, readSource, significant };

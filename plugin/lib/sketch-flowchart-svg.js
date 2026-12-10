@@ -40,7 +40,8 @@ function drawFlowchart(chart, laid, ordinal) {
     const { width, height } = sized[i];
     const style = { ...PLAIN, ...(n.cls ? chart.classDefs.get(n.cls) : {}) };
     parts.push(`<rect x="${num(x - width / 2)}" y="${num(y - height / 2)}" width="${num(width)}" height="${num(height)}"`
-      + ` rx="4" fill="${esc(style.fill)}" stroke="${esc(style.stroke)}" stroke-width="${style.width}"/>`);
+      + ` rx="4" fill="${esc(style.fill)}" stroke="${esc(style.stroke)}" stroke-width="${style.width}"`
+      + `${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/>`);
     parts.push(text(n.label, x, y, INK));
   });
   chart.edges.forEach((e, i) => {

@@ -2,7 +2,7 @@
 
 // sketch-flowchart.js: a design sketch block's flowchart parsed from the subset the reference prescribes, or a
 // refusal naming the block and the line (ADR 0319). A parsed flowchart is `{ nodes, edges, classDefs }`: nodes
-// `{ id, label, cls }` in order of first appearance, edges `{ from, to, label }` in source order, and class
+// `{ id, label, cls, clsLine }` in order of first appearance, edges `{ from, to, label }` in source order, and class
 // definitions by name as `{ fill, stroke, width }`.
 
 const { fail } = require('./refusal.js');
@@ -63,11 +63,13 @@ function skipSpace(s, pos) {
   return pos;
 }
 
-function parseFlowchart(lines, block) {
+// `marks` are the renderer's own classes by name, each already a style: the chart takes them as its classDefs, and a
+// `classDef` naming one refuses.
+function parseFlowchart(lines, block, marks = new Map()) {
   const sig = significant(lines);
   const nodes = new Map();
   const edges = [];
-  const classDefs = new Map();
+  const classDefs = new Map(marks);
   const classLines = [];
 
   function declare(ref, refuse) {
@@ -86,6 +88,7 @@ function parseFlowchart(lines, block) {
     if (REFUSED_WORDS.test(s)) refuse(`"${REFUSED_WORDS.exec(s)[1]}" is not supported`);
     let m;
     if ((m = /^classDef\s+([A-Za-z_][\w-]*)\s+(\S.*)$/.exec(s))) {
+      if (marks.has(m[1])) refuse(`classDef ${m[1]} is refused: the page owns the ${m[1]} mark's colors`);
       classDefs.set(m[1], classStyle(m[2].trim(), refuse));
       continue;
     }
@@ -132,7 +135,7 @@ function parseFlowchart(lines, block) {
     if (!classDefs.has(c.name)) refuse(`class ${c.name} has no classDef`);
     for (const id of c.ids) {
       if (!nodes.has(id)) refuse(`class names unknown node ${id}`);
-      nodes.get(id).cls = c.name;
+      Object.assign(nodes.get(id), { cls: c.name, clsLine: c.line });
     }
   }
   if (nodes.size === 0) fail('the flowchart draws no node', { block, line: sig[0].line });
