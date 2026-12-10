@@ -130,7 +130,7 @@ and `## Touch map`, both for human readers and both **advisory**. They are markd
 HTML.
 
 - **Advisory** → `/implement` never reads them, no review agent gates on them, and neither adds a lifecycle status.
-- The design sketch (`design-sketch.md`) is a separate, throwaway file outside the epic.
+- The design sketch (`design-sketch.md`) is the running page the interview keeps, throwaway and outside the epic.
 
 **`## Slice graph`.** Applies to the graph section. Draw a mermaid `flowchart LR` of the plan's `depends-on` DAG, one
 node per slice labelled `<id> · <title>`, one edge per `depends-on` entry:

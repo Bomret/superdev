@@ -11,6 +11,8 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const CHANGE_TYPES = ['feat', 'fix', 'refactor', 'docs', 'perf', 'test', 'build', 'ci', 'chore', 'style', 'revert'];
 // references/scope-mode.md `## The scope slug`.
 const SLUG_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
+// The prefix only a draft design page name takes; no feature label slug starts with it.
+const DRAFT_PREFIX = 'draft-';
 // references/plan-contract.md status vocabulary.
 const SLICE_STATUSES = ['todo', 'in-progress', 'in-review', 'blocked', 'merged'];
 // references/run-state.md `## The ledger` — the suite record's result vocabulary (INV-0017). `none`
@@ -247,7 +249,7 @@ function checkSliceId(id) {
 }
 
 module.exports = {
-  checkSliceId, CHANGE_TYPES, SLUG_RE, SLICE_STATUSES, SUITE_RESULTS, STAGES, stageMoveAllowed,
+  checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, SUITE_RESULTS, STAGES, stageMoveAllowed,
   ledgerPath, readLines, splitLines, writeLines, headerRe, getHeader, readLedgerHeader, inProgressSlices,
   APPENDED_HEADERS, readBullets, insertHeader, setHeader, tableRowIndexes, sanitizeCell, splitRow,
 };

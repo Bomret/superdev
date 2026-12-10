@@ -7,7 +7,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { readLock } = require('./run-lock.js');
 const {
-  checkSliceId, CHANGE_TYPES, SLUG_RE, SLICE_STATUSES, STAGES, stageMoveAllowed,
+  checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
   ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, tableRowIndexes, sanitizeCell, splitRow,
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
@@ -101,6 +101,7 @@ function validateLabel(label) {
   if (!slug) fail(`label "${label}" has an empty slug segment`);
   if (!CHANGE_TYPES.includes(type)) fail(`label type "${type}" is not a change type (${CHANGE_TYPES.join(', ')})`);
   if (!SLUG_RE.test(slug)) fail(`label slug "${slug}" fails the scope-slug charset [a-zA-Z0-9][a-zA-Z0-9_-]*`);
+  if (slug.toLowerCase().startsWith(DRAFT_PREFIX)) fail(`label slug "${slug}" starts with the "${DRAFT_PREFIX}" prefix, which only a draft design page takes`);
   return { type, slug };
 }
 

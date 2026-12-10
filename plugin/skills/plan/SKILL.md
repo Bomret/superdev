@@ -23,6 +23,8 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
 - **The scope anchor**: the epic on a multi-slice feature, the lone slice on a single-slice one.
+- **design-sketch.md**: `${CLAUDE_PLUGIN_ROOT}/references/design-sketch.md`. Its `<main>`, `<name>`, `<src>`, and `<page>` values hold here.
+- **The page line**: a seeded intent's `Design page: <name>` line, which `/superdev:brainstorm` writes for a page it kept.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
@@ -75,6 +77,14 @@ A new-feature plan loads neither reference.
 
 **Unplanned finding ids.** Applies to a picked record whose body numbers its findings (`${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`). Before the interview, list every finding id in the body that no earlier plan comment names, by that section's naming rule. A plan comment naming an anchor a later abandon comment names marks nothing, by the same section. Only an id the body carries counts, so an id a comment cites that the body lacks marks nothing, and a comment naming no ids marks no finding planned. A picked local intent file shows every finding id as unplanned.
 
+**The design page.** Applies once, at interview start, before the first interview question, and never again in that run. A seeded intent whose page line names a draft name (`draft-<slug>`) whose `<page>` exists in `<main>`, in a run not under an authorization to run unattended → take that page over without asking: read design-sketch.md and keep the page. Every other plan asks one question: keep a design page for this feature?, its recommended answer as `/superdev:brainstorm`'s (no for a mechanical idea, yes otherwise).
+
+- **A page line that fails the takeover** (a value that is no draft name, such as a path, or a page missing from this clone) → say so in one line, naming the value, then ask the question.
+- **Yes** → read design-sketch.md, take the draft name its `## The name` gives, and follow the reference through §3's **The design page approval**.
+- **No, or a run under an authorization to run unattended** → load nothing of design-sketch.md. An operator who asks for a page at any later point gets it by the yes branch.
+
+**A design page no run reaches.** Applies to every exit of a plan that opened no run, other than the inline off-ramp, whose step 4 removes the page, while a page this plan created exists: an exit before `scope.js open` succeeded, such as an operator stop, a `locked`, `dirty`, or `held` stop of §2's **Opening the run**, a failed store write, or a multi-repository plan whose invoking repository opens none (§3). Remove that page's `<page>` and `<src>`, as the inline off-ramp does. A page taken over from a seeded intent stays, since the intent's page line names it for `/superdev:abandon`.
+
 **Dropped directions.** Applies to the dropped directions and the non-goals a seeded intent carries, a sweep's or a review-tests' intent included. Read each one's **Horizon** from its lead word, an entry with no horizon or an uncertain one reading as `Deferred`. §2 routes each dropped direction to a durable home before this plan ends.
 
 - **`Rejected`** → settled unless the interview overturns it.
@@ -121,7 +131,9 @@ A new-feature plan loads neither reference.
 
 **The feature label.** Applies once the interview settles the solution shape. Pick the feature label (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*). The type is what the feature does to the codebase: a defect repaired is `fix`, a behaviour-preserving restructuring is `refactor`, a prose-only pass is `docs`, and new behaviour is `feat`.
 
-**A label revision.** Applies to a later answer, during the interview or in §3, that changes what the feature does. Revise the label in place. §2's **A label revised before §6** takes down what the old label set up.
+- **A kept design page** → keeps its draft name until the run opens: §2's **Opening the run** moves it to the feature's slug, so a run root exists for every page under a feature slug.
+
+**A label revision.** Applies to a later answer, during the interview or in §3, that changes what the feature does. Revise the label in place. A kept design page not yet moved takes the revised slug when the run opens. §2's **A label revised before §6** takes down what the old label set up, and moves a page already under the old slug to the revised slug.
 
 **The inline off-ramp.** Applies right after the feature label is picked, before the deploy question, on a new plan whose label is not `fix`, while no capture has run `scope.js open` or is held under §2's **A capture before the label**, and no triage record was written (**A later defect**) or absorbed (**The triage check**). Every other plan skips it. Offer the off-ramp per `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`, from its `## 1. The criterion`.
 
@@ -131,6 +143,7 @@ A new-feature plan loads neither reference.
 1. Ignore the result of any running derive dispatch, and skip the draft write.
 2. Delete this run's draft and slice draft where they exist.
 3. For a seeded intent record or a ready local intent file, run **Settling the seeded intent** of §6 with these changes: every dropped direction, with its horizon, and every `Load-bearing commitment` it carried is resolved out loud first, no scope is filed, its question asks whether the intent is fully handled, its comment says the intent is handled inline outside superdev and names no anchor and no label, and a failed settle is reported once.
+4. Remove a kept design page's `<page>` and `<src>`.
 
 **The deploy question.** Applies once the label is picked. Read the posture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture`, which prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md`; `absent` asks no target question here and takes the no-recorded-posture row of the release-risk table below. Under `manual` or `auto` with a non-empty `## Targets` table, ask which recorded targets this feature deploys to, offering only those targets plus `none`, and the answer order becomes the deploy order. Under `none`, or with the `## Targets` table empty, ask nothing.
 
@@ -176,7 +189,7 @@ A new-feature plan loads neither reference.
 | `not-contained` | Show the commits it printed, ask, and name the rename remedy it printed. Where its last line is `refetch timed-out` or `refetch failed`, the refetch ended without a base, so the answer is the local one and carries no verdict on the branch (INV-0003, INV-0009): say the second pass did not run, name that line, and ask with the answer named as local. Where its last line is `local <verb> no verdict`, a signal ended that local read, so the answer is no verdict on the branch (INV-0003, INV-0009): say so, name the read, offer to run `open` again, and name no rename remedy. |
 | `dirty` or `held` | Name what it printed and stop. |
 
-The `not-contained`, `dirty`, and `held` stops write nothing.
+A kept design page still under its draft name → after `cut`, `reused`, or `existing`, move it to the feature's slug by design-sketch.md's **The feature label renames the page**, and print the page path it prints. The `not-contained`, `dirty`, and `held` stops write nothing and leave the page under its draft name.
 
 **The step exit.** Applies to every exit after a successful `open`. It ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
@@ -201,6 +214,7 @@ The `not-contained`, `dirty`, and `held` stops write nothing.
 7. Delete `.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
 8. Run `open` under the revised label, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index .superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
+10. **The page.** A kept design page moves to the revised slug by design-sketch.md's **The feature label renames the page**. No kept page skips this step.
 
 A triage record already written is amended instead, through the store's own `## Triage record` section (best-effort), so its provenance names the revised label and branch.
 
@@ -226,7 +240,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The invariant register.** Applies when `docs/invariants.md` is present, while grounding settles what this feature touches. Read it whole and judge each entry against the vocabulary this interview settled and the file structure the grounding mapped. Hold every match until a slice exists to write it into.
 
-**The design sketch.** Applies before you decompose. Ask whether to write one. **Yes** → run the grounding even where it would be skipped, then read `${CLAUDE_PLUGIN_ROOT}/references/design-sketch.md`, follow it through to the operator's approval, and decompose the approved design; **No** → decompose, loading none of that reference.
+**The design page approval.** Applies to a plan that keeps a design page, before you decompose. Run the grounding even where it would be skipped. Render the final page and wait for the operator's approval by design-sketch.md's **Render the final page for approval**, then decompose the approved page.
 
 **The target.** Applies to a repository with a marked target, while you decompose. Plan only added or changed code that follows the target, or amend the target so that it does (INV-0246).
 
@@ -295,6 +309,7 @@ A triage record already written is amended instead, through the store's own `## 
 - **Two or more slices** → write the epic carrying the global Definition of Done, each criterion tagged in `plan-contract.md`'s line format (*Criterion tags*), plus each slice.
 - **A multi-repository plan** → each slice create passes its `repository` field as its component, and the epic create carries every participating repository's component, per the plan document's `## Creating issues`.
 - **A `Prototype:` line** → write it in its local form (`${CLAUDE_PLUGIN_ROOT}/references/prototype.md`'s **The `Prototype:` line**). Only **The prototype push** below turns a line to its pushed form.
+- **A kept design page** → no record names it: the page stays in `<main>` by design-sketch.md's **The page is throwaway**.
 - **Extending a feature** → create only the **new** slice records, and never edit, close, renumber, or delete a merged one. Amend the epic's Definition of Done **in place** with the new criteria, tagged the same way. The plan document's `## Append mode` owns the per-backend mechanics.
 
 **Tag checks.** Applies to a plan with two or more slices. Before the epic is created, pipe the drafted body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags` with no map: it checks that every unjudged line carries a tag `dod-line` reads, and a refusal names each line to fix before anything is written. Once every slice issue exists, the plan document's tag rewrite runs `dod-tags --map-file <path>` as the producer of its body edit, the map holding one `<id> <reference>` pair per slice, so every store tag comes from the verb.
