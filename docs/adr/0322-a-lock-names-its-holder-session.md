@@ -21,23 +21,23 @@ participant's liveness from that listing, and rejected a process id because a pi
 
 ## Decision
 
-1. A lock keeps its first line as it is and may carry **holder** lines after it, each `key=value`: the command, its
-   step, the store record it works on, and the holder's session id. The first line stays the lock's compatibility
-   surface: every nonce match, printed lock text, and confirmation hash reads it alone.
+1. A lock keeps its first line as it is and may carry **holder** lines after it, each `key=value`. They name the
+   command, its step, the store record it works on, and the holder's session id. The first line stays the lock's
+   compatibility surface. Every nonce match, printed lock text, and confirmation hash reads it alone.
 2. A lock with a holder is live exactly while `claude agents --json` lists the holder's session id. A lock with no
    holder is judged by its mtime, as ADR 0220 states. The shared lock reader runs the listing itself, bounded, and only
-   for a lock with a holder. A listing that fails, times out, or cannot be read, or a `claude` that is missing, reads
-   the lock by its mtime, never as gone.
+   for a lock with a holder. A listing that fails, times out, cannot be read, or lists no session reads the lock by
+   its mtime. It never reads the lock as gone. A `claude` that is missing reads the same way.
 3. A writer records a holder only after a readable listing names its own session id. Otherwise it writes the lock
    without one.
-3a. A lock whose holder session is the caller's own is no other session's lock: `scope.js open` and `abandon`, each
-   given `--session`, treat it as they treat a matching nonce, so an interrupted plan re-run in the same window opens
-   again and abandons its own run.
+3a. A lock whose holder session is the caller's own is no other session's lock. `scope.js open` and `abandon`, each
+   given `--session`, treat it as they treat a matching nonce. An interrupted plan re-run in the same window then
+   opens again and abandons its own run.
 4. `/superdev:brainstorm` and `/superdev:plan` each write a **pre-run lock**, `.superdev/locks/<session>.lock` in the
    main checkout, from their start, and remove it at every exit. Every `scope.js open` call copies plan's holder and
-   records into `run.lock`, a re-open under a revised label included, and status counts a record both locks name once.
-   Ending a step (`step clear`, `step block`, or a stage write) strips the holder from `run.lock`, so an ended
-   or blocked plan falls back to the mtime rule.
+   records into `run.lock`, a re-open under a revised label included. Status counts a record both locks name once.
+   Ending a step strips the holder from `run.lock`. A step ends by `step clear`, `step block`, or a stage write. An
+   ended or blocked plan then falls back to the mtime rule.
 5. `/superdev:status` puts the record of every lock with a live holder in `running`, naming the holder's command,
    session name, and the lock's age. It writes nothing. The verb that writes pre-run locks removes those whose session
    a readable listing no longer names.

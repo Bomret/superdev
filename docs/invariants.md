@@ -1046,7 +1046,7 @@ Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 Class: architecture
 Concepts: Run lock, Run root
-Statement: A fresh run lock stops a second plan session, except that a lock naming a holder is fresh exactly while that holder is listed and passes its own session (INV-0244), through `scope.js open`'s nonce check, and a second implement session, through implement's entry liveness check. No hook refuses a scopetree's creation, so a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).
+Statement: A fresh run lock stops a second plan session, except that a lock naming a holder is fresh exactly while that holder is listed, with a readable listing that names at least one session, and passes its own session (INV-0244), through `scope.js open`'s nonce check, and a second implement session, through implement's entry liveness check. No hook refuses a scopetree's creation, so a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).
 Breaks: silently
 Check: tests/scope-open.test.js — `scope.js open` stops a second plan session on a fresh lock; tests/plugin-layout.test.js — no run-lock hook exists or is registered
 Paths: plugin/lib/plan-open.js
