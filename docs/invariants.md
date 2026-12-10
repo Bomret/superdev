@@ -92,8 +92,8 @@ Paths: plugin/scripts/scope.js, plugin/lib/containment.js, plugin/lib/push.js, p
 ### INV-0010
 
 Class: process
-Concepts: Observation, Triage record
-Statement: An observation a run meets is recorded, never judged. It carries no severity, holds no stage, enters no fix loop, and blocks no run.
+Concepts: Observation, Related defect, Triage record
+Statement: An observation a run meets, a defect the relation test finds unrelated to the scope, is recorded, never judged. It carries no severity, holds no stage, enters no fix loop, and blocks no run. A defect whose relation is unclear is a related defect, never an observation (ADR 0325).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/**, plugin/skills/**, plugin/agents/**
@@ -1001,7 +1001,7 @@ Paths: plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugi
 
 Class: process
 Concepts: Deferred finding, Guard-rail remedy, Ledger
-Statement: A deferred finding leaves the ledger's `**Deferred:**` record only after a fix cycle that carried it lands a commit and a later re-review no longer lists it. It re-enters a fix loop only at the scope review, when `final-reviewer` names a guard-rail remedy for it (ADR 0121, ADR 0211).
+Statement: A deferred finding leaves the ledger's `**Deferred:**` record only after a fix cycle that carried it lands a commit and a later re-review no longer lists it. It re-enters a fix loop only at the scope review, when `final-reviewer` names a guard-rail remedy for it or when its bullet states a defect (ADR 0121, ADR 0211, ADR 0325).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/scope-mode.md, plugin/references/scope-findings.md, plugin/references/implement-full-fix-cycle.md
@@ -1174,7 +1174,7 @@ Paths: plugin/references/store-records.md, plugin/references/scope-mode.md, plug
 
 Class: process
 Concepts: Absorbed triage record, Triage record, Scope anchor
-Statement: `/superdev:plan` absorbs a triage record only when the operator picks it. Only `/superdev:wrap-up` closes an absorbed record, and only once its citing criterion's verdict is met or the operator chose to close it. On a shared anchor, a repository's wrap-up closes an absorbed record only when its citing criterion is that repository's own line. The wrap-up that closes the anchor closes every absorbed record still open by the same verdict rule and reads a sibling's line from the anchor body (ADR 0285). A run that resolves a deferred finding closes only a record whose provenance names its own scope anchor and that no open scope anchor absorbs, and a read of the record or of an Absorbs line that fails or is denied leaves the record open (ADR 0144, ADR 0145).
+Statement: `/superdev:plan` absorbs a triage record only when the operator picks it. Only `/superdev:wrap-up` closes an absorbed record, and only once its citing criterion's verdict is met or the operator chose to close it. On a shared anchor, a repository's wrap-up closes an absorbed record only when its citing criterion is that repository's own line. The wrap-up that closes the anchor closes every absorbed record still open by the same verdict rule and reads a sibling's line from the anchor body (ADR 0285). A run that resolves a deferred finding closes only a record whose provenance names its own scope anchor and that no open scope anchor absorbs. A run that resolves a related defect closes the record its `**Related:**` bullet names, whatever that record's provenance, unless an open scope anchor absorbs it. In both cases a read of the record or of an Absorbs line that fails or is denied leaves the record open (ADR 0144, ADR 0145, ADR 0325).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md
@@ -1816,7 +1816,7 @@ Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/depl
 
 Class: process
 Concepts: Unattended run, Chain start, Afk run
-Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run. The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or tampered reads as the restart spent. A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
+Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or tampered reads as the restart spent. A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
 Breaks: silently
 Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, and on an untrusted trace; final-reviewer's invariant compliance judges document's exits
 Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
@@ -1936,3 +1936,21 @@ Statement: A slice store identifies each native blocker it reads by its reposito
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
+
+### INV-0249
+
+Class: process
+Concepts: Related defect, Triage record, Ledger, Unresolved defect
+Statement: A related defect a run meets leaves the chain only fixed, or as an Unresolved defect after the scope review's fix-loop cap, never as a triage record alone. Its `**Related:**` ledger bullet stands until a re-review confirms the fix or the cap moves it to `**Unresolved:**`. A standing `**Related:**` bullet holds every pre-merge stage write from `reviewed` on, and refuses `/superdev:submit-pr` and `/superdev:ship`'s merge, naming `/superdev:review`. On the fix list it is Important or above, never Minor (ADR 0325).
+Breaks: silently
+Check: tests/scope-related.test.js — `related add` and `related resolve` write and remove the bullet, `get related` and `state` print it; final-reviewer's invariant compliance judges the capture, the fix list, and the gates
+Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js
+
+### INV-0250
+
+Class: process
+Concepts: Deferred finding, Defect, Enhancement
+Statement: A fix-loop finding that states a defect never defers, whatever its remedy adds; only a finding that states an enhancement defers (ADR 0325).
+Breaks: silently
+Check: none — whether a finding states a defect or an enhancement is a judgment no test can check; final-reviewer's invariant compliance judges it
+Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-full*.md, plugin/agents/final-reviewer.md

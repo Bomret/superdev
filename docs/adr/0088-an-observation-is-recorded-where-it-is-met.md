@@ -8,6 +8,9 @@ resolve a deferred finding it later fixes, so a `Deferred:` entry is no longer p
 **Amended by:** [ADR 0145](0145-a-triage-write-comments-on-a-matching-open-record.md), which has the
 capture comment on a matching open record instead of writing nothing.
 
+**Amended by:** [ADR 0325](0325-a-defect-related-to-the-scope-is-fixed-in-the-run.md), under which an observation is a
+defect unrelated to the scope. A related defect is fixed in the run.
+
 **Context.** A run meets defects that no slice covers. `/superdev:review` has a path for a finding whose
 remedy adds a capability the Definition of Done never named: it writes a triage record and a `Deferred:`
 ledger bullet (ADR 0035). That path fires only on a finding the reviewer reports, and

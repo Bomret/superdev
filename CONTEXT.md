@@ -387,8 +387,8 @@ _Avoid: "quality note", "improvement suggestion", "nit" (a ceiling note describe
 **Standing code**: the subject of an ad-hoc `/superdev:review` when the path it was given exists on disk inside the checkout and its scoped diff is empty, or when no argument resolves to a change or a run — the files under that path, or the whole repository, at `HEAD`, reviewed as they are rather than as a change (ADR 0165). It is the fourth range shape, beside `BASE..HEAD`, a working-tree scope, and a path scope with a non-empty diff. `simplicity-reviewer` is skipped on it: its rubric reads a diff (ADR 0063).
 _Avoid: "audit mode" (no flag selects it; an empty scoped diff is what resolves to it), "file review" (names the input, not what makes it a distinct shape)_
 
-**Deferred finding**: a fix-loop finding whose remedy adds a capability the Definition of Done never
-named. It starts no fix loop, holds no run stage, and is not an **Unresolved defect**. The scope review's
+**Deferred finding**: a fix-loop finding that states an **Enhancement** the Definition of Done never
+named. A finding that states a **Defect** never defers, whatever its remedy adds (ADR 0325). It starts no fix loop, holds no run stage, and is not an **Unresolved defect**. The scope review's
 fix loop, or the full tier's per-slice loop, defers it. The scope review records it under its report's
 `### Deferred to a plan` heading and hands it to `/superdev:plan`. The slice loop hands it to the controller,
 which records it as a **Triage record** and a ledger bullet without a report heading.
@@ -396,7 +396,8 @@ It reaches several homes at once: a **Triage record** in the slice store, a `**D
 run's ledger carrying that record's reference, and the pull-request body `/superdev:submit-pr` copies the
 bullet into. The triage record outlives the run root and the closed scope anchor regardless of whether
 the scope ever ships (ADR 0035, 0046, 0110). A deferred finding re-enters the fix loop only at the scope
-review, when `final-reviewer` names a **Guard-rail remedy** for it (ADR 0211). Once a re-review confirms that fix, the run resolves it: the
+review, when `final-reviewer` names a **Guard-rail remedy** for it (ADR 0211), or when its bullet states a
+**Defect** (ADR 0325). Once a re-review confirms that fix, the run resolves it: the
 ledger bullet goes, the triage record closes only when its own body names this run's scope anchor and no
 open scope anchor absorbs it (on any other record, and when a read of the record or of an Absorbs line fails or
 is denied, the run comments with the fixing commit and leaves it open), and an open pull request's
@@ -415,9 +416,26 @@ satisfies and the Definition of Done never named. It is reported as Minor. Its r
 **Guard-rail remedy** that proves the behaviour, never a new `dod.md` line (ADR 0097).
 _Avoid: "missing criterion" (the code is not missing anything; the plan is)_
 
-**Observation**: a real defect a run meets that no slice of it covers, and that the scope did not cause —
-a flaky test in untouched code, a defect an implementer
-reports alongside its own slice, a defect a `/superdev:plan` interview finds and places later. The
+**Defect**: code that breaks a rule the repository, the intent, or the feature's contract already states: a
+wrong result, a crash, a broken guard, a stale contract (ADR 0325).
+_Avoid: "bug" in prose that decides a route (it carries no test for what counts)_
+
+**Enhancement**: a capability no stated rule demands. A fix loop defers it as a **Deferred finding** (ADR 0035,
+ADR 0325).
+_Avoid: "scope growth" (it names the effect on a run, not what the finding states)_
+
+**Related defect**: a **Defect** a run meets that no slice of it covers and that the relation test ties to the
+scope: it sits in code the scope's diff changes, on a path the feature's changed code calls or is called by, is
+another instance of a defect or **Failure-mode class** the scope fixes or a criterion names in a parallel place,
+or breaks the feature's contract in a parallel implementation. A defect whose relation is unclear is one. It gets
+a **Triage record** and a `**Related:**` ledger bullet, and the scope review fixes it at Important or above; one
+still standing at the cap is an **Unresolved defect** (ADR 0325).
+_Avoid: "in-scope bug" (the scope did not plan it), "regression" (the scope need not have caused it)_
+
+**Observation**: a real **Defect** a run meets that no slice of it covers and that the relation test finds
+unrelated to the scope (not a **Related defect**) — a flaky test in untouched code, a defect an implementer
+reports alongside its own slice in code the feature never reaches, an unrelated defect a `/superdev:plan`
+interview finds and places later. The
 controller — or the plan, for that last one — writes it a **Triage record** the moment it meets one, and
 that record is its only artifact: no ledger line, no pull-request heading. It is recorded, never judged,
 so it carries no severity, holds no stage, and enters no fix loop (ADR 0088, INV-0010). Distinct from a
@@ -425,9 +443,9 @@ so it carries no severity, holds no stage, and enters no fix loop (ADR 0088, INV
 an observation was never in range to judge.
 _Avoid: "out-of-range finding" (it is not a finding — nothing judged it)_
 
-**Triage record**: the slice-store record a **Deferred finding** or an **Observation** gets — created by
-the scope review's fix loop or the full tier's per-slice loop at the moment it defers, by the controller at
-the moment it meets an observation, and by `/superdev:plan` at the moment its interview places a found
+**Triage record**: the slice-store record a **Deferred finding**, a **Related defect**, or an **Observation**
+gets — created by the scope review's fix loop or the full tier's per-slice loop at the moment it defers, by the
+controller at the moment it meets a related defect or an observation, and by `/superdev:plan` at the moment its interview places a found
 defect later. It is neither a slice nor a scope anchor, which is what keeps every run and every sweep from
 selecting it as work to build. How a given store expresses it is stated in that store's own
 `## Triage record` section, which specialises `store-records.md` → *Triage record* (ADR 0046). Every
