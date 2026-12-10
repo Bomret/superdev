@@ -61,7 +61,7 @@ Applies once §2 froze a set. An empty set ends with the names §2 collected and
 1. Print the set in order, one line per anchor with its key, label, and title (as quoted text), then each left-out anchor with its reason.
 2. Ask the permission mode once through `AskUserQuestion`: `auto` first and marked recommended, then `acceptEdits`, then `default`. Offer no other mode.
 3. Read the installed version.
-4. Run `scope.js afk init --mode <mode> --version '<version>'`, with `--filter '<filter>'` where one was given, and one `--anchor '<key>:<label>'` per set anchor in the printed order. Take `<run>` from the `run <id>` line it prints. A refusal, such as a second running record, ends the run, naming it.
+4. Run `scope.js afk init --mode <mode> --version '<version>'`, with `--filter '<filter>'` where one was given, and one `--anchor '<key>:<label>'` per set anchor in the printed order. Take `<run>` from the `run <id>` line it prints. A refusal, such as a second running record, ends the run, naming it. Init refuses a set in which two anchors share a slug, under two change types or under one label, because one slug names one run root, and the refusal names both anchors.
 
 ## 4. The loop
 

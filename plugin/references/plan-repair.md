@@ -36,9 +36,11 @@ met:` lines labelled as context, not seed. Alongside the candidates, name each `
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get anchor --root <original-run-root>` prints before ` — `. §6 writes that key
 into the Repairs line.
 
-**Mark earlier repairs.** Applies to every candidate. Read every scope anchor's Repairs line, open and closed, through
-`docs/agents/issue-tracker.md`'s `## Scope anchor` **List the candidates** call and its **Read an anchor's Repairs
-line** call. Mark a candidate whose anchor a repair already names with every such repair.
+**Mark earlier repairs.** Applies to every candidate. Read every repair anchor's Repairs line, open and closed, through
+`docs/agents/issue-tracker.md`'s `## Scope anchor` **List the repair anchors** call and its **Read an anchor's Repairs
+line** call. The repair listing finds a closed repair after its feature label is gone. Mark a candidate whose anchor a
+repair already names with every such repair. A store document without **List the repair anchors** marks no candidate,
+and the report names `/superdev:setup`, whose re-run offers the call.
 
 - **The marks** → `repaired by #<n>, open`, `repaired by #<n>, closed`, or `repaired by #<n>, closed, still not met`.
   The last applies to a closed repair that every observed `not met:` note's repair citation already cites.
@@ -76,5 +78,6 @@ suffix.
 
 - §3 may still revise it, like any label.
 
-**The rest.** Applies to every later step. Everything else follows the new-feature path. §6 writes the Repairs line,
-and writes nothing to the original anchor, its `dod.md`, or its ledger.
+**The rest.** Applies to every later step. Everything else follows the new-feature path. §6 writes the Repairs line
+and the `repair` label with it, through `docs/agents/issue-tracker-plan.md`'s `## Anchor lines` **Record the Repairs line** call, and writes nothing to the
+original anchor, its `dod.md`, or its ledger.

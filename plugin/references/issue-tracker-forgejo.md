@@ -16,6 +16,12 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Feature label:** one label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic
   and its slices, so the feature's issues are listable. `<type>` is the **change type**, the Conventional
   Commits type of the work, per `references/scope-mode.md`. The label doubles as the scope branch name.
+  It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
+  **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
+  scope anchor's `#<n>` alone. A finished feature's slices keep no link to their epic, which no reader
+  needs: no listing reaches a finished feature's slices.
+- **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line.
+  Nothing deletes it, so **List the repair anchors** finds a closed repair after its feature label is gone.
 - **Triage label:** `<triage>`, the label a **triage record** carries, and the only label it carries.
   Default `triage`.
 - **Intent label:** `<intent>`, the label an **intent record** carries, and the only label it carries.
@@ -32,7 +38,8 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   only where `tea api '/repos/{owner}/{repo}'` reads `internal_tracker.enable_issue_dependencies` as
   `false`; the write and its refusals are `docs/agents/issue-tracker-plan.md`'s **Record a dependency**.
 - **List a slice's native blockers:** `tea api -i '/repos/{owner}/{repo}/issues/<index>/dependencies?page=<p>&limit=50'`,
-  paged from `page=1` until a page returns fewer than 50 entries. Each entry is an issue. Identify it by
+  paged from `page=1` until a page returns no entries (*tea conventions*, **Read every listing to its
+  end**). Each entry is an issue. Identify it by
   its repository and number (INV-0242): match its `html_url` against tea's `url` (the issue's web URL) of each slice beneath the
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
@@ -62,8 +69,13 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   *Degrade when no tea login* below states the zero-match, no-`tea`, and several-match cases.
 - **A deciding `tea api` call passes `-i`** and reads the HTTP status from stderr, because `tea api` exits
   0 on a 4xx or 5xx answer.
-- **Label ids.** Resolve each id from `tea labels list -o json --page <p> --limit 50`, paging until a page
-  returns fewer than 50 entries. Each entry carries the id in its `index` field, as a string
+- **Read every listing to its end.** Every paged listing in this document and in
+  `docs/agents/issue-tracker-plan.md` reads from `page=1` (`--page 1`) and stops at the first page that
+  returns no entries. A page shorter than the requested `limit` ends nothing: Forgejo clamps `limit` to
+  the instance's `max_response_items`, which `/settings/api` reports and which can sit below 50, so a full
+  page can hold fewer entries than asked for.
+- **Label ids.** Resolve each id from `tea labels list -o json --page <p> --limit 50`, read to its end.
+  Each entry carries the id in its `index` field, as a string
   (`"index": "1944212"`), and has no `id` field; pass it as a number. `tea api '/repos/{owner}/{repo}/labels'`
   returns the same value as a numeric `id`. Never pass `-L` to `tea issues create` or `tea issues edit`:
   `tea` 0.16.0 resolves a `-L` name only against the first 50-entry page of the repository's labels, and
@@ -78,10 +90,26 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   with `tea labels create --name "<name>" --color "<color>"`, then re-read the listing for its id.
   `tea labels create` makes a second label of an existing name without an error, so it runs only after the
   listing lacks the name.
+- **Delete a feature label** (`/superdev:wrap-up` and `/superdev:abandon`, for their own feature's label
+  alone): deleting a label strips it from every issue and pull request that carries it, and needs write
+  access to the repository. Run the steps in order, and stop at the first refusal:
+  1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
+     (`references/scope-mode.md`), naming it.
+  2. **The re-check.** `tea issues list -o json --fields index --labels <type>/<slug> --state open --page
+     <p> --limit 50`, read to its end; `tea issues list` returns issues only. An open issue found is a
+     refusal naming its `#<n>`, and nothing is deleted. A failed read is a failed delete.
+  3. **The id.** Read the paged label listing (**Label ids**) to its end, and take the id of every entry
+     whose name is exactly `<type>/<slug>`: `tea labels create` can have made two. No such entry reads as
+     success, the label already gone.
+  4. **The delete.** `tea api -i -X DELETE '/repos/{owner}/{repo}/labels/<id>'` per id, judging the HTTP
+     status from stderr. A `204` is a delete, and a `404` reads as success (Forgejo API, `issueDeleteLabel`,
+     codeberg.org/swagger.v1.json, checked 2026-12-10). Any other status is a failed delete, reported with
+     the status.
 - **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels,url --labels
-  <type>/<feature> --state all --page <p> --limit 50`, paged until a page returns fewer than 50 entries.
+  <type>/<feature> --state all --page <p> --limit 50`, read to its end.
   `tea issues list` returns issues only.
-- **Read a slice:** `tea issues <index> -o json`.
+- **Read a slice:** `tea issues <index> -o json`. This store records no parent relation, so a record has no
+  parent anchor to read.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
   && <producer> < "$b" > "$f" && [ -s "$f" ] && tea issues edit <index> --description-file "$f"`.
@@ -126,10 +154,16 @@ and on a single-slice feature it is the lone issue carrying that label.
   anchor. Where no open issue carries the label, apply the same rule to the closed ones: every closed issue
   labelled `epic` is a closed root; if none is labelled `epic`, and exactly one closed issue carries the
   label, that issue is the anchor.
-- **List the candidates.** The feature labels: `tea labels list -o json --page <p> --limit 50` (paged),
-  keeping the names whose first segment is a change type (`references/scope-mode.md` lists them). Per
-  feature label: **List feature slices** (`--state all`, so a shipped feature's closed epic stays a
-  candidate), then apply the rule above to the result.
+- **List the candidates.** The live feature labels: one open-issue listing,
+  `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&page=<p>&limit=50'`, read to its end
+  (`type=issues` excludes pull requests at the server), keeping each label name an open issue carries
+  whose first segment is a change type (`references/scope-mode.md` lists them), each name once. A label
+  only a pull request carries is no live label. Per kept label: **List feature slices** (`--state all`),
+  then apply the rule above to the result.
+- **List the repair anchors.** `tea issues list -o json --fields index,state,title,body,labels,url
+  --labels repair --state all --page <p> --limit 50`, read to its end. Each result is a repair's scope
+  anchor, open or closed, and its body carries its Repairs line (**Read an anchor's Repairs line**). A
+  label never created yields an empty list.
 - **List the slices beneath it.** **List feature slices** (`--state all`). On a multi-slice feature the
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
@@ -138,13 +172,15 @@ and on a single-slice feature it is the lone issue carrying that label.
   never the `**Depends on:** #<n>` line. The candidate listing already returned the body; fetch it with
   **Read a slice** when it did not. No such line means no dependency. **Resolve `#<n>`** with **Read a
   slice**: its `labels` array is the blocker's own feature label, and its `state` is open or closed. A
-  consumer holds the dependency against the blocker's own label and state.
+  consumer holds the dependency against the blocker's own label and state. A closed blocker carrying no
+  feature label is a finished feature whose label was deleted: the dependency is satisfied.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
   the feature deploys nothing.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
   means no repair link. A value other than `#` followed by digits alone reads as no Repairs line, and
   reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
-  original's feature label, whose slug names the original's run root.
+  original's feature label, whose slug names the original's run root. A closed original carrying no
+  feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
 - **Read an anchor's Absorbs line.** The `**Absorbs:** #<n>[, #<n>]` line off the anchor's own body. No
   such line means no absorbed records, and is no error. A body holding several such lines reads the first.
   Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is
@@ -201,7 +237,7 @@ and nothing else: no feature label and no `ready` label.
   bullet; an observation reports it to the operator and writes no ledger bullet
   (`references/scope-findings.md`'s `## Observations` section).
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <triage> --state open
-  --page <p> --limit 50`, paged until a page returns fewer than 50 entries. Each result's `index`, `title`,
+  --page <p> --limit 50`, read to its end. Each result's `index`, `title`,
   and `body` is the whole record. A label never created yields an empty list, no error.
 - **Comment on it:** set the comment text from a quoted heredoc
   (`t=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), build the payload with
@@ -227,7 +263,7 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
   `tea issues close <n>` and report the failure with `<n>`; the caller keeps its local file. Otherwise
   capture the created `<n>` as the record's reference.
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <intent> --state open
-  --page <p> --limit 50`, paged until a page returns fewer than 50 entries. A label never created yields
+  --page <p> --limit 50`, read to its end. A label never created yields
   an empty list.
 - **Comment on it** and **Close it:** as the triage record's calls above.
 
@@ -238,7 +274,7 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
 
 - **List them.**
   `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&sort=oldest&page=<p>&limit=50'`
-  (paged), keeping the issues the rule above matches. `type=issues` excludes pull requests at the server.
+  read to its end, keeping the issues the rule above matches. `type=issues` excludes pull requests at the server.
   Forgejo honours `sort=oldest`, so the order is oldest first. Gitea's issue list documents no `sort` parameter, so on
   Gitea the order is not guaranteed: read every page, then sort by `created_at` or `number` yourself.
 - **Read its age.** The issue's own `created_at` field.

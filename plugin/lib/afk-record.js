@@ -116,12 +116,17 @@ function init(cwd, args) {
   if (filter !== undefined && !isFilter(filter)) fail(`afk init: --filter "${filter}" is neither a change type (${CHANGE_TYPES.join('|')}) nor a <type>/<slug> feature label`);
   if (given.length === 0) fail('afk init needs at least one --anchor <key>:<type>/<slug>');
   const anchors = [];
+  const bySlug = new Map();
   for (const g of given) {
     const at = g.indexOf(':');
     const key = at < 0 ? '' : g.slice(0, at);
     const label = at < 0 ? '' : g.slice(at + 1);
     if (!KEY_RE.test(key) || !isLabel(label)) fail(`afk init: --anchor "${g}" is not <key>:<type>/<slug> (a key with no ":", a feature label)`);
     if (anchors.some((a) => a.key === key)) fail(`afk init: anchor key "${key}" is given twice`);
+    const slug = label.slice(label.indexOf('/') + 1);
+    const same = anchors[bySlug.get(slug)];
+    if (same) fail(`afk init: anchors ${same.key} (${same.label}) and ${key} (${label}) share the slug "${slug}", which names one run root; give each anchor its own slug`);
+    bySlug.set(slug, anchors.length);
     anchors.push({ key, label, state: 'pending' });
   }
   const dir = afkDir(cwd);
