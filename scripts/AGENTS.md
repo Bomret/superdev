@@ -489,7 +489,7 @@ token names is dead. A waiter also breaks `digest.lock` when the lock is older t
 holds a root's lock and takes it again runs inside its own hold. Neither file is pushed with the run state. `run-check.js`'s
 `checkRun(root)` compares both files with the digest before a verb writes to the run: `scope.js` calls it once from
 `writtenRoot` for every verb that names `--root` and writes
-(`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
+(`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
 `base set`, every `suite` subcommand), and `init`, `open`, and `test` call it in their own verbs. A file that
 differs, or that was deleted while its digest was present, prints one stderr warning naming the file and appends a `tamper <file>`
 trace line. The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
