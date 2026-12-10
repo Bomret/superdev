@@ -1,3 +1,10 @@
+## [0.138.1](https://github.com/Bomret/superdev/compare/v0.138.0...v0.138.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **blocker-identity:** identify a native blocker by repository and number in the GitHub and Forgejo seeds ([ebed9d6](https://github.com/Bomret/superdev/commit/ebed9d69d3b89073ca0d0ce03841b91164762f2a)), closes [#861](https://github.com/Bomret/superdev/issues/861)
+
 # [0.138.0](https://github.com/Bomret/superdev/compare/v0.137.0...v0.138.0) (2026-12-10)
 
 
