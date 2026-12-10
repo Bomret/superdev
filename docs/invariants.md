@@ -1927,3 +1927,12 @@ Breaks: silently
 Check: tests/scope-conduct-now.test.js — a transcript whose last tool result is longer than the read cap prints `now: unknown`, and never the result's text, and no Now line exceeds its length cap
 Symbols: statusLines, nowLine, readEntries
 Paths: plugin/lib/conduct-status.js, plugin/lib/now-line.js, plugin/skills/conduct/SKILL.md
+
+### INV-0242
+
+Class: correctness
+Concepts: Slice store, Slice, Depends-on
+Statement: A slice store identifies each native blocker it reads by the blocker's repository and number, never by its bare number, so an issue of another repository never reads as a slice of this feature that shares its number.
+Breaks: silently
+Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
+Paths: plugin/references/issue-tracker-*.md
