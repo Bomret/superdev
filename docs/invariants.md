@@ -1936,3 +1936,21 @@ Statement: A slice store identifies each native blocker it reads by its reposito
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
+
+### INV-0246
+
+Class: architecture
+Concepts: Target architecture, Divergence, Slice
+Statement: Code a slice adds or changes follows the target architecture where the repository has one, inside a divergence too. A divergence is migrated as a whole, and its row removed, only in a slice the plan names for that migration.
+Breaks: silently
+Check: none — the implementer and final-reviewer are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/agents/implementer.md, plugin/agents/final-reviewer.md, plugin/references/review-design-lenses.md, plugin/skills/plan/**
+
+### INV-0247
+
+Class: architecture
+Concepts: Target architecture, Doc loop
+Statement: Only `/superdev:plan` writes a repository's target architecture, except that a slice planned for a divergence's migration removes that divergence's row. The doc pass edits nothing in it, in any mode, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
+Breaks: silently
+Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md
