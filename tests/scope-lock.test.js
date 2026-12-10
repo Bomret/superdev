@@ -298,3 +298,69 @@ test('open --session writes holder lines only for a valid id the listing names, 
   assert.strictEqual(again.word, 'existing', again.out + again.err);
   assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), before);
 });
+
+// ---- A step's end strips the holder lines (INV-0244, ADR 0322) ----
+// `step clear`, `step block`, and a stage move rewrite a lock that carries holder lines to its first line, so the lock reads by its mtime.
+
+const ENDS = {
+  'step clear': (f) => f.run(['step', 'clear', '--root', f.root]),
+  'step block': (f) => f.run(['step', 'block', '--root', f.root]),
+  'stage set': (f) => f.run(['stage', 'set', 'merged', '--root', f.root]),
+};
+for (const [name, end] of Object.entries(ENDS)) {
+  for (const standing of [true, false]) {
+    test(`${name} ${standing ? 'with' : 'without'} a standing step leaves a holder lock as its first line, judged by its mtime`, () => {
+      const f = fixture();
+      f.listing(SID);
+      const opened = f.open(['--session', SID]);
+      const nonce = opened.out.match(/^lock (\w+)$/m)[1];
+      withStage(f, 'implementing');
+      if (standing) assert.strictEqual(f.run(['step', 'set', 'implement', '--root', f.root]).status, 0);
+      f.age(10 * 60 * 1000);
+      assert.match(f.verb().out, /^live 10m /, 'the listed holder keeps it live');
+      f.listing(OTHER);
+      assert.strictEqual(f.verb().out, 'proceed stale 10m', 'the holder is judged by its mtime alone once the listing omits it');
+      f.listing(SID);
+      f.age(61 * 60 * 1000);
+      assert.match(f.verb().out, /^live 61m /, 'the listed holder keeps an old lock live');
+      const r = end(f);
+      assert.strictEqual(r.status, 0, r.err);
+      assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${nonce}\n`);
+      f.listing(OTHER);
+      assert.match(f.verb().out, /^live 0m /, 'the fresh mtime reads live with the old holder unlisted');
+      f.age(61 * 60 * 1000);
+      f.listing(SID);
+      assert.strictEqual(f.verb().out, 'proceed stale 61m', 'the old mtime reads stale though a listing names the old holder');
+    });
+  }
+}
+
+test('a step end leaves an absent lock absent, a symlinked lock and its target untouched, and a holder-free lock byte-identical', () => {
+  for (const end of Object.values(ENDS)) {
+    const absent = fixture();
+    absent.open();
+    withStage(absent, 'implementing');
+    fs.rmSync(absent.lock);
+    assert.strictEqual(end(absent).status, 0);
+    assert.ok(!fs.existsSync(absent.lock), 'no lock created');
+
+    const linked = fixture();
+    linked.open();
+    withStage(linked, 'implementing');
+    const target = path.join(linked.copy, 'target.lock');
+    const body = `plan abc\ncommand=plan\nsession=${SID}\n`;
+    fs.writeFileSync(target, body);
+    fs.rmSync(linked.lock);
+    fs.symlinkSync(target, linked.lock);
+    assert.strictEqual(end(linked).status, 0);
+    assert.ok(fs.lstatSync(linked.lock).isSymbolicLink());
+    assert.strictEqual(fs.readFileSync(target, 'utf8'), body, 'the target is untouched');
+
+    const plain = fixture();
+    plain.open();
+    withStage(plain, 'implementing');
+    fs.writeFileSync(plain.lock, 'plan abc\nnote=x\n');
+    assert.strictEqual(end(plain).status, 0);
+    assert.strictEqual(fs.readFileSync(plain.lock, 'utf8'), 'plan abc\nnote=x\n');
+  }
+});

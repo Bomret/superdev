@@ -5,6 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { readLock } = require('./run-lock.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, SLICE_STATUSES, STAGES, stageMoveAllowed,
   ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, tableRowIndexes, sanitizeCell, splitRow,
@@ -216,6 +217,21 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
   return root;
 }
 
+// Rewrites `<root>/run.lock` to its first line when it carries holder lines (INV-0244), so a plan that has ended, blocked, or moved
+// its run is judged by the lock's mtime. It creates no lock, follows no symbolic link (`O_NOFOLLOW`), and leaves a non-regular file alone.
+function stripHolder(root) {
+  try {
+    const lock = path.join(root, 'run.lock');
+    if (!fs.lstatSync(lock).isFile()) return;
+    const held = readLock(lock, 'strip');
+    if (!held || !held.holderLines.length) return;
+    const fd = fs.openSync(lock, fs.constants.O_WRONLY | fs.constants.O_TRUNC | fs.constants.O_NOFOLLOW);
+    try { fs.writeSync(fd, held.first + '\n'); } finally { fs.closeSync(fd); }
+  } catch {
+    // simplicity: silent by design (a failed strip must not fail a ledger verb); ceiling: the lock keeps its holder and reads by the session list
+  }
+}
+
 // Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
 function verbStage(root, sub, value) {
   const lines = readLines(root);
@@ -242,6 +258,7 @@ function verbStage(root, sub, value) {
     }
   }
   writeLines(root, setHeader(lines, 'Stage', value));
+  if (cur !== value) stripHolder(root);
   // The trace records the clear as a `step clear` line, so the review-step window reads step lines alone. It follows the write, so a failed write leaves no line.
   if (closed) appendTrace(root, { kind: 'ledger', fields: ['step', 'clear'] });
   return closed;
@@ -254,14 +271,19 @@ function verbStep(root, sub, value) {
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe('Step').test(l));
   if (sub === 'clear') {
-    if (at < 0) return false;
+    if (at < 0) {
+      stripHolder(root);
+      return false;
+    }
     lines.splice(at, 1);
     writeLines(root, lines);
+    stripHolder(root);
     return true;
   }
   // `block` records a stop with the step standing (ADR 0147): the ledger stays, so a resumed run reads its own step.
   if (sub === 'block') {
     if (value !== undefined) fail('step block takes no argument');
+    stripHolder(root);
     return at >= 0;
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);
