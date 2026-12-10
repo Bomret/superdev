@@ -158,7 +158,10 @@ A new-feature plan loads neither reference.
 
 **A derive dispatch with no result.** Applies when the derive dispatch ends without a result: the permission classifier denied it, it failed, it was stopped, or a session end lost it. Derive the criteria inline yourself, say so in your output, and settle the gaps the same way. Run the failure-mode class pass inline too, reading the changed files and settling each class as above.
 
-**A defect found while planning.** Applies to a real defect this scope did not cause that the interview's code reading or the derive report surfaces: a broken script, a wrong guard, a stale contract. It is fixed: ask only its placement, testing each answer with cross-exam.md's live-options test: **in a planned slice** (the one already touching that code), **its own slice in this scope**, or **later**. A defect the derive report surfaces that no planned slice covers is **later** without asking.
+**A defect found while planning.** Applies to a real defect that the interview's code reading or the derive report surfaces and no planned slice fixes: a broken script, a wrong guard, a stale contract. Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects`. No diff exists yet, so read clauses 1 and 2 against the files the solution shape changes, the derive dispatch's changed-file list.
+
+- **Related, or a relation you cannot settle** → it is fixed in this scope. Ask only its placement, testing each answer with cross-exam.md's live-options test: **in a planned slice** (the one already touching that code) or **its own slice in this scope**.
+- **Unrelated** → **later**. One the derive report surfaces goes **later** without asking.
 
 **A later defect.** Applies to a defect placed **later**. It is an **observation**: write its triage record the moment it is placed, per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`. Give it the provenance that exists at that moment: the date, and the feature label, scope branch, and anchor once each exists. The record goes to the store at once, whether or not a scopetree exists yet.
 
