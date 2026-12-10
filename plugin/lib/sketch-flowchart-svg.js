@@ -1,8 +1,8 @@
 'use strict';
 
 // sketch-flowchart-svg.js: a parsed flowchart laid out top to bottom by the vendored dagre and drawn as one `<svg>`:
-// rectangles in each node's classDef colours, edge paths from dagre's points ending in an arrowhead, and edge labels
-// on a background. Every id carries the block's ordinal, so two diagrams on one page share none (ADR 0319).
+// rectangles in each node's mark or classDef colours, edge paths from dagre's points ending in an arrowhead, and edge labels
+// on a background. Every id carries the diagram's ordinal, so two diagrams on one page share none (ADR 0324).
 
 const { layout } = require('./sketch-dagre.js');
 const { bounds, esc, marker, num, svg, text, textWidth } = require('./sketch-svg.js');

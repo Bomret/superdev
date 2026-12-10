@@ -1,7 +1,7 @@
 'use strict';
 
-// sketch-flowchart.js: a design sketch block's flowchart parsed from the subset the reference prescribes, or a
-// refusal naming the block and the line (ADR 0319). A parsed flowchart is `{ nodes, edges, classDefs }`: nodes
+// sketch-flowchart.js: a design sketch diagram fragment's flowchart parsed from the subset the reference prescribes, or a
+// refusal naming the fragment and the line (ADR 0324). A parsed flowchart is `{ nodes, edges, classDefs }`: nodes
 // `{ id, label, cls, clsLine }` in order of first appearance, edges `{ from, to, label }` in source order, and class
 // definitions by name as `{ fill, stroke, width }`. A node holds one class, and the `unverified` mark is a separate
 // flag `{ unverified, unverifiedLine }` beside it.
