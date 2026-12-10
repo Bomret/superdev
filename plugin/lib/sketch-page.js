@@ -157,7 +157,7 @@ function settle(src, letter) {
   if (opt.kind === 'html') {
     const name = q.fields.screen.text;
     const mockup = { name, rel: `mockups/${name}.html`, text: opt.text };
-    const mockups = [...src.mockups.filter((m) => m.name !== name), mockup].sort((a, b) => (a.name < b.name ? -1 : 1));
+    const mockups = [...src.mockups.filter((m) => m.name !== name), mockup].sort((a, b) => (a.rel < b.rel ? -1 : 1));
     return { file: mockup.rel, text: opt.text, src: { ...src, mockups, question: null } };
   }
   const after = src.after && diagram(src.after, 2, false);

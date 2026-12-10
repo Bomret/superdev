@@ -104,14 +104,14 @@ function readCards(root, dirName, kind, nameOk) {
   return cards;
 }
 
-// A mockup file's lines after the whole-source scan and the wireframe check, or its refusal.
+// A mockup file's text after the whole-source scan and the wireframe check, or its refusal.
 function readWireframe(file, rel) {
   const text = fs.readFileSync(file, 'utf8');
   inFragment(rel, () => {
     scanSource(text);
     checkWireframe(text);
   });
-  return { text, lines: text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t })) };
+  return { text };
 }
 
 // The mockups under `mockups/`, each `{ name, rel, text }`.

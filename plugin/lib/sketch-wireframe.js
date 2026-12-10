@@ -4,7 +4,8 @@
 // line (ADR 0321, INV-0243). The elements are `div`, `span`, `p`, `ul`, and `li`; an element takes no attribute but
 // `class`, whose names come from the wireframe set; text keeps the entity references `&amp;`, `&lt;`, `&gt;`, and
 // `&quot;` and refuses any other `&`. Nesting follows what a browser's parser keeps as written: a `p` holds only
-// text and `span`, a `ul` only `li`, and an `li` sits in a `ul`. The markup that passes is inserted into the page as it
+// text and `span`, so a `div`, `p`, or `ul` is refused anywhere inside a `p`; a `ul` holds only `li`, and an `li`
+// sits in a `ul`. The markup that passes is inserted into the page as it
 // stands.
 
 const { fail } = require('./refusal.js');
@@ -12,20 +13,30 @@ const { fail } = require('./refusal.js');
 const ELEMENTS = new Set(['div', 'span', 'p', 'ul', 'li']);
 const CLASSES = new Set(['wf-screen', 'wf-box', 'wf-text', 'wf-button', 'wf-input', 'wf-image', 'wf-list']);
 const CHILDREN = { p: new Set(['span']), ul: new Set(['li']) };
+const BLOCKS = new Set(['div', 'p', 'ul']);
 
-const TAG = /^<(\/?)([A-Za-z][A-Za-z0-9-]*)((?:[\t\n\f\r ]+[^\t\n\f\r \/>="']+(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'))?)*)[\t\n\f\r ]*(\/?)>/;
+const TAG = /<(\/?)([A-Za-z][A-Za-z0-9-]*)((?:[\t\n\f\r ]+[^\t\n\f\r \/>="']+(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"[^"]*"|'[^']*'))?)*)[\t\n\f\r ]*(\/?)>/y;
 const ATTR = /([^\t\n\f\r \/>="']+)(?:[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)'))?/g;
 
 // Throws a refusal when `text` holds anything outside the vocabulary. The caller stamps the fragment.
 function checkWireframe(text) {
-  const lineAt = (off) => text.slice(0, off).split('\n').length;
+  // The line of `off`; offsets arrive in non-decreasing order, so the newlines are counted once across the scan.
+  let nlPos = 0;
+  let nlLine = 1;
+  const lineAt = (off) => {
+    for (let nl = text.indexOf('\n', nlPos); nl !== -1 && nl < off; nl = text.indexOf('\n', nlPos)) {
+      nlLine++;
+      nlPos = nl + 1;
+    }
+    return nlLine;
+  };
   const stack = [];
   const refuse = (msg, off) => fail(msg, { line: lineAt(off) });
   const checkText = (s, base) => {
     const bad = /&(?!(?:amp|lt|gt|quot);)/.exec(s);
     if (bad) refuse(`the entity reference "${/^&[#A-Za-z0-9]*;?/.exec(s.slice(bad.index))[0]}" is not allowed; a wireframe keeps only &amp;, &lt;, &gt;, and &quot;`, base + bad.index);
     const parent = stack[stack.length - 1];
-    if (parent && parent.name === 'ul' && s.trim() !== '') refuse('a <ul> holds only <li> elements', base);
+    if (parent && parent.name === 'ul' && s.trim() !== '') refuse('a <ul> holds only <li> elements', base + s.search(/\S/));
   };
   let i = 0;
   while (i < text.length) {
@@ -34,7 +45,8 @@ function checkWireframe(text) {
     checkText(text.slice(i, end), i);
     if (lt === -1) break;
     if (text.startsWith('<!--', lt)) refuse('a comment is no wireframe element', lt);
-    const m = TAG.exec(text.slice(lt));
+    TAG.lastIndex = lt;
+    const m = TAG.exec(text);
     if (!m) refuse('markup that is no element of the wireframe vocabulary (div, span, p, ul, li)', lt);
     const [whole, slash, rawName, attrs, selfClose] = m;
     const name = rawName.toLowerCase();
@@ -47,7 +59,8 @@ function checkWireframe(text) {
     } else {
       if (selfClose) refuse(`<${name}/> is not allowed; write <${name}></${name}>`, lt);
       const parent = stack[stack.length - 1];
-      if (name === 'li' ? !parent || parent.name !== 'ul' : parent && CHILDREN[parent.name] && !CHILDREN[parent.name].has(name)) {
+      const inP = stack.some((e) => e.name === 'p');
+      if (name === 'li' ? !parent || parent.name !== 'ul' : inP && BLOCKS.has(name) || parent && CHILDREN[parent.name] && !CHILDREN[parent.name].has(name)) {
         refuse(`<${name}> is not allowed inside ${parent ? `<${parent.name}>` : 'the top level'}; a <p> holds only text and <span>, a <ul> only <li>, and an <li> sits in a <ul>`, lt);
       }
       for (const a of attrs.matchAll(ATTR)) {

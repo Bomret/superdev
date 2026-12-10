@@ -565,9 +565,36 @@ test('A mockup holding a style, a foreign class, an id, another element, an unkn
     ['<p>\n<div>x</div></p>', 2, /<div>/],
     ['<div>\n<!-- c --></div>', 2, /comment/],
     ['<div class="wf-box" data-x="1"></div>', 1, /data-x/],
+    ['<div>\n<div class=wf-box data-x=x></div></div>', 2, /vocabulary/],
+    ['<div>\n<div/data-x="x"></div></div>', 2, /vocabulary/],
+    ['<div>\n<IMG></div>', 2, /<img>/],
+    ['<div>\n<DIV DATA-X="x"></DIV></div>', 2, /"data-x"/],
+    ['<div>\n</div data-x="x">', 2, /carries more than its name/],
+    ['<div>\n<div/></div>', 2, /<div\/> is not allowed/],
+    ['<div>\n<div class></div></div>', 2, /"class" is not allowed/],
+    ['<ul>\n\nstray<li>x</li></ul>', 3, /<ul> holds only <li>/],
+    ['<p class="wf-text">\n<span><div>x</div></span></p>', 2, /<div> is not allowed/],
+    ['<p>\n<span><p>x</p></span></p>', 2, /<p> is not allowed/],
+    ['<p>\n<span><ul></ul></span></p>', 2, /<ul> is not allowed/],
   ];
   for (const [body, line, re] of cases) assertRefused(m(body), 'mockups/login.html', line, re, body);
   assertRefused(withFiles({ 'mockups/login.txt': 'x' }), 'mockups/login.txt', undefined, /mockup/, 'name');
+});
+
+test('Settle lists the Screens in the order the next render does, by mockup file name.', () => {
+  const files = withFiles({
+    'mockups/a-b.html': '<div class="wf-screen"><p class="wf-text">Screen AB</p></div>\n',
+    'mockups/a.html': '<div class="wf-screen"><p class="wf-text">Screen A</p></div>\n',
+    'question/question': 'question: Which?\nscreen: a\n',
+    'question/a.html': '<div class="wf-screen"><p class="wf-text">Screen A</p></div>\n',
+    'question/b.html': '<div class="wf-screen"><p class="wf-text">Screen A2</p></div>\n',
+  });
+  const d = design(files);
+  assert.strictEqual(run(['settle', d.src, 'a'], d.root).status, 0);
+  const settled = fs.readFileSync(d.page, 'utf8');
+  const again = run([d.src], d.root);
+  assert.strictEqual(again.status, 0, again.stderr);
+  assert.strictEqual(fs.readFileSync(d.page, 'utf8'), settled);
 });
 
 const SCREEN_Q = {
