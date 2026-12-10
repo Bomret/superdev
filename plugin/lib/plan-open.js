@@ -20,6 +20,7 @@ const { appendTrace } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { readLock: readRunLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
+const { preRunRecords } = require('./pre-run-lock.js');
 
 // Every outcome that set up nothing exits with this status, apart from the 1 a refusal exits with.
 const STOPPED_EXIT = 3;
@@ -184,6 +185,8 @@ function verbOpen(cwd, args) {
   const holder = sessions.ids && sessions.ids.has(session.toLowerCase())
     ? ['command=plan', 'step=plan', `session=${session.toLowerCase()}`]
     : lock && held && held.nonce === lock ? held.holderLines : [];
+  // The pre-run lock's records join the holder on every call, a repeat call and a revised label included; the pre-run lock stays.
+  if (holder.length) for (const l of preRunRecords(cwd, session || '')) if (!holder.includes(l)) holder.push(l);
   try {
     fs.mkdirSync(root, { recursive: true });
     fs.writeFileSync(lockPath, [`plan ${nonce}`, ...holder].join('\n') + '\n');
