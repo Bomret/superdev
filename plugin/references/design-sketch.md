@@ -105,7 +105,9 @@ Draw untouched neighbours plain. Leave out components neither touched nor adjace
 
 **Mark what the code has not confirmed.** Applies to every node drawn before a check against the code. Add `class <id>
 unverified`. Brainstorm draws the before diagram from what the conversation and a light read hold. Plan's grounding
-corrects it and clears or fixes every unverified mark.
+corrects it and clears or fixes every unverified mark. A mark clears only once the code itself confirms its node: the
+target architecture draws the intended system, so a node it alone confirms keeps its mark until the grounding reads
+that node's code.
 
 **Pick the diagram that shows the change.** Applies to every diagram.
 
