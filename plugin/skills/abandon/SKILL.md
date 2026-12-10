@@ -42,7 +42,7 @@ A run lock younger than its bound makes the verb refuse (INV-0211): print its re
 
 Applies once the target resolved. Build the whole inventory and show it in full before the question. Every listing read here runs to its end, never to its first page.
 
-**The local items.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon inventory --base <base>` with `--root <run-root>` for a run, `--intent-file <path>` for a local intent file, or only `--prototype prototype/<slug>` flags for an intent record. An intent record that names no unshared prototype branch has no local items: run no inventory for it. Print the item lines and take the `token` line from the output of every inventory you run: its `apply` in §6 takes that token. Each mark it prints that means loss (`dirty`, `uncontained`, `loss`, `unknown`) stays on its line, and the question names it. A refusal ends the command and is printed as it is.
+**The local items.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon inventory --base <base>` with `--root <run-root>` for a run, `--intent-file <path>` for a local intent file, or only `--prototype prototype/<slug>` and `--design-page <name>` flags for an intent record. An intent record that names no unshared prototype branch and no design page has no local items: run no inventory for it. One that names a design page alone still runs the inventory. Print the item lines and take the `token` line from the output of every inventory you run: its `apply` in §6 takes that token. Each mark it prints that means loss (`dirty`, `uncontained`, `loss`, `unknown`) stays on its line, and the question names it. A refusal ends the command and is printed as it is.
 
 **The backend items, for a run.**
 
@@ -59,6 +59,8 @@ Applies once the target resolved. Build the whole inventory and show it in full 
 - **Unshared** → listed for deletion, its tip beside it. Pass each unshared local name to the verb as `--prototype prototype/<slug>`, the local names of branches the ledger's `**Prototypes:**` header records as pushed included.
 - **A pushed branch with no detour worktree** → §6 step 4 deletes its local name with its remote branch, so the token holds no item that step removes. Where the inventory prints no `prototype-worktree` line for a pushed name, run the inventory again without that name. The last inventory's lines and token are the ones you print and pass on.
 - **A pushed branch whose detour worktree git still registers** (a `prototype-worktree` line, `stale` included) keeps its name: git refuses step 4's delete of a branch a worktree holds, so step 4 prints it as kept, and step 5's `apply` removes the tree, then the branch.
+
+**The design page.** Applies to an intent record or a local intent file target. Collect the `Design page: <name>` line of the record's text or the file's text, beside its `Prototype:` lines, and pass its name to the verb as `--design-page <name>`. The verb lists the draft page and its source, and refuses a name that is no `draft-<slug>`: print that refusal as it is. A run's own page needs no flag, because `--root` lists it.
 
 **An interrupted rerun.** Applies when an earlier abandon of this target stopped partway. An item already gone reads as gone and an item already closed or commented reads as done: list each so, and list what remains.
 
@@ -88,9 +90,9 @@ Applies after yes. The order exists so an interruption leaves the run findable: 
 **An intent record target.**
 
 1. **Close as abandoned** the record, skipping one already closed.
-2. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon apply --base <base> --token <hex> --prototype prototype/<slug> ...`, one flag per unshared name, with the inventory's token. A record that names no unshared prototype branch ran no inventory: closing it in step 1 ends its teardown.
+2. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon apply --base <base> --token <hex> --prototype prototype/<slug> ... --design-page <name>`, one `--prototype` flag per unshared name and the `--design-page` flag of **The design page**, with the inventory's token. A record that names no unshared prototype branch and no design page ran no inventory: closing it in step 1 ends its teardown.
 
-**A local intent file target.** Run `abandon apply --base <base> --intent-file <path> --token <hex>` with the unshared `--prototype` names and the inventory's token. It deletes the file.
+**A local intent file target.** Run `abandon apply --base <base> --intent-file <path> --token <hex>` with the unshared `--prototype` names, the `--design-page` flag of **The design page**, and the inventory's token. It deletes the file, the draft page, and its source.
 
 **A run.** In order:
 
