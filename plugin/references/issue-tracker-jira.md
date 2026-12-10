@@ -61,7 +61,8 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
   Setup asks for it from the project's resolutions. A document with no value reads as lacking the call.
 - **Release signal**: `<released>`, the label on the scope anchor that marks the feature agreed for
   execution (*Release* below).
-- **Status map**: canonical lifecycle → Jira status + transition id, in the table of *Status workflow*.
+- **Status map**: canonical lifecycle → Jira status name, in the table of *Status workflow*. It records no
+  transition id: **Perform a transition** finds the transition that reaches each status per issue.
 
 ## REST conventions (curl)
 
@@ -134,7 +135,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   Name each file with `mktemp`. A failed step, a response without a description, or an empty result
   stops the chain before the edit. Every description edit goes through this rule, and a producer's
   stdout is never spliced into the payload inline.
-- **Update status**: the transition ids of *Status workflow* below.
+- **Update status**: **Perform a transition** of *Status workflow* below, to the status the status map names.
 
 ## Field mapping (plan-contract → Jira)
 
@@ -439,22 +440,33 @@ a live shape that differs.
 ## Status workflow (fill in at setup)
 
 `/implement` transitions each issue at every lifecycle point (`plan-contract.md` → *Slice lifecycle &
-status*). Record the status and the transition id that reaches it:
+status*). Record the status name each lifecycle point maps to:
 
-| Canonical | Jira status | Transition id |
-|---|---|---|
-| `todo` | `<Draft>` | on create; `<id>` when the create status differs |
-| `in-progress` | `<In Progress>` | `<id>` |
-| `in-review` | `<In Review / Testing>` | `<id>` |
-| `blocked` | `<Blocked>` (or nearest) | `<id>` |
-| `merged` | `<Done>` | `<id>` |
+| Canonical | Jira status |
+|---|---|
+| `todo` | `<Draft>` (the create status; a later move when the create status differs) |
+| `in-progress` | `<In Progress>` |
+| `in-review` | `<In Review / Testing>` |
+| `blocked` | `<Blocked>` (or nearest) |
+| `merged` | `<Done>` |
 
-The table records transition **ids**, read from `GET <base>/rest/api/3/issue/<key>/transitions`
-(`transitions[].id` and `.to.name`). A status the issue already holds needs no transition.
+The table records status **names** and no transition id. A transition id belongs to one workflow, and each
+issue type can use its own, so **Perform a transition** resolves the transition per issue by its target
+status.
 
-- **Perform a transition**: `POST <base>/rest/api/3/issue/<key>/transitions` with
-  `{ "transition": {"id":"<id>"} }` (plus the **Done** resolution for `merged`). The `merged` transition
-  runs through **Close an issue**.
+- **Perform a transition** (to the status the map names for a lifecycle point): read the issue's status with `GET
+  <base>/rest/api/3/issue/<key>?fields=status` and its transitions with `GET
+  <base>/rest/api/3/issue/<key>/transitions`.
+  - **Already there.** An issue whose status name is the mapped status needs no call.
+  - **One match.** Exactly one entry of `transitions[]` whose `to.name` is the mapped status: `POST
+    <base>/rest/api/3/issue/<key>/transitions` with `{ "transition": {"id":"<that id>"} }` (plus the
+    **Done** resolution for `merged`).
+  - **None, or several.** No entry, or two or more, whose `to.name` is the mapped status is a **failed
+    transition**: report it naming the issue, the mapped status, and every `to.name` on offer, and make no
+    call. A failed read of the transitions is a failed transition too.
+  - A slice's and an anchor's `merged` move runs through **Close an issue**. A triage or intent record's
+    **Close it**, and an intent record's failed-write close, perform the `merged` move directly, never
+    through **Close an issue**, which strips a feature label such a record does not carry.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): remove the feature label, and the
   *Ready status/label* where it is a label, with one `PUT <base>/rest/api/3/issue/<key>` and
   `{ "update": { "labels": [{ "remove": "<feature-label>" }, { "remove": "<ready>" }] } }`, the feature
