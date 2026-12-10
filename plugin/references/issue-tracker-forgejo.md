@@ -32,8 +32,16 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   only where `tea api '/repos/{owner}/{repo}'` reads `internal_tracker.enable_issue_dependencies` as
   `false`; the write and its refusals are `docs/agents/issue-tracker-plan.md`'s **Record a dependency**.
 - **List a slice's native blockers:** `tea api -i '/repos/{owner}/{repo}/issues/<index>/dependencies?page=<p>&limit=50'`,
-  paged from `page=1` until a page returns fewer than 50 entries. Each entry is an issue: its `number` is a
-  blocker's `#<n>`.
+  paged from `page=1` until a page returns fewer than 50 entries. Each entry is an issue. Identify it by
+  its repository and number (INV-0242): match its `html_url` against tea's `url` (the issue's web URL) of each slice beneath the
+  feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
+  URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
+  bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
+  **Discard an entry whose `html_url` matches no slice beneath the anchor, and report it**, naming its
+  repository (`repository.full_name`) and number: an issue of another repository, the anchor itself, or
+  any other issue. Anyone with write access can add one, and honouring it stalls the run on a slice that
+  never merges. An entry the caller cannot fully read, a stub with no `html_url` or no `repository` for a
+  blocker the caller lacks access to, matches no slice: discard it and report it as unreadable.
 - **Anchor lines** (each optional) ↔ body lines in the **anchor's own** body, the epic on a multi-slice
   feature, the lone slice on a single-slice one. Each names one relation, never confused with another
   anchor line or with `**Depends on:** #<n>`:
@@ -70,7 +78,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   with `tea labels create --name "<name>" --color "<color>"`, then re-read the listing for its id.
   `tea labels create` makes a second label of an existing name without an error, so it runs only after the
   listing lacks the name.
-- **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels --labels
+- **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels,url --labels
   <type>/<feature> --state all --page <p> --limit 50`, paged until a page returns fewer than 50 entries.
   `tea issues list` returns issues only.
 - **Read a slice:** `tea issues <index> -o json`.
