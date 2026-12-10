@@ -31,7 +31,7 @@ Applies before anything else. This command asks one question that no carried con
 
 Applies to `$ARGUMENTS`. The target resolves to exactly one of the three kinds below. Zero matches, or more than one, change nothing and say which and why.
 
-- **A store reference `#<n>`** → read the record through the store document's **Read a slice** call. An **intent record** carries the intent label, and the target is that record. A **scope anchor** is the record **Recognise one** returns for its feature label, and the target is the run its feature label's slug names (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`). A slice of a feature resolves through its feature label to that anchor. A closed record carrying no feature label is a finished feature's: say it names no live feature, and change nothing. A record that is none of these is no target.
+- **A store reference `#<n>`** → read the record through the store document's **Read a slice** call. An **intent record** carries the intent label, and the target is that record. A **scope anchor** is the record **Recognise one** returns for its feature label, and the target is the run its feature label's slug names (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`). A slice of a feature resolves through its feature label to that anchor, and a record under an anchor with no feature label resolves through that anchor, read through the store document's call for the record's parent. A closed record carrying no feature label and no parent anchor is a finished feature's: say it names no live feature, change nothing, and say that an operator resuming an interrupted abandon names the scope slug (`/superdev:abandon <slug>`), because step 3's delete removed the label. A record that is none of these is no target.
 - **A feature label or a scope slug** → the run root `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names. A slug also names `.superdev/brainstorm/<slug>.md`, a **local intent file**. A slug that names both a run root and an intent file matches twice: stop and name both.
 - **A run** → read its stage and its pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call. A stage from `planned` through `submitted` is abandonable. A `shipped` or `closed` run refuses, naming `/superdev:wrap-up`. A run whose files were edited outside superdev is still a run: take the stage as `state` reads it.
 - **A run whose ledger records `**PR:**`** → read that pull request through the code-host document's `## Merge` read (the `merged` field) before the inventory. A merged pull request refuses, names `/superdev:wrap-up`, and changes nothing (INV-0099). A failed read stops under §4.
@@ -103,9 +103,9 @@ Applies after yes. The order exists so an interruption leaves the run findable: 
 
 ## 7. A failed call, a rerun, a changed token
 
-- **A failed backend call** → stop before the verb. Leave the run root intact, name the call and its reason, and say that `/superdev:abandon <target>` again resumes: each call skips a record already closed or commented, and the run stays findable until the last step.
+- **A failed backend call** → stop before the verb. Leave the run root intact, name the call and its reason, and say that `/superdev:abandon <target>` again resumes: each call skips a record already closed or commented, and the run stays findable until the last step. Once step 3's delete ran, the feature label is gone and a `#<anchor>` target reads as a finished feature, so the resume line names `/superdev:abandon <slug>`, the run's scope slug, which §2 resolves to the run root.
 - **`token-mismatch`** (exit 3, nothing deleted) → print the new inventory the verb printed and ask §5's question again on it.
-- **Exit 4**, or any `kept` or `failed` line → print each with the hand command the verb printed, and say the same command run again completes what remains.
+- **Exit 4**, or any `kept` or `failed` line → print each with the hand command the verb printed, and say the same command run again completes what remains, naming it as `/superdev:abandon <slug>` once step 3's delete ran.
 
 ## 8. The report
 

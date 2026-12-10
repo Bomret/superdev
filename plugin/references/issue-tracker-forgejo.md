@@ -94,8 +94,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   alone): deleting a label strips it from every issue and pull request that carries it, and needs write
   access to the repository. Run the steps in order, and stop at the first refusal:
   1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
-     (`references/scope-mode.md`), naming it. The `epic`, `released`, status, test-applicability,
-     `repair`, triage, and intent labels never reach the delete.
+     (`references/scope-mode.md`), naming it.
   2. **The re-check.** `tea issues list -o json --fields index --labels <type>/<slug> --state open --page
      <p> --limit 50`, read to its end; `tea issues list` returns issues only. An open issue found is a
      refusal naming its `#<n>`, and nothing is deleted. A failed read is a failed delete.

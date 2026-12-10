@@ -65,8 +65,7 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
   access to the repository (docs.github.com, Managing labels, checked 2026-12-10). Run the steps in order,
   and stop at the first refusal:
   1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
-     (`references/scope-mode.md`), naming it. The `epic`, `released`, status, test-applicability,
-     `repair`, `triage`, and `intent` labels never reach the delete.
+     (`references/scope-mode.md`), naming it.
   2. **The re-check.** `gh issue list --repo Bomret/superdev --label "<type>/<slug>" --state open --limit
      1000 --json number`, which returns issues only. An open issue found is a refusal naming its `#<n>`,
      and nothing is deleted. A failed read is a failed delete.

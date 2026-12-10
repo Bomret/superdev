@@ -104,13 +104,12 @@ written from `references/issue-tracker-github-plan.md`.
   write access to the repository (docs.github.com, Managing labels, checked 2026-12-10). Run the steps in
   order, and stop at the first refusal:
   1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
-     (`references/scope-mode.md`), naming it. The `epic`, `released`, status, test-applicability,
-     `repair`, triage, and intent labels never reach the delete.
-  2. **The re-check.** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<slug>&state=open`, pull requests
+     (`references/scope-mode.md`), naming it.
+  2. **The re-check.** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<slug>&state=open&per_page=100`, pull requests
      skipped, paged to the end. An open issue found is a refusal naming its `#<n>`, and nothing is deleted.
      A failed read is a failed delete.
   3. **The delete.** `DELETE /repos/<owner>/<repo>/labels/<type>%2F<slug>` (the name URL-encoded, its `/`
-     as `%2F`), or `gh label delete "<type>/<slug>" --repo <owner>/<repo> --yes`. A `204` is a delete, and a
+     as `%2F`). A `204` is a delete, and a
      `404` or a "not found" refusal reads as success: the label is already gone. Any other answer is a
      failed delete, reported with the error.
 
@@ -123,13 +122,13 @@ is the lone slice.
 - **Recognise one.** `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for
   a slice, and `404` when the issue has none. A `404` marks a root.
 - **List the candidates.** The live feature labels: one open-issue listing,
-  `GET /repos/<owner>/<repo>/issues?state=open`, pull requests skipped, paged to the end, keeping each
+  `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, keeping each
   label name an open issue carries whose first segment is a change type, each name once. A label only a
   pull request carries is no live label. Per kept label: **List feature slices** (`state=all`), keeping
   the issues whose `/parent` is `404`, pull requests skipped. Where the kept roots span both states, the
   open root is the anchor. A single closed root with no open one, under a label whose open issues are all
   slices, is the anchor too.
-- **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all`, pull requests
+- **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
   skipped, paged to the end. Each result is a repair's scope anchor, open or closed, and its body carries
   its Repairs line (**Read an anchor's Repairs line**). A label never created yields an empty list.
 - **List the slices beneath it.** **List feature slices** (`state=all`, pull requests skipped). On a

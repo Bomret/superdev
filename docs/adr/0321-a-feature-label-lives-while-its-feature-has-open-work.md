@@ -44,4 +44,10 @@ a write to the shipped original, which ADR 0124 rejects.
 
 Given a finished feature's label, `/superdev:implement`, `/superdev:conduct`, plan's extend picker, and
 `/superdev:abandon` read it as unknown, not as closed. On Jira, closing an issue costs one more edit. Labels created
-before this decision stay until their own feature finishes or a maintainer removes them.
+before this decision stay until their own feature finishes or a maintainer removes them. Repair anchors planned before
+the `repair` label existed carry no such label, so **List the repair anchors** misses them, and no migration adds it
+(AGENTS.md, no breaking changes before 1.0.0). Once the delete frees a label, a later feature may reuse the label and
+its slug, such as a second repair taking plan-repair.md's first free label, and the finished feature stays
+addressable by its anchor reference. A small window lies between the delete's open-issue re-check and the delete
+itself, in which a label a concurrent plan adds to a new issue is stripped from it, and a read-back after the delete
+cannot detect that.
