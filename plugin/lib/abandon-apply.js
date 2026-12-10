@@ -2,8 +2,8 @@
 
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
-// slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts and the design
-// sketch, staged pages, and the run root last, a tree directory git no longer registers with it, its ledger the very last
+// slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts, staged
+// pages, the design page and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
 // file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
 // before the run root. Every step tolerates an item already gone, every branch goes under a
@@ -92,15 +92,11 @@ function removeBranch(ctx, item) {
   return leasedDelete(ctx, label, item.subject, item.tip, name, byHand);
 }
 
-// A draft or capture in `.superdev/`, the design sketch in `.superdev/design/` or its source in `.superdev/design/src/`, or an intent file in `.superdev/brainstorm/`,
-// removed as a file or a link and never followed.
+// A draft or capture in `.superdev/`, or an intent file in `.superdev/brainstorm/`, removed as a file or a link and never followed.
 function removeFile(ctx, item) {
   const p = item.subject;
   const k = item.kind;
-  const parent = path.basename(path.dirname(p));
-  const inSrc = parent === 'src' && path.basename(path.dirname(path.dirname(p))) === 'design';
-  const sub = k === 'intent-file' ? 'brainstorm' : inSrc ? path.join('design', 'src') : parent === 'design' ? 'design' : '';
-  const dir = path.join(ctx.realSd, sub);
+  const dir = path.join(ctx.realSd, k === 'intent-file' ? 'brainstorm' : '');
   return guardedRm(k, p, {
     tip: item.tip,
     inParent: () => realish(path.dirname(p)) === dir,
@@ -126,6 +122,26 @@ function removePending(ctx, item) {
   const own = path.join(ctx.realSd, 'kb-pending', ctx.scope);
   return guardedRm('kb-pending', p, {
     tip: item.tip,
+    inParent: () => realish(p) === own,
+    refused: `it does not resolve to ${own}, so nothing was removed`,
+    byHand: `rm -r ${q(p)}`,
+    rm: () => fs.rmSync(p, { recursive: true, force: true }),
+  });
+}
+
+// A design page: its file directly inside `<main>/.superdev/design/`, and its source directory only where it resolves, links
+// included, to its own name under `<main>/.superdev/design/src/`. A link that leads elsewhere is refused and its target stays.
+function removeDesign(ctx, item) {
+  const p = item.subject;
+  if (item.kind === 'design-page') {
+    return guardedRm('design-page', p, {
+      inParent: () => realish(path.dirname(p)) === path.join(ctx.realSd, 'design'),
+      refused: `it is not directly inside ${path.join(ctx.realSd, 'design')}`,
+      byHand: `rm ${q(p)}`,
+    });
+  }
+  const own = path.join(ctx.realSd, 'design', 'src', path.basename(p));
+  return guardedRm('design-source', p, {
     inParent: () => realish(p) === own,
     refused: `it does not resolve to ${own}, so nothing was removed`,
     byHand: `rm -r ${q(p)}`,
@@ -201,6 +217,8 @@ function removeItems(inv, base) {
     run(removePending, of('kb-pending'));
   }
   run(removeFile, of('intent-file'));
+  run(removeDesign, of('design-page'));
+  run(removeDesign, of('design-source'));
   const trees = of('prototype-worktree');
   run(removeWorktree, trees);
   if (trees.length) {

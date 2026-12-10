@@ -18,8 +18,8 @@ concern, see `docs/agents/knowledge-base.md`.
   owning place. A directory is the list of its members, and each member's own file states its
   contract. Every other doc links to the owning place instead of restating the fact.
 
-superdev usage: `/superdev:plan` records ADRs (`docs/adr/`), the glossary (`CONTEXT.md`), and the
-invariant register (`docs/invariants.md`) in their conventional locations, and the `AGENTS.md` tree indexes and points to them. `/superdev:document`
+superdev usage: `/superdev:plan` records ADRs (`docs/adr/`), the glossary (`CONTEXT.md`), the
+invariant register (`docs/invariants.md`), and the target architecture (`docs/architecture.md`) in their conventional locations, and the `AGENTS.md` tree indexes and points to them. `/superdev:document`
 reconciles the `AGENTS.md` tree and `README.md` with the code and removes stale text. It is the third command of the implement
 chain (`/superdev:implement`, then `/superdev:review`, then `/superdev:document`, then
 `/superdev:submit-pr`), and it also runs on demand at any time.

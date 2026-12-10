@@ -142,6 +142,21 @@ test('init refuses an empty list, a repeated key, and a malformed anchor or labe
   }
 });
 
+test('init refuses one slug under two change types or twice under one label, naming both keys, and writes nothing', () => {
+  const base = ['init', '--mode', 'auto', '--version', '1'];
+  for (const [a, b] of [['#1:feat/x', '#2:fix/x'], ['#1:feat/x', '#2:feat/x']]) {
+    const cwd = repo();
+    const r = afk(cwd, [...base, '--anchor', a, '--anchor', b]);
+    refused(r, /slug "x"/);
+    assert.match(r.err, /#1/);
+    assert.match(r.err, /#2/);
+    assert.ok(!fs.existsSync(recordFile(cwd)));
+  }
+  const one = repo();
+  assert.ok(afk(one, [...base, '--anchor', '#1:feat/x']).ok);
+  assert.match(afk(one, ['get']).out, /anchor #1 feat\/x pending - -/);
+});
+
 test('anchor refuses a second running anchor and an anchor outside the set, writing nothing', () => {
   const cwd = started();
   running(cwd);

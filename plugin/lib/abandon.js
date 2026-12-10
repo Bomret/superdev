@@ -14,6 +14,11 @@
 // prototype branches (`--prototype prototype/<slug>`, a `prototype-worktree` item where git registers
 // `<main>/.superdev/prototypes/<slug>`, and a `prototype-branch` item). `--prototype` joins `--root` or an intent file, or
 // stands alone as the form for an intent record target. The verb lists and deletes only the names it was given.
+//
+// A design page is two items: a `design-page` item for `<main>/.superdev/design/<name>.html` and a `design-source` item for the
+// directory `<main>/.superdev/design/src/<name>/`. A run root lists its scope's pair. `--design-page draft-<slug>` (repeatable)
+// lists a draft's pair with no run root, alone, with an intent file, or with prototypes. Neither item carries a content hash or a
+// `loss` mark: a page re-rendered between listing and removal is still removed under the same token.
 
 const crypto = require('crypto');
 const fs = require('fs');
@@ -21,7 +26,7 @@ const path = require('path');
 const { localRead, listWorktrees } = require('./git-spawn.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { CHANGE_TYPES, STAGES, SLUG_RE, readLedgerHeader } = require('./ledger.js');
+const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
@@ -61,15 +66,17 @@ const unknown = (reason) => `unknown ${reason}`;
 // A `--prototype` value: `prototype/<slug>` with a slug `SLUG_RE` accepts, checked before any git process runs, as is a name
 // equal to `--base`. A remote-qualified spelling of base needs the resolved remote, so `prototypeItems` checks it again.
 const PROTOTYPE_PREFIX = 'prototype/';
+const isDraftPageName = (v) => v.startsWith(DRAFT_PREFIX) && SLUG_RE.test(v.slice(DRAFT_PREFIX.length));
 const isPrototypeName = (v) => v.startsWith(PROTOTYPE_PREFIX) && SLUG_RE.test(v.slice(PROTOTYPE_PREFIX.length));
 
 function parseArgs(sub, args) {
   const opts = {};
   const flags = { '--root': 'root', '--base': 'base', '--remote': 'remote', '--intent-file': 'intentFile', ...(sub === 'apply' ? { '--token': 'token' } : {}) };
-  const ownFlag = (v) => Object.hasOwn(flags, v) || v === '--prototype';
+  const ownFlag = (v) => Object.hasOwn(flags, v) || v === '--prototype' || v === '--design-page';
   const prefix = `abandon ${sub}: `;
   const rest = [...args];
   const prototypes = [];
+  const designPages = [];
   while (rest.length) {
     const flag = rest[0];
     if (!ownFlag(flag)) fail(`abandon ${sub}: unrecognized argument "${flag}"`);
@@ -82,13 +89,24 @@ function parseArgs(sub, args) {
       rest.splice(0, 2);
       continue;
     }
+    if (flag === '--design-page') {
+      const value = rest[1];
+      if (value === undefined || value === '' || value.startsWith('--')) fail(`${prefix}--design-page needs a value`);
+      if (!isDraftPageName(value)) fail(`${prefix}--design-page ${value} is no draft page name: it must be draft-<slug>`);
+      if (designPages.includes(value)) fail(`${prefix}--design-page ${value} given twice`);
+      designPages.push(value);
+      rest.splice(0, 2);
+      continue;
+    }
     opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, prefix) : takeOption(rest, flag, prefix, ownFlag);
   }
   if (opts.root !== undefined && opts.intentFile !== undefined) fail(`abandon ${sub}: --root and --intent-file are mutually exclusive`);
-  if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, or --prototype <branch>`);
+  if (opts.root !== undefined && designPages.length) fail(`abandon ${sub}: --design-page cannot join --root: a run's own page is listed by --root`);
+  if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length && !designPages.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, --prototype <branch>, or --design-page <name>`);
   if (opts.base === undefined) fail(`abandon ${sub} needs --base <base-ref>`);
   for (const name of prototypes) if (namesBase(name, opts.base, null)) fail(`${prefix}--prototype ${name} names the base branch ${opts.base}; abandon never removes base`);
   opts.prototypes = prototypes;
+  opts.designPages = designPages;
   return opts;
 }
 
@@ -249,8 +267,24 @@ function prototypeItems(mwt, base, remote, names) {
   return items;
 }
 
-// The inventory of a target with no run root: an intent file, prototype branches, or both.
-function detourInventory(cwd, { base, remote: given, intentFile, prototypes }) {
+// The `design-page` item (file) and `design-source` item (directory) of one page name, each listed where it exists and each
+// subject and kind only: no hash, no mark.
+function designItems(sd, name) {
+  const items = [];
+  for (const [kind, p] of [['design-page', path.join(sd, 'design', `${name}.html`)], ['design-source', path.join(sd, 'design', 'src', name)]]) {
+    try {
+      fs.lstatSync(p);
+    } catch (e) {
+      if (e.code === 'ENOENT' || e.code === 'ENOTDIR') continue; // absent, or a regular file stands where a directory should
+      throw e;
+    }
+    items.push(makeItem(kind, p, null));
+  }
+  return items;
+}
+
+// The inventory of a target with no run root: an intent file, prototype branches, design pages, or a mix.
+function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages }) {
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
@@ -259,6 +293,7 @@ function detourInventory(cwd, { base, remote: given, intentFile, prototypes }) {
     const it = intentItem(cwd, mwt, intentFile);
     if (it) items.push(it);
   }
+  for (const name of designPages) items.push(...designItems(path.join(mwt, '.superdev'), name));
   items.push(...prototypeItems(mwt, base, remote, prototypes));
   const lines = items.map((i) => i.line);
   return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, mainTree: mwt };
@@ -296,8 +331,8 @@ function checkRun(cwd, rootArg, base, given) {
 
 // The inventory of a run: `{ items, lines, token, root, scope, branch, remote, stateRemote, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
-function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [] }) {
-  if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes });
+function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designPages = [] }) {
+  if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages });
   const run = checkRun(cwd, rootArg, base, given);
   const { mwt, root, scope, stage, branch, remote, lock } = run;
   const items = [];
@@ -392,15 +427,15 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
     else if (seenTip.why) items.push(makeItem('run-state-seen', seen, null, [unknown(seenTip.why)]));
   }
 
-  // Drafts, captures, the design sketch and its source, staged pages, the lock, the unregistered trees, and the run root last.
+  // Drafts, captures, staged pages, the design page and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
-  for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`, path.join('design', `${scope}.html`),
-    path.join('design', 'src', `${scope}.html`)]) {
+  for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`]) {
     const it = fileItem(path.join(sd, f));
     if (it) items.push(it);
   }
   const pending = stagedItem('kb-pending', path.join(sd, 'kb-pending', scope));
   if (pending) items.push(pending);
+  items.push(...designItems(sd, scope));
   if (lock) items.push(makeItem('lock', path.join(root, 'run.lock'), sha(lock.text).slice(0, 16), ['stale']));
   items.push(...prototypeItems(mwt, base, remote, prototypes));
   items.push(...unregistered);

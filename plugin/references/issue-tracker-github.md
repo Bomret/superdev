@@ -15,6 +15,11 @@ written from `references/issue-tracker-github-plan.md`.
 - **Feature label:** one label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic
   and its slices, so the feature's issues are listable. `<type>` is the **change type**, the Conventional
   Commits type of the work, per `references/scope-mode.md`. The label doubles as the scope branch name.
+  It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
+  **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
+  scope anchor's `#<n>` alone.
+- **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line.
+  Nothing deletes it, so **List the repair anchors** finds a closed repair after its feature label is gone.
 - **Triage label:** `<triage>`, the label a **triage record** carries, and the only label it carries.
   Default `triage`.
 - **Intent label:** `<intent>`, the label an **intent record** carries, and the only label it carries.
@@ -46,9 +51,10 @@ written from `references/issue-tracker-github-plan.md`.
 
 - **List feature slices:** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<feature>&state=all`
   (URL-encode the label's `/`). Always by label, epic or not. The endpoint **returns pull requests as well
-  as issues** (skip any result carrying a `pull_request` key) and **paginates at `per_page` 30** (page
-  to the end). Every list call below on this endpoint does the same.
-- **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`.
+  as issues** (skip any result carrying a `pull_request` key) and **paginates at 30 per page unless
+  the call passes `per_page`** (each call pages to the end at the `per_page` it passes).
+- **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`. A record's parent anchor is the answer of
+  `GET /repos/<owner>/<repo>/issues/<number>/parent` (**Recognise one**).
 - **Read a slice's blockers:** `GET /repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`
   (paginated). Identify each returned issue by its repository and number (INV-0242): match its `url`, the
   API URL naming owner, repository, and number, against the `url` of each slice beneath the feature's
@@ -94,6 +100,19 @@ written from `references/issue-tracker-github-plan.md`.
 - **Create a missing label:** read `GET /repos/<owner>/<repo>/labels` (paginated), and when the name is
   absent create it with `POST /repos/<owner>/<repo>/labels` (`{ "name": "<name>", "color": "<color>" }`).
   A `422` reporting the name as `already_exists` means the label is there.
+- **Delete a feature label** (`/superdev:wrap-up` and `/superdev:abandon`, for their own feature's label
+  alone): deleting a label object strips it from every issue and pull request that carries it, and needs
+  write access to the repository (docs.github.com, Managing labels, checked 2026-12-10). Run the steps in
+  order, and stop at the first refusal:
+  1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
+     (`references/scope-mode.md`), naming it.
+  2. **The re-check.** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<slug>&state=open&per_page=100`, pull requests
+     skipped, paged to the end. An open issue found is a refusal naming its `#<n>`, and nothing is deleted.
+     A failed read is a failed delete.
+  3. **The delete.** `DELETE /repos/<owner>/<repo>/labels/<type>%2F<slug>` (the name URL-encoded, its `/`
+     as `%2F`). A `204` is a delete, and a
+     `404` reads as success: the label is already gone. Any other answer is a
+     failed delete, reported with the error.
 
 ## Scope anchor
 
@@ -103,11 +122,16 @@ is the lone slice.
 
 - **Recognise one.** `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for
   a slice, and `404` when the issue has none. A `404` marks a root.
-- **List the candidates.** The feature labels: `GET /repos/<owner>/<repo>/labels` (paginated), keeping
-  the names whose first segment is a change type. Per feature label: **List feature slices**
-  (`state=all`, so a shipped feature's closed epic stays a candidate), keeping the issues whose `/parent`
-  is `404`, pull requests skipped. Where the kept roots span both states, the open root is the anchor. A
-  single closed root with no open one is the anchor too.
+- **List the candidates.** The live feature labels: one open-issue listing,
+  `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, keeping each
+  label name an open issue carries whose first segment is a change type, each name once. A label only a
+  pull request carries is no live label. Per kept label: **List feature slices** (`state=all`), keeping
+  the issues whose `/parent` is `404`, pull requests skipped. Where the kept roots span both states, the
+  open root is the anchor. A single closed root with no open one, under a label whose open issues are all
+  slices, is the anchor too.
+- **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
+  skipped, paged to the end. Each result is a repair's scope anchor, open or closed, and its body carries
+  its Repairs line (**Read an anchor's Repairs line**). A label never created yields an empty list.
 - **List the slices beneath it.** **List feature slices** (`state=all`, pull requests skipped). On a
   multi-slice feature the slices are every issue in that response other than the anchor; on a single-slice
   feature there are none. The parent relation decides the root only, never which issues are slices
@@ -116,13 +140,15 @@ is the lone slice.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body. No
   such line means no dependency. **Resolve `#<n>`** with **Read a slice**: its `labels` array is the
   blocker's own feature label, and its `state` is open or closed. A consumer holds the dependency against
-  the blocker's own label and state.
+  the blocker's own label and state. A closed blocker carrying no feature label is a finished feature
+  whose label was deleted: the dependency is satisfied.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
   the feature deploys nothing.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
   means no repair link. A value other than `#` followed by digits alone reads as no Repairs line, and
   reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
-  original's feature label, whose slug names the original's run root.
+  original's feature label, whose slug names the original's run root. A closed original carrying no
+  feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
 - **Read an anchor's Absorbs line.** The `**Absorbs:** #<n>[, #<n>]` line off the anchor's own body. No
   such line means no absorbed records, and is no error. A body holding several such lines reads the first.
   Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is

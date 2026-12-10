@@ -4,6 +4,9 @@
 
 **Supersedes:** [ADR 0266](0266-the-design-sketch-draws-the-design-and-states-why.md).
 
+**Amended by:** [ADR 0324](0324-the-design-sketch-lives-through-brainstorm-and-plan.md), which replaces the single-file
+source with a directory of fragments the renderer assembles.
+
 ## Context
 
 ADR 0266 gave the design sketch drawn diagrams through one `<script type="module">` that imports Mermaid from

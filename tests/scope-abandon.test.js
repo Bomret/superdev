@@ -363,30 +363,155 @@ test('a directory under the run root that git no longer registers is listed with
   assert.strictEqual(r.items[r.items.length - 2][0], 'unregistered-tree');
 });
 
-test('the design sketch of the feature is listed as a file and apply removes it', () => {
+function designPair(f, name) {
+  const page = path.join(f.repo, '.superdev', 'design', `${name}.html`);
+  const src = path.join(f.repo, '.superdev', 'design', 'src', name);
+  fs.mkdirSync(src, { recursive: true });
+  fs.writeFileSync(page, '<html></html>\n');
+  fs.writeFileSync(path.join(src, 'a.md'), 'a\n');
+  return { page, src };
+}
+
+test('the design page and its source directory of the feature are listed with no hash and no loss mark, and apply removes both', () => {
   const f = fixture();
-  const sketch = path.join(f.repo, '.superdev', 'design', `${SCOPE}.html`);
-  fs.mkdirSync(path.dirname(sketch), { recursive: true });
-  fs.writeFileSync(sketch, '<html></html>\n');
+  const d = designPair(f, SCOPE);
   const r = inv(f);
-  assert.strictEqual(find(r, 'file', `${SCOPE}.html`)[2], crypto.createHash('sha256').update('<html></html>\n').digest('hex').slice(0, 16));
+  assert.deepStrictEqual(find(r, 'design-page').slice(2), ['-']);
+  assert.deepStrictEqual(find(r, 'design-source').slice(2), ['-']);
   const a = apply(f, r.token);
   assert.strictEqual(a.status, 0, a.out + a.err);
-  assert.ok(a.lines.some((l) => l.startsWith(`file deleted ${sketch}`)), a.out);
-  assert.ok(!fs.existsSync(sketch));
+  assert.ok(a.lines.some((l) => l.startsWith(`design-page deleted ${d.page}`)), a.out);
+  assert.ok(a.lines.some((l) => l.startsWith(`design-source deleted ${d.src}`)), a.out);
+  assert.ok(!fs.existsSync(d.page) && !fs.existsSync(d.src));
 });
 
-test('the design sketch source of the feature is listed as a file and apply removes it', () => {
+test('a design source that is a link leading elsewhere is refused and its target stays', () => {
   const f = fixture();
-  const source = path.join(f.repo, '.superdev', 'design', 'src', `${SCOPE}.html`);
-  fs.mkdirSync(path.dirname(source), { recursive: true });
-  fs.writeFileSync(source, '<html>src</html>\n');
+  const d = designPair(f, SCOPE);
+  fs.rmSync(d.src, { recursive: true });
+  const elsewhere = path.join(f.copy, 'elsewhere');
+  fs.mkdirSync(elsewhere);
+  fs.writeFileSync(path.join(elsewhere, 'keep.md'), 'keep\n');
+  fs.symlinkSync(elsewhere, d.src);
+  const a = apply(f, inv(f).token);
+  assert.strictEqual(a.status, 4, a.out + a.err);
+  assert.ok(a.lines.some((l) => l.startsWith(`design-source failed ${d.src}`)), a.out);
+  assert.ok(fs.existsSync(path.join(elsewhere, 'keep.md')));
+  assert.ok(fs.existsSync(f.root), 'the run root stays while an item failed');
+});
+
+test('a design/src directory that is itself a link leading elsewhere is refused and its target stays', () => {
+  const f = fixture();
+  const d = designPair(f, SCOPE);
+  const srcRoot = path.dirname(d.src);
+  const elsewhere = path.join(f.copy, 'elsewhere-src');
+  fs.mkdirSync(path.join(elsewhere, SCOPE), { recursive: true });
+  fs.writeFileSync(path.join(elsewhere, SCOPE, 'keep.md'), 'keep\n');
+  fs.rmSync(srcRoot, { recursive: true });
+  fs.symlinkSync(elsewhere, srcRoot);
+  const a = apply(f, inv(f).token);
+  assert.strictEqual(a.status, 4, a.out + a.err);
+  assert.ok(a.lines.some((l) => l.startsWith(`design-source failed ${d.src}`)), a.out);
+  assert.ok(fs.existsSync(path.join(elsewhere, SCOPE, 'keep.md')));
+  assert.ok(fs.existsSync(f.root), 'the run root stays while an item failed');
+});
+
+test('a regular file at .superdev/design or .superdev/design/src lists no design item and crashes nothing', () => {
+  for (const atSrc of [false, true]) {
+    const f = fixture();
+    const design = path.join(f.repo, '.superdev', 'design');
+    if (atSrc) {
+      fs.mkdirSync(design, { recursive: true });
+      fs.writeFileSync(path.join(design, 'src'), 'x\n');
+    } else {
+      fs.writeFileSync(design, 'x\n');
+    }
+    const r = inv(f);
+    assert.strictEqual(r.status, 0, r.err);
+    assert.ok(!find(r, 'design-source'), r.out);
+    assert.ok(!find(r, 'design-page'), r.out);
+    const a = apply(f, r.token);
+    assert.strictEqual(a.status, 0, a.out + a.err);
+  }
+});
+
+test('a design page file that is a link is unlinked and its target stays', () => {
+  const f = fixture();
+  const d = designPair(f, SCOPE);
+  const target = path.join(f.copy, 'elsewhere-page.html');
+  fs.writeFileSync(target, 'keep\n');
+  fs.rmSync(d.page);
+  fs.symlinkSync(target, d.page);
+  const a = apply(f, inv(f).token);
+  assert.strictEqual(a.status, 0, a.out + a.err);
+  assert.ok(a.lines.some((l) => l.startsWith(`design-page deleted ${d.page}`)), a.out);
+  assert.strictEqual(fs.lstatSync(d.page, { throwIfNoEntry: false }), undefined);
+  assert.strictEqual(fs.readFileSync(target, 'utf8'), 'keep\n');
+});
+
+test('a design page re-rendered between inventory and apply is removed with no token mismatch', () => {
+  const f = fixture();
+  const d = designPair(f, SCOPE);
   const r = inv(f);
-  assert.ok(find(r, 'file', `${SCOPE}.html`), r.out);
+  fs.writeFileSync(d.page, '<html>re-rendered</html>\n');
+  fs.writeFileSync(path.join(d.src, 'b.md'), 'b\n');
   const a = apply(f, r.token);
   assert.strictEqual(a.status, 0, a.out + a.err);
-  assert.ok(a.lines.some((l) => l.startsWith(`file deleted ${source}`)), a.out);
-  assert.ok(!fs.existsSync(source));
+  assert.ok(!a.out.includes('token-mismatch'));
+  assert.ok(!fs.existsSync(d.page) && !fs.existsSync(d.src));
+});
+
+test('--design-page draft-foo alone lists and removes that draft page and source, and joins an intent file', () => {
+  const f = fixture();
+  const d = designPair(f, 'draft-foo');
+  const keep = designPair(f, 'draft-bar');
+  const args = ['--base', 'main', '--design-page', 'draft-foo'];
+  const r = abandonCall(f, 'inventory', args);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(r.items.map((i) => i[0]), ['design-page', 'design-source']);
+  const a = abandonCall(f, 'apply', [...args, '--token', r.token]);
+  assert.strictEqual(a.status, 0, a.out + a.err);
+  assert.ok(!fs.existsSync(d.page) && !fs.existsSync(d.src));
+  assert.ok(fs.existsSync(keep.page) && fs.existsSync(keep.src));
+  detour(f);
+  const both = abandonCall(f, 'inventory', ['--base', 'main', '--intent-file', '.superdev/brainstorm/x.md', '--design-page', 'draft-bar', '--prototype', 'prototype/y']);
+  assert.deepStrictEqual(both.items.map((i) => i[0]), ['intent-file', 'design-page', 'design-source', 'prototype-worktree', 'prototype-branch']);
+});
+
+test('--intent-file, --design-page, and --prototype together are applied: each target goes and a sibling page stays', () => {
+  const f = fixture();
+  const d = detour(f);
+  const page = designPair(f, 'draft-bar');
+  const keep = designPair(f, 'draft-keep');
+  const args = ['--base', 'main', '--intent-file', '.superdev/brainstorm/x.md', '--design-page', 'draft-bar', '--prototype', 'prototype/y'];
+  const r = abandonCall(f, 'inventory', args);
+  assert.strictEqual(r.status, 0, r.err);
+  const a = abandonCall(f, 'apply', [...args, '--token', r.token]);
+  assert.strictEqual(a.status, 0, a.out + a.err);
+  assert.ok(lineFor(a, 'design-page deleted '), a.out);
+  assert.ok(lineFor(a, 'design-source deleted '), a.out);
+  assert.ok(!fs.existsSync(d.intent) && !fs.existsSync(d.tree) && !fs.existsSync(page.page) && !fs.existsSync(page.src));
+  assert.ok(!refExists(f.repo, 'refs/heads/prototype/y'));
+  assert.ok(fs.existsSync(keep.page) && fs.existsSync(keep.src));
+});
+
+test('--design-page with no value, or followed by another flag, exits as a mistaken call', () => {
+  const f = fixture();
+  for (const args of [['--design-page'], ['--design-page', '--prototype', 'prototype/y'], ['--design-page', '']]) {
+    const r = abandonCall(f, 'inventory', ['--base', 'main', ...args]);
+    assert.strictEqual(r.status, 1, args.join(' '));
+    assert.strictEqual(r.out, '');
+    assert.match(r.err, /--design-page needs a value/);
+  }
+});
+
+test('--design-page ../x, living-x, a duplicate, and --root with --design-page exit as mistaken calls', () => {
+  const f = fixture();
+  for (const args of [['--design-page', '../x'], ['--design-page', 'living-x'], ['--design-page', 'draft-'], ['--design-page', 'draft-a', '--design-page', 'draft-a'], ['--root', f.root, '--design-page', 'draft-foo']]) {
+    const r = abandonCall(f, 'inventory', ['--base', 'main', ...args]);
+    assert.strictEqual(r.status, 1, args.join(' '));
+    assert.strictEqual(r.out, '');
+  }
 });
 
 test('abandon apply without its options and an unknown subverb refuse', () => {

@@ -49,8 +49,9 @@ even when each copy is individually correct, and the remedy extends or calls the
 **The consistency lenses.** Applies to every review dispatch. Flag each drift the change shows, named as listed:
 
 - **Convention drift** — new code that ignores the conventions already established in the codebase:
-  naming, file/module layout, error-handling style, the idiom used for the same job elsewhere. The remedy
-  matches what is there.
+  naming, file/module layout, error-handling style, the idiom used for the same job elsewhere. Inside an area
+  the target architecture lists as a divergence (`## Target architecture`), the remedy is the target.
+  Elsewhere, and in a repository with no marked target, the remedy matches what is there.
 - **Cross-slice divergence** — the same concept given a different name, API shape, or vocabulary across
   slices; two seams that should agree but don't. On standing code, with no slices to compare, this reads
   as a divergent second way to do one job living inside the code itself.
@@ -68,3 +69,18 @@ even when each copy is individually correct, and the remedy extends or calls the
   No glossary, no finding. Exempt: the glossary itself, ADR text, quoted external or API names, and an
   ordinary English word outside its domain sense. A term the glossary lacks is no finding: adding one
   needs a human's confirmation.
+
+## Target architecture
+
+**Where the target is read.** Applies to every review dispatch. Read `docs/architecture.md` as the reviewed subject
+holds it: the committed file at the subject's tip through git (`git show <tip>:docs/architecture.md`), the tip being
+the scope branch tip, the range tip, or `HEAD` on standing code. For an uncommitted subject, read the working tree's
+file. Take the form and the vocabulary from `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`, and judge a file
+without the marker its **The marker** states as no target.
+
+**Target contradiction.** Applies to every review dispatch whose subject holds a marked target. Flag added or changed
+code that contradicts the target as an Important finding naming the target's row: a dependency edge the target lacks,
+logic in a module whose responsibility excludes it, a seam bypassed, changed code inside a divergence that keeps the
+code-today pattern, or a divergence row removed by a slice its Migrate-by cell does not name. A seam with one adapter
+stays the **Single-adapter seam** smell's one finding, never a second one here. A subject with no marked target draws
+no target finding.
