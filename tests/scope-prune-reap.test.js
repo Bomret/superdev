@@ -112,3 +112,57 @@ test('#reap-ambiguous-shape: `feat/<scope>` and `fix/<scope>` both match one sco
   fs.rmSync(ambRepo, { recursive: true, force: true });
 });
 
+
+// A reaped scope's design page and source go with its run root, never following a link, and a removal that fails
+// never keeps the run root standing (#871).
+test('The design page reap: a reaped scope loses .superdev/design/<scope>.html and .superdev/design/src/<scope>/', () => {
+  const repo = makeRepo();
+  for (const name of ['gone', 'linked', 'stuck', 'kept']) {
+    makeWorkBranch(repo, `feat/${name}`, `${name}.txt`, 'v\n');
+    gitTest(['merge', '-q', '--no-ff', '-m', name, `feat/${name}`], repo);
+  }
+  const design = path.join(repo, '.superdev', 'design');
+  fs.mkdirSync(path.join(design, 'src', 'gone'), { recursive: true });
+  fs.writeFileSync(path.join(design, 'gone.html'), '<html></html>');
+  fs.writeFileSync(path.join(design, 'src', 'gone', 'a.json'), '{}');
+  const goneDir = makeScope(repo, 'gone', '**Stage:** closed\n**Branch:** feat/gone\n');
+
+  // #linked: the source path is a symlink to a directory outside the design tree.
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-prune-outside-'));
+  made.push(outside);
+  fs.writeFileSync(path.join(outside, 'keep.txt'), 'keep');
+  fs.symlinkSync(outside, path.join(design, 'src', 'linked'), 'dir');
+  fs.writeFileSync(path.join(design, 'linked.html'), '<html></html>');
+  const linkedDir = makeScope(repo, 'linked', '**Stage:** closed\n**Branch:** feat/linked\n');
+
+  // #stuck: the page path is a non-empty directory holding a file the hook cannot remove from a read-only dir.
+  // simplicity: a read-only directory makes rmSync fail for a non-root user; root bypasses it, so that case is skipped there.
+  const stuckSrc = path.join(design, 'src', 'stuck');
+  fs.mkdirSync(stuckSrc, { recursive: true });
+  fs.writeFileSync(path.join(stuckSrc, 'a.json'), '{}');
+  fs.chmodSync(stuckSrc, 0o500);
+  const stuckDir = makeScope(repo, 'stuck', '**Stage:** closed\n**Branch:** feat/stuck\n');
+
+  // #kept: not reaped (not closed), so its page and source stay.
+  fs.mkdirSync(path.join(design, 'src', 'kept'), { recursive: true });
+  fs.writeFileSync(path.join(design, 'kept.html'), '<html></html>');
+  const keptDir = makeScope(repo, 'kept', '**Stage:** implementing\n**Branch:** feat/kept\n');
+
+  main(repo);
+  assert.equal(fs.existsSync(goneDir), false, 'the reaped run root is gone');
+  assert.equal(fs.existsSync(path.join(design, 'gone.html')), false, 'with its page');
+  assert.equal(fs.existsSync(path.join(design, 'src', 'gone')), false, 'and its source');
+  assert.equal(fs.existsSync(linkedDir), false, 'the linked scope is reaped');
+  assert.equal(fs.existsSync(path.join(design, 'linked.html')), false, 'its page goes');
+  assert.equal(fs.lstatSync(path.join(design, 'src', 'linked'), { throwIfNoEntry: false }), undefined, 'its source link is unlinked');
+  assert.equal(fs.readFileSync(path.join(outside, 'keep.txt'), 'utf8'), 'keep', 'and the link target stays');
+  if (process.getuid && process.getuid() !== 0) {
+    assert.equal(fs.existsSync(stuckDir), false, 'an unremovable source leaves the run root reaped');
+    assert.equal(fs.existsSync(path.join(stuckSrc, 'a.json')), true, 'and the source stays');
+  }
+  assert.equal(fs.existsSync(keptDir), true, 'an unreaped scope keeps its run root');
+  assert.equal(fs.existsSync(path.join(design, 'kept.html')), true, 'and its page');
+  assert.equal(fs.existsSync(path.join(design, 'src', 'kept')), true, 'and its source');
+  fs.chmodSync(stuckSrc, 0o700);
+  fs.rmSync(repo, { recursive: true, force: true });
+});

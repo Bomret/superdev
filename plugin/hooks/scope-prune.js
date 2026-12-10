@@ -14,6 +14,9 @@
 // The same pass deletes the branch it just proved contained — the local ref and every remote-tracking
 // copy — immediately before the run root, so the clone stops accumulating one dead branch per shipped
 // feature (ADR 0071). `reapBranch` below states the bounds that delete keeps to.
+// The scope's design page and source (`.superdev/design/<scope>.html`, `.superdev/design/src/<scope>/`) go in the same
+// pass, on the same verdict, never following a link; a failure to remove them is silent and leaves the run root's
+// reap as it was.
 // hooks/slicetree-sweep.js keeps ancestry alone one level down, correctly: a slice branch merges into the
 // scope branch normally, so its ancestry survives.
 // Same "safe by default" shape throughout: never touches a run whose branch is still there carrying
@@ -542,6 +545,16 @@ function main(sessionCwd) {
       fs.rmSync(dir, { recursive: true, force: true });
     } catch {
       /* leave it, retry next Stop */
+    }
+    // The same verdict takes the scope's design page and source with it (`.superdev/design/<scope>.html`,
+    // `.superdev/design/src/<scope>/`). `rmSync` unlinks a link and never traverses it. A failure is silent and
+    // comes after the run root's own reap, so it neither blocks nor reorders it.
+    for (const rel of [`${scope}.html`, path.join('src', scope)]) {
+      try {
+        fs.rmSync(path.join(cwd, '.superdev', 'design', rel), { recursive: true, force: true });
+      } catch {
+        /* leave it */
+      }
     }
   }
 }
