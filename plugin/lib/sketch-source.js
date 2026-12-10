@@ -11,13 +11,6 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { scanSource } = require('./sketch-scan.js');
 
-// The 1-based source line holding `offset`.
-function lineAt(text, offset) {
-  let n = 1;
-  for (let i = text.indexOf('\n'); i !== -1 && i < offset; i = text.indexOf('\n', i + 1)) n++;
-  return n;
-}
-
 // Mermaid's own entity codes for angle brackets.
 function mermaidText(s) {
   return s.replace(/#lt;/g, '<').replace(/#gt;/g, '>');
@@ -135,4 +128,4 @@ function readSource(dir, { final }) {
   return src;
 }
 
-module.exports = { lineAt, mermaidText, readSource, significant };
+module.exports = { mermaidText, readSource, significant };

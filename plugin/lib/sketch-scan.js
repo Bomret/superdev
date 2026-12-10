@@ -12,7 +12,13 @@
 // names `mermaid` in any form but exactly `<pre class="mermaid">`. Text between tags that mentions an address passes.
 
 const { fail } = require('./refusal.js');
-const { lineAt } = require('./sketch-source.js');
+
+// The 1-based source line holding `offset`.
+function lineAt(text, offset) {
+  let n = 1;
+  for (let i = text.indexOf('\n'); i !== -1 && i < offset; i = text.indexOf('\n', i + 1)) n++;
+  return n;
+}
 
 // Attributes that name a URL: a value other than empty or a `#fragment` points outside the page.
 const URL_ATTRS = new Set(['href', 'xlink:href', 'src', 'background', 'longdesc', 'cite', 'codebase', 'classid',

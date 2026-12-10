@@ -201,6 +201,168 @@ test('A sequence after.mmd renders without cards.', () => {
   assert.strictEqual(svgs(page).length, 1);
 });
 
+// Renders `files` and asserts exit 1 with the line `sketch-render: refused: <fragment>[:<line>]: <reason>`.
+function assertRefused(files, fragment, line, reason, what, args = []) {
+  const { r, page } = render(files, args);
+  assert.strictEqual(r.status, 1, `${what}: exit 1 (${r.stderr})`);
+  const lines = r.stderr.trimEnd().split('\n');
+  assert.strictEqual(lines.length, 1, `${what}: one stderr line`);
+  const m = /^sketch-render: refused: ([^:]+?)(?::(\d+))?: (.+)$/.exec(lines[0]);
+  assert.ok(m, `${what}: refusal shape (${lines[0]})`);
+  assert.strictEqual(m[1], fragment, `${what}: fragment`);
+  assert.strictEqual(m[2], line === undefined ? undefined : String(line), `${what}: line`);
+  assert.match(m[3], reason, `${what}: reason`);
+  return page;
+}
+
+const NOW_AFTER = 'now: n\nafter: a\n';
+const withFiles = (extra) => ({ ...FULL, ...extra });
+
+test('A fragment with an unknown, repeated, or missing field, or another line, is refused with its fragment and line.', () => {
+  assertRefused(withFiles({ header: 'problem: p\nsolution: s\nspeed: fast\n' }), 'header', 3, /unknown field "speed"/, 'unknown header field');
+  assertRefused(withFiles({ header: 'problem: p\nsolution: s\nproblem: q\n' }), 'header', 3, /repeated/, 'repeated single field');
+  assertRefused(withFiles({ header: 'problem: p\n' }), 'header', undefined, /missing required field "solution"/, 'missing solution');
+  assertRefused(withFiles({ header: 'problem: p\nsome words\nsolution: s\n' }), 'header', 2, /not a field line/, 'a stray line');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\n' }), 'decisions/3', undefined, /missing required field "why"/, 'missing why');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: w\nwhy: x\n' }), 'decisions/3', 3, /repeated/, 'repeated why');
+  assertRefused(withFiles({ 'components/scope': 'name: scope.js (CLI)\n' + NOW_AFTER }), 'components/scope', undefined, /missing required field "why"/, 'missing component why');
+  assertRefused(withFiles({ 'components/scope': CHANGED + 'color: red\n' }), 'components/scope', 7, /unknown field "color"/, 'unknown component field');
+});
+
+test('A dangling, self, or cyclic supersedes is refused; a cycle names its lowest-numbered decision.', () => {
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: w\nsupersedes: 99\n' }), 'decisions/3', 3, /does not exist/, 'dangling');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: w\nsupersedes: 3\n' }), 'decisions/3', 3, /itself/, 'self');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: w\nsupersedes: x\n' }), 'decisions/3', 3, /no decision number/, 'not a number');
+  assertRefused(withFiles({
+    'decisions/1': 'decision: a\nwhy: w\nsupersedes: 3\n',
+    'decisions/2': 'decision: b\nwhy: w\n',
+    'decisions/3': 'decision: c\nwhy: w\nsupersedes: 4\n',
+    'decisions/4': 'decision: d\nwhy: w\nsupersedes: 1\n',
+  }), 'decisions/1', undefined, /cycle/, 'a cycle');
+  assertRefused(withFiles({ 'decisions/x': 'decision: d\nwhy: w\n' }), 'decisions/x', undefined, /no decision fragment name/, 'a non-numeric decision name');
+  assertRefused(withFiles({ 'decisions/02': 'decision: d\nwhy: w\n' }), 'decisions/2', undefined, /repeats the decision number 2/, 'a repeated number');
+});
+
+test('A card naming no node, two nodes, or an unmarked neighbour, and now: on a non-changed card, is refused.', () => {
+  assertRefused(withFiles({ 'components/x': 'name: Ghost\nwhy: w\n' }), 'components/x', 1, /labels no node/, 'unmatched');
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  F[Renderer]\n', 'components/r': 'name: Renderer\nwhy: w\n' }), 'components/r', 1, /labels 2 nodes in after\.mmd/, 'two nodes');
+  assertRefused(withFiles({ 'components/p': 'name: Planner\nwhy: w\n' }), 'components/p', 1, /neither add nor chg/, 'unmarked neighbour');
+  assertRefused(withFiles({ 'components/r': 'name: Renderer\nwhy: w\nnow: n\n' }), 'components/r', 3, /changed component/, 'now: on an added card');
+  assertRefused(withFiles({ 'components/ledger': DELETED + NOW_AFTER }), 'components/ledger', 3, /changed component/, 'now: on a deleted card');
+  assertRefused(withFiles({ 'components/scope': 'name: scope.js (CLI)\nwhy: w\nnow: n\n' }), 'components/scope', undefined, /missing required field "after"/, 'a changed card lacks after:');
+});
+
+test('A classDef naming a mark is refused, and the fragment names its line.', () => {
+  for (const mark of ['add', 'chg', 'del', 'unverified']) {
+    assertRefused(withFiles({ 'after.mmd': AFTER + `  classDef ${mark} fill:#fff,stroke:#000\n` }), 'after.mmd', 7, new RegExp(`classDef ${mark}`), `classDef ${mark}`);
+  }
+});
+
+test('A stray file, an unknown subdirectory, a symlink, a non-regular file, or a misplaced entry is refused.', () => {
+  assertRefused(withFiles({ 'notes.txt': 'x' }), 'notes.txt', undefined, /no fragment kind/, 'a stray file');
+  assertRefused(withFiles({ 'extra/a': 'x' }), 'extra', undefined, /no fragment kind/, 'an unknown subdirectory');
+  assertRefused(withFiles({ 'decisions/5/deep': 'x' }), 'decisions/5', undefined, /no regular file/, 'a directory in decisions/');
+});
+
+test('A symlink in the source is refused, whatever it points to.', () => {
+  const d = design(FULL);
+  const target = path.join(d.root, 'elsewhere.txt');
+  fs.writeFileSync(target, 'problem: p\nsolution: s\n');
+  fs.rmSync(path.join(d.src, 'header'));
+  fs.symlinkSync(target, path.join(d.src, 'header'));
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.match(r.stderr, /^sketch-render: refused: header: a symbolic link is no fragment/);
+  fs.rmSync(path.join(d.src, 'header'));
+  fs.writeFileSync(path.join(d.src, 'header'), HEADER);
+  fs.symlinkSync(d.src, path.join(d.src, 'decisions', 'loop'));
+  assert.match(run([d.src], d.root).stderr, /refused: decisions\/loop: a symbolic link/);
+});
+
+test('A source directory reached through a symlinked path renders.', () => {
+  const d = design(FULL);
+  const link = path.join(path.dirname(d.src), 'alias');
+  fs.symlinkSync(d.src, link);
+  const r = run([link], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(fs.existsSync(path.join(path.dirname(path.dirname(d.src)), 'alias.html')));
+});
+
+test('Options and cards over a sequence diagram are refused naming the flowchart requirement.', () => {
+  const seq = 'sequenceDiagram\n  A->>B: hi\n';
+  assertRefused({ 'after.mmd': seq, 'components/a': 'name: A\nwhy: w\n' }, 'components/a', undefined, /need a flowchart.*after\.mmd is a sequenceDiagram/, 'sequence after');
+  assertRefused({ 'before.mmd': seq, 'after.mmd': AFTER, 'components/a': 'name: A\nwhy: w\n' }, 'components/a', undefined, /need a flowchart.*before\.mmd/, 'sequence before');
+});
+
+test('A <script>, an event handler, an external reference, or a <meta http-equiv> in any fragment is refused with its fragment and line.', () => {
+  assertRefused(withFiles({ header: 'problem: p\nsolution: <script>x</script>\n' }), 'header', 2, /<script>/, 'script in header');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: <b onclick="x()">\n' }), 'decisions/3', 2, /event-handler/, 'handler');
+  assertRefused(withFiles({ 'components/ledger': DELETED + 'shapes: <a href="https://example.com">x</a>\n' }), 'components/ledger', 3, /href/, 'external href');
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  X["<meta http-equiv=refresh content=0>"]\n' }), 'after.mmd', 7, /http-equiv/, 'meta in a diagram');
+});
+
+test('A diagram refusal names the diagram fragment and the line, and a refused forming render leaves the last good page byte-identical.', () => {
+  const d = design(FULL);
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  const good = fs.readFileSync(d.page);
+  fs.writeFileSync(path.join(d.src, 'after.mmd'), 'flowchart TB\n  A --> B\n  A{Bad}\n');
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /^sketch-render: refused: after\.mmd:3: /);
+  assert.ok(fs.readFileSync(d.page).equals(good), 'the previous page is untouched');
+});
+
+const UNVERIFIED = { 'after.mmd': AFTER + '  class E unverified\n' };
+
+test('--final renders the same source without the refresh tag.', () => {
+  const forming = render(FULL);
+  const final = render(FULL, ['--final']);
+  assert.strictEqual(final.r.status, 0, final.r.stderr);
+  assert.doesNotMatch(final.page, /http-equiv|refresh/i);
+  assert.strictEqual(final.page.replace(/\n/g, ''), forming.page.replace('<meta http-equiv="refresh" content="5">\n', '').replace(/\n/g, ''));
+});
+
+test('An unverified node renders marked while forming, and a --final render refuses it and leaves no page.', () => {
+  const forming = render(withFiles(UNVERIFIED));
+  assert.strictEqual(forming.r.status, 0, forming.r.stderr);
+  assert.match(forming.page, /stroke-dasharray="6 3"/, 'the unverified mark is visible');
+  const d = design(withFiles(UNVERIFIED));
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  assert.ok(fs.existsSync(d.page));
+  const r = run(['--final', d.src], d.root);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /^sketch-render: refused: after\.mmd:7: the node "Plain" is still marked unverified/);
+  assert.ok(!fs.existsSync(d.page), 'the refusal removes the page');
+});
+
+test('A question/ entry is passed over while forming, and a --final render refuses it and leaves no page.', () => {
+  const files = withFiles({ 'question/a': 'anything goes here\n' });
+  assert.strictEqual(render(files).r.status, 0);
+  const d = design(files);
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  const r = run(['--final', d.src], d.root);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /^sketch-render: refused: question\/a: an open question/);
+  assert.ok(!fs.existsSync(d.page));
+  fs.rmSync(path.join(d.src, 'question', 'a'));
+  assert.strictEqual(run(['--final', d.src], d.root).status, 0, 'an empty question/ passes');
+  assert.ok(fs.existsSync(d.page));
+});
+
+test('A refused final render removes a page that an earlier render left.', () => {
+  const d = design(FULL);
+  assert.strictEqual(run([d.src], d.root).status, 0);
+  fs.writeFileSync(path.join(d.src, 'header'), 'problem: p\n');
+  assert.strictEqual(run(['--final', d.src], d.root).status, 1);
+  assert.ok(!fs.existsSync(d.page));
+});
+
+test('The refresh tag carries no URL.', () => {
+  const { page } = render(FULL);
+  assert.match(page, /<meta http-equiv="refresh" content="5">/);
+  assert.doesNotMatch(page, /http-equiv="refresh"[^>]*url/i);
+});
+
 test('The vendored dagre is the pinned @dagrejs/dagre 3.1.4 dist/dagre.min.js, with its own licence beside it.', () => {
   const vendor = path.join(__dirname, '..', 'plugin', 'vendor', 'dagre');
   const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(vendor, 'dagre.min.js'))).digest('hex');
