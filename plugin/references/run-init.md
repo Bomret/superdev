@@ -173,8 +173,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
   `trace.log` or `reports/` is kept, the unpack is skipped, and no tip is recorded. A ref entry that is a symlink, a
   submodule, an absolute path, or a path with a `..` segment is refused, and nothing from the ref is written. The fetch
   is bounded like `scope.js push`. None of these fails the adopt.
-- **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`, and
-  `**Deferred:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
+- **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
+  `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
   slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.
 - **A refusal** (a malformed marker pair, a schema failure, a `closed` stage, or another refusal) → report the reason
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**

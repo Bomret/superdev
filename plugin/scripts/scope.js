@@ -2,7 +2,7 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
 // publish, adopt, run-state, trace, windows, untraced, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
@@ -176,7 +176,7 @@ function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
-  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
+  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
@@ -251,6 +251,14 @@ function run(argv, cwd, stdinJson) {
       const records = libLedgerRecords();
       records.verbDeferred(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
       ledgerEvent = { root, fields: ['deferred', sub] }; // bullet text is free text and stays out of the trace
+      break;
+    }
+    case 'related': {
+      const root = takeRoot(args);
+      const sub = args[0];
+      const records = libLedgerRecords();
+      records.verbRelated(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
+      ledgerEvent = { root, fields: ['related', sub] }; // bullet text is free text and stays out of the trace
       break;
     }
     case 'minors': {
@@ -632,10 +640,10 @@ function run(argv, cwd, stdinJson) {
   if (handoffRoot) console.log(libRunStateRef().pushRunState(handoffRoot, cwd));
 }
 
-// True for `unresolved add -`, `deferred add -`, `deferred resolve -`, `degraded add -`, `degraded add-denial -`, and
-// `degraded reset-denials -` (any `--root <path>` position tolerated), which is what tells `main()` to wait on stdin
-// before dispatching — the same sentinel `resolveBulletText` reads once the ledger root is known.
-const BULLET_STDIN_VERBS = ['degraded', 'unresolved', 'deferred'];
+// True for `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,
+// `degraded add-denial -`, and `degraded reset-denials -` (any `--root <path>` position tolerated), which is what tells
+// `main()` to wait on stdin before dispatching — the same sentinel `resolveBulletText` reads once the ledger root is known.
+const BULLET_STDIN_VERBS = ['degraded', 'unresolved', 'deferred', 'related'];
 function isBulletStdinInvocation(argv) {
   if (!BULLET_STDIN_VERBS.includes(argv[0])) return false;
   const rest = argv.slice(1);

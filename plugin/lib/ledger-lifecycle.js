@@ -7,7 +7,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
-  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, tableRowIndexes, sanitizeCell, splitRow,
+  ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, readBullets, tableRowIndexes, sanitizeCell, splitRow,
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { appendTrace } = require('./trace-log.js');
@@ -218,12 +218,19 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
 }
 
 // Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
+const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 function verbStage(root, sub, value) {
   const lines = readLines(root);
   if (sub !== 'set') fail(`unknown stage subcommand "${sub}" — use set`);
   if (!STAGES.includes(value)) fail(`unknown stage "${value}" (${STAGES.join(', ')})`);
   const cur = getHeader(lines, 'Stage');
   if (cur === null) fail('ledger carries no **Stage:** line — fix the ledger by hand first');
+  // A related defect awaiting the scope review holds every stage a pull request precedes from `reviewed` on (ADR 0325,
+  // INV-0249). A same-stage write and the post-merge `shipped` and `closed` pass: a merged pull request cannot be held.
+  const related = readBullets(lines, 'Related');
+  if (cur !== value && RELATED_HELD_STAGES.includes(value) && related.length) {
+    fail(`stage "${value}" is held while a related defect awaits the scope review — run /superdev:review first. Standing: ${related.join('; ')}`);
+  }
   if (cur !== value) {
     if (!STAGES.includes(cur)) fail(`ledger carries unknown stage "${cur}" — fix the ledger by hand first`);
     if (!stageMoveAllowed(cur, value)) {

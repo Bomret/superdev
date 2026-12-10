@@ -133,7 +133,7 @@ function verbStatus(cwd) {
     }
   }
   function pushRecords(scope, lines) {
-    for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['minors', 'Minors']]) {
+    for (const [label, header] of [['degraded', 'Degraded'], ['unresolved', 'Unresolved'], ['deferred', 'Deferred'], ['related', 'Related'], ['minors', 'Minors']]) {
       const bullets = readBullets(lines, header);
       if (bullets.length) note(scope, label, bullets.join(', '));
     }
