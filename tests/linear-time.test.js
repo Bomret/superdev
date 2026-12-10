@@ -80,6 +80,24 @@ test('A thread clock that never advances still ends the calibration: the repeat 
   }
 });
 
+// The real thread clock, rounded down to 15.6 ms steps the way Windows reports it. Work of about 0.1 ms per call makes
+// a 10 ms sample shorter than one step, which read zero before the count started on a step and spanned five of them.
+test('A coarse clock that steps every 15.6 ms, as on Windows, still gives the small input a nonzero reading and linear work a pair under the ceiling.', () => {
+  const real = process.threadCpuUsage;
+  const stepUs = 15625;
+  process.threadCpuUsage = () => {
+    const { user, system } = real();
+    return { user: Math.floor((user + system) / stepUs) * stepUs, system: 0 };
+  };
+  try {
+    const [small, big] = timePair((n) => work(n / 10), 1, 4, 9);
+    assert.ok(small > 0, `the small input read zero on a 15.6 ms clock: ${small} ns, four times the input ${big} ns`);
+    assert.ok(big < small * 9, `linear work read over the ceiling on a 15.6 ms clock: ${small} ns, four times the input ${big} ns`);
+  } finally {
+    process.threadCpuUsage = real;
+  }
+});
+
 // A pair under the ceiling at once stops after one attempt, over then under after two, and always over after exactly
 // three; the last pair is returned.
 test('The attempt count, on a clock the case drives itself: each call advances the thread clock by the cost the case gives it, 10 ms for the small input, so every attempt calibrates to one repeat and makes nine calls.', () => {

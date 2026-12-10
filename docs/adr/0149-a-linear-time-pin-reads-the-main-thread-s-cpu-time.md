@@ -55,3 +55,11 @@ core can make one CPU nanosecond do less of the code's work. The spike is brief,
 pair again when it reads at or over the pin's ceiling, up to three attempts in all, and the pin judges the
 last pair. Load that lasts through all three attempts still fails a pin, and so does code whose cost grows
 faster than the ceiling allows.
+
+Corrected 2026-12-10, on the cross-platform workflow's `windows-latest` job (issue #892). The thread CPU
+clock does not have microsecond resolution everywhere: on Windows it steps in 15.6 ms. A calibration that
+started late in a step ended after one step crossing, a few milliseconds of work, so a sample of the small
+input fell inside one step and read 0 ns (`2000 took 0 ns, 20000 took 63000000 ns`). `timePair` therefore
+reads the clock alone until it steps twice, takes the step's length, starts the count on a step, and sizes
+one sample of the small input to 10 ms or five steps, whichever is longer. A clock that does not step while
+read alone, one a case holds still or drives through the work, keeps the 10 ms target.
