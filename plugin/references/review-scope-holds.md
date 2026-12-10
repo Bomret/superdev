@@ -32,7 +32,8 @@ Applies to a scope-mode `/superdev:review` at the moment `${CLAUDE_PLUGIN_ROOT}/
 
 **The cap's branches.** Applies when §4.7's re-review comes back after the third fix cycle with a finding in the fix list still standing.
 
-- **Only Minor findings remain**, warranted cuts included → take the clean-verdict path of §4.10, naming the leftover Minors in the report and nowhere else.
-- **A Critical or Important finding, a broken criterion, or a red-evidence finding remains** → stop and say it is a wrong cut and no bug, and make the standing-defect writes above.
+- **Only Minor findings remain**, warranted cuts included, and no related item stands (§4.6) → take the clean-verdict path of §4.10, naming the leftover Minors in the report and nowhere else.
+- **A Critical or Important finding, a broken criterion, a red-evidence finding, or a related item remains** → stop and say it is a wrong cut and no bug, and make the standing-defect writes above.
+- **A related item remains** → before those writes, move each `**Related:**` bullet still standing to `**Unresolved:**`: pipe its exact `get related` text to `scope.js related resolve - --root <run-root>`, then write the entry as the fixed prefix `related defect standing at the cap: ` followed by that bullet text, through `unresolved add -`. A cap entry from an earlier invocation stays as it stands. `/superdev:submit-pr` surfaces each entry, and the next review re-lists it (§4.6, INV-0249).
 - **`--unattended`, at that stop** → **block** per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Unattended`, after the same writes.
 - **`--conducted`, at that stop** → a relayed stop per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted`, after the same writes except the blocked status and block comment of the store.
