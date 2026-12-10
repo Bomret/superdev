@@ -161,8 +161,14 @@ first's anchor is closed. It is never the same relation as a slice's `depends-on
 land on the same record.
 
 - Each store's `## Scope anchor` section names the distinct notation it uses.
-- **Satisfied** only when the anchor it names is closed, or no such anchor exists. No ledger stage satisfies it, and a
-  merged feature whose anchor is still open leaves its dependents waiting.
+- **Satisfied** only when the anchor it names is closed for any reason other than abandonment, or the store reports it
+  deleted. No ledger stage satisfies it, and a merged feature whose anchor is still open leaves its dependents waiting.
+- **Abandoned** → an anchor closed as abandoned (`/superdev:abandon`) leaves its dependents waiting, and a consumer
+  names the abandoned blocker as the reason. They wait until the operator edits their `**Blocked by feature:**` line.
+- **A failed read** → a blocker the read cannot resolve never satisfies the dependency, and is reported naming the
+  blocker. A store that cannot tell a deleted blocker from one the operator cannot see reads both as a failed read.
+- **Not a blocker** → a value that is no single store reference, or that names a pull request or a record that is no
+  scope anchor, satisfies nothing and is reported naming the anchor.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
   whose dependency is unsatisfied as `waiting`.
 

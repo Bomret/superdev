@@ -213,11 +213,25 @@ allows is skipped by every listing below.
   the *Slice* role allows. An anchor-type issue never decomposed is no slice.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** <key>` line off the anchor's own
   description (`GET <base>/rest/api/3/issue/<key>?fields=description`, or the **List feature slices**
-  response), read through **Read an anchor line**. No such line means no dependency. **Resolve `<key>`** with `GET
-  <base>/rest/api/3/issue/<key>?fields=labels,status`: `fields.labels` is the blocker's feature label, and
-  a done status (**Done**) means closed. A consumer holds the dependency against the blocker's own label
-  and status. A done blocker carrying no feature label is a finished feature whose close removed it: the
-  dependency is satisfied.
+  response), read through **Read an anchor line**, which owns the first-line rule. No such line means no
+  dependency.
+  - **The value guard.** The value is one store reference matching `[A-Z][A-Z0-9_]+-[0-9]+`. Any other
+    value satisfies nothing, reaches no further store call, and is reported naming the anchor.
+  - **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,summary,status,resolution,parent`.
+    A `404` answers both for a deleted issue and for one the token cannot browse, so it is a failed read, and
+    so is every other failure.
+  - **The blocker's shape.** A record that is no scope anchor is no blocker: it carries the triage or intent
+    signal (the `<triage>` or `<intent>` label, or the `[triage] ` or `[intent] ` summary prefix), or a set
+    `fields.parent`. It satisfies nothing, and is reported naming the anchor and `<key>`. A record carrying
+    no feature label falls to the finished-feature reading below.
+  - **Its state.** `fields.labels` is the blocker's feature label, and a consumer holds the dependency
+    against that label and the blocker's status. A blocker that is not done (**Done**) leaves the dependency
+    unsatisfied. A done blocker whose `fields.resolution.name` is the *Abandoned resolution* was closed as
+    abandoned (**Close as abandoned**): the dependency stays unsatisfied, and a consumer names the abandoned
+    blocker as the reason. A done blocker with any other resolution satisfies it. A done blocker carrying no
+    feature label is a finished feature whose close removed it, and satisfies it unless it was closed as
+    abandoned.
+  - Every failed read is reported naming the blocker, and never satisfies the dependency.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own description, read through
   **Read an anchor line**. No such line means the feature deploys nothing. On a shared anchor (**A shared anchor** below), read the `**Deploy
   (<component>):**` line carrying this repository's Repository component and no other. A shared anchor with no such

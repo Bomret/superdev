@@ -143,14 +143,29 @@ is the lone slice.
   (INV-0027).
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body. No
-  such line means no dependency. **Resolve `#<n>`** with **Read a slice**: its `labels` array is the
-  blocker's own feature label, and its `state` is open or closed. A consumer holds the dependency against
-  the blocker's own label and state. A closed blocker carrying no feature label is a finished feature
-  whose label was deleted: the dependency is satisfied.
+  such line means no dependency. A body holding several such lines reads the first.
+  - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
+    satisfies nothing, reaches no further store call, and is reported naming the anchor.
+  - **Resolve `#<n>`** with **Read a slice**. A `410` means the issue was deleted: no such anchor exists, and
+    the dependency is satisfied. A `301`, or a response whose `url` names a repository other than the
+    configured one (a transferred issue, whose redirect the client followed), is a moved issue: a failed
+    read. Every other failure, a `404` included, is a failed read.
+  - **The blocker's shape.** A response carrying a `pull_request` key is a pull request, and a record that is
+    no scope anchor (it carries the `<triage>` or `<intent>` label, or `/parent` returns `200`) is no
+    blocker: either satisfies nothing, and is reported naming the anchor and `#<n>`. A record carrying no
+    feature label falls to the finished-feature reading below.
+  - **Its state.** Its `labels` array is the blocker's own feature label, and a consumer holds the
+    dependency against that label and the blocker's state. An open blocker leaves the dependency
+    unsatisfied. A blocker closed with `state_reason` `not_planned` was closed as abandoned (**Close as
+    abandoned**): the dependency stays unsatisfied, and a consumer names the abandoned blocker as the
+    reason. A close for any other reason, `completed` and `duplicate` included, satisfies it. A closed
+    blocker carrying no feature label is a finished feature whose label was deleted, and satisfies it
+    unless it was closed as abandoned.
+  - Every failed read is reported naming the blocker, and never satisfies the dependency.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
-  the feature deploys nothing.
+  the feature deploys nothing. A body holding several such lines reads the first.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
-  means no repair link. A value other than `#` followed by digits alone reads as no Repairs line, and
+  means no repair link. A body holding several such lines reads the first. A value other than `#` followed by digits alone reads as no Repairs line, and
   reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
   original's feature label, whose slug names the original's run root. A closed original carrying no
   feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.

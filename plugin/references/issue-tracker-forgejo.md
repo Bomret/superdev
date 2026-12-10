@@ -175,14 +175,34 @@ and on a single-slice feature it is the lone issue carrying that label.
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body,
   never the `**Depends on:** #<n>` line. The candidate listing already returned the body; fetch it with
-  **Read a slice** when it did not. No such line means no dependency. **Resolve `#<n>`** with **Read a
-  slice**: its `labels` array is the blocker's own feature label, and its `state` is open or closed. A
-  consumer holds the dependency against the blocker's own label and state. A closed blocker carrying no
-  feature label is a finished feature whose label was deleted: the dependency is satisfied.
+  **Read a slice** when it did not. No such line means no dependency. A body holding several such lines
+  reads the first.
+  - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
+    satisfies nothing, reaches no further store call, and is reported naming the anchor.
+  - **Resolve `#<n>`** with `tea api -i '/repos/{owner}/{repo}/issues/<n>'`, judging the HTTP status from
+    stderr. A `404` answers both for a deleted issue and for one the login cannot see, so it is a failed read,
+    and so is every other failure. A record whose `html_url` names a repository other than the configured one
+    is a moved issue: a failed read.
+  - **The blocker's shape.** A record whose `pull_request` field is not `null` is a pull request (Forgejo API,
+    `Issue.pull_request`, codeberg.org/swagger.v1.json, checked 2026-12-10). A record that is no scope anchor
+    is no blocker: it carries the `<triage>` or `<intent>` label, or **Recognise one** applied to its own
+    feature label returns another issue, since this store records no parent. Either satisfies nothing, and is
+    reported naming the anchor and `#<n>`. A record carrying no feature label falls to the finished-feature
+    reading below.
+  - **Its state.** Its `labels` array is the blocker's own feature label, and a consumer holds the
+    dependency against that label and the blocker's state. An open blocker leaves the dependency
+    unsatisfied. A closed blocker on which **Read its comments** finds the comment `Abandoned via
+    /superdev:abandon` was closed as abandoned (**Close as abandoned**): the dependency stays unsatisfied,
+    and a consumer names the abandoned blocker as the reason. A close for any other reason satisfies it. A
+    closed blocker carrying no feature label is a finished feature whose label was deleted, and satisfies it
+    unless it was closed as abandoned. A failed comment read is a failed read.
+  - **The comment signal's limits.** The abandon comment survives a reopen, so a blocker reopened and later
+    closed as completed still reads abandoned. Anyone with comment access can post the comment.
+  - Every failed read is reported naming the blocker, and never satisfies the dependency.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
-  the feature deploys nothing.
+  the feature deploys nothing. A body holding several such lines reads the first.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
-  means no repair link. A value other than `#` followed by digits alone reads as no Repairs line, and
+  means no repair link. A body holding several such lines reads the first. A value other than `#` followed by digits alone reads as no Repairs line, and
   reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
   original's feature label, whose slug names the original's run root. A closed original carrying no
   feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
