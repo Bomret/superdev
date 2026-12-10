@@ -2,8 +2,8 @@
 
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
-// slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts, the design
-// page and its source directory, staged pages, and the run root last, a tree directory git no longer registers with it, its ledger the very last
+// slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts, staged
+// pages, the design page and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
 // file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
 // before the run root. Every step tolerates an item already gone, every branch goes under a

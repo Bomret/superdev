@@ -273,21 +273,13 @@ function prototypeItems(mwt, base, remote, names) {
 function designItems(sd, name) {
   const items = [];
   for (const [kind, p] of [['design-page', path.join(sd, 'design', `${name}.html`)], ['design-source', path.join(sd, 'design', 'src', name)]]) {
-    if (fs.existsSync(p) || isLink(p)) items.push(makeItem(kind, p, null));
+    if (fs.lstatSync(p, { throwIfNoEntry: false })) items.push(makeItem(kind, p, null));
   }
   return items;
 }
 
-function isLink(p) {
-  try {
-    return fs.lstatSync(p).isSymbolicLink();
-  } catch {
-    return false;
-  }
-}
-
 // The inventory of a target with no run root: an intent file, prototype branches, design pages, or a mix.
-function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages = [] }) {
+function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages }) {
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
@@ -430,15 +422,15 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
     else if (seenTip.why) items.push(makeItem('run-state-seen', seen, null, [unknown(seenTip.why)]));
   }
 
-  // Drafts, captures, the design sketch and its source, staged pages, the lock, the unregistered trees, and the run root last.
+  // Drafts, captures, staged pages, the design page and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
   for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`]) {
     const it = fileItem(path.join(sd, f));
     if (it) items.push(it);
   }
-  items.push(...designItems(sd, scope));
   const pending = stagedItem('kb-pending', path.join(sd, 'kb-pending', scope));
   if (pending) items.push(pending);
+  items.push(...designItems(sd, scope));
   if (lock) items.push(makeItem('lock', path.join(root, 'run.lock'), sha(lock.text).slice(0, 16), ['stale']));
   items.push(...prototypeItems(mwt, base, remote, prototypes));
   items.push(...unregistered);

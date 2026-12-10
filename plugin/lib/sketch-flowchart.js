@@ -139,6 +139,8 @@ function parseFlowchart(lines, block, marks) {
       const node = nodes.get(id);
       if (c.name === 'unverified') {
         Object.assign(node, { unverified: true, unverifiedLine: c.line });
+      } else if (node.cls === c.name) {
+        refuse(`node ${id} repeats its class ${c.name}, first set on line ${node.clsLine}`);
       } else if (node.cls) {
         refuse(`node ${id} takes a second class ${c.name}; its class ${node.cls} is on line ${node.clsLine}`);
       } else {
@@ -147,7 +149,10 @@ function parseFlowchart(lines, block, marks) {
     }
   }
   if (nodes.size === 0) fail('the flowchart draws no node', { block, line: sig[0].line });
-  for (const n of nodes.values()) if (n.label === undefined) n.label = n.id;
+  for (const n of nodes.values()) {
+    n.labeled = n.label !== undefined; // a node the source names by id alone takes its id as label and stays unlabeled
+    if (!n.labeled) n.label = n.id;
+  }
   return { nodes: [...nodes.values()], edges, classDefs };
 }
 

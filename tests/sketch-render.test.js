@@ -378,12 +378,17 @@ test('A carded added node marked unverified renders while forming and is refused
     assert.match(forming.page, /stroke-dasharray="6 3"/, 'the dash is drawn');
     const fin = render(files, ['--final']);
     assert.strictEqual(fin.r.status, 1);
-    assert.match(fin.r.stderr, /^sketch-render: refused: after\.mmd:\d+: the node "Renderer" is still marked unverified/);
+    const unverifiedLine = before.split('\n').length - 1 + lines.split('\n').indexOf('  class D unverified') + 1;
+    assert.match(fin.r.stderr, new RegExp(`^sketch-render: refused: after\\.mmd:${unverifiedLine}: the node "Renderer" is still marked unverified`));
   }
 });
 
 test('A second status class on one node is refused with its line.', () => {
   assertRefused(withFiles({ 'after.mmd': AFTER + '  class D chg\n' }), 'after.mmd', 7, /second class/, 'add then chg');
+});
+
+test('A repeated identical status class is refused as a repeated class line.', () => {
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  class D add\n' }), 'after.mmd', 7, /repeats its class add, first set on line 6/, 'add twice');
 });
 
 const QUESTION = {
@@ -392,7 +397,7 @@ const QUESTION = {
   'question/b.mmd': 'flowchart TB\n  + G[Queue]\n  + D -->|feeds| G\n',
 };
 
-test('question/ over while forming, and a --final render refuses it and leaves no page.', () => {
+test('A render passes over question/ while forming, and a --final render refuses it and leaves no page.', () => {
   const files = withFiles(QUESTION);
   assert.strictEqual(render(files).r.status, 0);
   const d = design(files);
@@ -500,6 +505,19 @@ test('A node an option\'s own edge line adds is labeled by a later "+" node line
   assertRefused(q('flowchart TB\n  + X[New]\n  + X[Again]\n'), 'question/a.mmd', 3, /adds the node X/, 'twice');
 });
 
+test('An added node takes one label per option: a second, different label is refused in every line order.', () => {
+  const q = (opt) => withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': opt, 'question/b.mmd': 'flowchart TB\n  + G[Queue]\n' });
+  const twice = /labels the node X "(?:New|Other)", but this option already labels it "(?:Card|New)"/;
+  assertRefused(q('flowchart TB\n  + B --> X[Card]\n  + X[New]\n'), 'question/a.mmd', 3, twice, 'edge label then node line');
+  assertRefused(q('flowchart TB\n  + X[New]\n  + B --> X[Other]\n'), 'question/a.mmd', 3, twice, 'node line then edge label');
+  assertRefused(q('flowchart TB\n  + B --> X[Card]\n  + D --> X[Other]\n'), 'question/a.mmd', 3, twice, 'two edge labels');
+  for (const opt of ['flowchart TB\n  + B --> X[Card]\n  + D --> X\n', 'flowchart TB\n  + B --> X[Card]\n  + X[Card]\n', 'flowchart TB\n  + X[Card]\n  + B --> X\n']) {
+    const { r, page } = render(q(opt));
+    assert.strictEqual(r.status, 0, `${JSON.stringify(opt)}: ${r.stderr}`);
+    assert.match(svgs(page)[2], /Card/);
+  }
+});
+
 test('settle writes the class add on a node the option adds, and matching is by parsed element, not raw text.', () => {
   const q = (opt) => withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': opt, 'question/b.mmd': 'flowchart TB\n  + G[Queue]\n' });
   const d = design(q('flowchart TB\n  + F[Cache]\n  + B --> F\n  - B-->E\n  - E\n'));
@@ -573,9 +591,9 @@ test('A mockup holding a style, a foreign class, an id, another element, an unkn
     ['<div>\n<div/></div>', 2, /<div\/> is not allowed/],
     ['<div>\n<div class></div></div>', 2, /"class" is not allowed/],
     ['<ul>\n\nstray<li>x</li></ul>', 3, /<ul> holds only <li>/],
-    ['<p class="wf-text">\n<span><div>x</div></span></p>', 2, /<div> is not allowed/],
-    ['<p>\n<span><p>x</p></span></p>', 2, /<p> is not allowed/],
-    ['<p>\n<span><ul></ul></span></p>', 2, /<ul> is not allowed/],
+    ['<p class="wf-text">\n<span><div>x</div></span></p>', 2, /<div> is not allowed inside a <p>;/],
+    ['<p>\n<span><p>x</p></span></p>', 2, /<p> is not allowed inside a <p>;/],
+    ['<p>\n<span><ul></ul></span></p>', 2, /<ul> is not allowed inside a <p>;/],
   ];
   for (const [body, line, re] of cases) assertRefused(m(body), 'mockups/login.html', line, re, body);
   assertRefused(withFiles({ 'mockups/login.txt': 'x' }), 'mockups/login.txt', undefined, /mockup/, 'name');

@@ -60,8 +60,10 @@ function checkWireframe(text) {
       if (selfClose) refuse(`<${name}/> is not allowed; write <${name}></${name}>`, lt);
       const parent = stack[stack.length - 1];
       const inP = stack.some((e) => e.name === 'p');
-      if (name === 'li' ? !parent || parent.name !== 'ul' : inP && BLOCKS.has(name) || parent && CHILDREN[parent.name] && !CHILDREN[parent.name].has(name)) {
-        refuse(`<${name}> is not allowed inside ${parent ? `<${parent.name}>` : 'the top level'}; a <p> holds only text and <span>, a <ul> only <li>, and an <li> sits in a <ul>`, lt);
+      const hint = 'a <p> holds only text and <span>, a <ul> only <li>, and an <li> sits in a <ul>';
+      if (name !== 'li' && inP && BLOCKS.has(name)) refuse(`<${name}> is not allowed inside a <p>; ${hint}`, lt);
+      if (name === 'li' ? !parent || parent.name !== 'ul' : parent && CHILDREN[parent.name] && !CHILDREN[parent.name].has(name)) {
+        refuse(`<${name}> is not allowed inside ${parent ? `<${parent.name}>` : 'the top level'}; ${hint}`, lt);
       }
       for (const a of attrs.matchAll(ATTR)) {
         const attr = a[1].toLowerCase();

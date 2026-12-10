@@ -547,11 +547,17 @@ function main(sessionCwd) {
       /* leave it, retry next Stop */
     }
     // The same verdict takes the scope's design page and source with it (`.superdev/design/<scope>.html`,
-    // `.superdev/design/src/<scope>/`). `rmSync` unlinks a link and never traverses it. A failure is silent and
-    // comes after the run root's own reap, so it neither blocks nor reorders it.
-    for (const rel of [`${scope}.html`, path.join('src', scope)]) {
+    // `.superdev/design/src/<scope>/`). `rmSync` unlinks a link at the leaf and never traverses it, and the removal
+    // runs only when every directory above the leaf is a real directory (lstat), so a linked `design` or `design/src`
+    // never lets it delete a same-named entry elsewhere. A failure is silent and comes after the run root's own reap,
+    // so it neither blocks nor reorders it.
+    const designDir = path.join(cwd, '.superdev', 'design');
+    for (const parts of [[`${scope}.html`], ['src', scope]]) {
       try {
-        fs.rmSync(path.join(cwd, '.superdev', 'design', rel), { recursive: true, force: true });
+        const above = parts.slice(0, -1).reduce((acc, p) => [...acc, path.join(acc[acc.length - 1], p)], [designDir]);
+        if (above.every((d) => fs.lstatSync(d).isDirectory())) {
+          fs.rmSync(path.join(designDir, ...parts), { recursive: true, force: true });
+        }
       } catch {
         /* leave it */
       }

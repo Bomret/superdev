@@ -41,6 +41,14 @@ function parseOption(lines) {
   return ops;
 }
 
+// Gives the added node `known` the explicit label of `ref`, and refuses a label that differs from one it already holds.
+function relabel(known, ref, refuse) {
+  if (known.labeled && known.label !== ref.label) {
+    refuse(`labels the node ${ref.id} "${ref.label}", but this option already labels it "${known.label}"`);
+  }
+  Object.assign(known, { label: ref.label, labeled: true });
+}
+
 // The after flowchart `chart` with the option's `ops` applied: `{ nodes, edges }`, each element carrying `mark`
 // (`add`, `del`, or null for one the option leaves alone).
 function applyOption(chart, ops) {
@@ -57,7 +65,11 @@ function applyOption(chart, ops) {
       const hit = findEdge(op.edge);
       if (add) {
         if (hit) refuse(hit.mark === 'del' ? `the edge ${edgeText(op.edge)} is already removed by this option` : `adds the edge ${edgeText(op.edge)}, which the after diagram already holds`);
-        for (const n of op.nodes) if (!findNode(n.id)) { nodes.push({ ...n, cls: null, mark: 'add' }); implicit.add(n.id); }
+        for (const n of op.nodes) {
+          const known = findNode(n.id);
+          if (!known) { nodes.push({ ...n, cls: null, mark: 'add' }); implicit.add(n.id); }
+          else if (known.mark === 'add' && n.labeled) relabel(known, n, refuse);
+        }
         edges.push({ ...op.edge, mark: 'add' });
       } else {
         if (!hit || hit.mark === 'del') refuse(`removes the edge ${edgeText(op.edge)}, which the after diagram does not hold`);
@@ -68,7 +80,10 @@ function applyOption(chart, ops) {
       const hit = findNode(op.node.id);
       if (add) {
         if (hit && !implicit.has(hit.id)) refuse(`adds the node ${op.node.id}, which the after diagram already holds`);
-        if (hit) { Object.assign(hit, { ...op.node, cls: null, mark: 'add' }); implicit.delete(hit.id); } // labels a node an earlier edge line of this option added
+        if (hit) { // labels a node an earlier edge line of this option added
+          if (op.node.labeled) relabel(hit, op.node, refuse);
+          implicit.delete(hit.id);
+        }
         else nodes.push({ ...op.node, cls: null, mark: 'add' });
       } else {
         if (!hit || hit.mark === 'del') refuse(`removes the node ${op.node.id}, which the after diagram does not hold`);

@@ -3,7 +3,7 @@
 // sketch-scan.js: the whole-source refusal a design sketch source takes before any block is parsed (ADR 0319,
 // INV-0054). It reads every tag the way a browser's tokenizer does: a comment ends at its first `-->` or `--!>`,
 // `<!`, `<?`, and `</` before a non-letter run to the first `>`, a quoted value ends at its quote, and the text of
-// `title`, `textarea`, `style`, and the other raw-text elements is read as raw text up to its end tag and also as
+// `title`, `textarea`, and the other raw-text elements is read as raw text up to its end tag and also as
 // markup bounded by that end tag. A `<![CDATA[` section refuses. The scan refuses: a `<script` tag in any case; a
 // `<style>` element; a `style` attribute (INV-0243); an `on<letters>` attribute; a `javascript:` value; a URL-bearing
 // attribute (`href`, `src`, and the like) holding anything but a `#fragment`; the attributes that load or embed a
@@ -29,7 +29,7 @@ const LOADING_ATTRS = new Set(['srcdoc', 'srcset', 'imagesrcset', 'data', 'poste
 const PAINT_ATTRS = new Set(['fill', 'stroke', 'filter', 'mask', 'clip-path', 'cursor', 'marker-start', 'marker-mid',
   'marker-end']);
 // Elements whose content a browser reads as raw text, escapable raw text, or (plaintext) to the end of the source.
-const RAW_TEXT = new Set(['title', 'textarea', 'style', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext']);
+const RAW_TEXT = new Set(['title', 'textarea', 'xmp', 'iframe', 'noembed', 'noframes', 'noscript', 'plaintext']);
 const NAMED = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", colon: ':', sol: '/', lpar: '(', rpar: ')', num: '#',
   bsol: '\\', Tab: '\t', NewLine: '\n' };
 
@@ -150,7 +150,7 @@ function commentEnd(text, i, limit) {
 
 // Walks the source as a browser's tokenizer does: a comment ends at its first `-->` or `--!>`, `<!` and `<?` and `</`
 // before a non-letter run to the first `>`, and a tag's quoted values end where the quote does. The text of title,
-// textarea, style, and the other raw-text elements is read both ways: as raw text, so the walk resumes at the end tag a
+// textarea, and the other raw-text elements is read both ways: as raw text, so the walk resumes at the end tag a
 // browser stops at, and as markup bounded by that end tag, since a parser that ignores the element (inside a select)
 // or a scripting-off browser (noscript) reads it as markup. A quote or comment opened inside it ends there.
 function scanSource(text) {
