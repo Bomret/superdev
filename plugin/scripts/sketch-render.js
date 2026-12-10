@@ -88,9 +88,14 @@ function settleMain(rest) {
   fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
   writeFileAtomic(path.join(dir, file), text);
   fs.rmSync(path.join(dir, 'question'), { recursive: true, force: true });
+  writePage(page, out);
+  process.stdout.write(page + '\n');
+}
+
+// Writes the rendered page, creating its directory.
+function writePage(page, out) {
   fs.mkdirSync(path.dirname(page), { recursive: true });
   writeFileAtomic(page, out);
-  process.stdout.write(page + '\n');
 }
 
 function main() {
@@ -112,8 +117,7 @@ function main() {
     if (final) fs.rmSync(page, { force: true });
     refused(err);
   }
-  fs.mkdirSync(path.dirname(page), { recursive: true });
-  writeFileAtomic(page, out);
+  writePage(page, out);
 }
 
 if (require.main === module) main();

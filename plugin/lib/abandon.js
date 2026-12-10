@@ -26,7 +26,7 @@ const path = require('path');
 const { localRead, listWorktrees } = require('./git-spawn.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { CHANGE_TYPES, STAGES, SLUG_RE, readLedgerHeader } = require('./ledger.js');
+const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
@@ -66,8 +66,7 @@ const unknown = (reason) => `unknown ${reason}`;
 // A `--prototype` value: `prototype/<slug>` with a slug `SLUG_RE` accepts, checked before any git process runs, as is a name
 // equal to `--base`. A remote-qualified spelling of base needs the resolved remote, so `prototypeItems` checks it again.
 const PROTOTYPE_PREFIX = 'prototype/';
-const DRAFT_PAGE_RE = /^draft-(.+)$/;
-const isDraftPageName = (v) => { const m = DRAFT_PAGE_RE.exec(v); return m !== null && SLUG_RE.test(m[1]); };
+const isDraftPageName = (v) => v.startsWith(DRAFT_PREFIX) && SLUG_RE.test(v.slice(DRAFT_PREFIX.length));
 const isPrototypeName = (v) => v.startsWith(PROTOTYPE_PREFIX) && SLUG_RE.test(v.slice(PROTOTYPE_PREFIX.length));
 
 function parseArgs(sub, args) {

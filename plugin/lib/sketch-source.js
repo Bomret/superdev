@@ -111,7 +111,7 @@ function readWireframe(file, rel) {
     scanSource(text);
     checkWireframe(text);
   });
-  return { text };
+  return text;
 }
 
 // The mockups under `mockups/`, each `{ name, rel, text }`.
@@ -121,7 +121,7 @@ function readMockups(root) {
     expect(e, rel, false);
     const m = /^([A-Za-z0-9_-]+)\.html$/.exec(e.name);
     if (!m) fail('is no mockup fragment name; a mockup is "<name>.html"', { fragment: rel });
-    return { name: m[1], rel, text: readWireframe(path.join(root, rel), rel).text };
+    return { name: m[1], rel, text: readWireframe(path.join(root, rel), rel) };
   });
 }
 
@@ -136,7 +136,7 @@ function readQuestion(root, held) {
     const file = path.join(root, rel);
     const letter = /^([a-z])\.(mmd|html)$/.exec(e.name);
     if (e.name === 'question') q.fields = parseFields(readLines(file, rel), rel, 'question');
-    else if (letter && letter[2] === 'html') q.options.push({ letter: letter[1], kind: 'html', rel, ...readWireframe(file, rel) });
+    else if (letter && letter[2] === 'html') q.options.push({ letter: letter[1], kind: 'html', rel, text: readWireframe(file, rel) });
     else if (letter) q.options.push({ letter: letter[1], kind: 'mmd', rel, lines: readLines(file, rel) });
     else fail('is no question fragment name; a question holds "question" and one "<letter>.mmd" or "<letter>.html" per option', { fragment: rel });
   }

@@ -552,11 +552,10 @@ function main(sessionCwd) {
     // never lets it delete a same-named entry elsewhere. A failure is silent and comes after the run root's own reap,
     // so it neither blocks nor reorders it.
     const designDir = path.join(cwd, '.superdev', 'design');
-    for (const parts of [[`${scope}.html`], ['src', scope]]) {
+    for (const [parent, leaf] of [[designDir, `${scope}.html`], [path.join(designDir, 'src'), scope]]) {
       try {
-        const above = parts.slice(0, -1).reduce((acc, p) => [...acc, path.join(acc[acc.length - 1], p)], [designDir]);
-        if (above.every((d) => fs.lstatSync(d).isDirectory())) {
-          fs.rmSync(path.join(designDir, ...parts), { recursive: true, force: true });
+        if (fs.lstatSync(designDir).isDirectory() && fs.lstatSync(parent).isDirectory()) {
+          fs.rmSync(path.join(parent, leaf), { recursive: true, force: true });
         }
       } catch {
         /* leave it */

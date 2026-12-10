@@ -5,10 +5,8 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { SLUG_RE } = require('./ledger.js');
+const { SLUG_RE, DRAFT_PREFIX } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
-
-const DRAFT = 'draft-';
 
 function designDir(cwd) {
   const main = mainWorkTree(cwd);
@@ -24,8 +22,8 @@ function verbName(cwd, args) {
   const dir = designDir(cwd);
   const slug = args[0].toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sketch';
   const taken = (n) => fs.existsSync(path.join(dir, `${n}.html`)) || fs.existsSync(path.join(dir, 'src', n));
-  let name = DRAFT + slug;
-  for (let i = 2; taken(name); i++) name = `${DRAFT}${slug}-${i}`;
+  let name = DRAFT_PREFIX + slug;
+  for (let i = 2; taken(name); i++) name = `${DRAFT_PREFIX}${slug}-${i}`;
   console.log(name);
 }
 
@@ -36,7 +34,7 @@ function verbMove(cwd, args) {
   const [from, to] = args;
   if (!SLUG_RE.test(from)) usageFail(`design move: <from> "${from}" is not a draft name or a slug`);
   if (!SLUG_RE.test(to)) usageFail(`design move: <to> "${to}" is not a slug`);
-  if (to.toLowerCase().startsWith(DRAFT)) usageFail(`design move: <to> "${to}" starts with "${DRAFT}", which only a draft page takes`);
+  if (to.toLowerCase().startsWith(DRAFT_PREFIX)) usageFail(`design move: <to> "${to}" starts with "${DRAFT_PREFIX}", which only a draft page takes`);
   if (from.toLowerCase() === to.toLowerCase()) usageFail(`design move: <from> and <to> name the same page ("${from}", "${to}")`);
   const dir = designDir(cwd);
   const pairs = [[path.join(dir, 'src', from), path.join(dir, 'src', to)], [path.join(dir, `${from}.html`), path.join(dir, `${to}.html`)]];
