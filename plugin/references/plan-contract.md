@@ -187,8 +187,12 @@ absent line reads as no repair link.
 - It blocks nothing: the original's `/superdev:wrap-up` gate never reads it, and nothing is ever written to the
   original anchor.
 - Readers: `/superdev:plan`'s repair choice and `/superdev:status`, to mark a shipped scope a repair names; the
-  shipped-run routing rule (`references/shipped-run.md`), off open and closed anchors; and `/superdev:wrap-up`, off a
-  repair's own anchor once that repair closes.
+  shipped-run routing rule (`references/shipped-run.md`), off open and closed repair anchors; and `/superdev:wrap-up`,
+  off a repair's own anchor once that repair closes. Each reader lists repairs through the store document's **List the
+  repair anchors** call, never through **List the candidates**, which lists live features alone.
+
+**The repair label.** Applies to a repair's anchor. The fixed label `repair` sits on it beside the Repairs line, written
+by the same plan call. Nothing deletes it, so a closed repair stays listable after its feature label is gone (ADR 0321).
 
 **The Absorbs line.** Applies to an anchor whose scope absorbed open triage records. It reads `**Absorbs:** #<n>[,
 #<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**, and
@@ -322,6 +326,13 @@ Commits type of the work, which `scope-mode.md`'s `## The change type` lists and
 
 - `/plan` picks the type from what the feature does: a bug fix is `fix`, a documentation pass `docs`, and only new
   behaviour `feat`.
+
+**The label's lifetime.** Applies to every feature label. It lives while its feature has open work, and its open
+issues are how **List the candidates** finds a live feature (ADR 0321). On a store with label objects, `/superdev:wrap-up`
+and `/superdev:abandon` delete it through the store document's **Delete a feature label** call once every issue under
+it is closed. On a store whose labels live per issue, such as Jira, every close removes it from that issue, and the
+anchor keeps it until wrap-up. A finished feature is named by its scope anchor's reference alone, and a closed issue
+carrying no feature label reads as a finished feature.
 
 **The notation.** Applies to reading the label. The notation is the active `docs/agents/issue-tracker.md`'s, a
 `<type>/<slug>` label. `/superdev:implement` reads the type as the scope branch's prefix and the slug as the scope.
