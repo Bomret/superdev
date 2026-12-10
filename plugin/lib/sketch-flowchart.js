@@ -3,7 +3,8 @@
 // sketch-flowchart.js: a design sketch block's flowchart parsed from the subset the reference prescribes, or a
 // refusal naming the block and the line (ADR 0319). A parsed flowchart is `{ nodes, edges, classDefs }`: nodes
 // `{ id, label, cls, clsLine }` in order of first appearance, edges `{ from, to, label }` in source order, and class
-// definitions by name as `{ fill, stroke, width }`.
+// definitions by name as `{ fill, stroke, width }`. A node holds one class, and the `unverified` mark is a separate
+// flag `{ unverified, unverifiedLine }` beside it.
 
 const { fail } = require('./refusal.js');
 const { mermaidText, significant } = require('./sketch-source.js');
@@ -65,7 +66,7 @@ function skipSpace(s, pos) {
 
 // `marks` are the renderer's own classes by name, each already a style: the chart takes them as its classDefs, and a
 // `classDef` naming one refuses.
-function parseFlowchart(lines, block, marks = new Map()) {
+function parseFlowchart(lines, block, marks) {
   const sig = significant(lines);
   const nodes = new Map();
   const edges = [];
@@ -135,7 +136,14 @@ function parseFlowchart(lines, block, marks = new Map()) {
     if (!classDefs.has(c.name)) refuse(`class ${c.name} has no classDef`);
     for (const id of c.ids) {
       if (!nodes.has(id)) refuse(`class names unknown node ${id}`);
-      Object.assign(nodes.get(id), { cls: c.name, clsLine: c.line });
+      const node = nodes.get(id);
+      if (c.name === 'unverified') {
+        Object.assign(node, { unverified: true, unverifiedLine: c.line });
+      } else if (node.cls) {
+        refuse(`node ${id} takes a second class ${c.name}; its class ${node.cls} is on line ${node.clsLine}`);
+      } else {
+        Object.assign(node, { cls: c.name, clsLine: c.line });
+      }
     }
   }
   if (nodes.size === 0) fail('the flowchart draws no node', { block, line: sig[0].line });

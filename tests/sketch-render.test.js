@@ -258,10 +258,34 @@ test('A classDef naming a mark is refused, and the fragment names its line.', ()
   }
 });
 
-test('A stray file, an unknown subdirectory, a symlink, a non-regular file, or a misplaced entry is refused.', () => {
+test('A stray file, an unknown subdirectory, or a misplaced entry is refused.', () => {
   assertRefused(withFiles({ 'notes.txt': 'x' }), 'notes.txt', undefined, /no fragment kind/, 'a stray file');
   assertRefused(withFiles({ 'extra/a': 'x' }), 'extra', undefined, /no fragment kind/, 'an unknown subdirectory');
   assertRefused(withFiles({ 'decisions/5/deep': 'x' }), 'decisions/5', undefined, /no regular file/, 'a directory in decisions/');
+});
+
+test('A named pipe where a fragment belongs is refused as no regular file.', (t) => {
+  const d = design(FULL);
+  fs.rmSync(path.join(d.src, 'header'));
+  if (cp.spawnSync('mkfifo', [path.join(d.src, 'header')]).status !== 0) return t.skip('mkfifo is unavailable here');
+  const r = run([d.src], d.root);
+  assert.strictEqual(r.status, 1, r.stderr);
+  assert.match(r.stderr, /^sketch-render: refused: header: is no regular file/);
+});
+
+test('A question entry that is a symlink or a plain file is refused.', () => {
+  const d = design(FULL);
+  fs.symlinkSync(d.src, path.join(d.src, 'question'));
+  assert.match(run([d.src], d.root).stderr, /^sketch-render: refused: question: a symbolic link is no fragment/);
+  fs.rmSync(path.join(d.src, 'question'));
+  fs.writeFileSync(path.join(d.src, 'question'), 'x');
+  assert.match(run([d.src], d.root).stderr, /^sketch-render: refused: question: is no directory/);
+});
+
+test('A card whose name labels a node only in an unmarked before.mmd is a deleted card.', () => {
+  const { r, page } = render(withFiles({ 'before.mmd': BEFORE + '  G[Gone]\n', 'components/gone': 'name: Gone\nwhy: w\n' }));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(page, /status-deleted[\s\S]*<h3>Gone<\/h3>/);
 });
 
 test('A symlink in the source is refused, whatever it points to.', () => {
@@ -291,7 +315,7 @@ test('A source directory reached through a symlinked path renders.', () => {
 test('Options and cards over a sequence diagram are refused naming the flowchart requirement.', () => {
   const seq = 'sequenceDiagram\n  A->>B: hi\n';
   assertRefused({ 'after.mmd': seq, 'components/a': 'name: A\nwhy: w\n' }, 'components/a', undefined, /need a flowchart.*after\.mmd is a sequenceDiagram/, 'sequence after');
-  assertRefused({ 'before.mmd': seq, 'after.mmd': AFTER, 'components/a': 'name: A\nwhy: w\n' }, 'components/a', undefined, /need a flowchart.*before\.mmd/, 'sequence before');
+  assertRefused({ 'before.mmd': seq, 'after.mmd': AFTER, 'components/a': 'name: A\nwhy: w\n' }, 'components/a', undefined, /need a flowchart.*before\.mmd is a sequenceDiagram; .*deleted card from the before flowchart/, 'sequence before');
 });
 
 test('A <script>, an event handler, an external reference, or a <meta http-equiv> in any fragment is refused with its fragment and line.', () => {
@@ -299,6 +323,14 @@ test('A <script>, an event handler, an external reference, or a <meta http-equiv
   assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: <b onclick="x()">\n' }), 'decisions/3', 2, /event-handler/, 'handler');
   assertRefused(withFiles({ 'components/ledger': DELETED + 'shapes: <a href="https://example.com">x</a>\n' }), 'components/ledger', 3, /href/, 'external href');
   assertRefused(withFiles({ 'after.mmd': AFTER + '  X["<meta http-equiv=refresh content=0>"]\n' }), 'after.mmd', 7, /http-equiv/, 'meta in a diagram');
+});
+
+test('A <style> element or a style= attribute in any fragment is refused with its fragment and line, and the word style in prose passes.', () => {
+  assertRefused(withFiles({ header: 'problem: p\nsolution: <style>b{}</style>\n' }), 'header', 2, /stylesheet/, 'style element in a header');
+  assertRefused(withFiles({ 'decisions/3': 'decision: d\nwhy: <b style="color:red">w</b>\n' }), 'decisions/3', 2, /inline style/, 'style attribute in a card');
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  X["<style>b{}</style>"]\n' }), 'after.mmd', 7, /stylesheet/, 'style element in a diagram');
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  X["<b style=x>"]\n' }), 'after.mmd', 7, /inline style/, 'style attribute in a diagram');
+  assert.strictEqual(render(withFiles({ header: 'problem: The style guide drifts.\nsolution: Restyle it.\n' })).r.status, 0, 'prose passes');
 });
 
 test('A diagram refusal names the diagram fragment and the line, and a refused forming render leaves the last good page byte-identical.', () => {
@@ -335,7 +367,26 @@ test('An unverified node renders marked while forming, and a --final render refu
   assert.ok(!fs.existsSync(d.page), 'the refusal removes the page');
 });
 
-test('A question/ entry is passed over while forming, and a --final render refuses it and leaves no page.', () => {
+test('A carded added node marked unverified renders while forming and is refused under --final, in either order.', () => {
+  const card = { 'components/r': 'name: Renderer\nwhy: w\n' };
+  const before = AFTER.replace('  class D add\n', '');
+  for (const lines of ['  class D add\n  class D unverified\n', '  class D unverified\n  class D add\n']) {
+    const files = withFiles({ 'after.mmd': before + lines, ...card });
+    const forming = render(files);
+    assert.strictEqual(forming.r.status, 0, `${JSON.stringify(lines)}: ${forming.r.stderr}`);
+    assert.match(forming.page, /status-added/, 'the card is added');
+    assert.match(forming.page, /stroke-dasharray="6 3"/, 'the dash is drawn');
+    const fin = render(files, ['--final']);
+    assert.strictEqual(fin.r.status, 1);
+    assert.match(fin.r.stderr, /^sketch-render: refused: after\.mmd:\d+: the node "Renderer" is still marked unverified/);
+  }
+});
+
+test('A second status class on one node is refused with its line.', () => {
+  assertRefused(withFiles({ 'after.mmd': AFTER + '  class D chg\n' }), 'after.mmd', 7, /second class/, 'add then chg');
+});
+
+test('question/ over while forming, and a --final render refuses it and leaves no page.', () => {
   const files = withFiles({ 'question/a': 'anything goes here\n' });
   assert.strictEqual(render(files).r.status, 0);
   const d = design(files);

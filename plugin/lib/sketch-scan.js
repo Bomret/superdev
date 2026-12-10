@@ -4,11 +4,11 @@
 // INV-0054). It reads every tag the way a browser's tokenizer does: a comment ends at its first `-->` or `--!>`,
 // `<!`, `<?`, and `</` before a non-letter run to the first `>`, a quoted value ends at its quote, and the text of
 // `title`, `textarea`, `style`, and the other raw-text elements is read as raw text up to its end tag and also as
-// markup bounded by that end tag. A `<![CDATA[` section refuses. The scan refuses: a `<script` tag in any case; an `on<letters>` attribute; a `javascript:` value; a URL-bearing
+// markup bounded by that end tag. A `<![CDATA[` section refuses. The scan refuses: a `<script` tag in any case; a
+// `<style>` element; a `style` attribute (INV-0243); an `on<letters>` attribute; a `javascript:` value; a URL-bearing
 // attribute (`href`, `src`, and the like) holding anything but a `#fragment`; the attributes that load or embed a
 // resource whatever they hold (`srcdoc`, `srcset`, `data`, `poster`, `action`, `formaction`, and the like); a
-// `<meta http-equiv>`; CSS `url(`, `src(`, `image-set(`, `@import`, or a backslash escape in a `<style>` block, a
-// `style` attribute, or an SVG paint attribute, unless the `url(` holds a `#fragment`; and a `<pre>` whose class
+// `<meta http-equiv>`; CSS `url(`, `src(`, `image-set(`, `@import`, or a backslash escape in an SVG paint attribute, unless the `url(` holds a `#fragment`; and a `<pre>` whose class
 // names `mermaid` in any form but exactly `<pre class="mermaid">`. Text between tags that mentions an address passes.
 
 const { fail } = require('./refusal.js');
@@ -97,6 +97,7 @@ function parseTag(text, from, limit) {
 }
 
 function scanTag(text, start, tag) {
+  if (tag.name === 'style') fail('a <style> element is not allowed; the page owns the stylesheet', { line: lineAt(text, start) });
   const exact = text.slice(start, tag.end) === '<pre class="mermaid">';
   if (tag.name === 'pre' && !exact) {
     const cls = tag.attrs.find((a) => a.name === 'class');
@@ -117,7 +118,8 @@ function scanTag(text, start, tag) {
     if (a.name === 'attributename' && /^(?:xlink:)?href$/i.test(value)) {
       fail(`an animated ${a.raw} is not allowed; the page links only to a #fragment of itself`, { line });
     }
-    if (a.name === 'style' || PAINT_ATTRS.has(a.name)) {
+    if (a.name === 'style') fail('an inline style attribute is not allowed; the page owns the presentation', { line });
+    if (PAINT_ATTRS.has(a.name)) {
       const css = decode(a.raw);
       if (/&[A-Za-z][A-Za-z0-9]*;/.test(css)) fail(`a named character reference in ${a.name} is not allowed`, { line });
       scanCss(text, css, a.at);
@@ -192,7 +194,6 @@ function scanSource(text) {
           }
           if (found.at !== -1 && found.at < limit) end = found.at;
         }
-        if (tag.name === 'style') scanCss(text, text.slice(tag.end, end), tag.end);
         if (end > tag.end) limits.push(end);
       }
     } else {

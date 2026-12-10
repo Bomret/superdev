@@ -50,15 +50,23 @@ function expect(e, rel, wantDir) {
   if (wantDir ? !e.isDirectory() : !e.isFile()) fail(wantDir ? 'is no directory' : 'is no regular file', { fragment: rel });
 }
 
+// Runs `fn`, and names the fragment on a refusal it raises, in place of the diagram ordinal the parsers carry.
+function inFragment(rel, fn) {
+  try {
+    return fn();
+  } catch (e) {
+    if (e.isRefusal) {
+      e.fragment = rel;
+      delete e.block;
+    }
+    throw e;
+  }
+}
+
 // A fragment's lines as `{ line, text }`, after the whole-source scan.
 function readLines(file, rel) {
   const text = fs.readFileSync(file, 'utf8');
-  try {
-    scanSource(text);
-  } catch (e) {
-    if (e.isRefusal) e.fragment = rel;
-    throw e;
-  }
+  inFragment(rel, () => scanSource(text));
   return text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t }));
 }
 
@@ -128,4 +136,4 @@ function readSource(dir, { final }) {
   return src;
 }
 
-module.exports = { mermaidText, readSource, significant };
+module.exports = { inFragment, mermaidText, readSource, significant };

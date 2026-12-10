@@ -6,7 +6,7 @@
 // from a fragment is HTML-escaped once. A forming page carries a five-second refresh with no URL.
 
 const { fail } = require('./refusal.js');
-const { significant } = require('./sketch-source.js');
+const { inFragment, significant } = require('./sketch-source.js');
 const { MARKS, STYLESHEET } = require('./sketch-style.js');
 const { parseFlowchart } = require('./sketch-flowchart.js');
 const { drawFlowchart, layoutFlowchart } = require('./sketch-flowchart-svg.js');
@@ -14,19 +14,6 @@ const { parseSequence } = require('./sketch-sequence.js');
 const { drawSequence } = require('./sketch-sequence-svg.js');
 const { componentCards, decisionCards } = require('./sketch-cards.js');
 const { esc } = require('./sketch-svg.js');
-
-// Runs `fn`, and names the fragment on a refusal it raises, in place of the diagram ordinal the parsers carry.
-function inFragment(rel, fn) {
-  try {
-    return fn();
-  } catch (e) {
-    if (e.isRefusal) {
-      e.fragment = rel;
-      delete e.block;
-    }
-    throw e;
-  }
-}
 
 // A diagram fragment `{ rel, lines }` parsed and drawn as `{ kind, chart, svg }`; `ordinal` keeps ids apart.
 function diagram({ rel, lines }, ordinal, final) {
@@ -37,8 +24,8 @@ function diagram({ rel, lines }, ordinal, final) {
     if (head === 'flowchart TB') {
       const chart = parseFlowchart(lines, ordinal, MARKS);
       if (final) {
-        const open = chart.nodes.find((n) => n.cls === 'unverified');
-        if (open) fail(`the node "${open.label}" is still marked unverified; check it against the code before the final render`, { line: open.clsLine });
+        const open = chart.nodes.find((n) => n.unverified);
+        if (open) fail(`the node "${open.label}" is still marked unverified; check it against the code before the final render`, { line: open.unverifiedLine });
       }
       return { kind: 'flowchart', chart, svg: drawFlowchart(chart, layoutFlowchart(chart), ordinal) };
     }
@@ -112,7 +99,7 @@ function renderPage(src, name, { final }) {
   if (src.components.length > 0) {
     const seq = [before, after].find((d) => d && d.kind === 'sequence');
     if (seq) {
-      fail(`component cards need a flowchart, and ${seq === before ? 'before.mmd' : 'after.mmd'} is a sequenceDiagram`,
+      fail(`component cards need a flowchart, and ${seq === before ? 'before.mmd' : 'after.mmd'} is a sequenceDiagram; a card reads its status from the node marks, and a deleted card from the before flowchart`,
         { fragment: src.components[0].rel });
     }
   }

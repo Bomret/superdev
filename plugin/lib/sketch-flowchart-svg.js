@@ -39,6 +39,10 @@ function drawFlowchart(chart, laid, ordinal) {
     const { x, y } = placed.nodes[i];
     const { width, height } = sized[i];
     const style = { ...PLAIN, ...(n.cls ? chart.classDefs.get(n.cls) : {}) };
+    if (n.unverified) {
+      const mark = chart.classDefs.get('unverified');
+      Object.assign(style, n.cls ? { dash: mark.dash } : mark);
+    }
     parts.push(`<rect x="${num(x - width / 2)}" y="${num(y - height / 2)}" width="${num(width)}" height="${num(height)}"`
       + ` rx="4" fill="${esc(style.fill)}" stroke="${esc(style.stroke)}" stroke-width="${style.width}"`
       + `${style.dash ? ` stroke-dasharray="${style.dash}"` : ''}/>`);
