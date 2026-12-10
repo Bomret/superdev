@@ -108,7 +108,8 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **List feature slices:** `tea issues list -o json --fields index,state,title,body,labels,url --labels
   <type>/<feature> --state all --page <p> --limit 50`, read to its end.
   `tea issues list` returns issues only.
-- **Read a slice:** `tea issues <index> -o json`.
+- **Read a slice:** `tea issues <index> -o json`. This store records no parent relation, so a record has no
+  parent anchor to read.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
   && <producer> < "$b" > "$f" && [ -s "$f" ] && tea issues edit <index> --description-file "$f"`.

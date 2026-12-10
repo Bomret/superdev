@@ -80,7 +80,8 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
   --limit 1000 --json number,state,title,body,labels,assignees,url,parent,blockedBy`. It returns issues
   only, never pull requests.
 - **Read a slice:** `gh issue view <n> --repo Bomret/superdev --json
-  number,state,title,body,labels,assignees,url,parent,blockedBy`.
+  number,state,title,body,labels,assignees,url,parent,blockedBy`. Its `parent` field is the record's parent
+  anchor, null for a root.
 - **A blocker list cut short is a failed read.** The CLI fetches at most 50 `blockedBy` nodes per issue
   and does not page them. A `blockedBy` value whose `totalCount` exceeds the number of its `nodes` is a
   failed read: stop the command, naming the issue. No call reads `subIssues`.

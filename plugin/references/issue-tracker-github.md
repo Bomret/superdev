@@ -51,9 +51,10 @@ written from `references/issue-tracker-github-plan.md`.
 
 - **List feature slices:** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<feature>&state=all`
   (URL-encode the label's `/`). Always by label, epic or not. The endpoint **returns pull requests as well
-  as issues** (skip any result carrying a `pull_request` key) and **paginates at `per_page` 30** (page
-  to the end). Every list call below on this endpoint does the same.
-- **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`.
+  as issues** (skip any result carrying a `pull_request` key) and **paginates at 30 per page unless
+  the call passes `per_page`** (each call pages to the end at the `per_page` it passes).
+- **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`. A record's parent anchor is the answer of
+  `GET /repos/<owner>/<repo>/issues/<number>/parent` (**Recognise one**).
 - **Read a slice's blockers:** `GET /repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`
   (paginated). Identify each returned issue by its repository and number (INV-0242): match its `url`, the
   API URL naming owner, repository, and number, against the `url` of each slice beneath the feature's
@@ -110,7 +111,7 @@ written from `references/issue-tracker-github-plan.md`.
      A failed read is a failed delete.
   3. **The delete.** `DELETE /repos/<owner>/<repo>/labels/<type>%2F<slug>` (the name URL-encoded, its `/`
      as `%2F`). A `204` is a delete, and a
-     `404` or a "not found" refusal reads as success: the label is already gone. Any other answer is a
+     `404` reads as success: the label is already gone. Any other answer is a
      failed delete, reported with the error.
 
 ## Scope anchor

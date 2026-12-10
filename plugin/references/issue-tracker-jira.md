@@ -120,7 +120,8 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - **Delete a feature label**: `none`. A Jira label is no object of its own and lives only while an issue
   carries it, and every close removes the feature label from its issue, so this store deletes no label.
   `/superdev:wrap-up` and `/superdev:abandon` read `none` as a store that deletes no label.
-- **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,resolution,issuelinks`.
+- **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,resolution,issuelinks,parent`. A set `fields.parent.key` names the
+  record's parent anchor; an absent or `null` `parent` marks a root.
 - **Edit an issue's body** (its `description` field): read the current description into a file, build
   the new one into a file, wrap it into the payload as a file, and send the edit only when every step
   succeeded: `curl -sf <auth> "<base>/rest/api/3/issue/<key>?fields=description" > "$r" && jq -je
