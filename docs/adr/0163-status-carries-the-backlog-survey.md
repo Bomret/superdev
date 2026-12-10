@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0322](0322-a-lock-names-its-holder-session.md), under which the `running` bucket also
+holds the records a live brainstorm or plan session holds, and a row for a holder naming no record.
+
 ## Context
 
 An operator asking where the work stands and what to do next had two commands. `/superdev:status` printed
