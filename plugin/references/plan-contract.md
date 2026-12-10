@@ -149,7 +149,8 @@ slices beneath it, and a single-slice plan's root is its own lone slice.
   listing the slices beneath one, telling an anchor that is itself a slice, and reading an anchor's own dependencies.
 
 **The open candidate wins.** Applies to a candidate listing that spans every state. The open candidate is the anchor.
-`Ambiguous` is two or more *open* candidates, never a closed one beside a single open one. A single closed candidate
+`Ambiguous` is two or more *open* candidates, or, with no open candidate, two or more closed ones, never a closed one
+beside a single open one. A single closed candidate
 is itself the anchor, the shape `plan-authoring.md`'s `## Append mode` reads as its shipped-feature done signal.
 
 - Each store's own `## Scope anchor` section specialises *Recognise one* and *Ambiguous* to this rule.

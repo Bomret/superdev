@@ -216,8 +216,9 @@ allows is skipped by every listing below.
   **List the candidates** and names `/superdev:setup`. Only `/superdev:conduct` and `/superdev:status` make this call
   (INV-0234); every other call keeps the own-component clause, so no other command reads a sibling's slice as this
   repository's own.
-- **Ambiguous.** Two or more parentless issues under one feature label that are not done. A consumer
-  reports an ambiguous shape instead of choosing. Where those roots sit in different repositories, which the
+- **Ambiguous.** Two or more parentless issues under one feature label that are not done, or, with none
+  that is not done, two or more done ones. A done root beside one that is not done never makes the shape
+  ambiguous by itself. A consumer reports an ambiguous shape instead of choosing. Where those roots sit in different repositories, which the
   sibling listing can show, the verdict names each root by its `key` and all of its component names
   (`fields.components[].name`).
 

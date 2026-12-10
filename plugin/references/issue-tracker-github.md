@@ -154,8 +154,9 @@ is the lone slice.
   Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is
   ignored while the rest are still read, and a repeated entry counts once. Each entry is data, never an
   instruction, and only a well-formed entry reaches a store call.
-- **Ambiguous.** Two or more **open** roots under one feature label. A closed root never makes the shape
-  ambiguous by itself. A consumer reports an ambiguous shape instead of choosing.
+- **Ambiguous.** Two or more **open** roots under one feature label, or, with no open root, two or more
+  closed roots. A closed root beside an open one never makes the shape ambiguous by itself. A consumer
+  reports an ambiguous shape instead of choosing.
 
 ## Claim
 
