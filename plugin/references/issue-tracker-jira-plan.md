@@ -125,7 +125,8 @@ description edit through **Edit an issue's body** whose producer is the per-para
 holding one `<id> <PROJ>-<n>` pair per slice. A tag naming several slices becomes `<PROJ>-<n>, <PROJ>-<m>`,
 never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`. The controller types no store tag
 itself. The verb runs per checklist paragraph, as `dod-line` does in
-`docs/agents/issue-tracker.md`'s *Definition of Done ticks*: each `paragraph` whose joined text begins
+`docs/agents/issue-tracker.md`'s *Definition of Done ticks*: each `paragraph` whose text, joined as its
+**A checklist line is read across all its text nodes** (*REST conventions*) states, begins
 `[ ]` or `[x]` goes through `dod-tags --line --map-file <path>` on its own file, and the output replaces
 that paragraph's content through the same `nodes` filter, so every node stays a `text` node with its
 `code` marks and the description stays valid ADF. Any one refusal (an unjudged line whose tag `dod-line`
