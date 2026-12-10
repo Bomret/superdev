@@ -39,6 +39,7 @@ const libDodOwn = () => require('../lib/dod-own.js');
 const libConduct = () => require('../lib/conduct-record.js');
 const libAfk = () => require('../lib/afk-record.js');
 const libGate = () => require('../lib/gate.js');
+const libDesignPage = () => require('../lib/design-page.js');
 const libSuiteBaseGet = () => require('../lib/suite-base-get.js');
 const libRunState = () => require('../lib/run-state.js');
 const libStatus = () => require('../lib/status.js');
@@ -619,6 +620,10 @@ function run(argv, cwd, stdinJson) {
     // No --root: gate decides on stdin whether a slice body's marked gates are cleared, and finds a cycle among blocker edges (ADR 0305, INV-0222).
     case 'gate':
       libGate().verbGate(args, stdinJson);
+      break;
+    // No --root: design names a draft design page and moves a page and its source to the feature's name, in the main working tree's `.superdev/design/`.
+    case 'design':
+      libDesignPage().verbDesign(cwd, args);
       break;
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());

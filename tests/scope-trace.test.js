@@ -103,7 +103,9 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
       // afk writes the afk record under .superdev/afk/, no run root, so it has no trace to append to (ADR 0306).
       'afk',
       // gate decides from stdin and writes nothing (ADR 0305).
-      'gate']);
+      'gate',
+      // design names and moves a design page under .superdev/design/, no run root, so it has no trace to append to.
+      'design']);
     const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;
     const usageVerbs = new Set(usageText.split('\n').slice(1)
       .filter((l) => /^ {2}[^-\s]/.test(l) && !readOnlySub.test(l))

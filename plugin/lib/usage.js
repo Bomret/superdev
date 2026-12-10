@@ -314,6 +314,8 @@ function usage() {
     '  afk resume --run <id>              replaces the running record\'s run id with a fresh one and prints "run <id>", so the driver holding the old id refuses its next write; refuses a --run other than the recorded run and a record that is not running',
     '  afk consent <scope> --session <uuid>   prints consent only where the record is running, exactly one anchor is running, its label\'s slug is the scope\'s slug (bare or <type>/<slug>), and its session is --session; else none',
     '  gate check [--blocker <key>=<component>]...   stdin: one slice body; prints "cleared|open <kind> <key>" per **Gate:** line, then satisfied or unsatisfied; a line inside a fenced code block is no marker; refuses a Gate line naming no --blocker key, an unknown kind, a release gate with no target, a malformed or misplaced **Gate:** or **Gate cleared:** line',
+    '  design name <text>                 prints a free draft page name `draft-<slug>` for the main working tree: the slug is <text> lowercased with each run of other characters as `-`, `draft-sketch` where it is empty, and `-2`, `-3` … while `.superdev/design/<name>.html` or `.superdev/design/src/<name>/` exists; writes nothing',
+    '  design move <from> <to>            moves `.superdev/design/src/<from>/` and `.superdev/design/<from>.html` to <to> in the main working tree, replacing an existing <to> page and source whole, and prints the path of each it moved (the page first); `missing` where neither exists; exits 2 for a <from> that is no slug, or a <to> that is no slug or starts `draft-`',
     '  gate cycle                         stdin: one "<from> <to>" blocker edge per line; prints none, or "cycle <key> <key> ..." from the cycle\'s smallest key',
   ].join('\n');
 }
