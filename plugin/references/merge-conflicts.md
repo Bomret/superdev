@@ -32,7 +32,7 @@ table below, each line of the dependency diagram counting as a row keyed by the 
 
 - **An add/add has no merge-base file.** Take as its base the commit a `Target seeded from <commit>` line names in the
   message of either side's commit that added `docs/architecture.md` (`skills/plan/SKILL.md`'s **A target in another
-  scope**). Where neither side records one, a row only one side of the add/add holds escalates per **A genuine
+  scope**). Where neither side records one, or a recorded commit is not readable in this checkout, a row only one side of the add/add holds escalates per **A genuine
   winner-picking overlap escalates**, never kept as added.
 
 | A row, keyed by its first cell, on the two sides against the merge base | Result |
