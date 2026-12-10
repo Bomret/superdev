@@ -67,7 +67,7 @@ Applies once §2 froze a set. An empty set ends with the names §2 collected and
 
 Applies to a recorded run, from §3 or from §5. The loop is serial: one child runs at a time, and the driver asks the operator nothing.
 
-**The pick.** Read `scope.js afk get`; a read that shows **A lost run** ends the loop there. Pick the first anchor in the recorded order whose state is `pending` and whose dependency is closed: the blocker is closed in the store, or is a set member whose recorded state is `closed`. A pick re-reads each candidate's dependency and status through the store document, so an anchor that became eligible during the run starts next. A candidate found closed is recorded `closed`, one found blocked is recorded `blocked` with the one-line reason from its latest block comment, and neither starts. A candidate whose re-read fails stays `pending`, starts not in this pick, and the report names the read that failed beside it. The driver starts only anchors the record lists. No pick left ends the loop, and §6 runs.
+**The pick.** Read `scope.js afk get`; a read that shows **A lost run** ends the loop there. Pick the first anchor in the recorded order whose state is `pending` and whose dependency is closed: the blocker is closed in the store, or is a set member whose recorded state is `closed`. A pick re-reads each candidate's dependency and status through the store document, so an anchor that became eligible during the run starts next. A candidate found closed is recorded `closed`, one found blocked is recorded `blocked` with the one-line reason from its latest block comment, read through the store document's **Read its comments**, and neither starts. A candidate whose re-read fails stays `pending`, starts not in this pick, and the report names the read that failed beside it. The driver starts only anchors the record lists. No pick left ends the loop, and §6 runs.
 
 **The version.** Before each start, read the installed version afresh and compare that read with the record's `version` line. A difference ends the loop with the record left `running`, starts nothing, and reports the anchor it would have started and each anchor still pending. The report says a resume stops again under a changed version, and that discarding at the next `/superdev:afk` begins a fresh run under the new one.
 
@@ -87,7 +87,7 @@ Every start carries the `--permission-mode` of the record and no other mode (INV
 **An end.** Applies to each child that exits. Read the anchor's ledger stage and its store status, then record one outcome. Pass `--session '<uuid>'` on every `scope.js afk anchor` write, since each call replaces the session and reason.
 
 - **Ledger `closed`, or an absent run root with the anchor closed in the store** → `closed`.
-- **The anchor `blocked`** → `blocked`, whatever the ledger stage, with `--reason` the one-line reason from the anchor's latest block comment, as the store document reads a comment.
+- **The anchor `blocked`** → `blocked`, whatever the ledger stage, with `--reason` the one-line reason from the anchor's latest block comment, read through the store document's **Read its comments**.
 - **Ledger `shipped` with the anchor open and not blocked** → `waiting`, with `--reason` naming the stage.
 - **Anything else**, a ledger or store read that fails included → `failed`, with `--reason` naming any read that failed, the exit status from `<dir>/exit`, the stage reached, and `<uuid>`. Block the anchor: move it to `blocked` per the store document's status map and comment on it, naming the failure and the session (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Unattended`, **Blocking** steps 1 and 2, best effort).
 
@@ -99,7 +99,7 @@ Read the ledger as `scope.js root <slug>` from `<main>` names the run root and `
 
 Applies to a `running` record the operator chose to resume. The record holds the set and the mode, and no question reaches the operator.
 
-1. For each anchor in state `running`, read its ledger and store status as **An end** does, and settle it: `closed` stays closed, an anchor `blocked` in the store becomes `blocked` with its block comment's reason, `shipped` with the anchor open and not blocked becomes `waiting`, and any earlier stage becomes `failed` with the reason `interrupted afk run` and the anchor blocked in the store. Pass the recorded session and `--run '<run>'` on each write. Restart none of them.
+1. For each anchor in state `running`, read its ledger and store status as **An end** does, and settle it: `closed` stays closed, an anchor `blocked` in the store becomes `blocked` with its latest block comment's reason, read through the store document's **Read its comments**, `shipped` with the anchor open and not blocked becomes `waiting`, and any earlier stage becomes `failed` with the reason `interrupted afk run` and the anchor blocked in the store. Pass the recorded session and `--run '<run>'` on each write. Restart none of them.
 2. Run the loop of §4 over the recorded set with the recorded mode.
 
 ## 6. The report
