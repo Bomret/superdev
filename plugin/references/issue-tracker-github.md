@@ -50,9 +50,16 @@ written from `references/issue-tracker-github-plan.md`.
   to the end). Every list call below on this endpoint does the same.
 - **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`.
 - **Read a slice's blockers:** `GET /repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by`
-  (paginated). Map each returned issue back to a slice id by its `number`. **Ignore a blocker whose
-  `number` is outside the feature's slice set, and report it**: anyone with Issues write can add one, and
-  honouring it stalls the run on a slice that never merges.
+  (paginated). Identify each returned issue by its repository and number (INV-0242): match its `url`, the
+  API URL naming owner, repository, and number, against the `url` of each slice beneath the feature's
+  anchor as **List feature slices** returned them, and map a match to that slice's id. Take both URLs from
+  the store's own responses, and never assemble one from the configured owner, repo, or base URL, a GHES
+  `https://<host>/api/v3` base included. Never match by the bare `number`: a blocker in another repository
+  can share a slice's number. Under the `gh` CLI, both reads go through `gh api`, so both sides carry the
+  API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison. **Discard
+  a blocker whose `url` matches no slice beneath the anchor, and report it**, naming its repository and
+  number: an issue of another repository sharing a slice's number, the anchor itself, or any other issue.
+  Anyone with Issues write can add one, and honouring it stalls the run on a slice that never merges.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, wrap it
   into the request payload as a file, and send the edit by path only when every step succeeded:
   `gh api repos/<owner>/<repo>/issues/<number> > "$r" && jq -je .body "$r" > "$b" && <producer> < "$b" >
@@ -255,6 +262,7 @@ closed once the slice's commit lands on the scope branch.
 ## When a skill says "load slices from the store"
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
-the mapping above, each slice's blockers from **Read a slice's blockers**. Fan the per-slice reads out in
+the mapping above, each slice's blockers through **Read a slice's blockers**, which states how a blocker
+maps to a slice. Fan the per-slice reads out in
 parallel. No epic among the results (single-slice feature) → the global DoD is the lone slice issue's own
 `acceptance`.
