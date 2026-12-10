@@ -188,8 +188,8 @@ absent line reads as no repair link.
   original anchor.
 - Readers: `/superdev:plan`'s repair choice and `/superdev:status`, to mark a shipped scope a repair names; the
   shipped-run routing rule (`references/shipped-run.md`), off open and closed repair anchors; and `/superdev:wrap-up`,
-  off a repair's own anchor once that repair closes. Each reader lists repairs through the store document's **List the
-  repair anchors** call, never through **List the candidates**, which lists live features alone.
+  off a repair's own anchor once that repair closes. Each reader lists repairs through the store document's `## Scope
+  anchor` **List the repair anchors** call, never through **List the candidates**, which lists live features alone.
 
 **The repair label.** Applies to a repair's anchor. The fixed label `repair` sits on it beside the Repairs line, written
 by the same plan call. Nothing deletes it, so a closed repair stays listable after its feature label is gone (ADR 0321).

@@ -79,5 +79,5 @@ suffix.
 - §3 may still revise it, like any label.
 
 **The rest.** Applies to every later step. Everything else follows the new-feature path. §6 writes the Repairs line
-and the `repair` label with it, through the plan document's **Record the Repairs line** call, and writes nothing to the
+and the `repair` label with it, through `docs/agents/issue-tracker-plan.md`'s `## Anchor lines` **Record the Repairs line** call, and writes nothing to the
 original anchor, its `dod.md`, or its ledger.
