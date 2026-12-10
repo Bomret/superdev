@@ -19,11 +19,17 @@ Applies to every start. You turn a vague idea into an intent sharp enough for `/
 
 ## What you write
 
-Applies to every start. Write only these: the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, and on §6's inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
+Applies to every start. Write only these: the session's pre-run lock (**The pre-run lock** below), the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, and on §6's inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
+
+## The pre-run lock
+
+**Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command brainstorm`. Applies also when `$ARGUMENTS` names a store record, right after the write: run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} <reference>`, with the reference as the store document writes it.
+
+**A failure.** Applies to a `prerun` call that prints a failure. The interview goes on.
 
 ## The closing message
 
-Applies to the message of each exit of §6: the intent is ready, the operator takes the inline off-ramp, or the operator stops before the intent is ready. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
+Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` first, so every exit removes the pre-run lock, and a failure it prints ends nothing. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 ## The mode
 
