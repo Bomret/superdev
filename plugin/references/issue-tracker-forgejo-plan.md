@@ -23,7 +23,9 @@ ids, **Read every label write back**) this document uses.
   (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), so a backtick or `$(` in it stays literal.
   Omit `-a` when the assignee resolves to `none`, and pass no `-L`. Capture the new issue's `<n>` from the
   URL `tea` prints, which ends in `/issues/<n>`, as the slice's `id`. Then add its labels by id and read
-  them back.
+  them back. A slice or epic create whose read-back lacks a requested label is reported once per run, and
+  the plan continues, as a create's empty `labels` is on GitHub. *tea conventions* **Read every label write
+  back** keeps its rule for every other label write.
 - **Record a dependency (`depends-on`):** the path issue `<index>` is the blocked slice, and the body names
   its blocker as an `IssueMeta` (Forgejo `modules/structs/issue.go`, checked 2026-11-22: `owner`, `repo`,
   and `index` as a number). Build it with `jq -n --arg o "<owner>" --arg r "<repo>" --argjson i <blocker>
@@ -33,7 +35,10 @@ ids, **Read every label write back**) this document uses.
   - **Any other status** → read the repository's setting with `tea api '/repos/{owner}/{repo}'` and take
     `internal_tracker.enable_issue_dependencies` (Forgejo `modules/structs/repo.go`, checked 2026-11-22).
     Only a value of `false` is positive evidence that the unit is disabled: then append a `**Depends on:**
-    #<blocker>` line to the blocked issue's body through **Edit an issue's body**.
+    #<blocker>` line to the blocked issue's body through **Edit an issue's body**. A slice with several
+    blockers takes all of its `**Depends on:**` lines in one edit, never one edit per edge, so no two edits
+    of one body race in the parallel step. The read-back looks for every line the edit appended, and a
+    missing line is a failed edge, handled as the next bullet states.
   - **Every other case** (the setting reads `true`, is absent, or cannot be read; a 404 also means a missing
     or unreadable blocker or no write permission) → a failed dependency write. **Not best-effort:**
     `/implement` reads blockers from the native listing and cannot detect a lost edge. Name every failed
@@ -45,7 +50,8 @@ ids, **Read every label write back**) this document uses.
 ## Anchor lines
 
 Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never the native
-dependencies endpoint, so the slice-level and feature-level relations never collide on one issue.
+dependencies endpoint, so the slice-level and feature-level relations never collide on one issue. Each
+write's read-back looks for the line it appended or revised.
 
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
@@ -101,7 +107,8 @@ through **Edit an issue's body** whose producer is
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one
 `<id> #<n>` pair per slice. A tag naming several slices becomes `#<n>, #<m>`, never bracketed. The
 controller types no store tag itself. `dod-tags` refuses, printing nothing, on any unjudged line whose tag
-`dod-line` cannot read or whose slice id the map lacks, so the gate stops the edit.
+`dod-line` cannot read or whose slice id the map lacks, so the gate stops the edit. The edit's read-back
+looks for every rewritten tag, and a body still holding a slice-id tag is a failed write.
 
 ## Append mode
 
@@ -113,12 +120,19 @@ controller types no store tag itself. `dod-tags` refuses, printing nothing, on a
 - **Create the epic first when none exists.** A feature whose lone issue carries the feature label with no
   `epic`-labelled sibling has no epic yet. Append creates the epic issue first, its body holding the lone
   slice's `acceptance` checklist as the global DoD, then references it (`#<epic>`) from every new slice
-  issue. The lone issue is never edited, with one exception: its `**Blocked by feature:**`, `**Deploy:**`,
+  issue. The lone issue is never edited, with two exceptions: its `**Blocked by feature:**`, `**Deploy:**`,
   `**Repairs:**`, `**Absorbs:**`, and `**Intent:**` lines **migrate to the new epic's own body** and are
-  removed from the lone issue, since the epic is the anchor now.
+  removed from the lone issue, since the epic is the anchor now, and where a Repairs line migrates, its
+  `repair` label moves too. The epic's read-back looks for each migrated line, and the lone issue's for each
+  line's absence. The new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone
+  issue loses it through *tea conventions* **Add or remove a label by id**, read back: a `repair` left on
+  the lone issue is reported. Every criterion copied from the lone slice's `acceptance` takes the lone
+  slice's `#<n>` as its tag (`plan-authoring.md` → *Extending a single-slice feature creates the epic
+  first*).
 - **Amend the epic's own body, the one sanctioned edit.** One edit through **Edit an issue's body** folds
   the interview's new criteria into the epic's Definition of Done in place, and deletes a resolved parked
-  question's line from its `## Parked questions` section.
+  question's line from its `## Parked questions` section. Its read-back looks for each folded criterion and
+  for each deleted question's absence.
 
 The issue index is server-assigned, unique, and stable, so append names no continuation rule for `id`.
 
