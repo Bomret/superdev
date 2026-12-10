@@ -77,6 +77,11 @@ written from `references/issue-tracker-github-plan.md`.
   an empty result, or a failed payload build stops the chain before the edit, and the body stays as it
   was. Every body edit goes through this rule. A producer's stdout is never spliced into the payload
   inline: GitHub takes an empty `body` as a new, empty body.
+  **The read-back.** Once the edit returned, read the issue again with the chain's own read, and judge the
+  edit landed when the stored body carries the change the producer made, the change the calling step
+  names, never by comparing bytes with `"$f"`. A body that lacks the change is reported naming the issue,
+  and the caller's own failure rule then applies. The read-back runs after the edit and never stands in for
+  the read before it (INV-0115).
 - **Set labels / status:** `POST .../issues/<number>/labels` (add), `PUT .../issues/<number>/labels`
   (replace), and **Close an issue** to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its
@@ -168,8 +173,10 @@ is the lone slice.
 `assignee.md` → *Claim*. The identifier is a GitHub **login**.
 
 - **Resolve the operator:** `GET /user` and take its `login`.
-- **Read an issue's assignees:** the `assignees[].login` values on the issue object **List feature slices**
-  already returns, so the anchor needs no read of its own. An empty `assignees` array is unassigned.
+- **Read an issue's assignees:** the `assignees[].login` values on the issue object. A command's first read
+  of an anchor may take them from the issue object **List feature slices** already returned. Every later
+  read of the same anchor in one command is a fresh **Read a slice**, so it sees an assignee set after the
+  listing. An empty `assignees` array is unassigned.
 - **Replace an issue's assignees:** write `{ "assignees": ["<login>"] }` to a file and send it with
   `PATCH /repos/<owner>/<repo>/issues/<number>` (`gh api -X PATCH repos/<owner>/<repo>/issues/<number> --input
   "$f"`). The array replaces the whole set. Then read the issue back with **Read a slice**: an `assignees` array
@@ -182,7 +189,9 @@ is the lone slice.
 `ready` label, which the dispatch swaps to `in-progress`.
 
 - **Apply** (`/superdev:plan`, on a release):
-  `POST /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["released"] }`.
+  `POST /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["released"] }`. Read the labels
+  back from that call's response, the anchor's whole label set: one without `released` is a failed apply,
+  reported naming the anchor.
 - **Read** (`/superdev:implement`, `/superdev:status`): the anchor's own `labels` array, which the listing
   that found the anchor already returned. No extra call.
 - **Remove** (`/superdev:plan`, on an append the user declines):
@@ -203,7 +212,11 @@ and nothing else: no feature label, no `ready` label, and no sub-issue link.
   scope covers it and the relation test finds it unrelated to the scope — the date, the feature label, the
   scope branch, the scope anchor's reference, and a copy-pasteable /superdev:plan \"<the finding>\"
   line>", "labels": ["<triage>"] }`. Omit `assignees`: a triage record is created **unassigned**. The body
-  names no pull-request URL. Capture the returned `number` as the record's reference: the deferred trigger
+  names no pull-request URL. Read the created issue's `labels` back; one that lacks `<triage>` is a **failed
+  write**: close the created issue (`PATCH` its `state` to `closed`) and report the failure with its
+  `number`. That `number` reaches no ledger bullet: the caller takes the failed-write branch of
+  `store-records.md` → *Best-effort*, and reports the finding as unrecorded. Otherwise capture the returned
+  `number` as the record's reference: the deferred trigger
   puts it in its `**Deferred:**` bullet; a related defect puts it in its `**Related:**` bullet
   (`references/scope-findings.md`'s `## Related defects` section); an observation reports it to the operator
   and writes no ledger bullet (`references/scope-findings.md`'s `## Observations` section).
@@ -258,7 +271,7 @@ up to its first `/`, is a change type (`references/scope-mode.md` lists them), n
 
 - **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
   with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
+  Its read-back looks for the `## Run state` section the fold wrote. **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
   authoritative.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
@@ -275,8 +288,9 @@ lands the same way whether or not this store carries a snapshot.
   body through **Edit an issue's body**, with
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
   met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
-  stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit. **Best-effort:** a
-  failed write is reported once per run and never stops the run; `dod.md` stays authoritative.
+  stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit. Its read-back looks
+  for the judged line as `dod-line` wrote it. **Best-effort:** a failed write is reported once per run and
+  never stops the run; `dod.md` stays authoritative.
 - **A criterion's tag renders as `#<number>`** (the slice issue's `number`), several as
   `#<number>, #<number>`. A `scope` tag stays `scope`, and a `docs` tag `docs`.
 

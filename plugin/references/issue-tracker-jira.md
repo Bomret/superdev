@@ -153,6 +153,12 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   Name each file with `mktemp`. A failed step, a response without a description, or an empty result
   stops the chain before the edit. Every description edit goes through this rule, and a producer's
   stdout is never spliced into the payload inline.
+  **The read-back.** Once the edit returned, read the description again with the chain's own read, and
+  judge the edit landed when the stored description carries the change the producer made, the change the
+  calling step names, never by comparing bytes with `"$f"`: Jira re-serialises ADF, so a landed edit can
+  differ in node order, attributes, or text-node splits. A description that lacks the change is reported
+  naming the issue, and the caller's own failure rule then applies. The read-back runs after the edit and
+  never stands in for the read before it (INV-0115).
 - **Update status**: **Perform a transition** of *Status workflow* below, to the status the status map names.
 
 ## Field mapping (plan-contract → Jira)
@@ -282,9 +288,10 @@ repository with a *Repository component* configured makes them.
   issue's body**. The call appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
   <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component
   and `<version>` matching `[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}`, and replaces a `**Gate cleared:**` paragraph already
-  there for the same kind and component, so a gate carries one such line. A base line carries no version. Then read
-  the slice's gates through **Read a slice's gates**: a read-back that prints no `cleared` for that gate, or a
-  refusal, is a failed write, reported with the output.
+  there for the same kind and component, so a gate carries one such line. A base line carries no version. Its
+  read-back (**Edit an issue's body**) looks for that line, through the slice's gates read by **Read a slice's
+  gates**: a read-back that prints no `cleared` for that gate, or a refusal, is a failed write, reported with the
+  output.
 
 ## Claim
 
@@ -293,9 +300,10 @@ repository with a *Repository component* configured makes them.
 - **Resolve the operator:** `GET <base>/rest/api/3/myself` and take its `accountId`. A configured
   `issue-tracker.assignee` of `"-1"`, Jira's reserved automatic-assignee value, names no person and resolves
   through this call.
-- **Read an issue's assignees:** `fields.assignee.accountId` on the issue **List feature slices** already
-  returns, so the anchor needs no read of its own. Jira holds at most one assignee, and a `null`
-  `fields.assignee` is unassigned.
+- **Read an issue's assignees:** `fields.assignee.accountId`. A command's first read of an anchor may take
+  it from the issue **List feature slices** already returned. Every later read of the same anchor in one
+  command is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`, so it sees an assignee set after
+  the listing. Jira holds at most one assignee, and a `null` `fields.assignee` is unassigned.
 - **Replace an issue's assignees:** build `{"accountId": "<id>"}` into `$p` and send it with `PUT
   <base>/rest/api/3/issue/<key>/assignee`, per *Transport*. One assignee replaces the one there. Then read
   `GET <base>/rest/api/3/issue/<key>?fields=assignee` back: an `accountId` other than that id is a dropped
@@ -307,7 +315,9 @@ repository with a *Repository component* configured makes them.
 anchor.
 
 - **Apply** (`/superdev:plan`, on a release): `PUT <base>/rest/api/3/issue/<key>` with
-  `{ "update": { "labels": [{ "add": "<released>" }] } }`.
+  `{ "update": { "labels": [{ "add": "<released>" }] } }`. Then read `GET
+  <base>/rest/api/3/issue/<key>?fields=labels` back: an anchor without `<released>` is a failed apply,
+  reported naming the anchor.
 - **Read** (`/superdev:implement`, `/superdev:status`): the anchor's `labels` field from the search that
   found the feature.
 - **Remove** (`/superdev:plan`, on an append the user declines): `PUT <base>/rest/api/3/issue/<key>` with
@@ -335,7 +345,12 @@ that absorbed it, and none until a scope absorbs it.
   the scope anchor's key, and a copy-pasteable /superdev:plan "<the finding>" line>,
   "labels": ["<triage>"] } }`. The type is one the *Triage record* role allows, picked by its "use for"
   lines, else the role's default. Omit `assignee`: a triage record is created **unassigned**. The
-  description names no pull-request URL. Capture the returned `key` as the record's reference: the
+  description names no pull-request URL. Read the issue back (`GET
+  <base>/rest/api/3/issue/<key>?fields=labels,summary`); one carrying neither the `<triage>` label nor the
+  `[triage] ` summary prefix is a **failed write**: move it into the done status with **Perform a
+  transition**, and report the failure with its `key`. That `key` reaches no ledger bullet: the caller
+  takes the failed-write branch of `store-records.md` → *Best-effort*, and reports the finding as
+  unrecorded. Otherwise capture the returned `key` as the record's reference: the
   deferred trigger puts it in its `**Deferred:**` bullet; a related defect puts it in its `**Related:**`
   bullet (`references/scope-findings.md`'s `## Related defects` section); an observation reports it to the
   operator and writes no ledger bullet (`references/scope-findings.md`'s `## Observations` section).
@@ -435,7 +450,8 @@ a live shape that differs.
   The filter is applied with the matched line's file as `--rawfile l <path>`:
   `(.content[] | select(.type == "paragraph" and joined == ($l | rtrimstr("\n")))).content = ($o | nodes)`.
   Write the amended ADF body to `"$f"`. On no matching line `dod-line` prints nothing and exits 1, so the
-  gate stops the edit. **Best-effort:** a failed write is reported once per run and never stops the run;
+  gate stops the edit. Its read-back looks for a paragraph whose joined text is the line `dod-line` wrote.
+  **Best-effort:** a failed write is reported once per run and never stops the run;
   `dod.md` stays authoritative.
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
   repository's line with the same text is never edited. Write the line's tag as `dod.md` carries it, empty for an

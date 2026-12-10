@@ -94,6 +94,11 @@ every command makes. The calls only `/superdev:plan` makes live in `docs/agents/
   or an empty result stops the chain before the edit, and the body stays as it was. Every body edit
   goes through this rule. Stdin from a pipe is never an edit's body source: GitHub takes empty input
   as a new, empty body.
+  **The read-back.** Once the edit returned, read the issue again with the chain's own read, and judge the
+  edit landed when the stored body carries the change the producer made, the change the calling step
+  names, never by comparing bytes with `"$f"`. A body that lacks the change is reported naming the issue,
+  and the caller's own failure rule then applies. The read-back runs after the edit and never stands in for
+  the read before it (INV-0115).
 - **Set labels and status:** `gh issue edit <n> --repo Bomret/superdev --add-label "<labels>"
   --remove-label "<labels>"`, read back (above), and **Close an issue** (below) to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its
@@ -173,8 +178,10 @@ the lone issue.
 `assignee.md` → *Claim*. The identifier is a GitHub **login**.
 
 - **Resolve the operator:** `gh api user --jq .login`.
-- **Read an issue's assignees:** the `assignees[].login` values on the issue **List feature slices** already
-  returns, so the anchor needs no read of its own. An empty `assignees` array is unassigned.
+- **Read an issue's assignees:** the `assignees[].login` values on the issue. A command's first read of an
+  anchor may take them from the issue **List feature slices** already returned. Every later read of the same
+  anchor in one command is a fresh **Read a slice**, so it sees an assignee set after the listing. An empty
+  `assignees` array is unassigned.
 - **Replace an issue's assignees:** write `{"assignees": ["<login>"]}` to a `mktemp` file and send it with
   `gh api -X PATCH repos/Bomret/superdev/issues/<n> --input "$f"`. The array replaces the whole set. Then read
   the issue back with **Read a slice**: an `assignees` list that is not exactly that login is a dropped write.
@@ -211,7 +218,11 @@ and nothing else: no feature label, no `ready` label, and no sub-issue link.
   and the relation test finds it unrelated to the scope — the date, the feature label, the scope branch,
   the scope anchor's reference, and a copy-pasteable /superdev:plan "<the finding>" line. The body names
   no pull-request URL. Then read the label back (*gh conventions*). Pass no `--assignee`: a triage record
-  is created **unassigned**. Capture the created `<n>` as the record's reference: the deferred trigger
+  is created **unassigned**. A read-back that lacks the triage label is a **failed write**: close the
+  created issue with `gh issue close <n> --repo Bomret/superdev --reason "not planned"` and report the
+  failure with `<n>`. That `<n>` reaches no ledger bullet: the caller takes the failed-write branch of
+  `store-records.md` → *Best-effort*, and reports the finding as unrecorded. Otherwise capture the created
+  `<n>` as the record's reference: the deferred trigger
   puts it in its `**Deferred:**` bullet; a related defect puts it in its `**Related:**` bullet
   (`references/scope-findings.md`'s `## Related defects` section); an observation reports it to the
   operator and writes no ledger bullet (`references/scope-findings.md`'s `## Observations` section).
@@ -266,7 +277,7 @@ up to its first `/`, is a change type (`references/scope-mode.md` lists them), n
 
 - **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor
   body with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its
-  producer. **Best-effort:** a failed write is reported once per run and the run continues; the ledger
+  producer. Its read-back looks for the `## Run state` section the fold wrote. **Best-effort:** a failed write is reported once per run and the run continues; the ledger
   stays authoritative.
 - **Read** (every publish, including run init and adopting a run): `gh issue view <n> --repo
   Bomret/superdev --json body`, the `body` taken out with `jq -je .body`.
@@ -282,8 +293,8 @@ lands the same way whether or not this store carries a snapshot.
   a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), never as a shell-interpolated argument. Then edit the anchor
   body through **Edit an issue's body**, with `node plugin/scripts/scope.js dod-line --match-file <path>
   --verdict met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body
-  file on stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit.
-  **Best-effort:** a failed write is reported once per run and never stops the run; `dod.md` stays
+  file on stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit. Its
+  read-back looks for the judged line as `dod-line` wrote it. **Best-effort:** a failed write is reported once per run and never stops the run; `dod.md` stays
   authoritative.
 - **A criterion's tag renders as `#<n>`** (the slice issue's number), several as `#<n>, #<m>`. A `scope`
   tag stays `scope`, and a `docs` tag `docs`.

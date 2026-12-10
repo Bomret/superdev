@@ -118,6 +118,11 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   without a `body` field, a failed producer, or an empty result stops the chain before the edit, and the
   body stays as it was. Every body edit goes through this rule. Stdin from a pipe is never an edit's
   body source: `tea` takes empty input as a new, empty body. A create keeps its heredoc stdin.
+  **The read-back.** Once the edit returned, read the issue again with the chain's own read, and judge the
+  edit landed when the stored body carries the change the producer made, the change the calling step
+  names, never by comparing bytes with `"$f"`. A body that lacks the change is reported naming the issue,
+  and the caller's own failure rule then applies. The read-back runs after the edit and never stands in for
+  the read before it (INV-0115).
 - **Set labels and status:** labels by id (above), and **Close an issue** to close.
 - **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its status labels, then
   close it. Read it with `tea issues <index> -o json`. Remove each of `ready`, `in-progress`, `in-review`,
@@ -243,7 +248,10 @@ and nothing else: no feature label and no `ready` label.
   scope — the date, the feature label, the scope branch, the scope anchor's reference, and a
   copy-pasteable /superdev:plan "<the finding>" line. Then add the triage label by id and read it back
   (*tea conventions*). Pass no `-a`: a triage record is created **unassigned**. The body names no
-  pull-request URL. Capture the created `<n>` as the record's reference: the deferred trigger puts it in
+  pull-request URL. A read-back that lacks the triage label is a **failed write**: close the created issue
+  with `tea issues close <n>` and report the failure with `<n>`. That `<n>` reaches no ledger bullet: the
+  caller takes the failed-write branch of `store-records.md` → *Best-effort*, and reports the finding as
+  unrecorded. Otherwise capture the created `<n>` as the record's reference: the deferred trigger puts it in
   its `**Deferred:**` bullet; a related defect puts it in its `**Related:**` bullet
   (`references/scope-findings.md`'s `## Related defects` section); an observation reports it to the
   operator and writes no ledger bullet (`references/scope-findings.md`'s `## Observations` section).
@@ -302,7 +310,7 @@ up to its first `/`, is a change type (`references/scope-mode.md` lists them), n
 
 - **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
   with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
+  Its read-back looks for the `## Run state` section the fold wrote. **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
   authoritative.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
@@ -320,7 +328,7 @@ lands the same way whether or not this store carries a snapshot.
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
   met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
   stdin, never the JSON response. On no matching line it prints nothing and exits 1, so the gate stops the
-  edit. **Best-effort:** a failed write is reported once per run and never stops the run; `dod.md` stays
+  edit. Its read-back looks for the judged line as `dod-line` wrote it. **Best-effort:** a failed write is reported once per run and never stops the run; `dod.md` stays
   authoritative.
 - **A criterion's tag renders as `#<n>`** (the slice issue's index), several as `#<n>, #<m>`. A `scope`
   tag stays `scope`, and a `docs` tag `docs`.

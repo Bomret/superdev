@@ -130,8 +130,8 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
 
 **Read the claim again.** Applies to a claim step 3 carried to step 8, an unassigned anchor or a yes, with or without
 `"assignee": "none"` configured, before any branch below writes, adopts, rotates over `closed`, re-inits, or runs
-`stage set implementing` on the ledger. Read the scope anchor's assignees again through the read call step 3 used
-(`assignee.md`'s **Read an issue's assignees**), and compare them with the set step 3 judged per `assignee.md`'s
+`stage set implementing` on the ledger. Read the scope anchor's assignees again as a fresh read, through the store document's
+**Read an issue's assignees** (`assignee.md`), never from the listing step 3 may have read, and compare them with the set step 3 judged per `assignee.md`'s
 **Comparing identities**, as a set, order and login case ignored. This read decides what step 8 writes.
 
 - **The set step 3 judged, or unassigned** → step 8 writes as step 3 carried it. Continue.
