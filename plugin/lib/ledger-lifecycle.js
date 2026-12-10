@@ -234,8 +234,9 @@ function stripHolder(root) {
   }
 }
 
-// Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
 const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
+
+// Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
 function verbStage(root, sub, value) {
   const lines = readLines(root);
   if (sub !== 'set') fail(`unknown stage subcommand "${sub}" — use set`);

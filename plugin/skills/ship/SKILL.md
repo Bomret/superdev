@@ -85,7 +85,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 ## 2. Scope checkout
 
-Applies to every start past §1. Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields.
+Applies to every start past §1. Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage`, `pr`, `related`, and `unresolved` fields.
 
 - **`closed`** → say the scope is already closed and change nothing. Recreate no checkout.
 - **`shipped`** → recreate nothing here. §3 decides whether the run needs a checkout.

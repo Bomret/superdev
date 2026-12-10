@@ -126,7 +126,7 @@ Applies to a scope dispatch, to every defect you meet outside your subject while
 Apply the relation test of `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` to it. This adds no search: judge the defects your reading already met.
 
 - **Related, or a relation you cannot settle** → a finding under `### Issues` at Important or above, never Minor. Name the clause of the relation test it meets, or say the relation is unclear.
-- **Unrelated** → report it under `### Issues`, marked `unrelated`. The controller files it as an observation, and it joins no fix list.
+- **Unrelated** → report it under `### Observations`, outside the severity ladder (INV-0010). The controller files it as an observation, it joins no fix list, and it weighs nothing against `Ready to merge?`.
 
 ### Plan alignment
 
@@ -221,6 +221,9 @@ behaviour.
 [scope dispatch only; omit this section entirely otherwise. One line per `dod.md` line, in
 document order: `<criterion>` — holds | broken: <why> | ceiling: <partial evidence and the outward-facing change it needs> | accepted: <reason> | doc pass: <what the `AGENTS.md` text still lacks>]
 
+### Observations
+[scope dispatch only; one entry per unrelated defect of `### Defects outside the subject`: file:line · what is wrong; omit this section entirely when none]
+
 ### Ceiling
 [scope dispatch only; one note, per the four gates in `### The ceiling note`; omit this section entirely when nothing qualifies]
 
@@ -234,6 +237,7 @@ Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>):
 - Categorize each finding by its actual severity. Acknowledge what is done well. Give a clear verdict.
 - `Test run: fail` makes the verdict `Ready to merge? No`, a failing file run included. A red suite is disqualifying on its own, and the axes never outvote it.
 - A `doc pass` verdict weighs nothing against `Ready to merge?`, because the doc pass still runs before the pull request.
+- `### Observations` sits outside the severity ladder and weighs nothing against `Ready to merge?`.
 - `### Ceiling` sits outside the severity ladder, because the Issues format has a *what's wrong* field and a ceiling note has none.
 
 ## Scope dispatch
