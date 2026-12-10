@@ -234,6 +234,7 @@ for (const mode of ['fail', 'junk', 'empty', 'hang', 'absent']) {
     f.age(10 * 60 * 1000);
     assert.match(f.verb(o).out, /^live 10m implementing plan \w+$/);
     if (mode === 'fail') {
+      withStage(f, 'planned');
       const opened = f.open(['--session', SID], o);
       assert.strictEqual(opened.word, 'locked', opened.out + opened.err);
       const ab = f.abandon(o);
