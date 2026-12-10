@@ -121,6 +121,39 @@ test('design move exits 2 for a path, a parent reference, or a draft target', ()
   }
 });
 
+test('design move exits 2 and leaves the page and source in place where from equals to, in any case', () => {
+  const { repo, design } = fixture();
+  put(path.join(design, 'living-x.html'), 'page');
+  put(path.join(design, 'src', 'living-x', 'a.md'), 'src');
+  for (const argv of [['living-x', 'living-x'], ['Living-x', 'living-x']]) {
+    const r = scope(repo, ['design', 'move', ...argv]);
+    assert.equal(r.status, 2, argv.join(' ') + ': ' + r.stderr);
+  }
+  assert.equal(fs.readFileSync(path.join(design, 'living-x.html'), 'utf8'), 'page');
+  assert.equal(fs.readFileSync(path.join(design, 'src', 'living-x', 'a.md'), 'utf8'), 'src');
+});
+
+test('design move exits 2 for a target starting Draft- in any case', () => {
+  const { repo } = fixture();
+  assert.equal(scope(repo, ['design', 'move', 'living-x', 'Draft-y']).status, 2);
+});
+
+test('design name from a linked worktree reads the main working tree page', () => {
+  const { repo, design } = fixture();
+  const linked = path.join(path.dirname(repo), path.basename(repo) + '-linked-name');
+  made.push(linked);
+  git(['worktree', 'add', '-q', '-b', 'side', linked], repo);
+  put(path.join(design, 'draft-sketch.html'));
+  assert.equal(scope(linked, ['design', 'name', '!!!']).stdout.trim(), 'draft-sketch-2');
+});
+
+test('scope.js open refuses a feature label whose slug starts Draft- in any case', () => {
+  const { repo } = fixture();
+  const r = scope(repo, ['open', 'feat/Draft-x', '--base', 'main']);
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /prefix/);
+});
+
 test('scope.js open refuses a feature label whose slug starts draft-, naming the prefix', () => {
   const { repo } = fixture();
   const r = scope(repo, ['open', 'feat/draft-x', '--base', 'main']);
