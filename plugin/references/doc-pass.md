@@ -111,6 +111,16 @@ where the hierarchy owns it. Every target is part of the pass's work, never an o
 **The top-level docs.** Applies to the top-level in-repo docs the change affects. Update them: `README.md`, whose
 usage and examples must match real behaviour, and any `CONTRIBUTING` or `docs/*.md` that drifted.
 
+**The target architecture stays plan's.** Applies to a `docs/architecture.md` that carries the marker
+`${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, in every mode: a range, an area
+path, a full reconcile, an audit, bootstrap, and a fix round. Edit nothing in it, overriding **The top-level docs**
+above, which reaches `docs/*.md` (INV-0247). `/superdev:plan` is its one writer, and the doc-reader reports what in it
+went stale.
+
+**An `AGENTS.md` that restates the target.** Applies to each `AGENTS.md` the pass walks, where a marked target exists.
+Replace a module responsibility or a dependency rule it restates with a link to `docs/architecture.md`, as a
+**Duplicated fact** whose owner is the target. Keep its directory layout text as it stands.
+
 **Resolve the invariant register.** Applies where `docs/invariants.md` exists. Resolve every entry's `Paths:` glob
 and every `Symbols:` entry against the repository. Report, and never gate on, one that matches nothing, naming the
 entry's id.
