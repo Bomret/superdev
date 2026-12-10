@@ -24,20 +24,22 @@ that picture.
 
 - `<main>`: the main working tree, resolved as `review-inline-fix.md`'s **The values** resolves it. Brainstorm and plan
   write here from whichever checkout they run in.
-- `<name>`: the page's name. A page starts under a draft name `draft-<slug>` and takes the feature slug when plan picks
-  the label (`## The name`).
+- `<name>`: the page's name. A page starts under a draft name `draft-<slug>` and takes the feature slug when plan opens
+  the run under its label (`## The name`).
 - `<src>`: the source directory, `<main>/.superdev/design/src/<name>/`.
 - `<page>`: the rendered page, `<main>/.superdev/design/<name>.html`.
 
 ## The name
 
 **A new page takes a draft name.** Applies to the first write of a page. Run `node
-"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design name <text>` with the intent's heading as `<text>`, and use the name
-it prints. It prints a `draft-<slug>` name no page or source holds yet in `<main>`.
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design name <text>` with the intent's heading as `<text>`, or with the feature's working title where the
+plan has no seeded intent, and use the name it prints. It prints a `draft-<slug>` name no page or source holds yet in `<main>`.
 
 - Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.
 
-**The feature label renames the page.** Applies to plan's feature-label pick and to every label revision after it. Run
+**The feature label renames the page.** Applies to plan's opening of the run under the picked feature label, which gives
+the page a run root a cleanup reaches, and to every label revision after it. Until then the page keeps its draft name,
+which the intent's page line names. Run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design move <current name> <feature-slug>`, and print the page path it
 prints. It moves the page and its source together and replaces any page and source already under `<feature-slug>`.
 
@@ -250,15 +252,14 @@ page reloads itself every five seconds, so the operator's open tab follows each 
 - **Exit 2** → the call was wrong: `<src>` is not a directory directly inside `.superdev/design/src/`, or its name is
   no slug. Fix the call and render again.
 
-**Render the final page for approval.** Applies to plan §3, once the grounding corrected the before diagram and cleared
-or fixed every unverified mark. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js" --final <src>`, print
+**Render the final page for approval.** Applies to plan §3, once the grounding settled every unverified mark (**Mark
+what the code has not confirmed**). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/sketch-render.js" --final <src>`, print
 `<page>`, and wait for the operator's approval.
 
 - The final page carries no reload.
 - **Exit 1** → the renderer refused an unverified mark, an open question, or another fault, and left no page. Fix
   the named fragment and render the final page again.
-- **A correction** edits the named fragment and renders the final page again. Approval releases §3 to decompose the
-  approved page.
+- **A correction** edits the named fragment and renders the final page again.
 
 **The page is throwaway.** Applies to `<src>` and `<page>`. Neither enters the epic, the pull request, or the
 knowledge base, and `/superdev:document` never reconciles them. Abandon and scope-prune remove them with their scope.

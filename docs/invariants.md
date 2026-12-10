@@ -633,9 +633,9 @@ Paths: plugin/references/assignee.md, plugin/skills/status/SKILL.md, plugin/refe
 
 Class: architecture
 Concepts: Operator configuration, Run root, Slicetree
-Statement: The reaping hooks delete only inside `.superdev/scopes/<scope>/`, with one exception: `hooks/scope-prune.js` removes a `.superdev/kb-pending/<name>/` directory that holds no entry at all when no `.superdev/scopes/<name>/` run root exists. They never touch `.superdev/info.json`, and never remove a staged page.
+Statement: The reaping hooks delete only inside `.superdev/scopes/<scope>/`, with two exceptions. `hooks/scope-prune.js` removes a `.superdev/kb-pending/<name>/` directory that holds no entry at all when no `.superdev/scopes/<name>/` run root exists. It also removes a reaped scope's design page `.superdev/design/<scope>.html` and source `.superdev/design/src/<scope>/`, on the same reap verdict as the run root, with no link followed. They never touch `.superdev/info.json`, and never remove a staged page.
 Breaks: silently
-Check: tests/scope-prune-kb-pending.test.js
+Check: tests/scope-prune-kb-pending.test.js; tests/scope-prune-reap.test.js (the design page reap cases)
 Paths: plugin/hooks/scope-prune.js, plugin/hooks/slicetree-sweep.js, plugin/lib/git-spawn.js
 
 ### INV-0077

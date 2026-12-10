@@ -41,10 +41,12 @@ The design sketch is a living page that brainstorm and plan keep from the first 
 - **Wireframes.** A mockup uses a closed set of wireframe classes and elements, so it never looks like the finished
   product.
 - **The location and the name.** The page lives in the main working tree's `.superdev/design/`. It starts as
-  `draft-<slug>` from the intent, and plan renames it to the feature slug when it picks the label. An intent carries the
-  name only. No feature slug starts with `draft-`.
+  `draft-<slug>` from the intent, and plan renames it to the feature slug when it opens the run under the picked label, so
+  every page under a feature slug has a run root a cleanup reaches. An intent carries the name only. No feature slug starts with `draft-`.
 - **Cleanup.** Scope abandon, intent abandon, scope-prune's reap, and both inline off-ramps remove the page and its
-  source. A brainstorm stopped before ready keeps it.
+  source. A brainstorm stopped before ready keeps it. Scope-prune's reap deletes a reaped scope's page and source
+  on the same verdict as the run root and follows no link, which amends INV-0076's list of places the reaping hooks
+  delete in.
 
 ## Why
 
@@ -78,5 +80,5 @@ scope-prune, and prototypes already resolve `.superdev/`.
 ## Consequences
 
 The sketch reference serves brainstorm and plan alike. The renderer grows a fragment assembler, a field-line parser,
-a delta overlay, a wireframe check, and a `settle` verb. Abandon and scope-prune remove a source directory instead of a
-file. A sketch source an older release wrote as one file is no longer read.
+a delta overlay, a wireframe check, and a `settle` verb. Abandon removes a source directory instead of a file, and
+scope-prune newly removes the page and its source. A sketch source an older release wrote as one file is no longer read.
