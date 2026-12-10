@@ -17,7 +17,7 @@ const STALENESS_MS = 60 * 60 * 1000;
 const HOLDER_LINE_RE = /^(command|step|record|session)=/;
 
 // The lock's first line, nonce, text, age in ms, and holder, or null when there is no lock. Anything but a regular file or no file refuses.
-// `first` is the first line alone and the only line a nonce is read from. `text` is the lock without its holder lines, the text every
+// `first` is the first line alone and the only line a nonce is read from. `text` is that same first line, the text every
 // message prints and `abandon` hashes (INV-0245). `holderLines` are the holder lines as written, and `session` is the id a `session=` line
 // holds when it is a session id, else null.
 function readLock(lockPath, verb) {
@@ -48,7 +48,7 @@ function readLock(lockPath, verb) {
     first,
     nonce: m ? m[1] : null,
     age: Date.now() - stat.mtimeMs,
-    text: [lines[0], ...lines.slice(1).filter((l) => !HOLDER_LINE_RE.test(l))].join('\n').trim(),
+    text: first,
     holderLines,
     session: SESSION_ID_RE.test(id) ? id.toLowerCase() : null,
   };

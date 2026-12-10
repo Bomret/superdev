@@ -44,8 +44,8 @@ test('proceed: stage planned at any lock age, no lock, a lock over an hour old.'
 test('live: a ten-minute-old lock at implementing prints its age, the stage, and the content on one line.', () => {
   assert.strictEqual(
     ok(setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: 'plan abc123\nsecond line\n' })),
-    'live 10m implementing plan abc123 second line',
-    'a fresh lock at another stage is live'
+    'live 10m implementing plan abc123',
+    'a fresh lock at another stage is live, and the line prints the first line alone'
   );
 });
 
@@ -231,9 +231,14 @@ for (const mode of ['fail', 'junk', 'empty', 'hang', 'absent']) {
     const o = { absent: mode === 'absent' };
     f.age(61 * 60 * 1000);
     assert.strictEqual(f.verb(o).out, 'proceed stale 61m');
-    if (mode !== 'hang') {
-      f.age(10 * 60 * 1000);
-      assert.match(f.verb(o).out, /^live 10m implementing plan \w+$/);
+    f.age(10 * 60 * 1000);
+    assert.match(f.verb(o).out, /^live 10m implementing plan \w+$/);
+    if (mode === 'fail') {
+      const opened = f.open(['--session', SID], o);
+      assert.strictEqual(opened.word, 'locked', opened.out + opened.err);
+      const ab = f.abandon(o);
+      assert.strictEqual(ab.status, 1);
+      assert.match(ab.err, /goes stale at/);
     }
     if (mode === 'hang') {
       const pid = Number(fs.readFileSync(path.join(f.bin, 'pid'), 'utf8'));
@@ -249,9 +254,15 @@ test('holder lines change no printed lock text, no abandon token, and no nonce; 
   const nonce = fs.readFileSync(f.lock, 'utf8').split(' ')[1].trim();
   f.age(61 * 60 * 1000);
   const plain = f.abandon();
+  assert.strictEqual(plain.status, 0, plain.err);
+  assert.match(plain.out, /^token [0-9a-f]+$/m);
+  assert.match(plain.out, /lock\b.*stale/);
   fs.writeFileSync(f.lock, `plan ${nonce}\ncommand=plan\nstep=plan\nsession=${OTHER}\n`);
   f.age(61 * 60 * 1000);
   assert.strictEqual(f.abandon().out, plain.out, 'same token and lock item');
+  fs.writeFileSync(f.lock, `plan ${nonce}\nnote=extra\n`);
+  f.age(61 * 60 * 1000);
+  assert.strictEqual(f.abandon().out, plain.out, 'a later non-holder line changes no token');
   const a = setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: 'plan abc123\n' });
   const b = setup({ stage: 'implementing', ageMs: 10 * 60 * 1000, content: `plan abc123\ncommand=plan\nstep=plan\nrecord=x\nsession=${SID}\n` });
   fs.writeFileSync(path.join(f.bin, 'mode'), 'list');
@@ -266,10 +277,10 @@ test('holder lines change no printed lock text, no abandon token, and no nonce; 
 });
 
 test('open --session writes holder lines only for a valid id the listing names, and a repeat --lock call keeps them', () => {
-  for (const bad of ['../../x', 'not-a-uuid', '{session_id}', '-']) {
+  for (const bad of ['../../x', 'not-a-uuid', '{session_id}', '-', '', null]) {
     const f = fixture();
     f.listing(SID);
-    const r = f.open(['--session', bad]);
+    const r = f.open(bad === null ? ['--session'] : ['--session', bad]);
     assert.strictEqual(r.word, 'cut', r.err);
     assert.match(fs.readFileSync(f.lock, 'utf8'), /^plan \w+\n$/, `no holder for ${bad}`);
   }

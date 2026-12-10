@@ -225,7 +225,7 @@ Never create the lock: a missing lock there means no live run to refresh. A cond
 lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
-chain, and a lock older than an hour is dead, except that a lock naming a holder (`session=<id>` after its first line) is live exactly while a readable `claude agents --json` lists that id, however old, and a lock whose holder is no longer listed is dead however young (ADR 0322, INV-0244). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every line written to the run's `trace.log` refreshes it too, from the
+chain, and a lock older than an hour is dead (INV-0244). A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young (ADR 0322). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every line written to the run's `trace.log` refreshes it too, from the
 run-trace hook's edit, run, and dispatch lines and the `scope.js` verbs' lines; that refresh creates no lock and
 leaves its content as it is.
 
