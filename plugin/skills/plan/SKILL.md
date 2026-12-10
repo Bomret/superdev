@@ -70,7 +70,8 @@ A new-feature plan loads neither reference.
 
 - **A page line that fails the takeover** (a value that is no draft name, such as a path, or a page missing from this clone) → say so in one line, naming the value, then ask the question.
 - **Yes** → read design-sketch.md, take the draft name its `## The name` gives, and follow the reference through §3's **The design page approval**.
-- **No, or a run under an authorization to run unattended** (which also skips the takeover above and answers no) → load nothing of design-sketch.md. An operator who asks for a page at any later point gets it by the yes branch.
+- **No, or a run under an authorization to run unattended** → load nothing of design-sketch.md. An operator who asks for a page at any later point gets it by the yes branch.
+- **A page this plan created that no run reaches** → a plan that ends before it opens a run (a `locked`, `not-contained`, `dirty`, or `held` stop of §2's **Opening the run**, or a multi-repository plan whose invoking repository opens none, §3) removes that page's `<page>` and `<src>`, as the inline off-ramp does. A page taken over from a seeded intent stays, since the intent's page line names it for `/superdev:abandon`.
 
 **Dropped directions.** Applies to the dropped directions and the non-goals a seeded intent carries, a sweep's or a review-tests' intent included. Read each one's **Horizon** from its lead word, an entry with no horizon or an uncertain one reading as `Deferred`. §2 routes each dropped direction to a durable home before this plan ends.
 
@@ -216,6 +217,7 @@ A triage record already written is amended instead, through the store's own `## 
 **The invariant register.** Applies when `docs/invariants.md` is present, while grounding settles what this feature touches. Read it whole and judge each entry against the vocabulary this interview settled and the file structure the grounding mapped. Hold every match until a slice exists to write it into.
 
 **The design page approval.** Applies to a plan that keeps a design page, before you decompose. Run the grounding even where it would be skipped. Render the final page and wait for the operator's approval by design-sketch.md's **Render the final page for approval**, then decompose the approved page.
+
 **Decomposition.** Applies to every plan. Decompose into **vertical slices** by `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md` → *Vertical-slice rules* and `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s schema.
 
 - Each slice is a narrow but **complete** path through every layer (schema → API → UI → tests), demoable or verifiable on its own, and **green on its own**.

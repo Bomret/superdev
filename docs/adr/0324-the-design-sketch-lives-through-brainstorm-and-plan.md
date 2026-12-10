@@ -44,7 +44,7 @@ The design sketch is a living page that brainstorm and plan keep from the first 
   `draft-<slug>` from the intent, and plan renames it to the feature slug when it opens the run under the picked label, so
   every page under a feature slug has a run root a cleanup reaches. An intent carries the name only. No feature slug starts with `draft-`.
 - **Cleanup.** Scope abandon, intent abandon, scope-prune's reap, and both inline off-ramps remove the page and its
-  source. A brainstorm stopped before ready keeps it. Scope-prune's reap deletes a reaped scope's page and source
+  source. A brainstorm stopped before ready keeps it. A plan that ends before it opens a run removes a page it created itself. Scope-prune's reap deletes a reaped scope's page and source
   on the same verdict as the run root and follows no link, which amends INV-0076's list of places the reaping hooks
   delete in.
 
