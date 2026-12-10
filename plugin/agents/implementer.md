@@ -221,7 +221,8 @@ Applies to every dispatch that writes code.
   target, inside a divergence too. Escalate with `NEEDS_CONTEXT` or `BLOCKED` where the target would force a
   contradiction, as for an ADR (INV-0246).
 - Migrate a divergence as a whole, and remove its row from the target, only in a slice whose `spec` names that
-  migration (INV-0246, INV-0247).
+  migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write nothing else in the target
+  (INV-0247).
 
 ## Verify before you assume
 

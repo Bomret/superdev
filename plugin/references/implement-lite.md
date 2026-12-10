@@ -72,7 +72,8 @@ implementer subagent carries, because no agent body is loaded on this tier:
   from that reference. Code the slice adds or changes follows the target, inside a divergence too. Escalate where the
   target would force a contradiction, as for an ADR, per **Escalation** below (INV-0246).
 - **A divergence's migration.** Migrate a divergence as a whole, and remove its row from the target, only in a slice
-  whose `spec` names that migration (INV-0246, INV-0247).
+  whose `spec` names that migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write
+  nothing else in the target (INV-0247).
 - **A `mechanical` or `docs` slice** needs no new test: the existing suite is its net.
 - **The verify skill.** On a `behavior` slice, with a skill path the run read (`skills/implement/SKILL.md`'s **The
   config**), follow `verify-skill.md`'s `## Following the skill` before the slice's `merged` write, its **Stop on
@@ -103,7 +104,7 @@ repairs it.
 **Observations.** Applies to a defect you meet that no slice of this scope covers and the scope did not cause. Capture
 it now, per `scope-findings.md`'s `## Observations`.
 
-**Escalation.** Applies to a slice you cannot get green after reasonable effort. It is a **wrong cut**: move the slice
+**Escalation.** Applies to a slice you cannot get green after reasonable effort, and to a slice the target would force into a contradiction. It is a **wrong cut**: move the slice
 → `blocked` and escalate, re-slice or hand to the human, per the Invariants' fix-loop cap. **`--unattended` → block**,
 per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 

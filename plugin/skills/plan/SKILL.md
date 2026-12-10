@@ -176,7 +176,7 @@ The `not-contained`, `dirty`, and `held` stops write nothing.
 
 **A shared identifier.** Applies to a capture that takes an invariant id, an ADR number, or a glossary term, before you commit it. Each takes the next free slot in `docs/invariants.md`, `docs/adr/`, or `CONTEXT.md` (`${CLAUDE_PLUGIN_ROOT}/references/domain-modeling.md`'s numbering rule). List the other live runs with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" candidates --stage planned,implementing,merged,reviewed,documented-unreviewed,documented,submitted,shipped,closed` (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` → *Run-root enumeration*; its `one` and `several` lines name each run's slug, and `none` means no run qualifies), leave this run's own slug out, and read `CONTEXT.md`, `docs/adr/`, and `docs/invariants.md` at each one's scope branch tip. A number or term taken there is skipped for the next free one, never reused.
 
-**A target in another scope.** Applies to a first write of the target architecture (**The target's first write**), before you draft it. Read `docs/architecture.md` at each live scope's branch tip, the runs **A shared identifier** lists. A marked target found there is your starting point, which this plan amends rather than drafting a rival.
+**A target in another scope.** Applies to a first write of the target architecture (**The target's first write**), before you draft it. Read `docs/architecture.md` at each live scope's branch tip, the runs **A shared identifier** lists. A marked target found there is your starting point, which this plan amends rather than drafting a rival. Where several live scopes each hold a marked target, ask the operator which to start from. Put the line `Target seeded from <full commit>` in the message of the commit that writes the target, naming the tip you read, so a later merge of the two targets has its base (`${CLAUDE_PLUGIN_ROOT}/references/merge-conflicts.md`'s **Two targets resolve row by row**).
 
 **A capture before the label.** Applies to a capture that crystallises before §1 settles the feature label. Hold it in the conversation until the label exists. Then open the run and write it.
 
@@ -208,7 +208,7 @@ A triage record already written is amended instead, through the store's own `## 
 - **Greenfield**, no existing code for the feature's modules to join → interview for the target's modules, their dependency direction, and its seams, one question at a time.
 - **Brownfield** → derive the whole repository's shape once, at module granularity, through a parallel fan-out of read-only `Explore` agents, each mapping a different part of the tree. Present the derived target, and ask the operator to confirm it and to name each divergence. A declined confirmation writes nothing.
 
-**An amendment.** Applies to a repository with a marked target. A structural feature's plan revises the target in place as a capture, and so does a plan whose operator asks for it. Every other plan leaves the target untouched (INV-0247).
+**An amendment.** Applies to a repository with a marked target. A structural feature's plan revises the target in place as a capture, and so does a plan whose operator asks for it. The operator confirms a structural amendment before it is written, as the brownfield first write requires. Every other plan leaves the target untouched (INV-0247).
 
 ## 3. Slice into tracer bullets
 

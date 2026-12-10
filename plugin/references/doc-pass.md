@@ -114,7 +114,7 @@ usage and examples must match real behaviour, and any `CONTRIBUTING` or `docs/*.
 **The target architecture stays plan's.** Applies to a `docs/architecture.md` that carries the marker
 `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, in every mode: a range, an area
 path, a full reconcile, an audit, bootstrap, and a fix round. Edit nothing in it, overriding **The top-level docs**
-above, which reaches `docs/*.md` (INV-0247). `/superdev:plan` is its one writer, and the doc-reader reports what in it
+above, which reaches `docs/*.md` (INV-0247). `/superdev:plan` is its one author, a slice applies what plan wrote into its `spec`, and the doc-reader reports what in it
 went stale.
 
 **An `AGENTS.md` that restates the target.** Applies to each `AGENTS.md` the pass walks, where a marked target exists.

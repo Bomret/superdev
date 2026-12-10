@@ -28,7 +28,9 @@ flowchart LR
 - **One writer.** `/superdev:plan` writes it in the scopetree and commits it with the other captures. The first plan
   of a **Structural feature** writes it, and so does a plan where the operator asks. A greenfield plan interviews for
   the target. A brownfield plan derives the whole repository's shape once, coarsely, at module granularity, and the
-  operator confirms the target and names the divergences. A structural feature amends it.
+  operator confirms the target and names the divergences. A structural feature amends it. A slice applies an
+  amendment plan wrote into its `spec`, as a sibling repository's implementer does, and removes a migrated
+  divergence's row. A merge of two targets combines them row by row, escalating a row both sides touched.
 - **Readers.** Plan's grounding reads it instead of re-mapping the area's structure. The implementer builds added or
   changed code toward it. `final-reviewer` judges against the file at the scope branch tip, as it does an ADR that
   landed mid-flight.
