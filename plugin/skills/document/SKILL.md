@@ -108,6 +108,8 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **An observation.** Applies to a defect a writer or reader report surfaces that no slice of this scope covers and that `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test finds unrelated to the scope. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. File the triage record yourself, at once.
 
+**A related defect.** Applies on a live run to a defect a writer or reader report surfaces, or one you meet, that no slice of this scope covers and that the same relation test finds related to the scope or cannot settle. Capture it per that section's **Capture a related defect at once**: the triage record and the `related add` bullet, both at once. The doc pass fixes none of it. §8's untick row sends the run back to the scope review, which fixes it.
+
 ## 5. Report
 
 **The skipped pass.** Applies to a test-only scope. The report is §3's one line and `Unread: not run — the scope changes only test paths`. Relay nothing else.
@@ -181,10 +183,10 @@ An `accepted:` `docs` line stays exactly as it stands.
 
 **The settle's clear.** Applies after the settle, when `dod-open --root <run-root> --tag docs` prints no open line, and every bullet `get unresolved` prints is a `docs criterion unmet after the doc pass:` entry. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved clear --root <run-root>`. Any other bullet standing → leave every entry.
 
-**The stage write.** Applies after the settle. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` first and read its `unresolved` and `stage` fields.
+**The stage write.** Applies after the settle. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` first and read its `unresolved`, `related`, and `stage` fields.
 
 - **An open `docs` line still stands after the settle** → write no stage. Run `step block` and go to **The next command**.
-- **Otherwise, the re-check unticked a line or the `unresolved` field prints anything** → write no stage and run no closer here. Go to **The next command**, whose untick row runs this exit's one closer.
+- **Otherwise, the re-check unticked a line, or the `unresolved` or `related` field prints anything** → write no stage and run no closer here. A standing `**Related:**` bullet, whether this pass or an earlier step added it, holds the stage (`scope.js stage set` refuses the review-side stages while one stands, INV-0249). Go to **The next command**, whose untick row runs this exit's one closer.
 - **None of them** → take the current stage from that `stage` field, and write with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set <value> --root <run-root>` per the table below. The verb refuses a write that undoes completed work.
 
 | Current stage | Action |
@@ -200,33 +202,33 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 
 - **`covered advance: recorded <sha>`** → the doc pass's own commits are covered. Say nothing.
 - **`covered advance: not recorded <reason>`** → name the reason in one line of §5's report. The pass's commits stay uncovered, so `/superdev:ship` refuses until a scope review covers them, and a re-run of the doc pass records nothing either, since its `<doc-start>` already holds them.
-- **Every other exit writes no covered tip**: the blocked exit with an open `docs` line, the exit after an untick or a standing entry, an ad-hoc run, and a run at `shipped` or `closed`.
+- **Every other exit writes no covered tip**: the blocked exit with an open `docs` line, the exit after an untick, a standing entry, or a standing `**Related:**` bullet, an ad-hoc run, and a run at `shipped` or `closed`.
 
 **The next command.** Applies to every live run. Print the command last, from the first row that matches. The **Any other** row on a reviewed scope, the stage written `documented`, the `submitted` row on carried consent, and the untick row on a `started` restart start their command, per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; this command's **No test command** bar ends at the start, and a started review, submit-pr, or ship leaves this command nothing to print. Every other row prints, `documented-unreviewed` and an ad-hoc run included; a `documented-unreviewed` print under `--unattended` or `--conducted` takes **An unattended stop** below.
 
 | Case | Next block |
 |---|---|
 | An open `docs` line the settle judged stands (never at `shipped` or `closed`) | `Blocked:` naming each such criterion, and `/superdev:document <range>` in the fence; an attended operator may instead accept the line (`accepted:`); under `--unattended` or `--conducted`, **An unattended stop** below |
-| This pass unticked a line, or `get unresolved` printed one (the untick row) | **The review restart** below runs this exit's closer and decides: a start of `/superdev:review <range>`, or `/superdev:review <range>` printed, naming the unmet criterion and that review's fix loop (`review-scope-mode.md`'s `### 4.9 The re-tick`) re-ticks it; no `/superdev:submit-pr` |
+| This pass unticked a line, `get unresolved` printed one, or `get related` printed a bullet (the untick row) | **The review restart** below runs this exit's closer and decides: a start of `/superdev:review <range>`, or `/superdev:review <range>` printed, naming each unmet criterion and that review's fix loop (`review-scope-mode.md`'s `### 4.9 The re-tick`) re-ticks it, and each related defect and that review's fix loop fixes it; no `/superdev:submit-pr` |
 | The stage read `submitted` | `/superdev:ship <scope>`. Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first: `carried` on an attended run starts `/superdev:ship <scope>`; `none` on an attended run prints it; an unattended run prints it and takes **An unattended stop** below; a conducted run starts no ship and relays the ship question (INV-0221) |
 | The stage read `shipped` | the command `scope.js route` picks, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states: `/superdev:plan` (its repair choice, with the route's open-repair line for each open repair and `/superdev:verify-ship <scope>` on the `Or:` line), `/superdev:verify-ship <scope>`, or `/superdev:wrap-up <scope>` (re-verify adds `/superdev:plan`'s repair choice on the `Or:` line); `/superdev:verify-ship <scope>` when the anchor cannot be read |
 | The stage read `closed` | no command follows |
 | Any other | `/superdev:submit-pr <scope>`, with one line: it opens the pull request against the scope's current Definition of Done |
 
-**The review restart.** Applies to the untick row. A run restarts the scope review from here at most once, and only a doc commit of this pass that broke a line a scope review had met claims it, at stage `reviewed`, `documented`, or `submitted` (INV-0229). Its row comes before the `submitted` row, so at `submitted` the review start takes precedence over the ship start.
+**The review restart.** Applies to the untick row. A run restarts the scope review from here at most once, at stage `reviewed`, `documented`, or `submitted` (INV-0229). Only this pass claims it: a doc commit of this pass that broke a line a scope review had met, or a `**Related:**` bullet this pass added. The untick and the related defect share the one restart. Its row comes before the `submitted` row, so at `submitted` the review start takes precedence over the ship start.
 
-- **The stage read `reviewed`, `documented`, or `submitted`, and this pass unticked a line** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs restart --root <run-root>` first. It records the claim before it prints, so a start the Skill tool refuses or fails, and a session that ends inside the started review, has spent the restart.
+- **The stage read `reviewed`, `documented`, or `submitted`, and this pass unticked a line or added a `**Related:**` bullet** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs restart --root <run-root>` first. It records the claim before it prints, so a start the Skill tool refuses or fails, and a session that ends inside the started review, has spent the restart.
   - **`started`** → run `step clear`, then the publish, then call the Skill tool with `superdev:review <range>`, passing `--unattended` or `--conducted` through, per `response-shapes.md`'s `## The chain start`. A start the Skill tool refuses or fails prints this command's Next block naming `/superdev:review <range>`, and under `--unattended` or `--conducted` takes **An unattended stop** below.
   - **`spent`** → start no review. Attended, run `step clear` and print `/superdev:review <range>`. Under `--unattended` or `--conducted`, **An unattended stop** below.
-- **A stage before `shipped` where no scope review met the line yet (`planned`, `implementing`, `merged`, `documented-unreviewed`, or no line), and this pass unticked a line; or a stage before `shipped`, this pass unticked no line, and `get unresolved` prints an entry** → run no `docs restart` and start no review. Attended, run `step clear` and print `/superdev:review <range>`. Under `--unattended` or `--conducted`, **An unattended stop** below.
+- **A stage before `shipped` where no scope review met the line yet (`planned`, `implementing`, `merged`, `documented-unreviewed`, or no line), and this pass unticked a line or added a `**Related:**` bullet; or a stage before `shipped`, this pass unticked no line and added no bullet, and `get unresolved` prints an entry or `get related` a bullet an earlier step added** → run no `docs restart` and start no review. Attended, run `step clear` and print `/superdev:review <range>`. Under `--unattended` or `--conducted`, **An unattended stop** below.
 - **At `shipped` or `closed`** → run no `docs restart`. Run `step clear` and print `/superdev:review <range>`.
 
 **An unattended stop.** Applies to every live-run exit under `--unattended` at a stage before `shipped` that starts no successor (INV-0229). Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Unattended` → **Blocking** steps 1 to 3, the anchor's comment naming the stop and its reason, so afk never finds the anchor open and unblocked after this session ends. Its `step block` is the exit's closer in place of `step clear`, at the `submitted` row in place of the `step clear` the stage write's table names. Where a closer already ran, the `step block` writes nothing: the stage write at the `documented-unreviewed` row and before a failed submit-pr start, and the `step clear` before a failed review start. A `--conducted` run makes a relayed stop at the same exits instead, per `scope-mode.md`'s `## Conducted`, ending on its `conducted: question` line. The exits:
 
 - the open `docs` line exit, the comment naming each still-open `docs` criterion;
-- the untick row's `spent` restart, the comment naming the broken criterion and that the one restart is spent;
-- the untick row at a stage no scope review reached, the comment naming the broken criterion and that a scope review re-ticks it;
-- the untick row reached with this pass unticking no line, the comment naming each standing entry and that a scope review settles it;
+- the untick row's `spent` restart, the comment naming the broken criterion or the related defect and that the one restart is spent;
+- the untick row at a stage no scope review reached, the comment naming the broken criterion and that a scope review re-ticks it, or the related defect and that a scope review fixes it;
+- the untick row reached with this pass unticking no line and adding no bullet, the comment naming each standing entry and each standing related defect, and that a scope review settles it;
 - a start the Skill tool refuses or fails: the review start of a `started` restart, and the submit-pr start of the **Any other** row, the comment naming the command it could not start;
 - the `submitted` row where an unattended run prints ship, the comment naming the scope as submitted and waiting on `/superdev:ship <scope>`; a conducted run's relayed stop there is the ship question (INV-0221);
 - the `documented-unreviewed` print, the comment naming the scope as documented and waiting on `/superdev:review <range>`.

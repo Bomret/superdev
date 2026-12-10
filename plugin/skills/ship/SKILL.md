@@ -140,6 +140,8 @@ Applies to every start past §1. Read the stage and the pull request number with
 
 **The adopt's stage write.** Applies after the adopt's bullet. Set the stage to `shipped` with `scope.js stage set shipped --root <run-root>` unless it already reads that. Go to §5.
 
+**A related defect standing.** Applies to an open pull request, on every start that reaches it, before **The covered-tip gate** and before anything merges or pushes, attended, `--unattended`, and `--conducted` alike (INV-0249). Read the `related` field of the `scope.js state` call §2 made. Any bullet → refuse: merge nothing, push nothing, and run `step block`, so carried consent stands for the review's restart. Name every bullet, say that the scope review fixes each one, and print `/superdev:review <scope>`. No answer merges past it.
+
 **The covered-tip gate.** Applies to an open pull request, on every start that reaches it, before **The deploy gate** and before anything merges or pushes (ADR 0299, INV-0215). `/superdev:ship` merges only a scope tip that a scope review judged or a doc pass made from a covered tip. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`: the ref review's base fetch moves, so the review that covered a tip and this gate judge base alike.
 
 - **`covered <sha>`** → continue to **The deploy gate**.

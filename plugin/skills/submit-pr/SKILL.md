@@ -47,7 +47,9 @@ Applies to every start past §1. Find the scope checkout.
 - **`shipped`** → report that the scope is already shipped and stop. Open no pull request.
 - **`closed`** → report that the scope is already closed and stop, with no push and no pull request.
 - **`submitted`** → report that the scope is already submitted. Print the pull request the `pr` field of that same `state` output names; on `absent`, print the existing pull request if the code host still lists one. Stop, and open no second one.
-- **Any other stage** → take **An unattended stage** and then **The step**.
+- **Any other stage** → take **A related defect standing**, then **An unattended stage**, and then **The step**.
+
+**A related defect standing.** Applies to any other stage, before any step is recorded, attended, `--unattended`, and `--conducted` alike. Read the `related` field of that same `state` output. Any bullet → refuse: name every bullet, say that the scope review fixes each one, print `/superdev:review <scope>`, open no pull request, and stop. No answer submits past it (INV-0249).
 
 **An unattended stage.** Applies under `--unattended` or `--conducted` to any other stage except `documented`. Refuse before any step is recorded. Name what is missing (`/superdev:review`, `/superdev:document`, or both), open no pull request, and stop.
 
