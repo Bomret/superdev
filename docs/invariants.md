@@ -1958,7 +1958,7 @@ Paths: plugin/agents/implementer.md, plugin/agents/final-reviewer.md, plugin/ref
 ### INV-0247
 
 Class: architecture
-Concepts: Target architecture, Doc loop
+Concepts: Target architecture
 Statement: Only `/superdev:plan` writes a repository's target architecture, except that a slice planned for a divergence's migration removes that divergence's row, a slice applies an amendment plan wrote into its `spec`, and a merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`). The doc pass edits nothing in it, in any mode, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
 Breaks: silently
 Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
