@@ -42,6 +42,7 @@ function applyOption(chart, ops) {
   const findNode = (id) => nodes.find((n) => n.id === id);
   const findEdge = (e) => edges.find((x) => x.from === e.from && x.to === e.to && x.label === e.label);
   const dropped = [];
+  const implicit = new Set(); // ids this option added through an edge line, not yet labeled by a node line
   for (const op of ops) {
     const refuse = (msg) => fail(msg, { line: op.line });
     const add = op.sign === '+';
@@ -49,7 +50,7 @@ function applyOption(chart, ops) {
       const hit = findEdge(op.edge);
       if (add) {
         if (hit) refuse(hit.mark === 'del' ? `the edge ${edgeText(op.edge)} is already removed by this option` : `adds the edge ${edgeText(op.edge)}, which the after diagram already holds`);
-        for (const n of op.nodes) if (!findNode(n.id)) nodes.push({ ...n, cls: null, mark: 'add' });
+        for (const n of op.nodes) if (!findNode(n.id)) { nodes.push({ ...n, cls: null, mark: 'add' }); implicit.add(n.id); }
         edges.push({ ...op.edge, mark: 'add' });
       } else {
         if (!hit || hit.mark === 'del') refuse(`removes the edge ${edgeText(op.edge)}, which the after diagram does not hold`);
@@ -59,8 +60,9 @@ function applyOption(chart, ops) {
     } else {
       const hit = findNode(op.node.id);
       if (add) {
-        if (hit) refuse(`adds the node ${op.node.id}, which the after diagram already holds`);
-        nodes.push({ ...op.node, cls: null, mark: 'add' });
+        if (hit && !implicit.has(hit.id)) refuse(`adds the node ${op.node.id}, which the after diagram already holds`);
+        if (hit) { Object.assign(hit, { ...op.node, cls: null, mark: 'add' }); implicit.delete(hit.id); } // labels a node an earlier edge line of this option added
+        else nodes.push({ ...op.node, cls: null, mark: 'add' });
       } else {
         if (!hit || hit.mark === 'del') refuse(`removes the node ${op.node.id}, which the after diagram does not hold`);
         if (hit.mark === 'add') nodes.splice(nodes.indexOf(hit), 1);
@@ -99,7 +101,8 @@ function settledText(state, classDefs) {
     out.push(`  classDef ${name} ${parts.filter(Boolean).join(',')}`);
   }
   for (const n of kept) {
-    if (n.cls) out.push(`  class ${n.id} ${n.cls}`);
+    if (n.mark === 'add') out.push(`  class ${n.id} add`);
+    else if (n.cls) out.push(`  class ${n.id} ${n.cls}`);
     if (n.unverified) out.push(`  class ${n.id} unverified`);
   }
   return out.join('\n') + '\n';

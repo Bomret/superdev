@@ -429,7 +429,8 @@ test('The vendored dagre is the pinned @dagrejs/dagre 3.1.4 dist/dagre.min.js, w
 });
 
 function nodesAndEdges(svgText) {
-  return [...svgText.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).sort();
+  const texts = [...svgText.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).sort();
+  return { texts, paths: (svgText.match(/<path\b/g) || []).length }; // paths count the unlabeled edges too
 }
 
 test('A question with two options draws both as full after diagrams with marks, and the page holds no script.', () => {
@@ -487,6 +488,30 @@ test('A delta that removes an absent edge, adds a present node, or orphans edges
   assert.match(r.stderr, /^sketch-render: refused: question\/a\.mmd:2: /);
   assert.ok(fs.existsSync(path.join(d.src, 'question', 'a.mmd')), 'question/ is kept');
   assert.strictEqual(fs.readFileSync(path.join(d.src, 'after.mmd'), 'utf8'), AFTER, 'after.mmd is kept');
+});
+
+test('A node an option\'s own edge line adds is labeled by a later "+" node line, in either line order; a node after.mmd holds is still refused.', () => {
+  const q = (opt) => withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': opt, 'question/b.mmd': 'flowchart TB\n  + G[Queue]\n' });
+  for (const opt of ['flowchart TB\n  + B --> X\n  + X[New]\n', 'flowchart TB\n  + X[New]\n  + B --> X\n']) {
+    const { r, page } = render(q(opt));
+    assert.strictEqual(r.status, 0, `${JSON.stringify(opt)}: ${r.stderr}`);
+    assert.match(svgs(page)[2], /New/);
+  }
+  assertRefused(q('flowchart TB\n  + X[New]\n  + X[Again]\n'), 'question/a.mmd', 3, /adds the node X/, 'twice');
+});
+
+test('settle writes the class add on a node the option adds, and matching is by parsed element, not raw text.', () => {
+  const q = (opt) => withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': opt, 'question/b.mmd': 'flowchart TB\n  + G[Queue]\n' });
+  const d = design(q('flowchart TB\n  + F[Cache]\n  + B --> F\n  - B-->E\n  - E\n'));
+  const r = run(['settle', d.src, 'a'], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  const after = fs.readFileSync(path.join(d.src, 'after.mmd'), 'utf8');
+  assert.match(after, /^ {2}class F add$/m);
+  assert.doesNotMatch(after, /\bE\b/);
+  assert.strictEqual(run(['--final', d.src], d.root).status, 0);
+  const e = design(withFiles({ ...QUESTION, 'question/a.mmd': 'flowchart TB\n  + B --> X[Card]\n' }));
+  assert.strictEqual(run(['settle', e.src, 'a'], e.root).status, 0);
+  assert.match(fs.readFileSync(path.join(e.src, 'after.mmd'), 'utf8'), /^ {2}class X add$/m);
 });
 
 test('settle exits 2 on no question, a missing option, or a bad source directory.', () => {
