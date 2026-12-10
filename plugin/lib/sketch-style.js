@@ -46,6 +46,17 @@ h3 { margin:0 0 6px; font-size:16px; }
 .superseded { opacity:.55; }
 .superseded h3 { text-decoration:line-through; }
 .note { color:var(--muted); font-size:13px; }
+.screens { display:grid; gap:16px; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
+.screen { margin:0; border:1px solid var(--line); border-radius:6px; padding:8px; }
+.screen figcaption { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+.wf-screen, .wf-box, .wf-text, .wf-button, .wf-input, .wf-image, .wf-list { font-family:"Comic Sans MS","Segoe Print",cursive,sans-serif; color:#475569; }
+.wf-screen { background:#f1f5f9; border:2px solid #94a3b8; border-radius:4px; padding:12px; }
+.wf-box { background:#f8fafc; border:1.5px dashed #94a3b8; border-radius:3px; padding:8px; margin:6px 0; }
+.wf-text { margin:6px 0; color:#64748b; }
+.wf-button { display:inline-block; background:#e2e8f0; border:1.5px solid #94a3b8; border-radius:3px; padding:3px 12px; margin:4px 4px 4px 0; }
+.wf-input { display:inline-block; min-width:140px; background:#fff; border:1.5px solid #94a3b8; border-radius:3px; padding:3px 8px; margin:4px 4px 4px 0; color:#94a3b8; }
+.wf-image { display:block; min-height:60px; background:repeating-linear-gradient(45deg,#e2e8f0,#e2e8f0 6px,#f1f5f9 6px,#f1f5f9 12px); border:1.5px solid #94a3b8; padding:8px; }
+.wf-list { margin:6px 0; padding-left:20px; }
 `.trim();
 
 module.exports = { MARKS, STYLESHEET };

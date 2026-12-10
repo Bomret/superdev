@@ -12,10 +12,17 @@ const { parseFlowchart } = require('./sketch-flowchart.js');
 
 const edgeText = (e) => `${e.from} -->${e.label === undefined ? '' : `|${e.label}|`} ${e.to}`;
 
-// Refuses a question with no `question` field or fewer than two options, naming the fragment.
+// Refuses a question with no `question` field, fewer than two options, options of both kinds, `.html` options with
+// no `screen` field, or a `screen` field over `.mmd` options, naming the fragment.
 function checkQuestion(q) {
   if (!q.fields) fail('the question holds no "question" fragment', { fragment: 'question/question' });
   if (q.options.length < 2) fail(`a question holds at least two options, and this one holds ${q.options.length}`, { fragment: 'question' });
+  const odd = q.options.find((o) => o.kind !== q.options[0].kind);
+  if (odd) fail('a question mixes .mmd and .html options; its options are all flowchart deltas or all wireframes', { fragment: odd.rel });
+  const screen = q.fields.screen;
+  if (q.options[0].kind === 'html' && !screen) fail('.html options need a "screen: <name>" field in question/question', { fragment: q.options[0].rel });
+  if (q.options[0].kind === 'mmd' && screen) fail('a "screen" field belongs to .html options; these options are .mmd', { fragment: 'question/question', line: screen.line });
+  if (screen && !/^[A-Za-z0-9_-]+$/.test(screen.text)) fail(`"${screen.text}" is no screen name; a name is letters, digits, "_" and "-"`, { fragment: 'question/question', line: screen.line });
 }
 
 // An option's lines as `[{ sign, line, edge, nodes }]` (an edge line) or `[{ sign, line, node }]` (a node line).

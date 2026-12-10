@@ -528,3 +528,114 @@ test('settle exits 2 on no question, a missing option, or a bad source directory
 test('Options over a sequence after.mmd are refused naming the flowchart requirement.', () => {
   assertRefused({ header: HEADER, 'after.mmd': 'sequenceDiagram\n  A->>B: hi\n', ...QUESTION },'question/a.mmd', undefined, /need a flowchart.*after\.mmd is a sequenceDiagram/, 'sequence');
 });
+
+const SCREEN = '<div class="wf-screen">\n  <p class="wf-text">Sign in &amp; go</p>\n  <div class="wf-box"><span class="wf-input">Name</span><span class="wf-button">Go</span></div>\n  <ul class="wf-list"><li>One</li><li class="wf-image">Two</li></ul>\n</div>\n';
+
+test('A mockup in the vocabulary renders inside a Screens section after the diagrams with the renderer\'s wireframe look.', () => {
+  const { r, page } = render(withFiles({ 'mockups/login.html': SCREEN }));
+  assert.strictEqual(r.status, 0, r.stderr);
+  const screens = /<section id="screens">[\s\S]*?<\/section>/.exec(page);
+  assert.ok(screens, 'a Screens section');
+  assert.match(screens[0], /<h2>Screens<\/h2>/);
+  assert.match(screens[0], /<div class="wf-screen">/);
+  assert.match(screens[0], /Sign in &amp; go/);
+  assert.ok(page.indexOf('id="diagrams"') < page.indexOf('id="screens"'), 'after Before/after');
+  assert.match(page, /\.wf-screen\s*\{/, 'the stylesheet styles the wireframe classes');
+  assert.doesNotMatch(screens[0], /style=/);
+});
+
+test('A mockup holding a style, a foreign class, an id, another element, an unknown entity, or bad nesting is refused with fragment and line.', () => {
+  const m = (body) => withFiles({ 'mockups/login.html': body });
+  const cases = [
+    ['<div class="wf-box">\n<span style="color:red">x</span></div>\n', 2, /style/],
+    ['<div class="wf-box">\n<p class="btn-primary">x</p></div>\n', 2, /btn-primary/],
+    ['<div class="wf-box">\n<img>\n</div>\n', 2, /<img>/],
+    ['<div class="wf-box">\n<a>x</a></div>', 2, /<a>/],
+    ['<div>\n<form></form></div>', 2, /<form>/],
+    ['<div>\n<input></div>', 2, /<input>/],
+    ['<div>\n<iframe></iframe></div>', 2, /<iframe>/],
+    ['<div>\n<svg></svg></div>', 2, /<svg>/],
+    ['<div id="a"></div>', 1, /id/],
+    ['<div>\n&copy;</div>', 2, /&copy;/],
+    ['<div>\n&nbsp;</div>', 2, /&nbsp;/],
+    ['<div>\n<span>x</div>', 2, /<span>|closes/],
+    ['<div>\n</p></div>', 2, /<\/p>/],
+    ['<div></div>\n<div>', 2, /never closed|<div>/],
+    ['<ul>\n<div>x</div></ul>', 2, /ul/],
+    ['<p>\n<div>x</div></p>', 2, /<div>/],
+    ['<div>\n<!-- c --></div>', 2, /comment/],
+    ['<div class="wf-box" data-x="1"></div>', 1, /data-x/],
+    ['<div>\n<div class=wf-box data-x=x></div></div>', 2, /vocabulary/],
+    ['<div>\n<div/data-x="x"></div></div>', 2, /vocabulary/],
+    ['<div>\n<IMG></div>', 2, /<img>/],
+    ['<div>\n<DIV DATA-X="x"></DIV></div>', 2, /"data-x"/],
+    ['<div>\n</div data-x="x">', 2, /carries more than its name/],
+    ['<div>\n<div/></div>', 2, /<div\/> is not allowed/],
+    ['<div>\n<div class></div></div>', 2, /"class" is not allowed/],
+    ['<ul>\n\nstray<li>x</li></ul>', 3, /<ul> holds only <li>/],
+    ['<p class="wf-text">\n<span><div>x</div></span></p>', 2, /<div> is not allowed/],
+    ['<p>\n<span><p>x</p></span></p>', 2, /<p> is not allowed/],
+    ['<p>\n<span><ul></ul></span></p>', 2, /<ul> is not allowed/],
+  ];
+  for (const [body, line, re] of cases) assertRefused(m(body), 'mockups/login.html', line, re, body);
+  assertRefused(withFiles({ 'mockups/login.txt': 'x' }), 'mockups/login.txt', undefined, /mockup/, 'name');
+});
+
+test('Settle lists the Screens in the order the next render does, by mockup file name.', () => {
+  const files = withFiles({
+    'mockups/a-b.html': '<div class="wf-screen"><p class="wf-text">Screen AB</p></div>\n',
+    'mockups/a.html': '<div class="wf-screen"><p class="wf-text">Screen A</p></div>\n',
+    'question/question': 'question: Which?\nscreen: a\n',
+    'question/a.html': '<div class="wf-screen"><p class="wf-text">Screen A</p></div>\n',
+    'question/b.html': '<div class="wf-screen"><p class="wf-text">Screen A2</p></div>\n',
+  });
+  const d = design(files);
+  assert.strictEqual(run(['settle', d.src, 'a'], d.root).status, 0);
+  const settled = fs.readFileSync(d.page, 'utf8');
+  const again = run([d.src], d.root);
+  assert.strictEqual(again.status, 0, again.stderr);
+  assert.strictEqual(fs.readFileSync(d.page, 'utf8'), settled);
+});
+
+const SCREEN_Q = {
+  'mockups/login.html': SCREEN,
+  'question/question': 'question: Which login?\nscreen: login\n',
+  'question/a.html': '<div class="wf-screen"><p class="wf-text">Option A text</p></div>\n',
+  'question/b.html': '<div class="wf-screen"><span class="wf-button">Option B button</span></div>\n',
+};
+
+test('Two screen options render side by side, and settle replaces the mockup with the chosen one, creates it when absent, and removes question/.', () => {
+  const { r, page } = render(withFiles(SCREEN_Q));
+  assert.strictEqual(r.status, 0, r.stderr);
+  const q = /<section id="question">[\s\S]*?<\/section>/.exec(page)[0];
+  assert.match(q, /Which login\?/);
+  assert.ok(q.indexOf('Option A text') !== -1 && q.indexOf('Option B button') > q.indexOf('Option A text'));
+  assert.match(q, /class="screens options"/, 'laid out in one side-by-side grid');
+  const d = design(withFiles(SCREEN_Q));
+  const s = run(['settle', d.src, 'b'], d.root);
+  assert.strictEqual(s.status, 0, s.stderr);
+  assert.strictEqual(fs.readFileSync(path.join(d.src, 'mockups', 'login.html'), 'utf8'), SCREEN_Q['question/b.html']);
+  assert.ok(!fs.existsSync(path.join(d.src, 'question')));
+  assert.match(fs.readFileSync(d.page, 'utf8'), /Option B button/);
+  assert.strictEqual(run(['--final', d.src], d.root).status, 0);
+  const files = withFiles(SCREEN_Q);
+  delete files['mockups/login.html'];
+  const e = design(files);
+  assert.strictEqual(run(['settle', e.src, 'a'], e.root).status, 0);
+  assert.strictEqual(fs.readFileSync(path.join(e.src, 'mockups', 'login.html'), 'utf8'), SCREEN_Q['question/a.html']);
+});
+
+test('A screen question mixing .mmd and .html options, .html options with no screen, or a screen over .mmd options is refused; a bad option is refused and settle keeps the source.', () => {
+  assertRefused(withFiles({ ...SCREEN_Q, 'question/c.mmd': 'flowchart TB\n  + G[Q]\n' }), 'question/c.mmd', undefined, /mixes/, 'mixed');
+  assertRefused(withFiles({ ...SCREEN_Q, 'question/question': 'question: q\n' }), 'question/a.html', undefined, /screen/, 'no screen');
+  assertRefused(withFiles({ ...QUESTION, 'question/question': 'question: q\nscreen: login\n' }), 'question/question', 2, /screen/, 'screen over mmd');
+  assertRefused(withFiles({ ...SCREEN_Q, 'question/b.html': '<div>\n<img></div>' }), 'question/b.html', 2, /<img>/, 'bad option');
+  const d = design(withFiles(SCREEN_Q));
+  const before = fs.readFileSync(path.join(d.src, 'mockups', 'login.html'), 'utf8');
+  fs.writeFileSync(path.join(d.src, 'question', 'a.html'), '<div class="x"></div>');
+  const r = run(['settle', d.src, 'b'], d.root);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /^sketch-render: refused: question\/a\.html:1: /);
+  assert.strictEqual(fs.readFileSync(path.join(d.src, 'mockups', 'login.html'), 'utf8'), before);
+  assert.ok(fs.existsSync(path.join(d.src, 'question')));
+});

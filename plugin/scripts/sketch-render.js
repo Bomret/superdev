@@ -22,7 +22,7 @@ const USAGE = [
   'usage: node sketch-render.js [--final] <source-dir>',
   '  <source-dir> is .superdev/design/src/<name>/; writes .superdev/design/<name>.html',
   '       node sketch-render.js settle <source-dir> <option>',
-  '  settle       applies option <letter> of question/ to after.mmd, removes question/, renders forming, prints the page path',
+  '  settle       applies option <letter> of question/ to after.mmd (or writes a wireframe option to mockups/<screen>.html), removes question/, renders forming, prints the page path',
   '  --final      the approval render: no refresh tag; refuses an unverified mark and an open question',
   '  exit 0: page written; exit 1: source refused; exit 2: mistaken call',
   '  --help, -h   this text; reads nothing',
@@ -66,24 +66,27 @@ function refused(err) {
 }
 
 // settle <source-dir> <option>: renders the source with the option applied, and only a render that passes writes
-// after.mmd, removes question/, and writes the page, so a refusal leaves the source as it was.
+// after.mmd or the mockup, removes question/, and writes the page, so a refusal leaves the source as it was.
 function settleMain(rest) {
   if (rest.length !== 2 || rest.some((a) => a.startsWith('-'))) mistaken('settle takes a source directory and an option letter');
   if (!/^[a-z]$/.test(rest[1])) mistaken(`${rest[1]} is no option letter; an option is one lowercase letter`);
   const { src: dir, page, name } = resolveSource(rest[0]);
   let out;
   let text;
+  let file;
   try {
     const src = readSource(dir, { final: false });
     if (!src.question) mistaken(`${rest[0]} holds no open question`);
-    if (!src.question.options.some((o) => o.letter === rest[1])) mistaken(`question/${rest[1]}.mmd does not exist`);
+    if (!src.question.options.some((o) => o.letter === rest[1])) mistaken(`question/${rest[1]}.mmd or question/${rest[1]}.html does not exist`);
     const settled = settle(src, rest[1]);
     text = settled.text;
+    file = settled.file;
     out = renderPage(settled.src, name, { final: false });
   } catch (err) {
     refused(err);
   }
-  writeFileAtomic(path.join(dir, 'after.mmd'), text);
+  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+  writeFileAtomic(path.join(dir, file), text);
   fs.rmSync(path.join(dir, 'question'), { recursive: true, force: true });
   fs.mkdirSync(path.dirname(page), { recursive: true });
   writeFileAtomic(page, out);
