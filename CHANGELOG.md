@@ -1,3 +1,10 @@
+# [0.138.0](https://github.com/Bomret/superdev/compare/v0.137.0...v0.138.0) (2026-12-10)
+
+
+### Features
+
+* **own-store-sub-issues:** use GitHub's native sub-issue and blocked-by relations in this repository's store ([18db60d](https://github.com/Bomret/superdev/commit/18db60deaa252df7f4e08a690309ccbc35691564)), closes [#856](https://github.com/Bomret/superdev/issues/856) [#858](https://github.com/Bomret/superdev/issues/858) [#only](https://github.com/Bomret/superdev/issues/only) [#857](https://github.com/Bomret/superdev/issues/857)
+
 # [0.137.0](https://github.com/Bomret/superdev/compare/v0.136.0...v0.137.0) (2026-12-09)
 
 
