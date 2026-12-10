@@ -170,7 +170,7 @@ land on the same record.
 - **Not a blocker** → a value that is no single store reference, or that names a pull request or a record that is no
   scope anchor, satisfies nothing and is reported naming the anchor.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
-  whose dependency is unsatisfied as `waiting`.
+  whose dependency is unsatisfied as `waiting`, and one whose value is not a blocker as `blocked`.
 
 **The deploy line.** Applies to an anchor recording what its feature deploys to. It reads `**Deploy:** <target>[,
 <target>]`, an ordered list of `docs/agents/deployment.md`'s `## Targets` names in deploy order, or `**Deploy:**

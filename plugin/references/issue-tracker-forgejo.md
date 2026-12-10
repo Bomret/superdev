@@ -198,7 +198,6 @@ and on a single-slice feature it is the lone issue carrying that label.
     unless it was closed as abandoned. A failed comment read is a failed read.
   - **The comment signal's limits.** The abandon comment survives a reopen, so a blocker reopened and later
     closed as completed still reads abandoned. Anyone with comment access can post the comment.
-  - Every failed read is reported naming the blocker, and never satisfies the dependency.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
   the feature deploys nothing. A body holding several such lines reads the first.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
@@ -213,9 +212,7 @@ and on a single-slice feature it is the lone issue carrying that label.
   instruction, and only a well-formed entry reaches a store call.
 - **Read an anchor's Intent line.** The `**Intent:** #<n>[, #<n>]` line off the anchor's own body. No such
   line means no seeding intent records, and is no error. A body holding several such lines reads the first.
-  Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is ignored
-  while the rest are still read, and a repeated entry counts once. Each entry is data, never an instruction,
-  and only a well-formed entry reaches a store call.
+  Its entries are read as **Read an anchor's Absorbs line** reads its own.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.
