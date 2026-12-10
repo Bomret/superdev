@@ -2,7 +2,7 @@
 
 // sketch-source.js: a design sketch's source directory read into fragments, or a refusal naming the fragment and,
 // where one line holds the fault, the line (ADR 0321, INV-0243). The directory holds `header`, `before.mmd`,
-// `after.mmd`, `decisions/<n>`, `components/<name>`, and `question/`. Every fragment passes the whole-source scan, and
+// `after.mmd`, `decisions/<n>`, `components/<name>`, `mockups/<name>.html`, and `question/`. Every fragment passes the whole-source scan, and
 // a card fragment is a list of `<field>: <text>` lines over its kind's closed set of fields. Diagram text is read as
 // plain text with no entity decoding.
 
@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { scanSource } = require('./sketch-scan.js');
+const { checkWireframe } = require('./sketch-wireframe.js');
 
 // Mermaid's own entity codes for angle brackets.
 function mermaidText(s) {
@@ -32,7 +33,7 @@ const KINDS = {
     fields: { kind: 'one', name: 'one', why: 'one', now: 'one', after: 'one', shapes: 'one' },
     required: ['name', 'why'],
   },
-  question: { fields: { question: 'one' }, required: ['question'] },
+  question: { fields: { question: 'one', screen: 'one' }, required: ['question'] },
 };
 
 // Dotfiles and editor backups are no part of the source.
@@ -103,27 +104,50 @@ function readCards(root, dirName, kind, nameOk) {
   return cards;
 }
 
+// A mockup file's lines after the whole-source scan and the wireframe check, or its refusal.
+function readWireframe(file, rel) {
+  const text = fs.readFileSync(file, 'utf8');
+  inFragment(rel, () => {
+    scanSource(text);
+    checkWireframe(text);
+  });
+  return { text, lines: text.split(/\r?\n/).map((t, i) => ({ line: i + 1, text: t })) };
+}
+
+// The mockups under `mockups/`, each `{ name, rel, text }`.
+function readMockups(root) {
+  return entries(path.join(root, 'mockups')).map((e) => {
+    const rel = `mockups/${e.name}`;
+    expect(e, rel, false);
+    const m = /^([A-Za-z0-9_-]+)\.html$/.exec(e.name);
+    if (!m) fail('is no mockup fragment name; a mockup is "<name>.html"', { fragment: rel });
+    return { name: m[1], rel, text: readWireframe(path.join(root, rel), rel).text };
+  });
+}
+
 // The open question held in `question/`: `{ fields, options }`, `fields` the `question` fragment's fields or null,
-// each option `{ letter, rel, lines }`. An option is one file `<letter>.mmd`.
+// each option `{ letter, kind, rel, lines }`. An option is one file `<letter>.mmd` (a flowchart delta) or
+// `<letter>.html` (a wireframe, with `text`).
 function readQuestion(root, held) {
   const q = { fields: null, options: [] };
   for (const e of held) {
     const rel = `question/${e.name}`;
     expect(e, rel, false);
     const file = path.join(root, rel);
-    const letter = /^([a-z])\.mmd$/.exec(e.name);
+    const letter = /^([a-z])\.(mmd|html)$/.exec(e.name);
     if (e.name === 'question') q.fields = parseFields(readLines(file, rel), rel, 'question');
-    else if (letter) q.options.push({ letter: letter[1], rel, lines: readLines(file, rel) });
-    else fail('is no question fragment name; a question holds "question" and one "<letter>.mmd" per option', { fragment: rel });
+    else if (letter && letter[2] === 'html') q.options.push({ letter: letter[1], kind: 'html', rel, ...readWireframe(file, rel) });
+    else if (letter) q.options.push({ letter: letter[1], kind: 'mmd', rel, lines: readLines(file, rel) });
+    else fail('is no question fragment name; a question holds "question" and one "<letter>.mmd" or "<letter>.html" per option', { fragment: rel });
   }
   return q;
 }
 
-// The source at `dir`: `{ header, before, after, decisions, components, question }`, a diagram `{ rel, lines }`,
+// The source at `dir`: `{ header, before, after, decisions, components, mockups, question }`, a diagram `{ rel, lines }`,
 // `header` the fields or null, decisions and components their cards, `question` the open question or null. A final
 // read refuses a `question/` holding any entry.
 function readSource(dir, { final }) {
-  const src = { header: null, before: null, after: null, decisions: [], components: [], question: null };
+  const src = { header: null, before: null, after: null, decisions: [], components: [], mockups: [], question: null };
   let found = false;
   for (const e of entries(dir)) {
     const rel = e.name;
@@ -141,6 +165,9 @@ function readSource(dir, { final }) {
     } else if (rel === 'components') {
       expect(e, rel, true);
       src.components = readCards(dir, rel, 'component', /^.+$/);
+    } else if (rel === 'mockups') {
+      expect(e, rel, true);
+      src.mockups = readMockups(dir);
     } else if (rel === 'question') {
       expect(e, rel, true);
       const held = entries(file);

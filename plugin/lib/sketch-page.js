@@ -2,7 +2,7 @@
 
 // sketch-page.js: a design sketch's source turned into its page, every diagram parsed and every card derived before
 // any text is produced, or a refusal (ADR 0321). The page skeleton is the renderer's: header text, the before and
-// after diagrams as inline `<svg>`, then decision and component cards, with the stylesheet inline. Every text taken
+// after diagrams as inline `<svg>`, then the mockups as wireframes, then decision and component cards, with the stylesheet inline. Every text taken
 // from a fragment is HTML-escaped once. A forming page carries a five-second refresh with no URL.
 
 const { fail } = require('./refusal.js');
@@ -73,7 +73,6 @@ function decisionSection(cards) {
 // The open question: its text and each option as the whole after flowchart with the option's marks, side by side.
 // Each option's svg takes the ordinal after the diagrams' own (3, 4, ...).
 function requireFlowchart(q, after) {
-  checkQuestion(q);
   const refuse = (msg) => fail(msg, { fragment: q.options[0].rel });
   if (!after) refuse('an option marks the after diagram, and the source holds no after.mmd');
   if (after.kind !== 'flowchart') {
@@ -81,7 +80,19 @@ function requireFlowchart(q, after) {
   }
 }
 
+function screenSection(mockups) {
+  if (mockups.length === 0) return '';
+  const figs = mockups.map((m) => `<figure class="screen" id="screen-${m.name}"><figcaption>${esc(m.name)}</figcaption>${m.text.trim()}</figure>`);
+  return `<section id="screens"><h2>Screens</h2><div class="screens">${figs.join('')}</div></section>`;
+}
+
 function questionSection(q, after) {
+  checkQuestion(q);
+  if (q.options[0].kind === 'html') {
+    const figs = q.options.map((o) => `<figure class="screen option" id="option-${o.letter}"><figcaption>Option ${o.letter.toUpperCase()}</figcaption>${o.text.trim()}</figure>`);
+    return `<section id="question"><h2>Open question</h2>${p('question', '', q.fields.question.text)}`
+      + `<div class="screens options">${figs.join('')}</div></section>`;
+  }
   requireFlowchart(q, after);
   const figs = q.options.map((o, i) => inFragment(o.rel, () => {
     const chart = overlayChart(applyOption(after.chart, parseOption(o.lines)), after.chart.classDefs);
@@ -130,21 +141,30 @@ function renderPage(src, name, { final }) {
   return '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
     + (final ? '' : '<meta http-equiv="refresh" content="5">\n')
     + `<title>${esc(name)}</title>\n<style>\n${STYLESHEET}\n</style>\n</head>\n<body>\n<h1>${esc(name)}</h1>\n`
-    + [summary(src.header), diagrams(before, after), src.question && questionSection(src.question, after),
+    + [summary(src.header), diagrams(before, after), screenSection(src.mockups), src.question && questionSection(src.question, after),
       decisionSection(decisions), componentSection(components)].filter(Boolean).join('\n')
     + '\n</body>\n</html>\n';
 }
 
-// The source with option `letter` of its question settled: the after diagram is what the option's overlay showed and
-// the question is gone. The source is returned changed in memory only, for the caller to render and then write.
+// The source with option `letter` of its question settled, and the file that changes: for flowchart options
+// `after.mmd`, the after diagram being what the option's overlay showed; for wireframe options `mockups/<screen>.html`,
+// created or replaced by the option. The question is gone. The source is returned changed in memory only, for the
+// caller to render and then write: `{ file, text, src }`.
 function settle(src, letter) {
   const q = src.question;
+  checkQuestion(q);
+  const opt = q.options.find((o) => o.letter === letter);
+  if (opt.kind === 'html') {
+    const name = q.fields.screen.text;
+    const mockup = { name, rel: `mockups/${name}.html`, text: opt.text };
+    const mockups = [...src.mockups.filter((m) => m.name !== name), mockup].sort((a, b) => (a.name < b.name ? -1 : 1));
+    return { file: mockup.rel, text: opt.text, src: { ...src, mockups, question: null } };
+  }
   const after = src.after && diagram(src.after, 2, false);
   requireFlowchart(q, after);
-  const opt = q.options.find((o) => o.letter === letter);
   const text = inFragment(opt.rel, () => settledText(applyOption(after.chart, parseOption(opt.lines)), after.chart.classDefs));
   const lines = text.split('\n').map((t, i) => ({ line: i + 1, text: t }));
-  return { text, src: { ...src, after: { rel: src.after.rel, lines }, question: null } };
+  return { file: 'after.mmd', text, src: { ...src, after: { rel: src.after.rel, lines }, question: null } };
 }
 
 module.exports = { renderPage, settle };
