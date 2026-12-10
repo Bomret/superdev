@@ -89,7 +89,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun list --session ${CLAUDE_SES
 It prints one tab-separated line per holder lock, pre-run locks and run locks alike: `live` or `dead`, `own` or `other`, the lock's age as `<n>m`, command, step, records comma-joined, session id, lock path, session name (`-` where a field is empty). The `live`/`dead` word is the verdict, and an age decides nothing for a listed holder. This call only reads.
 
 - **A live holder's records.** Every record a `live` line names that a listing returned lands in `running` and in no other bucket, matched against every listing by store reference however it is written (`#402`, `402`, `owner/repo#402`, an issue URL, a Jira key in any case). A record named by both a plan's pre-run lock and its run lock counts once.
-- **A live holder with no matched record.** A live holder naming no record, or none that any listing returned, gets its own `running` row, naming its records beside the command it runs.
+- **A live holder's unmatched records.** A record a live holder names that no listing returned appears in the records slot of the `running` act on the row that already shows that holder: its matched record's row, its run root's row, or its own row. A live run lock's holder shows on its run root's `running` row.
+- **A live pre-run holder with no matched record.** A live holder whose lock path is a pre-run lock (`.superdev/locks/<id>.lock`) and that names no record, or none that any listing returned, gets its own `running` row.
 - **A dead holder.** A dead pre-run lock adds no row, and a dead run lock is no live run, whatever its age.
 - **The call fails.** Show the row: print one line naming the failure and its first stderr line, and read every run root by its step and `find`.
 
@@ -137,7 +138,7 @@ Applies to every open anchor, triage record, intent record, running, stranded, `
 
 | Bucket | What is in it | Act |
 |---|---|---|
-| `running` | a live run, whatever its stage, its anchor match, or its missing anchor, a plan whose anchor is still pending included; every listed record a live holder names; a live holder with no matched record | for a holder: `live: <command> in session <session name, else id>, lock <n>m old` plus `this session's own` for an `own` line; for a lock with no holder: `live: <step>, lock under an hour old — leave it unless that run is this session's own or its session has stopped` |
+| `running` | a live run, whatever its stage, its anchor match, or its missing anchor, a plan whose anchor is still pending included; every listed record a live holder names; a live pre-run holder with no matched record | for a holder: `live: <command> in session <session name, else id>, lock <n>m old`, then `, records <refs>` for the records no listing returned, plus `this session's own` for an `own` line; for a lock with no holder: `live: <step>, lock under an hour old — leave it unless that run is this session's own or its session has stopped` |
 | `deploy resume` | a run root reading `shipped`, matched or not, with a `**PR:**` header, deploy posture `auto` at the merge commit, and a listed target its deploy record (`scope.js deploy get`) does not record `deployed`, whatever the scope checkout holds | `/superdev:ship <scope-slug>` |
 | `blocked` | the anchor or an open slice its `## Scope anchor` listing returns beneath it carries the store's blocked signal; its feature label fails the scope-slug rule; its label's candidates are `Ambiguous` per the store document's `## Scope anchor`; its Definition of Done could not be read; its run reads `closed` on an open anchor that is not shared; the shared-anchor listing behind a `closed` run is missing or failed; its snapshot could not be read; or the item could not be classified | a human, now; for a `closed` run, close the anchor; for a missing or failed shared-anchor listing, name its cause |
 | `stranded` | a run root short of `shipped`, matching no open anchor, not live | a human, now: resume the run if its anchor still exists, otherwise delete the branch, scopetree, and run root |
@@ -209,7 +210,7 @@ Applies to the report after the ledger report. Print one line naming the local t
 
 - **Every item.** Every item `## Buckets` names appears as a row.
 - **One row per scope.** A scope with a run root is one row carrying its stage, and its slice detail stays in the ledger report.
-- **Running without anchor.** A `running` row with no anchor shows its scope name in the store-reference column, and a holder with no matched record shows its session id there.
+- **Running without anchor.** A `running` row with no anchor shows its scope name in the store-reference column, and a pre-run holder with no matched record shows its session id there.
 - **Untriaged cap.** Print at most 5 `untriaged` rows, oldest first, each with its age; age shows on no other bucket. Above 5, a line above the table names the total and how many show, for example `14 untriaged items, showing the 5 oldest.`
 - **Order.** Sort by the bucket table's order, then by store reference, except `untriaged` by age. Print only buckets with rows.
 
