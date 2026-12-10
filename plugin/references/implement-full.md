@@ -144,7 +144,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    It gets no implementer dispatch and takes no place under the cap: build it yourself in its own slicetree, cut and
    prepared per `## Branch model`'s **A slicetree per slice**. Work by these `agents/implementer.md` sections:
    `## Scope of the work`, `## Test applicability`, `## Surgical edits`, `### Edit tools`, `### Defect repair`,
-   `### Running tests`, `## Documentation`, and `## A failing test your slice did not cause`.
+   `### Running tests`, `## Deep modules and domain language`, `## Documentation`, and `## A failing test your slice
+   did not cause`.
    `<run-root>/slicetrees/<id>` is the tree of every edit, run, and commit (`git -C`).
    - Seed its progress log, write no `dispatch:` line, and append your own outcome line once it is committed.
    - Commit on `slice/<scope>/<id>`, the message per `commit-messages.md`. It invents no test. A commit git refuses

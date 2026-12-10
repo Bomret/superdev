@@ -11,7 +11,9 @@ audits your tests, sweeps a whole repository for problems, reports the state of 
 docs to a knowledge base. It needs no other plugin.
 
 - `/superdev:plan` interviews you until the **Definition of Done** is checkable. Then it cuts the work into
-  small **vertical slices**, each one green on its own.
+  small **vertical slices**, each one green on its own. A feature that adds or removes a module, moves a seam,
+  or changes a dependency direction gets the repository's **target architecture** written or amended in
+  `docs/architecture.md`. Implement builds toward that file, and review judges the code against it.
 - `/superdev:implement` builds the slices. A plan of 3 behaviour slices or fewer runs test-first, inline,
   however many rename or documentation slices it holds. A plan with more behaviour slices runs in parallel, one
   isolated git worktree per slice, and a separate reviewer subagent checks each behaviour slice before it

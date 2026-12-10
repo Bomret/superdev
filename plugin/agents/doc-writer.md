@@ -41,6 +41,7 @@ Applies to every dispatch.
 Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform the pass it states. It owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass with its staged pages, because the `lite` playbook's controller performs the same pass in its own context. Commit your doc changes on the current branch.
 
 - Perform the pass over the range or area the dispatch hands you.
+- Edit nothing in a marked `docs/architecture.md`, in every dispatch kind, bootstrap and fix round included, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s **The target architecture stays plan's** states (INV-0247). A doc-reader finding on it goes to your report unresolved, never into your fix.
 - Over a range, the pass also reconciles the comments and docstrings of the non-Markdown files the range changes. Rewrite comment text only, never a code token. Name a stale comment in a file outside the range in your report, by `file:line`, and leave it unedited.
 
 ## Bootstrap

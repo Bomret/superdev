@@ -17,7 +17,7 @@ ids, **Read every label write back**) this document uses.
 ## Creating issues
 
 - **Labels exist first.** Before adding a label to an issue, resolve its id from the paged label listing,
-  running **Create a missing label** for a name the listing lacks.
+  read to its end (*tea conventions*, **Read every listing to its end**), running **Create a missing label** for a name the listing lacks.
 - **Create an issue:** `tea issues create -t "$title" --description-file - -a <assignee>`, the
   specification and acceptance checklist on stdin. Set `title` first from a quoted heredoc
   (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), so a backtick or `$(` in it stays literal.
@@ -51,7 +51,10 @@ dependencies endpoint, so the slice-level and feature-level relations never coll
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
   or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
 - **Record the Repairs line:** append `**Repairs:** #<original-anchor>` when `/superdev:plan` creates a
-  repair, and never edit it afterwards. Nothing is written to the original anchor.
+  repair, and never edit it afterwards. Then run **Create a missing label** for `repair` (color `#d93f0b`),
+  add it to the repair's anchor by id (*tea conventions*), and read it back: a read-back that lacks
+  `repair` is reported, because **List the repair anchors** cannot find that repair once its feature label
+  is gone. Nothing is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** #<n>[, #<n>]` (every absorbed record's reference),
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** #<n>[, #<n>]` (every seeding intent record's

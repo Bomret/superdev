@@ -60,11 +60,14 @@ backend call and writes nothing. Hand it what you read from the store, as data:
    note it writes. A caller that only routes reads them when the call answers `needs-repairs`.
    - Take this run's anchor key from `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get anchor --root <run-root>`, the
      part before ` — `.
-   - List the store's anchors, open and closed, through `docs/agents/issue-tracker.md`'s `## Scope anchor` **List the
-     candidates** call, and read each anchor's line through that section's **Read an anchor's Repairs line** call.
+   - List the store's repair anchors, open and closed, through `docs/agents/issue-tracker.md`'s `## Scope anchor`
+     **List the repair anchors** call, which finds a closed repair after its feature label is gone, and read each
+     anchor's line through that section's **Read an anchor's Repairs line** call.
    - Call the verb again with `--repair open <key>` or `--repair closed <key>` for each anchor whose `**Repairs:**`
      line names this run's anchor, the key in the store's own notation, or with `--repairs-none` where none does.
    - A failed listing, or an `absent` anchor key, hands `--repairs-failed`, which reads as no repair.
+   - A store document without **List the repair anchors** hands `--repairs-failed` too, and the caller's report
+     names `/superdev:setup`, whose re-run offers the call.
    - The verb refuses a key or target holding a newline or control character. Conflicting repair flags are no
      refusal: `--repairs-failed` outranks every other repair flag, and a `--repair` outranks `--repairs-none`.
 

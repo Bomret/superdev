@@ -49,6 +49,7 @@ Extract every checkable claim from the docs and verify it against the repo, in t
 - **Behavior**: open the named file and confirm that the code does what the doc says. Do this for every load-bearing claim and cold-read the rest.
 - **Platform and third-party claims**: Read `${CLAUDE_PLUGIN_ROOT}/references/doc-verification.md` (`## When it applies`, `## How to verify`) for each load-bearing claim about a third-party library, API, product, or the Claude Code platform. Apply it and cite what you checked.
 - **The invariant register**: where `docs/invariants.md` is among the docs, resolve every entry's `Paths:` glob and every `Symbols:` entry against the repository. Report each entry that matches nothing as `stale:`, naming its id, with the register's `file:line` as evidence. An entry that names neither field needs no resolution. A stale `Paths:` or `Symbols:` costs precision and never calls the invariant itself wrong.
+- **The target architecture**: where a `docs/architecture.md` carrying the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states is among the docs, read that reference for its form. Resolve each Modules path, each Divergences path, and each cited invariant id against the repository. Report each one that resolves to nothing as `stale:`, with the target's `file:line` as evidence and `/superdev:plan` named as the remedy, because no doc pass edits the target (INV-0247).
 
 ## Pass 3: writing standard
 
@@ -66,6 +67,7 @@ Read the file the value names and apply every rule it states.
 - A dispatch with no commit range, which only an ad-hoc pass that committed nothing hands, has no added lines to judge. Say so in the report, and the pass is over.
 - Judge only the lines the range added: run `git diff <range>`. A range whose first commit is the root commit has no parent: diff from the empty tree (`git hash-object -t tree /dev/null`).
 - Prose nobody touched is out of scope, whatever it breaks.
+- The standard binds no line of the target architecture, which no doc pass writes (INV-0029).
 - In a non-Markdown file, judge only the comment text the writer rewrote. The code is out of scope for this pass.
 - Report a breach of a rule the standard states as a requirement as `style:`. Report advice the standard gives as `ambiguous:`, only where it leaves the text ambiguous.
 - The standard states its own exemptions (`${CLAUDE_PLUGIN_ROOT}/references/controlled-prose.md`, `## Scope`).

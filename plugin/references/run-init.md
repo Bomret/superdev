@@ -70,8 +70,8 @@ root <scope>`'s printed absolute path, never a path built against the invoking c
 ### 5. Move dirty design docs
 
 **Move dirty design docs into the scopetree, never onto the base branch.** Applies to `CONTEXT.md`, every file under
-`docs/adr/`, and `docs/invariants.md`, and to no other path. Check `git status --porcelain -uall -- CONTEXT.md
-docs/adr/ docs/invariants.md` in the invoking checkout. Nothing dirty or untracked → skip the rest of this step.
+`docs/adr/`, `docs/invariants.md`, and `docs/architecture.md`, and to no other path. Check `git status --porcelain
+-uall -- CONTEXT.md docs/adr/ docs/invariants.md docs/architecture.md` in the invoking checkout. Nothing dirty or untracked → skip the rest of this step.
 
 1. **Capture.** Capture each dirty or untracked file's exact content now, to a temp file or a blob through `git
    hash-object -w`, not the path alone.

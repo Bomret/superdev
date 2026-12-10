@@ -52,7 +52,11 @@ relation, so the slice-level and feature-level relations never collide on one is
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
   or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
 - **Record the Repairs line:** append `**Repairs:** #<original-anchor>` when `/superdev:plan` creates a
-  repair, and never edit it afterwards. Nothing is written to the original anchor.
+  repair, and never edit it afterwards. Then run **Create a missing label** for `repair` (color `d93f0b`)
+  and add it to the repair's anchor with `gh issue edit <anchor> --repo Bomret/superdev --add-label
+  repair`, and read it back (**Read every label write back**): a read-back that lacks `repair` is
+  reported, because **List the repair anchors** cannot find that repair once its feature label is gone.
+  Nothing is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** #<n>[, #<n>]` (every absorbed record's reference),
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** #<n>[, #<n>]` (every seeding intent record's
