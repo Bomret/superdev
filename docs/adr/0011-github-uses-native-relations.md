@@ -5,6 +5,9 @@
 **Amended by:** [ADR 0320](0320-a-failed-sub-issue-link-stops-the-plan.md), which makes a failed sub-issue link a
 failed write that stops the plan.
 
+**Amended by:** [ADR 0321](0321-a-feature-label-lives-while-its-feature-has-open-work.md), which keeps the feature
+label only while its feature has open work and lists closed repairs by the fixed `repair` label.
+
 **Context.** Every issue-backed slice store must answer three questions: how a slice points at its epic,
 how a slice records what it depends on, and how `/implement` finds a feature's slices. GitHub models the
 first two natively, each with a documented REST API: sub-issues for the parent-child link, and

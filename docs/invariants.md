@@ -1936,3 +1936,12 @@ Statement: A slice store identifies each native blocker it reads by its reposito
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
 Paths: plugin/references/issue-tracker-*.md
+
+### INV-0243
+
+Class: correctness
+Concepts: Feature label, Scope anchor, Run root
+Statement: No store listing, routing decision, or feature-label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
+Breaks: silently
+Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each listing, route, and delete
+Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
