@@ -245,7 +245,7 @@ Paths: plugin/agents/implementer.md, plugin/references/implement-lite.md
 
 Class: architecture
 Concepts: Feature label, Slice store, Epic, Depends-on
-Statement: On the GitHub store, a feature's slices are listed by feature label only. Sub-issue and dependency relations record structure and are never used to find slices.
+Statement: On the GitHub store, a feature's slices are listed by feature label only: the slices are every labelled issue but the anchor. Neither the parent relation nor dependency relations decide which issues are slices; the parent relation identifies the root only.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/references/issue-tracker-github.md
@@ -254,7 +254,7 @@ Paths: plugin/references/issue-tracker-github.md
 
 Class: process
 Concepts: Depends-on, Slice store
-Statement: A failed dependency write stops the run, because it would corrupt the execution order. A failed sub-issue link is logged and the run continues.
+Statement: A failed dependency write stops the run, because it would corrupt the execution order. A failed sub-issue link stops the plan too, because the anchor rule reads the parent relation: a slice with no parent is a second root.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/references/issue-tracker-github-plan.md
