@@ -386,16 +386,23 @@ test('A second status class on one node is refused with its line.', () => {
   assertRefused(withFiles({ 'after.mmd': AFTER + '  class D chg\n' }), 'after.mmd', 7, /second class/, 'add then chg');
 });
 
+const QUESTION = {
+  'question/question': 'question: Where does E go?\n',
+  'question/a.mmd': 'flowchart TB\n  + F[Cache]\n  + B --> F\n  - B --> E\n  - E\n',
+  'question/b.mmd': 'flowchart TB\n  + G[Queue]\n  + D -->|feeds| G\n',
+};
+
 test('question/ over while forming, and a --final render refuses it and leaves no page.', () => {
-  const files = withFiles({ 'question/a': 'anything goes here\n' });
+  const files = withFiles(QUESTION);
   assert.strictEqual(render(files).r.status, 0);
   const d = design(files);
   assert.strictEqual(run([d.src], d.root).status, 0);
   const r = run(['--final', d.src], d.root);
   assert.strictEqual(r.status, 1);
-  assert.match(r.stderr, /^sketch-render: refused: question\/a: an open question/);
+  assert.match(r.stderr, /^sketch-render: refused: question\/a\.mmd: an open question/);
   assert.ok(!fs.existsSync(d.page));
-  fs.rmSync(path.join(d.src, 'question', 'a'));
+  fs.rmSync(path.join(d.src, 'question'), { recursive: true });
+  fs.mkdirSync(path.join(d.src, 'question'));
   assert.strictEqual(run(['--final', d.src], d.root).status, 0, 'an empty question/ passes');
   assert.ok(fs.existsSync(d.page));
 });
@@ -419,4 +426,80 @@ test('The vendored dagre is the pinned @dagrejs/dagre 3.1.4 dist/dagre.min.js, w
   const sha = require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(vendor, 'dagre.min.js'))).digest('hex');
   assert.strictEqual(sha, '413e0ebe0fe7bfe47140ad029d7ebf9296f6867d181e1d4a12db87b99feaaf61');
   assert.match(fs.readFileSync(path.join(vendor, 'LICENSE'), 'utf8'), /^Copyright \(c\) 2012-2014 Chris Pettitt\n[\s\S]*Permission is hereby granted, free of charge/);
+});
+
+function nodesAndEdges(svgText) {
+  return [...svgText.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).sort();
+}
+
+test('A question with two options draws both as full after diagrams with marks, and the page holds no script.', () => {
+  const { r, page } = render(withFiles(QUESTION));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.doesNotMatch(page, /<script/i);
+  const all = svgs(page);
+  assert.strictEqual(all.length, 4, 'before, after, and two options');
+  assert.match(page, /Where does E go\?/);
+  const [a, b] = all.slice(2);
+  assert.ok(['Planner', 'Plain', 'Renderer', 'Cache'].every((l) => a.includes(l)), 'option a holds the whole after diagram plus its addition');
+  assert.match(a, /#059669/, 'an addition is marked');
+  assert.match(a, /#dc2626/, 'a removal is marked');
+  assert.match(b, /Queue/);
+  assert.doesNotMatch(b, /Cache/);
+  assert.doesNotMatch(b, /#dc2626/, 'option b removes nothing');
+});
+
+test('settle applies the option, leaves what its overlay showed, removes question/, and the final render passes.', () => {
+  const before = render(withFiles(QUESTION));
+  const overlayB = nodesAndEdges(svgs(before.page)[3]);
+  const d = design(withFiles(QUESTION));
+  const r = run(['settle', d.src, 'b'], d.root);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout.trim(), d.page);
+  assert.ok(!fs.existsSync(path.join(d.src, 'question')));
+  const after = fs.readFileSync(path.join(d.src, 'after.mmd'), 'utf8');
+  assert.match(after, /D -->\|"feeds"\| G/);
+  const settled = fs.readFileSync(d.page, 'utf8');
+  assert.deepStrictEqual(nodesAndEdges(svgs(settled)[1]), overlayB, 'the after diagram shows what the overlay showed');
+  assert.strictEqual(run(['--final', d.src], d.root).status, 0);
+  const d2 = design(withFiles(QUESTION));
+  assert.strictEqual(run(['settle', d2.src, 'a'], d2.root).status, 0);
+  const a = fs.readFileSync(path.join(d2.src, 'after.mmd'), 'utf8');
+  assert.doesNotMatch(a, /\bE\b/);
+  assert.match(a, /B --> F/);
+});
+
+test('A delta that removes an absent edge, adds a present node, or orphans edges is refused naming the line; so is one option.', () => {
+  const q = (opt) => withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': opt, 'question/b.mmd': 'flowchart TB\n  + G[Queue]\n' });
+  const cases = [
+    ['flowchart TB\n  - D --> A\n', 2, /removes the edge D --> A/],
+    ['flowchart TB\n  + B[Again]\n', 2, /adds the node B/],
+    ['flowchart TB\n  - E\n', 2, /removes the node E but not the edge B --> E/],
+    ['flowchart TB\n  + B --> E\n', 2, /adds the edge B --> E/],
+    ['flowchart TB\n  - Z\n', 2, /does not hold/],
+  ];
+  for (const [opt, line, re] of cases) {
+    assertRefused(q(opt), 'question/a.mmd', line, re, opt);
+  }
+  assertRefused(withFiles({ 'question/question': 'question: q\n', 'question/a.mmd': 'flowchart TB\n  + G[Q]\n' }), 'question', undefined, /at least two options/, 'one option');
+  const d = design(q('flowchart TB\n  - D --> A\n'));
+  const r = run(['settle', d.src, 'a'], d.root);
+  assert.strictEqual(r.status, 1);
+  assert.match(r.stderr, /^sketch-render: refused: question\/a\.mmd:2: /);
+  assert.ok(fs.existsSync(path.join(d.src, 'question', 'a.mmd')), 'question/ is kept');
+  assert.strictEqual(fs.readFileSync(path.join(d.src, 'after.mmd'), 'utf8'), AFTER, 'after.mmd is kept');
+});
+
+test('settle exits 2 on no question, a missing option, or a bad source directory.', () => {
+  const d = design(FULL);
+  const e = design(withFiles(QUESTION));
+  for (const args of [['settle', d.src, 'a'], ['settle', e.src, 'z'], ['settle', e.src, 'ab'], ['settle', e.src], ['settle', path.join(e.root, 'nope'), 'a']]) {
+    const r = run(args, d.root);
+    assert.strictEqual(r.status, 2, `${args.join(' ')}: ${r.stderr}`);
+    assert.match(r.stderr, /^sketch-render: mistaken call: /);
+  }
+  assert.ok(fs.existsSync(path.join(e.src, 'question')));
+});
+
+test('Options over a sequence after.mmd are refused naming the flowchart requirement.', () => {
+  assertRefused({ header: HEADER, 'after.mmd': 'sequenceDiagram\n  A->>B: hi\n', ...QUESTION },'question/a.mmd', undefined, /need a flowchart.*after\.mmd is a sequenceDiagram/, 'sequence');
 });

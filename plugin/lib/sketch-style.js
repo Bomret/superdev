@@ -22,6 +22,7 @@ h3 { margin:0 0 6px; font-size:16px; }
 .summary .label { font-weight:600; }
 .wins { margin:4px 0 0; padding-left:20px; }
 .diagrams { display:grid; gap:16px; grid-template-columns:1fr 1fr; }
+.diagrams.options { grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); }
 .diagrams.one { grid-template-columns:1fr; }
 .diagram { border:1px solid var(--line); border-radius:6px; padding:8px; overflow-x:auto; }
 .diagram figcaption { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }

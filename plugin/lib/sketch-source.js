@@ -32,6 +32,7 @@ const KINDS = {
     fields: { kind: 'one', name: 'one', why: 'one', now: 'one', after: 'one', shapes: 'one' },
     required: ['name', 'why'],
   },
+  question: { fields: { question: 'one' }, required: ['question'] },
 };
 
 // Dotfiles and editor backups are no part of the source.
@@ -102,11 +103,27 @@ function readCards(root, dirName, kind, nameOk) {
   return cards;
 }
 
-// The source at `dir`: `{ header, before, after, decisions, components }`, a diagram `{ rel, lines }`, `header` the
-// fields or null, decisions and components their cards. A final read refuses a `question/` holding any entry; a
-// forming read passes over it.
+// The open question held in `question/`: `{ fields, options }`, `fields` the `question` fragment's fields or null,
+// each option `{ letter, rel, lines }`. An option is one file `<letter>.mmd`.
+function readQuestion(root, held) {
+  const q = { fields: null, options: [] };
+  for (const e of held) {
+    const rel = `question/${e.name}`;
+    expect(e, rel, false);
+    const file = path.join(root, rel);
+    const letter = /^([a-z])\.mmd$/.exec(e.name);
+    if (e.name === 'question') q.fields = parseFields(readLines(file, rel), rel, 'question');
+    else if (letter) q.options.push({ letter: letter[1], rel, lines: readLines(file, rel) });
+    else fail('is no question fragment name; a question holds "question" and one "<letter>.mmd" per option', { fragment: rel });
+  }
+  return q;
+}
+
+// The source at `dir`: `{ header, before, after, decisions, components, question }`, a diagram `{ rel, lines }`,
+// `header` the fields or null, decisions and components their cards, `question` the open question or null. A final
+// read refuses a `question/` holding any entry.
 function readSource(dir, { final }) {
-  const src = { header: null, before: null, after: null, decisions: [], components: [] };
+  const src = { header: null, before: null, after: null, decisions: [], components: [], question: null };
   let found = false;
   for (const e of entries(dir)) {
     const rel = e.name;
@@ -128,6 +145,7 @@ function readSource(dir, { final }) {
       expect(e, rel, true);
       const held = entries(file);
       if (final && held.length > 0) fail('an open question is still held; settle it before the final render', { fragment: `question/${held[0].name}` });
+      if (held.length > 0) src.question = readQuestion(dir, held);
     } else {
       fail('belongs to no fragment kind of a design sketch source', { fragment: rel });
     }
