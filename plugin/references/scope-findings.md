@@ -194,9 +194,9 @@ SendMessage, with its context intact, in place of a fresh `superdev:implementer`
 - the loop's own model rule picks a different model than that implementer ran on: `review-scope-mode.md`'s `### 4.7
   Fix cycles` model rule for the scope review, and the sweep's Fix step for the sweep;
 - the resume fails, is denied, or ends other than `completed`. The fresh dispatch then carries the cycle's complete
-  fix list, and the run trace records the failed resume as it records any run.
+  fix list.
 
-**The resumed run's own end comes first.** Applies to a resumed implementer. Wait for its `dispatch-end` before the
+**The resumed run's own end comes first.** Applies to a resumed implementer. Wait for its end before the
 re-review, as for a fresh dispatch.
 
 **The resume message.** Applies to every warm cycle's implementer resume and to every continued reviewer's resume
@@ -225,12 +225,6 @@ whose verdict the cycle fixes, its subject, and its fresh whole-range fallback.
 
 **The loop's other rules hold.** Applies to every warm cycle. A warm cycle counts toward the 3-cycle cap. A re-review
 left with only Minor Prompt-concept overlap or Prompt-prose form findings ends the loop.
-
-**The cycle's window in the run trace.** Applies to grading the commits of every fix cycle whose re-review resumes a
-reviewer, a warm cycle's included, so each cycle's commits are graded on their own. The window ends at the next
-`dispatch` line, whatever its agent type or slice, or at the next reviewer `dispatch-resume` line, one whose first field
-is the `tool_use_id` of a `final-reviewer`, `slice-reviewer`, or `simplicity-reviewer` `dispatch` line.
-Two cycles' commits never share one window.
 
 ## Related defects
 

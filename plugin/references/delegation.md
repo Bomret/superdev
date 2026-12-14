@@ -11,7 +11,7 @@ parts, or for a read-only search whose results would fill your own context. Do t
 
 **The allowed types.** Applies to every spawn. Spawn only `Explore`, `Plan`, or your own agent type written under its
 `superdev:` prefix, such as `superdev:implementer`, and leave `isolation` unset. A child works in your checkout. The
-run-trace hook refuses any other spawn, your own type written bare included (INV-0230).
+spawn-guard hook refuses any other spawn, your own type written bare included (INV-0230).
 
 **The model.** Applies to a child of your own type. Pass the model you judge right for its part, or omit `model` for the
 agent's default.

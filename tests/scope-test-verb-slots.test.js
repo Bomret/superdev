@@ -17,6 +17,7 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
 const { procStart } = require('../plugin/lib/test-slots.js');
+const { readTrace } = require('../plugin/lib/trace-log.js');
 
 const one = testVerbFixture();
 const two = testVerbFixture();
@@ -159,14 +160,13 @@ test('#waiting-line: a waiter says once which run holds the slot and where its r
   assert.equal(waits(b.err()), 1, 'said once: ' + b.err());
   assert.ok(b.err().includes(`test: waiting for a test slot; held by test in ${fs.realpathSync(W)} (pid ${a.child.pid}), record ${path.join(fs.realpathSync(pool), '1', 'record.json')}`), b.err());
   assert.deepStrictEqual([ra.code, rb.code], [3, 3], 'each verb exits with its command\'s status');
-  const raw = fs.readFileSync(one.traceFile, 'utf8').split('\n').filter((l) => l.includes(' run '));
-  assert.equal(raw.length, 1, 'only the run in the run tree writes a line: ' + raw);
-  const w = raw[0].split(' ');
-  const at = w.indexOf('run');
-  assert.deepStrictEqual([w[at + 1], w[at + 2], w[at + 4]], ['path', 'fail', 'clean'], raw[0]);
+  const runs = readTrace(fs.readFileSync(one.traceFile, 'utf8')).filter((r) => r.kind === 'run');
+  assert.equal(runs.length, 1, 'only the run in the run tree writes a record: ' + JSON.stringify(runs));
+  const [rec] = runs;
+  assert.deepStrictEqual([rec.run, rec.outcome, rec.state], ['path', 'fail', 'clean'], JSON.stringify(rec));
   // The waiter spent at least `held` waiting and its command's own time running, both inside its total wall time, so a duration
   // that excludes the wait fits beside the wait in that total, and one that included it would not.
-  assert.ok(Number(w[at + 6]) + held <= rb.total, `the duration ${w[at + 6]} ms excludes the wait of at least ${Math.round(held)} ms (total ${Math.round(rb.total)} ms)`);
+  assert.ok(rec.ms + held <= rb.total, `the duration ${rec.ms} ms excludes the wait of at least ${Math.round(held)} ms (total ${Math.round(rb.total)} ms)`);
 });
 
 test('#timing-wait: a queued `timing` run\'s printed run time excludes its wait for the slot.', async () => {

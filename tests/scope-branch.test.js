@@ -138,7 +138,7 @@ test('The shared rule returns every match, in listing order, and only change-typ
 
 test('Read-only: ledger, trace, digest, refs, and the run.lock mtime stay as they were.', () => {
   const s = setup({ local: ['feat/x'], ledger: ledgerOf('feat/x') });
-  const files = { 'trace.log': 'a\n', 'digest': 'd\n', 'run.lock': 'l\n' };
+  const files = { 'trace.jsonl': 'a\n', 'digest': 'd\n', 'run.lock': 'l\n' };
   for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(s.root, name), text);
   const old = new Date(Date.now() - 3 * 3600 * 1000);
   fs.utimesSync(path.join(s.root, 'run.lock'), old, old);

@@ -2,7 +2,8 @@
 
 // Suite for the run digest (ADR 0227, INV-0117, INV-0181): scope.js detects an outside edit of a run's ledger or trace after the fact.
 // A sidecar in the run root seals both files; every scope.js verb that writes to a run checks it first, reports a mismatch once
-// on stderr and as a `tamper` trace line, re-seals, and goes on. Real repositories, real processes, and real lock files throughout (INV-0009).
+// on stderr, writes no trace record for it, re-seals, and goes on. Real repositories, real processes, and real lock files throughout
+// (INV-0009).
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -57,14 +58,16 @@ function sc(f, argv, input = '') {
   assertSpawnDecided(r, 'scope.js ' + argv[0]);
   return r;
 }
-// A writing verb that touches the ledger on every call.
+// A writing verb that touches the ledger on every call and writes no trace record.
 let n = 0;
 const write = (f) => sc(f, ['degraded', 'add', `note ${++n}`, '--root', f.root]);
 
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
-const traceFile = (f) => path.join(f.root, 'trace.log');
+const traceFile = (f) => path.join(f.root, 'trace.jsonl');
 const traceText = (f) => (fs.existsSync(traceFile(f)) ? fs.readFileSync(traceFile(f), 'utf8') : '');
-const tampers = (f) => traceText(f).split('\n').filter((l) => l.split(' ')[3] === 'tamper').map((l) => l.split(' ')[4]);
+const records = (f) => traceText(f).split('\n').filter(Boolean).map((l) => JSON.parse(l));
+// A `step` record, as a hook or a parallel appender writes it through `appendTrace`.
+const stepAppend = (root, name) => `require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(root)}, { kind: 'step', op: 'set', name: ${name} })`;
 const warnings = (r) => r.stderr.split('\n').filter((l) => /was changed outside scope\.js/.test(l));
 const sh = (cwd, script) => {
   const r = spawnSync('sh', ['-c', script], { cwd, encoding: 'utf8', timeout: 20000 });
@@ -77,18 +80,17 @@ const sealOf = (file) => {
   return { size: b.length, sha256: crypto.createHash('sha256').update(b).digest('hex') };
 };
 
-// One tamper is reported once: the next writing verb warns once naming the file and appends one tamper line, and the one after that is silent.
+// An outside edit is reported once: the next writing verb warns once naming the file and leaves the trace as it found it, and the
+// one after that is silent.
 function assertReportedOnce(f, file, label, expectOk = true) {
-  const before = tampers(f).length;
+  const before = traceText(f);
   const r = write(f);
   if (expectOk) assert.strictEqual(r.status, 0, `${label}: the verb completes: ${r.stderr}`);
   assert.strictEqual(warnings(r).length, 1, `${label}: one warning: ${r.stderr}`);
   assert.ok(warnings(r)[0].includes(file), `${label}: the warning names ${file}`);
-  assert.strictEqual(tampers(f).length, before + 1, `${label}: one tamper line`);
-  assert.strictEqual(tampers(f).at(-1), file, `${label}: the tamper line names ${file}`);
+  assert.strictEqual(traceText(f), before, `${label}: no trace record`);
   const again = write(f);
   assert.strictEqual(warnings(again).length, 0, `${label}: reported once: ${again.stderr}`);
-  assert.strictEqual(tampers(f).length, before + 1, `${label}: no second tamper line`);
 }
 
 test('#ledger: an Edit-tool rewrite, a shell `sed -i`, an `echo >>` append, and a deletion.', () => {
@@ -114,7 +116,7 @@ test('`init` writes a ledger, so it completes over a deletion and reports it.', 
   assert.strictEqual(re.status, 0, 'init completes after a ledger deletion: ' + re.stderr);
   assert.strictEqual(warnings(re).length, 1, 'init reports the deletion once: ' + re.stderr);
   assert.ok(fs.existsSync(ledgerFile(f)), 'init wrote the ledger');
-  assert.deepStrictEqual(tampers(f), ['ledger.md'], 'one tamper line');
+  assert.strictEqual(traceText(f), '', 'no trace record');
   assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
 });
 
@@ -128,7 +130,7 @@ test('#open: `open` names no `--root`.', () => {
   const ok = open(clean);
   assert.strictEqual(ok.status, 0, 'open over a planned ledger with no outside edit completes: ' + ok.stderr);
   assert.strictEqual(warnings(ok).length, 0, 'open reports nothing without an outside edit: ' + ok.stderr);
-  assert.deepStrictEqual(tampers(clean), [], 'no tamper line');
+  assert.deepStrictEqual(records(clean).map((r) => r.kind), ['step'], 'the step record alone');
 
   const f = fixture('planned');
   fs.writeFileSync(ledgerFile(f), fs.readFileSync(ledgerFile(f), 'utf8') + '\nedited from outside\n');
@@ -136,32 +138,33 @@ test('#open: `open` names no `--root`.', () => {
   assert.strictEqual(r.status, 0, 'open completes over an edited planned ledger: ' + r.stderr);
   assert.strictEqual(warnings(r).length, 1, 'open reports the outside edit once: ' + r.stderr);
   assert.ok(warnings(r)[0].includes('ledger.md'), 'the warning names ledger.md');
-  assert.deepStrictEqual(tampers(f), ['ledger.md'], 'one tamper line');
+  assert.deepStrictEqual(records(f).map((x) => x.kind), ['step'], 'the step record alone, no record of the edit');
   assert.match(fs.readFileSync(ledgerFile(f), 'utf8'), /\*\*Step:\*\* plan/, 'open wrote the plan step');
   assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
 });
 
 
-test('#trace: the same four, on `trace.log`.', () => {
+test('#trace: the same four, on `trace.jsonl`.', () => {
   const f = fixture();
-  write(f);
+  for (const step of ['implement', 'review']) sc(f, ['step', 'set', step, '--root', f.root]);
   fs.writeFileSync(traceFile(f), traceText(f).split('\n').slice(1).join('\n'));
-  assertReportedOnce(f, 'trace.log', 'trace rewrite');
-  sh(f.root, "sed -i.bak 's/ledger/LEDGER/' trace.log && rm trace.log.bak");
-  assertReportedOnce(f, 'trace.log', 'trace sed -i');
-  sh(f.root, 'echo "2026-01-01T00:00:00.000Z scope main edit impl x" >> trace.log');
-  assertReportedOnce(f, 'trace.log', 'trace foreign append');
+  assertReportedOnce(f, 'trace.jsonl', 'trace rewrite');
+  sh(f.root, "sed -i.bak 's/review/REVIEW/' trace.jsonl && rm trace.jsonl.bak");
+  assertReportedOnce(f, 'trace.jsonl', 'trace sed -i');
+  sh(f.root, `echo '{"kind":"edit","paths":["x"]}' >> trace.jsonl`);
+  assertReportedOnce(f, 'trace.jsonl', 'trace foreign append');
   fs.rmSync(traceFile(f));
-  assertReportedOnce(f, 'trace.log', 'trace deletion');
+  assertReportedOnce(f, 'trace.jsonl', 'trace deletion');
 });
 
 test('#both: each file is reported on its own.', () => {
   const f = fixture();
-  write(f);
-  sh(f.root, 'echo a >> ledger.md; echo b >> trace.log');
+  sc(f, ['step', 'set', 'implement', '--root', f.root]);
+  sh(f.root, 'echo a >> ledger.md; echo b >> trace.jsonl');
+  const before = traceText(f);
   const r = write(f);
-  assert.deepStrictEqual(warnings(r).map((w) => (w.includes('ledger.md') ? 'ledger.md' : 'trace.log')).sort(), ['ledger.md', 'trace.log']);
-  assert.deepStrictEqual(tampers(f).sort(), ['ledger.md', 'trace.log']);
+  assert.deepStrictEqual(warnings(r).map((w) => (w.includes('ledger.md') ? 'ledger.md' : 'trace.jsonl')).sort(), ['ledger.md', 'trace.jsonl']);
+  assert.strictEqual(traceText(f), before, 'no trace record');
   assert.strictEqual(warnings(write(f)).length, 0);
 });
 
@@ -172,54 +175,54 @@ for (const [label, garble] of [['absent', null], ['unreadable', '{not json']]) {
     const side = path.join(f.root, 'digest.json');
     if (garble === null) fs.rmSync(side);
     else fs.writeFileSync(side, garble);
-    sh(f.root, 'echo "an old release wrote this" >> trace.log');
+    sh(f.root, 'echo "an outside line" >> trace.jsonl');
+    const before = traceText(f);
     const r = write(f);
     assert.strictEqual(r.status, 0, r.stderr);
     assert.strictEqual(r.stderr, '', `${label} sidecar: nothing reported`);
-    assert.deepStrictEqual(tampers(f), [], `${label} sidecar: no tamper line`);
-    assert.deepStrictEqual(JSON.parse(fs.readFileSync(side, 'utf8')).trace, sealOf(traceFile(f)), `${label} sidecar: sealed`);
+    assert.strictEqual(traceText(f), before, `${label} sidecar: no trace record`);
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(side, 'utf8')).journal, sealOf(traceFile(f)), `${label} sidecar: sealed`);
     sh(f.root, 'echo "outside" >> ledger.md');
     assertReportedOnce(f, 'ledger.md', `${label} sidecar, then an edit`);
   });
 }
 
-test('#sanctioned: no tamper across ledger verbs, hook appends, parallel appenders, rotation, discard, and push then adopt.', async () => {
+test('#sanctioned: no outside edit across ledger verbs, hook appends, parallel appenders, rotation, discard, and push then adopt.', async () => {
   const f = fixture();
   for (let i = 0; i < 4; i++) assert.strictEqual(write(f).stderr, '');
   sc(f, ['slice', '01', 'in-progress', '--root', f.root]);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
-  // A hook append and eight parallel appenders, each its own process.
+  // Eight parallel appenders, each its own process.
   const append = (tag, count) => new Promise((resolve) => {
-    const code = `const { appendTrace } = require(${JSON.stringify(traceLogPath)});` +
-      `for (let i = 0; i < ${count}; i++) appendTrace(${JSON.stringify(f.root)}, { slice: 's', agent: process.argv[1], kind: 'edit', fields: ['impl', 'f' + i] });`;
+    const code = `for (let i = 0; i < ${count}; i++) ${stepAppend(f.root, `process.argv[1] + '-' + i`)};`;
     const p = spawn(process.execPath, ['-e', code, tag], { stdio: 'ignore' });
     p.on('exit', (status) => resolve(status));
   });
   const statuses = await Promise.all(Array.from({ length: 8 }, (_, i) => append('a' + i, 25)));
   assert.deepStrictEqual(statuses, Array(8).fill(0));
   const lines = traceText(f).split('\n').filter(Boolean);
-  assert.strictEqual(lines.filter((l) => l.split(' ')[3] === 'edit').length, 200, 'every parallel append landed whole');
-  assert.ok(lines.every((l) => /^\d{4}-\d\d-\d\dT[\d:.]+Z \S+ \S+ \S+/.test(l)), 'no torn line');
+  assert.strictEqual(lines.length, 201, 'every parallel append landed beside the step record');
+  assert.ok(lines.every((l) => JSON.parse(l).kind === 'step'), 'no torn line');
   const r = write(f);
   assert.strictEqual(r.stderr, '', 'after hook and parallel appends: ' + r.stderr);
-  assert.deepStrictEqual(tampers(f), []);
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).trace, sealOf(traceFile(f)));
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).journal, sealOf(traceFile(f)));
   // The lock leaves nothing behind.
   assert.ok(!fs.existsSync(path.join(f.root, 'digest.lock')), 'no lock left');
 });
 
 test('init\'s rotation: a closed run\'s trace moves aside, and the new run starts a fresh digest.', () => {
   const f = fixture();
+  sc(f, ['step', 'set', 'implement', '--root', f.root]);
   for (const s of ['merged', 'reviewed', 'documented', 'submitted', 'shipped', 'closed']) {
     const r = sc(f, ['stage', 'set', s, '--root', f.root]);
     assert.strictEqual(r.status, 0, `stage ${s}: ${r.stderr}`);
   }
   const re = sc(f, ['init', 'feat/demo', 'implementing'], sliceJson);
   assert.strictEqual(re.status, 0, re.stderr);
-  assert.strictEqual(re.stderr, '', 'init over a closed run reports no tamper');
-  assert.ok(fs.readdirSync(f.root).some((e) => /^trace-closed-.*\.log$/.test(e)), 'the old trace moved aside');
-  assert.strictEqual(write(f).stderr, '', 'the verb after the rotation reports no tamper');
-  assert.deepStrictEqual(tampers(f), []);
+  assert.strictEqual(re.stderr, '', 'init over a closed run reports no outside edit');
+  assert.ok(fs.readdirSync(f.root).some((e) => /^trace-closed-.*\.jsonl$/.test(e)), 'the old trace moved aside');
+  assert.ok(!fs.existsSync(traceFile(f)), 'the new run starts with no trace');
+  assert.strictEqual(write(f).stderr, '', 'the verb after the rotation reports no outside edit');
 });
 
 test('discard removes the sidecar with the run.', () => {
@@ -232,7 +235,7 @@ test('discard removes the sidecar with the run.', () => {
   assert.ok(!fs.existsSync(f.root), 'the run root and its sidecar are gone');
 });
 
-test('push then adopt: the ref carries the trace\'s digest, and an adopted run reports no tamper.', () => {
+test('push then adopt: the ref carries trace.jsonl and its digest, and an adopted run reports no outside edit.', () => {
   const f = fixture();
   write(f);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
@@ -240,31 +243,45 @@ test('push then adopt: the ref carries the trace\'s digest, and an adopted run r
   const cleared = sc(f, ['step', 'clear', '--root', f.root]);
   assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
   const ref = 'refs/superdev/demo';
-  const pushedTrace = git(['show', `${ref}:trace.log`], f.origin) + '\n';
+  const pushedTrace = git(['show', `${ref}:trace.jsonl`], f.origin) + '\n';
   const pushed = sealOf(traceFile(f));
-  assert.strictEqual(git(['show', `${ref}:trace.digest`], f.origin), `${Buffer.byteLength(pushedTrace)} ${crypto.createHash('sha256').update(pushedTrace).digest('hex')}`, 'trace.digest matches the pushed trace');
+  assert.strictEqual(git(['show', `${ref}:trace.jsonl.digest`], f.origin), `${Buffer.byteLength(pushedTrace)} ${crypto.createHash('sha256').update(pushedTrace).digest('hex')}`, 'trace.jsonl.digest matches the pushed trace');
   assert.strictEqual(pushed.size, Buffer.byteLength(pushedTrace), 'the pushed trace is the local one');
   for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
   writeDod(f.root);
   const adopted = sc(f, ['adopt', '--root', f.root], body);
   assert.strictEqual(adopted.status, 0, adopted.stderr);
   assert.match(adopted.stdout, /run-state: fetched/, adopted.stdout);
-  assert.strictEqual(adopted.stderr, '', 'adopt reports no tamper');
-  assert.ok(!fs.existsSync(path.join(f.root, 'trace.digest')), 'the unpacked digest moves into the sidecar');
+  assert.strictEqual(adopted.stderr, '', 'adopt reports no outside edit');
+  assert.ok(!fs.existsSync(path.join(f.root, 'trace.jsonl.digest')), 'the unpacked digest moves into the sidecar');
+  assert.strictEqual(traceText(f), pushedTrace, 'adopt unpacked the pushed trace');
   const next = write(f);
-  assert.strictEqual(next.stderr, '', 'the verb after adopt reports no tamper: ' + next.stderr);
-  assert.deepStrictEqual(tampers(f), []);
+  assert.strictEqual(next.stderr, '', 'the verb after adopt reports no outside edit: ' + next.stderr);
   // An adopt that keeps the local trace keeps the local sidecar's trace digest: only the ledger, which adopt rebuilds, is sealed anew.
   const side = path.join(f.root, 'digest.json');
-  const localTrace = JSON.parse(fs.readFileSync(side, 'utf8')).trace;
+  const localTrace = JSON.parse(fs.readFileSync(side, 'utf8')).journal;
   fs.rmSync(ledgerFile(f));
-  fs.writeFileSync(side, JSON.stringify({ trace: localTrace }) + '\n');
+  fs.writeFileSync(side, JSON.stringify({ journal: localTrace }) + '\n');
   const kept = sc(f, ['adopt', '--root', f.root], body);
   assert.strictEqual(kept.status, 0, kept.stderr);
-  assert.match(kept.stdout, /kept the local trace\.log/, kept.stdout);
-  assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no tamper');
+  assert.match(kept.stdout, /kept the local trace\.jsonl/, kept.stdout);
+  assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no outside edit');
   assert.ok(JSON.parse(fs.readFileSync(side, 'utf8')).ledger, 'adopt sealed the ledger it rebuilt');
-  assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no tamper');
+  assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no outside edit');
+});
+
+test('A sidecar an older release wrote, under its `trace` key, seals nothing: the first check reseals the trace and reports nothing.', () => {
+  const f = fixture();
+  sc(f, ['step', 'set', 'implement', '--root', f.root]);
+  const side = path.join(f.root, 'digest.json');
+  const old = JSON.parse(fs.readFileSync(side, 'utf8'));
+  fs.writeFileSync(side, JSON.stringify({ ledger: old.ledger, trace: { size: 1, sha256: 'a' } }) + '\n');
+  const r = write(f);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(warnings(r).length, 0, 'an old trace key is dropped silently: ' + r.stderr);
+  const now = JSON.parse(fs.readFileSync(side, 'utf8'));
+  assert.strictEqual(now.trace, undefined, 'the old key is gone');
+  assert.deepStrictEqual(now.journal, sealOf(traceFile(f)), 'the trace is sealed under journal');
 });
 
 
@@ -272,7 +289,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   const f = fixture();
   const lock = path.join(f.root, 'digest.lock');
   const append = () => {
-    const code = `const { appendTrace } = require(${JSON.stringify(traceLogPath)}); process.exit(appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'late'] }) ? 0 : 3);`;
+    const code = `process.exit(${stepAppend(f.root, "'late'")} ? 0 : 3);`;
     const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, 'append behind a lock');
     return r;
@@ -293,13 +310,13 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   assert.ok(fs.existsSync(lock), 'the killed holder left its lock');
   const ahead = new Date(Date.now() + 3600 * 1000);
   fs.utimesSync(lock, ahead, ahead);
-  const code = `const ok = require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'late'] }); console.log(JSON.stringify({ ok }));`;
+  const code = `const ok = ${stepAppend(f.root, "'late'")}; console.log(JSON.stringify({ ok }));`;
   const dead = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 90000, killSignal: 'SIGKILL' });
   assertSpawnDecided(dead, 'append behind a dead holder');
   assert.ok(JSON.parse(dead.stdout).ok, 'an append lands behind the killed holder\'s lock');
-  assert.strictEqual(traceText(f).split('\n').filter((l) => l.includes(' edit impl late')).length, 2, 'both appends landed');
+  assert.strictEqual(records(f).filter((r) => r.name === 'late').length, 2, 'both appends landed');
   assert.ok(!fs.existsSync(lock), 'the lock was broken and released');
-  assert.strictEqual(write(f).stderr, '', 'no tamper after the broken lock');
+  assert.strictEqual(write(f).stderr, '', 'no outside edit after the broken lock');
 });
 
 // No duration is asserted.
@@ -311,7 +328,7 @@ test('#lock-live: a lock a live process holds, younger than the stale age, is wa
     `const fs = require('fs'); const { withRunLock } = require(${JSON.stringify(digestPath)});` +
     `withRunLock(${JSON.stringify(f.root)}, () => { console.log('held'); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000); fs.writeFileSync(${JSON.stringify(marker)}, 'x'); });`], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((resolve) => holder.stdout.once('data', resolve));
-  const code = `const fs = require('fs'); const ok = require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'waited'] });` +
+  const code = `const fs = require('fs'); const ok = ${stepAppend(f.root, "'waited'")};` +
     `console.log(ok && fs.existsSync(${JSON.stringify(marker)}) ? 'after' : 'before');`;
   const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'append behind a live holder');
@@ -355,7 +372,7 @@ test('#lock-owner: a holder whose lock was broken after the stale bound removes 
 
 // The test holds the lock and watches whether the trace appears under it: adopt that moves the trace outside the lock
 // exposes the gap, and the append made in it is what the digest must still match.
-test('#adopt-race: a hook append that lands while adopt moves the trace into place is no tamper, however the two interleave.', async () => {
+test('#adopt-race: a hook append that lands while adopt moves the trace into place is no outside edit, however the two interleave.', async () => {
   const f = fixture();
   write(f);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
@@ -372,18 +389,18 @@ test('#adopt-race: a hook append that lands while adopt moves the trace into pla
     if (fs.existsSync(traceFile(f))) { exposed = true; break; }
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  if (exposed) fs.appendFileSync(traceFile(f), '2026-01-01T00:00:00.000Z scope main edit impl raced\n');
+  if (exposed) fs.appendFileSync(traceFile(f), '{"ts":"2026-01-01T00:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"raced"}\n');
   fs.rmSync(lock, { force: true });
   await done;
   assert.ok(fs.existsSync(traceFile(f)), 'adopt unpacked the trace');
   if (!exposed) {
-    const code = `process.exit(require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(f.root)}, { kind: 'edit', fields: ['impl', 'raced'] }) ? 0 : 3);`;
+    const code = `process.exit(${stepAppend(f.root, "'raced'")} ? 0 : 3);`;
     const late = spawnSync(process.execPath, ['-e', code], { timeout: 60000, killSignal: 'SIGKILL' });
     assertSpawnDecided(late, 'append after adopt');
     assert.strictEqual(late.status, 0);
   }
-  assert.ok(traceText(f).includes('edit impl raced'), 'the raced append is in the trace');
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).trace, sealOf(traceFile(f)), 'the digest matches the trace with the append');
+  assert.ok(records(f).some((r) => r.name === 'raced'), 'the raced append is in the trace');
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).journal, sealOf(traceFile(f)), 'the digest matches the trace with the append');
 });
 
 test('#read-only: status, get, and trace leave every file of the run, its sidecar included, byte for byte, even over an outside edit.', () => {
@@ -398,36 +415,28 @@ test('#read-only: status, get, and trace leave every file of the run, its sideca
   }
   assert.deepStrictEqual(snapshot(f.root), before, 'no file of the run changed');
   assert.ok(!fs.existsSync(path.join(f.root, 'digest.lock')));
-  assertReportedOnce(f, 'ledger.md', 'the tamper those verbs left stands for the next writer');
+  assertReportedOnce(f, 'ledger.md', 'the outside edit those verbs left stands for the next writer');
 });
 
 for (const argv of [['reusable', '--branch', 'main']]) {
-  test(`#reusable: \`suite reusable\` re-seals the ledger when it records a reused run, so it checks the digest first whatever order its flags take, and its \`Suite\` header write reaches the trace as a ledger line. (${argv})`, () => {
+  test(`#reusable: \`suite reusable\` re-seals the ledger when it records a reused run, so it checks the digest first whatever order its flags take, and its \`Suite\` header write records nothing in the trace. (${argv})`, () => {
     const f = fixture();
     const tip = git(['rev-parse', 'main'], f.repo);
     write(f);
     const code = `const { appendTrace } = require(${JSON.stringify(traceLogPath)});` +
-      `appendTrace(${JSON.stringify(f.root)}, { slice: 's', kind: 'run', fields: ['full', 'pass', ${JSON.stringify(tip)}, 'clean', '-', '1', 'cmd', '.'] });`;
+      `appendTrace(${JSON.stringify(f.root)}, { slice: 's', kind: 'run', id: 'a-1-0000', run: 'full', outcome: 'pass', sha: ${JSON.stringify(tip)}, state: 'clean', files: [], ms: 1, command: 'cmd', dir: '.' });`;
     sh(f.repo, `${JSON.stringify(process.execPath)} -e ${JSON.stringify(code)}`);
     sh(f.root, 'echo "outside" >> ledger.md');
     const label = argv.join(' ');
+    const before = traceText(f);
     const r = sc(f, ['suite', '--root', f.root, ...argv]);
     assert.strictEqual(r.status, 0, `${label}: ${r.stderr}`);
     assert.strictEqual(warnings(r).length, 1, `${label}: warns of the outside edit: ${r.stderr}`);
-    assert.deepStrictEqual(tampers(f), ['ledger.md'], `${label}: one tamper line`);
-    const lines = traceText(f).split('\n').map((l) => l.split(' '));
-    const at = (pred) => lines.findIndex((l) => pred(l));
-    const ledgerAt = at((l) => l[3] === 'ledger' && l[4] === 'suite' && l[5] === 'reusable');
-    assert.ok(ledgerAt >= 0, `${label}: the Suite header write is a ledger line`);
-    assert.ok(at((l) => l[3] === 'tamper') < ledgerAt, `${label}: the tamper line comes before the ledger write`);
-    assert.strictEqual(warnings(write(f)).length, 0, `${label}: a later writer records no second tamper`);
-    assert.deepStrictEqual(tampers(f), ['ledger.md'], `${label}: still one tamper line`);
-    // A second call at the same tip finds the header current, so it accepts without writing and traces no ledger line.
-    const reusableLines = () => traceText(f).split('\n').filter((l) => l.split(' ')[3] === 'ledger' && l.split(' ')[4] === 'suite' && l.split(' ')[5] === 'reusable').length;
-    assert.strictEqual(reusableLines(), 1, `${label}: one ledger line before the second call`);
+    assert.strictEqual(traceText(f), before, `${label}: the trace holds the run record alone`);
+    assert.strictEqual(warnings(write(f)).length, 0, `${label}: a later writer reports no second outside edit`);
     const again = sc(f, ['suite', '--root', f.root, ...argv]);
     assert.strictEqual(again.status, 0, `${label}, second call: ${again.stderr}`);
-    assert.strictEqual(reusableLines(), 1, `${label}: an accept that writes no header traces no ledger line`);
+    assert.strictEqual(warnings(again).length, 0, `${label}: the second call reports nothing`);
   });
 }
 

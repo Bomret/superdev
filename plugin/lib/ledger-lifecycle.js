@@ -6,12 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { readLock } = require('./run-lock.js');
+const { listAgentSessions } = require('./agent-sessions.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
   ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, readBullets, tableRowIndexes, sanitizeCell, splitRow,
 } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
-const { appendTrace } = require('./trace-log.js');
+const { appendTrace, TRACE_FILE } = require('./trace-log.js');
 const { readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
@@ -48,24 +50,24 @@ const INIT_ENTRY_STAGES = ['planned', 'implementing'];
 // rotations essentially never collide, and the loop below appends `-2`, `-3`, … while either the ledger
 // name or the trace name is taken, so it never overwrites one that does. Nothing is deleted, so ADR 0007's seven-day
 // trail and `scope-prune`'s contained-or-gone reap rule (ADR 0053) both stand unchanged. The run's
-// `trace.log` moves aside first, to `trace-<stage>-<date>.log` under the same name stem, so the new run's
-// trace holds only its own lines. A trace that cannot be moved stops init with the ledger still in place;
+// `trace.jsonl` moves aside first, to `trace-<stage>-<date>.jsonl` under the same name stem, so the new run's
+// trace holds only its own records. A trace that cannot be moved stops init with the ledger still in place;
 // a ledger that cannot be moved puts the moved trace back and stops init, so both files stay in place —
 // and when the trace cannot go back either, init stops naming the stranded trace's path; a run that
 // recorded no trace rotates its ledger alone.
 function rotateFinishedLedger(root, stage, log) {
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '');
   let stem = `${stage}-${stamp}`;
-  const taken = (s) => fs.existsSync(path.join(root, `ledger-${s}.md`)) || fs.existsSync(path.join(root, `trace-${s}.log`));
+  const taken = (s) => fs.existsSync(path.join(root, `ledger-${s}.md`)) || fs.existsSync(path.join(root, `trace-${s}.jsonl`));
   for (let n = 2; taken(stem); n++) stem = `${stage}-${stamp}-${n}`;
-  const trace = path.join(root, 'trace.log');
-  const traceDest = path.join(root, `trace-${stem}.log`);
+  const trace = path.join(root, TRACE_FILE);
+  const traceDest = path.join(root, `trace-${stem}.jsonl`);
   let traceMoved = false;
   try {
     fs.renameSync(trace, traceDest);
     traceMoved = true;
   } catch (e) {
-    if (e.code !== 'ENOENT') fail(`cannot move the ${stage} run's trace.log aside (${e.code}) — the ledger stays in place`);
+    if (e.code !== 'ENOENT') fail(`cannot move the ${stage} run's ${TRACE_FILE} aside (${e.code}) — the ledger stays in place`);
   }
   const dest = path.join(root, `ledger-${stem}.md`);
   try {
@@ -86,7 +88,8 @@ function rotateFinishedLedger(root, stage, log) {
   withRunLock(root, () => {
     const side = readSide(root);
     delete side.ledger;
-    delete side.trace;
+    delete side.journal;
+    delete side.traceEdited;
     writeSide(root, side);
   });
   log(`rotated ${stage} ledger to ${dest}`);
@@ -234,6 +237,26 @@ function stripHolder(root) {
   }
 }
 
+// Names the session of a chain step's `step set` as the run lock's holder (INV-0244, ADR 0329): `<root>/run.lock` becomes its first line and
+// `command=<step>`, `step=<step>`, `session=<id>` once a readable `claude agents --json` names `session`. Any other `session`, an absent
+// one included, and a listing that cannot be read or names no session, leave the first line alone, so the lock reads by its mtime. It
+// writes only into an existing regular-file lock, adds no pre-run record, and renames a replacement file over the lock, as `stripHolder` does.
+function setHolder(root, step, session) {
+  try {
+    const lock = path.join(root, 'run.lock');
+    if (!fs.lstatSync(lock).isFile()) return;
+    const held = readLock(lock, 'step');
+    if (!held) return;
+    const id = typeof session === 'string' && SESSION_ID_RE.test(session) ? session.toLowerCase() : null;
+    const listed = id ? listAgentSessions() : {};
+    const holder = listed.ids && listed.ids.has(id) ? [`command=${step}`, `step=${step}`, `session=${id}`] : [];
+    if (!holder.length && !held.holderLines.length) return;
+    writeFileAtomic(lock, [held.first, ...holder].join('\n') + '\n');
+  } catch {
+    // simplicity: silent by design (a failed holder write must not fail the step); ceiling: the lock keeps what it held and reads by it
+  }
+}
+
 const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 
 // Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
@@ -269,13 +292,13 @@ function verbStage(root, sub, value) {
   }
   writeLines(root, setHeader(lines, 'Stage', value));
   if (cur !== value) stripHolder(root);
-  // The trace records the clear as a `step clear` line, so the review-step window reads step lines alone. It follows the write, so a failed write leaves no line.
-  if (closed) appendTrace(root, { kind: 'ledger', fields: ['step', 'clear'] });
+  // The trace records the clear as a `step` record. It follows the write, so a failed write leaves no record.
+  if (closed) appendTrace(root, { kind: 'step', op: 'clear' });
   return closed;
 }
 
 // The chain step a command has started and not yet completed (ADR 0140, run-state `## The ledger`).
-// Returns whether the caller traces the call: `set` always (a repeated step is a new start), `clear` only when a step stood.
+// Returns whether the caller records a `step`: `set` always (a repeated step is a new start), `clear` and `block` only when a step stood.
 const STEPS = ['plan', 'implement', 'review', 'document', 'submit', 'ship', 'verify-ship', 'wrap-up'];
 function verbStep(root, sub, value) {
   const lines = readLines(root);
@@ -327,4 +350,4 @@ function verbSlice(root, id, status, range) {
   fail(`no slice row with id "${id}" in ${ledgerPath(root)}`);
 }
 
-module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), validateLabel, STEPS };
+module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), setHolder, validateLabel, STEPS };

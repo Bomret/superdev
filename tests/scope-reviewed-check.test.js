@@ -70,7 +70,7 @@ test('a recorded ancestor tip, unchanged criteria, and a recent git: the delta s
 });
 
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
-const runFiles = (f) => ['ledger.md', 'trace.log', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
+const runFiles = (f) => ['ledger.md', 'trace.jsonl', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
 // Rewrites the record's line in the fixture's ledger, as a ledger from another run or a hand edit would carry it.
 const writeRecord = (f, value) => {
   const text = fs.readFileSync(ledgerFile(f), 'utf8');

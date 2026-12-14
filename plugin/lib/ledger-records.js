@@ -154,7 +154,7 @@ function verbRelated(root, sub, text) {
 // findings, naming the slice by id alone. The slice's progress log is derived from the id (`reports/<id>/progress.md`),
 // so no path is written. `add` refuses an id the slice table lacks and leaves one bullet for an id queued twice;
 // `clear` removes the line once the Minor sweep settles, and succeeds with no change when it is absent. Returns
-// whether the ledger changed, so the caller traces only a write.
+// whether the ledger changed.
 function verbMinors(root, sub, id, argc) {
   if (sub === 'clear' && argc > 1) fail('minors clear takes no argument');
   if (sub === 'add' && argc > 2) fail('minors add takes one slice id');

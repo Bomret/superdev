@@ -9,7 +9,7 @@ what it draws, how to install it, and how its tests run.
 ## Ownership
 
 This document owns the mod's behaviour contract and its working steps. It also owns the mod's place in the
-repository and the fixture pins that couple it to `scope.js`, `plugin/hooks/run-trace.js`, and `plugin/lib/run-lock.js`. Nothing under `plugin/` requires
+repository and the fixture pins that couple it to `scope.js`. Nothing under `plugin/` requires
 the mod. The root marketplace lists it as `superdev-view`, a `git-subdir` entry pinned to the release tag that
 depends on `superdev`, so installing it installs superdev too, and installing superdev installs no pane (ADR 0276).
 An install copies this folder alone, so the folder carries its own `LICENSE` and `NOTICE`, and every file the mod
@@ -60,7 +60,7 @@ rule (`plugin/references/dod-ticks.md`'s `## The note rule`, INV-0190): `m` is e
 scope's `dod.md`, and `n` is the lines whose verdict note is `met:` or `accepted:`, whatever their checkbox shows.
 A bare tick, an unjudged line, and a line noted `not met:` or `ceiling:` count as open. `progress` in
 `hooks/parse.ts` reads the note label as `plugin/lib/dod-line.js` reads it: of the tagged and untagged note boundaries, the one leaving the shorter criterion wins, and a U+2028 or U+2029 inside a line is text, not a line end. The closed scopes follow as dim rows, the most recently closed first, by the
-trace's `ledger stage set closed` line. A closed scope whose trace has no such line comes last. The card
+time of the trace's last `step` record. A closed scope with no `trace.jsonl`, or none holding a `step` record, comes last. The card
 shows the five most recently closed scopes. A fold below them shows the rest on a press and folds them
 again, and its state lives in the `sections` atom like a card's. The other
 cards draw one row per item, the label on the left and its value on the right. When the session checkout
@@ -69,73 +69,50 @@ cards also list that checkout's own `.superdev/dod-draft-*.md` and `.superdev/de
 that both trees hold, the card lists the session checkout's copy. The pane compares the two trees as real paths
 and reads nothing else from the session checkout. A scope row's name is a
 Markdown link without a button's chrome. The pane answers a press on it and opens the scope page, the
-scope run's event log, oldest first. No surface opens the link's URL. `eventLog` in `hooks/parse.ts` reads the
-scope's ledger, `trace.log`, and the `run.lock` mtime to build it. `queuedMinors` in the same file reads the
+scope run's event log, oldest first. No surface opens the link's URL. `eventLog` in `hooks/parse.ts` builds it from the
+scope's ledger and the records `parseTrace` reads from its `trace.jsonl`. The page and the overview row also draw the
+`run.lock` mtime as the lock's age. `queuedMinors` in the same file reads the
 ledger's `**Minors:**` bullets (the Minor queue, ADR 0174). The scope page draws the queue as one dim line under its
 DoD line, `Minors queued: <id>, <id>`, cut to one row. An empty queue draws no line.
 
+`parseTrace` keeps each line that parses to an object with a `ts` that reads as a time, a string `slice`, and a
+`kind` of `step` or `run`. It skips every other line: a torn line, a line that is no object, a `start` or
+`docs-restart` record, and a kind it does not know.
+
 A header line opens each chain command the trace records as started. Its mark is done, stopped, or
-running, and only the running header carries the elapsed time. Every command starts at its
-`ledger step set` line. A repeated `step set` of one command is a start of its own. Until a
-`step set plan` line has passed, the run's first `ledger init` at `planned` starts `plan`. Until a
-`step set implement` line has passed, the first `implementing` stage write starts `implement`. A start
-made from `ledger init` or the `implementing` stage write opens a fallback header. A later `step set` of
-the same command takes that header over only when no log entry was drawn since. Otherwise the step line
-ends the fallback command and opens a new one. An end line follows each command and shows its duration.
-The header shows a stopped mark when the trace records a `step block` for it. A trace with no
-`ledger step set` line that holds a stage write past `merged` was written before the step lines
-existed. The pane draws each stage write after `implement` of such a trace as a plain line under no
-command.
+running, and only the running header carries the elapsed time. Every command starts at its `step` record
+with `op` `set`, and a repeated `set` of one command is a start of its own. The command ends at the next
+`step` record, a `clear`, a `block`, or another `set`. An end line follows each command and shows its
+duration. The header shows a stopped mark when a `block` ended it. A `clear` or `block` with no open
+command draws nothing.
 
 Between the headers the log draws these lines:
-- one line per dispatch run, at the run's start time. An ended run shows its outcome and duration, from its
-  `dispatch-end` line. The pane draws no review verdict: the run trace records none (ADR 0197), and a `verdict` or
-  `final-verdict` line in a trace an older release wrote draws nothing. A run with no recorded end shows
-  `running` and the time from its start to the scan's now, so each rescan advances it. When the scope's `run.lock`
-  is an hour old or older at the scan's now, or absent, such a run shows `lock stale` and no time instead.
-  `LOCK_STALE_MS` in `hooks/parse.ts` holds that bound, the run lock's own staleness threshold. A run that a
-  `dispatch-resume` line reopened is marked `resumed`.
-- one group per slice that a trace line names.
+- one group per slice, as its header row alone.
 - a wait of a minute or more between two commands.
 - a date line on a day change.
 
-A slice group sits where the first trace line naming the slice falls. Every later line whose slice
-field names the slice draws inside the group, also after the slice merged or blocked, and under a later
-command. The group holds the slice's dispatch runs, without the slice id. It holds a summary line for
-each time the slice ran, when any count exists. The summary holds the path-test and suite run counts
-and the review count. A slice that ran more than once also keeps the end line
-of each earlier run, with its status and duration. A slice that goes `blocked` and then `merged`, with no
-`in-progress` line between, keeps the `blocked` end line too, because the header stands for the merge. A slice that only the ledger lists draws no group.
-The group's header row shows these parts in order: the open mark, a time, the status mark, the slice id,
-and the title. The time is the first `in-progress` time, or the first line's time when none exists. The
-status mark comes from the latest `ledger slice` line of the run trace that names the slice. It is ✓
-for `merged`, ✗ for `blocked`, and ▶ for `in-progress`, and absent for any other status. `review ×N`
-counts the slice's completed slice-reviewer dispatches. A dispatch is a slice-reviewer dispatch when the text after
-the last `:` of its agent type is `slice-reviewer`, whatever prefix comes before it. A merged or blocked slice then shows the time
-from its first start to its last end, and an `in-progress` slice shows `running` and the time from its
-first start. A merged group starts closed, unless it holds a run with no recorded end. Every other group
-starts open. The open mark is a Button beside the row's Text parts. A press writes the `groups` plugin
-state atom, keyed by scope and slice id, for the session, and writes no file. The day-change rule runs
-on the flat log and on each group's lines separately. The flat log dates a group by where it sits. A
-group's own lines start from the day of its header time.
+A slice group sits where the slice's first `run` record falls. A slice the ledger lists with no `run`
+record sits after every placed group, in ledger order, with no time. A `run` record of the `scope` slice
+draws nothing. The group's header row shows these parts in order: the time of its first `run` record, the
+status mark, the slice id, the title, its time, and its counts. The status mark comes from the ledger's
+current slice status: ✓ for `merged`, ✗ for `blocked`, ▶ for `in-progress` and `in-review`, and absent for
+any other status. The time runs from the first to the last `run` record. While the ledger reads the slice
+`in-progress` or `in-review`, it shows `running` and the time from the first `run` record to the scan's now
+instead. The counts are `path ✗<fail> ✓<pass>` for the slice's `path` runs and `suite ✗<fail> ✓<pass>`
+for its `full` runs, each drawn only when it counts a run. A `selector` or `timing` run counts in
+neither.
 
-One dispatch can have several runs, because a `dispatch-resume` line reopens it. A dispatch can have a
-run with no recorded end. A slice can have started and not ended. One line above the log counts those
-dispatches and slices when any exist. That line and the overview row's `N running` count leave out a dispatch
-whose run reads `lock stale`. They still count a started slice, because the ledger records it. One line after the log
+One line above the log counts the slices the ledger reads `in-progress` or `in-review`, when any exist.
+The overview row's `N running` is the same count, whatever the run lock's age. One line after the log
 names the commands still ahead, when any remain, or `closed` once the scope has closed. That ahead line
-is absent when the trace records no command yet, when the trace predates the step lines and is past
-`implement`, and when no command is left.
+is absent when the trace records no command yet, and when no command is left.
 
 The pane cuts every log line to one row. Each line is a row Box of sibling Text parts, and no Text
 holds a nested Text, because desktop wraps a nested Text at its child instead of cutting the line.
 When a line is too wide, only the part that `row()` in `hooks/register.tsx` flags `shrink` gives up
-width. Every other part keeps its width. On a dispatch run line it is the agent type and, outside a
-group, the slice. On a header or command end line it is the command name. On a slice group
-header it is the title, and a header with an empty title draws no title part. On an earlier run's end
-line inside a group it is the status. On a stage, wait, date, or ahead line it is the label after the
-time and mark. A slice summary line is one dim part that shrinks. A wait, date, or ahead line has only
-that label part.
+width. Every other part keeps its width. On a header or command end line it is the command name. On a
+slice group header it is the title, and a header with an empty title draws no title part. On a wait,
+date, or ahead line it is the line's one label part.
 
 The pane rescans every 3 s, on the `/superdev-view` command, and on a press on a scope row. At most one scan runs
 at a time. A request while a scan runs queues one follow-up scan, which starts when the running scan ends. Every
@@ -143,11 +120,10 @@ later request in that window shares the follow-up. The command and a scope press
 scan that started after their own request. A scan that fails at any step stores nothing, so the pane keeps the
 last snapshot until the next good scan. Before the first good scan, the pane shows its scanning notice.
 
-The scan reads a closed scope's whole trace while its page is open. Otherwise it reads that trace once, for
-the close time, and keeps the time in memory, because a closed trace does not change. The scope stays in the list until
-`plugin/hooks/scope-prune.js` reaps its run root. The pane attributes an agent to the scope whose trace
-records it and to the slice that trace line names. Therefore `plugin/lib/dispatch.js`'s
-`recordDispatch`, which `plugin/hooks/run-trace.js` calls, is the one attribution rule. `tests/run-trace-dispatch.test.js` holds its cases (INV-0136).
+The scan keeps each scope's parsed trace in memory with the `trace.jsonl` size and mtime it read, and reads
+and parses the trace again only when either changed. It derives the ledger's parts on every scan, so a
+ledger status change moves a slice's mark with the trace unread. A closed scope stays in the list until
+`plugin/hooks/scope-prune.js` reaps its run root.
 
 ## Work Guidance
 
@@ -170,22 +146,19 @@ command as one step, so CI's full-suite check covers them. The selector's `--rel
 `mods/superdev-view/`. Each pane test case imports `test` from `hooks/testkit.ts`, which bounds a case at 60 s of wall
 clock instead of the kit's 5 s default: the bound counts time a case spends descheduled and only catches a hang.
 
-`hooks/parse.ts` reads the ledger, the run trace, and the Definition-of-Done lines that `scope.js` and
-`plugin/hooks/run-trace.js` write. One fixture file and one pin hold each coupling:
+`hooks/parse.ts` reads the ledger, the run trace, and the Definition-of-Done lines that `scope.js` writes. One
+fixture file and one pin hold each coupling:
 
 - The ledger pin in `tests/scope-ledger.test.js` asserts that `scope.js` writes the lines in
   `hooks/ledger-fixtures.ts`.
 - The reviewed-tip pin in `tests/scope-reviewed.test.js` asserts that `scope.js` writes the ledger in
-  `hooks/ledger-fixtures.ts`'s `LEDGER_REVIEWED_LINES` and the trace lines in `hooks/trace-fixtures.ts`'s
-  `TRACE_REVIEWED_LINES`, with its own sha and digest in the record's place.
-- The trace pin in `tests/run-trace-dispatch.test.js` asserts that `plugin/hooks/run-trace.js` writes the lines in
-  `hooks/trace-fixtures.ts`.
+  `hooks/ledger-fixtures.ts`'s `LEDGER_REVIEWED_LINES`, with its own sha and digest in the record's place.
+- The trace pins hold `hooks/trace-fixtures.ts`'s `TRACE_RECORDS`: `tests/scope-trace.test.js` asserts that the step
+  verbs write exactly its `step` records, and `tests/scope-test-verb-record.test.js` asserts that its `run` records
+  carry exactly the keys `scope.js test` writes.
 - The DoD line pin in `tests/scope-dod-line.test.js` asserts that `scope.js dod-line` writes the lines in
   `hooks/dod-fixtures.ts`, one per verdict, tagged and untagged (INV-0190). `tests/scope-dod-open.test.js` also reads
   `hooks/dod-fixtures.ts` and asserts that `scope.js dod-open` agrees with `dod-line` on every line in it.
-
-- The lock pin in `tests/scope-open.test.js` asserts that `LOCK_STALE_MS` in `hooks/parse.ts` equals
-  `plugin/lib/run-lock.js`'s `STALENESS_MS`.
 
 `hooks/parse.test.ts` parses each fixture file. A change to the ledger, trace, or DoD line layout fails one of these
 suites, so the change updates `hooks/parse.ts` and the fixture file together.

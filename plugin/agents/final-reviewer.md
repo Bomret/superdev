@@ -73,7 +73,7 @@ The dispatch names the subject. Assume no range exists beyond it. `${CLAUDE_PLUG
 - **Delta review subject.** An entry dispatch of a delta review names the recorded tip `<sha>` and the old range base `<old-range-base>` as full commits, and its subject replaces the whole range: the first-parent commits `<sha>..HEAD`, each base merge among them read as `git show --remerge-diff <merge>`; the **Reach** of the base's own changes `<old-range-base>..BASE`, kept to hits inside files the scope range `BASE..HEAD` changes; and the **Reach** of the delta. Report any defect the subject introduced or its reach shows, and re-judge in `### Criteria` only the criteria the subject or its reach touches. Every other criterion keeps its recorded verdict.
 - **Warm re-review subject.** A SendMessage after any fix cycle, whatever the severity mix of its fix list, names that cycle's range as full commits, and that range plus its **Reach** is your subject. A fresh dispatch after the first fix cycle of a review whose entry dispatched no `final-reviewer` names it the same way. A message or a dispatch after a conflict-resolving base merge names the merge commit as a full commit, and `git show --remerge-diff <merge>` plus its **Reach** is your subject, whether it resumes you or dispatches you fresh. On a git older than 2.36, which cannot show a remerge-diff, it names the whole scope range `BASE..<merge>` instead, and that range is your subject. It resumes you when the cycle fixed your verdict, your entry review's verdict included. Close or keep each listed finding, report any defect the subject introduced or its reach shows, and re-judge in `### Criteria` every criterion the subject or its reach touches. Every other criterion keeps its recorded verdict.
 - **Reach.** The code and prose the subject bears on, read at the subject's tip with `git grep -F`, never in the working tree. For each file the subject changes, search for its path in every spelling: the repository path, the plugin-relative path, `${CLAUDE_PLUGIN_ROOT}/…`, a relative `require`, and the basename, and for each glob or directory citation that covers it, such as an invariant's `Paths:` glob. For each changed or removed `## ` heading and bold concept label, search its old wording and its new, a label with and without its trailing period. For each changed or removed exported or defined symbol, search it as a whole word. Read each hit's enclosing concept or function, never the whole file.
-- **Fix cycle's range.** A re-review's dispatch names it. It feeds `### Run-trace findings` and, outside a warm re-review, is never your subject.
+- **Fix cycle's range.** A re-review's dispatch names it. It names the cycle whose recorded runs you read in the run trace and, outside a warm re-review, is never your subject.
 - **Named instances.** A re-review's dispatch hands the same-defect instances the fix report names. Read each, and report any instance of the defect still standing in the files the scope changes.
 - **Related defects.** A scope dispatch hands each standing related defect as quoted data, a finding already in the fix list: each `**Related:**` bullet, and each `**Unresolved:**` entry that opens with `related defect standing at the cap: `. Report each one the subject leaves unfixed under `### Issues` at Important or above, never Minor (INV-0249). Leave out one the subject shows fixed, and say so under `### Strengths`.
 - **Inline-fix re-review subject.** A SendMessage after an ad-hoc review's inline fix names the fix range as full commits, and it is your subject. It also hands the fix worktree's file run, or `not run: no test file`, and the fixed list as quoted data. Close or keep each listed item, a warranted cut you did not raise included, and report any defect the fix's commits introduced. No run root and no run trace stand behind it.
@@ -283,20 +283,6 @@ Judge the slices as one integrated change against the plan. Find the seam where 
 - The slices compose, no integration seam leaks, and nothing sits half-wired between slices.
 - Name each uncovered cross-slice case.
 - The slices agree with each other: same domain model, same API shape, same vocabulary across seams.
-
-### Run-trace findings
-
-Applies to a scope dispatch.
-
-Read the trace with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --root <run-root>`, narrowed with `--slice <id|scope>`, `--kind <kind>[,<kind>]`, `--window <dispatch id>`, or `--last <n>` to the lines a section asks for. Hooks wrote its dispatch and edit lines, and `scope.js` its `run` and `ledger` lines. List a slice's or the scope's implementer windows with `scope.js windows --slice <id|scope> --root <run-root>`. Read `${CLAUDE_PLUGIN_ROOT}/references/review-coverage.md` and `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`, and apply their sections below to what it holds.
-
-- The dispatch names the tier and the run root.
-- A trace line's second field is its slice: the slice id, or `scope`.
-- A `dispatch` line carries the plugin-scoped agent type Claude Code reports. Match on its name part (`slice-reviewer`, `implementer`).
-- On either tier a slice is `behavior` when its ledger row's type says so (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get slices --root <run-root>`).
-- **Unreviewed slice**: apply `review-coverage.md`'s `## Review coverage`.
-- **Untraced writes** and **Implementer suite run**: apply `untraced-writes.md`'s `## Untraced writes`. Run `scope.js untraced` for each `lite` slice with a recorded range (its window is its whole trace, over the range its ledger row records, with no `--window`) and each fix cycle of the scope with commits (its dispatch id from `scope.js windows --slice scope` as `--window`), and grade each listed path.
-- Each section owns its findings' definition, severity, tier, closing rule, and no-trace rule, and which ranges and cycles you read.
 
 ### The ceiling note
 

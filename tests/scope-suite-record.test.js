@@ -168,7 +168,7 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
 
   // The run trace backs reuse (ADR 0117, INV-0017): `traceRun` records one run line for a root.
   const traceRun = (rt, kind, result, sha, tree) =>
-    appendTrace(rt, { kind: 'run', fields: [kind, result, sha, tree] });
+    appendTrace(rt, { kind: 'run', run: kind, outcome: result, sha, state: tree, files: [] });
 
   // suite reusable: a green record on the exact tip is reusable (path-scoped reuse, INV-0017).
   assert.ok(callIn(['suite', 'set', 'green', newSha, ...SR], suiteRepo).ok, 'suite set green newSha');
@@ -392,4 +392,6 @@ test('isTestPath: the one test-path classifier (ADR 0128)', () => {
   assert.ok(isTestPath(paths('lib/**/*.t.js'), 'lib/q/r.t.js') && !isTestPath(paths('lib/*.t.js'), 'lib/q/r.t.js'));
   assert.ok(!isTestPath(paths('/abs/**'), 'abs/x.js') && isTestPath(paths('/abs/**'), 'tests/x.js'), 'a malformed sole entry falls back to the defaults');
   assert.ok(isTestPath(paths('bad entry', 'lib/*.t.js'), 'lib/r.t.js') && !isTestPath(paths('bad entry', 'lib/*.t.js'), 'tests/x.js'), 'a malformed entry is skipped');
+  const defaults = ['services/api/tests/a.bats', 'src/test/java/FooTest.java', 'Libs/Weaver.Core.Tests/FooTests.cs', 'Libs/Weaver.Core.Test/Foo.cs', 'pkg/spec/x_spec.rb', 'src/latest/a.ts', 'contest/b.ts'];
+  assert.deepEqual(defaults.map((p) => isTestPath('', p)), [true, true, true, true, true, false, false], 'default directories match at any depth by whole segment, .Tests and .Test directories too');
 });

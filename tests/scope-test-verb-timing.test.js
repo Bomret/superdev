@@ -5,7 +5,7 @@ const { test, after } = require('node:test');
 require('./fixture-git');
 
 // Suite for plugin/scripts/scope.js's `test timing` kind: it runs the `## Timing command` span of `verification.md` from the
-// tree root under a Test slot, passes the output through, exits with the command's own status, records a `timing` run line
+// tree root under a Test slot, passes the output through, exits with the command's own status, records a `timing` run record
 // inside a run tree and nothing outside one, prints its own run time, and refuses an unconfigured command or any further
 // argument before it takes a slot (ADR 0291, INV-0212, INV-0069).
 
@@ -72,14 +72,14 @@ test('`test timing extra` and `test timing --since HEAD` are refused, starting n
 // The `<ms>` of a `test: timing ran <ms> ms` stderr line, or null where the output holds none.
 const ranMs = (stderr) => { const m = /^test: timing ran (\d+) ms$/m.exec(stderr); return m && Number(m[1]); };
 
-test('Inside a run tree a `timing` run appends one run line of kind `timing`, and its stderr run-time line carries the line\'s own <ms>.', () => {
+test('Inside a run tree a `timing` run appends one run record of kind `timing`, and its stderr run-time line carries the record\'s own ms.', () => {
   const sha = config(timing('echo TIMINGRAN'));
   reset();
   r = verb(['timing']);
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40}$/, '')), [`03 main run timing pass ${sha} clean - echo\\x20TIMINGRAN .`], 'one timing run line');
-  const raw = fs.readFileSync(path.join(root, 'trace.log'), 'utf8').trim().split(' ');
-  assert.equal(ranMs(r.stderr), Number(raw[raw.indexOf('run') + 6]), 'the stderr line and the run line carry the same <ms>: ' + r.stderr);
+  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40}$/, '')), [`03 run timing pass ${sha} clean - echo\\x20TIMINGRAN .`], 'one timing run record');
+  const run = require('../plugin/lib/trace-log.js').readTrace(fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8')).find((e) => e.kind === 'run');
+  assert.equal(ranMs(r.stderr), run.ms, 'the stderr line and the run record carry the same ms: ' + r.stderr);
 });
 
 test('Outside every run tree a `timing` run appends nothing and still prints its run time.', () => {

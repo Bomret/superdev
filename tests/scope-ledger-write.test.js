@@ -171,7 +171,7 @@ test('A failed write leaves the previous ledger and no temporary file; `stage se
     const f = fixture();
     assert.strictEqual(sc(f, ['step', 'set', 'implement', '--root', f.root]).status, 0);
     const before = ledgerText(f);
-    const trace = () => fs.readFileSync(path.join(f.root, 'trace.log'), 'utf8');
+    const trace = () => fs.readFileSync(path.join(f.root, 'trace.jsonl'), 'utf8');
     const traceBefore = trace();
     fs.chmodSync(f.root, 0o555);
     try {
@@ -185,7 +185,7 @@ test('A failed write leaves the previous ledger and no temporary file; `stage se
     }
     assert.strictEqual(sc(f, ['stage', 'set', 'merged', '--root', f.root]).status, 0);
     assert.ok(!/\*\*Step:\*\*/.test(ledgerText(f)), 'the step is cleared in the ledger');
-    assert.match(trace().slice(traceBefore.length), / step clear/, 'the clear is traced once the ledger shows it');
+    assert.match(trace().slice(traceBefore.length), /"kind":"step","op":"clear"/, 'the clear is traced once the ledger shows it');
   }
 });
 

@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { OURS } = require('../plugin/hooks/run-trace.js');
+const { OURS } = require('../plugin/hooks/spawn-guard.js');
 const { AGENT_RE, appendHint, appendStop } = require('../plugin/lib/steering.js');
 
 const plugin = path.join(__dirname, '..', 'plugin');
@@ -195,6 +195,6 @@ test('a file with no stop denies nothing, and a malformed file with a stop line 
   assert.strictEqual(run(implementer(), bad).status, 0);
 });
 
-test('the lib\'s agent-name pattern is the run-trace hook\'s OURS', () => {
+test('the lib\'s agent-name pattern is the spawn-guard hook\'s OURS', () => {
   assert.strictEqual(AGENT_RE.source, OURS.source);
 });

@@ -57,7 +57,7 @@ function fixture({ scope = SCOPE, files = true, doc = true } = {}) {
   fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger — x\n\n**Stage:** planned\n**Step:** implement\n');
   if (files) {
     fs.writeFileSync(path.join(root, 'dod.md'), 'dod\n');
-    fs.writeFileSync(path.join(root, 'trace.log'), '2026-01-01T00:00:00Z a b\n');
+    fs.writeFileSync(path.join(root, 'trace.jsonl'), '{"ts":"2026-01-01T00:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"implement"}\n');
     fs.writeFileSync(path.join(root, 'interfaces.md'), 'iface\n');
     fs.writeFileSync(path.join(root, 'reports', 'S1', 'progress.md'), 'p\n');
   } else {
@@ -91,7 +91,7 @@ test('#first-push: the ref is absent; the tree holds exactly the handoff items, 
   const r = step(f);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /run-state: sent/);
-  assert.deepStrictEqual(remoteFiles(f), ['dod.md', 'interfaces.md', 'reports/S1/progress.md', 'trace.digest', 'trace.log']);
+  assert.deepStrictEqual(remoteFiles(f), ['dod.md', 'interfaces.md', 'reports/S1/progress.md', 'trace.jsonl', 'trace.jsonl.digest']);
   assert.strictEqual(git(['show', `${refName}:interfaces.md`], f.origin), 'iface');
   assert.strictEqual(git(['show', `${refName}:reports/S1/progress.md`], f.origin), 'p');
 });
@@ -102,7 +102,7 @@ test('#tails: a run root holding an Output tail pushes a ref that holds no tail 
   fs.writeFileSync(path.join(f.root, 'tails', 'abc.log'), 'secret output\n');
   const r = step(f);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(remoteFiles(f), ['dod.md', 'interfaces.md', 'reports/S1/progress.md', 'trace.digest', 'trace.log']);
+  assert.deepStrictEqual(remoteFiles(f), ['dod.md', 'interfaces.md', 'reports/S1/progress.md', 'trace.jsonl', 'trace.jsonl.digest']);
 });
 
 test('#block and #parentless: block pushes the same way; a second push is a parentless commit.', () => {
@@ -343,7 +343,7 @@ test('#empty: no item exists, an empty tree is pushed.', () => {
   const f = fixture({ files: false });
   const r = step(f);
   assert.match(r.stdout, /run-state: sent/);
-  assert.deepStrictEqual(remoteFiles(f), ['trace.digest', 'trace.log'], 'only the trace the step itself wrote, with its digest');
+  assert.deepStrictEqual(remoteFiles(f), ['trace.jsonl', 'trace.jsonl.digest'], 'only the trace the step itself wrote, with its digest');
 });
 
 test('#url-remote: a `Remote:` given as a URL records a seen tip, so a second push succeeds.', () => {
@@ -374,7 +374,7 @@ test('#seen-unwritable:the push lands but the seen tip cannot be recorded; the l
 
 test('#empty-tree: a root with none of the handoff items pushes an empty tree.', () => {
   const f = fixture({ files: false });
-  fs.rmSync(path.join(f.root, 'trace.log'), { force: true });
+  fs.rmSync(path.join(f.root, 'trace.jsonl'), { force: true });
   const out = pushRunState(f.root, f.repo);
   assert.match(out, /run-state: sent/, out);
   assert.deepStrictEqual(remoteFiles(f), []);

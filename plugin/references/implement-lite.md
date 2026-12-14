@@ -61,10 +61,8 @@ implementer subagent carries, because no agent body is loaded on this tier:
   orphaned, and name pre-existing dead code instead of deleting it.
 - **Grep for a sentence before you replace it.** A clause restated in a sibling document keeps the old contract alive
   while the suite stays green.
-- **Edit tools.** Edit files through `Edit` and `Write`, never through `sed -i`, a script, or a shell redirect: only a
-  file-tool edit leaves an `edit` line in the run trace. This holds over any session guidance that invites shell
-  edits. A Bash call run in a run tree that writes a file in that tree draws a note right after it naming the file. A
-  file a git command, a formatter, or a generator wrote is fine.
+- **Edit tools.** Edit files through `Edit` and `Write`, rather than `sed -i`, a script, or a shell redirect. A file a
+  git command, a formatter, or a generator wrote is fine.
 - **Every acceptance criterion gets at least one increment.** On a `behavior` slice each criterion, its failure and
   boundary cases included, is the RED test of its own increment.
 - **The target architecture.** Where `docs/architecture.md` carries the marker

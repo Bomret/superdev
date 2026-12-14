@@ -3,7 +3,7 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's `test` verb, the Output tail a failing run leaves: its file, its `tail=` mark, its caps,
+// Suite for plugin/scripts/scope.js's `test` verb, the Output tail a failing run leaves: its file, its record's `tail`, its caps,
 // its pruning, and the cases that write none (ADR 0316, INV-0240). Split by case group so the concurrent runner packs the slow suites.
 
 const assert = require('node:assert');
@@ -22,10 +22,10 @@ const { D, S, verif, sh, verb, reset, traceFile, end } = testVerbFixture();
 const root = path.join(D, '.superdev', 'scopes', 'demo');
 const tails = path.join(root, 'tails');
 const runLines = () => (fs.existsSync(traceFile) ? readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run') : []);
-const tailMark = (e) => (e.fields.find((f) => f.startsWith('tail=')) || '').slice(5);
+const tailMark = (e) => e.tail || '';
 const clean = () => { reset(); fs.rmSync(tails, { recursive: true, force: true }); };
 
-test('A passing run writes no tail; a failing run writes the tail its line names, streams its output, and exits with the command\'s code.', () => {
+test('A passing run writes no tail; a failing run writes the tail its record names, streams its output, and exits with the command\'s code.', () => {
   clean();
   verif('echo fine', 'true');
   assert.equal(verb(['full']).status, 0);
@@ -40,7 +40,7 @@ test('A passing run writes no tail; a failing run writes the tail its line names
   const e = runLines()[0];
   const mark = tailMark(e);
   assert.match(mark, /^tails\/[0-9a-z]+-\d+-[0-9a-f]{4}\.log$/, 'a run-root-relative mark');
-  assert.equal(e.fields[e.fields.length - 1], `tail=${mark}`, 'the mark ends the line');
+  assert.equal(mark, `tails/${e.id}.log`, 'the tail is named for the run id');
   const body = fs.readFileSync(path.join(root, mark), 'utf8');
   assert.ok(body.includes('to-out') && body.includes('to-err'), 'the tail holds both streams: ' + body);
 });
@@ -90,7 +90,7 @@ test('The newest 20 tails stay, and slicetrees of one run root keep one tail eac
   assert.deepEqual(runLines().map((e) => e.slice).sort(), ['03', '04']);
 });
 
-test('A tail that cannot be written leaves the line without the mark and the exit code unchanged.', () => {
+test('A tail that cannot be written leaves the record without its tail and the exit code unchanged.', () => {
   clean();
   verif('exit 3', 'true');
   fs.writeFileSync(tails, 'in the way');
@@ -110,7 +110,7 @@ test('A reused pass writes no tail, and a failing run elsewhere at the same tree
   const pe = runLines().pop();
   const pmark = tailMark(pe);
   assert.match(pmark, /^tails\/[0-9a-z]+-\d+-[0-9a-f]{4}\.log$/, 'a failing path run names a run-root-relative mark');
-  assert.equal(pe.fields[pe.fields.length - 1], `tail=${pmark}`, 'the mark ends the path run\'s line');
+  assert.equal(pmark, `tails/${pe.id}.log`, 'the path run\'s tail is named for its run id');
   assert.ok(fs.readFileSync(path.join(root, pmark), 'utf8').includes('path-out'), 'the path run\'s tail holds its output');
   const r = verb(['full']);
   assert.match(r.stdout, /test: passed at [0-9a-f]+ by /, 'the earlier pass is reused after the tail was written: ' + r.stdout);

@@ -190,10 +190,12 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
 
 **What the check does not cover.** Applies to a reader judging a `live` or `stale` verdict.
 
-- A run that writes no trace line for over an hour, such as a long read-only reviewer dispatch: its lock goes stale
-  while it works.
-- A session end: its closing trace lines leave the lock fresh for an hour after the session stopped.
-- Another session's work in the run's trees: its trace lines keep the run's lock fresh too.
+- A lock without a holder whose run writes no trace record for over an hour, such as a long read-only reviewer dispatch:
+  it goes stale while it works. A step verb and a `scope.js test` run write records; no other ledger write does. A lock
+  with a holder reads live while its session is listed, however old, so the dispatch leaves it live.
+- A session end: a lock without a holder stays fresh for an hour after the run's last trace record, however the session
+  ended. A lock with a holder reads dead as soon as its session is no longer listed, at any age.
+- Another session's `scope.js` calls on the run: their trace records keep the run's lock fresh too.
 - An identity scheme: this check reads the lock's mtime and its holder lines and never its first line, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.
@@ -225,8 +227,7 @@ Never create the lock: a missing lock there means no live run to refresh. A cond
 lock's content (`## Conducted`'s **The run lock**).
 
 **Liveness by mtime.** Applies to every reader of the lock. The lock's mtime marks the run as live across the whole
-chain, and a lock older than an hour is dead (INV-0244). A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young (ADR 0322). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every line written to the run's `trace.log` refreshes it too, from the
-run-trace hook's edit, run, and dispatch lines and the `scope.js` verbs' lines; that refresh creates no lock and
+chain, and a lock older than an hour is dead (INV-0244). A lock naming a holder (`session=<id>` after its first line) is the exception: it is live exactly while a readable `claude agents --json` lists that id, however old, and dead once its holder is no longer listed, however young (ADR 0322). A listing that fails, hangs past its bound, or cannot be read leaves the lock to its mtime. Every record `appendTrace` writes to the run's `trace.jsonl` refreshes it too; that refresh creates no lock and
 leaves its content as it is.
 
 ## The scope's range base

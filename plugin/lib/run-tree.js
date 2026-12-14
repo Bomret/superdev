@@ -11,7 +11,7 @@ const { isTestPath: testPathOf } = require('./verification.js');
 const { drivePath } = require('./drive-path.js');
 const { gitSpawn } = require('./git-spawn.js');
 
-// The bound on each `git` call a run line needs; a call past it records `unknown` for its field (INV-0009).
+// The bound on each `git` call a run record needs; a call past it records `unknown` for its field (INV-0009).
 const GIT_BOUND_MS = 1500;
 
 function gitOut(tree, args) {
@@ -83,7 +83,7 @@ function canonical(dir) {
   try { return fs.realpathSync(p); } catch { return p; }
 }
 
-// The directory `dir` as the run line's last field: relative to `tree`, `/`-separated, `.` at the tree root. A directory outside the
+// The directory `dir` as the run record's `dir` field: relative to `tree`, `/`-separated, `.` at the tree root. A directory outside the
 // tree is its own relative path (`..` first, or absolute across drives), never `.`.
 function relDir(tree, dir) {
   const rel = path.relative(canonical(tree), canonical(dir)).split(path.sep).join('/');
@@ -106,7 +106,7 @@ function lazyToplevel(cwd) {
   return top;
 }
 
-// A path as a file run, an edit line, or an older focused record wrote it (as typed: `./x`, a directory, absolute) reduced to a root-relative
+// A path as a file run, an older edit line, or an older focused record wrote it (as typed: `./x`, a directory, absolute) reduced to a root-relative
 // POSIX path, or null where it names nothing inside the tree. `top` is the tree root, read once and lazily.
 function rootRelative(p, top) {
   let s = p.replace(/\\/g, '/');

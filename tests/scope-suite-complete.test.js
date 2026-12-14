@@ -13,7 +13,7 @@ const { appendTrace } = require(scopePath);
 // A green record carries across a non-Markdown delta where the tip's verification.md declares the focused selector
 // complete, the selector command takes `{paths}`, and a passing clean selector run at the tip covered every changed path.
 test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
-  const { encodePaths, encodeArgs } = require('../plugin/lib/trace-log.js');
+  const { runRecord } = require('./trace-record');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const vRel = path.join('docs', 'agents', 'verification.md');
   const verification = (extra) => `# V\n\n\`\`\`\nnode all.js\n\`\`\`\n${extra || ''}`;
@@ -43,7 +43,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
           '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n',
         'utf8'
       );
-      for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
+      for (const l of lines) appendTrace(rt, runRecord(l));
       return rt;
     };
     const commit = (file, content) => {
@@ -56,7 +56,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     return { repo, R, root, commit, reusable };
   };
   const base = (R) => ['full', 'pass', R, 'clean'];
-  const focused = (sha, paths, result, tree) => ['selector', result || 'pass', sha, tree || 'clean', encodePaths(paths)];
+  const focused = (sha, paths, result, tree) => ['selector', result || 'pass', sha, tree || 'clean', paths];
   const cases = [];
   const cleanup = () => cases.forEach((f) => fs.rmSync(f.repo, { recursive: true, force: true }));
   const make = (text) => { const f = fixture(text); cases.push(f); return f; };
@@ -66,9 +66,9 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
     let r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), focused(T, ['src/a.js'])]));
     assert.ok(r.ok && r.out === 'reusable', 'a covering clean selector run carries a green record: ' + (r.err || ''));
 
-    // A run line in the layout with the duration and the arguments field reads as one without them (the lines above): same verdict. The old reader ignores trailing fields, so this pins that the reader keeps ignoring them.
-    r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), [...focused(T, ['src/a.js']), '120', encodeArgs(['focus.js', 'src/a.js'])]]));
-    assert.ok(r.ok && r.out === 'reusable', 'a covering selector run with the arguments field carries a green record: ' + (r.err || ''));
+    // A run record holding its duration and command reads as one without them (the records above): same verdict.
+    r = f.reusable(f.root(`green @ ${f.R}`, [base(f.R), [...focused(T, ['src/a.js']), '120', 'focus.js src/a.js']]));
+    assert.ok(r.ok && r.out === 'reusable', 'a covering selector run with its duration and command carries a green record: ' + (r.err || ''));
 
     // A `whole` record an earlier release wrote backs nothing, and `--whole` is an unknown option.
     r = f.reusable(f.root(`green @ ${f.R} whole`, [['full', 'pass', f.R, 'clean'], focused(T, ['src/a.js'])]));
@@ -99,7 +99,7 @@ test('suite reusable: the complete-selector carry (ADR 0175, INV-0017)', () => {
       [[focused(T, ['src/a.js'], 'pass', 'dirty')], /dirty/, 'a dirty selector run'],
       [[['selector', 'pass', T, 'clean', '-']], /no recorded path set/, 'a run with no path set'],
       [[['selector', 'pass', T, 'clean']], /no recorded path set/, 'a run line with no path field'],
-      [[['focused', 'pass', T, 'clean', encodePaths(['src/a.js'])]], /no selector run is recorded at the tip/, 'a focused run an earlier release wrote'],
+      [[['focused', 'pass', T, 'clean', ['src/a.js']]], /no selector run is recorded at the tip/, 'a focused run an earlier release wrote'],
       [[focused(T, ['src/other.js'])], /fewer|cover/, 'a run covering fewer paths'],
       [[focused(T, ['src/a.js']), ['full', 'fail', T, 'clean']], /full run at the tip failed/, 'a failed full run'],
       [[focused(T, ['src/a.js']), ['path', 'fail', T, 'clean', 'tests/x.test.js']], /path run at the tip failed/, 'a failed path run'],

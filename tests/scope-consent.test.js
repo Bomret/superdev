@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `consent` verb (ADR 0268): the operator's carried merge consent, read from a run root's
-// trace.log and its digest sidecar. The verb only reads, so every case writes its own run root in one temporary directory and
+// trace.jsonl and its digest sidecar. The verb only reads, so every case writes its own run root in one temporary directory and
 // checks that the root holds the same files and bytes afterwards.
 
 const { test, after } = require('node:test');
@@ -17,10 +17,11 @@ const { assertSpawnDecided } = require('./spawn-verdict');
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-consent-')));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-// One ledger trace line per step event, in the layout `lib/trace-log.js` writes.
-const line = (fields) => fields === 'tamper-trace'
-  ? '2026-11-20T12:00:00.000Z scope main tamper trace.log\n'
-  : `2026-11-20T12:00:00.000Z scope main ledger ${fields}\n`;
+// One `step` record per step event (`step set <name>`, `step block [<name>]`, `step clear`), as `lib/trace-log.js` writes it.
+const line = (event) => {
+  const [, op, name] = event.split(' ');
+  return JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'step', op, ...(name === undefined ? {} : { name }) }) + '\n';
+};
 const SUBMIT = ['step set submit', 'step clear'];
 const SHIP_BLOCKED = ['step set ship', 'step block ship'];
 
@@ -33,10 +34,10 @@ const rootWith = (events, { trace = true, digest = 'match' } = {}) => {
   fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger\n\n**Stage:** submitted\n');
   if (!trace) return root;
   const bytes = Buffer.from(events.map(line).join(''), 'utf8');
-  fs.writeFileSync(path.join(root, 'trace.log'), bytes);
+  fs.writeFileSync(path.join(root, 'trace.jsonl'), bytes);
   const sealed = digest === 'match' ? bytes : Buffer.concat([bytes, Buffer.from('x')]);
   const state = { size: sealed.length, sha256: crypto.createHash('sha256').update(sealed).digest('hex') };
-  fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ trace: state }) + '\n');
+  fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ journal: state }) + '\n');
   return root;
 };
 // Every file of a root, with its bytes, so a case can show the verb wrote nothing.
@@ -53,8 +54,19 @@ test('Carried: the latest ship step after the last submit step ended in a block 
   assert.strictEqual(verdict(rootWith([...SUBMIT, ...SHIP_BLOCKED])), 'carried', 'a ship blocked after the last submit carries');
   assert.strictEqual(verdict(rootWith([...SUBMIT, ...SHIP_BLOCKED, 'step set review', 'step clear', 'step set document', 'step clear'])),
     'carried', 'the clean exits of review and document keep the consent');
-  assert.strictEqual(verdict(rootWith([...SUBMIT, ...SHIP_BLOCKED, 'step set review', 'stage set documented', 'step clear'])),
+  assert.strictEqual(verdict(rootWith([...SUBMIT, ...SHIP_BLOCKED, 'step set review', 'step clear'])),
     'carried', 'a step clear a stage move writes keeps the consent');
+});
+
+test('Carried: the verbs themselves record submit, ship, and a block of ship, and consent reads them.', () => {
+  const root = path.join(dir, 'verbs');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger\n\n**Stage:** submitted\n');
+  for (const argv of [['step', 'set', 'submit'], ['step', 'clear'], ['step', 'set', 'ship'], ['step', 'block']]) {
+    const r = call([...argv, '--root', root]);
+    assert.ok(r.ok, `${argv.join(' ')}: ${r.err}`);
+  }
+  assert.strictEqual(verdict(root), 'carried');
 });
 
 test('None: no trace at all, an empty trace, and a trace with no submit step.', () => {
@@ -76,22 +88,30 @@ test('None: a block that names no ship step.', () => {
   assert.strictEqual(verdict(rootWith([...SUBMIT, 'step set ship', 'step block'])), 'none', 'a nameless block is no consent');
 });
 
-test('None: a trace that differs from its digest sidecar.', () => {
+test('None: a trace that differs from its digest sidecar, and one a hand edit changed before any writing verb resealed it.', () => {
   assert.strictEqual(verdict(rootWith([...SUBMIT, ...SHIP_BLOCKED], { digest: 'wrong' })), 'none', 'a trace that differs from its digest carries nothing');
-});
-
-// The hand append is followed by one writing call, whose digest check records a `tamper trace.log` line and seals the
-// trace again; that line after the last submit step withdraws the consent.
-test('None: a forged trace a writing verb re-sealed.', () => {
   const root = rootWith(SUBMIT);
-  fs.appendFileSync(path.join(root, 'trace.log'), [...SUBMIT, ...SHIP_BLOCKED].map(line).join(''));
-  const r = call(['step', 'clear', '--root', root]);
-  assert.ok(r.ok, `step clear should not refuse: ${r.err}`);
-  assert.strictEqual(verdict(root), 'none', 'a tamper line naming trace.log after the last submit carries nothing');
+  fs.appendFileSync(path.join(root, 'trace.jsonl'), SHIP_BLOCKED.map(line).join(''));
+  assert.strictEqual(verdict(root), 'none', 'a hand-appended block carries nothing before a reseal');
 });
 
-test('Carried: a tamper line before the last submit step leaves the consent read after it.', () => {
-  assert.strictEqual(verdict(rootWith(['tamper-trace', ...SUBMIT, ...SHIP_BLOCKED])), 'carried', 'a tamper line before the last submit leaves the consent');
+// A writing verb's digest check warns of the outside edit on stderr and reseals the trace, writing no record of its own.
+test('A hand edit a writing verb resealed reads as its records say.', () => {
+  const root = rootWith(SUBMIT);
+  fs.appendFileSync(path.join(root, 'trace.jsonl'), SHIP_BLOCKED.map(line).join(''));
+  const origErr = process.stderr.write;
+  let err = '';
+  process.stderr.write = (s) => { err += s; return true; };
+  let r;
+  try {
+    r = call(['pr', 'set', '7', '--root', root]);
+  } finally {
+    process.stderr.write = origErr;
+  }
+  assert.ok(r.ok, `pr set should not refuse: ${r.err}`);
+  assert.match(err, /trace\.jsonl in .* was changed outside scope\.js/, 'the reseal warns: ' + err);
+  assert.strictEqual(fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8'), [...SUBMIT, ...SHIP_BLOCKED].map(line).join(''), 'the reseal writes no record');
+  assert.strictEqual(verdict(root), 'carried');
 });
 
 test('Refusals: a missing --root, a non-directory --root, and an extra argument each exit 1.', () => {

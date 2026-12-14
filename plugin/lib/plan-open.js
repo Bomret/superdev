@@ -132,8 +132,8 @@ function verbOpen(cwd, args) {
   const lockPath = path.join(root, 'run.lock');
   // `open` names no `--root`, so it checks the run's digest itself, once, before it reads or writes a file of the run (ADR 0227).
   // The check runs once, before any path that writes. A refusal, the `locked` stop, and a cut or attach stop write no file of the run.
-  // A run that passes them writes `run.lock`, writes the ledger through `verbInit` or `verbStep`, and writes the trace with
-  // `appendTrace` beside each; a repeat call with the same nonce at step `plan` writes `run.lock` alone.
+  // A run that passes them writes `run.lock`, writes the ledger through `verbInit` and `verbStep`, and appends a `step` record
+  // beside `verbStep`; a repeat call with the same nonce at step `plan` writes `run.lock` alone.
   try {
     checkRun(root);
   } catch (e) {
@@ -198,12 +198,11 @@ function verbOpen(cwd, args) {
 
   if (!existing) {
     verbInit(cwd, label, 'planned', JSON.stringify({ anchor: PENDING_ANCHOR, slices: [] }), () => {}, true);
-    appendTrace(root, { kind: 'ledger', fields: ['init', label, 'planned'] });
   }
   // A repeat call of the same run leaves the step it already set; every new run records a start of its own (ADR 0147).
   if (!(lock && lock === (held && held.nonce) && step === 'plan')) {
     verbStep(root, 'set', 'plan');
-    appendTrace(root, { kind: 'ledger', fields: ['step', 'set', 'plan'] });
+    appendTrace(root, { kind: 'step', op: 'set', name: 'plan' });
   }
   return report({ word: outcome.word, lines: [`root ${root}`, `lock ${nonce}`] });
 }

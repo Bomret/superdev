@@ -255,7 +255,7 @@ test('a scope row shows its name, its stage in color on the right, a bar segment
     const bar = await ui.find({ key: 'bar-a' })
     if (surface === 'terminal') expect((bar?.children as { props: { color: string }; children: unknown }[]).map(c => [c.props.color, [c.children].flat().join('')])).toEqual([['green', '▬'], ['yellow', '▬'], ['gray', '▬']])
     else expect([svgIn(bar)?.height, fills(String(svgIn(bar)?.source))]).toEqual([4, [HEX.merged, HEX['in-progress'], HEX.todo]])
-    expect(await ui.find({ type: 'Text', text: /^1\/3 slices · DoD 1\/2 · 0 running$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^1\/3 slices · DoD 1\/2 · 1 running$/ })).toBeDefined()
     await ui.press(scopeLink('a'))
     expect(await ui.find({ key: 'back' })).toBeDefined()
     await ui.press({ key: 'back' })
@@ -380,7 +380,7 @@ test('a press writes no file', async ($, on) => {
 
 test('the Scopes card lists closed scopes after active ones as dim rows with closed on the right, and a press opens its whole log', async ($, on) => {
   const { files, lists } = overviewRepo()
-  files[`${R}/scopes/c/trace.log`] = '2026-10-11T10:00:00.000Z scope main ledger init feat/c planned\n2026-10-11T11:00:00.000Z scope main ledger stage set closed'
+  files[`${R}/scopes/c/trace.jsonl`] = '{"ts":"2026-10-11T10:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"plan"}\n{"ts":"2026-10-11T11:00:00.000Z","slice":"scope","kind":"step","op":"clear"}'
   fakeRepo(on, files, lists)
   await $.command.run(runCommand)
   for (const surface of SURFACES) {
@@ -402,11 +402,11 @@ test('the Scopes card lists closed scopes after active ones as dim rows with clo
   }
 })
 
-test("with no scope page open the pane reads a closed scope's trace once, for its close time, and a closed scope's page reads its own", async ($, on) => {
+test("the pane reads a closed scope's unchanged trace once, across scans and its page", async ($, on) => {
   const { files, lists } = overviewRepo()
-  files[`${R}/scopes/c/trace.log`] = '2026-10-11T10:00:00.000Z scope main ledger init feat/c planned'
+  files[`${R}/scopes/c/trace.jsonl`] = '{"ts":"2026-10-11T10:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"plan"}'
   const reads: string[] = []
-  const counted = new Proxy(files, { get: (t, k: string) => (k.endsWith('/trace.log') && reads.push(k), t[k]) })
+  const counted = new Proxy(files, { get: (t, k: string) => (k.endsWith('/trace.jsonl') && reads.push(k), t[k]) })
   fakeRepo(on, counted, lists)
   await $.command.run(runCommand)
   await $.command.run(runCommand)
@@ -414,19 +414,19 @@ test("with no scope page open the pane reads a closed scope's trace once, for it
   expect(reads.filter(p => p.includes('/scopes/c/')).length).toBe(1)
   await ui.press(scopeLink('c'))
   await $.command.run(runCommand)
-  expect(reads.filter(p => p.includes('/scopes/c/')).length).toBeGreaterThan(0)
+  expect(reads.filter(p => p.includes('/scopes/c/')).length).toBe(1)
   expect(await ui.find({ type: 'Text', text: /^ plan$/ })).toBeDefined()
   expect(await ui.find({ type: 'Text', text: /^[✓●]$/ })).toBeDefined()
 })
 
-test('closed scopes list the most recently closed first, by the trace\'s closed stage write, and one with none last', async ($, on) => {
-  const closedTrace = (at: string) => `2026-10-01T09:00:00.000Z scope main ledger init feat/x planned\n${at} scope main ledger stage set closed\n`
+test('closed scopes list the most recently closed first, by the trace\'s last step record, and one with no trace.jsonl last', async ($, on) => {
+  const closedTrace = (at: string) => `{"ts":"2026-10-01T09:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"wrap-up"}\n{"ts":"${at}","slice":"scope","kind":"step","op":"clear"}\n{"ts":"2026-10-20T09:00:00.000Z","slice":"01","kind":"run","run":"path","outcome":"pass"}\n`
   const files: Record<string, string> = {
     [`${R}/scopes/a/ledger.md`]: ledger('implementing', [['01', 'todo']]),
     [`${R}/scopes/old/ledger.md`]: ledger('closed', [['01', 'merged']]),
-    [`${R}/scopes/old/trace.log`]: closedTrace('2026-10-11T10:00:00.000Z'),
+    [`${R}/scopes/old/trace.jsonl`]: closedTrace('2026-10-11T10:00:00.000Z'),
     [`${R}/scopes/new/ledger.md`]: ledger('closed', [['01', 'merged']]),
-    [`${R}/scopes/new/trace.log`]: closedTrace('2026-10-12T09:00:00.000Z'),
+    [`${R}/scopes/new/trace.jsonl`]: closedTrace('2026-10-12T09:00:00.000Z'),
     [`${R}/scopes/bare/ledger.md`]: ledger('closed', [['01', 'merged']]),
   }
   const lists: Record<string, Entry[]> = { [R]: [dir('scopes')], [`${R}/scopes`]: [dir('a'), dir('bare'), dir('old'), dir('new')], [`${R}/scopes/a`]: [], [`${R}/scopes/old`]: [], [`${R}/scopes/new`]: [], [`${R}/scopes/bare`]: [] }
@@ -442,7 +442,7 @@ test('the Scopes card shows the five most recently closed scopes, and a press sh
   const lists: Record<string, Entry[]> = { [R]: [dir('scopes')], [`${R}/scopes`]: [dir('a'), ...names.map(dir)], [`${R}/scopes/a`]: [] }
   names.forEach((n, i) => {
     files[`${R}/scopes/${n}/ledger.md`] = ledger('closed', [['01', 'merged']])
-    files[`${R}/scopes/${n}/trace.log`] = `2026-10-0${i + 1}T10:00:00.000Z scope main ledger stage set closed\n`
+    files[`${R}/scopes/${n}/trace.jsonl`] = `{"ts":"2026-10-0${i + 1}T10:00:00.000Z","slice":"scope","kind":"step","op":"clear"}\n`
     lists[`${R}/scopes/${n}`] = []
   })
   fakeRepo(on, files, lists)

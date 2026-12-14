@@ -27,7 +27,8 @@ export const ledger = (stage: string, rows: ([string, string] | [string, string,
 // `files` and `lists` stay live: a test that edits them sees the next scan read the change.
 // `cwd` is the session's: git answers the main working tree's `.git` only when asked from there.
 // HOME is `/r`, so the pane shows the root as `~/.superdev`.
-// `mtimes` answers `fs.stat` for the paths it names (a held `run.lock`); `hasRoot` false is a repository with no `.superdev`.
+// `mtimes` answers `fs.stat` for the paths it names (a held `run.lock`), and a path in `files` stats as a file of its
+// text's length; `hasRoot` false is a repository with no `.superdev`.
 // `hold` runs before an existence check answers, so a test can keep one waiting.
 // `failing` names the engine calls (`session.cwd`, `fs.exists`, `process.run`, `fs.list`) that fail while they are in it.
 // `git` shapes the repository git answers for: `commonDir`, the shared git directory (`/r/.git` when not given);
@@ -65,7 +66,11 @@ export const fakeRepo = (on: On, files: Record<string, string>, lists: Record<st
   })
   on('fs.stat', async (_$, e) => {
     if (e.resolve && git.realPaths && e.path in git.realPaths) return { value: { kind: 'dir', size: 0, mtimeMs: 0, isLink: true, realPath: git.realPaths[e.path] } as never }
-    return e.path in mtimes ? { value: { mtimeMs: mtimes[e.path] } as never } : { deny: 'ENOENT' }
+    if (e.path in mtimes) return { value: { mtimeMs: mtimes[e.path] } as never }
+    // A file in `files` stats as its length, at mtime 0 unless `mtimes` names it. The descriptor read passes a Proxy's
+    // `get` trap, so a test counting reads through one counts no stat.
+    const f = Object.getOwnPropertyDescriptor(files, e.path)?.value as string | undefined
+    return f === undefined ? { deny: 'ENOENT' } : { value: { kind: 'file', size: f.length, mtimeMs: 0, isLink: false } as never }
   })
   on('ui.open', async () => ({ value: { isPlaced: true as const } }))
   return mock.clock(on)

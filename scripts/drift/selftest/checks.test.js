@@ -40,6 +40,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'unterminated-fence',
     'call-citations',
     'no-fail-to-pass',
+    'no-retired-trace',
   ]);
   const empty = fixture({ '.keep': '' });
   for (const check of CHECKS) {
@@ -135,6 +136,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'no-fail-to-pass': [
       { source: 'plugin/lib/x.js', line: 2 },
       'plugin/lib/x.js:2 names the removed fail-to-pass run, a verb, an outcome, or a finding — the run is gone, and a reviewer judges whether a test detects its change (INV-0237)',
+    ],
+    'no-retired-trace': [
+      { source: 'plugin/lib/x.js', line: 3 },
+      'plugin/lib/x.js:3 names a retired run-trace hook, module, reference, verb, flag, record kind, or finding — the hook-written half of the run trace is gone (ADR 0328)',
     ],
   };
   for (const [id, [gap, line]] of Object.entries(OWN_LINES)) {

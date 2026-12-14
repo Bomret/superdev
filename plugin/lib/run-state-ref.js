@@ -13,12 +13,14 @@ const { printable } = require('./printable.js');
 const { readDocFile } = require('./config-doc.js');
 const { mergeDod } = require('./dod-merge.js');
 const { readBytes, stateOf, readSide, writeSide, withRunLock } = require('./run-digest.js');
+const { TRACE_FILE } = require('./trace-log.js');
 
 // dod.md rides the ref because implement's ticks never reach the anchor, the copy adopt reads first. The unpack
 // merges it into a local dod.md rather than replacing it (ADR 0206).
-// `trace.digest` is `<size> <sha256>` of the pushed `trace.log`; the unpack moves it into the run's digest sidecar.
-const TRACE_DIGEST = 'trace.digest';
-const HANDOFF_ITEMS = ['trace.log', TRACE_DIGEST, 'reports', 'interfaces.md', 'dod.md'];
+// `trace.jsonl.digest` is `<size> <sha256>` of the pushed `trace.jsonl`; the unpack moves it into the run's digest sidecar. A ref
+// an older release pushed holds `trace.log` and `trace.digest`, neither a handoff item, so it unpacks with no trace.
+const TRACE_DIGEST = 'trace.jsonl.digest';
+const HANDOFF_ITEMS = [TRACE_FILE, TRACE_DIGEST, 'reports', 'interfaces.md', 'dod.md'];
 
 // The remote ref of a scope, or null where git cannot use the scope as a ref name.
 function refName(scope) {
@@ -85,13 +87,13 @@ function entryFor(full, name, repo) {
 // One parentless commit of the handoff items that exist in `root`, built with plumbing only: no checkout's
 // working tree, index, or HEAD changes (INV-0179).
 function buildCommit(root, repo, scope) {
-  const lines = HANDOFF_ITEMS.filter((n) => n !== 'trace.log' && n !== TRACE_DIGEST).map((n) => entryFor(path.join(root, n), n, repo)).filter(Boolean);
+  const lines = HANDOFF_ITEMS.filter((n) => n !== TRACE_FILE && n !== TRACE_DIGEST).map((n) => entryFor(path.join(root, n), n, repo)).filter(Boolean);
   // The trace's digest rides beside it, taken from the very bytes the commit holds, so the two match whatever an appender
   // writes meanwhile (ADR 0227). The run's own sidecar stays local.
-  const trace = readBytes(path.join(root, 'trace.log'));
+  const trace = readBytes(path.join(root, TRACE_FILE));
   if (trace !== null) {
     const state = stateOf(trace);
-    lines.push(`100644 blob ${must(gitIn(['hash-object', '-w', '--stdin'], repo, trace))}\ttrace.log`);
+    lines.push(`100644 blob ${must(gitIn(['hash-object', '-w', '--stdin'], repo, trace))}\t${TRACE_FILE}`);
     lines.push(`100644 blob ${must(gitIn(['hash-object', '-w', '--stdin'], repo, `${state.size} ${state.sha256}\n`))}\t${TRACE_DIGEST}`);
   }
   const tree = treeOf(lines, repo);
@@ -143,22 +145,22 @@ function entryRefusal({ mode, type, name }) {
   return null;
 }
 
-// Moves the unpacked `trace.digest` into the run's sidecar as the digest of the unpacked `trace.log`, so the first check of an
-// adopted run reports no tamper (ADR 0227). A ref with no `trace.digest` clears the trace's digest, and the first check seals the trace.
-// The caller holds the digest lock.
+// Moves the unpacked `trace.jsonl.digest` into the run's sidecar as the digest of the unpacked `trace.jsonl`, so the first check of
+// an adopted run reports no outside edit (ADR 0227). A ref with no `trace.jsonl.digest` clears the trace's digest, and the first
+// check seals the trace. The caller holds the digest lock.
 function sealUnpackedTrace(root) {
   const file = path.join(root, TRACE_DIGEST);
   const text = readBytes(file);
   const m = text && /^(\d+) ([0-9a-f]{64})\n?$/.exec(text.toString('utf8'));
   const side = readSide(root);
-  if (m) side.trace = { size: Number(m[1]), sha256: m[2] };
-  else delete side.trace;
+  if (m) side.journal = { size: Number(m[1]), sha256: m[2] };
+  else delete side.journal;
   writeSide(root, side);
   fs.rmSync(file, { force: true });
 }
 
 // Fetches the scope's run-state ref and unpacks its handoff items into `root`, then records the fetched tip as
-// this machine's last-seen tip. A local trace.log or reports/ keeps and skips the unpack with no tip recorded, so
+// this machine's last-seen tip. A local trace.jsonl or reports/ keeps and skips the unpack with no tip recorded, so
 // the next send refuses. Best-effort: returns one report line, never throws.
 function fetchRunState(root, cwd) {
   try {
@@ -170,7 +172,7 @@ function fetchRunState(root, cwd) {
     if (!ref) return `run-state: not fetched, "${scope}" is no usable ref name`;
     const { remote, note } = configuredRemote(repo);
     if (!remote) return `run-state: not fetched, ${note}`;
-    const local = ['trace.log', 'reports'].filter((n) => lstatOrNull(path.join(root, n)));
+    const local = [TRACE_FILE, 'reports'].filter((n) => lstatOrNull(path.join(root, n)));
     if (local.length) return `run-state: kept the local ${local.join(' and ')}, unpack skipped, dod.md stays the local copy; the next send refuses until the remote ref is read`;
     const got = gitCall(['fetch', '--end-of-options', remote, ref], repo, true);
     if (got.signal != null) return `run-state: not fetched, the call was ${boundEnded(repo, got.signal)}`;
@@ -222,7 +224,7 @@ function fetchRunState(root, cwd) {
         fs.writeFileSync(dest, b.data, { flag: 'wx' });
       }
       // simplicity: the renames are not atomic as a set. A failure part-way leaves the items already renamed in place; a killed process leaves its .run-state-* directory, which the next adopt removes.
-      // The renames and the trace's digest go under the digest lock, so no hook append lands between the trace's arrival and its seal.
+      // The renames and the trace's digest go under the digest lock, so no append lands between the trace's arrival and its seal.
       withRunLock(root, () => {
         for (const n of fs.readdirSync(stage)) fs.renameSync(path.join(stage, n), path.join(root, n));
         sealUnpackedTrace(root);

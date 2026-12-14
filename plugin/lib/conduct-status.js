@@ -1,13 +1,12 @@
 'use strict';
 
 // conduct-status.js: the lines `conduct status` prints, one block per participant of a conduct record (ADR 0316). Strictly read-only
-// on every participant (INV-0220): it opens files for reading only, writes no trace line, refreshes no lock, and runs no `checkRun`.
+// on every participant (INV-0220): it opens files for reading only, writes no trace record, refreshes no lock, and runs no `checkRun`.
 
 const fs = require('fs');
 const path = require('path');
-const { readTrace, untraceField } = require('./trace-log.js');
+const { readTrace, TRACE_FILE } = require('./trace-log.js');
 const { readLedgerHeader, splitLines, tableRowIndexes, splitRow } = require('./ledger.js');
-const { lastRunLine } = require('./dispatch-lines.js');
 const { runStarts } = require('./run-starts.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
@@ -23,18 +22,6 @@ function age(iso, now) {
   if (Number.isNaN(s)) return 'unknown age';
   for (const [unit, size] of [['days', 86400], ['hours', 3600], ['minutes', 60]]) if (s >= size) return `${Math.floor(s / size)} ${unit} ago`;
   return `${s} seconds ago`;
-}
-
-// The dispatches whose last run line is no end, as { type, slice, at }.
-function openDispatches(events) {
-  const open = [];
-  for (const e of events) {
-    if (e.kind !== 'dispatch') continue;
-    const tu = untraceField(e.fields[1] || '');
-    const last = lastRunLine(events, tu);
-    if (last && last.kind !== 'dispatch-end') open.push({ type: untraceField(e.fields[0]), slice: untraceField(e.slice), at: last.ts });
-  }
-  return open;
 }
 
 // The last line of the most recently modified `reports/*/progress.md`: { slice, line } or null.
@@ -70,22 +57,18 @@ function participantLines(name, fields, slug, now) {
     const cells = splitRow(rows[i]);
     out.push(`${name} slice ${cells[0]} ${cells[5]}`);
   }
-  const traceText = read(path.join(root, 'trace.log'));
+  const traceText = read(path.join(root, TRACE_FILE));
   const events = traceText === null ? [] : readTrace(traceText);
-  const dispatches = openDispatches(events);
-  if (!dispatches.length) out.push(`${name} open dispatch none`);
-  for (const d of dispatches) out.push(`${name} open dispatch ${d.type} slice ${d.slice} since ${d.at}`);
   const running = runStarts(events).filter((s) => s.state === 'running');
   if (!running.length) out.push(`${name} open test run none`);
   for (const s of running) out.push(`${name} open test run ${s.id} ${s.kind} slice ${s.slice} since ${s.at}`);
 
-  const failed = events.filter((e) => e.kind === 'run' && e.fields[1] === 'fail').pop();
+  const failed = events.filter((e) => e.kind === 'run' && e.outcome === 'fail').pop();
   if (!failed) out.push(`${name} last failing run none`);
   else {
-    out.push(`${name} last failing run ${failed.ts} slice ${failed.slice} command ${untraceField(failed.fields[6] || '-')}`);
-    const mark = failed.fields.slice(9).find((f) => f.startsWith('tail='));
-    const rel = mark && mark.slice(5);
-    const tail = rel && /^tails\/[\w.-]+\.log$/.test(rel) ? read(path.join(root, rel)) : null;
+    out.push(`${name} last failing run ${failed.ts} slice ${failed.slice} command ${typeof failed.command === 'string' && failed.command ? failed.command : '-'}`);
+    const rel = failed.tail;
+    const tail = typeof rel === 'string' && /^tails\/[\w.-]+\.log$/.test(rel) ? read(path.join(root, rel)) : null;
     if (tail === null) out.push(`${name} tail missing`);
     else for (const l of tail.split('\n').filter((x) => x !== '').slice(-TAIL_LINES)) out.push(`${name} tail ${l}`);
   }

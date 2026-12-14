@@ -50,8 +50,8 @@ command as given from the current directory against the files it names, and `sco
 in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the file run above. The runner runs the configured
 command as configured, `test path` runs its command as given from the current directory, `test selector --since <ref>`
 runs the declared complete selector's command over the paths changed since `<ref>` (the carry ladder of `## Complete selector`), and each
-records one run line with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
-and `test whole` are refused with a message naming `test path` and `test full`, run nothing, and write no run line.
+records one `run` record with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
+and `test whole` are refused with a message naming `test path` and `test full`, run nothing, and write no record.
 
 - **Secrets.** A test command is recorded as typed and pushed with the run state. Keep a secret in the environment.
 - **Trimming output.** Pipe the runner into `tail`, or redirect it to a file outside the working tree, such as one
@@ -130,9 +130,9 @@ check**s (`CONTEXT.md`) that together run the full suite on every pull request, 
 command, in a backtick span and never in a fence, that reports what the suite's tests cost: per-test durations where
 the runner gives them, total wall clock otherwise. `/superdev:review-tests` is its reader and ranks its findings by
 the measured cost. `scope.js test timing` is its runner: it runs the command from the tree root under a test slot,
-records a `timing` run line inside a run tree, and prints `test: timing ran <ms> ms`, the command's own run time with
+records a `timing` run record inside a run tree, and prints `test: timing ran <ms> ms`, the command's own run time with
 the slot wait excluded. A timing run is never reused at an unchanged tree (ADR 0315): each call runs the command and
-prints its output. No gate counts a `timing` run line as a full run.
+prints its output. No gate counts a `timing` run record as a full run.
 
 - **An absent section** leaves the audit `unmeasured`, ranking by judgment instead. A repository states the reason
   it configures none as prose beside the section's absence.
@@ -141,8 +141,8 @@ prints its output. No gate counts a `timing` run line as a full run.
 
 **The section.** Applies to an optional `## Test paths` section of `docs/agents/verification.md`. It lists the glob
 patterns that name the repository's test files, as an unfenced list, one pattern per list item, optionally in a
-backtick span. `hooks/run-trace.js` reads it to class each recorded edit as `test` or `impl`, from the tree the edit
-lands in.
+backtick span. `scope.js` reads it to tell a test file from any other path: `test path --since` runs the changed test
+files it names, and `suite reusable` carries a green record across a test-file delta by it.
 
 - **Pattern syntax.** `*` matches within one path segment, `**` across segments, and a trailing `/` marks a
   directory. A pattern holding a `/` matches from the repository root. A pattern without one matches a file name at
@@ -214,11 +214,11 @@ whatever the working directory and `diff.relative`.
 1. **Markdown only.** Every changed path ends in `.md` and none is a test path at T. The carry needs no run at T, and
    a passing run on a dirty tree refuses nothing.
 2. **Markdown and named test files.** Every changed path is a `.md` file that is no test path, or a test-path file that
-   exists at T and that a `path` run line of the run trace names from an earlier commit: a file run ran it by name,
-   which a helper is not. A `test path --since` line lists every changed test-path file, helpers included, so it
-   ends in a `since=<ref>` field and names no file. The carry needs a passing clean file run of the changed test files at T from
+   exists at T and that a `path` run record of the run trace names from an earlier commit: a file run ran it by name,
+   which a helper is not. A `test path --since` record lists every changed test-path file, helpers included, so it
+   holds a `since` field and counts as naming no file. The carry needs a passing clean file run of the changed test files at T from
    the tree root, which `scope.js test path --since A -- <command>` makes.
-3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run line
+3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run record
    names take this rung. The carry needs the declared selector: a passing clean `scope.js test selector --since A` run
    at T whose recorded path set covers every changed path, under a `## Complete selector` at T whose command carries
    `{paths}`.
@@ -243,8 +243,8 @@ whatever the working directory and `diff.relative`.
   T (INV-0009);
 - git cannot answer a step of the decision.
 
-A `focused` or `whole` run line, and a `whole` record, an earlier release wrote back no evidence and stand against
-nothing.
+A `whole` suite record an earlier release wrote backs no evidence and stands against nothing, and so does a run trace
+an earlier release wrote to `trace.log`.
 
 **Read-time only.** Applies to every carry. No verb writes a carried record, and every carry is judged from its
 record's own commit.
@@ -266,8 +266,8 @@ the gate runs the full command or refuses. Ship's CI path takes no carry, and im
    rungs in order:
    - **Markdown only** → make no run and go to step 4's second bullet.
    - **Markdown and test files a file run named** → every changed test-path file exists at the tip and appears in a
-     `path` run line of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit, a
-     `--since` line (it ends in `since=<ref>`) excepted. Step 3
+     `path` run record of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit, a
+     `--since` record (it holds a `since` field) excepted. Step 3
      makes the file run.
    - **Any other delta** → the tip's own `docs/agents/verification.md` (`git show <tip>:docs/agents/verification.md`)
      must hold a `## Complete selector` section whose command carries `{paths}`, and none of the delta's paths is a

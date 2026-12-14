@@ -49,7 +49,7 @@ const sealed = () => {
   assert.ok(fs.existsSync(path.join(root, 'digest.json')), 'sealed');
   return { repo, root };
 };
-const files = (root) => ['digest.json', 'trace.log'].map((n) => (fs.existsSync(path.join(root, n)) ? fs.readFileSync(path.join(root, n), 'utf8') : null));
+const files = (root) => ['digest.json', 'trace.jsonl'].map((n) => (fs.existsSync(path.join(root, n)) ? fs.readFileSync(path.join(root, n), 'utf8') : null));
 
 for (const entry of ['null', '5', '[]', '"x"']) {
   test(`init: a slices entry that is no object is refused, with no TypeError and no ledger (${entry})`, () => {
@@ -76,15 +76,15 @@ test('discard: a root that is a regular file, or whose ledger cannot be read', (
   assert.strictEqual(fs.readFileSync(file, 'utf8'), 'keep\n', 'the file is untouched');
   const root = path.join(scopes, 'dirledger');
   fs.mkdirSync(path.join(root, 'ledger.md'), { recursive: true });
-  fs.writeFileSync(path.join(root, 'trace.log'), 'x\n');
+  fs.writeFileSync(path.join(root, 'trace.jsonl'), 'x\n');
   refused(sc(repo, ['discard', '--root', root]), /ledger\.md.*EISDIR/, 'discard with a directory ledger');
-  assert.ok(fs.existsSync(path.join(root, 'trace.log')), 'a refusal removes nothing');
+  assert.ok(fs.existsSync(path.join(root, 'trace.jsonl')), 'a refusal removes nothing');
   const ok = sealed();
   assert.strictEqual(sc(ok.repo, ['discard', '--root', ok.root]).status, 0, 'discard of a valid planned root');
-  for (const n of ['ledger.md', 'trace.log', 'digest.json']) assert.ok(!fs.existsSync(path.join(ok.root, n)), `${n} removed`);
+  for (const n of ['ledger.md', 'trace.jsonl', 'digest.json']) assert.ok(!fs.existsSync(path.join(ok.root, n)), `${n} removed`);
 });
 
-test('a sealed ledger that is a directory or unreadable: writing and reading verbs refuse before any tamper report', () => {
+test('a sealed ledger that is a directory or unreadable: writing and reading verbs refuse before any outside-edit report', () => {
   const ledgerBreaks = [['a directory', /ledger\.md.*EISDIR/, (l) => { fs.rmSync(l); fs.mkdirSync(l); }]];
   if (canBlockReads) ledgerBreaks.push(['mode 000', /ledger\.md.*EACCES/, (l) => fs.chmodSync(l, 0)]);
   for (const [how, re, brk] of ledgerBreaks) {
@@ -94,16 +94,16 @@ test('a sealed ledger that is a directory or unreadable: writing and reading ver
       const before = files(root);
       const r = sc(repo, argv(root));
       refused(r, re, `${argv(root)[0]} with a ledger that is ${how}`);
-      assert.doesNotMatch(r.stderr, /changed outside/, 'no tamper line printed');
-      assert.deepStrictEqual(files(root), before, 'digest.json and trace.log unchanged');
+      assert.doesNotMatch(r.stderr, /changed outside/, 'no outside-edit warning printed');
+      assert.deepStrictEqual(files(root), before, 'digest.json and trace.jsonl unchanged');
     }
   }
   {
-    // An absent ledger keeps its outcome: the deleted-ledger tamper report.
+    // An absent ledger keeps its outcome: the deleted-ledger warning.
     const { repo, root } = sealed();
     fs.rmSync(path.join(root, 'ledger.md'));
     const r = sc(repo, ['stage', 'set', 'brainstormed', '--root', root]);
-    assert.match(r.stderr, /ledger\.md in .* was changed outside scope\.js/, 'the deleted ledger is reported as tamper');
+    assert.match(r.stderr, /ledger\.md in .* was changed outside scope\.js/, 'the deleted ledger is reported as an outside edit');
   }
 });
 

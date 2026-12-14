@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { testVerbFixture } = require('./scope-setup');
-const { readTrace, decodePaths } = require('../plugin/lib/trace-log.js');
+const { readTrace } = require('../plugin/lib/trace-log.js');
 
 after(() => {
   end();
@@ -51,7 +51,7 @@ test('From a subdirectory, and with `diff.relative=true`, `path --since` finds t
   r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<../tests/new.test.js>'], 'a subdirectory caller under diff.relative gets the same root-relative set');
-  assert.deepEqual(decodePaths(lastRun().fields[4]), ['../tests/new.test.js'], 'and records it as the cwd reaches it');
+  assert.deepEqual(lastRun().files, ['../tests/new.test.js'], 'and records it as the cwd reaches it');
   sh(S, ['config', '--unset', 'diff.relative']);
   sh(S, ['config', '--unset', 'core.quotePath']);
 });
@@ -62,19 +62,19 @@ test('`path --since` runs over the changed test-path files that exist, appended 
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<tests/new.test.js>'], 'only the existing changed test file reaches the command');
   e = lastRun();
-  assert.equal(e.fields[0], 'path');
-  assert.deepEqual(decodePaths(e.fields[4]), ['tests/new.test.js'], 'the path run names the test file, not the deleted one');
-  assert.equal(e.fields[7], '.', 'from the tree root');
-  assert.ok(e.fields.slice(9).includes(`since=${base}`), 'the line ends in a since= field, so the carry counts it as naming no file');
+  assert.equal(e.run, 'path');
+  assert.deepEqual(e.files, ['tests/new.test.js'], 'the path run names the test file, not the deleted one');
+  assert.equal(e.dir, '.', 'from the tree root');
+  assert.equal(e.since, base, 'the record holds since, so the carry counts it as naming no file');
   reset();
   assert.equal(verb(['path', 'tests/new.test.js', '--', 'true']).status, 0);
-  assert.ok(!lastRun().fields.slice(9).some((f) => f.startsWith('since=')), 'an explicit file run carries no since= field');
+  assert.equal(lastRun().since, undefined, 'an explicit file run holds no since');
   // From a subdirectory the command gets the file as the cwd reaches it, and the run records that spelling and the directory.
   reset();
   r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
   assert.equal(r.status, 0, r.stderr);
   assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<../tests/new.test.js>'], 'the path is reachable from the cwd');
-  assert.equal(lastRun().fields[7], 'lib');
+  assert.equal(lastRun().dir, 'lib');
 });
 
 test('`path --since` leaves a lock file under a test path off the command: only the test file is appended.', () => {
@@ -136,15 +136,15 @@ test('`selector --since` runs the declared selector over every changed path, a d
     assert.ok(got.includes('S<tests/gone.test.js>') && got.includes('S<lib/committed.js>') && got.includes('S<lib/old.js>'), 'the command got every changed path: ' + got.join(' '));
     assert.ok(!got.some((l) => l.includes('ignored.txt')), 'an ignored file is no changed path');
     e = lastRun();
-    assert.equal(e.fields[0], 'selector');
-    assert.ok(decodePaths(e.fields[4]).includes('tests/gone.test.js'), 'the selector run names the deleted path');
-    assert.equal(e.fields[7], '.', 'from the tree root');
+    assert.equal(e.run, 'selector');
+    assert.ok(e.files.includes('tests/gone.test.js'), 'the selector run names the deleted path');
+    assert.equal(e.dir, '.', 'from the tree root');
     // From a subdirectory the command still runs at the tree root over root-relative paths.
     reset();
     r = verb(['selector', '--since', base], { cwd: path.join(S, 'lib') });
     assert.equal(r.status, 0, r.stderr);
     assert.ok(r.stdout.includes('S<lib/committed.js>'), 'root-relative paths from a subdirectory: ' + r.stdout);
-    assert.equal(lastRun().fields[7], '.');
+    assert.equal(lastRun().dir, '.');
   } finally {
     sh(S, ['checkout', '--', verifRel]);
   }

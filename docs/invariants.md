@@ -86,7 +86,7 @@ Class: architecture
 Concepts: No verdict, Containment
 Statement: A spawn whose own bound expired, whether or not its kill succeeded, carries no verdict, on `plugin/scripts/scope.js`, `plugin/lib/containment.js`, `plugin/lib/push.js`, the shared local git reads in `plugin/lib/git-spawn.js`, `plugin/lib/main-work-tree.js`, and `plugin/lib/branch-delete.js`, which carry a bound by default (ADR 0290), and the `plugin/skills/ship/SKILL.md` and `plugin/skills/submit-pr/SKILL.md` skills. No gate reads its absence as a pass, and no assertion about behaviour stands on it. Such a spawn is reported as killed, never as a decision it never made. A spawn that never started carries a Spawn failure instead, which this rule does not govern (ADR 0087).
 Breaks: silently
-Check: tests/spawn-verdict.test.js — the helper's throw-or-not and message for the killed, never-started, EPIPE-but-decided, and genuinely-decided result shapes; tests/scope-containment.test.js — the refetch asserts the kill signal rather than the clock; tests/scope-push.test.js — a refetch of base its bound ended prints `timed-out`, never `refused`; tests/git-spawn.test.js — a killed `rev-parse` refuses as no verdict from `resolveCommit` and `refResolves`, and a killed `ls-tree` or `show` answers `null` with no second spawn; tests/main-work-tree.test.js — a killed `mainWorkTree` read refuses, a caller's own `timeout` replaces the bound, and a read hung past the 60 s bound refuses with its signal named; tests/scope-branch-delete.test.js — a killed ref or `git remote` read prints one no-verdict line and exits nonzero, never `nothing-to-judge`; tests/scope-contained.test.js — a killed local read answers `not-contained` with the `local <verb> no verdict` mark; tests/scope-prune-containment.test.js, tests/slicetree-sweep.test.js, tests/run-trace-dispatch.test.js, and tests/tree-guard.test.js — a hook that meets a killed read exits 0, writes nothing to stderr, and keeps its fallback
+Check: tests/spawn-verdict.test.js — the helper's throw-or-not and message for the killed, never-started, EPIPE-but-decided, and genuinely-decided result shapes; tests/scope-containment.test.js — the refetch asserts the kill signal rather than the clock; tests/scope-push.test.js — a refetch of base its bound ended prints `timed-out`, never `refused`; tests/git-spawn.test.js — a killed `rev-parse` refuses as no verdict from `resolveCommit` and `refResolves`, and a killed `ls-tree` or `show` answers `null` with no second spawn; tests/main-work-tree.test.js — a killed `mainWorkTree` read refuses, a caller's own `timeout` replaces the bound, and a read hung past the 60 s bound refuses with its signal named; tests/scope-branch-delete.test.js — a killed ref or `git remote` read prints one no-verdict line and exits nonzero, never `nothing-to-judge`; tests/scope-contained.test.js — a killed local read answers `not-contained` with the `local <verb> no verdict` mark; tests/scope-prune-containment.test.js, tests/slicetree-sweep.test.js, and tests/tree-guard.test.js — a hook that meets a killed read exits 0, writes nothing to stderr, and keeps its fallback
 Paths: plugin/scripts/scope.js, plugin/lib/containment.js, plugin/lib/push.js, plugin/lib/git-spawn.js, plugin/lib/main-work-tree.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, tests/**
 
 ### INV-0010
@@ -938,19 +938,10 @@ Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills
 
 Class: process
 Concepts: Run trace
-Statement: Only superdev's hooks and `scope.js` write a run trace, and `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace and of the ledger. Every `scope.js` verb that writes to a run compares both files with it first, and a rewrite, a foreign append, or a deletion of the trace is reported once, on stderr and as a `tamper trace.log` trace line, after which the verb goes on and the digest seals what is on disk. A run with no sidecar is sealed on its first check and reports nothing. No `scope.js` verb appends an event its caller chooses: `scope.js test` appends only the exit status of a command it ran itself. A ledger write's mirror line, such as a stage or **Step** write, records state the controller declares and is no evidence event: no reviewer judges a slice on it. Every evidence event a reviewer reads there is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see (ADR 0117, ADR 0127, ADR 0140, ADR 0227).
+Statement: Only `scope.js` writes a run trace, `<run-root>/trace.jsonl`, and no hook writes to it. `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace and of the ledger. Every `scope.js` verb that writes to a run compares both files with it first, and a rewrite, a foreign append, or a deletion of either is reported once on stderr, after which the verb goes on and the digest seals what is on disk. A run with no sidecar, or a sidecar with no digest of `trace.jsonl`, is sealed on its first check and reports nothing. No `scope.js` verb appends an event its caller chooses: `scope.js test` appends only the outcome of a command it ran itself. A `step` record states what the controller declares and is no evidence event. Every run record a reviewer reads is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see; an outside edit a later check sealed again is no longer read as edited (ADR 0117, ADR 0127, ADR 0227, ADR 0328).
 Breaks: silently
-Check: tests/scope-digest.test.js — a trace rewrite, `sed -i`, `echo >>` append, and deletion are each reported once by the next writing verb, which completes, `open` over an edited planned ledger among them; hook appends, eight parallel appenders, a killed holder's lock, a live holder's lock that is waited for without a budget and never broken, a broken holder that removes only its own lock, a hook append that races adopt, `init`'s rotation, `discard`, and a push then adopt report nothing; a run with no sidecar is sealed silently
-Paths: plugin/hooks/**, plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/dispatch.js, plugin/lib/run-digest.js, plugin/lib/run-check.js
-
-### INV-0119
-
-Class: process
-Concepts: Run trace, Slice-reviewer, Degraded pass
-Statement: On the full tier, every `behavior` slice merged into the scope branch has a `slice-reviewer` dispatch recorded in the run trace that ends after the slice's last `implementer` dispatch, or a degraded-pass entry naming that slice's denied review. `final-reviewer` reports a slice with neither as an Important finding (ADR 0117).
-Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/agents/final-reviewer.md, plugin/skills/review/**, plugin/references/review-scope-*.md
+Check: tests/scope-digest.test.js — a trace rewrite, `sed -i`, `echo >>` append, and deletion are each reported once on stderr by the next writing verb, which completes and writes no record of the report, `open` over an edited planned ledger among them; eight parallel appenders, a killed holder's lock, a live holder's lock that is waited for without a budget and never broken, a broken holder that removes only its own lock, `init`'s rotation, `discard`, and a push then adopt report nothing; a run with no sidecar, and a sidecar with no `trace.jsonl` digest, is sealed silently
+Paths: plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/run-digest.js, plugin/lib/run-check.js, plugin/hooks/hooks.json
 
 ### INV-0120
 
@@ -1033,15 +1024,6 @@ Breaks: silently
 Check: scripts/drift-check.js `implement-no-full-run` — no implement document instructs a full run outside the run handoff's one run
 Paths: plugin/hooks/hooks.json, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/skills/ship/SKILL.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md
 
-### INV-0129
-
-Class: architecture
-Concepts: Run trace, Observed run
-Statement: The run trace holds a test run only from `scope.js test`, which writes the run line itself, and an edit only from an Edit, Write, or NotebookEdit tool call. A Bash command adds no trace line, so a redirect, `sed -i`, `cp`, or `git apply` leaves no trace, and a direct test-runner call inside a run tree is denied before it runs (INV-0236, ADR 0227, ADR 0312).
-Breaks: silently
-Check: tests/run-trace.test.js — a Bash call adds no trace line on any hook event, and hooks.json registers run-trace.js on no Bash matcher
-Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
-
 ### INV-0130
 
 Class: architecture
@@ -1070,15 +1052,6 @@ Check: tests/scope-publish-adopt.test.js — `adopt --shipped` adopts a shipped 
 Symbols: adoptLines
 Paths: plugin/scripts/scope.js, plugin/lib/run-state.js, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/skills/plan/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**, plugin/skills/status/**
 
-### INV-0133
-
-Class: process
-Concepts: Run trace, Slice-reviewer, Implementer
-Statement: Every superdev subagent dispatch the controller makes, an `Agent` call carrying no `agent_id`, in the foreground or the background, lands in the run trace as a `dispatch` line and, once the subagent finishes, a `dispatch-end` line, both mapped to the slice its prompt names. A subagent's own spawn, an `Agent` call carrying its `agent_id`, writes no `dispatch` line (ADR 0307). A run that reviewed every slice therefore passes `final-reviewer`'s per-slice review check (INV-0119) on the trace alone (ADR 0127).
-Breaks: silently
-Check: tests/run-trace-dispatch.test.js — the dispatch and dispatch-end cases, and the child-spawn cases: a subagent's PreToolUse on Agent writes no trace line, and its Agent results, SendMessage, and TaskStop leave the controller's dispatch open
-Paths: plugin/lib/dispatch.js, plugin/hooks/run-trace.js, plugin/hooks/hooks.json
-
 ### INV-0134
 
 Class: process
@@ -1096,16 +1069,6 @@ Statement: The superdev-view mod only reads. It registers no hook on a tool call
 Breaks: silently
 Check: mods/superdev-view/hooks/pane.test.tsx — the mod registers no agent, tool-call, model-step, or turn hook
 Paths: mods/superdev-view/hooks/**
-
-### INV-0136
-
-Class: architecture
-Concepts: Run trace, Run root, Slicetree
-Statement: The run trace's `recordDispatch` attributes a subagent dispatch the controller makes, a call carrying no `agent_id`, to a scope and slice, and records nothing for a subagent's own spawn (ADR 0307): a run root counts only when it holds a ledger, exactly one run root attributes, and exactly one slice id names the slice while zero or several give the scope level. superdev-view applies no attribution rule of its own: it shows an agent under the scope whose trace records it and the slice that trace line names, so the pane and the trace never disagree about which scope and slice an agent works on (ADR 0141).
-Breaks: silently
-Check: tests/run-trace-dispatch.test.js — the dispatch attribution cases; mods/superdev-view/hooks/parse.test.ts — an agent's slice is its trace line's slice field
-Symbols: recordDispatch
-Paths: plugin/lib/dispatch.js, mods/superdev-view/hooks/**
 
 ### INV-0137
 
@@ -1142,15 +1105,6 @@ Statement: superdev-view draws only facts the ledger, the run trace, and the run
 Breaks: silently
 Check: none — a heuristic can enter the mod's parser in any form, and no cheap test tells a reading from a derivation; a reviewer of a `mods/superdev-view/` change applies it.
 Paths: mods/superdev-view/hooks/**
-
-### INV-0145
-
-Class: process
-Concepts: Run trace, Dispatch outcome
-Statement: Every `dispatch` line in a run trace, and every `dispatch-resume` line that reopens one, gets exactly one `dispatch-end` line once the session that made it has ended, written only by the run-trace hook and carrying one dispatch outcome: completed, failed, denied, stopped, unknown, or session-end. The first end written for a run of a dispatch wins (ADR 0140).
-Breaks: silently
-Check: tests/run-trace-dispatch.test.js — the dispatch outcome cases
-Paths: plugin/lib/dispatch.js, plugin/lib/dispatch-lines.js, plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0147
 
@@ -1228,19 +1182,10 @@ Paths: plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md
 
 Class: safety
 Concepts: Guardrail
-Statement: Each guardrail reads its own hook input and writes its own decision with code in its own file. A guardrail loads every plugin module it uses through a guarded require, and it keeps the failure posture it documents for each module on its own: when one module cannot load, when only some of its modules load, and when a function of a loaded module throws. merge-guard requires no module (INV-0141). tree-guard allows (ADR 0148). run-trace records nothing, except for `tree-snapshot.js`: it loads through its own guarded require, its refresh runs after an edit line is written, and a module that will not load, a missing `refreshPath`, or a refresh that throws skips the refresh and leaves that line (ADR 0297). scope-prune and slicetree-sweep remove nothing (ADR 0151). shell-write-note gives no note (ADR 0297).
+Statement: Each guardrail reads its own hook input and writes its own decision with code in its own file. A guardrail loads every plugin module it uses through a guarded require, and it keeps the failure posture it documents for each module on its own: when one module cannot load, when only some of its modules load, and when a function of a loaded module throws. merge-guard and spawn-guard require no module (INV-0141, INV-0230). tree-guard allows (ADR 0148). scope-prune and slicetree-sweep remove nothing (ADR 0151).
 Breaks: silently
-Check: tests/merge-guard.test.js, tests/scope-prune-guards.test.js, tests/slicetree-sweep.test.js, tests/tree-guard.test.js — each runs its hook copied away from the modules it loads, with a stub module in each module's place that the test confirms was loaded, and asserts that hook's documented verdict; tests/run-trace-guards.test.js runs its hook in place under a `-r` preload that intercepts `Module._load`, stubs each module at the request its requiring module makes, confirms each stub loaded through a marker file, and asserts that hook's documented verdict; tests/run-trace-guards.test.js also runs each module the run-trace hook loads, directly or through another module, unloadable, with the stub loaded at its requiring module's request; tests/run-trace-guards.test.js also runs each function the run-trace hook takes from a new module of `plugin/lib/` missing and throwing, on the event that calls it, a review's stop and a foreground review's result included, and asserts that the event records no dispatch-end; tests/run-trace-guards.test.js also runs a function that throws only for the second of two dispatches a Stop closes, and asserts that the event records no dispatch-end; tests/scope-prune-guards.test.js also runs with its containment module throwing on load or carrying no probe, and asserts it prunes by tree comparison alone; tests/scope-prune-guards.test.js and tests/slicetree-sweep.test.js also run each hook with `plugin/lib/git-spawn.js` unloadable, missing a function the hook takes, or with one of those functions throwing, each beside a control stub that does prune or sweep, and assert that the hook prunes or sweeps nothing; tests/slicetree-sweep.test.js also runs a `parseBranchList` that throws for only one of two scopes, and asserts that the hook skips that scope and sweeps the other; tests/run-trace-snapshot.test.js runs a snapshot refresh that fails at run time, and the hook with `tree-snapshot.js` unloadable, and asserts the edit line is written; tests/run-trace-guards.test.js runs `tree-snapshot.js` unloadable and `refreshPath` missing and throwing, and asserts the edit records; tests/shell-write-note.test.js runs its hook in place under a `-r` preload that intercepts `Module._load`, with each module the hook loads, directly or through another module, unloadable in turn, and with each function the hook and its module take from a loaded module throwing, confirms each stub loaded through a marker file, and asserts exit 0 and no stdout beside a control run that gives the note
+Check: tests/merge-guard.test.js, tests/scope-prune-guards.test.js, tests/slicetree-sweep.test.js, tests/tree-guard.test.js — each runs its hook copied away from the modules it loads, with a stub module in each module's place that the test confirms was loaded, and asserts that hook's documented verdict; tests/spawn-guard.test.js runs its hook copied away from every plugin module and asserts the refusal; tests/scope-prune-guards.test.js also runs with its containment module throwing on load or carrying no probe, and asserts it prunes by tree comparison alone; tests/scope-prune-guards.test.js and tests/slicetree-sweep.test.js also run each hook with `plugin/lib/git-spawn.js` unloadable, missing a function the hook takes, or with one of those functions throwing, each beside a control stub that does prune or sweep, and assert that the hook prunes or sweeps nothing; tests/slicetree-sweep.test.js also runs a `parseBranchList` that throws for only one of two scopes, and asserts that the hook skips that scope and sweeps the other
 Paths: plugin/hooks/*.js, plugin/lib/*.js
-
-### INV-0160
-
-Class: safety
-Concepts: Run trace
-Statement: run-trace guards nothing: whatever fails in it, such as an unloadable module or a throwing function, it denies no call, prints nothing, records no partial event, and exits 0 (ADR 0159, ADR 0227). The one exception is `tree-snapshot.js`: when it is unloadable, or its `refreshPath` is missing or throws, the hook still records the edit and skips the refresh (INV-0159).
-Breaks: loudly
-Check: tests/run-trace-guards.test.js — with any module it loads unloadable, or a function of one throwing, the hook records nothing, except that `tree-snapshot.js` unloadable or its `refreshPath` missing or throwing still records the edit (INV-0159)
-Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
 
 ### INV-0162
 
@@ -1363,10 +1308,10 @@ Paths: plugin/skills/document/**, plugin/skills/setup/**, plugin/agents/doc-writ
 
 Class: architecture
 Concepts: Run trace
-Statement: The run trace carries a line kind only while a shipped superdev decision or a reviewer rule reads it. A kind that only superdev-view reads is not written (ADR 0197).
+Statement: The run trace carries a record kind only while a shipped superdev decision or a reviewer rule reads it. A kind that only superdev-view reads is not written (ADR 0197).
 Breaks: silently
 Check: none — whether a reader acts on a kind is a reading of prose and code together; a reviewer of a change that adds a trace kind applies it.
-Paths: plugin/hooks/run-trace.js, plugin/lib/trace-log.js
+Paths: plugin/lib/trace-log.js, plugin/scripts/scope.js
 
 ### INV-0178
 
@@ -1399,7 +1344,7 @@ Paths: plugin/lib/push.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-confi
 
 Class: architecture
 Concepts: Ledger, Run trace, Run root
-Statement: A delete of a run's `ledger.md` or `trace.log`, by whatever means, is detected like any other outside write: the next `scope.js` verb that writes to the run finds the file absent while its digest is present, warns once on stderr naming the file, appends a `tamper <file>` trace line, and goes on. A delete of any other path in a run root is no concern of the check. Only `scope.js discard`, at `planned`, and `scope.js abandon apply`, from `planned` through `submitted`, remove a run's ledger, run trace, and digest sidecar (ADR 0208, ADR 0227, ADR 0288).
+Statement: A delete of a run's `ledger.md` or `trace.jsonl`, by whatever means, is detected like any other outside write: the next `scope.js` verb that writes to the run finds the file absent while its digest is present, warns once on stderr naming the file, and goes on. A delete of any other path in a run root is no concern of the check. Only `scope.js discard`, at `planned`, and `scope.js abandon apply`, from `planned` through `submitted`, remove a run's ledger, run trace, and digest sidecar (ADR 0208, ADR 0227, ADR 0288, ADR 0328).
 Breaks: silently
 Check: tests/scope-digest.test.js — the ledger deletion and trace deletion cases; the `scope.js discard` suite; the `scope.js abandon` suite
 Paths: plugin/lib/run-check.js, plugin/lib/run-digest.js, plugin/lib/discard.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js, plugin/scripts/scope.js, plugin/skills/plan/SKILL.md
@@ -1435,9 +1380,9 @@ Paths: plugin/skills/document/SKILL.md, plugin/agents/doc-reader.md, plugin/agen
 
 Class: architecture
 Concepts: Run lock, Run trace
-Statement: Each line written to a run root's `trace.log` sets that run root's `run.lock` mtime to the current time when the lock exists as a regular file. The refresh never creates a lock, never changes its content, never follows a symlink, and never changes whether the trace line counts as written (ADR 0220).
+Statement: Each record written to a run root's `trace.jsonl` sets that run root's `run.lock` mtime to the current time when the lock exists as a regular file. The refresh never creates a lock, never changes its content, never follows a symlink, and never changes whether the record counts as written (ADR 0220). A chain step's holder session, not this refresh, keeps a run live while its session runs (INV-0244, ADR 0329).
 Breaks: silently
-Check: tests/scope-trace.test.js — a trace line refreshes a two-hour-old lock with its bytes unchanged, creates no lock, leaves a symlinked lock's target, a directory lock, another run root's lock, and a removed run root as they were, refreshes nothing on a failed append, and a ledger verb's line refreshes the lock
+Check: tests/scope-trace.test.js — a trace record refreshes a two-hour-old lock with its bytes unchanged, creates no lock, leaves a symlinked lock's target, a directory lock, another run root's lock, and a removed run root as they were, refreshes nothing on a failed append, and a `step` record refreshes the lock
 Paths: plugin/lib/trace-log.js
 
 ### INV-0187
@@ -1516,7 +1461,7 @@ Paths: plugin/hooks/scope-prune.js
 ### INV-0195
 
 Class: architecture
-Concepts: Run trace, Window, Tier
+Concepts: Run trace, Tier
 Statement: A grading step or decision table whose every branch the ledger, the run trace, `dod.md`, git, the main working tree's `.superdev/` files, or a slice-store or code-host fact the caller read through the backend document and hands over decides is carried by one read-only `scope.js` verb, and no reference, skill, or agent repeats the procedure the verb carries. A reference, skill, or agent names the verb, what each verdict means, and the judgment the agent keeps.
 Breaks: silently
 Check: none — a duplicated procedure in prose is a wording fact no drift check may assert (ADR 0153); review reads the prose beside the verb
@@ -1525,7 +1470,7 @@ Paths: plugin/references/**, plugin/skills/**, plugin/agents/**
 ### INV-0196
 
 Class: architecture
-Concepts: Run trace, Window, Tier
+Concepts: Run trace, Tier
 Statement: A read-only grading or decision verb prints a verdict, or the filtered lines or section its caller named. It prints no raw data that a reader needs a reference to interpret.
 Breaks: silently
 Check: none — the property is a reading of output meaning; each verb's suite pins its verdict lines
@@ -1677,15 +1622,6 @@ Breaks: silently
 Check: tests named for the `config` verb and for `run-state-ref.js` — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`
 Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/remote.js, plugin/lib/route.js, plugin/lib/run-state-ref.js, plugin/scripts/scope.js
 
-### INV-0214
-
-Class: architecture
-Concepts: Guardrail, No verdict
-Statement: The shell-write check reads no word of a Bash command, denies and changes no call, and gives no note when it cannot judge: unreadable input, a module that will not load, a git read that fails or passes its bound, or a snapshot it cannot read or store. A killed git read leaves the stored snapshot as it was (INV-0009). No path's state keeps the snapshot from being stored: a file past the per-file cap or what remains of the per-snapshot budget, one it cannot open or read, or a FIFO, socket, or device, which it never opens, is held as unhashed and never named for its content (ADR 0298). A path whose name git reports in bytes that are not valid UTF-8 is held as unhashed too, is never read through its decoded name, and is never named, whether its content changes or it leaves the status listing. The one exception is a path the status lists as present that is absent at read time, which gives no note for that call alone. Its only write is its tree snapshot in the run root (ADR 0297).
-Breaks: silently
-Check: tests/shell-write-note.test.js — the output is identical whatever `tool_input.command` holds; malformed stdin, a corrupt snapshot, a git call past its bound, a missing git, an unwritable run root, and each loaded module made unloadable exit 0 with no stdout; after a killed git read the stored snapshot is unchanged; the snapshot file sits under the run root's `tree-snapshots/`; an untracked file over 2 GiB, an unreadable file, a file past the budget, a file grown past the cap while read, a file swapped for a FIFO, a directory, or a symlink, and an unreadable directory each leave a later change named; a tracked file replaced by a FIFO is held as unhashed and a writer blocked opening it stays blocked; build output past the budget earlier in status order leaves a small untracked source file hashed, because the budget is spent smallest file first; where the file system holds a file name that is not valid UTF-8, an untracked file so named, a directory so named, a rename from such a name, and a tracked file so named replaced by a FIFO each leave a change to another file named, a writer blocked opening that FIFO stays blocked, the name itself is never named, changed, removed, newly ignored, or as a rename's former name, and a valid file whose name it decodes to draws no note for its unchanged content; a valid name holding U+FFFD is named; tests/run-trace-snapshot.test.js — an Edit to a file over the cap or unreadable stores it as unhashed
-Paths: plugin/hooks/shell-write-note.js, plugin/lib/tree-snapshot.js
-
 ### INV-0215
 
 Class: safety
@@ -1816,9 +1752,9 @@ Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/depl
 
 Class: process
 Concepts: Unattended run, Chain start, Afk run
-Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or tampered reads as the restart spent. A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
+Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or edited outside `scope.js` reads as the restart spent, and an edit stays recorded in the run's digest sidecar until the trace moves aside. A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
 Breaks: silently
-Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, and on an untrusted trace; final-reviewer's invariant compliance judges document's exits
+Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, on an untrusted trace, and after another writing verb or test run resealed an edited trace; final-reviewer's invariant compliance judges document's exits
 Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
 
 ### INV-0230
@@ -1827,8 +1763,8 @@ Class: safety
 Concepts: Child agent, Guardrail
 Statement: A superdev agent, a caller whose agent type carries a `superdev:`, `superdev_`, or `superdev-` prefix, spawns only `Explore`, `Plan`, or its own agent type in one of those prefixed spellings, and never with `isolation` set; a bare `subagent_type` naming its own agent is refused. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's, a caller with a bare agent type such as `implementer` included, passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307, ADR 0309).
 Breaks: silently
-Check: tests/run-trace-guards.test.js — the run-trace hook keeps its deny with each module it loads unloadable; tests/run-trace-spawn.test.js — the allowed and refused spawns in every spelling, a bare self-spawn refused, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, and every agent under `plugin/agents/` covered by `OURS`
-Paths: plugin/hooks/run-trace.js, plugin/hooks/hooks.json
+Check: tests/spawn-guard.test.js — the allowed and refused spawns in every spelling, a bare self-spawn refused, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, every agent under `plugin/agents/` covered by its agent-name list, and the deny kept with the hook copied away from every plugin module
+Paths: plugin/hooks/spawn-guard.js, plugin/hooks/hooks.json
 
 ### INV-0231
 
@@ -1870,7 +1806,7 @@ Paths: plugin/references/issue-tracker-jira.md, plugin/skills/setup/SKILL.md, pl
 
 Class: architecture
 Concepts: Observed run, Run trace
-Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run line marked reused at the current commit and tree state, naming the run that ran (the matched line's own `reused=` value where it carries one), and exits 0. A `timing` run is never reused. A later failing run of those files or a later failing full run, whatever hash its line records, lets the run go ahead. Every run line it writes records the tree hash of its working tree, taken through a temporary index seeded from a copy of the real index and with its `assume-unchanged` and `skip-worktree` bits cleared and brought to the working tree by `git add -A`, so the real index is untouched, and tracked, untracked, and Markdown files count. Ignored files (`node_modules`, `.env`) and the environment are no part of the key, so a dependency reinstall with no tracked change reuses an earlier pass. A tree that changed while the run ran, a hash git could not compute, and a line without the field match nothing (ADR 0315, INV-0009).
+Statement: `scope.js test` runs nothing when the latest run of the same kind and command over the same test files from the same directory at the same tree hash passed: it prints the run it matched, writes a `pass` run record at the current commit and tree state, carrying the same fields as a run it executed, and exits 0. A `timing` run is never reused. A later failing run of those files or a later failing full run, whatever hash its record carries, lets the run go ahead. Every run record it writes records the tree hash of its working tree, taken through a temporary index seeded from a copy of the real index and with its `assume-unchanged` and `skip-worktree` bits cleared and brought to the working tree by `git add -A`, so the real index is untouched, and tracked, untracked, and Markdown files count. Ignored files (`node_modules`, `.env`) and the environment are no part of the key, so a dependency reinstall with no tracked change reuses an earlier pass. A tree that changed while the run ran, a hash git could not compute, and a record without the field match nothing (ADR 0315, ADR 0328, INV-0009).
 Breaks: silently
 Check: tests/scope-test-verb-reuse.test.js — the reuse, the failing-run-after-pass rerun, a changed file, an untracked file, a Markdown edit, and a line without the field
 Symbols: verbTest
@@ -1889,7 +1825,7 @@ Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json
 
 Class: process
 Concepts: File run, Run trace
-Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it, except the legacy trace-kind list that keeps an earlier release's trace readable. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0314).
+Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0314).
 Breaks: silently
 Check: scripts/drift-check.js `no-fail-to-pass` — no shipped prose or code names the fail-to-pass run, its verbs, its outcomes, or its findings
 Paths: plugin/skills/**, plugin/agents/**, plugin/references/**, plugin/lib/**, plugin/scripts/**, plugin/hooks/**, mods/superdev-view/**
@@ -1950,9 +1886,9 @@ Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plug
 
 Class: correctness
 Concepts: Run lock, Lock holder, Pre-run lock
-Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, cannot be read, or names no session (`[]`), or a missing `claude`, reads a lock by its mtime and never as gone. Every lock reader (`/superdev:status`, `abandon`, the `lock` verb, and `scope.js open`) takes its verdict from this one rule, so no two of them disagree on one lock. A lock whose holder is the caller's own session, named by `--session`, is no other session's: `scope.js open` and `abandon` pass it like a matching nonce.
+Statement: A lock that names a holder is live exactly while `claude agents --json` lists the holder's session id, and a lock that names none is live while its mtime is under an hour old. A listing that fails, times out, cannot be read, or names no session (`[]`), or a missing `claude`, reads a lock by its mtime and never as gone. Every lock reader (`/superdev:status`, `abandon`, the `lock` verb, and `scope.js open`) takes its verdict from this one rule, so no two of them disagree on one lock. A lock whose holder is the caller's own session, named by `--session`, is no other session's: `scope.js open` and `abandon` pass it like a matching nonce. Every chain step's `step set` names the caller's session as the run lock's holder, and its `step clear`, `step block`, or stage write strips it, so a step whose session lives reads live however long ago its last trace record was written (ADR 0329).
 Breaks: silently
-Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable; tests/scope-prerun.test.js — `open` and `abandon` given the holder's own `--session` pass its lock and another session's stay refused
+Check: tests/scope-lock.test.js — a plan lock past the hour whose holder a fake listing names reads live, a second `open` on it stops `locked`, and the same lock reads by its mtime when the listing fails or is unreadable; tests/scope-lock.test.js — `step set review --session` with a listed id holds a two-hour-old lock live for `lock`, `prerun list`, `open`, and `abandon`, and `step clear`, a `step set` without a listed session id, and a failing or empty listing leave it read by its mtime; tests/scope-prerun.test.js — `open` and `abandon` given the holder's own `--session` pass its lock and another session's stay refused
 Symbols: readLock, verbLock, lockJudge
 Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js
 

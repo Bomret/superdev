@@ -1,7 +1,7 @@
 'use strict';
 
 // Selftest suite: the no-fail-to-pass scanner (`scanners/no-fail-to-pass.js`). It reports each line of a file under
-// `plugin/` or `mods/superdev-view/` that names the removed fail-to-pass run, exempting the legacy-kind list line. Run by ./index.js.
+// `plugin/` or `mods/superdev-view/` that names the removed fail-to-pass run. Run by ./index.js.
 
 const { scanNoFailToPass } = require('../scanners');
 
@@ -27,12 +27,9 @@ module.exports = ({ assert, fixture, realRoot }) => {
     'no-fail-to-pass: a spelling of the run, outcome, or finding in prose or code under plugin/ or the mod is caught, by file and line',
   );
   assert.deepEqual(
-    scan({
-      'plugin/scripts/scope.js': `const LEGACY_TRACE_KINDS = ['verdict', '${word}'];\nconst other = '${word}';\n`,
-      'plugin/lib/other.js': `const LEGACY_TRACE_KINDS = ['${word}'];\n`,
-    }).map((g) => `${g.source}:${g.line}`),
-    ['plugin/lib/other.js:1', 'plugin/scripts/scope.js:2'],
-    'no-fail-to-pass: only the legacy-kind list line of plugin/scripts/scope.js is exempt',
+    scan({ 'plugin/scripts/scope.js': `const KINDS = ['verdict', '${word}'];\n` }).map((g) => `${g.source}:${g.line}`),
+    ['plugin/scripts/scope.js:1'],
+    'no-fail-to-pass: no line of plugin/scripts/scope.js is exempt',
   );
   assert.equal(
     scan({

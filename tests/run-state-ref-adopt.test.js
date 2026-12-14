@@ -78,7 +78,7 @@ function run(args, cwd, input, env = {}) {
 function seed(f) {
   const r = run(['init', `feat/${SCOPE}`, 'planned'], f.a, sliceJson);
   assert.strictEqual(r.status, 0, r.stderr);
-  fs.writeFileSync(path.join(f.rootA, 'trace.log'), '2026-01-01T00:00:00Z a b\n');
+  fs.writeFileSync(path.join(f.rootA, 'trace.jsonl'), '{"ts":"2026-01-01T00:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"plan"}\n');
   fs.writeFileSync(path.join(f.rootA, 'interfaces.md'), 'iface\n');
   fs.mkdirSync(path.join(f.rootA, 'reports', 'S1'), { recursive: true });
   fs.writeFileSync(path.join(f.rootA, 'reports', 'S1', 'progress.md'), 'p\n');
@@ -104,9 +104,9 @@ function listing(dir) {
     }
   };
   walk(dir);
-  // trace.log: adopt's own ledger event creates it, so its content is judged where it matters. digest.json: the run's digest sidecar
-  // (ADR 0227), which every ledger write creates and the run state never carries.
-  return out.filter((n) => n !== 'trace.log' && n !== 'digest.json').sort();
+  // trace.jsonl: its content is judged where it matters. digest.json: the run's digest sidecar (ADR 0227), which every ledger write
+  // creates and the run state never carries.
+  return out.filter((n) => n !== 'trace.jsonl' && n !== 'digest.json').sort();
 }
 
 test('#fresh-clone: the ref\'s files come back byte for byte, and the next push succeeds.', () => {
@@ -115,11 +115,11 @@ test('#fresh-clone: the ref\'s files come back byte for byte, and the next push 
   const r = run(['adopt', '--root', f.rootB], f.b, body);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /run-state: fetched/, r.stdout);
-  for (const p of ['trace.log', 'interfaces.md', 'reports/S1/progress.md', 'reports/S1/blob.bin']) {
+  for (const p of ['trace.jsonl', 'interfaces.md', 'reports/S1/progress.md', 'reports/S1/blob.bin']) {
     const a = fs.readFileSync(path.join(f.rootA, p));
     const b = fs.readFileSync(path.join(f.rootB, p));
-    // adopt's own ledger event may append to the trace after the unpack.
-    assert.ok(p === 'trace.log' ? b.subarray(0, a.length).equals(a) : b.equals(a), p);
+    // adopt records nothing, so the trace comes back byte for byte too.
+    assert.ok(b.equals(a), p);
   }
   // The next `step clear` push, driven through the CLI, succeeds.
   assert.strictEqual(run(['step', 'set', 'review', '--root', f.rootB], f.b).status, 0);
@@ -188,17 +188,30 @@ test('#no-remote: no `Remote:` value adopts as before, with one note.', () => {
   assert.deepStrictEqual(listing(f.rootB), ['ledger.md']);
 });
 
-test('#keep-local: a local trace.log keeps, the unpack is skipped and said, and the next push refuses.', () => {
+test('#keep-local: a local trace.jsonl keeps, the unpack is skipped and said, and the next push refuses.', () => {
   const f = fixture();
   const { body } = f;
   fs.mkdirSync(f.rootB, { recursive: true });
-  fs.writeFileSync(path.join(f.rootB, 'trace.log'), 'local\n');
+  fs.writeFileSync(path.join(f.rootB, 'trace.jsonl'), 'local\n');
   const r = run(['adopt', '--root', f.rootB], f.b, body);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /run-state: kept/, r.stdout);
-  assert.ok(fs.readFileSync(path.join(f.rootB, 'trace.log'), 'utf8').startsWith('local\n'));
+  assert.ok(fs.readFileSync(path.join(f.rootB, 'trace.jsonl'), 'utf8').startsWith('local\n'));
   assert.ok(!fs.existsSync(path.join(f.rootB, 'interfaces.md')));
   assert.match(pushRunState(f.rootB, f.b), /refused/);
+});
+
+test('#old-ref: a ref an older release pushed, holding trace.log and trace.digest, unpacks with no trace.', () => {
+  const f = fixture();
+  const { body } = f;
+  const blobSha = (text) => git(['hash-object', '-w', '--stdin'], f.origin, text);
+  const old = '2026-01-01T00:00:00.000Z scope main ledger step set ship\n';
+  plant(f, [`100644 blob ${blobSha(old)}\ttrace.log`, `100644 blob ${blobSha(`${old.length} x\n`)}\ttrace.digest`, `100644 blob ${blobSha('iface\n')}\tinterfaces.md`]);
+  const r = run(['adopt', '--root', f.rootB], f.b, body);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(!fs.existsSync(path.join(f.rootB, 'trace.jsonl')), 'no trace.jsonl is made from the old ref');
+  assert.strictEqual(run(['consent', '--root', f.rootB], f.b).stdout.trim(), 'none', 'consent reads none');
+  assert.strictEqual(run(['trace', '--root', f.rootB], f.b).stdout.trim(), 'no trace: this run has recorded no events');
 });
 
 test('#keep-local-reports: a local reports/ keeps the same way.', () => {
@@ -213,12 +226,12 @@ test('#keep-local-reports: a local reports/ keeps the same way.', () => {
 test('#refuse-entries: a symlink, a submodule, an absolute path, or a `..` path refuses and writes nothing.', () => {
   const blobSha = (f, text) => git(['hash-object', '-w', '--stdin'], f.origin, text);
   const bad = {
-    symlink: (f, b) => [`100644 blob ${b}\ttrace.log`, `120000 blob ${b}\tinterfaces.md`],
-    submodule: (f, b) => [`100644 blob ${b}\ttrace.log`, `160000 commit ${'1'.repeat(40)}\treports`],
-    dotdot: (f, b) => [`100644 blob ${b}\ttrace.log`, `100644 blob ${b}\t..`],
+    symlink: (f, b) => [`100644 blob ${b}\ttrace.jsonl`, `120000 blob ${b}\tinterfaces.md`],
+    submodule: (f, b) => [`100644 blob ${b}\ttrace.jsonl`, `160000 commit ${'1'.repeat(40)}\treports`],
+    dotdot: (f, b) => [`100644 blob ${b}\ttrace.jsonl`, `100644 blob ${b}\t..`],
     nested: (f, b) => {
       const inner = git(['mktree'], f.origin, `100644 blob ${b}\t..\n`);
-      return [`100644 blob ${b}\ttrace.log`, `040000 tree ${inner}\treports`];
+      return [`100644 blob ${b}\ttrace.jsonl`, `040000 tree ${inner}\treports`];
     },
   };
   for (const [name, mk] of Object.entries(bad)) {
@@ -229,7 +242,7 @@ test('#refuse-entries: a symlink, a submodule, an absolute path, or a `..` path 
     const r = run(['adopt', '--root', f.rootB], f.b, body);
     assert.match(r.stdout, /run-state: not fetched, .*refus/i, `${name}: ${r.stdout}`);
     assert.deepStrictEqual(listing(f.rootB), ['ledger.md'], name);
-    assert.ok(!fs.existsSync(path.join(outside, 'trace.log')), name);
+    assert.ok(!fs.existsSync(path.join(outside, 'trace.jsonl')), name);
   }
 });
 
@@ -238,7 +251,7 @@ test('#entry-name-printable: a refused remote tree entry is named without the es
   const odd = 'x\u001b[2J​\u{e0041}y';
   const unclean = /[\u001b]|\p{Default_Ignorable_Code_Point}/u;
   const refused = fixture();
-  plant(refused, [`100644 blob ${blobSha(refused, 'x\n')}\ttrace.log`, `120000 blob ${blobSha(refused, 'x\n')}\t${odd}`]);
+  plant(refused, [`100644 blob ${blobSha(refused, 'x\n')}\ttrace.jsonl`, `120000 blob ${blobSha(refused, 'x\n')}\t${odd}`]);
   const r = run(['adopt', '--root', refused.rootB], refused.b, refused.body);
   assert.match(r.stdout, /run-state: not fetched, refused tree entry xy: mode 120000/, JSON.stringify(r.stdout));
   assert.doesNotMatch(r.stdout, unclean, JSON.stringify(r.stdout));

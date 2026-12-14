@@ -21,4 +21,5 @@ module.exports = {
   ...require('./unterminated-fence'),
   ...require('./call-citations'),
   ...require('./no-fail-to-pass'),
+  ...require('./no-retired-trace'),
 };

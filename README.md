@@ -37,8 +37,7 @@ docs to a knowledge base. It needs no other plugin.
 - Deterministic hooks hold the rules a prompt cannot. A subagent's command that merges or pushes is denied.
   A deliberately obfuscated command, such as `G=git; $G push`, gets through. An implementer's Edit, Write, or
   NotebookEdit is refused in another checkout of a repository that holds a run, outside its `.superdev/`. The
-  same fence covers that repository's git directory. `scope.js` reports an outside edit of a run's ledger or trace, and
-  the review grades an untraced write.
+  same fence covers that repository's git directory. `scope.js` reports an outside edit of a run's ledger or trace.
 - Backends are pluggable. Slices live in GitHub Issues, Jira, Forgejo or Codeberg Issues, or a tracker you
   describe. Docs can go to a knowledge base such as a GitHub Wiki or Confluence.
 

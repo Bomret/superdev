@@ -165,12 +165,13 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
 ```
 
 - **The run-state ref.** After it writes the ledger, `adopt` fetches `refs/superdev/<scope>` from the `Remote:` remote
-  of `docs/agents/code-management.md` and unpacks its `trace.log`, `reports/`, `interfaces.md`, and `dod.md` into the
+  of `docs/agents/code-management.md` and unpacks its `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` into the
   run root. The ref's `dod.md` merges into the anchor's copy by the rule `dod-merge` applies: the anchor's lines decide
   the criteria, and a line the anchor leaves without a note takes the ref's verdict. It then records the fetched tip,
   and prints one `run-state:` line naming how `dod.md` was settled.
 - **What the unpack skips.** A missing ref, or no remote, adopts with the `run-state:` line as the note. A local
-  `trace.log` or `reports/` is kept, the unpack is skipped, and no tip is recorded. A ref entry that is a symlink, a
+  `trace.jsonl` or `reports/` is kept, the unpack is skipped, and no tip is recorded. A ref that holds a `trace.log` and
+  no `trace.jsonl` unpacks with no trace. A ref entry that is a symlink, a
   submodule, an absolute path, or a path with a `..` segment is refused, and nothing from the ref is written. The fetch
   is bounded like `scope.js push`. None of these fails the adopt.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
@@ -205,14 +206,14 @@ state --root <run-root>`, its `stage` and `slices` fields. A `malformed` entry n
 read: stop and report it.
 
 - **`closed`** → run `init` directly. It rotates the existing ledger aside to `ledger-closed-<stamp>.md`, and the
-  run's `trace.log` to `trace-closed-<stamp>.log` under the same name stem, before writing the fresh one. `<stamp>` is
+  run's `trace.jsonl` to `trace-closed-<stamp>.jsonl` under the same name stem, before writing the fresh one. `<stamp>` is
   the UTC time as `YYYY-MM-DDTHHMMSS`, `toISOString()` with its colons removed, and `-2`, `-3`, … is appended while
   either the ledger name or the trace name is taken. A rotation never overwrites an existing file, and nothing is
   deleted.
   - A trace that cannot be moved stops `init` with the closed ledger in place.
   - A ledger that cannot be moved puts the trace back and stops `init` with both files in place.
   - A trace that cannot go back either stops `init` with the ledger in place, naming the stranded
-    `trace-closed-<stamp>.log` to move back to `trace.log` by hand.
+    `trace-closed-<stamp>.jsonl` to move back to `trace.jsonl` by hand.
 - **`planned` with at least one slice row** → skip `init` and move the stage forward before your playbook's first
   dispatch: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set implementing --root <run-root>`. Then continue at
   step 8.
@@ -230,8 +231,8 @@ for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).
 
 **Ledger writes after init.** Applies to every later ledger write. The stage names the last completed step
 (`documented-unreviewed` = `/superdev:document` ran before `/superdev:review`). Implement owns `implementing` and
-`merged`. Every later write goes through a `scope.js` verb (`stage`, `slice`, `degraded add`); the next verb reports a
-write made any other way as a `tamper` line.
+`merged`. Every later write goes through a `scope.js` verb (`stage`, `slice`, `degraded add`); the next verb warns of a
+write made any other way on stderr.
 
 ### 8. Write the claim
 
@@ -253,7 +254,7 @@ step, which acts on it per `scope-branch.md`'s `## Cutting the scope branch`.
 ### 10. Record the implement step
 
 **The implement step.** Applies to every entry whose run continues at the `implementing` stage, a `resumed` run
-included. End run init with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set implement --root <run-root>`, after
+included. End run init with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set implement --root <run-root> --session ${CLAUDE_SESSION_ID}`, after
 the ledger writes. An entry on a scope whose stage is `merged` or later sets no implement step.
 
 - Every exit after `step set implement` ends per `run-state.md`'s `## The ledger` **The step closer**.

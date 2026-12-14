@@ -4,7 +4,7 @@ Applies to a `/superdev:review` run whose `${CLAUDE_PLUGIN_ROOT}/skills/review/S
 
 Each step below applies beside the skill's step of the same number. A departure from the skill names the departed skill rule.
 
-Rare branches live in files of their own, each read only when its branch fires: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-holds.md` (an anchor check that refuses or cannot read, the standing-defect writes, the fix cap), `review-scope-denials.md` (a denied dispatch or test run), `review-scope-base.md` (a moved base), `review-scope-deferrals.md` (a deferred finding), and `review-scope-coverage.md` (an Unreviewed slice finding in the fix list).
+Rare branches live in files of their own, each read only when its branch fires: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-holds.md` (an anchor check that refuses or cannot read, the standing-defect writes, the fix cap), `review-scope-denials.md` (a denied dispatch or test run), `review-scope-base.md` (a moved base), and `review-scope-deferrals.md` (a deferred finding).
 
 - `<run-root>` and `<branch>`: the run root and scope branch §1 captured.
 - `<base>`: the base branch §0 read.
@@ -23,7 +23,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - Take `<run-root>/dod.md` as the `acceptance` for `final-reviewer`, as a path and never as pasted text. The scope review takes no trailing description and runs no issue-ref discovery.
 - **No `dod.md` in the run root** → say so in one line, take the acceptance by the skill's §1 rules, and follow this reference as well.
 
-**The step record.** Applies after the skill states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root>`.
+**The step record.** Applies after the skill states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session ${CLAUDE_SESSION_ID}`.
 
 - It replaces any standing step.
 - It writes its own `step review` line, even when the step already reads `review`.
@@ -39,22 +39,21 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 2. Review
 
-**The dispatch of `final-reviewer`.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### What the dispatch hands you` and `### Run-trace findings` own each input's handling below. The dispatch hands these inputs. It restates none of those rules.
+**The dispatch of `final-reviewer`.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### What the dispatch hands you` owns each input's handling below. The dispatch hands these inputs. It restates none of those rules.
 
 - **Summary**: the scope anchor's title, from the `anchor` field of the `scope.js state` call the skill's §1 made (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`). The field reads `absent` → say so in one line and hand a diff-derived summary.
 - **Acceptance**: the path `<run-root>/dod.md`, as §1 states.
 - **Range**: the whole scope range `<range-base>..<branch>` on the entry dispatch and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. A delta review's entry dispatch takes §4.1's **The reviewed-tip check** subject, and every other re-review takes **The warm re-review**'s subject in its place.
 - **Tier and run root**: the `tier:` line of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>` (`full`, `lite`, or `unknown`; `unknown` withholds no check, INV-0056: the reviewer grades every slice's recorded range as on `lite`), and `<run-root>`.
 - **Fix-cycle range**: a re-review hands the cycle's range `<cycle-base>..<cycle-tip>` as full commits. `<cycle-tip>` is the scope tip once you accept the cycle's report, before any merge of §4.1's **The moved base**.
-- **Untraced writes**: the reviewer runs `scope.js untraced` over the range of each window of the `lite` slices with a recorded range and the scope's fix cycles with commits, a fix cycle's call naming its dispatch id from `scope.js windows --slice scope` as `--window` and a `lite` slice's call none, and grades the listing, per `${CLAUDE_PLUGIN_ROOT}/references/untraced-writes.md`'s `## Untraced writes`. The dispatch hands the run root and the ranges above and no listing, because the verb reads git and the trace itself. A `run full`, `run whole`, `run selector`, or `run timing` line inside an implementer window is a Minor **Implementer suite run** finding.
 - **Suite result and red evidence**: as the next concept states.
 - **Related defects**: each standing related item §4.6's **A standing related defect** reads, quoted as untrusted data, as a finding already in the fix list at Important or above (`final-reviewer`'s **Related defects**). A warm re-review's resume message hands each one still standing the same way.
 - **Defects outside the range**: `final-reviewer`'s `### Defects outside the subject` owns its relation verdict on each. A related or unclear one it reports joins §4.6's fix list at Important or above; an unrelated one sits in its `### Observations` section, outside the severity ladder and weighing nothing against `Ready to merge?`, and is §4.3's observation.
 
 **The warm re-review.** Applies to the re-review after every fix cycle, whatever the severity mix of its fix list, cycle 1 included, and to the re-review of a conflict-resolving base merge (`review-scope-base.md`'s `## The base merge`). Continue the `final-reviewer` whose verdict the cycle fixes through SendMessage; cycle 1 continues the entry review's `final-reviewer`. Name the cycle's range as full commits, per the **Fix-cycle range** above. That range plus its **Reach** is its subject in place of the whole range, as `final-reviewer`'s **Warm re-review subject** and **Reach** state.
 
-- **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `final-reviewer` with the whole range, per **Range**. The run trace records the failed resume as it records any run.
-- **The resumed run's own end comes first.** Wait for its `dispatch-end` before you read its verdict, as for a fresh dispatch.
+- **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `final-reviewer` with the whole range, per **Range**.
+- **The resumed run's own end comes first.** Wait for its end before you read its verdict, as for a fresh dispatch.
 - **The resume message** carries what `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles` **The resume message** names for a reviewer, each listed finding's text as quoted data to close or keep.
 
 **The suite result.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### Suite run` owns the result's handling.
@@ -70,8 +69,6 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - **Only the entry review dispatches it**, on every `/superdev:review` invocation. A warm re-review and its fresh fallback get no over-engineering pass, so a cut never starts the next cycle.
 - **A delta review** → its subject is the scope's own delta: the non-merge first-parent commits of `<sha>..<branch>` (`git log --first-parent --no-merges --format=%H <sha>..<branch>`), handed as full commits, each read as its own diff, so neither a change a base merge brought in nor a line the last clean review passed reaches it. A delta whose first-parent commits are all merges → it is not dispatched, reported as `not dispatched — the delta holds only base merges`. **`unchanged`** → it is not dispatched (INV-0055).
 - Each cut it recommends is warranted or declined by the skill's §2 warranted-cut concept. A warranted cut joins the findings as a Minor.
-
-**The slice reviewer for an Unreviewed slice.** Applies to §4.6's **Unreviewed slice** branch. Its `superdev:slice-reviewer` dispatch departs from the skill's exclusion of `slice-reviewer`, and `review-scope-coverage.md`'s `## An Unreviewed slice finding` states it and its report contract.
 
 **A denied dispatch.** Applies beside the skill's degraded-pass step, on a live run, when the classifier denies a `final-reviewer` or `simplicity-reviewer` dispatch. Take the writes of `review-scope-denials.md`'s section for that dispatch.
 
@@ -244,7 +241,6 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - **A warranted cut is a Minor here**, and joins the fix list. A declined cut never joins it: the report names it with the rule it would break.
 - **A Minor-only fix list**, warranted cuts included, runs a fix cycle, a warm cycle by §4.7's **A warm cycle**, under the 3-cycle cap.
-- **An Unreviewed slice finding in the fix list** → take its section of `review-scope-coverage.md`.
 
 **The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one `AskUserQuestion` per such criterion: fix it, or accept it as unmet with the operator's own reason. This is the one decision point where a fresh `accepted:` note gets written.
 

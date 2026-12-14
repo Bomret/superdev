@@ -143,13 +143,11 @@ const testVerbFixture = () => {
     sh(S, ['add', '-A']);
     sh(S, ['commit', '-q', '--allow-empty', '-m', 'v']);
   };
-  const traceFile = path.join(root, 'trace.log');
-  // The trace's lines without their timestamp, and a `run` line without its duration, which the duration case reads itself, and
-  // without its `start=` mark; the `run-start` lines are left out, the start suite (`scope-test-verb-start.test.js`) reads them.
-  const lines = () => (fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean).map((l) => {
-    const w = l.split(' ').slice(1);
-    return (w[2] === 'run' && w.length >= 9 ? [...w.slice(0, 8), ...w.slice(9).filter((f) => !f.startsWith('start='))] : w).join(' ');
-  }).filter((l) => !/^\S+ \S+ run-start /.test(l)) : []);
+  const traceFile = path.join(root, 'trace.jsonl');
+  // The trace's records as `trace-record.js`'s `positional` strings, so without a `run` record's duration, which the duration case
+  // reads itself; the `start` records are left out, the start suite (`scope-test-verb-start.test.js`) reads them.
+  const lines = () => (fs.existsSync(traceFile) ? require('../plugin/lib/trace-log.js').readTrace(fs.readFileSync(traceFile, 'utf8'))
+    .filter((r) => r.kind !== 'start').map(require('./trace-record').positional) : []);
   const verb = (argv, o) => {
     const r = spawnSync(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', timeout: 20000, env }, o));
     assertSpawnDecided(r, 'scope.js test ' + argv.join(' '));
@@ -160,7 +158,7 @@ const testVerbFixture = () => {
     assertSpawnDecided(r, 'bash driver');
     return r;
   };
-  // An empty trace starts with no digest too: a trace deleted beside a present digest is a tamper (ADR 0227).
+  // An empty trace starts with no digest too: a trace deleted beside a present digest is an outside edit (ADR 0227).
   const reset = () => { fs.rmSync(traceFile, { force: true }); fs.rmSync(path.join(root, 'digest.json'), { force: true }); };
   const end = () => fs.rmSync(D, { recursive: true, force: true });
   return { D, root, S, bin, env, sh, cli, verif, traceFile, lines, verb, bash, reset, end };

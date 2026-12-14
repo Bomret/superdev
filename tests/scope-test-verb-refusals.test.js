@@ -25,7 +25,7 @@ test('`test path <file>... -- <command>` runs the command as given and records o
   reset();
   r = verb(['path', 'services/x/tests/a.bats', '--', 'bats', 'services/x/tests/a.bats']);
   assert.equal(r.status, 0, r.stderr);
-  assert.match(lines()[0], /^03 main run path pass [0-9a-f]{40} clean services\/x\/tests\/a\.bats bats\\x20services\/x\/tests\/a\.bats \. [0-9a-f]{40}$/, 'a path run records its file, its command, and the root');
+  assert.match(lines()[0], /^03 run path pass [0-9a-f]{40} clean services\/x\/tests\/a\.bats bats\\x20services\/x\/tests\/a\.bats \. [0-9a-f]{40}$/, 'a path run records its file, its command, and the root');
   reset();
   r = verb(['path', 'services/x/tests/a.bats', '--', 'echo hi; exit 3']);
   assert.equal(r.status, 3, 'a failing command exits with its own status');
@@ -53,14 +53,14 @@ test('A command `sh` cannot start exits 127, naming the failure, and records not
   assert.deepEqual(lines(), [], 'and records nothing');
 });
 
-test('A run line that cannot be written says so and leaves the command\'s own exit status.', () => {
+test('A run record that cannot be written says so and leaves the command\'s own exit status.', () => {
   reset();
-  const traceDir = path.join(root, 'trace.log');
+  const traceDir = path.join(root, 'trace.jsonl');
   fs.mkdirSync(traceDir);
   try {
     r = verb(['full']);
     assert.equal(r.status, 0, 'the command passed, so the verb exits 0');
-    assert.match(r.stderr, /the run line could not be written to the run trace/, 'the failed write is named');
+    assert.match(r.stderr, /the run record could not be written to the run trace/, 'the failed write is named');
     assert.match(r.stdout, /FULLRAN/, 'and the command ran');
   } finally {
     fs.rmdirSync(traceDir);
@@ -90,5 +90,5 @@ test('An unconfigured kind is refused, naming the missing command.', () => {
   verif('echo ok', 'echo f', '');
   r = verb(['timing']);
   assert.match(r.stderr, /no timing command/, 'a missing timing command is named');
-  assert.equal(fs.existsSync(path.join(root2, 'trace.log')), false);
+  assert.equal(fs.existsSync(path.join(root2, 'trace.jsonl')), false);
 });

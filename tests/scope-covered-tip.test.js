@@ -84,8 +84,8 @@ test('the reproduction of #532: a hand commit on top of the reviewed tip reads u
 
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
 const ledgerText = (f) => fs.readFileSync(ledgerFile(f), 'utf8');
-const runFiles = (f) => ['ledger.md', 'trace.log', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
-const coveredTraceLines = (f) => (fs.existsSync(path.join(f.root, 'trace.log')) ? fs.readFileSync(path.join(f.root, 'trace.log'), 'utf8') : '').split('\n').filter((l) => / ledger covered set /.test(l));
+const runFiles = (f) => ['ledger.md', 'trace.jsonl', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
+const traceText = (f) => (fs.existsSync(path.join(f.root, 'trace.jsonl')) ? fs.readFileSync(path.join(f.root, 'trace.jsonl'), 'utf8') : '');
 // Rewrites the record's line, as a ledger from another run or a hand edit would carry it.
 const writeRecord = (f, value) => fs.writeFileSync(ledgerFile(f), ledgerText(f).replace(/^\*\*Covered:\*\* .*$/m, `**Covered:** ${value}`));
 
@@ -247,7 +247,7 @@ test('covered advance records the branch tip from a covered start, and nothing, 
   const end = f.handCommit('docs');
   assert.strictEqual(advance(f, start), `covered advance: recorded ${end}`, 'a covered start');
   assert.strictEqual(f.sc(['get', 'covered', '--root', f.root]).stdout.trim(), end, 'the record moved to the branch tip');
-  assert.strictEqual(coveredTraceLines(f).length, 2, 'one trace line for the set, one for the advance');
+  assert.strictEqual(traceText(f), '', 'neither the set nor the advance writes a trace record');
 
   const u = fresh();
   u.set('feat/demo~1');
@@ -265,7 +265,7 @@ test('covered advance records the branch tip from a covered start, and nothing, 
   assert.deepStrictEqual(runFiles(r), mid, 'a start off the branch writes nothing');
 });
 
-test('covered set refuses a tip off the branch, and traces only a write that changes the value', () => {
+test('covered set refuses a tip off the branch, and writes no trace record', () => {
   const f = fresh();
   sideBranch(f, 'side', 'main', 's.txt');
   const r = f.sc(['covered', 'set', '--branch', 'feat/demo', '--tip', 'side', '--root', f.root]);
@@ -274,9 +274,9 @@ test('covered set refuses a tip off the branch, and traces only a write that cha
   assert.ok(!/\*\*Covered:\*\*/.test(ledgerText(f)), 'no record written');
   f.set('feat/demo~1');
   f.set('feat/demo~1');
-  assert.strictEqual(coveredTraceLines(f).length, 1, 'a repeated write of the same value adds no trace line');
   f.set();
-  assert.deepStrictEqual(coveredTraceLines(f).map((l) => l.split(' ').pop()), [f.rev('feat/demo~1'), f.rev('feat/demo')], 'each changing write traces its sha');
+  assert.match(ledgerText(f), new RegExp(`\\*\\*Covered:\\*\\* ${f.rev('feat/demo')}`), 'the last changing write stands');
+  assert.strictEqual(traceText(f), '', 'no covered write records a trace line');
 });
 
 test('covered set reads --branch as the branch, never as a tag of the same name', () => {

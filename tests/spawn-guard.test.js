@@ -1,8 +1,8 @@
 'use strict';
 
-// Suite for the spawn guard of plugin/hooks/run-trace.js (ADR 0307, INV-0230). Requires the hook (silent, ADR 0059 / issue #442's
-// require.main guard) and calls its exported decide() directly, then runs the hook as a process to check the refusal's
-// exit and stderr on PreToolUse(Agent), and that a pass exits 0 silently.
+// Suite for plugin/hooks/spawn-guard.js (ADR 0307, INV-0230). Requires the hook (silent, ADR 0059 / issue #442's require.main
+// guard) and calls its exported decide() directly, then runs the hook as a process to check the refusal's exit and stderr on
+// PreToolUse(Agent), that a pass exits 0 silently, and that a copy of the hook with no plugin module beside it still refuses.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -17,7 +17,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const hookPath = require.resolve('../plugin/hooks/run-trace.js');
+const hookPath = require.resolve('../plugin/hooks/spawn-guard.js');
 const { decide, OURS } = require(hookPath);
 const agentsDir = path.join(path.dirname(hookPath), '..', 'agents');
 
@@ -106,12 +106,12 @@ test('Every agent body under sibling agents/ lists Agent in its tools: frontmatt
   assert.deepEqual(lacking, [], `agent bodies without Agent in tools: ${lacking.join(', ')}`);
 });
 
-test('Run as a process: a refused spawn exits 2 with the reason on stderr; a pass, or PostToolUse, exits 0 silently. cwd is an empty directory, so no run is recorded.', () => {
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'run-trace-spawn-'));
+test('Run as a process: a refused spawn exits 2 with the reason on stderr; a pass, or PostToolUse, exits 0 silently. cwd is an empty directory.', () => {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-guard-'));
   made.push(cwd);
   const run = (input) => {
     const r = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ session_id: 's', cwd, ...input }), encoding: 'utf8', timeout: 30000 });
-    assertSpawnDecided(r, 'running run-trace.js');
+    assertSpawnDecided(r, 'running spawn-guard.js');
     return r;
   };
   const pre = (tool_input, who) => run({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't', tool_input, ...who });
@@ -126,4 +126,17 @@ test('Run as a process: a refused spawn exits 2 with the reason on stderr; a pas
   const post = run({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 't', ...sub, tool_input: { subagent_type: 'general-purpose' }, tool_response: {} });
   assert.deepStrictEqual([post.status, post.stderr], [0, ''], 'PostToolUse never refuses');
   assert.deepStrictEqual([run({}).status, cp.spawnSync(process.execPath, [hookPath], { input: '{', encoding: 'utf8', timeout: 30000 }).status], [0, 0], 'no event, or malformed JSON, passes');
+});
+
+test('A copy of the hook in a directory holding no plugin module still refuses a superdev agent spawning another type: exit 2 (INV-0230).', () => {
+  const away = fs.mkdtempSync(path.join(os.tmpdir(), 'spawn-guard-away-'));
+  made.push(away);
+  const copy = path.join(away, 'hooks', 'spawn-guard.js');
+  fs.mkdirSync(path.dirname(copy));
+  fs.copyFileSync(hookPath, copy);
+  const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 't', agent_id: 'a1', agent_type: 'superdev:implementer', tool_input: { subagent_type: 'general-purpose', prompt: 'p' }, cwd: away });
+  const r = cp.spawnSync(process.execPath, [copy], { input, encoding: 'utf8', timeout: 30000, cwd: away });
+  assertSpawnDecided(r, 'running a copied spawn-guard.js');
+  assert.strictEqual(r.status, 2, `the copy refuses: ${r.stderr}`);
+  assert.match(r.stderr, /may spawn only Explore, Plan/);
 });

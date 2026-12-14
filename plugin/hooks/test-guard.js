@@ -2,7 +2,7 @@
 'use strict';
 
 // test-guard: deterministic PreToolUse(Bash) guard (ADR 0312, INV-0236).
-// A test run inside a run tree goes through `scope.js test path`, which writes the run line the trace, the rerun reuse, and
+// A test run inside a run tree goes through `scope.js test path`, which writes the run record the trace, the rerun reuse, and
 // a reviewer read. The guard judges every Bash call, the main session's and a subagent's, and denies a call in a run tree
 // that runs a listed test runner outside `scope.js`.
 //

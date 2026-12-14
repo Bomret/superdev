@@ -1,94 +1,59 @@
 'use strict';
 
-// trace-log.js: the run trace's line layout (ADR 0117, INV-0117): the single writer of `<run-root>/trace.log`, its reader, and the field codec.
+// trace-log.js: the run trace's record layout (ADR 0117, INV-0117): the single writer of `<run-root>/trace.jsonl`, its reader, and the line form `trace` prints.
 
 const fs = require('fs');
 const path = require('path');
 const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = require('./run-digest.js');
 
-// The run trace is `<run-root>/trace.log`, one event per line, space-separated:
-//   <ISO-8601 UTC timestamp> <slice id|scope> <agent id|main> <kind> <kind fields...>
-// `appendTrace` is its single writer. Kinds and their fields:
-//   edit <test|impl> <path>
-//   run <full|selector|path|timing> <pass|fail|unknown> <sha|unknown> <clean|dirty|unknown> <files> <ms> <command> <dir> <tree-hash> [reused=<timestamp>] [since=<ref>] [start=<run id>] [tail=<path>]   (written only by `scope.js test`; <files>: the run's test files, `encodePaths`, `-` for none; <ms>: the run's duration in whole milliseconds; <command>: the raw command as typed, through `traceField`, read with `untraceField`; <dir>: the directory the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, a directory outside the tree as `..` or an absolute path; <tree-hash>: `treeHash`'s hash of the working tree at the run's start and end, `-` where the two differ, HEAD moved, or an edit line landed during the run, `unknown` where git could not answer (ADR 0315, INV-0235); `reused=<timestamp>` ends a line the verb wrote in place of a run, naming the run it matched; `since=<ref>` ends the line of a `test path --since <ref>` run, whose files are every changed test-path file, helpers included, so the line names no file as a file run does (ADR 0313); `tail=<path>` ends the line of a failing run inside a run tree, after every other mark, and names the run's Output tail as a run-root-relative path, `tails/<run id>.log`, which `scope.js test` wrote before the line and which may since have been deleted (the newest 20 tails of a run root stay), a tail that could not be written leaves the line without the mark, and a reader finds a mark by its prefix; a line an older release wrote ends at <command> or <dir>, and a `focused` or `whole` line one wrote parses and backs no evidence)
-// `start=<run id>` follows `since=` and precedes `tail=` on the `run` line of a run that executed its command (a reused pass has none), and names the `run-start` line of the same run id.
-//   run-start <run id> <kind> <pid> <boot stamp> [<process start>]   (<process start>: the verb's start time in epoch milliseconds from `ps`, absent where `ps` cannot say;written only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts, never as kind `run`; <run id>: `newRunId`'s id; <kind>: the run's kind; <pid>: the verb's pid; <boot stamp>: `test-slots.js`'s boot stamp in whole milliseconds; no field is caller-chosen, ADR 0316, INV-0117; `run-starts.js` reads it as running, ended, or ended unrecorded)
-//   dispatch <agent_type> <tool_use_id> <description> <session_id|-> [<name>] / dispatch-bind <agent_type> <tool_use_id> <agent_id> /
-//   dispatch-end <agent_type> <tool_use_id> <completed|failed|denied|stopped|unknown|session-end>   (an end with no outcome reads completed, ADR 0140)
-//   dispatch-resume <tool_use_id> <agent_id> <session_id|-> <sendmessage_tool_use_id|->   (a SendMessage resumed the dispatch's subagent: a new run, with its own dispatch-end)
-//   ledger <verb> <args>     (written only by the ledger-writing verbs of this CLI, after they succeed, and by `docs restart`, whose `ledger docs restart` line is the run's one doc-pass review restart claim, INV-0229)
-//   tamper <ledger.md|trace.log>     (written only by a scope.js verb that writes to a run, when the file no longer matches the run's digest, ADR 0227)
-// A trace an older release wrote can also hold `verdict` and `final-verdict` lines (ADR 0197), and `revert <paths>` and
-// `restore <paths>` lines (ADR 0227), and lines of a kind `LEGACY_TRACE_KINDS` in `scripts/scope.js` lists: no writer appends them, and every reader tolerates them.
-// Every field is escaped so none holds a control character or a line separator: no field can start
-// a new line. No CLI verb takes a caller-chosen event; `trace` only reads.
-function traceField(v) {
-  // An absent or empty field renders `-`, so every line keeps its field positions.
-  if (v === undefined || v === null || v === '') return '-';
-  return String(v).replace(/[\\\x00-\x20\x7f\u0085\u2028\u2029]/g, (c) => {
-    if (c === '\\') return '\\\\';
-    if (c === ' ') return '\\x20';
-    if (c === '\n') return '\\n';
-    if (c === '\r') return '\\r';
-    if (c === '\t') return '\\t';
-    return '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0');
-  });
-}
+// The run trace is `<run-root>/trace.jsonl`, one JSON object per line. `appendTrace` is its single writer. Every record holds
+// `ts` (ISO-8601 UTC), `slice` (a slice id or `scope`), and `kind`. The kinds and their further fields:
+//   run           `id`, `run` (full|selector|path|timing), `outcome` (pass|fail|unknown), `sha` (a commit or `unknown`), `state`
+//                 (the tree state, clean|dirty|unknown), `files` (the run's test files, an array, empty for none), `ms` (the run's
+//                 duration in whole milliseconds, `0` on a reused pass), `command` (the raw command as typed), `dir` (the directory
+//                 the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, a directory outside the tree as
+//                 `..` or an absolute path), `hash` (`treeHash`'s hash of the working tree at the run's start and end, `-` where the
+//                 two differ or HEAD moved, `unknown` where git could not answer; ADR 0315, INV-0235), and optionally `since` (the
+//                 ref of a `test path --since <ref>` run, whose files are every changed test-path file, helpers included, so the
+//                 record names no file as a file run does, ADR 0313) and `tail` (a failing run's Output tail inside a run tree, the
+//                 run-root-relative path `tails/<id>.log`, which `scope.js test` wrote before the record and which may since have
+//                 been deleted: the newest 20 tails of a run root stay). Written only by `scope.js test`. A run that executed its
+//                 command shares its `id` with its `start` record; a reused pass is a `run` record of its own id.
+//   start         `id` (`newRunId`'s id), `run` (the run's kind), `pid` (the verb's pid), `boot` (`test-slots.js`'s boot stamp in
+//                 whole milliseconds), and optionally `procStart` (the verb's start time in epoch milliseconds from `ps`). Written
+//                 only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts; no field is
+//                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
+//   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs.
+//   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
+// A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
+// caller-chosen record; `trace` only reads.
+const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart'];
 
-// The exact inverse of `traceField`, for a reader that re-writes a field it read back (`-` stays `-`).
-function untraceField(v) {
-  return String(v).replace(/\\(x20|n|r|t|u[0-9a-f]{4}|\\)/g, (m, c) => {
-    if (c === '\\') return '\\';
-    if (c === 'x20') return ' ';
-    if (c === 'n') return '\n';
-    if (c === 'r') return '\r';
-    if (c === 't') return '\t';
-    return String.fromCharCode(parseInt(c.slice(1), 16));
-  });
-}
+// The trace file's name. Its digest is the run sidecar's `journal` key (`run-digest.js`).
+const TRACE_FILE = 'trace.jsonl';
 
-// A changed-path set as one `run` line field (ADR 0175): each path with `%`, `,`, and a leading `-` as `%25`, `%2C`, `%2D`,
-// joined by `,`, so a comma splits paths only and no path reads as the absent-field `-`. `traceField` then escapes the rest.
-// An empty set is the absent field.
-const encodePaths = (paths) => paths.map((p) => p.replace(/%|,|^-/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())).join(',');
-// The inverse, from a field as `readTrace` returns it (still escaped): the exact set, `[]` for the absent field.
-const decodePaths = (field) => (field === undefined || field === '-' ? [] : untraceField(field).split(',').map((p) => p.replace(/%(25|2C|2D)/g, (m, h) => String.fromCharCode(parseInt(h, 16)))));
-
-// A test command's arguments as the `run` line's last field: the path-set encoding, so a space, a comma, a `%`, and a leading
-// `-` read back unchanged and an empty list is the absent field `-`. One empty argument is `%00`, which no other list encodes to
-// (a `%` always encodes as `%25`), so it reads apart from no arguments. `decodeArgs` takes the field as `readTrace` returns it, and
-// reads a line written without the field (`undefined`) as no arguments. Arguments are recorded verbatim, a secret passed as one included.
-const encodeArgs = (args) => (args.length === 1 && args[0] === '' ? '%00' : encodePaths(args));
-const decodeArgs = (field) => (field === '%00' ? [''] : decodePaths(field));
-
-// event: { slice?, agent?, kind, fields? } as one trace line, newline included.
-function traceLine(event) {
-  const parts = [new Date().toISOString(), event.slice || 'scope', event.agent || 'main', event.kind, ...(event.fields || [])];
-  return parts.map(traceField).join(' ') + '\n';
-}
-
-// event: { slice?, agent?, kind, fields? }. The append and the update of the trace's digest (`run-digest.js`) happen under the
-// run's digest lock, so a check never reads a new line under an old digest. The digest moves only when the trace matched it
-// before the append (or both were absent), so an outside edit stays visible to the next check. A failed write is swallowed:
-// the trace never blocks the work it records. Returns whether the line was written, for the one caller that tells its user
-// (`scope.js test`). A written line also refreshes the run lock (ADR 0220, INV-0186), so a run that keeps writing trace
-// lines reads as live.
-function appendTrace(runRoot, event) {
+// record: { slice?, kind, ...fields }. The append and the update of the trace's digest (`run-digest.js`) happen under the run's
+// digest lock, so a check never reads a new line under an old digest. The digest moves only when the trace matched it before the
+// append (or both were absent), so an outside edit stays visible to the next check. A failed write is swallowed: the trace never
+// blocks the work it records. Returns whether the line was written, for the one caller that tells its user (`scope.js test`). A
+// written line also refreshes the run lock (ADR 0220, INV-0186), so a run that keeps writing records reads as live.
+function appendTrace(runRoot, record) {
   try {
-    const line = Buffer.from(traceLine(event), 'utf8');
+    const { slice, kind, ...rest } = record;
+    const line = Buffer.from(JSON.stringify({ ts: new Date().toISOString(), slice: slice || 'scope', kind, ...rest }) + '\n', 'utf8');
     withRunLock(runRoot, () => {
-      const file = path.join(runRoot, 'trace.log');
+      const file = path.join(runRoot, TRACE_FILE);
       const side = readSide(runRoot);
       const before = readBytes(file);
-      const sealed = side.trace ? sameState(side.trace, stateOf(before)) : before === null;
+      const sealed = side.journal ? sameState(side.journal, stateOf(before)) : before === null;
       fs.appendFileSync(file, line);
       if (sealed) {
-        side.trace = stateOf(before === null ? line : Buffer.concat([before, line]));
+        side.journal = stateOf(before === null ? line : Buffer.concat([before, line]));
         writeSide(runRoot, side);
       }
     });
   } catch {
-    // simplicity: silent by design (a recording failure must not fail a ledger verb); ceiling: a failed write loses that event; upgrade: add a stderr diagnostic if silent loss bites
+    // simplicity: silent by design (a recording failure must not fail a ledger verb); ceiling: a failed write loses that record; upgrade: add a stderr diagnostic if silent loss bites
     return false;
   }
   refreshLock(runRoot);
@@ -108,13 +73,48 @@ function refreshLock(runRoot) {
   }
 }
 
-// The trace's lines as events, oldest first: { ts, slice, agent, kind, fields }. Fields stay escaped
-// (`untraceField` reverses one). The one reader of the line layout, shared by the hook and the verbs.
-function readTrace(raw) {
-  return raw.split('\n').filter(Boolean).map((l) => {
-    const [ts, slice, agent, kind, ...fields] = l.split(' ');
-    return { ts, slice, agent, kind, fields };
-  });
+// The trace's records, oldest first: each line that parses to an object whose `kind` is one of TRACE_KINDS. A torn line, a
+// line holding no object, and a record of any other kind are skipped. A record's fields are read by name, and a missing field
+// reads as no evidence.
+function readTrace(text) {
+  const out = [];
+  for (const l of text.split('\n')) {
+    if (!l.trim()) continue;
+    let r;
+    try { r = JSON.parse(l); } catch { continue; }
+    if (r && typeof r === 'object' && !Array.isArray(r) && TRACE_KINDS.includes(r.kind)) out.push(r);
+  }
+  return out;
 }
 
-module.exports = { traceField, untraceField, encodePaths, decodePaths, encodeArgs, decodeArgs, traceLine, appendTrace, readTrace };
+// The run trace of `root` as `readTrace` returns it. An absent file reads as an empty trace.
+function readRunTrace(root) {
+  let raw = '';
+  try {
+    raw = fs.readFileSync(path.join(root, TRACE_FILE), 'utf8');
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  return readTrace(raw);
+}
+
+// A record as the one JSON line `trace` prints: `JSON.stringify`, with DEL, every C1 control character, U+2028, and U+2029
+// also written as `\uXXXX`, so the line holds no raw control character and no line separator.
+const jsonLine = (record) => JSON.stringify(record).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+
+// The flag parser of the read-only trace verbs. Returns `{ flags }`: the value of each of `names` given, read through
+// `takeOption`, so each at most once and never empty or starting with `--`. Any other argument is refused, every message naming `verb`.
+function traceFlags(verb, args, names) {
+  const { fail } = require('./refusal.js');
+  const { takeOption } = require('./options.js');
+  const flags = {};
+  const rest = [...args];
+  while (rest.length) {
+    const a = rest[0];
+    if (!names.includes(a)) fail(`${verb}: unrecognized argument "${a}"`);
+    flags[a] = takeOption(rest, a, `${verb}: `);
+  }
+  return { flags };
+}
+
+module.exports = { TRACE_KINDS, TRACE_FILE, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags };

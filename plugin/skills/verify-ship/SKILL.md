@@ -73,7 +73,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 - **`closed`** → say the scope is already closed and change nothing.
 - **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and observe nothing. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`.
-- **`shipped`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set verify-ship --root <run-root>` before any other ledger or store write, then continue.
+- **`shipped`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set verify-ship --root <run-root> --session ${CLAUDE_SESSION_ID}` before any other ledger or store write, then continue.
 
 **The step's exits.** Applies after `step set`. Every exit ends in one call from the list below. A blocked stop and a refusal each run `step block` first.
 

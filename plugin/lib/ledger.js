@@ -146,9 +146,9 @@ function readLedgerHeader(content, name) {
   return getHeader(splitLines(content), name);
 }
 
-// The ids of the ledger rows at `in-progress`, in table order, read from the ledger's content. The
-// run-trace hook (ADR 0117) attributes a scopetree edit to the one id this returns, and to `scope` for
-// any other count.
+// The ids of the ledger rows at `in-progress`, in table order, read from the ledger's content. A
+// scopetree run's trace record names the one id this returns as its slice, and `scope` for any other
+// count.
 function inProgressSlices(content) {
   const lines = splitLines(content);
   return tableRowIndexes(lines)

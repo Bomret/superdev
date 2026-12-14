@@ -7,9 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('./atomic-write.js');
 
-// `<run-root>/digest.json` is one JSON object: `ledger` and `trace` are each `{ size, sha256 }` of the whole file as scope.js and the hooks
-// last wrote it. A key that is absent seals nothing, so the first check of that file seals it and reports nothing. An unreadable
-// sidecar reads as an empty one. The sidecar and its lock are never pushed with the run state.
+// `<run-root>/digest.json` is one JSON object: `ledger` and `journal` are each `{ size, sha256 }` of `ledger.md` and `trace.jsonl`
+// as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
+// `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
+// that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
+// Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.
+// An unreadable sidecar reads as an empty one. The sidecar and its lock are never pushed with the run state.
 const SIDECAR = 'digest.json';
 // `<run-root>/digest.lock` is created exclusively, holds its owner's token (`<pid>-<uuid>`), and is removed by that owner when it is
 // done. A holder keeps it for milliseconds. A waiter breaks it only when the process its token names is dead, or when it is older
@@ -49,7 +52,8 @@ function readSide(root) {
   }
   if (!side || typeof side !== 'object') return {};
   const out = {};
-  for (const k of ['ledger', 'trace']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
+  for (const k of ['ledger', 'journal']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
+  if (side.traceEdited === true) out.traceEdited = true;
   return out;
 }
 
@@ -58,7 +62,7 @@ function writeSide(root, side) {
   try {
     writeFileAtomic(path.join(root, SIDECAR), JSON.stringify(side) + '\n');
   } catch {
-    // simplicity: silent by design; ceiling: a lost sidecar write leaves the old digest, which the next check reports as a tamper; upgrade: surface the error if that bites
+    // simplicity: silent by design; ceiling: a lost sidecar write leaves the old digest, which the next check reports as an outside edit; upgrade: surface the error if that bites
   }
 }
 
@@ -103,7 +107,7 @@ function breakLock(lock, token) {
 }
 
 // Removes the lock only while it still holds `token`: a holder whose lock was broken must not remove the next holder's.
-// simplicity: the read and the removal are two steps; ceiling: a lock broken and retaken between them is removed, which at worst yields one false tamper report.
+// simplicity: the read and the removal are two steps; ceiling: a lock broken and retaken between them is removed, which at worst yields one false outside-edit report.
 function releaseLock(lock, token) {
   try {
     if (fs.readFileSync(lock, 'utf8') === token) fs.rmSync(lock, { force: true });

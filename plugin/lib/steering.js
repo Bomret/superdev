@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('./drive-path.js');
 
-// The agent names `hooks/run-trace.js` accepts as superdev's own, in every prefix spelling Claude Code may report.
+// The agent names `hooks/spawn-guard.js` accepts as superdev's own, in every prefix spelling Claude Code may report.
 const AGENT_RE = /^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger)$/;
 const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
 

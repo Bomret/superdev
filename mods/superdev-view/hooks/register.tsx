@@ -1,16 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, RenderChildren } from 'claude-code'
 
-import type { Draft, Intent, KbPage, LogEntry, Scope, Snapshot } from '../types'
-import { closedAt, eventLog, frontmatter, header, intent, progress, queuedMinors, slices } from './parse'
+import type { Draft, Intent, KbPage, LogEntry, Scope, Snapshot, TraceRecord } from '../types'
+import { closedAt, eventLog, frontmatter, header, intent, parseTrace, progress, queuedMinors, slices } from './parse'
 
 const PANE = 'superdev-view'
 const snapshot = atom({ plugin: 'superdev-view', key: 'snapshot' } as const, null)
 const selected = atom({ plugin: 'superdev-view', key: 'selected' } as const, null)
 // Which overview sections a press opened or closed, by section id; a section absent here takes its default.
 const sections = atom({ plugin: 'superdev-view', key: 'sections' } as const, {})
-// Which slice groups a press opened or closed, by `<scope>/<slice id>`; a group absent here takes its default.
-const groups = atom({ plugin: 'superdev-view', key: 'groups' } as const, {})
 const STAGE_COLOR: Record<string, string> = {
   planned: 'gray', implementing: 'yellow', merged: 'cyan', reviewed: 'cyan',
   'documented-unreviewed': 'cyan', documented: 'blue', submitted: 'magenta', shipped: 'green', closed: 'gray',
@@ -66,7 +64,6 @@ const barSvg = (segments: [string, number][], height: number, name: string) => {
   })
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 ${height}" preserveAspectRatio="none" width="2000" height="${height}"><clipPath id="${id}"><rect width="100" height="${height}" rx="${height / 2}"/></clipPath><g clip-path="url(#${id})"><rect x="0" y="0" width="100" height="${height}" fill="#3a3a3a"/>${rects.join('')}</g></svg>`
 }
-const OUTCOME_COLOR: Record<string, string> = { failed: 'red', denied: 'red', stopped: 'yellow', unknown: 'yellow', 'session-end': 'yellow' }
 // A duration as mm:ss under an hour, else h:mm:ss; a time of day as local HH:MM.
 const clock = (ms: number) => {
   const sec = Math.max(0, Math.floor(ms / 1000))
@@ -83,22 +80,32 @@ function age(ms: number): string {
   return `${Math.round(ms / 3600e3)}h`
 }
 
-// A closed scope's close time, by name: a closed trace no longer changes, so the overview reads it once. An entry
-// goes when its scope is seen open again (a label reused after retirement).
-const closedTimes = new Map<string, number | null>()
+// Each scope's parsed trace, by run root, with the `trace.jsonl` size and mtime it was read at: a scan parses a trace
+// again only when either changed. A trace that no longer exists leaves its entry.
+const traces = new Map<string, { size: number; mtimeMs: number; records: TraceRecord[] }>()
 
-// A directory whose ledger does not read is no scope (null).
-// A closed scope's trace is read only while its page is open (`isOpen`); its overview row needs the ledger alone.
-async function scanScope($: EngineInterface, dir: string, name: string, isOpen: boolean): Promise<Scope | null> {
+async function traceOf($: EngineInterface, dir: string): Promise<TraceRecord[]> {
+  const file = `${dir}/trace.jsonl`
+  const st = await $.fs.stat(file).catch(() => null)
+  if (!st) {
+    traces.delete(dir)
+    return []
+  }
+  const kept = traces.get(dir)
+  if (kept && kept.size === st.size && kept.mtimeMs === st.mtimeMs) return kept.records
+  const records = parseTrace(await $.fs.read(file).catch(() => ''))
+  traces.set(dir, { size: st.size, mtimeMs: st.mtimeMs, records })
+  return records
+}
+
+// A directory whose ledger does not read is no scope (null). The ledger-derived parts are derived on every scan.
+async function scanScope($: EngineInterface, dir: string, name: string): Promise<Scope | null> {
   const ledger = await $.fs.read(`${dir}/ledger.md`).catch(() => null)
   if (ledger === null) return null
   const stage = header(ledger, 'Stage') || '?'
-  const isTraceRead = stage !== 'closed' || isOpen
   const lock = await $.fs.stat(`${dir}/run.lock`).catch(() => null)
   const dod = await $.fs.read(`${dir}/dod.md`).catch(() => '')
-  const trace = isTraceRead ? await $.fs.read(`${dir}/trace.log`).catch(() => '') : ''
-  if (stage !== 'closed') closedTimes.delete(name)
-  else if (!closedTimes.has(name)) closedTimes.set(name, closedAt(isTraceRead ? trace : await $.fs.read(`${dir}/trace.log`).catch(() => '')))
+  const records = await traceOf($, dir)
   return {
     name,
     stage,
@@ -108,8 +115,8 @@ async function scanScope($: EngineInterface, dir: string, name: string, isOpen: 
     dod: progress(dod),
     slices: slices(ledger),
     minors: queuedMinors(ledger),
-    log: eventLog(ledger, trace, Date.now(), lock ? lock.mtimeMs : null),
-    closedAt: closedTimes.get(name) ?? null,
+    log: eventLog(ledger, records, Date.now()),
+    closedAt: stage === 'closed' ? closedAt(records) : null,
   }
 }
 
@@ -227,8 +234,7 @@ async function scanOnce($: EngineInterface): Promise<void> {
   let scopes: Scope[] | null = null
   if (listed === null) scopes = (await read($, snapshot))?.scopes ?? []
   else if (top.get('scopes') === 'dir') {
-    const pick = await read($, selected)
-    const scanned = await Promise.all(listed.map(d => scanScope($, `${root}/scopes/${d.name}`, d.name, d.name === pick)))
+    const scanned = await Promise.all(listed.map(d => scanScope($, `${root}/scopes/${d.name}`, d.name)))
     scopes = scanned.filter((s): s is Scope => s !== null)
   }
   let kbPending: KbPage[] | null = null
@@ -309,10 +315,8 @@ export const register: Register = on => {
     // nested child, so no part nests another. Only the part marked `shrink` gives up room; a `grow` spacer
     // pushes the parts after it to the right edge.
     type Part = { text: string; color?: string; dim?: boolean; bold?: boolean; shrink?: boolean } | 'grow'
-    // `indent` draws a line inside a slice group; `toggle` puts a group's open mark beside the parts, never around them.
-    const row = (key: string, parts: (Part | false | '')[], indent = false, toggle?: { key: string; label: string; onPress: () => void }) => (
-      <Box key={key} flexDirection="row" paddingLeft={indent ? 2 : undefined}>
-        {toggle && <Button key={toggle.key} label={toggle.label} onPress={toggle.onPress} />}
+    const row = (key: string, parts: (Part | false | '')[]) => (
+      <Box key={key} flexDirection="row">
         {parts.filter((p): p is Part => !!p).map((p, n) => p === 'grow' ? <Box key={`${key}-${n}`} flexGrow={1} /> : (
           <Box key={`${key}-${n}`} flexShrink={p.shrink ? 1 : 0} minWidth={p.shrink ? 0 : undefined}>
             <Text color={p.color} dimColor={p.dim} bold={p.bold} wrap="truncate-end">{p.text}</Text>
@@ -320,8 +324,9 @@ export const register: Register = on => {
         ))}
       </Box>
     )
-    const logLine = (e: LogEntry, key: string, isInGroup = false) => {
-      const type = (t: string) => t.replace(/^superdev:/, '')
+    const STATUS_MARK: Record<string, Part> = { merged: { text: ' ✓', color: 'green' }, blocked: { text: ' ✗', color: 'red' }, 'in-progress': { text: ' ▶', color: 'green' }, 'in-review': { text: ' ▶', color: 'green' } }
+    const counts = (name: string, g: { fail: number; pass: number }) => g.fail + g.pass > 0 && { text: ` · ${name} ✗${g.fail} ✓${g.pass}` }
+    const logLine = (e: LogEntry, key: string) => {
       switch (e.kind) {
         case 'command':
           return row(key, [
@@ -340,69 +345,25 @@ export const register: Register = on => {
           ])
         case 'wait':
           return row(key, [{ text: `⋯ ${clock(e.ms)}`, dim: true, shrink: true }])
-        case 'stage':
-          return row(key, [{ text: `${hm(e.at)} ` }, { text: `stage ${e.stage}`, shrink: true }])
-        case 'tamper':
-          return row(key, [{ text: `${hm(e.at)} ` }, { text: '⚠', color: 'yellow', bold: true }, { text: ` ${e.file} changed outside scope.js`, shrink: true }], isInGroup)
         case 'slice':
-          return null
-        case 'sliceEnd':
+          // A slice group is its header alone: its mark from the ledger status, its time from its run records, and its
+          // path and suite runs counted by outcome.
           return row(key, [
-            { text: `${hm(e.at)} ■` },
-            { text: ` ${e.status}`, color: e.status === 'blocked' ? 'red' : undefined, shrink: true },
-            e.ms !== undefined && { text: ` · ${clock(e.ms)}` },
-          ], isInGroup)
-        case 'sliceSummary': {
-          const group = (name: string, g: { fail: number; pass: number }) => g.fail + g.pass > 0 && `${name} ✗${g.fail} ✓${g.pass}`
-          const text = [group('path', e.path), group('suite', e.suite), e.review > 0 && `review ×${e.review}`].filter(Boolean).join(' · ')
-          return row(key, [{ text: `      ${text}`, dim: true, shrink: true }], isInGroup)
-        }
-        case 'run': {
-          // One line per dispatch run, at its start: an ended run carries its outcome and duration, a running one its elapsed
-          // time, or `lock stale` in its place under a stale run lock. Inside a slice group the slice id goes unsaid.
-          const agent = isInGroup ? ` ${type(e.type)}` : ` ${type(e.type)} ${e.slice}`
-          if (!e.isEnded) return row(key, [
-            { text: `${hm(e.at)} ` },
-            { text: '▶', color: 'green' },
-            { text: agent, shrink: true },
-            e.isResumed && { text: ' · resumed' },
-            { text: e.isLockStale ? ' · lock stale' : ` · running ${clock(e.ms)}`, color: e.isLockStale ? 'yellow' : undefined },
-          ], isInGroup)
-          const outcome = e.outcome !== '' && e.outcome !== 'completed' ? e.outcome : ''
-          return row(key, [
-            { text: `${hm(e.at)} ■` },
-            { text: agent, shrink: true },
-            e.isResumed && { text: ' · resumed' },
-            !!outcome && { text: ` · ${outcome}`, color: OUTCOME_COLOR[outcome] ?? 'yellow' },
-            { text: ` · ${clock(e.ms)}` },
-          ], isInGroup)
-        }
+            e.at !== null && { text: `${hm(e.at)}` },
+            STATUS_MARK[e.status] ?? false,
+            { text: ` ${e.id}` },
+            e.title !== '' && { text: ` ${e.title}`, shrink: true },
+            e.ms !== undefined && { text: e.isRunning ? ` · running ${clock(e.ms)}` : ` · ${clock(e.ms)}` },
+            counts('path', e.path),
+            counts('suite', e.suite),
+          ])
         case 'date':
-          return row(key, [{ text: new Date(e.at).toDateString(), bold: true, dim: true, shrink: true }], isInGroup)
+          return row(key, [{ text: new Date(e.at).toDateString(), bold: true, dim: true, shrink: true }])
       }
     }
 
     if (open) {
       const log = open.log
-      const groupsOpen = await read($, groups)
-      const STATUS_MARK: Record<string, Part> = { merged: { text: ' ✓', color: 'green' }, blocked: { text: ' ✗', color: 'red' }, 'in-progress': { text: ' ▶', color: 'green' } }
-      // A slice group: its header row, then its lines while open.
-      const group = (g: Extract<LogEntry, { kind: 'slice' }>) => {
-        const id = `${open.name}/${g.id}`
-        const isOpen = groupsOpen[id] ?? g.isOpenByDefault
-        const toggle = () => void update($, groups, m => ({ ...m, [id]: !isOpen }))
-        return [
-          row(`group-${g.id}`, [
-            { text: ` ${hm(g.at)}` },
-            STATUS_MARK[g.status] ?? false,
-            { text: ` ${g.id}` },
-            g.title !== '' && { text: ` ${g.title}`, shrink: true },
-            g.review > 0 && { text: ` · review ×${g.review}` },
-            g.ms !== undefined && { text: g.isRunning ? ` · running ${clock(g.ms)}` : ` · ${clock(g.ms)}` },
-          ], false, { key: `toggle-${g.id}`, label: isOpen ? '▾' : '▸', onPress: toggle }),
-          ...(isOpen ? g.entries.map((e, n) => logLine(e, `log-${g.id}-${n}`, true)) : []),
-        ]
-      }
       return (
         <Box flexDirection="column" gap={1}>
           <Box flexDirection="row" flexWrap="wrap" columnGap={1}>
@@ -417,7 +378,7 @@ export const register: Register = on => {
           {open.minors.length > 0 && <Text dimColor wrap="truncate-end">Minors queued: {open.minors.join(', ')}</Text>}
           {log.running > 0 && <Text color="green">● {log.running} running</Text>}
           <Box key="log" flexDirection="column">
-            {log.entries.flatMap((e, n) => (e.kind === 'slice' ? group(e) : [logLine(e, `log-${n}`)]))}
+            {log.entries.map((e, n) => logLine(e, e.kind === 'slice' ? `group-${e.id}` : `log-${n}`))}
             {log.ahead !== null && row('ahead', [{ text: log.ahead === 'closed' ? '■ closed' : `○ ${log.ahead.join(' · ')}`, dim: true, shrink: true }])}
           </Box>
         </Box>

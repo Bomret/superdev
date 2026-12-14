@@ -2,7 +2,6 @@
 
 // suite-base-get.js: the ledger's `**Suite:**` and `**Base:**` records, their reuse and range-base reads, and the `get` read verb.
 
-const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { underRunLock } = require('./run-digest.js');
@@ -11,7 +10,7 @@ const {
 } = require('./ledger.js');
 const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths } = require('./verification.js');
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
-const { readTrace, decodePaths, untraceField } = require('./trace-log.js');
+const { readRunTrace } = require('./trace-log.js');
 const { denialCount } = require('./ledger-records.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
 
@@ -45,29 +44,33 @@ function configRefusal(g, from, to, toText) {
   return part ? `${VERIFICATION} changed its ${part[0]}` : null;
 }
 
-// The run kinds whose failure stands against a reuse or a carry. A `focused` or `whole` line an earlier release wrote is no evidence.
+// The run kinds whose failure stands against a reuse or a carry.
 const RUN_KINDS = ['full', 'path', 'selector'];
+
+// A `run` record's test files: its `files` array's strings, none where the record holds no array.
+const filesOf = (e) => (Array.isArray(e.files) ? e.files.filter((p) => typeof p === 'string') : []);
+// A `run` record's directory, or undefined where the record holds none.
+const dirOf = (e) => (typeof e.dir === 'string' ? e.dir : undefined);
 
 // The first failed full, path, or selector run recorded at commit `to`, or undefined: a failure there is never hidden by a later pass.
 function failedRunAt(events, to) {
-  return events.find((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to && e.fields[1] === 'fail');
+  return events.find((e) => RUN_KINDS.includes(e.run) && e.sha === to && e.outcome === 'fail');
 }
 
-// The first run after trace position `at` whose commit could not be read and whose result is no pass, or undefined. It could be a
+// The first run after trace position `at` whose commit could not be read and whose outcome is no pass, or undefined. It could be a
 // failed run at any commit, so it stands against the record the run at `at` backs (triage #265, INV-0009).
 function unknownAfter(events, at) {
-  return events.slice(at + 1).find((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === 'unknown' && e.fields[1] !== 'pass');
+  return events.slice(at + 1).find((e) => RUN_KINDS.includes(e.run) && e.sha === 'unknown' && e.outcome !== 'pass');
 }
 
 // The trace position of the latest full run at commit `sha`, or -1.
-const lastFullAt = (events, sha) => events.findLastIndex((e) => e.fields[0] === 'full' && e.fields[2] === sha);
+const lastFullAt = (events, sha) => events.findLastIndex((e) => e.run === 'full' && e.sha === sha);
 
 // Whether the latest full run at commit `tip` passed on a clean tree and no run of unreadable commit and no pass followed it.
 function passedAtTip(events, tip) {
   const at = lastFullAt(events, tip);
   if (at < 0) return false;
-  const [, result, , tree] = events[at].fields;
-  return result === 'pass' && tree === 'clean' && !unknownAfter(events, at);
+  return events[at].outcome === 'pass' && events[at].state === 'clean' && !unknownAfter(events, at);
 }
 
 // The ledger's `**Suite:**` value as `{ result, sha, kind }` (`kind` `whole` for a record an earlier release wrote, else undefined), or null where it is absent or unreadable.
@@ -92,16 +95,8 @@ function notAncestorReason(g, a, b, why) {
   return answer === false ? why : answer;
 }
 
-// The run root's `run` trace events in trace order; none where no trace file exists yet.
-function runEvents(root) {
-  let raw = '';
-  try {
-    raw = fs.readFileSync(path.join(root, 'trace.log'), 'utf8');
-  } catch (e) {
-    if (e.code !== 'ENOENT') throw e;
-  }
-  return readTrace(raw).filter((e) => e.kind === 'run');
-}
+// The run root's `run` trace records in trace order; none where no trace file exists yet.
+const runEvents = (root) => readRunTrace(root).filter((e) => e.kind === 'run');
 
 // `**Suite:**` records the last full-suite run: its result, the commit it ran on, and its kind
 // (`references/run-state.md` `## The ledger`, INV-0017, ADR 0105 — a later step reuses a green record
@@ -150,7 +145,7 @@ function tipOf(g, branch) {
 }
 
 // How many runs of `kinds` the trace `events` record as failed at `sha`.
-const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e.fields[0]) && e.fields[2] === sha && e.fields[1] === 'fail').length;
+const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e.run) && e.sha === sha && e.outcome === 'fail').length;
 
 // The refusal text of a red record, with each route's reason.
 const redRefusal = (why) => `suite record is red, not green (${why}) — not reusable`;
@@ -163,7 +158,7 @@ const redRefusal = (why) => `suite record is red, not green (${why}) — not reu
 // ancestor of it followed by Markdown-only commits, is the rerun's (ADR 0172, ADR 0189): see `reusableOnRerun`. Every reader refuses where a
 // failed run whose commit could not be read stands after the record (triage #265). Reads via `fail()` (a thrown refusal, exit 1) for
 // "not reusable" — the same channel every other verb already uses to report a no — and prints `reusable` (exit 0) when it is.
-// Returns whether it wrote the `Suite` header, so the caller traces the write.
+// Returns whether it wrote the `Suite` header.
 function verbSuiteReusable(cwd, root, branch) {
   const g = gitReads(cwd);
   const raw = getHeader(readLines(root), 'Suite');
@@ -192,13 +187,13 @@ function verbSuiteReusable(cwd, root, branch) {
   }
   if (result !== 'green') fail(`suite record is ${result}, not green — not reusable`);
   const tip = tipOf(g, branch);
-  // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` line at the recorded commit, compared
+  // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` record at the recorded commit, compared
   // against the full sha, must read `pass` and `clean`.
-  // simplicity: exact full-sha match, so an abbreviated sha in a trace line never backs reuse; upgrade: prefix match if a writer abbreviates
+  // simplicity: exact full-sha match, so an abbreviated sha in a trace record never backs reuse; upgrade: prefix match if a writer abbreviates
   const events = runEvents(root);
   const backing = lastFullAt(events, recordedSha);
   if (backing < 0) fail(`no full run recorded at ${recordedSha} in the run trace — not reusable`);
-  const [, result2, , tree] = events[backing].fields;
+  const { outcome: result2, state: tree } = events[backing];
   if (result2 !== 'pass' || tree !== 'clean') fail(`latest full run at ${recordedSha} is ${result2} on a ${tree} tree — not reusable`);
   if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${recordedSha} — not reusable`);
   if (tip !== recordedSha) {
@@ -231,28 +226,26 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   const named = failedRecord(root);
   if (!named || named.sha !== recordedSha) return 'the failed run names no failing test file: no failed record for its commit';
   if (named.files.length !== 1 || named.files[0] !== rm[1]) return `the failed run names ${named.files.length} failing test files, the rerun covers exactly the one it records`;
-  const at = events.filter((e) => e.fields[2] === recordedSha);
+  const at = events.filter((e) => e.sha === recordedSha);
   const failed = failedRuns(at, recordedSha, ['full']);
   if (failed !== 1) return `${failed} failed full runs at the failed run's commit, the rerun covers exactly one`;
   const file = rootRelative(rm[1], g.top);
-  // The directory the run was made in (the eighth field), decoded from its trace encoding; undefined where the line has none.
-  const runDir = (e) => (e.fields[7] === undefined ? undefined : untraceField(e.fields[7]));
   const ofFile = (e) => {
-    if (e.fields[0] !== 'path') return false;
+    if (e.run !== 'path') return false;
     const files = pathRunFiles(g, e);
     return files.length === 1 && files[0] === file;
   };
-  // Only a run at the tree root counts as the rerun (ADR 0232): a line with no directory field reads as not at the root.
-  const isAlone = (e) => ofFile(e) && runDir(e) === '.';
-  const other = at.find((e) => e.fields[0] === 'path' && e.fields[1] === 'fail' && !ofFile(e));
+  // Only a run at the tree root counts as the rerun (ADR 0232): a record with no directory reads as not at the root.
+  const isAlone = (e) => ofFile(e) && dirOf(e) === '.';
+  const other = at.find((e) => e.run === 'path' && e.outcome === 'fail' && !ofFile(e));
   if (other) return 'a file run of another test file at the failed run\'s commit failed';
   // The file then passed: only runs the trace records after the failed full run count.
-  const failedFull = at.findIndex((e) => e.fields[0] === 'full' && e.fields[1] === 'fail');
+  const failedFull = at.findIndex((e) => e.run === 'full' && e.outcome === 'fail');
   const failedAt = events.indexOf(at[failedFull]);
   const after = at.slice(failedFull + 1);
   const alone = after.filter(isAlone);
   if (!alone.length) return `no run of ${rm[1]} alone recorded at the failed run's commit after the failed full run`;
-  if (after.filter(ofFile).some((e) => e.fields[1] !== 'pass' || e.fields[3] !== 'clean')) return `a run of ${rm[1]} alone at the failed run's commit after the failed full run failed or ran on a dirty tree`;
+  if (after.filter(ofFile).some((e) => e.outcome !== 'pass' || e.state !== 'clean')) return `a run of ${rm[1]} alone at the failed run's commit after the failed full run failed or ran on a dirty tree`;
   if (unknownAfter(events, failedAt)) return 'a run whose commit could not be read failed after the failed full run';
   return null;
 }
@@ -271,9 +264,9 @@ function pathRunPassed(g, events, at, file) {
 
 // The trace position of the first such passing run of `file` at commit `at`, or -1.
 function pathRunPassIndex(g, events, at, file) {
-  return events.findIndex((e) => e.fields[0] === 'path' && e.fields[2] === at && e.fields[1] === 'pass' && e.fields[3] === 'clean'
-    && e.fields[7] !== undefined && untraceField(e.fields[7]) === '.'
-    && decodePaths(e.fields[4]).map((p) => rootRelative(p, g.top)).includes(file));
+  return events.findIndex((e) => e.run === 'path' && e.sha === at && e.outcome === 'pass' && e.state === 'clean'
+    && dirOf(e) === '.'
+    && filesOf(e).map((p) => rootRelative(p, g.top)).includes(file));
 }
 
 // `suite failed <test-file>...` (ADR 0237, ADR 0313): the ledger's one `**Failed:**` record, `<file>... @ <tip>`, naming the test files
@@ -350,10 +343,10 @@ function selectorRefusal(g, from, to, events, paths, config, why) {
   const sel = paths.find((p) => own.some((f) => p === f || p.startsWith(`${f}/`)));
   if (sel) return `${sel} is a selector file`;
   const red = failedRunAt(events, to);
-  if (red) return `a ${red.fields[0]} run at the tip failed`;
-  const at = events.filter((e) => e.fields[0] === 'selector' && e.fields[2] === to);
+  if (red) return `a ${red.run} run at the tip failed`;
+  const at = events.filter((e) => e.run === 'selector' && e.sha === to);
   if (!at.length) return `${why}, and no selector run is recorded at the tip`;
-  const [, result, , tree] = at[at.length - 1].fields;
+  const { outcome: result, state: tree } = at[at.length - 1];
   if (result !== 'pass' || tree !== 'clean') return `the latest selector run at the tip is ${result} on a ${tree} tree`;
   return coverageRefusal(g, paths, at);
 }
@@ -362,11 +355,11 @@ function selectorRefusal(g, from, to, events, paths, config, why) {
 // does, or the reason none does. Coverage counts only runs after the last failed selector run in `at`.
 function coverageRefusal(g, paths, at) {
   const top = g.top;
-  const lastFail = at.map((e) => e.fields[1]).lastIndexOf('fail');
-  const good = at.slice(lastFail + 1).filter((e) => e.fields[1] === 'pass' && e.fields[3] === 'clean');
+  const lastFail = at.map((e) => e.outcome).lastIndexOf('fail');
+  const good = at.slice(lastFail + 1).filter((e) => e.outcome === 'pass' && e.state === 'clean');
   let sawSet = false;
   for (const e of good) {
-    const set = new Set(decodePaths(e.fields[4]).map((p) => rootRelative(p, top)).filter((p) => p !== null));
+    const set = new Set(filesOf(e).map((p) => rootRelative(p, top)).filter((p) => p !== null));
     if (!set.size) continue;
     sawSet = true;
     // Only the path itself covers: a selector may reach fewer tests for a directory than for a file under it.
@@ -376,21 +369,21 @@ function coverageRefusal(g, paths, at) {
   return sawSet ? 'the selector run at the tip covered fewer paths than changed since' : 'the selector run at the tip carries no recorded path set';
 }
 
-// The root-relative test files a `path` run line names, each resolved against the directory the run was made in: none where that
-// directory lies outside the tree. A line with no directory field reads root-relative.
+// The root-relative test files a `path` run record names, each resolved against the directory the run was made in: none where that
+// directory lies outside the tree. A record with no directory reads root-relative.
 function pathRunFiles(g, e) {
-  const raw = e.fields[7] === undefined ? undefined : untraceField(e.fields[7]);
+  const raw = dirOf(e);
   const dir = raw === undefined ? null : rootRelative(raw, g.top);
   if (raw !== undefined && dir === null) return [];
-  return decodePaths(e.fields[4])
+  return filesOf(e)
     .map((p) => rootRelative(dir && !/^([\\/]|[A-Za-z]:[\\/])/.test(p) ? path.posix.join(dir, p.replace(/\\/g, '/')) : p, g.top))
     .filter((p) => p !== null);
 }
 
 // ADR 0128, ADR 0189, ADR 0313: the carry ladder. A green record at `from` covers `to` when `from` is an ancestor of `to`, the run
 // configuration agrees at both (ADR 0230), and the paths changed between them take one rung. Every path Markdown and none a test
-// path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run line of the
-// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--since` line names no file): a passing clean file run of those test files at `to`. Any
+// path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run record of the
+// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--since` record names no file): a passing clean file run of those test files at `to`. Any
 // other path (code, a deleted or renamed-away test file, a helper): a passing clean selector run over the paths at `to` under the
 // declared complete selector (`selectorRefusal`). Returns the reason the carry fails, or null when it holds.
 function carryRefusal(g, from, to, events) {
@@ -404,9 +397,9 @@ function carryRefusal(g, from, to, events) {
     const changed = configRefusal(g, from, to, config);
     if (changed) return changed;
   }
-  // The files a file run ran by name before the carry run: a line at the tip is the carry run itself, and a `--since` line (it ends
-  // in a `since=` field) lists every changed test-path file, a helper included, so neither names a file.
-  const named = new Set(events.filter((e) => e.fields[0] === 'path' && e.fields[2] !== to && !e.fields.slice(9).some((f) => f.startsWith('since='))).flatMap((e) => pathRunFiles(g, e)));
+  // The files a file run ran by name before the carry run: a record at the tip is the carry run itself, and a `--since` record (it
+  // holds `since`) lists every changed test-path file, a helper included, so neither names a file.
+  const named = new Set(events.filter((e) => e.run === 'path' && e.sha !== to && e.since === undefined).flatMap((e) => pathRunFiles(g, e)));
   const isFile = (p) => isTestPath(config, p) && g.exists(to, p) === true && named.has(p);
   const left = paths.find((p) => !(p.endsWith('.md') && !isTestPath(config, p)) && !isFile(p));
   if (left === undefined) {
@@ -445,9 +438,9 @@ function markdownRefusal(g, from, to, events, paths) {
 // a later pass, and a latest run reading unknown refuses. No recorded run, or a passing run on a dirty tree, refuses nothing.
 function tipRunRefusal(events, to) {
   const red = failedRunAt(events, to);
-  if (red) return `a ${red.fields[0]} run at the tip failed`;
-  const at = events.filter((e) => RUN_KINDS.includes(e.fields[0]) && e.fields[2] === to);
-  if (at.length && at[at.length - 1].fields[1] === 'unknown') return `the latest ${at[at.length - 1].fields[0]} run at the tip is unknown`;
+  if (red) return `a ${red.run} run at the tip failed`;
+  const at = events.filter((e) => RUN_KINDS.includes(e.run) && e.sha === to);
+  if (at.length && at[at.length - 1].outcome === 'unknown') return `the latest ${at[at.length - 1].run} run at the tip is unknown`;
   return null;
 }
 
