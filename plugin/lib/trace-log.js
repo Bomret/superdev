@@ -102,22 +102,19 @@ function readRunTrace(root) {
 // also written as `\uXXXX`, so the line holds no raw control character and no line separator.
 const jsonLine = (record) => JSON.stringify(record).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 
-// The flag parser of the read-only trace verbs. Returns `{ flags, positional }`: the value of each of `names` given, read through
-// `takeOption`, so each at most once and never empty or starting with `--`, and the arguments that start with no `--` where `takesPositional` holds.
-// Any other argument is refused, every message naming `verb`.
-function traceFlags(verb, args, names, takesPositional) {
+// The flag parser of the read-only trace verbs. Returns `{ flags }`: the value of each of `names` given, read through
+// `takeOption`, so each at most once and never empty or starting with `--`. Any other argument is refused, every message naming `verb`.
+function traceFlags(verb, args, names) {
   const { fail } = require('./refusal.js');
   const { takeOption } = require('./options.js');
   const flags = {};
-  const positional = [];
   const rest = [...args];
   while (rest.length) {
     const a = rest[0];
-    if (takesPositional && !a.startsWith('--')) { positional.push(rest.shift()); continue; }
     if (!names.includes(a)) fail(`${verb}: unrecognized argument "${a}"`);
     flags[a] = takeOption(rest, a, `${verb}: `);
   }
-  return { flags, positional };
+  return { flags };
 }
 
 module.exports = { TRACE_KINDS, TRACE_FILE, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags };

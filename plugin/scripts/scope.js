@@ -90,7 +90,7 @@ function verbRoot(cwd, slug) {
 // Prints the records that pass every filter given, each as its `jsonLine`, in file order: `--slice` and `--kind` (a comma list of
 // `TRACE_KINDS`) combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
 function verbTrace(root, args) {
-  const f = traceFlags('trace', args, ['--slice', '--kind', '--last'], false).flags;
+  const f = traceFlags('trace', args, ['--slice', '--kind', '--last']).flags;
   let kinds = null;
   if (f['--kind'] !== undefined) {
     kinds = new Set(f['--kind'].split(','));
@@ -165,9 +165,7 @@ function run(argv, cwd, stdinJson) {
   const verb = args.shift();
   // The run's digest is checked before the verb reads or writes a file of the run (ADR 0227).
   const writtenTo = writtenRoot(verb, args);
-  if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
-  // Set by a step verb once its ledger write succeeded: the `step` record to append; a refused verb throws before it is set.
-  let stepRecord = null;
+  const traceEdited = writtenTo !== null && libRunCheck().checkRun(writtenTo);
   // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
   let handoffRoot = null;
   switch (verb) {
@@ -198,11 +196,11 @@ function run(argv, cwd, stdinJson) {
       }
       const root = takeRoot(args);
       const changed = libLedgerLifecycle().verbStep(root, args[0], args[1]);
+      // `block` names the standing step, which the ledger holds. A refused verb threw above, so the record follows the ledger write.
+      const name = args[0] === 'block' ? getHeader(readLines(root), 'Step') : args[0] === 'set' ? args[1] : null;
+      if (changed) appendTrace(root, { kind: 'step', op: args[0], ...(name ? { name } : {}) });
       // A `set` names its session as the run lock's holder, or strips the holder an earlier step left (INV-0244), outside the run's digest lock.
       if (args[0] === 'set') libLedgerLifecycle().setHolder(root, args[1], session);
-      // `block` names the standing step, which the ledger holds.
-      const name = args[0] === 'block' ? getHeader(readLines(root), 'Step') : args[0] === 'set' ? args[1] : null;
-      if (changed) stepRecord = { root, record: { kind: 'step', op: args[0], ...(name ? { name } : {}) } };
       if (changed && (args[0] === 'clear' || args[0] === 'block')) handoffRoot = root;
       break;
     }
@@ -262,7 +260,7 @@ function run(argv, cwd, stdinJson) {
       // Claims the run's one doc-pass review restart; the verb appends its own `docs-restart` record (INV-0229).
       if (args[0] === 'restart') {
         if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
-        libDocsRestart().verbDocsRestart(root);
+        libDocsRestart().verbDocsRestart(root, traceEdited);
         break;
       }
       libLedgerRecords().verbDocs(root, args[0], args[1]);
@@ -598,7 +596,6 @@ function run(argv, cwd, stdinJson) {
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());
   }
-  if (stepRecord) appendTrace(stepRecord.root, stepRecord.record);
   if (handoffRoot) console.log(libRunStateRef().pushRunState(handoffRoot, cwd));
 }
 

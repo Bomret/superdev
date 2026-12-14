@@ -85,14 +85,19 @@ test('Started appends exactly one `docs-restart` record and reseals the digest, 
   assert.strictEqual(next.stderr, '', 'no outside-edit warning after the claim');
 });
 
-test('A trace edited outside scope.js warns on stderr and is resealed; the claim then reads the records as they stand.', () => {
+test('A trace edited outside scope.js warns on stderr, is resealed, and reads as spent: deleting the claim grants no second restart.', () => {
   const { root, sc } = fresh();
-  fs.appendFileSync(path.join(root, 'trace.jsonl'), '{"ts":"2026-12-05T00:00:00.000Z","slice":"scope","kind":"docs-restart"}\n');
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
+  const trace = path.join(root, 'trace.jsonl');
+  const kept = fs.readFileSync(trace, 'utf8').split('\n').filter((l) => l && !/"kind":"docs-restart"/.test(l));
+  fs.writeFileSync(trace, kept.join('\n') + '\n');
   const r = sc(['docs', 'restart', '--root', root]);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stderr, /trace\.jsonl in .* was changed outside scope\.js/);
-  assert.strictEqual(r.stdout.trim(), 'spent', 'the appended claim counts once resealed');
-  assert.strictEqual(claims(root), 1, 'no second claim is appended');
+  assert.strictEqual(r.stdout.trim(), 'spent', 'the edited trace is no trusted record');
+  assert.strictEqual(claims(root), 0, 'no claim is appended');
+  const again = sc(['docs', 'restart', '--root', root]);
+  assert.strictEqual(again.stdout.trim(), 'started', 'once resealed, the records as they stand are read');
 });
 
 test('An empty, absent, or unreadable trace prints spent and appends no claim.', () => {

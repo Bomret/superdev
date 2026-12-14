@@ -151,6 +151,17 @@ test('appendTrace writes one JSON object per line: control characters stay insid
   assert.ok(lines.slice(1).every((l) => JSON.parse(l).name === 'x'.repeat(5000)), 'no line torn or interleaved');
 });
 
+test('Two processes appending to one run root at once leave both records whole and the digest sealed: the next writing verb prints no outside-edit warning.', async () => {
+  const root = fresh('concurrent');
+  const lib = JSON.stringify(path.join(__dirname, '..', 'plugin', 'lib', 'trace-log.js'));
+  const writer = (name) => `require(${lib}).appendTrace(${JSON.stringify(root)}, {kind:'step', op:'set', name:${JSON.stringify(name)}})`;
+  await Promise.all(['alpha', 'beta'].map((name) => new Promise((res) => spawn(process.execPath, ['-e', writer(name)]).on('exit', res))));
+  assert.deepEqual(records(root).map((r) => r.name).sort(), ['alpha', 'beta'], 'both records landed whole');
+  const next = cli(['step', 'set', 'review', '--root', root]);
+  assert.equal(next.status, 0, next.stderr);
+  assert.equal(next.stderr, '', 'the digest sealed both appends');
+});
+
 test('trace prints each record as one JSON line, oldest first, and escapes ESC, U+009B, and U+2028 so no terminal reads them raw.', () => {
   const root = fresh('reader');
   ok(['step', 'set', 'review', '--root', root]);

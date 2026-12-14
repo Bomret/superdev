@@ -48,5 +48,6 @@ every edit and dispatch event to write them. ADR 0297's shell-write note existed
 ## Consequences
 
 An edit made and undone during a test run is invisible to the run's tree state. A hand-edited `step` record that a later
-writing verb sealed again reads as declared. superdev-view shows command headers, slice groups, and run counts, and no
+writing verb sealed again reads as declared, except for `docs restart`: it reads a trace that differed from its digest at
+that call as the restart spent, so deleting the claim record grants no second restart. superdev-view shows command headers, slice groups, and run counts, and no
 agent lines.

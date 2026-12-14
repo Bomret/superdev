@@ -256,7 +256,7 @@ function setHolder(root, step, session) {
   }
 }
 
-const RELATED_HELD_STAGES =['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
+const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 
 // Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
 function verbStage(root, sub, value) {

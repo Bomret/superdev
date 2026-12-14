@@ -94,7 +94,7 @@ function ciLines(ctx, head, file) {
 // `ci-failed` line, and no `ci-malformed` line (an unread source is never `none`). It prints only `nothing-to-read` where the ledger
 // holds no suite record and no CI input is given.
 function verbRedEvidence(cwd, args) {
-  const { flags } = traceFlags('red-evidence', args, ['--root', '--branch', '--ci-head', '--ci-file'], false);
+  const { flags } = traceFlags('red-evidence', args, ['--root', '--branch', '--ci-head', '--ci-file']);
   for (const need of ['--root', '--branch']) if (!flags[need]) fail(`red-evidence needs ${need} <value>`);
   if (Boolean(flags['--ci-head']) !== Boolean(flags['--ci-file'])) fail('red-evidence takes --ci-head and --ci-file together or neither');
   const root = path.resolve(cwd, drivePath(flags['--root']));

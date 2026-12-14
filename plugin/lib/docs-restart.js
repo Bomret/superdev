@@ -16,10 +16,10 @@ function free(root) {
   return records.length > 0 && !records.some((r) => r.kind === 'docs-restart');
 }
 
-// Prints `started` once the claim record is written, and `spent` in every other case. The caller's `checkRun` has already
-// sealed an outside edit of the trace.
-function verbDocsRestart(root) {
-  const claimed = free(root) && appendTrace(root, { kind: 'docs-restart' });
+// Prints `started` once the claim record is written, and `spent` in every other case. `traceEdited` is the caller's `checkRun`
+// verdict: a trace that differed from its digest at this call is tampered, so it reads as spent although `checkRun` has resealed it.
+function verbDocsRestart(root, traceEdited) {
+  const claimed = !traceEdited && free(root) && appendTrace(root, { kind: 'docs-restart' });
   console.log(claimed ? 'started' : 'spent');
 }
 

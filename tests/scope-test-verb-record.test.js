@@ -102,6 +102,20 @@ test('Two path runs over the same file that differ in the command differ in the 
   }
 });
 
+test('A command holding a newline and a quote forges no second record: one new run record, no `step` record.', () => {
+  const { readTrace } = require('../plugin/lib/trace-log.js');
+  reset();
+  verif('true', 'true');
+  const forged = '{"kind":"step","op":"block","name":"ship"}';
+  const cmd = `echo 'x\n${forged}'`;
+  assert.equal(verb(['path', 'a.js', '--', cmd]).status, 0);
+  const text = fs.readFileSync(traceFile, 'utf8');
+  const all = readTrace(text);
+  assert.deepEqual(all.map((r) => r.kind), ['start', 'run'], 'a start and one run record, and no step record');
+  assert.equal(all[1].command, cmd, 'the command reads back whole');
+  assert.equal(text.split('\n').filter(Boolean).length, 2, 'each record is one line');
+});
+
 // The command sleeps, so the duration is at least the sleep it ran; no ceiling is asserted (root AGENTS.md, ADR
 // 0086).
 test('A run record holds its duration in whole milliseconds (ADR 0182).', () => {

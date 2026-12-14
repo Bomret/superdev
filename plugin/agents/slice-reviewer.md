@@ -73,8 +73,6 @@ Applies to every review of a `behavior` slice.
 Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 
 - Judge whether a test detects the change it covers through `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s **Tautological test** smell, read from the diff and the tests.
-- Judge each range the dispatch names.
-- The controller applies the 3-cycle fix cap.
 
 ## Reading the progress log
 
