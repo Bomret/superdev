@@ -89,6 +89,7 @@ function rotateFinishedLedger(root, stage, log) {
     const side = readSide(root);
     delete side.ledger;
     delete side.journal;
+    delete side.traceEdited;
     writeSide(root, side);
   });
   log(`rotated ${stage} ledger to ${dest}`);

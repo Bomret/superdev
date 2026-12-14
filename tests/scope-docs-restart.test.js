@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { scopePath, sliceJson } = require('./scope-setup');
+const { scopePath, sliceJson, testVerbFixture } = require('./scope-setup');
 const { assertSpawnDecided } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -97,7 +97,61 @@ test('A trace edited outside scope.js warns on stderr, is resealed, and reads as
   assert.strictEqual(r.stdout.trim(), 'spent', 'the edited trace is no trusted record');
   assert.strictEqual(claims(root), 0, 'no claim is appended');
   const again = sc(['docs', 'restart', '--root', root]);
-  assert.strictEqual(again.stdout.trim(), 'started', 'once resealed, the records as they stand are read');
+  assert.strictEqual(again.stdout.trim(), 'spent', 'the reseal does not clear the verdict');
+});
+
+// The trace with its claim record deleted, as an outside edit leaves it.
+const deleteClaim = (root) => {
+  const trace = path.join(root, 'trace.jsonl');
+  const kept = fs.readFileSync(trace, 'utf8').split('\n').filter((l) => l && !/"kind":"docs-restart"/.test(l));
+  fs.writeFileSync(trace, kept.join('\n') + '\n');
+};
+
+test('A claim record deleted from the trace stays spent after another writing verb resealed the trace.', () => {
+  const { root, sc } = fresh();
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
+  deleteClaim(root);
+  const next = sc(['step', 'set', 'review', '--root', root]);
+  assert.match(next.stderr, /trace\.jsonl in .* was changed outside scope\.js/);
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'spent');
+  assert.strictEqual(claims(root), 0, 'no claim is appended');
+});
+
+test('A claim record deleted from the trace stays spent after a `test path` run resealed the trace.', () => {
+  const f = testVerbFixture();
+  try {
+    f.verif('echo FULLRAN');
+    const file = 'services/x/tests/a.bats';
+    assert.strictEqual(f.verb(['path', file, '--', 'true']).status, 0);
+    const restart = () => f.cli(['docs', 'restart', '--root', f.root]).stdout.trim();
+    assert.strictEqual(restart(), 'started');
+    deleteClaim(f.root);
+    const ran = f.verb(['path', file, '--', 'true']);
+    assert.strictEqual(ran.status, 0, ran.stderr);
+    assert.match(ran.stderr, /trace\.jsonl in .* was changed outside scope\.js/, 'the test run checked the run');
+    assert.strictEqual(restart(), 'spent');
+  } finally {
+    f.end();
+  }
+});
+
+test('A re-initialized run root moves the edited trace aside and grants the restart again.', () => {
+  const { repo, root, sc } = fresh();
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
+  deleteClaim(root);
+  assert.strictEqual(sc(['step', 'set', 'review', '--root', root]).status, 0);
+  for (const s of ['documented', 'submitted', 'shipped', 'closed']) {
+    const r = sc(['stage', 'set', s, '--root', root]);
+    assert.strictEqual(r.status, 0, `${s}: ${r.stderr}`);
+  }
+  const re = spawn(repo, ['init', 'feat/demo', 'implementing'], sliceJson);
+  assert.strictEqual(re.status, 0, re.stderr);
+  assert.ok(fs.readdirSync(root).some((e) => /^trace-closed-.*\.jsonl$/.test(e)), 'the edited trace moved aside');
+  for (const argv of [['step', 'set', 'document'], ['step', 'clear']]) {
+    const r = sc([...argv, '--root', root]);
+    assert.strictEqual(r.status, 0, `${argv.join(' ')}: ${r.stderr}`);
+  }
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started', 'the new run has its own restart');
 });
 
 test('An empty, absent, or unreadable trace prints spent and appends no claim.', () => {

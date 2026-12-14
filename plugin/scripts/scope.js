@@ -165,7 +165,7 @@ function run(argv, cwd, stdinJson) {
   const verb = args.shift();
   // The run's digest is checked before the verb reads or writes a file of the run (ADR 0227).
   const writtenTo = writtenRoot(verb, args);
-  const traceEdited = writtenTo !== null && libRunCheck().checkRun(writtenTo);
+  if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
   // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
   let handoffRoot = null;
   switch (verb) {
@@ -260,7 +260,7 @@ function run(argv, cwd, stdinJson) {
       // Claims the run's one doc-pass review restart; the verb appends its own `docs-restart` record (INV-0229).
       if (args[0] === 'restart') {
         if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
-        libDocsRestart().verbDocsRestart(root, traceEdited);
+        libDocsRestart().verbDocsRestart(root);
         break;
       }
       libLedgerRecords().verbDocs(root, args[0], args[1]);

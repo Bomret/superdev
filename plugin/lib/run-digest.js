@@ -9,6 +9,8 @@ const { writeFileAtomic } = require('./atomic-write.js');
 
 // `<run-root>/digest.json` is one JSON object: `ledger` and `journal` are each `{ size, sha256 }` of `ledger.md` and `trace.jsonl`
 // as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
+// `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
+// that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
 // Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.
 // An unreadable sidecar reads as an empty one. The sidecar and its lock are never pushed with the run state.
 const SIDECAR = 'digest.json';
@@ -51,6 +53,7 @@ function readSide(root) {
   if (!side || typeof side !== 'object') return {};
   const out = {};
   for (const k of ['ledger', 'journal']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
+  if (side.traceEdited === true) out.traceEdited = true;
   return out;
 }
 
