@@ -86,8 +86,8 @@ function reusablePass(traceFile, key) {
 
 // `test full|timing`, `test selector --since <ref>`, `test path <file>… -- <command>`: runs a test command under `sh`, streaming its output,
 // and appends one `run` line carrying the command's own exit status (an Observed run), its duration in milliseconds, and its command as run. The run root, slice, commit, and
-// tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved, the tree
-// was dirty at either end, or the trace recorded a change to the slice's files during the run. No option sets a field.
+// tree state are read when the run starts; the line is written when the command finishes, `dirty` when HEAD moved or the tree
+// was dirty at either end. No option sets a field.
 // The line also records the tree hash (`treeHash`); where the latest run of the same kind, files, command, and directory at that hash passed
 // and no failing run followed it, a kind other than `timing` runs nothing and writes a `reused=` pass line instead (ADR 0315, INV-0235).
 // The command's stdout and stderr are teed through the watcher (`superviseRuns`): each still reaches the caller's own descriptors live,
@@ -183,7 +183,6 @@ async function verbTest(cwd, args) {
     if (at) checkRun(at.runRoot);
     const [sha, tree0] = at ? treeState(at.tree) : [];
     const hash0 = at ? treeHash(at.tree) : 'unknown';
-    // Where the trace ends now: a file change it records for this slice past this point happened during the run.
     const traceFile = at && path.join(at.runRoot, 'trace.log');
     const reused = at && hash0 !== 'unknown' && kind !== 'timing' ? reusablePass(traceFile, { kind, files: encodePaths(files), command, dir: relDir(at.tree, runCwd), hash: hash0 }) : null;
     if (reused) {
@@ -194,8 +193,6 @@ async function verbTest(cwd, args) {
       slot.release();
       process.exit(0);
     }
-    let traceMark = 0;
-    try { if (at) traceMark = fs.statSync(traceFile).size; } catch { /* no trace yet: from its start */ }
     // The watcher exists before the command does and starts it: when this process is interrupted or dies by any signal, even
     // SIGKILL, the watcher's channel closes and it ends the command's group (the process tree on Windows). A verb killed before
     // the watcher starts the command leaves nothing to end.
@@ -243,20 +240,13 @@ async function verbTest(cwd, args) {
       if (kind === 'timing') process.stderr.write(`test: timing ran ${ms} ms\n`);
       if (at) {
         const [sha1, tree1] = treeState(at.tree);
-        // An edit the trace recorded for this slice during the run changed the tree, even one undone
-        // before the end. simplicity: a change no hook records (another process writing the tree) shows only at the two ends.
-        let changed = false;
-        try {
-          changed = readTrace(fs.readFileSync(traceFile).subarray(traceMark).toString('utf8'))
-            .some((e) => e.slice === at.slice && e.kind === 'edit');
-        } catch { /* no trace: nothing recorded */ }
-        // The commit and tree state the command ran against: a moved HEAD, a dirty tree at either end, or a recorded change
-        // during the run is `dirty`.
-        const tree = sha1 !== sha || tree0 === 'dirty' || tree1 === 'dirty' || changed ? 'dirty' : tree0 === 'unknown' || tree1 === 'unknown' ? 'unknown' : 'clean';
+        // The commit and tree state the command ran against, judged at the run's two ends alone: a moved HEAD or a dirty tree at
+        // either end is `dirty`. A change made and undone between the ends shows in neither (INV-0235).
+        const tree = sha1 !== sha || tree0 === 'dirty' || tree1 === 'dirty' ? 'dirty' : tree0 === 'unknown' || tree1 === 'unknown' ? 'unknown' : 'clean';
         const outcome = code === 0 ? 'pass' : 'fail';
         // The tree hash the run line records matches a later run only where the tree held still from start to end.
         const hash1 = treeHash(at.tree);
-        const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha || changed ? '-' : hash0;
+        const hash = hash0 === 'unknown' || hash1 === 'unknown' ? 'unknown' : hash0 !== hash1 || sha1 !== sha ? '-' : hash0;
         // A failing run's Output tail is written before its line, so the line's `tail=` mark names a file that exists.
         const tailMark = outcome === 'fail' && tail !== undefined ? writeTail(at.runRoot, runId, Buffer.from(tail, 'base64')) : null;
         if (!appendTrace(at.runRoot, { slice: at.slice, kind: 'run', fields: [kind, outcome, sha, tree, encodePaths(files), ms, command, relDir(at.tree, runCwd), hash, ...marks, `start=${runId}`, ...(tailMark ? [`tail=${tailMark}`] : [])] })) {

@@ -92,7 +92,7 @@ test('run trace (ADR 0117): ledger events, the single writer, and the reader.', 
   // `ledger <verb> …` line: a verb added to the usage text with no driver here, or one that stops tracing, fails.
   {
     const usageText = require('../plugin/lib/usage.js').usage();
-    const readOnly = new Set(['get', 'state', 'trace', 'publish', 'status', 'root', 'staging', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod-merge', 'ci', 'section', 'tier', 'dod-open', 'contained', 'branch', 'checkout', 'lock', 'route', 'denial', 'consent', 'red-evidence', 'collisions', 'citations', 'source-set', 'untraced', 'windows', 'push', 'run-state', 'test', 'prepare', 'config',
+    const readOnly = new Set(['get', 'state', 'trace', 'publish', 'status', 'root', 'staging', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod-merge', 'ci', 'section', 'tier', 'dod-open', 'contained', 'branch', 'checkout', 'lock', 'route', 'denial', 'consent', 'red-evidence', 'collisions', 'citations', 'source-set', 'push', 'run-state', 'test', 'prepare', 'config',
       'candidates', 'siblings',
       // discard removes the run trace with the ledger, so it leaves no line to append to (ADR 0208).
       'discard',
@@ -374,8 +374,8 @@ test('trace filters (ADR 0261): --kind, --last, and --slice combine as AND, ever
     fs.writeFileSync(path.join(root, 'trace.log'), L.join('\n') + '\n');
     const before = fs.readFileSync(path.join(root, 'trace.log'));
     const ok = (argv) => { const r = call([...argv, '--root', root], '', dir); assert.ok(r.ok, r.err); return r.out; };
-    assert.equal(ok(['trace', '--kind', 'fail-to-pass,dispatch', '--last', '2']), [L[5], L[6]].join('\n'), '--last applies after --kind, lines byte-identical');
-    assert.equal(ok(['trace', '--kind', 'fail-to-pass,dispatch', '--slice', '01']), [L[0], L[2], L[6]].join('\n'), '--kind and --slice combine as AND');
+    assert.equal(ok(['trace', '--kind', 'fail-to-pass,run', '--last', '2']), [L[2], L[6]].join('\n'), '--last applies after --kind, lines byte-identical');
+    assert.equal(ok(['trace', '--kind', 'fail-to-pass,run', '--slice', '01']), [L[1], L[2], L[6]].join('\n'), '--kind and --slice combine as AND');
     assert.equal(ok(['trace', '--kind', 'verdict,revert']), [L[3], L[4]].join('\n'), 'the legacy kinds are accepted and older lines read');
     assert.equal(ok(['trace']), L.join('\n'), 'a trace holding older-release lines reads whole');
     assert.equal(ok(['trace', '--kind', 'tamper']), "no match: the filter matched no line of this run's trace", 'a filter matching nothing says so');
@@ -385,12 +385,13 @@ test('trace filters (ADR 0261): --kind, --last, and --slice combine as AND, ever
       assert.ok(r.err.includes(flag), `${argv.join(' ')}: the refusal names ${flag}: ${r.err}`);
       return r.err;
     };
-    assert.match(refused(['trace', '--kind', 'bogus'], '--kind'), /edit, run, run-start, dispatch/, 'an unknown kind names the known kinds');
+    assert.match(refused(['trace', '--kind', 'bogus'], '--kind'), /edit, run, run-start, ledger/, 'an unknown kind names the known kinds');
     for (const v of ['0', '-1', 'x', '1.5']) refused(['trace', '--last', v], '--last');
     refused(['trace', '--last'], '--last');
     refused(['trace', '--kind'], '--kind');
     refused(['trace', '--slice', '--kind', 'edit'], '--slice');
-    refused(['trace', '--window', '--last', '1'], '--window');
+    refused(['trace', '--window', 'x'], '--window');
+    for (const verb of ['windows', 'untraced']) assert.match(refused([verb, '--slice', '01'], verb), /unknown verb/, `${verb} is an unknown verb`);
     assert.deepEqual(fs.readFileSync(path.join(root, 'trace.log')), before, 'no filter changes the trace');
     assert.deepEqual(fs.readdirSync(root).sort(), ['trace.log'], 'and no filter writes a ledger or a digest');
     const empty = path.join(dir, 'empty');

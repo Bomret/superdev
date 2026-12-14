@@ -59,16 +59,15 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
   sh(S, ['reset', '-q', '--hard', sha]);
   assert.match(lines()[0], new RegExp(`^03 main run full pass ${sha} dirty - touch`));
   assert.match(reuse().stderr, /dirty tree/, 'a moved-HEAD run line does not back reuse, with HEAD back on its start commit');
-  // An edit the run trace records during the run, reverted before the run ends, still records dirty: the tree changed.
+  // A file made and removed again during the run, with HEAD unmoved, leaves both ends as they were: the run records clean with its
+  // start hash, and backs reuse (INV-0235).
   reset();
   verif(`touch ${gate}/started3; while [ ! -f ${gate}/go3 ]; do sleep 0.05; done`, 'true');
   sha = sh(S, ['rev-parse', 'HEAD']);
-  const editInput = JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: S, tool_input: { file_path: path.join(S, 'transient.txt') } });
   bash(`node ${scopePath} test full & V=$!; while [ ! -f ${gate}/started3 ]; do sleep 0.05; done;` +
-    ` echo x > transient.txt; printf '%s' '${editInput}' | node ${path.join(__dirname, '..', 'plugin', 'hooks', 'run-trace.js')}; rm transient.txt;` +
-    ` touch ${gate}/go3; wait $V`);
-  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 main run full pass ${sha} dirty - touch`), 'an edit made and reverted during the run records dirty');
-  assert.match(reuse().stderr, /dirty tree/, 'and that run line does not back reuse');
+    ` echo x > transient.txt; rm transient.txt; touch ${gate}/go3; wait $V`);
+  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 main run full pass ${sha} clean - touch\\S* \\. (?!-|unknown)\\S+`), 'a change made and undone during the run records clean with its hash');
+  assert.equal(reuse().status, 0, 'and that run line backs reuse');
   // A trace an older release wrote holds `revert` and `restore` lines (ADR 0227): the run reads them without error, and they
   // mark nothing, since the tree state alone names a change no edit line records.
   sh(S, ['reset', '-q', '--hard', sha]);
@@ -80,4 +79,21 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
     ` printf '%s\\n' '2026-01-01T00:00:00Z 03 main revert src/a.js' '2026-01-01T00:00:01Z 03 main restore src/b.js' >> ${traceFile};` +
     ` touch ${gate}/go4; wait $V`);
   assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 main run full pass ${sha} clean - touch`), 'revert and restore lines read without error and mark nothing');
+});
+
+test('A run dirty at both ends over an unchanged tree records dirty with its hash, and an identical run after it is reused.', () => {
+  reset();
+  verif('true', 'true');
+  fs.writeFileSync(path.join(S, 'uncommitted.txt'), 'x');
+  try {
+    assert.equal(verb(['full']).status, 0);
+    const first = lines().find((l) => / run /.test(l)) || '';
+    const m = / run full pass [0-9a-f]{40} dirty - true \. (\S+)$/.exec(first);
+    assert.ok(m && m[1] !== '-' && m[1] !== 'unknown', `the dirty run keeps its hash: ${first}`);
+    const again = verb(['full']);
+    assert.equal(again.status, 0);
+    assert.match(again.stdout, new RegExp(`test: passed at ${m[1]} by `), 'the identical run is reused');
+  } finally {
+    fs.rmSync(path.join(S, 'uncommitted.txt'), { force: true });
+  }
 });

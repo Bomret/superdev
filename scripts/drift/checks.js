@@ -59,6 +59,7 @@ const {
   scanUnterminatedFences,
   scanCallCitations,
   scanNoFailToPass,
+  scanNoRetiredTrace,
 } = require('./scanners');
 const {
   ADR_STATUSES,
@@ -393,5 +394,11 @@ module.exports = [
     ok: 'no file under plugin/ or mods/superdev-view/ names the removed fail-to-pass run, its verbs, its outcomes, or its findings, the legacy trace-kind list excepted (INV-0237)',
     run: scanNoFailToPass,
     format: (g) => `${g.source}:${g.line} names the removed fail-to-pass run, a verb, an outcome, or a finding — the run is gone, and a reviewer judges whether a test detects its change (INV-0237)`,
+  },
+  {
+    id: 'no-retired-trace',
+    ok: 'neither a file under plugin/ nor docs/known-issues.md names a retired run-trace hook, module, reference, verb, flag, record kind, or finding (ADR 0328)',
+    run: scanNoRetiredTrace,
+    format: (g) => `${g.source}:${g.line} names a retired run-trace hook, module, reference, verb, flag, record kind, or finding — the hook-written half of the run trace is gone (ADR 0328)`,
   },
 ];

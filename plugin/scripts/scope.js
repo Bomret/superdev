@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, windows, untraced, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -17,14 +17,14 @@ const path = require('path');
 // The modules in `../lib/` hold the verbs and their vocabulary: the ledger primitives, the refusal helper, the
 // verification readers, the git spawn, the containment test, the main-working-tree resolver, the run
 // trace reader and writer, the collision finder, the verbs themselves, and the usage text. This file keeps the
-// CLI switch, the verbs `root`, `trace`, `windows`, and `collisions`, and the exports.
+// CLI switch, the verbs `root`, `trace`, and `collisions`, and the exports.
 // Only the refusal helper, the ledger primitives, and the trace writer load at startup, because every verb's path may
 // reach them. Each other module loads when a verb that uses it runs, through its accessor below, so a verb pays the
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
 const { fail } = require('../lib/refusal.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
-const { appendTrace, readTrace } = require('../lib/trace-log.js');
+const { appendTrace, readTrace, readRunTrace, sliceOf, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
 const libContainment = () => require('../lib/containment.js');
 const libMainWorkTree = () => require('../lib/main-work-tree.js');
@@ -48,8 +48,6 @@ const libTestVerb = () => require('../lib/test-verb.js');
 const libPrepare = () => require('../lib/prepare.js');
 const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
-const libUntraced = () => require('../lib/untraced.js');
-const libTraceWindow = () => require('../lib/trace-window.js');
 const libPush = () => require('../lib/push.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
 const libRunStateRef = () => require('../lib/run-state-ref.js');
@@ -87,17 +85,16 @@ function verbRoot(cwd, slug) {
   console.log(libMainWorkTree().mainTreePath(cwd, 'root', 'scopes', slug));
 }
 
-// --- trace and windows: the read-only verbs over `lib/trace-window.js` (ADR 0117, ADR 0261, INV-0117, INV-0196) ---------
+// --- trace: the read-only verb over `lib/trace-log.js` (ADR 0117, INV-0117) ---------
 
 // The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'run-start', 'dispatch', 'dispatch-bind', 'dispatch-end', 'dispatch-resume', 'ledger', 'tamper'];
+const TRACE_KINDS = ['edit', 'run', 'run-start', 'ledger', 'tamper'];
 const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
 
-// Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice`, `--kind` (a comma
-// list), and `--window` combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
+// Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice` and `--kind` (a comma
+// list) combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
 function verbTrace(root, args) {
-  const tw = libTraceWindow();
-  const f = tw.traceFlags('trace', args, ['--slice', '--kind', '--window', '--last'], false).flags;
+  const f = traceFlags('trace', args, ['--slice', '--kind', '--last'], false).flags;
   let kinds = null;
   if (f['--kind'] !== undefined) {
     kinds = new Set(f['--kind'].split(','));
@@ -109,33 +106,14 @@ function verbTrace(root, args) {
     if (!/^[1-9]\d*$/.test(f['--last'])) fail(`trace: --last needs a whole number of lines above 0, not "${f['--last']}"`);
     last = Number(f['--last']);
   }
-  const { lines, events } = tw.readRunTrace(root);
+  const { lines, events } = readRunTrace(root);
   const slice = f['--slice'];
-  const inWindow = f['--window'] === undefined ? null : tw.windowIndexes(events, f['--window'], slice, (m) => fail(`trace: ${m}`));
-  let kept = lines.filter((_, i) => (slice === undefined || tw.sliceOf(events[i]) === slice)
-    && (kinds === null || kinds.has(events[i].kind))
-    && (inWindow === null || inWindow.has(i)));
+  let kept = lines.filter((_, i) => (slice === undefined || sliceOf(events[i]) === slice)
+    && (kinds === null || kinds.has(events[i].kind)));
   if (last !== null) kept = kept.slice(-last);
   if (!lines.length) console.log('no trace: this run has recorded no events');
   else if (!kept.length) console.log('no match: the filter matched no line of this run\'s trace');
   else console.log(kept.join('\n'));
-}
-
-// Prints one line per implementer window of `--slice`: `<dispatch id> <slice> <from> <until|open>`, the times those of the run's
-// first line and of the boundary line that ends it. A root holding no ledger.md is refused, so a wrong root never reads as a lite slice.
-function verbWindows(root, args) {
-  const tw = libTraceWindow();
-  const f = tw.traceFlags('windows', args, ['--slice'], false).flags;
-  if (f['--slice'] === undefined) fail('windows needs --slice <id|scope>');
-  if (!fs.existsSync(path.join(root, 'ledger.md'))) fail(`windows: "${root}" holds no ledger.md, so it is no run root`);
-  const { events } = tw.readRunTrace(root);
-  const slice = f['--slice'];
-  const found = tw.windowsOf(events, slice);
-  if (!found.length) {
-    console.log(`no window: slice ${slice} has no implementer dispatch`);
-    return;
-  }
-  console.log(found.map((w) => [w.id, slice, events[w.start].ts, w.until === null ? 'open' : events[w.until].ts].join(' ')).join('\n'));
 }
 
 // --- collisions: the verbs over `lib/collisions.js`'s finder (ADR 0126, INV-0134) ---------------
@@ -169,7 +147,7 @@ function takeRoot(args) {
   return root;
 }
 
-// The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `windows`, `status`,
+// The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
 // `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
@@ -463,9 +441,6 @@ function run(argv, cwd, stdinJson) {
     case 'trace':
       verbTrace(takeRoot(args), args);
       break;
-    case 'windows':
-      verbWindows(takeRoot(args), args);
-      break;
     // No --root: collisions reads git only and touches no ledger (ADR 0126).
     case 'collisions':
       verbCollisions(cwd, args);
@@ -481,10 +456,6 @@ function run(argv, cwd, stdinJson) {
     // No --root: citations reads git only and touches no ledger (ADR 0156).
     case 'citations':
       libCitations().verbCitations(cwd, args);
-      break;
-    // Reads git and the run's trace and writes nothing (ADR 0227); `verbUntraced` takes `--root` itself.
-    case 'untraced':
-      libUntraced().verbUntraced(cwd, args);
       break;
     // No --root: source-set reads git only and touches no ledger (ADR 0162).
     case 'source-set':
@@ -659,7 +630,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--window', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 function asksForHelp(argv) {

@@ -89,12 +89,6 @@ test('Libs that parse their own arguments.', () => {
   refuses(['dod-open', ...R, '--tag', 'docs', '--tag', 'docs'], '--tag', 'dod-open repeat');
   refuses(['dod-open', '--root', '--tag', 'docs'], '--root', 'dod-open flag as value');
   refuses(['dod-open', ...R, '--root', runRoot], '--root', 'dod-open repeat');
-  for (const verb of ['untraced']) {
-    for (const option of ['--root', '--slice']) {
-      refuses([verb, '--root', runRoot, '--slice', '01', 'a..b', option, 'z'], option, `${verb} repeat`);
-      refuses([verb, option, '--x'], option, `${verb} flag as value`);
-    }
-  }
   for (const option of ['--root', '--branch', '--ci-head', '--ci-file']) {
     refuses(['red-evidence', '--root', 'r', '--branch', 'b', '--ci-head', 'h', '--ci-file', 'f', option, 'z'], option, 'red-evidence repeat');
     refuses(['red-evidence', option, '--x'], option, 'red-evidence flag as value');
@@ -152,7 +146,6 @@ test('#drive-path: with the platform overridden to win32 before a fresh require,
       (r) => ['state', '--root', r], // a reading verb
       (r) => ['dod-open', '--root', r], // a lib reader
       (r) => ['push', '--root', r, '--remote', 'origin', '--base', 'main'], // a verb that reads `--root` itself
-      (r) => ['untraced', '--root', r, '--slice', '01', 'HEAD..HEAD'],
     ]) {
       const a = outcome(run, argv(rel));
       const b = outcome(run, argv(msys));

@@ -7,7 +7,6 @@ const fs = require('fs');
 const path = require('path');
 const { readTrace, untraceField } = require('./trace-log.js');
 const { readLedgerHeader, splitLines, tableRowIndexes, splitRow } = require('./ledger.js');
-const { lastRunLine } = require('./dispatch-lines.js');
 const { runStarts } = require('./run-starts.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
@@ -23,18 +22,6 @@ function age(iso, now) {
   if (Number.isNaN(s)) return 'unknown age';
   for (const [unit, size] of [['days', 86400], ['hours', 3600], ['minutes', 60]]) if (s >= size) return `${Math.floor(s / size)} ${unit} ago`;
   return `${s} seconds ago`;
-}
-
-// The dispatches whose last run line is no end, as { type, slice, at }.
-function openDispatches(events) {
-  const open = [];
-  for (const e of events) {
-    if (e.kind !== 'dispatch') continue;
-    const tu = untraceField(e.fields[1] || '');
-    const last = lastRunLine(events, tu);
-    if (last && last.kind !== 'dispatch-end') open.push({ type: untraceField(e.fields[0]), slice: untraceField(e.slice), at: last.ts });
-  }
-  return open;
 }
 
 // The last line of the most recently modified `reports/*/progress.md`: { slice, line } or null.
@@ -72,9 +59,6 @@ function participantLines(name, fields, slug, now) {
   }
   const traceText = read(path.join(root, 'trace.log'));
   const events = traceText === null ? [] : readTrace(traceText);
-  const dispatches = openDispatches(events);
-  if (!dispatches.length) out.push(`${name} open dispatch none`);
-  for (const d of dispatches) out.push(`${name} open dispatch ${d.type} slice ${d.slice} since ${d.at}`);
   const running = runStarts(events).filter((s) => s.state === 'running');
   if (!running.length) out.push(`${name} open test run none`);
   for (const s of running) out.push(`${name} open test run ${s.id} ${s.kind} slice ${s.slice} since ${s.at}`);

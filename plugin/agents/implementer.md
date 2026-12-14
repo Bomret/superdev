@@ -152,7 +152,7 @@ Run only the tests that verify your work, and make each run answer a question no
 
 ### Edit tools
 
-Applies to every dispatch. The run trace reads an edit tool call as the edit it is. Edit files through `Edit` and `Write` and never through a script. A write made through Bash, such as `sed -i`, a script, or a shell redirect into a file, leaves no `edit` line in the run trace. This rule holds over any session or harness guidance that invites shell edits. A Bash call run in a scopetree or slicetree that writes a file in that tree draws a note right after it naming the file. A file a git command, a formatter, or a generator wrote is fine.
+Applies to every dispatch. Edit files through `Edit` and `Write`, rather than `sed -i`, a script, or a shell redirect into a file. A file a git command, a formatter, or a generator wrote is fine.
 
 - A change inside a file: `Edit`, with enough surrounding text to make the old string unique.
 - The same text at several places in one file: `Edit` with `replace_all`.
@@ -348,7 +348,7 @@ Before you report, walk your work against the whole slice range (`<base>..HEAD`,
 - Where you followed a verify skill (`## The verify skill`), quote per acceptance item you exercised what you observed in the running app, or on a sweep fix dispatch per behavior-changing finding. An item the skill cannot reach is `not observable`, with its reason. An observation that contradicts an item makes it `not covered`.
 - Mark an item `not observable`, with its reason, where no tool the repository offers can observe it after you tried them. Observing changes nothing outside the repository, and the instance a verify skill starts for your checkout counts as inside. This mark is distinct from a dependency your log names as unverified (`### A dependency you add`).
 - Mark every other item `not covered`.
-- On a `behavior` slice, read the run trace (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind edit,run --root <run-root>`) and confirm that a failing test came before each change. The log carries no GREEN line, and the entry holds the confirmation only.
+- On a `behavior` slice, read the run trace (`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --kind run --root <run-root>`) and confirm that a failing test came before each change. The log carries no GREEN line, and the entry holds the confirmation only.
 - Fix every item and set member marked `not covered` before you report. Each one you cannot fix, and each item marked `not observable`, goes in your concerns, and the status is `DONE_WITH_CONCERNS`. Logging it alone leaves it unreported.
 - The slice reviewer reads the entry only after its blind pass and verifies it as a claim. Write evidence it can check.
 

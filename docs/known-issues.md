@@ -68,123 +68,6 @@ Verified 2026-11-09, on Claude Code 2.1.317, in a session transcript of a ship r
 action was denied by the Claude Code auto mode classifier. Reason: [Merge Without Review]." and went on
 to say the model may attempt the action through other tools.
 
-## SubagentStart carries no prompt, so the Agent tool's own events record a dispatch
-
-The run trace maps a subagent dispatch to its run root and slice through the dispatch prompt (ADR 0117,
-ADR 0127). `SubagentStart` carries `agent_id`, `agent_type`, and no `prompt`, so
-`PreToolUse` on the `Agent` tool, which carries `tool_input.prompt` and `tool_input.subagent_type`, records
-the dispatch, keyed by `tool_use_id`. The `PostToolUse` `tool_response` for `Agent` carries a `status` field:
-`completed` for a foreground dispatch, `async_launched` with an `agentId` for a background one. The hooks
-reference documents both fields (its `PostToolUse` section for the `Agent` tool, which lists the
-`async_launched` field set and says subagents run in the background by default). A `completed` response carries the
-`agentId` as well. `run-trace.js` ties the `agentId` of either status to the dispatch with one `dispatch-bind` line. The
-first `SubagentStop` with that `agent_id` ends a background dispatch (a repeat writes no second end). A foreground
-dispatch ends on its `completed` response, and its first run's `SubagentStop` fires before that response, while no bind
-names the agent yet. A change to either field leaves a
-dispatch without an end, and `final-reviewer`'s per-slice review check then reports the review missing.
-
-**Mitigation:** the hook blocks no `Agent` event but a superdev agent's spawn the spawn guard refuses (ADR 0307); a missing field records no end, which the check
-reads as an unreviewed slice, never as a passed one.
-
-Verified 2026-10-08, on Claude Code 2.1.294, against session transcripts written by Claude Code 2.1.x: an
-`Agent` call result carried `status: "async_launched"` with `agentId`, `description`, and `prompt` for a
-background dispatch, and `status: "completed"` with `prompt` for a foreground one. The hooks reference
-(`https://code.claude.com/docs/en/hooks`) lists no `prompt` on `SubagentStart`. The `tool_response` shape the
-hook receives mirrors that transcript `toolUseResult` and was not captured from a live hook payload.
-
-Verified 2026-10-08, on Claude Code 2.1.294, against the hooks reference's `PostToolUse` section for the
-`Agent` tool and this repository's live run trace (`.superdev/scopes/run-trace-evidence/trace.log` of the
-main checkout): the agent id that run-trace's hook payloads carry inside a background subagent
-(`a935f21b116529cc5`, 13 trace lines) equals the `agentId` the parent's `Agent` tool result returned for
-that dispatch. Still open: no captured `SubagentStop` payload confirms that its `agent_id` carries the same
-value.
-
-Verified 2026-10-11, on Claude Code 2.1.296, against the live hook payloads of the resume probe (see "A SendMessage
-resumes a finished subagent as a new run" below). The `PostToolUse` payload of a foreground `Agent` call carried
-`tool_response.status: "completed"` with `agentId: "a2f6704ab6019b817"`, `agentType`, and `content`. That call's
-`SubagentStart` and `SubagentStop` carried the same `agent_id`, and its `SubagentStop` fired before the
-`PostToolUse`. This confirms the `SubagentStop` `agent_id` for a foreground subagent. A background one is still
-unconfirmed.
-
-## A subagent's report arrives through the SubagentHandback tool
-
-On Claude Code 2.1.271 and later, a subagent that runs with the `SubagentHandback` tool delivers its report
-through it, and Claude Code provides that tool in auto mode. The `Agent` tool's `content` then carries only a
-short hand-back note, and the last assistant message of the subagent is the hand-back call, not the report. A
-foreground subagent's `PostToolUse` payload on `Agent` carries the report in `tool_response.handbackReport.text`.
-
-**Mitigation:** superdev reads no report from the run trace's hook events. The run trace records no review
-verdict (ADR 0197), so `hooks.json` registers no hook on `SubagentHandback`, and `run-trace.js` reads neither
-`tool_input.message`, `last_assistant_message`, nor `handbackReport`. The controller reads a reviewer's report from
-the dispatch's own result, and the run trace records only the dispatch lines: `run-trace.js` ends a background
-dispatch on `SubagentStop`, matched by its `agent_id`, and a foreground one on `PostToolUse` on `Agent`.
-
-Verified 2026-10-10, on Claude Code 2.1.296, against the hooks reference
-(`https://code.claude.com/docs/en/hooks`): it states that Claude Code provides `SubagentHandback` in auto mode,
-and that a hook reads a hand-back report by matching `SubagentHandback` and reading `tool_input.message`.
-Verified 2026-10-11, on Claude Code 2.1.295, in a session transcript dated 2026-10-10: the `Agent` tool result
-of a foreground review has `status: completed` and `handbackReport` as an object, `{"text": "<report>"}`.
-
-## A subagent dispatch can end with no SubagentStop
-
-The run trace gives every dispatch one end with an outcome (ADR 0140). `SubagentStop` reports only a
-subagent that finishes. A failed `Agent` call fires `PostToolUseFailure` with its `tool_use_id`. A
-`TaskStop` on a background subagent fires no `SubagentStop`, and its own `PostToolUse` carries the
-subagent's agent id as `tool_input.task_id`. A `PreToolUse` hook that blocks an `Agent` call fires no
-event for that call afterward. `/exit` while a background subagent runs fires `SessionEnd` and no
-`SubagentStop`.
-
-**Mitigation:** `run-trace.js` ends a dispatch from the event that names it: `PostToolUseFailure` and
-`PermissionDenied` on `Agent` by `tool_use_id`, and `PostToolUse` on `TaskStop` by the agent id a
-`dispatch-bind` line recorded. A dispatch that no event names ends at the main session's next `Stop`,
-`UserPromptSubmit`, or `SessionEnd` with the outcome `unknown`, or `session-end` where the session ends
-while it runs. The `dispatch` line carries the session id for that match. The first end for a dispatch wins,
-so a `SubagentStop` that fires after one of these ends adds none.
-
-Verified 2026-10-11, on Claude Code 2.1.296, with the throwaway hook probe on branch
-`prototype/hook-end-probe` (commit `a273217c`), which logged every hook event of four `claude -p` sessions
-and one interactive session. An `Agent` call with a nonexistent subagent type fired `PreToolUse`, then
-`PostToolUseFailure` carrying the same `tool_use_id`, then `Stop`. An `Agent` call that a `PreToolUse` hook
-denied fired `PreToolUse`, then `Stop`, with no `PostToolUseFailure` and no `PermissionDenied`. A background
-subagent stopped with `TaskStop` fired `PreToolUse` and `PostToolUse` on `TaskStop` with `task_id` equal to the
-`agent_id` of its `SubagentStart`, then a `UserPromptSubmit` carrying a `<task-notification>`, then `Stop`, and
-no `SubagentStop`. In the interactive session, a background subagent ran across four turns: each turn's `Stop`
-listed it in `background_tasks` with status `running`, so a `Stop` is no end of a background dispatch. The
-session then ended with `/exit` (`SessionEnd`, reason `prompt_input_exit`) while that subagent still ran, and
-no `SubagentStop` for it followed.
-
-`PermissionDenied` is not observed: the hooks reference (`https://code.claude.com/docs/en/hooks`) states that
-it fires only in auto mode and carries `tool_use_id`, and the probe ran under `bypassPermissions`.
-
-## A SendMessage resumes a finished subagent as a new run
-
-A `SendMessage` to the agent id of a finished subagent resumes it, and the resumed run ends on its own
-(issue #992). The dispatch's `Agent` call fired its events once, so only the `SendMessage` call and the
-subagent's own start and stop events mark the new run.
-
-**Mitigation:** `run-trace.js` reads `PreToolUse` on `SendMessage`. When `tool_input.to` names an agent id that
-a `dispatch-bind` line ties to an ended dispatch, foreground or background, or names the `name` the sending session's Agent call set (the session's latest dispatch of that name, across runs), it appends a `dispatch-resume <tool_use_id> <agent_id>
-<session_id> <sendmessage_tool_use_id>` line on that dispatch's slice, which opens a new run. The resumed run's `SubagentStop` writes its
-own `dispatch-end`, and a session end with the resumed run open ends it `session-end`. The `SendMessage` call
-that opened the run, named by the line's last field, ends that run `failed` or `denied` when it fails
-(`PostToolUseFailure`) or is denied (`PermissionDenied`). A later `SendMessage` to the running dispatch ends
-nothing, and a `TaskStop` ends the run `stopped`. A `SendMessage` to a
-running dispatch or to an agent id no `dispatch-bind` names writes nothing. The hook reads `PreToolUse`, so the
-resume line lands before the resumed run's `SubagentStop` can fire.
-
-Verified 2026-10-11, on Claude Code 2.1.296, with a throwaway `claude -p` probe in the shape of branch
-`prototype/hook-end-probe` (every hook event logged as one JSON line). A foreground `Agent` call (agent id
-`a2f6704ab6019b817`) fired `PreToolUse` on `Agent`, `SubagentStart`, `SubagentStop`, and `PostToolUse` on `Agent`.
-That `PostToolUse` response carried `status: "completed"` and the agent id as `agentId`, which binds the dispatch.
-A `SendMessage` with `tool_input.to` equal to that agent id then fired `PreToolUse` and `PostToolUse` on
-`SendMessage`. The `PostToolUse` response carried `success: true` and `resumedAgentId` equal to the agent id. A
-`SubagentStart` and a second `SubagentStop` for the same `agent_id` followed. The `SendMessage` tool is deferred, so
-the probe loaded it through `ToolSearch` first.
-
-The `name` path is unverified: the probe addressed the subagent by agent id only. That a `SendMessage` can address a
-subagent by the `name` its `Agent` call set, and that the name is scoped to the session that set it, is what the hook
-implements and no dated probe observed.
-
 ## A subagent spawns subagents of its own
 
 A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up to three layers below the main
@@ -194,16 +77,14 @@ started with `claude --agent`. A spawned subagent's model is the call's `model`,
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
-**Mitigation:** the spawn guard in `hooks/run-trace.js` (ADR 0307, INV-0230) and the write fence in
+**Mitigation:** the spawn guard in `hooks/spawn-guard.js` (ADR 0307, INV-0230) and the write fence in
 `hooks/tree-guard.js` (ADR 0148, INV-0152). Both rest on the prefixed `agent_type` observation below (Claude Code
 2.1.327, 2026-12-06), and read an agent type as superdev's only behind a `superdev:`, `superdev_`, or `superdev-` prefix
 (ADR 0309). On `PreToolUse` on `Agent`, a call carrying an `agent_id` and a superdev `agent_type` may spawn only
 `Explore`, `Plan`, or its own type behind one of those prefixes, and never with `isolation` set; every other such
 spawn, a bare self-spawn such as `implementer` included, is refused with exit 2. A call with no `agent_id`, or with a
 bare `agent_type` such as `implementer`, passes. A file-tool write by a bare `implementer` passes the write fence
-without a git call. `lib/dispatch.js`
-records nothing for a call carrying an `agent_id`, so a subagent's own `Agent`, `SendMessage`, or `TaskStop` call opens,
-binds, resumes, or ends no dispatch, and a child's edits still land on the slice by their path.
+without a git call.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
 "Let subagents spawn their own subagents" states nesting up to three layers below the main conversation, "Restrict
@@ -223,8 +104,7 @@ fields" section describes `agent_id` as the identifier of the subagent or in-pro
 such as `my-plugin:reviewer`, not the bare frontmatter name. The reference states no rule that a main-session event
 omits `agent_id`. Only the controller's `PreToolUse` on `Agent` was observed without one: the controller's
 `PostToolUse`, `PostToolUseFailure`, and `PermissionDenied` on `Agent`, and its `SendMessage` and `TaskStop` events,
-were not captured. A controller event that carried an `agent_id` would record no dispatch, bind, resume, or end, and
-`final-reviewer`'s per-slice review check would read the slice as unreviewed, never as passed.
+were not captured.
 
 ## A PreToolUse command rewrite reaches PostToolUse hooks
 
@@ -240,7 +120,7 @@ other prefix, stands before it, so `rtk git push` and `rtk proxy git push` are d
 
 The PreToolUse hooks are out of the rewrite's reach. Claude Code runs every matching hook of one event
 in parallel, so `hooks/merge-guard.js` receives the
-command as it was written, before RTK's hook rewrites it. `hooks/run-trace.js` refuses a superdev agent's disallowed spawn on the Agent
+command as it was written, before RTK's hook rewrites it. `hooks/spawn-guard.js` refuses a superdev agent's disallowed spawn on the Agent
 tool, which RTK does not rewrite. `hooks/slicetree-sweep.js` and `hooks/scope-prune.js` run on Stop and
 read no command.
 
@@ -341,24 +221,16 @@ Code Mode is an experimental Claude Code setting (`CLAUDE_CODE_EXPERIMENTAL_CODE
 terminal sessions only). In it, Claude writes JavaScript that the `REPL` tool runs, and the code makes the
 tool calls. Each call from code reaches the PreToolUse and PostToolUse hooks under its own tool name. A
 subagent also works in Code Mode, and its calls carry `agent_id` and `agent_type`. `merge-guard.js`,
-`tree-guard.js`, and `run-trace.js` therefore match and decide as they do outside Code Mode. Two behaviours
-differ:
+`tree-guard.js`, and `spawn-guard.js` therefore match and decide as they do outside Code Mode. One behaviour
+differs:
 
 - A PreToolUse hook that fails without a decision refuses a call from code. Exit 126, exit 127, an exit
   above 128, and a timeout each refuse it. Exit 1, the exit of an uncaught Node exception, lets the call
   run with a non-blocking error, as it does outside Code Mode. superdev's hooks run under `node` from PATH.
-  Where `node` is missing, every Bash, Edit, Write, NotebookEdit, Agent, and SendMessage call from code is
-  refused.
-- UserPromptSubmit fires at the end of each piece of code, with `source: "poll_event"`, in the main session
-  and in a subagent. `run-trace.js` reads it as a turn boundary, and `closeSession` ends each open dispatch
-  that has no `dispatch-bind`. An Agent call from code returns `async_launched`, and its PostToolUse, which
-  writes the bind, arrives before the poll event. The dispatch stays open until its SubagentStop. A poll
-  event that carries `agent_id` closes nothing.
+  Where `node` is missing, every Bash, Edit, Write, NotebookEdit, and Agent call from code is refused.
 
 **Mitigation:** none shipped. Node on PATH is a stated prerequisite (root `AGENTS.md` → Stack), and a
-refusal fails closed. Not observed: a foreground Agent call that is still running in background code when
-another piece of code ends. If that dispatch has no bind when the poll event arrives, `closeSession` ends
-it `unknown`.
+refusal fails closed.
 
 **Fix required at:** none in superdev while Code Mode is experimental.
 
@@ -403,26 +275,6 @@ outlasted it was moved to the background at that timeout ("Command did not compl
 moved to the background"). ADR 0291 extends the mitigation to the main session: every test run
 and `scope.js prepare` call runs in the background and is waited out this way, since a run may first wait for a
 test slot.
-
-## A PostToolUse note on a Bash call reaches the agent that made the call
-
-The shell-write note rests on two platform behaviours (ADR 0297). A `PostToolUse` hook on `Bash` that prints
-`hookSpecificOutput.additionalContext` reaches the context of the agent that made the call, a dispatched subagent
-included. The hook input's `cwd` is the directory the call's write landed in. Inside a subagent, a `cd` does not carry
-over to the next Bash call. That call's input `cwd` and its write both stay at the subagent's starting directory.
-
-**Mitigation (implemented):** `plugin/hooks/shell-write-note.js` locates the run tree from the input `cwd` and names
-paths relative to that tree's root. It judges only the tree holding `cwd`, and a write into another tree draws no note
-(ADR 0297).
-
-**Fix required at:** none. The behaviour is what the hook needs.
-
-Verified 2026-12-01, on Claude Code 2.1.327. The probe ran `claude -p --model haiku --plugin-dir <scopetree>/plugin`
-in a fixture run's scopetree. A `--settings` `PostToolUse` hook on `Bash` logged each hook input. The main thread ran
-`true`, then `echo main > main-probe.txt`. It reported the hook's additional context naming `"main-probe.txt"`.
-A `general-purpose` subagent ran `true`, `cd src`, and `echo sub > sub-probe.txt`. It reported the same note naming
-`"sub-probe.txt"`. The file landed at the scopetree root. All three of the subagent's logged inputs carried `agent_id`
-and the scopetree as `cwd`, the one after `cd src` included.
 
 ## No alert on a pending AskUserQuestion
 

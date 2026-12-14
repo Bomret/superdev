@@ -10,7 +10,7 @@ const { ciJudgment } = require('./ci.js');
 const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
-const { traceFlags } = require('./trace-window.js');
+const { traceFlags } = require('./trace-log.js');
 const { gitSpawn } = require('./git-spawn.js');
 const { RUN_KINDS, gitReads, runEvents, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse } = require('./suite-base-get.js');
 

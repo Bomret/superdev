@@ -147,8 +147,7 @@ function isTestPath(text, rel) {
 // The test commands a tree's `docs/agents/verification.md` configures, read the way
 // `references/test-selection.md` reads it: the first fenced block (`fenceBlocks`) outside the sections `sectionSplit` cuts out
 // is the full command, the only fence that runs as a test command, and the first backtick span under `## Timing command`
-// the timing one, read outside every fence (INV-0069). Each is whitespace-collapsed, or null when absent. The run-trace hook
-// (ADR 0117) classes a Bash command against them.
+// the timing one, read outside every fence (INV-0069). Each is whitespace-collapsed, or null when absent.
 function verificationCommands(tree, keepLines) {
   let raw;
   try { raw = fs.readFileSync(path.join(tree, 'docs', 'agents', 'verification.md'), 'utf8'); } catch { return { full: null, timing: null }; }

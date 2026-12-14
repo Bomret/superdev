@@ -195,8 +195,6 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - the slice `spec` and `acceptance`, and the global constraints;
    - the **subject**: the slice's range on a first review, and on a re-review the fix cycle's range, from the tip the
      latest earlier review read to the current tip (`implement-full-fix-cycle.md`'s `## The re-review dispatch`);
-   - the ranges for the untraced-write listing, both ends full commits: the slice's range, from the commit its branch was
-     cut from to the tip the first review read, and on a re-review the fix cycle's range too;
    - the progress-log path and the heading of its entry, `Review — cycle <n>`;
    - on a `behavior` slice, the verify skill's path, or `none`, the value the implementer dispatch handed. It is
      configuration, never report text.

@@ -38,7 +38,7 @@ const LEDGER = [
 ].join('\n');
 const T = (ago) => new Date(Date.now() - ago).toISOString();
 
-// A run root with a ledger, a trace holding an open dispatch, an open test run (this process is its verb), and a failed run
+// A run root with a ledger, a trace holding a dispatch line an older release wrote, an open test run (this process is its verb), and a failed run
 // whose Output tail holds `tail`, and a progress log for slice 02.
 function runRootOf(checkout, { tail, progress, tailMark = 'tails/r0.log' } = {}) {
   const root = path.join(checkout, '.superdev', 'scopes', 'x');
@@ -93,7 +93,7 @@ test('status prints each field of a mid-run participant and the no-run state of 
   assert.match(alpha, /alpha stage implementing/);
   assert.match(alpha, /alpha slice 01 merged/);
   assert.match(alpha, /alpha slice 02 in-progress/);
-  assert.match(alpha, /alpha open dispatch implementer slice 02 since \d{4}-/);
+  assert.doesNotMatch(alpha, /open dispatch/, 'no open dispatch line');
   assert.match(alpha, /alpha open test run r1 path slice 02 since \d{4}-/);
   assert.match(alpha, /alpha last failing run .*node --test/);
   assert.match(alpha, /alpha tail out line 30$/m);

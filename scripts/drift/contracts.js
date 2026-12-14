@@ -56,7 +56,6 @@ const RUN_ROOT_DOCS = [
   'references/review-scope-denials.md',
   'references/review-scope-base.md',
   'references/review-scope-deferrals.md',
-  'references/review-scope-coverage.md',
   'agents/implementer.md',
   'agents/slice-reviewer.md',
   'agents/simplicity-reviewer.md',

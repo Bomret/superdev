@@ -141,8 +141,8 @@ prints its output. No gate counts a `timing` run line as a full run.
 
 **The section.** Applies to an optional `## Test paths` section of `docs/agents/verification.md`. It lists the glob
 patterns that name the repository's test files, as an unfenced list, one pattern per list item, optionally in a
-backtick span. `hooks/run-trace.js` reads it to class each recorded edit as `test` or `impl`, from the tree the edit
-lands in.
+backtick span. `scope.js` reads it to tell a test file from any other path: `test path --since` runs the changed test
+files it names, and `suite reusable` carries a green record across a test-file delta by it.
 
 - **Pattern syntax.** `*` matches within one path segment, `**` across segments, and a trailing `/` marks a
   directory. A pattern holding a `/` matches from the repository root. A pattern without one matches a file name at
