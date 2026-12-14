@@ -55,7 +55,7 @@ loads when a verb that uses it runs, through an accessor that names the module i
 lazily loaded module is a getter that returns that module's own value. No module requires an entry point. `scope.js` owns the ledger's schema through `ledger.js` and is the only `ledger.md` read and write path in the chain:
 `open <type>/<slug> --base <base-ref> [--remote <remote>] [--lock <nonce>]`, `init`, `stage set`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`,
 `deferred add|resolve`, `related add|resolve`, `minors add <slice-id>|clear`,
-`docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `ledger docs restart` claim to the trace, INV-0229), `pr set <n>|clear`,
+`docs set <value>|clear`, `docs fresh --branch <b> --base <ref>` (`docs-fresh.js`; read-only: no trace line, no digest seal, no run lock), `docs restart` (`docs-restart.js`; writes no ledger line, and appends the run's one `docs-restart` record to the trace, INV-0229), `pr set <n>|clear`,
 `reviewed set --branch <b> [--tip <sha>]|clear` (`reviewed-tip.js`), `reviewed check --branch <b> --base <ref>` (read-only: no trace line, no digest seal),
 `covered set --branch <b> [--tip <sha>]`, `covered advance --start <sha> --branch <b> --base <ref>` (`covered-tip.js`), `covered check --branch <b>|--sha <commit> --base <ref>` (read-only: no trace line, no digest seal),
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
@@ -160,7 +160,7 @@ bullet text from stdin, one trailing newline stripped, instead of a shell-interp
 reason (`reset-denials`) can carry a quote just as easily as any other bullet text. Any other shape of
 these subcommands' own arguments keeps joining its
 positional words with spaces as it always has.
-`appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0117). Only the step verbs
+`appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs
 (`step` records), `scope.js test` (`start` and `run` records), and `docs restart` (its `docs-restart` record) append, and no
 verb takes a caller-chosen record; every other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
@@ -178,8 +178,7 @@ guards its own CLI entry with `require.main === module`. No hook writes the run 
 that sets `isolation`, on PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in force (ADR 0307,
 INV-0230). `hooks/steer.js` takes `deliver` and `stopReason` from `steering.js` through one guarded `require`. A module that fails to load leaves it delivering and denying nothing (ADR 0316, INV-0159). `conduct-record.js` takes `AGENT_RE`, `steerDir`, `steerFile`, `appendHint`, `appendStop`, `archiveParticipant`, and `archiveAll` from `steering.js`, and `conduct-status.js` takes `steerFile`, `parseEntries`, and `takenOf`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
-`refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends a `ledger`
-trace event like every other ledger-writing verb. Normalisation is per
+`refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends no trace record. Normalisation is per
 header: `Stage` and `Branch` are single tokens,
 cut to the first whitespace-delimited token and stripped of markup and trailing punctuation.
 `Anchor` is a prose title that reaches a pull request, trimmed and otherwise left alone. An empty
@@ -415,7 +414,7 @@ Otherwise it reads `timed-out`, records nothing, and says its outcome is unknown
 push at that branch: the lines and records of every branch pushed before it are written, no further branch is tried, and the
 refusal is the verb's one stderr line. Each pushed branch gets one bullet under
 `**Prototypes:**`, `- prototype/<scope>/<slug> <commit>`. A re-push replaces its own bullet. The write runs under the
-run's lock and is traced as a `ledger prototype push` event. It exits 0 when every branch pushed, 5 when some did, and 3 when
+run's lock and appends no trace record. It exits 0 when every branch pushed, 5 when some did, and 3 when
 none did.
 
 `prototype push --delete --root <run-root> [--remote <remote>]` deletes every recorded branch for
@@ -441,8 +440,7 @@ a `closed` one, it cuts the branch from `<base-ref>` into `<run-root>/scopetree`
 attached to the scopetree, checked clean, reset to the base it was judged against, and prints `reused`. A `planned`
 ledger naming the same branch prints `existing` and cuts nothing, attaching the branch where the scopetree is absent. On
 success it writes `run.lock` as `plan <nonce>`, writes an empty `planned` ledger with the anchor `pending` through
-`init` where no live ledger stood, records `step set plan` unless the same nonce's call already did, traces the `init`
-and the step as their own verbs would, prints `root <run-root>` and `lock <nonce>`, and exits 0. It writes nothing and
+`init` where no live ledger stood, records `step set plan` unless the same nonce's call already did, appends that step's record and none for the `init`, prints `root <run-root>` and `lock <nonce>`, and exits 0. It writes nothing and
 exits 3 on `locked` (a lock under an hour old that names another nonce, on a `planned` ledger only while its step
 stands), `not-contained`, `dirty` (the scopetree's `status --porcelain`), and `held` (another worktree holds the branch).
 A `not-contained` refusal prints the commits base lacks and a `git branch -m` remedy. Where the refetch of the base ended
@@ -483,7 +481,7 @@ holds a root's lock and takes it again runs inside its own hold. Neither file is
 `writtenRoot` for every verb that names `--root` and writes
 (`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
 `base set`, every `suite` subcommand), and `init`, `open`, and `test` call it in their own verbs. A file that
-differs, or that was deleted while its digest was present, prints one stderr warning naming the file and writes no record.
+differs, or that was deleted while its digest was present, prints one stderr warning naming the file and writes no record. A `trace.jsonl` that differs also sets the sidecar's `traceEdited` flag, which `docs restart` reads as the claim spent.
 The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
 No hook refuses an edit of either file. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
 `tests/scope-digest.test.js` holds its cases.
