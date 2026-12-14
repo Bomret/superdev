@@ -23,7 +23,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - Take `<run-root>/dod.md` as the `acceptance` for `final-reviewer`, as a path and never as pasted text. The scope review takes no trailing description and runs no issue-ref discovery.
 - **No `dod.md` in the run root** → say so in one line, take the acceptance by the skill's §1 rules, and follow this reference as well.
 
-**The step record.** Applies after the skill states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root>`.
+**The step record.** Applies after the skill states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session ${CLAUDE_SESSION_ID}`.
 
 - It replaces any standing step.
 - It writes its own `step review` line, even when the step already reads `review`.

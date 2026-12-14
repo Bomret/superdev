@@ -93,7 +93,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 
 ## 3. Read the pull request, and gate
 
-**The step.** Applies to every stage except a refusal for a stage short of `submitted`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root>` before any other ledger or store write. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
+**The step.** Applies to every stage except a refusal for a stage short of `submitted`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root> --session ${CLAUDE_SESSION_ID}` before any other ledger or store write. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`
 - a stage write
@@ -253,7 +253,7 @@ Applies to every start past §1. Read the stage and the pull request number with
 1. Write the read script, `<sha>` left in place, to a file named with `mktemp`.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves. An afk start takes **No blocked step before a wait**.
 3. Start `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --wait --read <file> --timeout 3600 --root <run-root>/scopetree` through the Bash tool with `run_in_background: true`. Tell the operator that ship waits up to 60 minutes for the named checks on `<tip>`, and end the turn. The Bash tool re-invokes the session when the verb exits.
-4. On that re-invocation, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root>` again, remove the read-script file, read the verb's output, and act on its exit status:
+4. On that re-invocation, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root> --session ${CLAUDE_SESSION_ID}` again, remove the read-script file, read the verb's output, and act on its exit status:
 
 - **Green, exit 0** → go to **The merge**, pinned to that SHA.
 - **Failed, exit 4** → refuse: run `step block`, merge nothing, name each failed check with its link, and point at `/superdev:review <scope>`, which starts from that red.

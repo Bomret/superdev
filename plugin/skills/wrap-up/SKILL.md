@@ -67,7 +67,7 @@ Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}
 
 - **`closed`** → say the scope is already closed and change nothing. On a shared anchor that is still open (§5's **A shared anchor**), run only §5's **The anchor-close check** instead: close the anchor when it passes, and otherwise name what remains. Either way write nothing to the ledger and clean up nothing.
 - **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and change nothing else. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`.
-- **`shipped`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set wrap-up --root <run-root>` before any other ledger or store write, then continue.
+- **`shipped`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set wrap-up --root <run-root> --session ${CLAUDE_SESSION_ID}` before any other ledger or store write, then continue.
 
 **The step's exits.** Applies after `step set`. Every exit ends in one call from the list below. A blocked stop, a refusal, and a `First:` wait each run `step block` first.
 

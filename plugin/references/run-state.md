@@ -96,6 +96,10 @@ the ledger and the trace unchanged.
 
 - Every `step set` appends a `step` record with `op` `set` and the step's `name`, also when the ledger already carries
   that step.
+- Every chain step's `step set` passes `--session ${CLAUDE_SESSION_ID}`. Once `claude agents --json` lists that session,
+  the run lock carries `command=<step>`, `step=<step>`, and `session=<id>` after its first line, so the run reads live
+  while the session runs, however old the lock's mtime (INV-0244). Any other `step set`, a listing that cannot be read,
+  and the step's closer leave the lock its first line alone, read by its mtime. A run root with no `run.lock` gets none.
 - An `init` with entry stage `planned` that overwrites a `planned` ledger keeps the line. An `init` with entry stage
   `implementing` writes none.
 - A `stage set` that writes a new stage clears the line in the same write and appends a `step` record with `op`

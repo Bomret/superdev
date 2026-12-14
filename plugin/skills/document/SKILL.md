@@ -53,7 +53,7 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 
 ## 3. Dispatch
 
-**The step.** Applies to a live run, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set document --root <run-root>`. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
+**The step.** Applies to a live run, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set document --root <run-root> --session ${CLAUDE_SESSION_ID}`. Every exit after it ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`
 - a stage write

@@ -6,6 +6,8 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { readLock } = require('./run-lock.js');
+const { listAgentSessions } = require('./agent-sessions.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
 const {
   checkSliceId, CHANGE_TYPES, SLUG_RE, DRAFT_PREFIX, SLICE_STATUSES, STAGES, stageMoveAllowed,
   ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, setHeader, readBullets, tableRowIndexes, sanitizeCell, splitRow,
@@ -234,7 +236,27 @@ function stripHolder(root) {
   }
 }
 
-const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
+// Names the session of a chain step's `step set` as the run lock's holder (INV-0244, ADR 0329): `<root>/run.lock` becomes its first line and
+// `command=<step>`, `step=<step>`, `session=<id>` once a readable `claude agents --json` names `session`. Any other `session`, an absent
+// one included, and a listing that cannot be read or names no session, leave the first line alone, so the lock reads by its mtime. It
+// writes only into an existing regular-file lock, adds no pre-run record, and renames a replacement file over the lock, as `stripHolder` does.
+function setHolder(root, step, session) {
+  try {
+    const lock = path.join(root, 'run.lock');
+    if (!fs.lstatSync(lock).isFile()) return;
+    const held = readLock(lock, 'step');
+    if (!held) return;
+    const id = typeof session === 'string' && SESSION_ID_RE.test(session) ? session.toLowerCase() : null;
+    const listed = id ? listAgentSessions() : {};
+    const holder = listed.ids && listed.ids.has(id) ? [`command=${step}`, `step=${step}`, `session=${id}`] : [];
+    if (!holder.length && !held.holderLines.length) return;
+    writeFileAtomic(lock, [held.first, ...holder].join('\n') + '\n');
+  } catch {
+    // simplicity: silent by design (a failed holder write must not fail the step); ceiling: the lock keeps what it held and reads by it
+  }
+}
+
+const RELATED_HELD_STAGES =['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 
 // Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
 function verbStage(root, sub, value) {
@@ -327,4 +349,4 @@ function verbSlice(root, id, status, range) {
   fail(`no slice row with id "${id}" in ${ledgerPath(root)}`);
 }
 
-module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), validateLabel, STEPS };
+module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), setHolder, validateLabel, STEPS };

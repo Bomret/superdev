@@ -187,8 +187,19 @@ function run(argv, cwd, stdinJson) {
       break;
     }
     case 'step': {
+      // `--session` may stand with no value, or with one that is no session id: either only leaves the run lock without a holder.
+      const si = args.indexOf('--session');
+      let session;
+      if (si >= 0) {
+        const v = args[si + 1];
+        const has = v !== undefined && !v.startsWith('--');
+        session = has ? v : undefined;
+        args.splice(si, has ? 2 : 1);
+      }
       const root = takeRoot(args);
       const changed = libLedgerLifecycle().verbStep(root, args[0], args[1]);
+      // A `set` names its session as the run lock's holder, or strips the holder an earlier step left (INV-0244), outside the run's digest lock.
+      if (args[0] === 'set') libLedgerLifecycle().setHolder(root, args[1], session);
       // `block` names the standing step, which the ledger holds.
       const name = args[0] === 'block' ? getHeader(readLines(root), 'Step') : args[0] === 'set' ? args[1] : null;
       if (changed) stepRecord = { root, record: { kind: 'step', op: args[0], ...(name ? { name } : {}) } };

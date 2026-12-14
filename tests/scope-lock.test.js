@@ -315,7 +315,7 @@ for (const [name, end] of Object.entries(ENDS)) {
       const opened = f.open(['--session', SID]);
       const nonce = opened.out.match(/^lock (\w+)$/m)[1];
       withStage(f, 'implementing');
-      if (standing) assert.strictEqual(f.run(['step', 'set', 'implement', '--root', f.root]).status, 0);
+      if (standing) assert.strictEqual(f.run(['step', 'set', 'implement', '--root', f.root, '--session', SID]).status, 0);
       f.age(10 * 60 * 1000);
       assert.match(f.verb().out, /^live 10m /, 'the listed holder keeps it live');
       f.listing(OTHER);
@@ -400,4 +400,84 @@ test('a step end refreshes a holder-free lock\'s mtime as every trace line does 
     assert.ok(fs.lstatSync(dir.lock).isDirectory(), 'the directory stays');
     assert.deepStrictEqual(fs.readdirSync(dir.lock), [], 'nothing is written into it');
   }
+});
+
+// ---- A chain step's `step set --session` names its session as the holder (INV-0244, ADR 0329) ----
+
+// An implementing run whose plan lock carries no holder, and `step set <step>` with `extra` arguments.
+const implementing = () => {
+  const f = fixture();
+  f.open();
+  withStage(f, 'implementing');
+  f.nonce = fs.readFileSync(f.lock, 'utf8').split('\n')[0].split(' ')[1];
+  f.set = (step, extra = [], o) => f.run(['step', 'set', step, '--root', f.root, ...extra], o);
+  return f;
+};
+
+test('step set review --session <listed id> holds an old lock live for lock, prerun list, open, and abandon; step clear lets it read stale', () => {
+  const f = implementing();
+  f.listing(SID);
+  const r = f.set('review', ['--session', SID]);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${f.nonce}\ncommand=review\nstep=review\nsession=${SID}\n`);
+  f.age(2 * HOUR);
+  assert.strictEqual(f.verb().out, `live 120m implementing plan ${f.nonce}`, 'lock prints the first line alone');
+  assert.match(f.run(['prerun', 'list']).out, new RegExp(`^live\\tother\\t120m\\treview\\treview\\t-\\t${SID}\\t`, 'm'));
+  // `open` takes only a planned run; the standing step and its holder are what it judges.
+  withStage(f, 'planned');
+  const opened = f.open(['--session', OTHER]);
+  assert.strictEqual(opened.word, 'locked', opened.out + opened.err);
+  const ab = f.abandon();
+  assert.strictEqual(ab.status, 1);
+  assert.ok(ab.err.includes(SID), ab.err);
+  assert.strictEqual(f.run(['step', 'clear', '--root', f.root]).status, 0);
+  assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${f.nonce}\n`);
+  withStage(f, 'implementing');
+  f.age(2 * HOUR);
+  assert.strictEqual(f.verb().out, 'proceed stale 120m');
+});
+
+test('a step holder leaves abandon\'s token as the plan lock\'s first line gives it', () => {
+  const f = implementing();
+  withStage(f, 'planned');
+  f.age(2 * HOUR);
+  const plain = f.abandon();
+  assert.match(plain.out, /^token [0-9a-f]+$/m);
+  f.listing(SID);
+  f.set('review', ['--session', SID]);
+  f.listing(OTHER);
+  f.age(2 * HOUR);
+  assert.strictEqual(f.abandon().out, plain.out, 'the same token and lock item');
+});
+
+for (const mode of ['fail', 'empty']) {
+  test(`step set --session with the listing ${mode === 'fail' ? 'failing' : 'naming no session'} writes no holder, and the lock reads by its mtime`, () => {
+    const f = implementing();
+    f.mode(mode);
+    assert.strictEqual(f.set('review', ['--session', SID]).status, 0);
+    assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${f.nonce}\n`);
+    f.age(2 * HOUR);
+    assert.strictEqual(f.verb().out, 'proceed stale 120m');
+  });
+}
+
+test('step set with no --session, a bare --session, or one holding no session id strips an earlier step\'s holder and succeeds', () => {
+  for (const extra of [[], ['--session'], ['--session', '{session_id}'], ['--session', ''], ['--session', 'not-a-uuid']]) {
+    const f = implementing();
+    f.listing(SID);
+    f.set('implement', ['--session', SID]);
+    assert.match(fs.readFileSync(f.lock, 'utf8'), /session=/);
+    const r = f.set('review', extra);
+    assert.strictEqual(r.status, 0, `${JSON.stringify(extra)}: ${r.err}`);
+    assert.strictEqual(fs.readFileSync(f.lock, 'utf8'), `plan ${f.nonce}\n`, JSON.stringify(extra));
+  }
+});
+
+test('step set --session in a run root with no run.lock succeeds and creates none', () => {
+  const f = implementing();
+  fs.rmSync(f.lock);
+  f.listing(SID);
+  const r = f.set('review', ['--session', SID]);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.ok(!fs.existsSync(f.lock));
 });
