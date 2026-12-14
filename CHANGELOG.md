@@ -1,3 +1,10 @@
+# [0.140.0](https://github.com/Bomret/superdev/compare/v0.139.1...v0.140.0) (2026-12-14)
+
+
+### Features
+
+* **runs-jsonl:** write the run trace as trace.jsonl from scope.js alone ([7127f07](https://github.com/Bomret/superdev/commit/7127f077cc5fd50597396134b33820ac8504949a)), closes [#927](https://github.com/Bomret/superdev/issues/927) [#930](https://github.com/Bomret/superdev/issues/930) [#928](https://github.com/Bomret/superdev/issues/928) [#929](https://github.com/Bomret/superdev/issues/929) [#931](https://github.com/Bomret/superdev/issues/931) [#927](https://github.com/Bomret/superdev/issues/927) [#waiting-line](https://github.com/Bomret/superdev/issues/waiting-line)
+
 ## [0.139.1](https://github.com/Bomret/superdev/compare/v0.139.0...v0.139.1) (2026-12-10)
 
 
