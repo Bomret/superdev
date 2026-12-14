@@ -1,6 +1,8 @@
 # 0298: The shell-write snapshot holds a file it cannot hash as unhashed
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0328](0328-the-run-trace-holds-only-what-scope-js-observes.md)
 
 **Amends:** [ADR 0297](0297-a-bash-calls-writes-in-a-run-tree-are-detected-by-effect-and-reported-to-the-agent.md):
 a Bash call in a run tree hashes each dirty or untracked path only within a per-file cap and a per-snapshot budget.

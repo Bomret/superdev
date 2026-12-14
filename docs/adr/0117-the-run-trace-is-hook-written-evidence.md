@@ -1,6 +1,8 @@
 # 0117: The run trace is hook-written evidence
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0328](0328-the-run-trace-holds-only-what-scope-js-observes.md)
 
 **Amended by:** [ADR 0227](0227-guardrails-read-no-shell-words.md), under which the run trace infers nothing from a Bash command: runs come from scope.js, edits from file-tool events.
 

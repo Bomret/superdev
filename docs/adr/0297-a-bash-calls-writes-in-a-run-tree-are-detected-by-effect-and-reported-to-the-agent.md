@@ -1,6 +1,8 @@
 # 0297: A Bash call's writes in a run tree are detected by effect and reported to the agent
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0328](0328-the-run-trace-holds-only-what-scope-js-observes.md)
 
 **Amended by:** [ADR 0298](0298-the-shell-write-snapshot-holds-a-file-it-cannot-hash-as-unhashed.md)
 

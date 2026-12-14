@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0329](0329-every-chain-step-names-its-holder-session.md), under which every chain step records its
+holder, not plan alone.
+
 **Amends:** [ADR 0220](0220-every-trace-line-refreshes-the-run-lock.md), whose mtime rule stays the reading of a lock
 that names no holder, and [ADR 0163](0163-status-carries-the-backlog-survey.md), whose `running` bucket gains the
 sessions no run root records.

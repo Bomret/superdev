@@ -3,7 +3,9 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0322](0322-a-lock-names-its-holder-session.md), under which a lock naming a holder
-session is live while Claude Code's session list names it, and this record's mtime rule reads every other lock.
+session is live while Claude Code's session list names it, and this record's mtime rule reads every other lock,
+and by [ADR 0328](0328-the-run-trace-holds-only-what-scope-js-observes.md), under which only `scope.js` records
+refresh the lock.
 
 ## Context
 
