@@ -2,7 +2,7 @@
 
 // docs-fresh.js: `docs fresh`, the read-only verdict on whether the inline doc pass the ledger's `**Docs:** inline@<sha>`
 // record names still covers the scope branch tip (ADR 0301, INV-0050). It reads the record, git, and the run root's
-// judged-current list `docs-current`, and writes nothing: no ledger event, no trace line, no digest, no run lock.
+// judged-current list `docs-current`, and writes nothing: no trace record, no digest, no run lock.
 
 const fs = require('node:fs');
 const path = require('node:path');

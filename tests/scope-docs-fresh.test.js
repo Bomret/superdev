@@ -236,7 +236,7 @@ test('a git failure or a git too old reads stale, never fresh, prints the verdic
   }
 });
 
-const runFiles = (f) => ['ledger.md', 'trace.log', 'digest.json', 'run.lock'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
+const runFiles = (f) => ['ledger.md', 'trace.jsonl', 'digest.json', 'run.lock'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
 
 test('docs fresh leaves the ledger, the trace, and the digest byte-identical, and needs no run lock', () => {
   const f = fresh();

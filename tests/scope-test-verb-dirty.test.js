@@ -5,7 +5,7 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's `test` verb, the dirty mark of a run line and the suite reuse it backs
+// Suite for plugin/scripts/scope.js's `test` verb, the dirty state of a run record and the suite reuse it backs
 // (ADR 0127, INV-0117, ADR 0139).
 
 const assert = require('node:assert');
@@ -33,8 +33,8 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
   bash(`node ${scopePath} test full & V=$!; while [ ! -f ${gate}/started ]; do sleep 0.05; done;` +
     ` git -c user.name=t -c user.email=t@t commit -q --allow-empty -m moved; touch ${gate}/go; wait $V`);
   assert.equal(lines().length, 1);
-  assert.match(lines()[0], new RegExp(`^03 main run full pass ${sha} dirty - touch`), 'a background run records at its end, with its start commit, dirty for the moved HEAD');
-  // Suite reuse: a clean run line at HEAD backs a green record (the control); the dirty line of a moved-HEAD run does not,
+  assert.match(lines()[0], new RegExp(`^03 run full pass ${sha} dirty - touch`), 'a background run records at its end, with its start commit, dirty for the moved HEAD');
+  // Suite reuse: a clean run record at HEAD backs a green record (the control); the dirty record of a moved-HEAD run does not,
   // even with HEAD back on the start commit; and a dirty tree alone, at an unmoved HEAD, does not either.
   const reuse = () => {
     const head = sh(S, ['rev-parse', 'HEAD']);
@@ -45,7 +45,7 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
   reset();
   verif('true', 'true');
   assert.equal(verb(['full']).status, 0);
-  assert.equal(reuse().status, 0, 'control: a clean run line at HEAD backs reuse');
+  assert.equal(reuse().status, 0, 'control: a clean run record at HEAD backs reuse');
   reset();
   verif('touch made-dirty.txt', 'true');
   verb(['full']);
@@ -57,8 +57,8 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
   bash(`node ${scopePath} test full & V=$!; while [ ! -f ${gate}/started2 ]; do sleep 0.05; done;` +
     ` git -c user.name=t -c user.email=t@t commit -q --allow-empty -m moved2; touch ${gate}/go2; wait $V`);
   sh(S, ['reset', '-q', '--hard', sha]);
-  assert.match(lines()[0], new RegExp(`^03 main run full pass ${sha} dirty - touch`));
-  assert.match(reuse().stderr, /dirty tree/, 'a moved-HEAD run line does not back reuse, with HEAD back on its start commit');
+  assert.match(lines()[0], new RegExp(`^03 run full pass ${sha} dirty - touch`));
+  assert.match(reuse().stderr, /dirty tree/, 'a moved-HEAD run record does not back reuse, with HEAD back on its start commit');
   // A file made and removed again during the run, with HEAD unmoved, leaves both ends as they were: the run records clean with its
   // start hash, and backs reuse (INV-0235).
   reset();
@@ -66,19 +66,19 @@ test('A run during which the tree dirties, or HEAD moves, records dirty; a start
   sha = sh(S, ['rev-parse', 'HEAD']);
   bash(`node ${scopePath} test full & V=$!; while [ ! -f ${gate}/started3 ]; do sleep 0.05; done;` +
     ` echo x > transient.txt; rm transient.txt; touch ${gate}/go3; wait $V`);
-  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 main run full pass ${sha} clean - touch\\S* \\. (?!-|unknown)\\S+`), 'a change made and undone during the run records clean with its hash');
-  assert.equal(reuse().status, 0, 'and that run line backs reuse');
-  // A trace an older release wrote holds `revert` and `restore` lines (ADR 0227): the run reads them without error, and they
-  // mark nothing, since the tree state alone names a change no edit line records.
+  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 run full pass ${sha} clean - touch\\S* \\. (?!-|unknown)\\S+`), 'a change made and undone during the run records clean with its hash');
+  assert.equal(reuse().status, 0, 'and that run record backs reuse');
+  // Lines of no trace kind landing in the trace during a run (a record of kind `edit`, a non-JSON line) read without error and
+  // mark nothing, since the tree state alone names a change.
   sh(S, ['reset', '-q', '--hard', sha]);
   reset();
   verif(`touch ${gate}/started4; while [ ! -f ${gate}/go4 ]; do sleep 0.05; done`, 'true');
   sha = sh(S, ['rev-parse', 'HEAD']);
-  const traceFile = path.join(root, 'trace.log');
+  const traceFile = path.join(root, 'trace.jsonl');
   bash(`node ${scopePath} test full & V=$!; while [ ! -f ${gate}/started4 ]; do sleep 0.05; done;` +
-    ` printf '%s\\n' '2026-01-01T00:00:00Z 03 main revert src/a.js' '2026-01-01T00:00:01Z 03 main restore src/b.js' >> ${traceFile};` +
+    ` printf '%s\\n' '{"ts":"2026-01-01T00:00:00Z","slice":"03","kind":"edit","path":"src/a.js"}' '2026-01-01T00:00:01Z 03 main restore src/b.js' >> ${traceFile};` +
     ` touch ${gate}/go4; wait $V`);
-  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 main run full pass ${sha} clean - touch`), 'revert and restore lines read without error and mark nothing');
+  assert.match(lines().find((l) => / run /.test(l)) || '', new RegExp(`^03 run full pass ${sha} clean - touch`), 'lines of no trace kind read without error and mark nothing');
 });
 
 test('A run dirty at both ends over an unchanged tree records dirty with its hash, and an identical run after it is reused.', () => {

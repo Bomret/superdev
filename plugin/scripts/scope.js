@@ -24,7 +24,7 @@ const path = require('path');
 // selector of `scripts/run-tests.js` reads.
 const { fail } = require('../lib/refusal.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
-const { appendTrace, readTrace, readRunTrace, sliceOf, traceFlags } = require('../lib/trace-log.js');
+const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
 const libContainment = () => require('../lib/containment.js');
 const libMainWorkTree = () => require('../lib/main-work-tree.js');
@@ -87,33 +87,28 @@ function verbRoot(cwd, slug) {
 
 // --- trace: the read-only verb over `lib/trace-log.js` (ADR 0117, INV-0117) ---------
 
-// The kinds a trace line carries, and the kinds only an older release wrote (`lib/trace-log.js`).
-const TRACE_KINDS = ['edit', 'run', 'run-start', 'ledger', 'tamper'];
-const LEGACY_TRACE_KINDS = ['verdict', 'final-verdict', 'revert', 'restore', 'fail-to-pass'];
-
-// Prints the recorded lines that pass every filter given, byte-identical and in file order: `--slice` and `--kind` (a comma
-// list) combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
+// Prints the records that pass every filter given, each as its `jsonLine`, in file order: `--slice` and `--kind` (a comma list of
+// `TRACE_KINDS`) combine as AND, and `--last` keeps the last n of what they pass. `--root` is already taken.
 function verbTrace(root, args) {
   const f = traceFlags('trace', args, ['--slice', '--kind', '--last'], false).flags;
   let kinds = null;
   if (f['--kind'] !== undefined) {
     kinds = new Set(f['--kind'].split(','));
-    const bad = [...kinds].find((k) => !TRACE_KINDS.includes(k) && !LEGACY_TRACE_KINDS.includes(k));
-    if (bad !== undefined) fail(`trace: --kind "${bad}" is no trace kind; the kinds are ${TRACE_KINDS.join(', ')}, and ${LEGACY_TRACE_KINDS.join(', ')} from older releases`);
+    const bad = [...kinds].find((k) => !TRACE_KINDS.includes(k));
+    if (bad !== undefined) fail(`trace: --kind "${bad}" is no trace kind; the kinds are ${TRACE_KINDS.join(', ')}`);
   }
   let last = null;
   if (f['--last'] !== undefined) {
-    if (!/^[1-9]\d*$/.test(f['--last'])) fail(`trace: --last needs a whole number of lines above 0, not "${f['--last']}"`);
+    if (!/^[1-9]\d*$/.test(f['--last'])) fail(`trace: --last needs a whole number of records above 0, not "${f['--last']}"`);
     last = Number(f['--last']);
   }
-  const { lines, events } = readRunTrace(root);
+  const records = readRunTrace(root);
   const slice = f['--slice'];
-  let kept = lines.filter((_, i) => (slice === undefined || sliceOf(events[i]) === slice)
-    && (kinds === null || kinds.has(events[i].kind)));
+  let kept = records.filter((r) => (slice === undefined || r.slice === slice) && (kinds === null || kinds.has(r.kind)));
   if (last !== null) kept = kept.slice(-last);
-  if (!lines.length) console.log('no trace: this run has recorded no events');
-  else if (!kept.length) console.log('no match: the filter matched no line of this run\'s trace');
-  else console.log(kept.join('\n'));
+  if (!records.length) console.log('no trace: this run has recorded no events');
+  else if (!kept.length) console.log('no match: the filter matched no record of this run\'s trace');
+  else console.log(kept.map(jsonLine).join('\n'));
 }
 
 // --- collisions: the verbs over `lib/collisions.js`'s finder (ADR 0126, INV-0134) ---------------
@@ -171,32 +166,32 @@ function run(argv, cwd, stdinJson) {
   // The run's digest is checked before the verb reads or writes a file of the run (ADR 0227).
   const writtenTo = writtenRoot(verb, args);
   if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
-  // Set by a ledger-writing verb once its write succeeded; a refused verb throws before it is set.
-  let ledgerEvent = null;
+  // Set by a step verb once its ledger write succeeded: the `step` record to append; a refused verb throws before it is set.
+  let stepRecord = null;
   // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
   let handoffRoot = null;
   switch (verb) {
-    // Writes the ledger and the trace itself, and traces the `init` and `step set plan` it makes (lib/plan-open.js).
+    // Writes the ledger and the trace itself, and records the `step set plan` it makes (lib/plan-open.js).
     case 'open':
       libPlanOpen().verbOpen(cwd, args);
       break;
     case 'init':
       if (!args[0]) fail('init needs a <type>/<slug> label');
-      ledgerEvent = { root: libLedgerLifecycle().verbInit(cwd, args[0], args[1], stdinJson), fields: ['init', args[0], args[1]] };
+      libLedgerLifecycle().verbInit(cwd, args[0], args[1], stdinJson);
       break;
     case 'stage': {
       const root = takeRoot(args);
       // A stage write that closes the standing step is a step end, so it sends the run-state ref (ADR 0206).
       // `closed` sends nothing: wrap-up deleted the ref before it, and a closed run hands nothing off.
       if (libLedgerLifecycle().verbStage(root, args[0], args[1]) && args[1] !== 'closed') handoffRoot = root;
-      ledgerEvent = { root, fields: ['stage', args[0], args[1]] };
       break;
     }
     case 'step': {
       const root = takeRoot(args);
       const changed = libLedgerLifecycle().verbStep(root, args[0], args[1]);
       // `block` names the standing step, which the ledger holds.
-      if (changed) ledgerEvent = { root, fields: ['step', args[0], ...(args[0] === 'block' ? [getHeader(readLines(root), 'Step')] : args[1] ? [args[1]] : [])] };
+      const name = args[0] === 'block' ? getHeader(readLines(root), 'Step') : args[0] === 'set' ? args[1] : null;
+      if (changed) stepRecord = { root, record: { kind: 'step', op: args[0], ...(name ? { name } : {}) } };
       if (changed && (args[0] === 'clear' || args[0] === 'block')) handoffRoot = root;
       break;
     }
@@ -205,7 +200,6 @@ function run(argv, cwd, stdinJson) {
       const range = libOptions().takeOption(args, '--range');
       if (!args[0] || !args[1]) fail('slice needs <id> <status>');
       libLedgerLifecycle().verbSlice(root, args[0], args[1], range);
-      ledgerEvent = { root, slice: args[0], fields: ['slice', args[0], args[1], ...(range ? [range] : [])] };
       break;
     }
     case 'degraded': {
@@ -213,15 +207,13 @@ function run(argv, cwd, stdinJson) {
       const sub = args[0];
       const records = libLedgerRecords();
       records.verbDegraded(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
-      ledgerEvent = { root, fields: ['degraded', sub] }; // bullet text is free text and stays out of the trace
       break;
     }
     case 'unresolved': {
       const root = takeRoot(args);
       const sub = args[0];
       const records = libLedgerRecords();
-      const changed = records.verbUnresolved(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
-      if (changed) ledgerEvent = { root, fields: ['unresolved', sub] }; // bullet text is free text and stays out of the trace
+      records.verbUnresolved(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
       break;
     }
     case 'deferred': {
@@ -229,7 +221,6 @@ function run(argv, cwd, stdinJson) {
       const sub = args[0];
       const records = libLedgerRecords();
       records.verbDeferred(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
-      ledgerEvent = { root, fields: ['deferred', sub] }; // bullet text is free text and stays out of the trace
       break;
     }
     case 'related': {
@@ -237,18 +228,16 @@ function run(argv, cwd, stdinJson) {
       const sub = args[0];
       const records = libLedgerRecords();
       records.verbRelated(root, sub, records.resolveBulletText(sub, args.slice(1), stdinJson));
-      ledgerEvent = { root, fields: ['related', sub] }; // bullet text is free text and stays out of the trace
       break;
     }
     case 'minors': {
       const root = takeRoot(args);
-      const changed = libLedgerRecords().verbMinors(root, args[0], args[1], args.length);
-      if (changed) ledgerEvent = { root, fields: ['minors', args[0]] }; // the slice id stays out of the trace
+      libLedgerRecords().verbMinors(root, args[0], args[1], args.length);
       break;
     }
     case 'docs': {
       const root = takeRoot(args);
-      // Reads the record, git, and the judged-current list and writes nothing: no trace event, no digest seal (INV-0050).
+      // Reads the record, git, and the judged-current list and writes nothing: no digest seal (INV-0050).
       if (args[0] === 'fresh') {
         const take = (flag) => libOptions().takeOption(args, flag);
         const branch = take('--branch');
@@ -259,20 +248,18 @@ function run(argv, cwd, stdinJson) {
         libDocsFresh().verbDocsFresh(cwd, root, branch, base);
         break;
       }
-      // Claims the run's one doc-pass review restart; the verb appends its own claim line, so no ledgerEvent (INV-0229).
+      // Claims the run's one doc-pass review restart; the verb appends its own `docs-restart` record (INV-0229).
       if (args[0] === 'restart') {
         if (args.length > 1) fail(`docs restart: unrecognized argument "${args[1]}"`);
         libDocsRestart().verbDocsRestart(root);
         break;
       }
-      const changed = libLedgerRecords().verbDocs(root, args[0], args[1]);
-      if (changed) ledgerEvent = { root, fields: ['docs', args[0], ...(args[1] ? [args[1]] : [])] };
+      libLedgerRecords().verbDocs(root, args[0], args[1]);
       break;
     }
     case 'pr': {
       const root = takeRoot(args);
-      const changed = libLedgerRecords().verbPr(root, args[0], args[1]);
-      if (changed) ledgerEvent = { root, fields: ['pr', args[0], ...(args[1] ? [args[1]] : [])] };
+      libLedgerRecords().verbPr(root, args[0], args[1]);
       break;
     }
     case 'reviewed': {
@@ -280,13 +267,13 @@ function run(argv, cwd, stdinJson) {
       const sub = args[0];
       if (sub === 'clear') {
         if (args.length > 1) fail(`reviewed clear: unrecognized argument "${args[1]}"`);
-        if (libReviewedTip().verbReviewedClear(root)) ledgerEvent = { root, fields: ['reviewed', 'clear'] };
+        libReviewedTip().verbReviewedClear(root);
         break;
       }
       if (sub !== 'set' && sub !== 'check') fail(`unknown reviewed subcommand "${sub}" — use set|clear|check`);
       const take = (flag) => libOptions().takeOption(args, flag);
       const branch = take('--branch');
-      // Reads the ledger, dod.md, and git and writes nothing: no trace event, no digest seal (INV-0201).
+      // Reads the ledger, dod.md, and git and writes nothing: no digest seal (INV-0201).
       if (sub === 'check') {
         const base = take('--base');
         if (!branch) fail('reviewed check needs --branch <branch>');
@@ -298,8 +285,7 @@ function run(argv, cwd, stdinJson) {
       const tip = take('--tip');
       if (!branch) fail('reviewed set needs --branch <branch>');
       if (args.length > 1) fail(`reviewed set: unrecognized argument "${args[1]}"`);
-      const rec = libReviewedTip().verbReviewedSet(cwd, root, branch, tip);
-      if (rec) ledgerEvent = { root, fields: ['reviewed', 'set', rec.commit, rec.digest] };
+      libReviewedTip().verbReviewedSet(cwd, root, branch, tip);
       break;
     }
     case 'covered': {
@@ -308,7 +294,7 @@ function run(argv, cwd, stdinJson) {
       if (sub !== 'set' && sub !== 'advance' && sub !== 'check') fail(`unknown covered subcommand "${sub}" — use set|advance|check`);
       const take = (flag) => libOptions().takeOption(args, flag);
       const branch = take('--branch');
-      // Reads the ledger and git and writes nothing: no trace event, no digest seal (INV-0215).
+      // Reads the ledger and git and writes nothing: no digest seal (INV-0215).
       if (sub === 'check') {
         const sha = take('--sha');
         const base = take('--base');
@@ -325,15 +311,13 @@ function run(argv, cwd, stdinJson) {
         if (!branch) fail('covered advance needs --branch <branch>');
         if (!base) fail('covered advance needs --base <base-ref>');
         if (args.length > 1) fail(`covered advance: unrecognized argument "${args[1]}"`);
-        const commit = libCoveredTip().verbCoveredAdvance(cwd, root, start, branch, base);
-        if (commit) ledgerEvent = { root, fields: ['covered', 'set', commit] };
+        libCoveredTip().verbCoveredAdvance(cwd, root, start, branch, base);
         break;
       }
       const tip = take('--tip');
       if (!branch) fail('covered set needs --branch <branch>');
       if (args.length > 1) fail(`covered set: unrecognized argument "${args[1]}"`);
-      const commit = libCoveredTip().verbCoveredSet(cwd, root, branch, tip);
-      if (commit) ledgerEvent = { root, fields: ['covered', 'set', commit] };
+      libCoveredTip().verbCoveredSet(cwd, root, branch, tip);
       break;
     }
     case 'deploy': {
@@ -346,7 +330,6 @@ function run(argv, cwd, stdinJson) {
       if (sub !== 'set') fail(`unknown deploy subcommand "${sub}" — use set|get`);
       const exitCode = libOptions().takeOption(args, '--exit');
       libLedgerRecords().verbDeploySet(root, args[1], args[2], exitCode);
-      ledgerEvent = { root, fields: ['deploy', 'set', args[1], args[2], ...(exitCode !== undefined ? ['--exit', exitCode] : [])] };
       break;
     }
     case 'suite': {
@@ -358,26 +341,21 @@ function run(argv, cwd, stdinJson) {
         if (!branch) fail('suite reusable needs --branch <branch>');
         // Everything but the leading `reusable` must already be stripped: an unrecognized flag left over here is refused.
         if (args.length > 1) fail(`suite reusable: unrecognized argument "${args[1]}"`);
-        // A reused run it records in the `Suite` header is a ledger write, traced like every other.
-        if (libSuiteBaseGet().verbSuiteReusable(cwd, root, branch)) ledgerEvent = { root, fields: ['suite', 'reusable', branch] };
+        libSuiteBaseGet().verbSuiteReusable(cwd, root, branch);
         break;
       }
       if (args[0] === 'failed') {
-        // The trace names the root-relative paths the ledger records, not the arguments as typed.
-        const recorded = libSuiteBaseGet().verbSuiteFailed(cwd, root, args.slice(1));
-        ledgerEvent = { root, fields: ['suite', 'failed', ...recorded] };
+        libSuiteBaseGet().verbSuiteFailed(cwd, root, args.slice(1));
         break;
       }
       if (args[0] === 'rerun') {
         if (args.length > 3) fail(`suite rerun: unrecognized argument "${args[3]}"`);
         libSuiteBaseGet().verbSuiteRerun(cwd, root, args[1], args[2]);
-        ledgerEvent = { root, fields: ['suite', 'rerun', args[1], args[2]] };
         break;
       }
       // `set <result> <sha>` is the whole shape: an unrecognized fourth token is refused.
       if (args.length > 3) fail(`suite ${args[0]}: unrecognized argument "${args[3]}"`);
       libSuiteBaseGet().verbSuite(cwd, root, args[0], args[1], args[2]);
-      ledgerEvent = { root, fields: ['suite', args[0], args[1], args[2]] };
       break;
     }
     case 'base': {
@@ -395,7 +373,6 @@ function run(argv, cwd, stdinJson) {
       if (args[0] !== 'set') fail(`unknown base subcommand "${args[0]}" — use set|resolve`);
       if (args.length > 2) fail(`base set: unrecognized argument "${args[2]}"`);
       libSuiteBaseGet().verbBaseSet(cwd, root, args[1]);
-      ledgerEvent = { root, fields: ['base', 'set', args[1]] };
       break;
     }
     // `abandon inventory` reads git and the run root and prints a run's local items and a token; `abandon apply` removes them under that
@@ -414,7 +391,7 @@ function run(argv, cwd, stdinJson) {
       libSuiteBaseGet().verbGet(root, args[0]);
       break;
     }
-    // Reads the ledger alone and writes nothing: no git, no trace line, no digest seal.
+    // Reads the ledger alone and writes nothing: no git, no trace record, no digest seal.
     case 'state': {
       const root = takeRoot(args);
       const json = args.includes('--json');
@@ -435,7 +412,6 @@ function run(argv, cwd, stdinJson) {
       const root = takeRoot(args);
       libRunState().verbAdopt(root, stdinJson, args.includes('--shipped'));
       console.log(libRunStateRef().fetchRunState(root, cwd));
-      ledgerEvent = { root, fields: ['adopt'] };
       break;
     }
     case 'trace':
@@ -468,8 +444,7 @@ function run(argv, cwd, stdinJson) {
     // `prototype push` pushes a run's prototype branches and records each pushed one in the ledger (ADR 0287, INV-0210).
     case 'prototype': {
       if (args[0] !== 'push') fail('prototype: expected "push"\n' + libUsage().usage());
-      const pushed = libPrototypeBranch().verbPrototypePush(cwd, args.slice(1));
-      if (pushed.length) ledgerEvent = { root: libOptions().takeRootOption(args.slice()), fields: ['prototype', 'push', ...pushed.map((p) => p.branch)] };
+      libPrototypeBranch().verbPrototypePush(cwd, args.slice(1));
       break;
     }
     // Deletes the run-state ref of a run root from the remote (ADR 0202); best-effort, always exits 0.
@@ -536,7 +511,7 @@ function run(argv, cwd, stdinJson) {
       console.log(r.detail ? `${r.verdict} ${r.detail}` : r.verdict);
       break;
     }
-    // Reads the ledger's stage and the run lock's mtime and content and writes nothing, no trace line included, so the verb never refreshes the lock it measures (INV-0186, INV-0196).
+    // Reads the ledger's stage and the run lock's mtime and content and writes nothing, no trace record included, so the verb never refreshes the lock it measures (INV-0186, INV-0196).
     case 'lock': {
       const root = path.resolve(cwd, takeRoot(args));
       if (args.length) fail(`lock: unrecognized argument "${args[0]}"`);
@@ -612,7 +587,7 @@ function run(argv, cwd, stdinJson) {
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());
   }
-  if (ledgerEvent) appendTrace(ledgerEvent.root, { slice: ledgerEvent.slice, kind: 'ledger', fields: ledgerEvent.fields });
+  if (stepRecord) appendTrace(stepRecord.root, stepRecord.record);
   if (handoffRoot) console.log(libRunStateRef().pushRunState(handoffRoot, cwd));
 }
 

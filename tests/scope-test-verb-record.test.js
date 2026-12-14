@@ -5,7 +5,7 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's `test` verb, the run line it records: status, kind, duration, and path set
+// Suite for plugin/scripts/scope.js's `test` verb, the run record it writes: status, kind, duration, and path set
 // (ADR 0127, INV-0117, ADR 0139). Split by case group so the concurrent runner packs the slow suites.
 
 const assert = require('node:assert');
@@ -25,28 +25,48 @@ test('A failing suite piped into tail: the command\'s own status is recorded, on
   sha = sh(S, ['rev-parse', 'HEAD']);
   r = bash(`node ${scopePath} test full | tail -1`);
   assert.equal(r.stdout.trim(), 'hello', 'the command output streams through');
-  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40} tail=tails\/\S+$/, '')), [`03 main run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run line with the real outcome, whatever the pipe');
+  assert.deepEqual(lines().map((l) => l.replace(/ [0-9a-f]{40} tail=tails\/\S+$/, '')), [`03 run full fail ${sha} clean - echo\\x20hello\\x20&&\\x20exit\\x203 .`], 'one run record with the real outcome, whatever the pipe');
   assert.equal(verb(['full']).status, 3, 'the verb exits with the command status');
   reset();
   verif('echo ok', 'echo FOCUSED {paths}');
   assert.equal(verb(['full']).status, 0);
-  assert.match(lines()[0], /^03 main run full pass [0-9a-f]{40} clean - echo\\x20ok \. [0-9a-f]{40}$/, 'a passing run records pass');
+  assert.match(lines()[0], /^03 run full pass [0-9a-f]{40} clean - echo\\x20ok \. [0-9a-f]{40}$/, 'a passing run records pass');
   // A test file named with a space and a comma is recorded and read back exactly; the command is recorded as typed.
   reset();
   verif('echo ok', 'echo FOCUSED {paths}');
   {
-    const { readTrace, decodePaths, untraceField } = require('../plugin/lib/trace-log.js');
+    const { readTrace } = require('../plugin/lib/trace-log.js');
     const odd = 'a b,c.test.js';
     fs.writeFileSync(path.join(S, odd), '');
     const cmd = `cat '${odd}' | wc -c`;
     assert.equal(verb(['path', odd, 'x-%.js', '--', cmd]).status, 0);
     const e = readTrace(fs.readFileSync(traceFile, 'utf8')).filter((x) => x.kind === 'run').pop();
-    assert.equal(e.fields[0], 'path');
-    assert.deepEqual(decodePaths(e.fields[4]), [odd, 'x-%.js'], 'the files read back exactly');
-    assert.equal(untraceField(e.fields[6]), cmd, 'the command reads back as typed');
-    assert.equal(e.fields[7], '.', 'a file run from the tree root records the root');
+    assert.equal(e.run, 'path');
+    assert.deepEqual(e.files, [odd, 'x-%.js'], 'the files read back exactly');
+    assert.equal(e.command, cmd, 'the command reads back as typed');
+    assert.equal(e.dir, '.', 'a file run from the tree root records the root');
     fs.rmSync(path.join(S, odd));
   }
+});
+
+test('A passing and a failing file run leave two start and two run records with their named fields in trace.jsonl, and no other line.', () => {
+  reset();
+  verif('true', 'true');
+  assert.equal(verb(['path', 'services/x/tests/a.bats', '--', 'true']).status, 0);
+  assert.equal(verb(['path', 'services/x/tests/a.bats', '--', 'false']).status, 1);
+  const text = fs.readFileSync(traceFile, 'utf8');
+  const all = text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  assert.deepEqual(all.map((r) => r.kind), ['start', 'run', 'start', 'run'], 'each run is a start then its run record');
+  const head = sh(S, ['rev-parse', 'HEAD']);
+  for (const [i, outcome, command] of [[1, 'pass', 'true'], [3, 'fail', 'false']]) {
+    const r = all[i];
+    assert.deepEqual(Object.keys(r).filter((k) => k !== 'tail'), ['ts', 'slice', 'kind', 'id', 'run', 'outcome', 'sha', 'state', 'files', 'ms', 'command', 'dir', 'hash'], `the ${outcome} run's fields`);
+    assert.equal(r.id, all[i - 1].id, 'the run record carries its start record\'s id');
+    assert.deepEqual([r.slice, r.run, r.outcome, r.sha, r.state, r.files, r.command, r.dir], ['03', 'path', outcome, head, 'clean', ['services/x/tests/a.bats'], command, '.']);
+    assert.ok(Number.isInteger(r.ms) && /^[0-9a-f]{40}$/.test(r.hash), 'a whole-millisecond duration and the tree hash');
+    assert.deepEqual(Object.keys(all[i - 1]).filter((k) => k !== 'procStart'), ['ts', 'slice', 'kind', 'id', 'run', 'pid', 'boot'], 'the start record\'s fields');
+  }
+  assert.equal(all[3].tail, `tails/${all[3].id}.log`, 'the failing run names its Output tail');
 });
 
 test('focused and whole are refused naming test path and test full, run nothing, and write no line (ADR 0313).', () => {
@@ -78,20 +98,20 @@ test('Two path runs over the same file that differ in the command differ in the 
 
 // The command sleeps, so the duration is at least the sleep it ran; no ceiling is asserted (root AGENTS.md, ADR
 // 0086).
-test('A run line records its duration in whole milliseconds as its last field (ADR 0182).', () => {
+test('A run record holds its duration in whole milliseconds (ADR 0182).', () => {
   const { readTrace } = require('../plugin/lib/trace-log.js');
   reset();
   verif('sleep 0.3');
   assert.equal(verb(['full']).status, 0);
   const e = readTrace(fs.readFileSync(traceFile, 'utf8')).filter((x) => x.kind === 'run').pop();
-  assert.match(e.fields[5], /^\d+$/, 'the duration is a whole number of milliseconds');
-  assert.ok(Number(e.fields[5]) >= 300, `the duration covers the command's own sleep: ${e.fields[5]} ms`);
+  assert.ok(Number.isInteger(e.ms), 'the duration is a whole number of milliseconds');
+  assert.ok(e.ms >= 300, `the duration covers the command's own sleep: ${e.ms} ms`);
   verif('echo FULLRAN', 'echo FOCUSED {paths}', 'echo WHOLERAN');
 });
 
-test('A run line ends with the directory its command ran in, relative to the tree root, one value for every spelling of it.', () => {
+test('A run record holds the directory its command ran in, relative to the tree root, one value for every spelling of it.', () => {
   const { readTrace } = require('../plugin/lib/trace-log.js');
-  const lastDir = () => readTrace(fs.readFileSync(traceFile, 'utf8')).filter((x) => x.kind === 'run').pop().fields[7];
+  const lastDir = () => readTrace(fs.readFileSync(traceFile, 'utf8')).filter((x) => x.kind === 'run').pop().dir;
   const sub = path.join(S, 'pkg', 'inner');
   fs.mkdirSync(sub, { recursive: true });
   reset();
@@ -126,19 +146,18 @@ test('A run line ends with the directory its command ran in, relative to the tre
 });
 
 test('A path run records its path set, and the trace reader returns it whole for any path (ADR 0175).', () => {
-  const { readTrace, decodePaths } = require('../plugin/lib/trace-log.js');
+  const { readTrace } = require('../plugin/lib/trace-log.js');
   const lastRun = () => readTrace(fs.readFileSync(traceFile, 'utf8')).filter((e) => e.kind === 'run').pop();
-  // The encoding's round trips for every kind of path are in-process, in scope-trace.test.js; one spawn shows the verb writes it.
   const set = ['x,y.ts', '-lead.ts', '100%.ts'];
   for (const f of set) fs.writeFileSync(path.join(S, f), '');
   reset();
   assert.equal(verb(['path', ...set, '--', 'true']).status, 0);
   const e = lastRun();
-  assert.equal(e.fields[0], 'path');
-  assert.deepEqual(decodePaths(e.fields[4]), set, 'the set reads back whole');
+  assert.equal(e.run, 'path');
+  assert.deepEqual(e.files, set, 'the set reads back whole');
   reset();
   verb(['full']);
-  assert.deepEqual(decodePaths(lastRun().fields[4]), [], 'a full run holds no path set');
+  assert.deepEqual(lastRun().files, [], 'a full run holds no path set');
   // An empty file argument is refused before anything runs, so it never reads as an absent or empty-member set.
   for (const bad of [[''], ['a', '']]) {
     reset();

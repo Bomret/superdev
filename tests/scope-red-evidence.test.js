@@ -13,7 +13,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { scopePath, run } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
-const { encodePaths } = require('../plugin/lib/trace-log.js');
+const { runRecord } = require('./trace-record');
 
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
@@ -82,7 +82,7 @@ function make(extra = '') {
     fs.mkdirSync(rt, { recursive: true });
     fs.writeFileSync(path.join(rt, 'ledger.md'), `# Ledger — f-${n}\n\n**Stage:** reviewed\n**Branch:** feat\n${header.map((h) => `${h}\n`).join('')}**Anchor:** #1 — f\n\n` +
       '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n', 'utf8');
-    for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
+    for (const l of lines) appendTrace(rt, runRecord(l));
     return rt;
   };
   const args = (rt, extra = []) => ['--root', rt, '--branch', 'feat', ...extra];
@@ -91,14 +91,14 @@ function make(extra = '') {
 
 const f = make();
 
-test('A trace line of the removed run, which an earlier release wrote, reads without error and changes no finding.', () => {
+test('A trace record of the removed run\'s kind reads without error and changes no finding.', () => {
   const OLD_KIND = ['fail', 'to', 'pass'].join('-');
   const rt = f.root([`**Suite:** red @ ${f.T}`, `**Failed:** tests/a.test.js @ ${f.T}`]);
-  appendTrace(rt, { slice: '01', kind: OLD_KIND, fields: [`${f.R}..${f.T}`, OLD_KIND, 'settled-from-trace', 'node a.js'] });
+  appendTrace(rt, { slice: '01', kind: OLD_KIND, range: `${f.R}..${f.T}`, outcome: 'settled-from-trace', command: 'node a.js' });
   assert.deepStrictEqual(verb(f.args(rt), f.repo), { ok: true, code: 0, out: `red ${f.T} files=tests/a.test.js` });
   const quiet = f.root([`**Suite:** green @ ${f.T}`]);
-  appendTrace(quiet, { slice: '01', kind: OLD_KIND, fields: [`${f.R}..${f.T}`, OLD_KIND, 'control=0,put-back=1', 'node a.js'] });
-  assert.strictEqual(verb(f.args(quiet), f.repo).out, 'none', 'an old outcome line backs no finding');
+  appendTrace(quiet, { slice: '01', kind: OLD_KIND, range: `${f.R}..${f.T}`, outcome: 'pass', command: 'node a.js' });
+  assert.strictEqual(verb(f.args(quiet), f.repo).out, 'none', 'an old outcome record backs no finding');
 });
 
 test('A red record at the tip prints the commit and the failed files its paired `Failed` record names.', () => {
@@ -137,11 +137,11 @@ test('A red record at the tip prints the commit and the failed files its paired 
     fs.writeFileSync(tsv, 'lint\tfailure\n');
     assert.match(verb(['--root', f.root([]), '--branch', 'nope', '--ci-head', f.T, '--ci-file', tsv], f.repo).err, /does not resolve/, 'an unknown branch with CI input only');
   }
-  // Coverage: runs on a clean tree at a later commit on the tip's ancestry close the record. The trace line is
-  // `<kind> <result> <sha> <tree> <paths> ...`, a file run carrying its directory last.
+  // Coverage: runs on a clean tree at a later commit on the tip's ancestry close the record. Each run is given as
+  // `runRecord`'s values: run, outcome, sha, state, files, ms, command, dir.
   const PATH_RUN = (sha, file, res = 'pass', tree = 'clean', dir = '.') => ['path', res, sha, tree, file, '1', 'node t.js', dir];
-  // A `focused` line an earlier release wrote: it parses and closes nothing (ADR 0313).
-  const FOCUSED = (sha, paths, res = 'pass', tree = 'clean') => ['focused', res, sha, tree, encodePaths(paths)];
+  // A run of kind `focused`, which no release writes: it parses and closes nothing (ADR 0313).
+  const FOCUSED = (sha, paths, res = 'pass', tree = 'clean') => ['focused', res, sha, tree, paths];
   const FULL = (sha, res = 'pass', tree = 'clean') => ['full', res, sha, tree, '-', '1', 'node all.js', '.'];
   const UNKNOWN_FAIL = ['path', 'fail', 'unknown', 'unknown', 'tests/other.test.js', '1', 'node t.js', '.'];
   const red = (lines, fail = true) => f.root([`**Suite:** red @ ${f.R}`, ...(fail ? [`**Failed:** tests/a.test.js @ ${f.R}`] : [])], lines);

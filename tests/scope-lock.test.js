@@ -110,7 +110,7 @@ test('The verb leaves the lock\'s mtime and content as they were.', () => {
   ok(root);
   assert.strictEqual(fs.statSync(p).mtimeMs, before, 'mtime unchanged');
   assert.strictEqual(fs.readFileSync(p, 'utf8'), 'plan abc123\n', 'content unchanged');
-  assert.ok(!fs.existsSync(path.join(root, 'trace.log')), 'no trace line written');
+  assert.ok(!fs.existsSync(path.join(root, 'trace.jsonl')), 'no trace record written');
 });
 
 

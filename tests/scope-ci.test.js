@@ -193,7 +193,7 @@ test('The verb leaves a run\'s ledger byte-identical, and through the real CLI r
   assertSpawnDecided(res, 'ci');
   assert.equal(res.status, 4, res.stderr);
   assert.ok(before.equals(fs.readFileSync(ledger)));
-  assert.ok(!fs.existsSync(path.join(root, 'trace.log')));
+  assert.ok(!fs.existsSync(path.join(root, 'trace.jsonl')));
 });
 
 test('This repository\'s own `## CI` section names the full-suite workflow\'s one check, never the malformed both-`none`-and-a-name.', () => {

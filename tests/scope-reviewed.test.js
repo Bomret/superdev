@@ -53,7 +53,7 @@ test('reviewed set records the branch tip and the digest; get reviewed reads bot
 });
 
 const ledgerOf = (root) => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
-const traceOf = (root) => fs.readFileSync(path.join(root, 'trace.log'), 'utf8');
+const traceOf = (root) => (fs.existsSync(path.join(root, 'trace.jsonl')) ? fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8') : '');
 const digestOf = (at, R) => at(['get', 'reviewed', ...R]).out.split(' ')[1];
 
 test('reviewed set --tip records that ancestor\'s full sha', () => {
@@ -144,29 +144,23 @@ test('a ledger without the header reads absent, and set inserts it without distu
   assert.deepStrictEqual(after.filter((_, k) => k !== i), before, 'every other line stays as it was');
 });
 
-test('both writes check the run digest first and trace the change they make', () => {
+test('both writes check the run digest first, warn of an outside edit on stderr, and write no trace record', () => {
   const { root, R, at } = fresh();
   fs.appendFileSync(path.join(root, 'ledger.md'), '\nan outside edit\n');
   const origErr = process.stderr.write;
-  process.stderr.write = () => true;
+  let err = '';
+  process.stderr.write = (s) => { err += s; return true; };
   try {
     assert.ok(at(['reviewed', 'set', '--branch', 'feat/demo', ...R]).ok, 'reviewed set after an outside edit');
   } finally {
     process.stderr.write = origErr;
   }
-  const [sha, digest] = at(['get', 'reviewed', ...R]).out.split(' ');
-  const lines = traceOf(root).trim().split('\n');
-  const tamper = lines.findIndex((l) => / tamper ledger\.md$/.test(l));
-  const set = lines.findIndex((l) => l.endsWith(` ledger reviewed set ${sha} ${digest}`));
-  assert.ok(tamper >= 0 && set > tamper, 'the digest check reports the outside edit before reviewed set writes: ' + lines.slice(-3).join(' | '));
-  const count = lines.length;
-  assert.ok(at(['reviewed', 'set', '--branch', 'feat/demo', ...R]).ok, 'the same record again');
-  assert.strictEqual(traceOf(root).trim().split('\n').length, count, 'a set that changes nothing writes no trace event');
+  assert.match(err, /ledger\.md in .* was changed outside scope\.js/, 'the digest check warns of the outside edit: ' + err);
   assert.ok(at(['reviewed', 'clear', ...R]).ok, 'reviewed clear');
-  assert.match(traceOf(root).trim().split('\n').pop(), / ledger reviewed clear$/, 'reviewed clear traces its write');
+  assert.strictEqual(traceOf(root), '', 'neither write records a trace record');
 });
 
-test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/superdev-view/hooks/ledger-fixtures.ts and trace-fixtures.ts carry the record with a placeholder sha and digest; the pins put this run\'s own sha and digest in their place and compare every line.', () => {
+test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/superdev-view/hooks/ledger-fixtures.ts carries the record with a placeholder sha and digest; the pin puts this run\'s own sha and digest in its place and compares every line, and the trace holds only the step record.', () => {
   const hooks = path.join(__dirname, '..', 'mods', 'superdev-view', 'hooks');
   const between = (file, marker) => {
     const src = fs.readFileSync(path.join(hooks, file), 'utf8');
@@ -192,6 +186,6 @@ test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/
   assert.deepStrictEqual(fs.readFileSync(path.join(root, 'ledger.md'), 'utf8').split('\n'), fill(between('ledger-fixtures.ts', 'ledger-reviewed')),
     'scope.js writes the ledger with a reviewed-tip record that superdev-view parses');
   assert.ok(call(['reviewed', 'clear', '--root', root], '', repo).ok, 'reviewed clear');
-  const traced = traceOf(root).trim().split('\n').slice(-2).map((l) => l.replace(/^\S+ /, ''));
-  assert.deepStrictEqual(traced, fill(between('trace-fixtures.ts', 'trace-reviewed')), 'scope.js traces the record\'s writes as superdev-view\'s fixture holds them');
+  const traced = traceOf(root).trim().split('\n').map((l) => { const { ts, ...rest } = JSON.parse(l); return rest; });
+  assert.deepStrictEqual(traced, [{ slice: 'scope', kind: 'step', op: 'set', name: 'review' }], 'the record\'s writes leave no trace record; the step set is the one record');
 });

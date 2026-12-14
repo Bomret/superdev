@@ -15,6 +15,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { scopePath, run } = require('./scope-setup');
 const { appendTrace } = require(scopePath);
+const { runRecord } = require('./trace-record');
 
 after(() => {
   made.forEach((d) => fs.rmSync(d, { recursive: true, force: true }));
@@ -67,7 +68,7 @@ function make(extra = DECLARED) {
     fs.mkdirSync(rt, { recursive: true });
     fs.writeFileSync(path.join(rt, 'ledger.md'), `# Ledger — f-${n}\n\n**Stage:** reviewed\n**Branch:** feat\n**Suite:** red @ ${R}\n**Anchor:** #1 — f\n\n` +
       '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n', 'utf8');
-    for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
+    for (const l of lines) appendTrace(rt, runRecord(l));
     return rt;
   };
   return { repo, R, T, root };
@@ -95,9 +96,8 @@ test('The verb records the files and HEAD, and `get failed` reads them back; the
   r = failedAt(rt, ['tests/a.test.js', './tests/b.test.js'], f.R);
   assert.ok(r.ok, 'suite failed records: ' + (r.err || ''));
   assert.ok(ledgerOf(rt).includes(`**Failed:** tests/a.test.js tests/b.test.js @ ${f.R}\n`), 'the ledger carries the record: ' + ledgerOf(rt));
-  traced = fs.readFileSync(path.join(rt, 'trace.log'), 'utf8');
-  assert.ok(/ ledger suite failed tests\/a\.test\.js tests\/b\.test\.js$/m.test(traced) && !traced.includes('./tests/b.test.js'),
-    'the trace names the root-relative paths the ledger records: ' + traced);
+  traced = fs.readFileSync(path.join(rt, 'trace.jsonl'), 'utf8');
+  assert.ok(!traced.includes('suite') && !traced.includes('./tests/b.test.js'), 'suite failed writes no trace record: ' + traced);
   r = callIn(['get', 'failed', '--root', rt], f.repo);
   assert.ok(r.ok && r.out === `tests/a.test.js tests/b.test.js @ ${f.R}`, 'get failed prints the record back: ' + JSON.stringify(r));
   r = reusable(rt);

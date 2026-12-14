@@ -1,6 +1,6 @@
 'use strict';
 
-// tree-hash.js: the hash of a working tree's content, tracked, untracked, and Markdown files alike, that a run line records (ADR 0315, INV-0235).
+// tree-hash.js: the hash of a working tree's content, tracked, untracked, and Markdown files alike, that a run record holds (ADR 0315, INV-0235).
 
 const fs = require('fs');
 const os = require('os');

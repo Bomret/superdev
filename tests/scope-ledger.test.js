@@ -92,7 +92,10 @@ test('The ledger layout superdev-view\'s parse.ts reads: scope.js writes exactly
 test('The **Step** line (ADR 0140): `step set|clear`, `get step`, the `stage set` clear, the trace mirror, status, publish, adopt.', () => {
   const stepRoot = path.join(tmp, '.superdev', 'scopes', 'stepper');
   const stepLedger = () => fs.readFileSync(path.join(stepRoot, 'ledger.md'), 'utf8');
-  const stepTrace = () => (fs.existsSync(path.join(stepRoot, 'trace.log')) ? fs.readFileSync(path.join(stepRoot, 'trace.log'), 'utf8').split('\n').filter(Boolean) : []);
+  // Each trace record rendered as ` ledger step <op>[ <name>]`, so a step record reads in one line.
+  const stepRecords = (root) => (fs.existsSync(path.join(root, 'trace.jsonl')) ? fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8').split('\n').filter(Boolean)
+    .map((l) => JSON.parse(l)).map((r) => ` ledger ${r.kind} ${r.op}${r.name === undefined ? '' : ' ' + r.name}`) : []);
+  const stepTrace = () => stepRecords(stepRoot);
   writeDod(stepRoot);
   for (const e of ['elsewhere', 'elsewhere3', 'elsewhere4']) writeDod(path.join(tmp, e, 'stepper'));
   assert.ok(call(['init', 'feat/stepper', 'implementing'], sliceJson).ok, 'step fixture init');
@@ -127,16 +130,16 @@ test('The **Step** line (ADR 0140): `step set|clear`, `get step`, the `stage set
   assert.equal(call(['get', '--root', stepRoot, 'step']).out, 'review', 'a refused stage set leaves the step');
   const t6 = stepTrace().length;
   assert.ok(call(['stage', '--root', stepRoot, 'set', 'merged']).ok, 'a same-stage write succeeds');
-  assert.equal(stepTrace().length, t6 + 1, 'a same-stage write with a step appends no step clear');
+  assert.equal(stepTrace().length, t6, 'a same-stage write with a step appends no record');
   assert.equal(call(['get', '--root', stepRoot, 'step']).out, 'review', 'a same-stage write leaves the step');
   const t4 = stepTrace().length;
   assert.ok(call(['stage', '--root', stepRoot, 'set', 'reviewed']).ok, 'stage set reviewed');
   assert.equal(call(['get', '--root', stepRoot, 'step']).out, 'none', 'a stage write clears the step');
-  assert.equal(stepTrace().length, t4 + 2, 'a stage write that clears the step appends its own line and one step clear');
-  assert.match(stepTrace()[t4], / ledger step clear$/, 'the step clear precedes the stage line');
+  assert.equal(stepTrace().length, t4 + 1, 'a stage write that clears the step appends one step clear');
+  assert.match(stepTrace()[t4], / ledger step clear$/, 'the record is the step clear');
   const t5 = stepTrace().length;
   assert.ok(call(['stage', '--root', stepRoot, 'set', 'reviewed']).ok, 'a step-less same-value stage write');
-  assert.equal(stepTrace().length, t5 + 1, 'a stage write with no step appends only its own line');
+  assert.equal(stepTrace().length, t5, 'a stage write with no step appends nothing');
   call(['step', '--root', stepRoot, 'set', 'document']);
   const t2 = stepTrace().length;
   assert.ok(call(['step', '--root', stepRoot, 'clear']).ok, 'step clear');
@@ -203,7 +206,7 @@ test('The **Step** line (ADR 0140): `step set|clear`, `get step`, the `stage set
     assert.equal(call(['get', '--root', keepRoot, 'step']).out, 'none', 'an implementing init writes no step');
     assert.ok(call(['step', '--root', keepRoot, 'set', 'implement']).ok, 'keeper step set implement');
     const t7 = stepTrace().length;
-    const kt = () => fs.readFileSync(path.join(keepRoot, 'trace.log'), 'utf8').split('\n').filter(Boolean);
+    const kt = () => stepRecords(keepRoot);
     const k0 = kt().length;
     assert.ok(call(['stage', '--root', keepRoot, 'set', 'merged']).ok, 'keeper stage set merged');
     assert.equal(call(['get', '--root', keepRoot, 'step']).out, 'none', 'the merged stage write clears the implement step');
@@ -365,30 +368,31 @@ test('`closed` is the terminal stage (ADR 0106): reached from `shipped`, left by
   assert.strictEqual(second.length, 2, 'a second rotation never overwrites the first: ' + second.join(', '));
 });
 
-test('init over a closed ledger moves the run\'s trace.log aside with it, under the rotated ledger\'s own name stem, so the new run\'s trace starts with its own `ledger init` line alone.', () => {
+test('init over a closed ledger moves the run\'s trace.jsonl aside with it, under the rotated ledger\'s own name stem, so the new run starts with no trace.', () => {
   const slug = 'rotate-trace';
   const tRoot = path.join(tmp, '.superdev', 'scopes', slug);
+  const traceFile = path.join(tRoot, 'trace.jsonl');
+  // A step the stage move closes, so each run leaves a trace: a `step set ship` and its `step clear`.
   const closeRun = () => {
+    assert.ok(call(['step', 'set', 'ship', '--root', tRoot]).ok);
     assert.ok(call(['stage', 'set', 'shipped', '--root', tRoot]).ok);
     assert.ok(call(['stage', 'set', 'closed', '--root', tRoot]).ok);
   };
-  const traceLines = () => fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8').split('\n').filter(Boolean);
+  const traceLines = () => (fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean) : []);
   const pairs = () => {
     const ledgers = fs.readdirSync(tRoot).filter((f) => /^ledger-closed-.*\.md$/.test(f)).sort();
-    const traces = fs.readdirSync(tRoot).filter((f) => /^trace-closed-.*\.log$/.test(f)).sort();
+    const traces = fs.readdirSync(tRoot).filter((f) => /^trace-closed-.*\.jsonl$/.test(f)).sort();
     return { ledgers, traces };
   };
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok);
   closeRun();
-  const earlier = fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8');
-  assert.strictEqual(traceLines().length, 3, 'the earlier run traced init and two stage moves');
+  const earlier = fs.readFileSync(traceFile, 'utf8');
+  assert.strictEqual(traceLines().length, 2, 'the earlier run traced a step and the clear its stage move wrote');
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok, 'init over a closed ledger rotates');
-  const now = traceLines();
-  assert.strictEqual(now.length, 1, 'the new trace holds only its own init line: ' + now.join(' | '));
-  assert.ok(/ ledger init feat\/rotate-trace planned$/.test(now[0]), 'that line is the init: ' + now[0]);
+  assert.ok(!fs.existsSync(traceFile), 'the new run has no trace: init records nothing');
   let p = pairs();
   assert.strictEqual(p.traces.length, 1, 'one rotated trace: ' + p.traces.join(', '));
-  assert.strictEqual(p.traces[0].replace(/^trace-/, 'ledger-').replace(/\.log$/, '.md'), p.ledgers[0], 'same name stem as the ledger');
+  assert.strictEqual(p.traces[0].replace(/^trace-/, 'ledger-').replace(/\.jsonl$/, '.md'), p.ledgers[0], 'same name stem as the ledger');
   assert.strictEqual(fs.readFileSync(path.join(tRoot, p.traces[0]), 'utf8'), earlier, 'the earlier trace moved byte for byte');
 
   // A stamp the ledger rotation has to suffix gives the trace the same suffix. Plant ledger names for
@@ -407,15 +411,15 @@ test('init over a closed ledger moves the run\'s trace.log aside with it, under 
   closeRun();
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok, 'a colliding rotation passes');
   p = pairs();
-  const suffixed = p.traces.filter((t) => /-\d+\.log$/.test(t));
+  const suffixed = p.traces.filter((t) => /-\d+\.jsonl$/.test(t));
   assert.strictEqual(suffixed.length, 1, 'the colliding trace took a suffix: ' + p.traces.join(', '));
-  assert.ok(p.ledgers.includes(suffixed[0].replace(/^trace-/, 'ledger-').replace(/\.log$/, '.md')), 'the ledger took the same suffix');
+  assert.ok(p.ledgers.includes(suffixed[0].replace(/^trace-/, 'ledger-').replace(/\.jsonl$/, '.md')), 'the ledger took the same suffix');
   for (const name of planted) fs.unlinkSync(path.join(tRoot, name));
 
   // An earlier run that recorded no trace rotates its ledger alone, and init succeeds.
   closeRun();
-  // A run an older release wrote: no trace and no digest sidecar, so the missing trace is no tamper (ADR 0227).
-  fs.unlinkSync(path.join(tRoot, 'trace.log'));
+  // A run with no trace and no digest sidecar, so the missing trace is no outside edit (ADR 0227).
+  fs.unlinkSync(traceFile);
   fs.rmSync(path.join(tRoot, 'digest.json'), { force: true });
   const before = pairs();
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok, 'a trace-less closed run rotates');
@@ -424,7 +428,9 @@ test('init over a closed ledger moves the run\'s trace.log aside with it, under 
   assert.strictEqual(after.traces.length, before.traces.length, 'no trace was invented');
 
   // A re-init over a `planned` ledger is the same run: its trace stays, with every line.
+  assert.ok(call(['step', 'set', 'plan', '--root', tRoot]).ok);
   const plannedBefore = traceLines();
+  assert.strictEqual(plannedBefore.length, 1, 'the planned run recorded its step');
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok);
   assert.deepStrictEqual(traceLines().slice(0, plannedBefore.length), plannedBefore, 'the planned run keeps its trace');
   assert.strictEqual(pairs().traces.length, after.traces.length, 'nothing rotated over planned');
@@ -433,10 +439,10 @@ test('init over a closed ledger moves the run\'s trace.log aside with it, under 
   writeDod(tRoot);
   assert.ok(call(['stage', 'set', 'implementing', '--root', tRoot]).ok);
   const ledgerText = fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8');
-  const traceText = fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8');
+  const traceText = fs.readFileSync(traceFile, 'utf8');
   assert.ok(!call(['init', 'feat/' + slug, 'planned'], sliceJson).ok, 'init over implementing refuses');
   assert.strictEqual(fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8'), ledgerText, 'refused init: ledger untouched');
-  assert.strictEqual(fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8'), traceText, 'refused init: trace untouched');
+  assert.strictEqual(fs.readFileSync(traceFile, 'utf8'), traceText, 'refused init: trace untouched');
 
   // A trace that cannot be moved stops init with the earlier, closed ledger still in place.
   assert.ok(call(['stage', 'set', 'shipped', '--root', tRoot]).ok);
@@ -453,9 +459,9 @@ test('init over a closed ledger moves the run\'s trace.log aside with it, under 
   assert.strictEqual(fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8'), closedText, 'the closed ledger stays in place');
 
   // A ledger that cannot be moved after the trace moved puts the trace back and stops init with a
-  // one-line refusal: `ledger.md` and `trace.log` both stay as they were. The fault is injected on
+  // one-line refusal: `ledger.md` and `trace.jsonl` both stay as they were. The fault is injected on
   // the ledger's own rename, the one step no file layout can make fail after the trace rename passed.
-  const traceBefore = fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8');
+  const traceBefore = fs.readFileSync(traceFile, 'utf8');
   const rotatedBefore = pairs();
   const realRename = fs.renameSync;
   fs.renameSync = (from, to) => {
@@ -473,14 +479,14 @@ test('init over a closed ledger moves the run\'s trace.log aside with it, under 
   assert.ok(!ledgerStuck.ok && !ledgerStuck.raw, 'an unmovable ledger refuses init, never throws raw: ' + (ledgerStuck.raw && ledgerStuck.raw.stack));
   assert.ok(/ledger/.test(ledgerStuck.err) && !ledgerStuck.err.includes('\n'), 'one-line refusal: ' + ledgerStuck.err);
   assert.strictEqual(fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8'), closedText, 'the closed ledger stays in place');
-  assert.strictEqual(fs.readFileSync(path.join(tRoot, 'trace.log'), 'utf8'), traceBefore, 'the trace moved back');
+  assert.strictEqual(fs.readFileSync(traceFile, 'utf8'), traceBefore, 'the trace moved back');
   assert.deepStrictEqual(pairs(), rotatedBefore, 'nothing is left rotated aside');
 
   // When the trace cannot be put back either, init still stops with one line: it names the ledger
   // failure and the stranded trace's path, so the operator can move it back by hand.
   fs.renameSync = (from, to) => {
     if (from === path.join(tRoot, 'ledger.md')) throw Object.assign(new Error('EACCES: injected'), { code: 'EACCES' });
-    if (to === path.join(tRoot, 'trace.log')) throw Object.assign(new Error('EACCES: injected'), { code: 'EACCES' });
+    if (to === traceFile) throw Object.assign(new Error('EACCES: injected'), { code: 'EACCES' });
     return realRename(from, to);
   };
   let bothStuck;
@@ -873,7 +879,7 @@ test('get deferred: a ledger written before this record existed reports absent r
 // queue reads empty.
 test('minors (ADR 0174, INV-0171): the Minor queue, one bullet per queued slice naming it by id.', () => {
   const ledger = () => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
-  const trace = () => fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter(Boolean);
+  const trace = () => (fs.existsSync(path.join(root, 'trace.jsonl')) ? fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8').split('\n').filter(Boolean) : []);
   assert.strictEqual(call(['get', 'minors', ...R]).out, '', 'get minors prints nothing on a ledger with no queue');
   assert.ok(call(['minors', 'clear', ...R]).ok, 'minors clear on an absent queue succeeds');
   const t0 = trace().length;
@@ -883,7 +889,7 @@ test('minors (ADR 0174, INV-0171): the Minor queue, one bullet per queued slice 
   assert.match(ledger(), /\*\*Minors:\*\*\n- 01\n- 02\n/, 'one bullet per queued slice, one line');
   assert.strictEqual(call(['get', 'minors', ...R]).out, '01\n02', 'get minors prints the queued ids');
   const added = trace().slice(t0);
-  assert.ok(added.length >= 2 && added.every((l) => / ledger minors add$/.test(l)), 'each write traces `ledger minors add` with no id: ' + added.join('|'));
+  assert.deepStrictEqual(added, [], 'no minors write records a trace record');
   const before = ledger();
   const bad = call(['minors', 'add', '99', ...R]);
   assert.ok(!bad.ok && /99/.test(bad.err), 'minors add of an id the slice table lacks is refused: ' + bad.err);

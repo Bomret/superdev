@@ -16,8 +16,9 @@ edits or parses the file directly.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
 **A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger
-and of the run trace in `<run-root>/digest.json`. The next verb that writes to the run reports a change made any
-other way with one warning on stderr naming the file and one `tamper <file>` trace line, and then goes on.
+and of the run trace, `<run-root>/trace.jsonl`, in `<run-root>/digest.json`. The next verb that writes to the run
+reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
+then goes on.
 
 **The slice table.** Applies to the table below the header lines. `init` writes it from the slice JSON it receives,
 `slice <id> <status>` moves it row by row, and `get slices` reads it back. Each row carries the slice id, store issue,
@@ -50,7 +51,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 - **`**Docs:**`** — that the run performed its documentation pass, and in whose context. Read with `get docs`,
   written with `docs set <value>`, and removed with `docs clear`. The value is a single whitespace-free token, which
   `docs set` enforces. The `lite` inline pass writes `inline@<sha>`, `<sha>` the scope branch tip after its doc commit.
-  `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace line, no digest seal,
+  `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
   <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).
 - **`**PR:** #<n>`** — the pull request `/superdev:submit-pr` opened for the scope branch. Read with `get pr`,
@@ -74,8 +75,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   of the branch tip, and computes the digest itself. It refuses, writing nothing, when `dod.md` is missing, unreadable,
   or holds no criterion. A tick, an untick, a note, and the line endings leave the digest unchanged. Removed with
   `reviewed clear`, which succeeds and changes nothing when the line is absent. Read with `get reviewed`, which prints
-  `<sha> <digest>` or `absent`. Each write that changes the ledger appends a `ledger reviewed set <sha> <digest>` or
-  `ledger reviewed clear` trace line. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and
+  `<sha> <digest>` or `absent`. `reviewed check --branch <branch> --base <base-ref>` reads it without writing and
   prints one verdict: `delta <sha> <old range base>`, `unchanged <sha>`, or `whole <reason>`. A ledger with no such line
   has no reviewed tip on record, and `reviewed check` reads it as `whole no-record` (ADR 0273, INV-0201).
 - **`**Covered:** <sha>`** — the **covered tip** (CONTEXT.md): the scope tip the chain's gates last covered, as a full
@@ -83,8 +83,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   refuses a `--tip` that is no ancestor of the branch tip, and with `covered advance --start <sha> --branch <branch>
   --base <base-ref>`, the doc pass's write, which records the branch tip only when `<sha>` reads covered and is an
   ancestor of it, and prints `covered advance: recorded <sha>` or `covered advance: not recorded <reason>`, exiting 0
-  either way. Read with `get covered`, which prints `<sha>` or `absent`. Each write that changes the ledger appends a
-  `ledger covered set <sha>` trace line. `covered check (--branch <branch> | --sha <commit>) --base <base-ref>` reads it
+  either way. Read with `get covered`, which prints `<sha>` or `absent`. `covered check (--branch <branch> | --sha
+  <commit>) --base <base-ref>` reads it
   without writing and exits 0 on every verdict: `covered <recorded sha>`, or `uncovered <reason>` followed by one
   `<sha> <subject>` line per first-parent commit that broke coverage. `<base-ref>` is the ref the caller judges base by,
   and no verb fetches it. `adopt` drops the line from a snapshot, so an adopted run reads `uncovered no-record`. The
@@ -94,17 +94,18 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
 and read it with `get step`, which prints `none` when the line is absent. `scope.js` refuses any other name and leaves
 the ledger and the trace unchanged.
 
-- Every `step set` appends its `step set` trace line, also when the ledger already carries that step.
+- Every `step set` appends a `step` record with `op` `set` and the step's `name`, also when the ledger already carries
+  that step.
 - An `init` with entry stage `planned` that overwrites a `planned` ledger keeps the line. An `init` with entry stage
   `implementing` writes none.
-- A `stage set` that writes a new stage clears the line in the same write and appends a `step clear` line to the run
-  trace. A refused or same-stage `stage set` leaves it.
+- A `stage set` that writes a new stage clears the line in the same write and appends a `step` record with `op`
+  `clear` to the run trace. A refused or same-stage `stage set` leaves it.
 - `step clear` removes the line for a step that completes with no stage write. It succeeds and changes nothing when
   the line is absent.
-- `step block` records a stop and keeps the line. It takes no argument, appends a `step block <step>` trace line, and
-  leaves the ledger unchanged. With no step standing it writes nothing and succeeds.
-- Each `step set`, each `step block` with a step standing, and each `step clear` that changes the ledger appends a
-  `ledger` line to the run trace.
+- `step block` records a stop and keeps the line. It takes no argument, appends a `step` record with `op` `block` and
+  the standing step's `name`, and leaves the ledger unchanged. With no step standing it writes nothing and succeeds.
+- Each `step set`, each `step block` with a step standing, and each `step clear` that changes the ledger appends one
+  `step` record to the run trace. No other ledger write appends a record.
 - `status` prints the step beside the stage. `publish` carries the line in the snapshot, and `adopt` refuses a
   snapshot whose step is not one of the step names. A ledger without the line reads as no step started.
 - No review rule reads the line as evidence.
@@ -122,7 +123,6 @@ root, derived from the id and never written into the bullet.
 - `minors clear` removes the line once the Minor sweep settles. It succeeds and changes nothing when the line is
   absent.
 - `get minors` prints one id per line, and nothing on an empty or absent queue.
-- Each write that changes the ledger appends a `ledger minors <add|clear>` trace line with no id.
 - `status` prints the queued ids, `publish` carries the line in the snapshot, and `adopt` restores it, refusing a
   bullet that is no id in the snapshot's slice table. A ledger without the line reads as an empty queue.
 
@@ -226,7 +226,7 @@ snapshot-less. Skip the whole mechanism: no read call, no `publish`, and no writ
 
 **The run-state ref.** Applies to every step end that changes state: a `scope.js step clear` that changes the ledger,
 a `scope.js step block` with a step standing, or a `scope.js stage set` that closes the standing step, except `stage set closed`. The verb
-sends the run root's `trace.log`, `reports/`, `interfaces.md`, and `dod.md` to `refs/superdev/<scope>` of the remote
+sends the run root's `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` to `refs/superdev/<scope>` of the remote
 the `**Remote:**` line of `docs/agents/code-management.md` names, and prints one `run-state:` line. Read the line and
 continue.
 

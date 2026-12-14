@@ -79,7 +79,7 @@ function open(f, extra = [], label = BRANCH) {
 }
 
 const ledger = (f) => fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8');
-const trace = (f) => fs.readFileSync(path.join(f.root, 'trace.log'), 'utf8');
+const trace = (f) => fs.readFileSync(path.join(f.root, 'trace.jsonl'), 'utf8');
 const count = (text, re) => (text.match(re) || []).length;
 const scope = (f, ...argv) => execFileSync(process.execPath, [scopePath, ...argv, '--root', f.root], { cwd: f.repo, encoding: 'utf8' });
 const age = (file, ms) => {
@@ -102,15 +102,15 @@ test('#fresh-cut: no branch, no ledger — the branch is cut from base into the 
   assert.match(l, /\*\*Anchor:\*\* pending/, 'the anchor reads pending');
   assert.match(l, /\*\*Step:\*\* plan/, 'the plan step stands');
   assert.match(fs.readFileSync(path.join(f.repo, '.gitignore'), 'utf8'), /^\.superdev\/$/m, '.superdev/ is git-ignored');
-  assert.strictEqual(count(trace(f), /\binit\b.*\bplanned\b/g), 1, 'the init is traced');
-  assert.strictEqual(count(trace(f), /\bstep\b.*\bset\b.*\bplan\b/g), 1, 'the step is traced');
+  assert.strictEqual(trace(f).split('\n').filter(Boolean).length, 1, 'the trace holds one record, no init');
+  assert.strictEqual(count(trace(f), /"kind":"step","op":"set","name":"plan"/g), 1, 'the step is traced');
 
   // #repeat: the same run calls again with its nonce — nothing is cut, the step is not traced twice.
   const again = open(f, ['--lock', r.nonce]);
   assert.strictEqual(again.status, 0, `the repeat exits 0: ${again.err}`);
   assert.strictEqual(again.word, 'existing', `the repeat reads existing: ${again.out}`);
   assert.strictEqual(again.nonce, r.nonce, 'the repeat keeps the nonce');
-  assert.strictEqual(count(trace(f), /\bstep\b.*\bset\b.*\bplan\b/g), 1, 'a repeat call records no second start');
+  assert.strictEqual(count(trace(f), /"kind":"step","op":"set","name":"plan"/g), 1, 'a repeat call records no second start');
 
   // #locked: another session, while the step stands and the lock is fresh, is stopped and writes nothing.
   const before = ledger(f);
@@ -126,7 +126,7 @@ test('#fresh-cut: no branch, no ledger — the branch is cut from base into the 
   assert.strictEqual(next.status, 0, `a later run exits 0: ${next.err}`);
   assert.strictEqual(next.word, 'existing', `a later run reads existing: ${next.out}`);
   assert.notStrictEqual(next.nonce, r.nonce, 'a later run writes its own nonce');
-  assert.strictEqual(count(trace(f), /\bstep\b.*\bset\b.*\bplan\b/g), 2, 'a later run records a start of its own');
+  assert.strictEqual(count(trace(f), /"kind":"step","op":"set","name":"plan"/g), 2, 'a later run records a start of its own');
 
   // #stale-lock: a lock past the bound holds nothing, even with a step standing.
   age(f.lock, STALENESS_MS + 60000);

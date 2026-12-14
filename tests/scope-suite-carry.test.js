@@ -17,7 +17,8 @@ const SELECTOR = '# V\n\n```sh\nnode run.js\n```\n\n## Complete selector\n\n```s
 
 const callIn = (argv, cwd) => call(argv, '', cwd);
 // A run line: the kind, result, commit, tree state, then the file list, the directory (`.` the tree root), and the command.
-const runLine = (kind, result, sha, tree, files) => ({ kind: 'run', fields: [kind, result, sha, tree, files || '-', '1', 'cmd', '.'] });
+const { runRecord } = require('./trace-record');
+const runLine = (kind, result, sha, tree, files) => runRecord([kind, result, sha, tree, files || '-', '1', 'cmd', '.']);
 const pathRun = (result, sha, files, tree = 'clean') => runLine('path', result, sha, tree, files);
 
 // One fixture repository, with the verification configuration declaring a complete selector. R is the record's commit.
@@ -150,7 +151,7 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     r = reusable(root(`green @ ${R}`, [...backed, pathRun('fail', T, 'tests/a.test.js'), pathRun('pass', T, 'tests/a.test.js')]));
     assert.ok(!r.ok && /path run at the tip failed/.test(r.err), 'a failed file run at T is not hidden by a later pass: ' + (r.err || ''));
     // The run line is from the tree root: a line from a subdirectory with a relative name resolves against it.
-    r = reusable(root(`green @ ${R}`, [...backed, { kind: 'run', fields: ['path', 'pass', T, 'clean', 'a.test.js', '1', 'cmd', 'tests'] }]));
+    r = reusable(root(`green @ ${R}`, [...backed, runRecord(['path', 'pass', T, 'clean', 'a.test.js', '1', 'cmd', 'tests'])]));
     assert.ok(!r.ok && /no passing clean file run/.test(r.err), 'a run from a subdirectory is no run from the root: ' + (r.err || ''));
     // A test file an earlier file run names carries by file run, a new test whose first run was a RED run included.
     const fresh = branchCommit(repo, 'fresh', R, () => put(repo, 'tests/fresh.test.js', 'n\n'));
@@ -171,11 +172,11 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     }
     // A helper an earlier `test path --since` line lists (the form appends every changed test-path file) is named by no file run:
     // changed again in the delta it takes the selector. The same line without the marker is a file run that named it.
-    const since = (sha, files) => ({ kind: 'run', fields: ['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`] });
+    const since = (sha, files) => runRecord(['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`]);
     const again = branchCommit(repo, 'helper-again', R, () => put(repo, 'tests/helper.js', 'h3\n'));
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, since(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --since line names refuses the file carry: ' + (r.err || ''));
-    const tailed = (sha, files) => ({ kind: 'run', fields: ['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`, 'tail=tails/x.log'] });
+    const tailed = (sha, files) => runRecord(['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`, 'tail=tails/x.log']);
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, tailed(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a --since line that also ends in a tail= mark still names no file: ' + (r.err || ''));
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, pathRun('pass', R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);

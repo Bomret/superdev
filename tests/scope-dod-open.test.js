@@ -231,7 +231,7 @@ test('The verb writes nothing: the run root and the git state stay as they were.
   call(['dod-open', '--root', root, '--tag', 'docs']);
   assert.equal(snap(), before, 'no ledger, trace, digest, or dod.md byte changes');
   assert.equal(git(), gitBefore, 'the git state is unchanged');
-  assert.ok(!fs.existsSync(path.join(root, 'trace.log')), 'no trace line is written');
+  assert.ok(!fs.existsSync(path.join(root, 'trace.jsonl')), 'no trace record is written');
 });
 
 test('A note quoting another line\'s tag-and-verdict text keeps the line\'s own reading (F59), and a line separator in a criterion or note still reads as a criterion line (F60).', () => {

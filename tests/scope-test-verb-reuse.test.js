@@ -3,13 +3,14 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's `test` verb, the tree hash a run line records and the reuse of a pass at a tree it already
+// Suite for plugin/scripts/scope.js's `test` verb, the tree hash a run record holds and the reuse of a pass at a tree it already
 // passed (ADR 0315, INV-0235, INV-0009).
 
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { testVerbFixture, scopePath } = require('./scope-setup');
+const { readTrace } = require('../plugin/lib/trace-log.js');
 
 after(() => {
   end();
@@ -29,26 +30,42 @@ const fresh = () => {
   verif('true', 'true');
 };
 const last = () => lines().at(-1).split(' ');
-// The run root's trace lines as the verb wrote them, less the `run-start` lines and the `start=` marks, which these cases do not read.
-const rawLines = (root) => fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => l && !/^\S+ \S+ \S+ run-start /.test(l)).map((l) => l.replace(/ start=\S+/, ''));
+// The run root's `run` records as the verb wrote them.
+const runs = (root) => readTrace(fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8')).filter((r) => r.kind === 'run');
 
-test('A second identical file run at an unchanged dirty tree runs nothing, prints the matched run, writes one reused pass line, and exits 0', () => {
+test('A second identical file run at an unchanged dirty tree runs nothing, prints the matched run, writes one plain pass record, and exits 0', () => {
   fresh();
   fs.writeFileSync(path.join(S, 'dirty.txt'), 'a');
   assert.equal(runPath().status, 0);
   const first = lines();
   assert.equal(first.length, 1);
-  assert.match(first[0], / run path pass [0-9a-f]{40} dirty \S+ \S+ \. [0-9a-f]{40}$/, 'the run line ends in the tree hash');
+  assert.match(first[0], / run path pass [0-9a-f]{40} dirty \S+ \S+ \. [0-9a-f]{40}$/, 'the run record holds the tree hash');
   const r = runPath();
   assert.equal(r.status, 0);
   assert.equal(ran(), 1, 'the command ran once');
   assert.match(r.stdout, /^test: passed at [0-9a-f]{40} by \d{4}-\d\d-\d\dT[\d:.]+Z$/m);
   const all = lines();
-  assert.equal(all.length, 2, 'one reused line');
-  assert.match(all[1], / run path pass [0-9a-f]{40} dirty \S+ \S+ \. [0-9a-f]{40} reused=\d{4}-/);
+  assert.equal(all.length, 2, 'one more record');
+  assert.equal(all[1], all[0], 'the reused pass is a plain run record with the executed run\'s values');
+  const [ran1, reused] = runs(path.dirname(path.dirname(S)));
+  assert.deepEqual(Object.keys(reused), Object.keys(ran1).filter((k) => k !== 'tail'), 'the fields of an executed run, no more');
+  assert.equal(reused.ms, 0, 'a reused pass records no duration');
+  assert.notEqual(reused.id, ran1.id, 'a reused pass has an id of its own');
 });
 
-test('A dirty-tree pass committed unchanged is reused, and the reuse line records the new commit and clean', () => {
+test('A reused full pass alone backs suite reusable, as the executed pass it matched does', () => {
+  fresh();
+  const root = path.dirname(path.dirname(S));
+  const head = sh(S, ['rev-parse', 'HEAD']);
+  assert.equal(verb(['full']).status, 0);
+  assert.match(verb(['full']).stdout, /test: passed at /, 'the second full run is reused');
+  const [, reused] = fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8').split('\n').filter((l) => l && JSON.parse(l).kind === 'run');
+  setTrace([reused]);
+  assert.equal(scope(['suite', 'set', 'green', head, '--root', root]).status, 0);
+  assert.equal(scope(['suite', 'reusable', '--branch', 'HEAD', '--root', root]).stdout.trim(), 'reusable', 'the reused pass record backs reuse at the tip');
+});
+
+test('A dirty-tree pass committed unchanged is reused, and the reused record holds the new commit and clean', () => {
   fresh();
   fs.writeFileSync(path.join(S, 'dirty.txt'), 'a');
   runPath();
@@ -57,7 +74,7 @@ test('A dirty-tree pass committed unchanged is reused, and the reuse line record
   const head = sh(S, ['rev-parse', 'HEAD']);
   assert.equal(runPath().status, 0);
   assert.equal(ran(), 1);
-  assert.match(lines().at(-1), new RegExp(` run path pass ${head} clean .* reused=`));
+  assert.match(lines().at(-1), new RegExp(` run path pass ${head} clean `));
 });
 
 test('Editing a tracked file, adding an untracked file, or editing a Markdown file makes the next run execute', () => {
@@ -99,32 +116,25 @@ test('A failing run of those files, or a failing test full, at the same hash aft
 });
 
 test('A failing run of those files whose hash reads unknown or - after the pass makes the next run execute', () => {
-  for (const hashField of ['unknown', '-']) {
+  for (const hash of ['unknown', '-']) {
     fresh();
     runPath();
     const root = path.dirname(path.dirname(S));
-    const traceFile = path.join(root, 'trace.log');
-    const pass = rawLines(root)[0].split(' ');
-    const failed = [...pass];
-    // A line is `<ts> <slice> <agent> run <kind> <result> …`.
-    assert.equal(failed[5], 'pass');
-    failed[5] = 'fail';
-    failed[failed.length - 1] = hashField;
-    fs.writeFileSync(traceFile, `${pass.join(' ')}\n${failed.join(' ')}\n`);
-    fs.rmSync(path.join(root, 'digest.json'), { force: true });
+    const [pass] = runs(root);
+    setTrace([pass, { ...pass, outcome: 'fail', hash }].map((r) => JSON.stringify(r)));
     assert.equal(runPath().status, 0);
-    assert.equal(ran(), 2, `a failing run at hash ${hashField} blocks reuse`);
+    assert.equal(ran(), 2, `a failing run at hash ${hash} blocks reuse`);
   }
 });
 
-test('A run during which the tree changed, an unknown hash, and a line without the field match nothing', () => {
+test('A run during which the tree changed, an unknown hash, a record without the hash, and a record without its outcome match nothing', () => {
   fresh();
   const root = path.dirname(path.dirname(S));
   const moved = `echo x >> ${counter}; echo y > ${S}/moved.txt`;
   assert.equal(runPath(moved).status, 0);
   assert.match(lines()[0], / \. -$/, 'a tree that changed during the run records -');
   assert.equal(runPath(moved).status, 0);
-  assert.equal(ran(), 2, 'the changed-tree line matched nothing');
+  assert.equal(ran(), 2, 'the changed-tree record matched nothing');
   // Unknown: HEAD names no commit, so git cannot read it into the index.
   fresh();
   sh(S, ['update-ref', '-d', 'HEAD']);
@@ -132,14 +142,15 @@ test('A run during which the tree changed, an unknown hash, and a line without t
   assert.match(lines()[0], / \. unknown$/);
   runPath();
   assert.equal(ran(), 2, 'an unknown hash matches nothing');
-  // A line an earlier release wrote ends at the directory field.
-  fresh();
-  runPath();
-  const traceFile = path.join(root, 'trace.log');
-  fs.writeFileSync(traceFile, rawLines(root).map((l) => l.split(' ').slice(0, -1).join(' ')).join('\n') + '\n');
-  fs.rmSync(path.join(root, 'digest.json'), { force: true });
-  runPath();
-  assert.equal(ran(), 2, 'a line without the field matches nothing');
+  for (const key of ['hash', 'outcome']) {
+    fresh();
+    runPath();
+    const [pass] = runs(root);
+    delete pass[key];
+    setTrace([JSON.stringify(pass)]);
+    runPath();
+    assert.equal(ran(), 2, `a record without its ${key} matches nothing`);
+  }
 });
 
 test('A timing run is never reused: a second one at an unchanged tree runs the command, prints its timing line, and records its duration', () => {
@@ -153,58 +164,31 @@ test('A timing run is never reused: a second one at an unchanged tree runs the c
   assert.equal(ran(), 2, 'the timing command ran twice');
   assert.match(r.stderr, /^test: timing ran \d+ ms$/m);
   assert.doesNotMatch(r.stdout, /test: passed at/);
-  assert.doesNotMatch(lines().at(-1), /reused=/);
 });
 
-test('A reuse line names the run that actually ran, so a chain of reuses points at the first pass', () => {
+test('A reuse names the latest matching pass, so a chain of reuses points at the previous reused record', () => {
   fresh();
   runPath();
   runPath();
-  runPath();
+  const third = runPath();
   assert.equal(ran(), 1);
-  const raw = rawLines(path.dirname(path.dirname(S)));
-  assert.equal(raw.length, 3);
-  const first = raw[0].split(' ')[0];
-  assert.equal(raw[1].split(' ').at(-1), `reused=${first}`);
-  assert.equal(raw[2].split(' ').at(-1), `reused=${first}`, 'the third line chains to the run that ran, not to the second line');
+  const all = runs(path.dirname(path.dirname(S)));
+  assert.equal(all.length, 3);
+  assert.match(third.stdout, new RegExp(`by ${all[1].ts.replace(/\./g, '\\.')}$`, 'm'), 'the third run names the record it matched');
 });
 
 const { spawnSync } = require('node:child_process');
 const scope = (argv) => spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', timeout: 20000 });
-// The trace holds exactly `raw`, with no digest beside it (a trace beside a missing digest is read, a digest beside a missing trace is a tamper).
+// The trace holds exactly the lines `raw`, with no digest beside it (a trace beside a missing digest is read, a digest beside a
+// missing trace is an outside edit).
 const setTrace = (raw) => {
   const root = path.dirname(path.dirname(S));
-  fs.writeFileSync(path.join(root, 'trace.log'), raw.join('\n') + '\n');
+  fs.writeFileSync(path.join(root, 'trace.jsonl'), raw.join('\n') + '\n');
   fs.rmSync(path.join(root, 'digest.json'), { force: true });
   return root;
 };
-// A run line as an earlier release wrote it: without the trailing tree hash.
-const oldShape = (line) => line.split(' ').slice(0, -1).join(' ');
 
-test('suite reusable reads a full run line with the hash field and one without, each alone and mixed', () => {
-  fresh();
-  assert.equal(verb(['full']).status, 0);
-  const head = sh(S, ['rev-parse', 'HEAD']);
-  const root = path.dirname(path.dirname(S));
-  const hashed = rawLines(root)[0];
-  assert.match(hashed, / true \. [0-9a-f]{40}$/, 'the verb wrote the hash field');
-  const old = oldShape(hashed);
-  assert.equal(scope(['suite', 'set', 'green', head, '--root', root]).status, 0);
-  const reusable = () => scope(['suite', 'reusable', '--branch', 'HEAD', '--root', root]);
-  setTrace([hashed]);
-  assert.equal(reusable().stdout.trim(), 'reusable', 'the line with the hash field backs reuse alone');
-  setTrace([old]);
-  assert.equal(reusable().stdout.trim(), 'reusable', 'the line without the field backs reuse alone');
-  setTrace([old, hashed.replace(' full pass ', ' full fail ')]);
-  assert.notEqual(reusable().status, 0, 'a later failing line with the field stands against an earlier passing line without it');
-  setTrace([hashed.replace(' full pass ', ' full fail '), old]);
-  assert.equal(reusable().stdout.trim(), 'reusable', 'a later passing line without the field backs reuse beside an earlier failing one');
-  setTrace([hashed, old]);
-  assert.equal(scope(['windows', '--slice', '03', '--root', root]).status, 0);
-  assert.equal(scope(['trace', '--slice', '03', '--kind', 'run', '--root', root]).stdout.split('\n').filter(Boolean).length, 2);
-});
-
-test('red-evidence over a non-empty range reads a file run line with the hash field and one without', () => {
+test('red-evidence over a non-empty range reads a passing file run record, and a failing one beside it stands', () => {
   fresh();
   const file = FILE;
   const root = path.dirname(path.dirname(S));
@@ -215,20 +199,16 @@ test('red-evidence over a non-empty range reads a file run line with the hash fi
   const closer = sh(S, ['rev-parse', 'HEAD']);
   assert.notEqual(closer, red);
   assert.equal(runPath().status, 0);
-  const hashed = rawLines(root).at(-1);
-  assert.match(hashed, / run path pass /);
-  const old = oldShape(hashed);
-  const failed = (line) => line.replace(' run path pass ', ' run path fail ');
-  const verdict = (raw) => {
-    setTrace(raw);
+  const pass = runs(root).at(-1);
+  assert.equal(pass.run, 'path');
+  const verdict = (records) => {
+    setTrace(records.map((r) => JSON.stringify(r)));
     const r = scope(['red-evidence', '--root', root, '--branch', 'HEAD']);
     assert.equal(r.status, 0, r.stderr);
     return r.stdout.trim();
   };
-  assert.equal(verdict([hashed]), `covered ${red} by ${closer}\nnone`, 'a passing line with the field closes the red record');
-  assert.equal(verdict([old]), `covered ${red} by ${closer}\nnone`, 'a passing line without the field closes it');
-  assert.equal(verdict([old, failed(hashed)]), `red ${red} files=${file}`, 'a failing line with the field stands beside a passing one without it');
-  assert.equal(verdict([hashed, failed(old)]), `red ${red} files=${file}`, 'a failing line without the field stands beside a passing one with it');
+  assert.equal(verdict([pass]), `covered ${red} by ${closer}\nnone`, 'a passing record closes the red record');
+  assert.equal(verdict([pass, { ...pass, outcome: 'fail' }]), `red ${red} files=${file}`, 'a failing record stands beside a passing one');
 });
 
 test('The recorded hash is the working tree built from HEAD, whatever the real index holds: staged, unstaged, deleted, and untracked files alike', () => {
@@ -308,7 +288,7 @@ test('A run leaves the real index and its lock untouched, and two worktrees hash
     assert.ok(before[i].equals(fs.readFileSync(indexOf(cwd))), `the real index of ${path.basename(cwd)} is byte for byte the same`);
     assert.ok(!fs.existsSync(indexOf(cwd) + '.lock'));
   });
-  const hashes = rawLines(root).filter((l) => / run path pass .* true \. [0-9a-f]{40}$/.test(l)).map((l) => l.split(' ').at(-1));
+  const hashes = runs(root).filter((r) => r.run === 'path' && r.outcome === 'pass' && r.command === 'true' && /^[0-9a-f]{40}$/.test(r.hash)).map((r) => r.hash);
   assert.equal(hashes.length, 2);
   assert.notEqual(hashes[0], hashes[1], 'each worktree recorded the hash of its own content');
 });

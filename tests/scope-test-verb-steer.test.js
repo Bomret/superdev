@@ -64,13 +64,13 @@ test('A stop entry ends a running command within seconds, the verb says it was e
   fresh();
   const { child, done } = spawnVerb({ SUPERDEV_STEER_FILE: steer });
   try {
-    await until('the command', () => fs.existsSync(ready) && ofKind('run-start').length === 1);
+    await until('the command', () => fs.existsSync(ready) && ofKind('start').length === 1);
     fs.writeFileSync(steer, stopLine);
     const { code, out } = await done;
     assert.notEqual(code, 0);
     assert.match(out, /ended by a stop/);
     assert.ok(fs.existsSync(termed), 'the runner was ended by the stop signal, not by its own sleep returning');
-    assert.equal(ofKind('run').length, 0, 'a runner that trapped SIGTERM and exited 1 leaves no run line');
+    assert.equal(ofKind('run').length, 0, 'a runner that trapped SIGTERM and exited 1 leaves no run record');
     assert.equal(runStarts(events())[0].state, 'ended unrecorded');
   } finally {
     child.kill('SIGKILL');
@@ -80,14 +80,14 @@ test('A stop entry ends a running command within seconds, the verb says it was e
 test('A run stopped that way leaves the next run at the tree free to execute and pass: no failure is recorded.', async () => {
   fresh();
   const first = spawnVerb({ SUPERDEV_STEER_FILE: steer });
-  await until('the command', () => fs.existsSync(ready) && ofKind('run-start').length === 1);
+  await until('the command', () => fs.existsSync(ready) && ofKind('start').length === 1);
   fs.writeFileSync(steer, stopLine);
   assert.notEqual((await first.done).code, 0);
   fs.writeFileSync(go, '');
   fs.rmSync(steer, { force: true });
   const second = await spawnVerb({ SUPERDEV_STEER_FILE: steer }).done;
   assert.equal(second.code, 0, second.out);
-  assert.deepEqual(ofKind('run').map((e) => e.fields[1]), ['pass']);
+  assert.deepEqual(ofKind('run').map((e) => e.outcome), ['pass']);
 });
 
 test('A steering file with a hint and no stop leaves a run as it was.', async () => {
@@ -106,7 +106,7 @@ test('A stop entry with no variable set leaves a run as it was.', async () => {
   fs.writeFileSync(stray, stopLine); // a stop entry at the verb's working directory too, which only a default path would find
   const bare = spawnVerb({ SUPERDEV_STEER_FILE: '' });
   assert.equal((await bare.done).code, 0, 'a stop entry with the variable unset ends nothing');
-  assert.deepEqual(ofKind('run').map((e) => e.fields[1]), ['pass']);
+  assert.deepEqual(ofKind('run').map((e) => e.outcome), ['pass']);
   fs.rmSync(stray, { force: true });
 });
 
@@ -115,7 +115,7 @@ test('A stop ends the whole group the way an interrupt does: a worker that survi
   fs.writeFileSync(worker, `let n=0;process.on('SIGTERM',()=>{if(++n>=2)process.exit(0)});require('fs').writeFileSync(${JSON.stringify(workerPid)},String(process.pid));setInterval(()=>{},1000)`);
   const { child, done } = spawnVerb({ SUPERDEV_STEER_FILE: steer });
   try {
-    await until('the worker', () => fs.existsSync(workerPid) && ofKind('run-start').length === 1);
+    await until('the worker', () => fs.existsSync(workerPid) && ofKind('start').length === 1);
     const pid = Number(fs.readFileSync(workerPid, 'utf8'));
     fs.writeFileSync(steer, stopLine);
     const { code } = await done;

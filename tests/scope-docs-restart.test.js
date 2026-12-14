@@ -1,9 +1,9 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `docs restart` (INV-0229): the claim on a run's one doc-pass review restart, read from
-// and recorded in the run's trace.log. Each case runs the real CLI in a child process from a copy of one fixture repository
-// whose run root `demo` carries the trace of the observed #760 run: a document step, an `unresolved add`, and a `step clear`,
-// every line written by scope.js itself, so the digest sidecar seals it.
+// and recorded in the run's trace.jsonl as a `docs-restart` record. Each case runs the real CLI in a child process from a copy of
+// one fixture repository whose run root `demo` carries the trace of the observed #760 run: a document step and its `step clear`,
+// every record written by scope.js itself, so the digest sidecar seals it.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -55,7 +55,8 @@ const fresh = () => {
   const root = path.join(repo, '.superdev', 'scopes', 'demo');
   return { repo, root, sc: (argv) => spawn(repo, argv) };
 };
-const claims = (root) => fs.readFileSync(path.join(root, 'trace.log'), 'utf8').split('\n').filter((l) => / ledger docs restart$/.test(l)).length;
+const traceOf = (root) => fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8');
+const claims = (root) => traceOf(root).split('\n').filter((l) => /"kind":"docs-restart"/.test(l)).length;
 
 test('The #760 trace: the first call claims the restart and prints started; a second call prints spent.', () => {
   const { root, sc } = fresh();
@@ -68,36 +69,30 @@ test('The #760 trace: the first call claims the restart and prints started; a se
   assert.strictEqual(claims(root), 1, 'the second call appends no claim');
 });
 
-test('Started appends exactly one claim line and reseals the digest, so the next writing verb finds no outside edit.', () => {
+test('Started appends exactly one `docs-restart` record and reseals the digest, so the next writing verb finds no outside edit.', () => {
   const { root, sc } = fresh();
-  const before = fs.readFileSync(path.join(root, 'trace.log'), 'utf8');
+  const before = traceOf(root);
   assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
-  const after = fs.readFileSync(path.join(root, 'trace.log'), 'utf8');
+  const after = traceOf(root);
   assert.ok(after.startsWith(before), 'the claim is an append');
-  assert.match(after.slice(before.length), /^\S+ scope main ledger docs restart\n$/, 'exactly one claim line');
+  const added = after.slice(before.length).split('\n').filter(Boolean);
+  assert.strictEqual(added.length, 1, 'exactly one record');
+  const { ts, ...rest } = JSON.parse(added[0]);
+  assert.match(ts, /^\d{4}-\d\d-\d\dT[\d:.]+Z$/);
+  assert.deepStrictEqual(rest, { slice: 'scope', kind: 'docs-restart' });
   const next = sc(['step', 'set', 'review', '--root', root]);
   assert.strictEqual(next.status, 0, next.stderr);
-  assert.strictEqual(next.stderr, '', 'no tamper warning after the claim');
-  assert.doesNotMatch(fs.readFileSync(path.join(root, 'trace.log'), 'utf8'), / tamper /, 'no tamper line');
+  assert.strictEqual(next.stderr, '', 'no outside-edit warning after the claim');
 });
 
-test('A trace edited outside scope.js prints spent: checkRun records its tamper line, and no claim is appended.', () => {
+test('A trace edited outside scope.js warns on stderr and is resealed; the claim then reads the records as they stand.', () => {
   const { root, sc } = fresh();
-  fs.appendFileSync(path.join(root, 'trace.log'), '2026-12-05T00:00:00.000Z scope main ledger step clear\n');
+  fs.appendFileSync(path.join(root, 'trace.jsonl'), '{"ts":"2026-12-05T00:00:00.000Z","slice":"scope","kind":"docs-restart"}\n');
   const r = sc(['docs', 'restart', '--root', root]);
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(r.stdout.trim(), 'spent');
-  assert.match(fs.readFileSync(path.join(root, 'trace.log'), 'utf8'), / tamper trace\.log\n/, 'checkRun recorded the tamper line');
-  assert.strictEqual(claims(root), 0);
-});
-
-test('A trace that already carries a tamper trace.log line prints spent, even sealed again.', () => {
-  const { root, sc } = fresh();
-  fs.appendFileSync(path.join(root, 'trace.log'), 'x\n');
-  sc(['step', 'set', 'document', '--root', root]); // a writing verb records the tamper line and reseals
-  const r = sc(['docs', 'restart', '--root', root]);
-  assert.strictEqual(r.stdout.trim(), 'spent');
-  assert.strictEqual(claims(root), 0);
+  assert.match(r.stderr, /trace\.jsonl in .* was changed outside scope\.js/);
+  assert.strictEqual(r.stdout.trim(), 'spent', 'the appended claim counts once resealed');
+  assert.strictEqual(claims(root), 1, 'no second claim is appended');
 });
 
 test('An empty, absent, or unreadable trace prints spent and appends no claim.', () => {
@@ -107,7 +102,7 @@ test('An empty, absent, or unreadable trace prints spent and appends no claim.',
     ['unreadable', (f) => { fs.rmSync(f); fs.mkdirSync(f); }],
   ]) {
     const { root, sc } = fresh();
-    const trace = path.join(root, 'trace.log');
+    const trace = path.join(root, 'trace.jsonl');
     spoil(trace);
     const r = sc(['docs', 'restart', '--root', root]);
     assert.strictEqual(r.status, 0, `${name}: ${r.stderr}`);
@@ -118,12 +113,12 @@ test('An empty, absent, or unreadable trace prints spent and appends no claim.',
 
 test('An extra argument or a missing --root is refused with exit 1, writing nothing.', () => {
   const { root, sc } = fresh();
-  const trace = fs.readFileSync(path.join(root, 'trace.log'));
+  const trace = fs.readFileSync(path.join(root, 'trace.jsonl'));
   const extra = sc(['docs', 'restart', 'now', '--root', root]);
   assert.strictEqual(extra.status, 1);
   assert.match(extra.stderr, /docs restart: unrecognized argument "now"/);
   const noRoot = sc(['docs', 'restart']);
   assert.strictEqual(noRoot.status, 1);
   assert.match(noRoot.stderr, /--root/);
-  assert.deepStrictEqual(fs.readFileSync(path.join(root, 'trace.log')), trace, 'the trace is unchanged');
+  assert.deepStrictEqual(fs.readFileSync(path.join(root, 'trace.jsonl')), trace, 'the trace is unchanged');
 });

@@ -13,7 +13,7 @@ const { appendTrace } = require(scopePath);
 // A full run at the tip that failed in exactly one test file counts green once the ledger records a rerun of that file for that
 // tip and that file alone passed clean there after the failed run, with no wider run (ADR 0313).
 test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
-  const { encodePaths } = require('../plugin/lib/trace-log.js');
+  const { runRecord } = require('./trace-record');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const DECLARED = '\n## Complete selector\n\nThe selector command selects every test a changed path can affect.\n\n```\nnode focus.js {paths}\n```\n';
   const cases = [];
@@ -40,7 +40,7 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
       fs.mkdirSync(rt, { recursive: true });
       fs.writeFileSync(path.join(rt, 'ledger.md'), `# Ledger — rr-${n}\n\n**Stage:** documented\n**Branch:** main\n**Suite:** ${record}\n**Anchor:** #1 — r\n\n` +
         '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n', 'utf8');
-      for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
+      for (const l of lines) appendTrace(rt, runRecord(l));
       return rt;
     };
     // Records the rerun and, with it, the one failing test file the failed full run names (`suite failed`), both for HEAD.
@@ -52,13 +52,13 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
     return { repo, T, root, rerun, reusable };
   };
   const FAILED = (T) => ['full', 'fail', T, 'clean'];
-  // A path run records the directory it ran in as its eighth field (`.` at the tree root); `dir` null writes a line without it.
+  // A path run records the directory it ran in as its `dir` (`.` at the tree root); `dir` null writes a record without it.
   const pathRun = (T, res, tree, files, dir) => ['path', res || 'pass', T, tree || 'clean', files, '1', 'node t.js', ...(dir === null ? [] : [dir || '.'])];
   const ALONE = (T, res, tree, dir) => pathRun(T, res, tree, 'tests/a.test.js', dir);
   // The writer records a name as typed, relative to the directory the run was made in: `a.test.js` from `tests`.
   const SUBRUN = (T, res, tree, name, dir) => pathRun(T, res, tree, name || 'a.test.js', dir || 'tests');
-  // A `focused` line an earlier release wrote: it parses and backs nothing, for or against the rerun (ADR 0313).
-  const FOCUSED = (T, res, tree, paths) => ['focused', res || 'pass', T, tree || 'clean', encodePaths(paths || ['src/x.js'])];
+  // A run of kind `focused`, which no release writes: it parses and backs nothing, for or against the rerun (ADR 0313).
+  const FOCUSED = (T, res, tree, paths) => ['focused', res || 'pass', T, tree || 'clean', paths || ['src/x.js']];
   const ledgerOf = (rt) => fs.readFileSync(path.join(rt, 'ledger.md'), 'utf8');
   try {
     const f = make(DECLARED);
@@ -187,11 +187,11 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
       r = f.reusable(pre);
       assert.ok(r.ok && r.out === 'reusable', `a failing run of the file before the failed full run (dir ${dir}) counts for nothing: ` + (r.err || ''));
     }
-    // A path run records its file `encodePaths`-encoded: a name holding `%` matches its own rerun.
+    // A path run records its file as typed: a name holding `%` matches its own rerun.
     const pc = make(DECLARED);
     fs.writeFileSync(path.join(pc.repo, 'tests', '100%.test.js'), 'a\n');
     const PT = commitAll(pc.repo, 'pct');
-    const pct = pc.root(`red @ ${PT}`, [FAILED(PT), pathRun(PT, 'pass', 'clean', encodePaths(['tests/100%.test.js'])), FOCUSED(PT, 'pass', 'clean', ['src/x.js', 'tests/100%.test.js'])]);
+    const pct = pc.root(`red @ ${PT}`, [FAILED(PT), pathRun(PT, 'pass', 'clean', ['tests/100%.test.js']), FOCUSED(PT, 'pass', 'clean', ['src/x.js', 'tests/100%.test.js'])]);
     assert.ok(pc.rerun(pct, 'tests/100%.test.js', '#1').ok, 'a file name holding % records');
     r = pc.reusable(pct);
     assert.ok(r.ok && r.out === 'reusable', 'a path run of a file name holding % is the rerun of that file alone: ' + (r.err || ''));
@@ -239,7 +239,7 @@ test('suite rerun and the recorded rerun (ADR 0172, INV-0017)', () => {
     const DT = dpCommit('README.md');
     r = dp.reusable(dpOk);
     assert.ok(r.ok && r.out === 'reusable', 'a Markdown-only commit after a passing rerun reuses: ' + (r.err || ''));
-    appendTrace(dpFail, { kind: 'run', fields: ['full', 'fail', DT, 'clean'] });
+    appendTrace(dpFail, runRecord(['full', 'fail', DT, 'clean']));
     r = dp.reusable(dpFail);
     assert.ok(!r.ok && /full run at the tip failed/.test(r.err), 'a failed run at the Markdown-only tip stays red: ' + (r.err || ''));
     dpCommit('later.js');

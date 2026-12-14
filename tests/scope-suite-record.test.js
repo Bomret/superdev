@@ -168,7 +168,7 @@ test('suite: the suite record, the last full-suite run\'s result and the commit 
 
   // The run trace backs reuse (ADR 0117, INV-0017): `traceRun` records one run line for a root.
   const traceRun = (rt, kind, result, sha, tree) =>
-    appendTrace(rt, { kind: 'run', fields: [kind, result, sha, tree] });
+    appendTrace(rt, { kind: 'run', run: kind, outcome: result, sha, state: tree, files: [] });
 
   // suite reusable: a green record on the exact tip is reusable (path-scoped reuse, INV-0017).
   assert.ok(callIn(['suite', 'set', 'green', newSha, ...SR], suiteRepo).ok, 'suite set green newSha');

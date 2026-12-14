@@ -26,8 +26,8 @@ function suiteRecord(root) {
 // Whether the runs recorded at commit `c` close a red record whose failed test files are `files` (ADR 0313): no failed run at `c`,
 // then each failed file passed in a file run from the tree root on a clean tree there, or, for a record naming no file, a passing
 // full run on a clean tree there. No run whose commit could not be read failed after that pass (triage #265). A pass the verb
-// `scope.js test` reported by reuse is a `path` or `full` pass line like any other. A run whose result or tree reads `unknown` is no
-// pass and closes nothing (INV-0009).
+// `scope.js test` reported by reuse is a `path` or `full` pass record like any other. A run whose outcome or tree state reads
+// `unknown`, or is missing, is no pass and closes nothing (INV-0009).
 function covers(g, events, c, files) {
   if (failedRuns(events, c, RUN_KINDS)) return false;
   if (files.length) {
@@ -36,8 +36,7 @@ function covers(g, events, c, files) {
   }
   const at = lastFullAt(events, c);
   if (at < 0) return false;
-  const [, result, , tree] = events[at].fields;
-  return result === 'pass' && tree === 'clean' && !unknownAfter(events, at);
+  return events[at].outcome === 'pass' && events[at].state === 'clean' && !unknownAfter(events, at);
 }
 
 // The lines the local suite record raises: `red <sha> files=<failed files>` where the record reads red at the tip or at an ancestor

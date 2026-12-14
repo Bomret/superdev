@@ -38,8 +38,9 @@ const LEDGER = [
 ].join('\n');
 const T = (ago) => new Date(Date.now() - ago).toISOString();
 
-// A run root with a ledger, a trace holding a dispatch line an older release wrote, an open test run (this process is its verb), and a failed run
-// whose Output tail holds `tail`, and a progress log for slice 02.
+// A run root with a ledger, a trace holding lines every reader skips (an older release's line, a torn line, `[]`, `"x"`, and a
+// record of kind `edit`), an open test run (this process is its verb), a failed run whose Output tail holds `tail`, and a progress
+// log for slice 02.
 function runRootOf(checkout, { tail, progress, tailMark = 'tails/r0.log' } = {}) {
   const root = path.join(checkout, '.superdev', 'scopes', 'x');
   fs.mkdirSync(path.join(root, 'tails'), { recursive: true });
@@ -48,11 +49,14 @@ function runRootOf(checkout, { tail, progress, tailMark = 'tails/r0.log' } = {})
   fs.writeFileSync(path.join(root, 'run.lock'), 'lock');
   const trace = [
     `${T(600000)} 02 main dispatch implementer toolu_1 build\\x20it sess-1`,
-    `${T(500000)} 02 main run path fail abc dirty a.test.js 120 node\\x20--test . . unknown start=r0 tail=${tailMark}`,
-    `${T(400000)} 02 main dispatch-end implementer toolu_0 completed`,
-    `${T(60000)} 02 main run-start r1 path ${process.pid} ${Math.round(bootStamp())}`,
+    JSON.stringify({ ts: T(500000), slice: '02', kind: 'run', id: 'r0', run: 'path', outcome: 'fail', sha: 'abc', state: 'dirty', files: ['a.test.js'], ms: 120, command: 'node --test', dir: '.', hash: 'unknown', tail: tailMark }),
+    '[]',
+    '"x"',
+    `{"ts":"${T(450000)}","slice":"02","kind":"ru`,
+    JSON.stringify({ ts: T(400000), slice: '02', kind: 'edit', paths: ['a.js'] }),
+    JSON.stringify({ ts: T(60000), slice: '02', kind: 'start', id: 'r1', run: 'path', pid: process.pid, boot: Math.round(bootStamp()) }),
   ].join('\n') + '\n';
-  fs.writeFileSync(path.join(root, 'trace.log'), trace);
+  fs.writeFileSync(path.join(root, 'trace.jsonl'), trace);
   if (tail !== undefined) fs.writeFileSync(path.join(root, 'tails', 'r0.log'), tail);
   if (progress !== undefined) fs.writeFileSync(path.join(root, 'reports', '02', 'progress.md'), progress);
   return root;
@@ -151,10 +155,10 @@ test('status refuses an absent record', () => {
   assert.match(r.err, /no conduct record/);
 });
 
-test('status prints no trace events for a participant whose ledger exists and whose trace.log is absent', () => {
+test('status prints no trace events for a participant whose ledger exists and whose trace.jsonl is absent', () => {
   const a = dir();
   const root = runRootOf(a);
-  fs.rmSync(path.join(root, 'trace.log'));
+  fs.rmSync(path.join(root, 'trace.jsonl'));
   const r = conduct(conductOf([['alpha', a]]), ['status', LABEL]);
   assert.ok(r.ok);
   assert.match(r.out, /alpha stage implementing/);

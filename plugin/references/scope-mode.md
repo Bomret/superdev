@@ -190,10 +190,10 @@ The verb applies the one-hour bound and the future-date reading `scope.js open` 
 
 **What the check does not cover.** Applies to a reader judging a `live` or `stale` verdict.
 
-- A run that writes no trace line for over an hour, such as a long read-only reviewer dispatch: its lock goes stale
-  while it works.
-- A session end: the lock stays fresh for an hour after the run's last trace line, however the session ended.
-- Another session's `scope.js` calls on the run: their trace lines keep the run's lock fresh too.
+- A run that writes no trace record for over an hour, such as a long read-only reviewer dispatch: its lock goes stale
+  while it works. A step verb and a `scope.js test` run write records; no other ledger write does.
+- A session end: the lock stays fresh for an hour after the run's last trace record, however the session ended.
+- Another session's `scope.js` calls on the run: their trace records keep the run's lock fresh too.
 - An identity scheme: this check reads the lock's mtime and its holder lines and never its first line, which a human reads to judge self from another session. Only a conducted session's resume reads the content as identity (`## Conducted`, **Resuming**).
 - The `planned`-stage window: two implement invocations that both enter while the stage reads `planned` both proceed.
   Only the stage's advance to `implementing` in `run-init.md` closes it.

@@ -19,7 +19,7 @@ You review one completed slice before it merges. You are a separate set of eyes 
 - **Progress log**: the file at `<run-root>/reports/<id>/progress.md`. It holds the implementer's account of its work, and your own findings.
 - **Run root**: the directory the progress-log path starts with.
 - **Review base**: the commit the slice branch was cut from. On a sweep review, the scope branch's tip when the sweep began.
-- **Recorded runs**: the `run` lines the run trace holds for the slice: its implementer's test runs, with its final run (`## Lens 2 — Independent verification`).
+- **Recorded runs**: the `run` records the run trace holds for the slice: its implementer's test runs, with its final run (`## Lens 2 — Independent verification`).
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
 
@@ -64,13 +64,13 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 
 - The evidence is the `spec`, the `acceptance` criteria, and the diff, read through Lens 1 and Lens 2, the recorded runs included.
 - The blind pass writes every section `## Output` places above `### After reading the progress log`.
-- The slice's run-trace lines belong to the blind pass, because `scope.js` wrote them and the implementer's report wrote none. Read them next (`## Run-trace findings`).
+- The slice's run-trace records belong to the blind pass, because `scope.js` wrote them and the implementer's report wrote none. Read them next (`## Run-trace findings`).
 
 ## Run-trace findings
 
 Applies to every review of a `behavior` slice.
 
-Read the slice's run-trace lines with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the lines a section asks for.
+Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 
 - Judge whether a test detects the change it covers through `${CLAUDE_PLUGIN_ROOT}/references/review-checklist.md`'s **Tautological test** smell, read from the diff and the tests.
 - Judge each range the dispatch names.

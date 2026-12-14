@@ -14,7 +14,7 @@ const { appendTrace } = require(scopePath);
 // command and files. A `## Whole-repo command` section is no part of it.
 // Prose and every other section carry.
 test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
-  const { encodePaths } = require('../plugin/lib/trace-log.js');
+  const { runRecord } = require('./trace-record');
   const callIn = (argv, cwd) => call(argv, '', cwd);
   const vRel = 'docs/agents/verification.md';
   const V = ({ prose = 'The first fence is the full command.', full = 'node all.js', info = 'sh', extra = '' } = {}) =>
@@ -37,7 +37,7 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
       fs.mkdirSync(rt, { recursive: true });
       fs.writeFileSync(path.join(rt, 'ledger.md'), `# Ledger — rc-${n}\n\n**Stage:** documented\n**Branch:** main\n${extraHeader || ''}**Suite:** ${record}\n**Anchor:** #1 — rc\n\n` +
         '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n', 'utf8');
-      for (const l of lines) appendTrace(rt, { kind: 'run', fields: l });
+      for (const l of lines) appendTrace(rt, runRecord(l));
       return rt;
     };
     const commit = (file, content) => {
@@ -49,7 +49,7 @@ test('suite reusable: the run configuration (ADR 0230, INV-0017)', () => {
     return { repo, R, root, commit, reusable };
   };
   const full = (sha) => ['full', 'pass', sha, 'clean'];
-  const focused = (sha, paths) => ['selector', 'pass', sha, 'clean', encodePaths(paths)];
+  const focused = (sha, paths) => ['selector', 'pass', sha, 'clean', paths];
   try {
     // The reproduction: a green full run at R, a prose-only edit to verification.md at T, a passing selector run at T.
     const p = make(V());

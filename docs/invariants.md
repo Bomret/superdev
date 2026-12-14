@@ -1308,7 +1308,7 @@ Paths: plugin/skills/document/**, plugin/skills/setup/**, plugin/agents/doc-writ
 
 Class: architecture
 Concepts: Run trace
-Statement: The run trace carries a line kind only while a shipped superdev decision or a reviewer rule reads it. A kind that only superdev-view reads is not written (ADR 0197).
+Statement: The run trace carries a record kind only while a shipped superdev decision or a reviewer rule reads it. A kind that only superdev-view reads is not written (ADR 0197).
 Breaks: silently
 Check: none — whether a reader acts on a kind is a reading of prose and code together; a reviewer of a change that adds a trace kind applies it.
 Paths: plugin/lib/trace-log.js, plugin/scripts/scope.js
@@ -1825,7 +1825,7 @@ Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json
 
 Class: process
 Concepts: File run, Run trace
-Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it, except the legacy trace-kind list that keeps an earlier release's trace readable. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0314).
+Statement: No verb reruns a range's tests with its changes put back to show the tests detect the change, and no shipped skill, agent, reference, module, hook, or superdev-view file names such a run, its outcome, or a finding graded on it. Whether a test detects its change is the reviewer's judgment through the review checklist (ADR 0314).
 Breaks: silently
 Check: scripts/drift-check.js `no-fail-to-pass` — no shipped prose or code names the fail-to-pass run, its verbs, its outcomes, or its findings
 Paths: plugin/skills/**, plugin/agents/**, plugin/references/**, plugin/lib/**, plugin/scripts/**, plugin/hooks/**, mods/superdev-view/**

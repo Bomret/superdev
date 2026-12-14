@@ -391,7 +391,7 @@ module.exports = [
   },
   {
     id: 'no-fail-to-pass',
-    ok: 'no file under plugin/ or mods/superdev-view/ names the removed fail-to-pass run, its verbs, its outcomes, or its findings, the legacy trace-kind list excepted (INV-0237)',
+    ok: 'no file under plugin/ or mods/superdev-view/ names the removed fail-to-pass run, its verbs, its outcomes, or its findings (INV-0237)',
     run: scanNoFailToPass,
     format: (g) => `${g.source}:${g.line} names the removed fail-to-pass run, a verb, an outcome, or a finding — the run is gone, and a reviewer judges whether a test detects its change (INV-0237)`,
   },
