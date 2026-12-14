@@ -31,11 +31,11 @@ reports, which names the bound and `code-host.pushTimeoutMs`; `lib/run-state-ref
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
 `suite-base-get.js`, `test` in `test-verb.js`, `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js` (with `mergeDod`, the per-line merge `fetchRunState` also uses, ADR 0206), and `dod-line`, `dod-tags`, `dod-check`, `dod-own`, `ci`, `prepare`,
-`citations`, `collisions`, `source-set`, `untraced`, `push`, `discard`, `status`, `section`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `route`, and `config` each in the module of its name. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js` and `fail` from `refusal.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `route.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes `gitCall`, `lastLine`, `shownRemote`, `boundEnded`, `pushTimeoutMs`, `CREDENTIAL_RE`, `leaseRejected`, `remoteRejection`, `remoteDeclined`, and `gitOwnText` from `push.js`. It takes `judgeContainment`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` from `remote.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `shownRemote`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote`, `isNamedRemote`, and `KEPT_EXIT` from `branch-delete.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211); its `computeInventory` is the in-process inventory `abandon apply` recomputes, and it takes `gitCall`, `lastLine`, `shownRemote`, and `boundEnded` from `push.js`, `realish` from `discard.js`, `namesBase` and `isNamedRemote` from `branch-delete.js`, `judgeContainment` from `containment.js`, `resolveRemote` from `remote.js`, `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`, and `configuredRemote`, `refName`, and `seenRef` from `run-state-ref.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`: it takes `computeInventory` and `readTip` from `abandon.js`, `deleteRemote`, `namesBase`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js` (`deleteRemote` is the leased remote delete `branch delete` also runs), and `deleteRunState` from `run-state-ref.js`. `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` and `windows` live in `scope.js` over `trace-window.js` (`readRunTrace`, `sliceOf`, `editPath`, `windowsOf`, `windowIndexes`, `traceFlags`), the one window derivation `trace --window`, and `untraced --window` share, and `traceFlags` is the flag parser `trace`, `windows`, and `untraced` share. The run-state ref (`refs/superdev/<scope>`, ADR 0202) is `run-state-ref.js`: `pushRunState` at a step end (`step clear`, `step block`, or a `stage set` that closes the standing step, except `stage set closed`), `fetchRunState` inside `adopt`, and `deleteRunState` behind `run-state delete`. `run-state-ref.js` takes `gitCall`, `lastLine`, `boundEnded`, `leaseRejected`, `remoteRejection`, `remoteDeclined`, and `gitOwnText` from `push.js`, `parseRemote` from `remote.js`, `printable` from `printable.js` for a remote tree entry's path, and `readDocFile` from `config-doc.js`. Its `configuredRemote` reports a document that cannot be read by name and marks it `unreadable`. `abandon.js` lists that mark as an `unknown` run-state ref. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
+`citations`, `collisions`, `source-set`, `push`, `discard`, `status`, `section`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `route`, and `config` each in the module of its name. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js` and `fail` from `refusal.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `route.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes `gitCall`, `lastLine`, `shownRemote`, `boundEnded`, `pushTimeoutMs`, `CREDENTIAL_RE`, `leaseRejected`, `remoteRejection`, `remoteDeclined`, and `gitOwnText` from `push.js`. It takes `judgeContainment`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` from `remote.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `shownRemote`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote`, `isNamedRemote`, and `KEPT_EXIT` from `branch-delete.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211); its `computeInventory` is the in-process inventory `abandon apply` recomputes, and it takes `gitCall`, `lastLine`, `shownRemote`, and `boundEnded` from `push.js`, `realish` from `discard.js`, `namesBase` and `isNamedRemote` from `branch-delete.js`, `judgeContainment` from `containment.js`, `resolveRemote` from `remote.js`, `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`, and `configuredRemote`, `refName`, and `seenRef` from `run-state-ref.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`: it takes `computeInventory` and `readTip` from `abandon.js`, `deleteRemote`, `namesBase`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js` (`deleteRemote` is the leased remote delete `branch delete` also runs), and `deleteRunState` from `run-state-ref.js`. `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` lives in `scope.js` over `trace-log.js`'s `readRunTrace`, `jsonLine`, and `traceFlags`, its flag parser. The run-state ref (`refs/superdev/<scope>`, ADR 0202) is `run-state-ref.js`: `pushRunState` at a step end (`step clear`, `step block`, or a `stage set` that closes the standing step, except `stage set closed`), `fetchRunState` inside `adopt`, and `deleteRunState` behind `run-state delete`. `run-state-ref.js` takes `gitCall`, `lastLine`, `boundEnded`, `leaseRejected`, `remoteRejection`, `remoteDeclined`, and `gitOwnText` from `push.js`, `parseRemote` from `remote.js`, `printable` from `printable.js` for a remote tree entry's path, and `readDocFile` from `config-doc.js`. Its `configuredRemote` reports a document that cannot be read by name and marks it `unreadable`. `abandon.js` lists that mark as an `unknown` run-state ref. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
 a ledger's header lines, bullets, and table rows), `refusal.js` (the refusal error `fail`), `verification.js` (`verificationCommands`,
 `verificationCommandsOf`, `prepareCommandOf`, `namedChecksOf`, `completeSelector`, `testRunnersOf`, `isTestPath`), `git-spawn.js` (`LOCAL_READ_TIMEOUT_MS`, `gitSpawn`, `localRead`, `refuseKilled`, `gitThrow`, `parseBranchList`, `resolveCommit`, `refResolves`, `literalEnv`, `existsAt`, `fileAt`, `listWorktrees`),
 `containment.js` (`testContainment`, `judgeContainment`, `refetchMark`, `unreadMark`, `baseHistoryHasPatch`, `baseCommitHoldsBranch`, `patchInBaseHistory`, `commitInBaseHistory`), `main-work-tree.js` (`mainWorkTree`, `scopesDirFor`, `mainTreePath`), and
-`trace-log.js` (`appendTrace`, `readTrace`, `traceField`, `untraceField`). Each `plugin/lib/` module opens with its file name and a colon naming its one
+`trace-log.js` (`TRACE_KINDS`, `TRACE_FILE`, `appendTrace`, `readTrace`, `readRunTrace`, `jsonLine`, `traceFlags`). Each `plugin/lib/` module opens with its file name and a colon naming its one
 responsibility, so the directory is the list of modules. `git-spawn.js`'s `existsAt` is the shared existence check at a commit: `true` for a path the commit holds, an empty
 file included. It returns `false` for a path the commit does not hold. It returns `null` where git cannot say. It reads no blob, so a file of any size answers, and a
 directory or submodule entry answers `true`. `fileAt` reads a file's text at a commit, `''` for an empty or absent file, and takes
@@ -64,7 +64,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
-`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--window <dispatch id>] [--last <n>]` (prints the run trace's lines, filtered, read-only), `windows --slice <id|scope>` (read-only), `untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>` (read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
+`status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
@@ -110,7 +110,7 @@ The test paths come from the tip commit's `verification.md`. `isTestPath` of `li
    test path. It needs no test run at the tip (ADR 0189, INV-0175). It refuses when the run trace records a failed full, path, or
    selector run there, and when the latest run there reads `unknown`.
 2. The **file carry** holds when every changed path is Markdown or a test-path file that exists at the tip and that an earlier
-   `path` run line names. A passing clean file run of each such test file from the tree root, at the tip, is the evidence, and no
+   `path` run record names. A passing clean file run of each such test file from the tree root, at the tip, is the evidence, and no
    run there failed or reads `unknown`. A helper never takes this rung: a `test path --since` line ends in a `since=<ref>` field
    and names no file, so neither an earlier `--since` line nor the carry run's own qualifies a helper.
 3. The **selector carry** (ADR 0175) judges any other range. The tip's `docs/agents/verification.md` declares the selector in a
@@ -130,7 +130,7 @@ record refuses a second one. A record for another tip is replaced.
 `suite failed <test-file>...` writes the ledger's one `**Failed:**` header, `<file>... @ <tip>`: the test files a full
 run at the tip failed in. The tip is the checkout's HEAD, and each file is a root-relative blob at it, its path read literally. The verb refuses
 no file and a token holding whitespace. A record for another tip is replaced.
-Its trace line names the root-relative paths the record holds, not the arguments as typed. `get failed` prints the record back, `<file>... @ <sha>`, or nothing on a ledger with no record.
+`get failed` prints the record back, `<file>... @ <sha>`, or nothing on a ledger with no record.
 
 The **recorded rerun** (ADR 0172, ADR 0313) is the third route. The record must be at the tip, or at an ancestor of it where
 every path changed since passes the Markdown-only rules (ADR 0189). The `**Failed:**` record and the rerun record must each
@@ -160,9 +160,9 @@ bullet text from stdin, one trailing newline stripped, instead of a shell-interp
 reason (`reset-denials`) can carry a quote just as easily as any other bullet text. Any other shape of
 these subcommands' own arguments keeps joining its
 positional words with spaces as it always has.
-Every verb that writes the ledger appends one `ledger` line to the run trace after its write succeeds, through
-`appendTrace(runRoot, event)`, the single writer of `trace.log` (ADR 0117); no verb takes a caller-chosen event.
-Each line `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
+`appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0117). Only the step verbs
+(`step` records), `scope.js test` (`start` and `run` records), and `docs restart` (its `docs-restart` record) append, and no
+verb takes a caller-chosen record; every other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
 `scope.js` exports only the names a requirer uses, among them
@@ -173,19 +173,10 @@ regex. `hooks/scope-prune.js` requires `patchInBaseHistory` — the containment 
 `commitInBaseHistory` — the third tier (ADR 0248) — from `plugin/lib/containment.js` through a `require` of
 its own. Each takes an optional fourth argument, the per-call read record (`{ unread }`) that holds the first local read a signal ended, and answers `true`, `false`, or `null` for a failed git call or a read a signal ended, so the hook records only a decisive not-contained
 answer (INV-0199). `baseHistoryHasPatch` and `baseCommitHoldsBranch` are their boolean forms, which read `null` as `false`. The tiers fall back differently from the reader. The reader missing stops that hook's sweep outright. A tier missing narrows the containment test to the tiers the hook keeps, silently. A tier is missing when its module cannot load or lacks it. A module requires no entry point, so a `require` of a module runs no CLI code, and `scope.js`
-guards its own CLI entry with `require.main === module`. `hooks/run-trace.js` takes
-the trace writer `appendTrace` from `trace-log.js`,
-the tree locator `locate` and the test-path classifier `isTestPath` (ADR 0128) from `run-tree.js`,
-the dispatch readers from `dispatch.js`, and the snapshot refresh `refreshPath` from `tree-snapshot.js`. The hook reads no Bash command (ADR 0227). One `try` guards the `require`s of `trace-log.js`, `run-tree.js`, and
-`dispatch.js`. A module among them that fails to load leaves the hook recording nothing (ADR 0117, INV-0159).
-`tree-snapshot.js` loads through a `try` of its own. `refreshPath` runs after an edit line is written. A module that
-fails to load, or a refresh that throws, skips the refresh and leaves that line (ADR 0297). The hook's spawn guard
-refuses a superdev agent's spawn of any type but `Explore`, `Plan`, or its own, and any spawn of its that sets `isolation`, on
-PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in force (ADR 0307, INV-0230).
-`hooks/shell-write-note.js` takes `snapshotNote` from `tree-snapshot.js` through one guarded `require`. A module that
-fails to load leaves it silent (INV-0214). `tree-snapshot.js` takes `locate` and `GIT_BOUND_MS` from `run-tree.js`. It
-takes `writeFileAtomic` from `atomic-write.js` and `drivePath` from `drive-path.js`. It keeps each tree's snapshot in
-`<run-root>/tree-snapshots/`. `hooks/steer.js` takes `deliver` and `stopReason` from `steering.js` through one guarded `require`. A module that fails to load leaves it delivering and denying nothing (ADR 0316, INV-0159). `conduct-record.js` takes `AGENT_RE`, `steerDir`, `steerFile`, `appendHint`, `appendStop`, `archiveParticipant`, and `archiveAll` from `steering.js`, and `conduct-status.js` takes `steerFile`, `parseEntries`, and `takenOf`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
+guards its own CLI entry with `require.main === module`. No hook writes the run trace (ADR 0328).
+`hooks/spawn-guard.js` refuses a superdev agent's spawn of any type but `Explore`, `Plan`, or its own, and any spawn of its
+that sets `isolation`, on PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in force (ADR 0307,
+INV-0230). `hooks/steer.js` takes `deliver` and `stopReason` from `steering.js` through one guarded `require`. A module that fails to load leaves it delivering and denying nothing (ADR 0316, INV-0159). `conduct-record.js` takes `AGENT_RE`, `steerDir`, `steerFile`, `appendHint`, `appendStop`, `archiveParticipant`, and `archiveAll` from `steering.js`, and `conduct-status.js` takes `steerFile`, `parseEntries`, and `takenOf`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
 `refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends a `ledger`
 trace event like every other ledger-writing verb. Normalisation is per
@@ -273,10 +264,11 @@ working tree.
 
 `test full|timing`, `test path <file>… -- <command>`, and
 `test path --since <ref> -- <command>` run a test command through `sh -c`, `sh` resolved from PATH (ADR 0150), and append one
-`run` line carrying the command's own exit status, an **Observed run** (CONTEXT.md, ADR 0127, INV-0117). The line ends with
-the run's duration in whole milliseconds (ADR 0182), the raw command (`traceField` of `lib/trace-log.js`), and the **directory field**: the directory the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, and `..` or an absolute path outside the tree (ADR 0232). `scope.js` records the command verbatim, and the run-state ref publishes the trace. Pass a secret through the environment, never through an argument. The verb
+`run` record carrying the command's own exit status, an **Observed run** (CONTEXT.md, ADR 0127, INV-0117). `lib/trace-log.js`'s
+header comment states the record's fields: among them the run's duration in whole milliseconds (ADR 0182), the raw command as
+typed, and the **directory field**: the directory the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, and `..` or an absolute path outside the tree (ADR 0232). `scope.js` records the command verbatim, and the run-state ref publishes the trace. Pass a secret through the environment, never through an argument. The verb
 streams the command's output and exits with its status. `full` runs the command
-`docs/agents/verification.md` configures, as written. `focused` and `whole` are refused with a message naming `test path` and `test full`, run nothing, and write no line (ADR 0313). `timing` runs the **Timing command** (CONTEXT.md) from the tree root. The command is the first backtick span under `## Timing command` outside every fence. The kind takes no further argument, `--since` included. It refuses, naming `## Timing command`, where `verification.md`, the section, or the span is missing. It records the kind `timing`, which no gate reader's kind list holds (INV-0017). The run configuration leaves the span out (ADR 0230). Once its command ends, it prints `test: timing ran <ms> ms` on stderr. The slot wait is in neither the printed value nor the run line. Where a run line is recorded, its duration equals the printed `<ms>`. A timing run outside a run tree prints the line and records none. A signal-ended run and a command that could not start print none. `/superdev:review-tests` runs its timing run through this kind (ADR 0291). `path --since <ref>` takes
+`docs/agents/verification.md` configures, as written. `focused` and `whole` are refused with a message naming `test path` and `test full`, run nothing, and write no line (ADR 0313). `timing` runs the **Timing command** (CONTEXT.md) from the tree root. The command is the first backtick span under `## Timing command` outside every fence. The kind takes no further argument, `--since` included. It refuses, naming `## Timing command`, where `verification.md`, the section, or the span is missing. It records the kind `timing`, which no gate reader's kind list holds (INV-0017). The run configuration leaves the span out (ADR 0230). Once its command ends, it prints `test: timing ran <ms> ms` on stderr. The slot wait is in neither the printed value nor the run record. Where a run record is written, its duration equals the printed `<ms>`. A timing run outside a run tree prints the line and records none. A signal-ended run and a command that could not start print none. `/superdev:review-tests` runs its timing run through this kind (ADR 0291). `path --since <ref>` takes
 the set from git at the tree root (ADR 0259): `git diff --name-only --no-renames -z <ref>` against the working tree under
 `diff.relative=false` and `core.quotePath=false`, plus `git ls-files --others --exclude-standard -z`, each path relative to the
 tree root. `path --since` keeps the paths the test-path rule matches that
@@ -287,17 +279,17 @@ command as given, from the current directory, against the test files its caller 
 records the kind `path`, the files, and the command as typed. A status the command shape hides from the test, such as a pipe without
 `pipefail`, records `unknown`. `test --` without files, a missing file, a missing command, and a kind with no configured command
 are refused and nothing runs. The verb reads the run root,
-slice, commit, and tree state when the command starts, and appends the line when it finishes. A run during which
-HEAD moved, the tree was dirty at either end, or the trace recorded an edit, revert, or restore for the slice
-during the run records `dirty`, so it never backs `suite reusable`. A change no hook records shows only at the two ends. A command ended by a
-signal, or a verb killed first, writes no line, and the command's run ends with the verb: a Node watcher process supervises it and ends it
+slice, commit, and tree state when the command starts, and appends the record when it finishes. A run during which
+HEAD moved, or the tree was dirty at either end, records `dirty`, so it never backs `suite reusable`. A change made and
+undone between the two ends shows in neither. A command ended by a
+signal, or a verb killed first, writes no record, and the command's run ends with the verb: a Node watcher process supervises it and ends it
 through `endRun` (a process-group kill, `taskkill /pid <pid> /t /f` on Windows), which covers `SIGKILL`. `test` ends the group with `SIGTERM`. The watcher pipes the command's stdout and stderr, so the command sees no terminal on them. A failed trace write prints a note on stderr and leaves the exit status unchanged.
-Every run line ends in the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index that is a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared before `add -A` so an edit to such a file still changes the hash, which leaves the real index untouched; `-` where the tree changed, HEAD moved, or the trace recorded an edit during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` line ending `reused=<timestamp>` that names the run that ran, and exits 0. A `timing` run is never reused, and a line without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235).
+Every run record holds the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index that is a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared before `add -A` so an edit to such a file still changes the hash, which leaves the real index untouched; `-` where the tree changed or HEAD moved during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` record of its own id with `ms` `0`, and exits 0. A `timing` run is never reused, and a record without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235).
 The verb holds a **Test slot** (CONTEXT.md, ADR 0291, INV-0212) while its command runs: it takes the slot after every refusal and
-before `checkRun`, `treeState`, and the trace mark, so the wait reaches no field of the run line.
+before `checkRun`, `treeState`, and the `start` record, so the wait reaches no field of the run record.
 
 `lib/test-slots.js`'s `acquireSlot(cwd, { kind, tree })` resolves once the caller holds a slot, to `{ release, setGroup }`. The pool
-is `superdev-test-slots/<n>/` in the repository's git common dir, so every checkout and worktree shares it, `<n>` from 1 to the count. `test-slots.js` also exports `bootStamp`, `alive`, `procStart`, `sameProcess`, and `BOOT_MARGIN_MS`. `lib/run-starts.js`'s `runStarts(events)` takes `readTrace`'s events and returns one `{ id, kind, pid, at, slice, state }` per `run-start` line, oldest first. `state` is `ended` where a `run` line carries the `start=<id>` mark, `running` where the verb's pid is alive and its boot stamp is this boot's, and `ended unrecorded` otherwise. A `run-start` line carries an optional fifth field, the verb's process start in epoch milliseconds, which `runStarts` compares with `sameProcess` within `BOOT_MARGIN_MS`. A line without the field reads as before.
+is `superdev-test-slots/<n>/` in the repository's git common dir, so every checkout and worktree shares it, `<n>` from 1 to the count. `test-slots.js` also exports `bootStamp`, `alive`, `procStart`, `sameProcess`, and `BOOT_MARGIN_MS`. `lib/run-starts.js`'s `runStarts(records)` takes `readTrace`'s records and returns one `{ id, kind, pid, at, slice, state }` per `start` record, oldest first. `state` is `ended` where a `run` record carries the same `id`, `running` where the verb's pid is alive and its boot stamp is this boot's, and `ended unrecorded` otherwise. A `start` record's optional `procStart`, the verb's process start in epoch milliseconds, is compared with `sameProcess` within `BOOT_MARGIN_MS`. A record without it is judged by its pid and boot stamp alone.
 A claim is an atomic `mkdir`. The slot then holds `record.json`. It names the verb's pid, its command's process group
 (`setGroup`, called through `superviseRuns`'s `onStart` as the watcher starts each command), the boot stamp, the verb's process
 start, the verb, and the tree. The record's `start` is the verb's `procStart` reading, and is `null` where `ps` cannot read it.
@@ -313,10 +305,10 @@ SIGHUP, holding nothing. Outside a repository, or where the pool cannot be writt
 line says so. A verb removes its record when its run ends with an exit status. A verb interrupted or killed while its command
 runs leaves the record, so on POSIX the slot frees once the command's group is empty.
 Outside every run tree the command runs and nothing is written. The verb takes no option that sets an outcome,
-kind, slice, or tree state. `lib/test-verb.js` requires `lib/run-tree.js` (`locate`, `treeState`, and `relDir`, which writes the run line's directory field) at call time, the locator it shares with the
-run-trace hook, and `lib/run-check.js`, whose digest check runs before the run line is written. `lib/run-tree.js` also holds the path helpers
-`rootRelative` and `lazyToplevel`, which reduce a recorded path to the tree root: `lib/suite-base-get.js` takes them for the rerun and the carry. `hooks/run-trace.js` reads no Bash command,
-so a test run enters the trace through `scope.js test` alone, which writes its own run line.
+kind, slice, or tree state. `lib/test-verb.js` requires `lib/run-tree.js` (`locate`, `treeState`, and `relDir`, which writes the run record's directory field) at call time, and `lib/run-check.js`, whose
+digest check runs before the run record is written. `lib/run-tree.js` also holds the path helpers
+`rootRelative` and `lazyToplevel`, which reduce a recorded path to the tree root: `lib/suite-base-get.js` takes them for the rerun
+and the carry. A test run enters the trace through `scope.js test` alone.
 
 `prepare <tree>` runs the **Prepare command** (CONTEXT.md, ADR 0218) at the root of `<tree>`, which must be the root of a
 working tree that `listWorktrees` of `lib/git-spawn.js` lists for the invoking repository. A path holding a newline counts on a git of 2.36 or later. Any
@@ -329,7 +321,7 @@ command and its exit, signal, or start error. A command that succeeds but change
 command and each changed path. The verb compares each tracked path's difference from `HEAD`, staged and unstaged, before and
 after the command, read with `--no-ext-diff --no-textconv` so no diff program of the user's runs, and a tracked edit the
 tree already held is no such change. An untracked file it writes is no such change either. An interrupt ends the command's group with `SIGKILL` and exits 128 plus the signal
-number. A `scope.js prepare` call is no test run: it writes no run line. A call about to run its command, past the stamp check,
+number. A `scope.js prepare` call is no test run: it writes no run record. A call about to run its command, past the stamp check,
 first takes a **Test slot** (ADR 0291, INV-0212). A stamp that holds, a missing section, and `none` take none. Once it holds
 the slot it reads the stamp again: a stamp that an earlier preparation of the same tree left and that now holds frees the slot
 without running the command. A call that runs its command holds the slot until its post-run checks and its stamp write are done.
@@ -348,7 +340,7 @@ holds the setup they share and is no suite. The `test` verb's cases split over `
 first-moment-term, install, kill, late-fork, record, refusals, slots, tree) and the `prepare` verb's over `scope-prepare` and
 `scope-prepare-slots`. The rest: `scope-ledger` (init, stage, step, slice, the bullet and header records, get, status, and the ledger-fixtures pin),
 `scope-ledger-header` (`readLedgerHeader`), `scope-suite` (the suite and base records), `scope-dod-line` (the `dod-line` verb and the dod-fixtures pin), `scope-dod-tags` (the `dod-tags` verb), `scope-dod-check` (the `dod-check` verb), `scope-dod-merge` (the `dod-merge` verb), `scope-publish-adopt` (`publish`, `adopt`, and the
-`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-windows` (the `windows` verb and `trace --window`), `scope-digest` (the digest check), `scope-untraced` (the `untraced` verb), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
+`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-digest` (the digest check), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
 `scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A `--related` run for `scope.js`, or for a module it requires, selects
 every suite that reaches it (`run-tests.js`, below).
 
@@ -466,8 +458,8 @@ a second `open` reuses them. Each refusal is one `open:` line on stderr. The cod
 and `tests/scope-open.test.js` holds its cases.
 
 `discard --root <run-root>` is the one sanctioned removal of a run's ledger and run trace (ADR 0208, INV-0181). It removes
-`ledger.md`, `trace.log`, `run.lock`, the digest sidecar and its lock, and the shell-write note's `tree-snapshots/` directory, then
-removes the run root when that leaves it empty. It refuses, removing nothing, a
+`ledger.md`, `trace.jsonl`, `run.lock`, the digest sidecar and its lock, and a leftover `trace.log` or `tree-snapshots/` directory
+an older release wrote, then removes the run root when that leaves it empty. It refuses, removing nothing, a
 missing `--root`, a root that does not resolve (after `..`, symlinks, and a drive path) to `<main working tree>/.superdev/scopes/<scope>`,
 and a run whose stage is later than `planned`. An absent file or an absent root exits 0. `/superdev:plan`'s label revision calls
 it. The code lives in `plugin/lib/discard.js`, and `tests/scope-discard.test.js` holds its cases. `plugin/lib/drive-path.js`, the
@@ -483,7 +475,7 @@ printing one outcome line per item. A run lock younger than its bound refuses bo
 
 ### Run digest (ADR 0227)
 
-`run-digest.js` keeps `<run-root>/digest.json`, the size and sha256 of `ledger.md` and `trace.log` as `scope.js` and the hooks last
+`run-digest.js` keeps `<run-root>/digest.json`, the size and sha256 of `ledger.md` and `trace.jsonl` as `scope.js` last
 wrote them, under `digest.lock`, a lock created exclusively whose holder removes it. A waiter breaks `digest.lock` when the process its
 token names is dead. A waiter also breaks `digest.lock` when the lock is older than `LOCK_STALE_MS` (30 s). A waiter waits for a live holder without a budget. A process that
 holds a root's lock and takes it again runs inside its own hold. Neither file is pushed with the run state. `run-check.js`'s
@@ -491,41 +483,18 @@ holds a root's lock and takes it again runs inside its own hold. Neither file is
 `writtenRoot` for every verb that names `--root` and writes
 (`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `deploy set`,
 `base set`, every `suite` subcommand), and `init`, `open`, and `test` call it in their own verbs. A file that
-differs, or that was deleted while its digest was present, prints one stderr warning naming the file and appends a `tamper <file>`
-trace line. The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
+differs, or that was deleted while its digest was present, prints one stderr warning naming the file and writes no record.
+The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
 No hook refuses an edit of either file. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
 `tests/scope-digest.test.js` holds its cases.
 
-`trace`, `windows`, and `untraced` only read (ADR 0227, ADR 0261): none writes a trace line, a ledger change, or a
-digest, and none runs a test. Each grading verb prints a verdict or the trace lines its caller named (INV-0196).
-
-- **`windows --slice <id|scope>`** prints one line per run of an implementer dispatch of the slice, `<dispatch id> <slice> <from>
-  <until|open>`, the times of the run's first line and of the boundary line that ends it. A slice with no implementer dispatch,
-  such as a `lite` slice, prints `no window: slice <id> has no implementer dispatch`. `trace-window.js`'s `windowsOf` derives each
-  **Window** by position in the file, never by timestamp: a run starts at an implementer `dispatch` line or a `dispatch-resume` of one.
-  It ends at the first boundary line after its `dispatch-end` (any outcome), or after its start when no end of its own follows.
-  With no such boundary line, it runs to the trace's end. A boundary line is a `dispatch` line of the run's own slice, except one of
-  `slice-readiness-reviewer` or `intent-challenger`, or a `dispatch-resume` of a reviewer's dispatch of that slice. A root with no `ledger.md` is refused.
-  The agent type matches on the name part of a plugin-scoped type.
-- **`trace`** prints every recorded line that passes the filters given, byte-identical and in file order. `--slice`, `--kind` (a comma
-  list of `edit`, `run`, `run-start`, `dispatch`, `dispatch-bind`, `dispatch-end`, `dispatch-resume`, `ledger`, `tamper`, or the
-  older releases' `verdict`, `final-verdict`, `revert`, `restore`, and the outcome kind of the removed run, whose lines count as no evidence), and `--window` combine as AND, and `--last <n>` keeps the last n
-  they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that matches nothing on a non-empty trace
-  prints `no match: the filter matched no line of this run's trace`.
-- **`untraced <base>..<tip> --slice <id|scope> [--window <dispatch id>] --root <run-root>`** lists, one line per path, the net changes
-  of the range's first-parent, non-merge commits that no `edit` line of the slice names, in every run of the `--window` dispatch or,
-  without it, in the whole trace: `<added|modified|deleted>\t<path>`, or `renamed\t<new>\t<old>`, sorted by path. Edit paths
-  compare root-relative, MSYS paths included (ADR 0150). It refuses a window given by time rather than by dispatch, naming `--window`, a missing `--root` or
-  `--slice`, a range that is not `<base>..<tip>` (a three-dot range included), and a root with no `ledger.md`. It parses its flags with
-  `traceFlags`, so a flag given twice and an unrecognized argument are refused. It writes one stderr note naming a `--slice` with no
-  trace line, and stdout stays the listing. The code lives in
-  `plugin/lib/untraced.js`, which also exports `netChanges`.
-- **A window id** that names no implementer dispatch, or a dispatch of another slice than `--slice`, is refused by name. Every flag needs
-  a value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb and
-  the flag.
-
-`tests/scope-windows.test.js`, `tests/scope-trace.test.js`, and `tests/scope-untraced.test.js`
-hold their cases.
+`trace` only reads (ADR 0227, ADR 0261): it writes no record, no ledger change, and no digest, and runs no test (INV-0196).
+It prints every record that passes the filters given as one JSON line (`jsonLine`), in file order, and skips every line
+`readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, or `docs-restart`) combine as AND, and
+`--last <n>` keeps the last n they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that
+matches nothing on a non-empty trace prints `no match: the filter matched no line of this run's trace`. Every flag needs a
+value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
+and the flag. `tests/scope-trace.test.js` holds its cases.
 
 `section`, `tier`, `dod-open`, `contained`, `red-evidence`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). A
 table or procedure whose every branch the ledger, `dod.md`, the run trace, a reference, or git decides lives in the verb, and a
@@ -583,7 +552,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   fetched commit objects, and `FETCH_HEAD`. It writes no ledger, trace, ref, index, or working tree. The code lives in
   `plugin/lib/contained.js`.
 - **`red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]`** reads what
-  `references/review-scope-mode.md`'s `### 4.2 Red evidence` judges, from the ledger's suite record and the trace's run lines, in
+  `references/review-scope-mode.md`'s `### 4.2 Red evidence` judges, from the ledger's suite record and the trace's run records, in
   the scope checkout (ADR 0255, INV-0191). A red record at the tip or an ancestor of it prints `red <sha> files=<failed files>`,
   the files coming from a `Failed` record that carries the record's own full SHA. It prints `covered <sha> by <commit>` instead
   where a later commit on the tip's ancestry holds passing runs that close it (ADR 0313). No run there failed. Each failed file passed
@@ -622,13 +591,11 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `slice-reviewer`, or `doc-reader`. It refuses an unknown pass and a verification pass with no denial recorded since the last
   reset. The code lives in `plugin/lib/denial.js`, over `tierOf` and `denialCount`.
 - **`consent --root <run-root>`** prints the operator's carried merge consent: `carried` or `none` (ADR 0268). It reads the
-  `ledger step set|clear|block` lines of `trace.log` after the last `step set submit`. `carried` means the latest `step set ship`
-  there ended in a `step block` naming `ship`. A ship step that ended in a `step clear`, a `step set`, or a block naming no ship
-  withdraws it, and a `step clear` that ends another step leaves it. An absent, empty, or unreadable trace, a trace with no
-  submit step, a trace that differs from the digest sidecar, and a trace with a `tamper trace.log` line after the last
-  `step set submit` print `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
-  records nothing. A writing verb's `checkRun` seals a trace edited outside `scope.js` again and records that tamper line, so
-  the line withdraws the consent where the digest no longer shows the edit. `/superdev:review` and `/superdev:document` ask it before
+  `step` records of `trace.jsonl` after the last one setting `submit`. `carried` means the latest ship step there ended in a
+  `step` record blocking `ship`. A ship step ends at the first `step` record after it, and any end but that block withdraws
+  it. An absent, empty, or unreadable trace, a trace with no submit step, and a trace that differs from the digest sidecar
+  print `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and records
+  nothing. `/superdev:review` and `/superdev:document` ask it before
   they start `/superdev:ship` on a scope at `submitted`. The code lives in `plugin/lib/consent.js`, over `readTrace` and
   `run-digest.js`'s `readSide` and `stateOf`.
 - **`route --root <run-root> [--merge <sha>] [--target <name>]… [--repair open|closed <key>]… [--repairs-failed|--repairs-none]`**
@@ -843,12 +810,12 @@ verb; a header already present keeps its line and position.
 The ledger's `**Step:**` line names the chain step a command has started and not yet completed: the open step
 (ADR 0140, ADR 0147). `step set <name>` writes it, `step clear` removes it, and `step block` records a stop. `<name>` is
 one of `plan`, `implement`, `review`, `document`, `submit`, `ship`, `verify-ship`, or `wrap-up`. A
-stage write to a new value completes the open step, and a same-value stage write leaves it. `step set` traces every
-call, so a repeated step is a new start. `step block` takes no argument and leaves the ledger as it is. It traces
-`step block <step>` when a step is open and traces nothing otherwise. A `planned` re-init keeps the open step.
-The review-step window reads the trace's step lines alone. It opens at a `step set review`. It ends at a `step clear`,
-a `step block`, or a `step set` of another step. Each chain skill writes and clears its own step. Final-reviewer and
-the checklist count only a `completed` dispatch end as a finished dispatch (ADR 0140, INV-0119).
+stage write to a new value completes the open step and appends a `step` record with `op` `clear`, and a same-value
+stage write leaves it. `step set` appends a record on every call, so a repeated step is a new start. `step set
+--session <id>` also names that session as the run lock's holder once `claude agents --json` lists it, and every other
+`step set`, `step clear`, `step block`, and stage move strips the holder (INV-0244, ADR 0329). `step block` takes no
+argument and leaves the ledger as it is. It appends a record naming the step when a step is open and appends nothing
+otherwise. A `planned` re-init keeps the open step. Each chain skill writes and clears its own step (ADR 0140).
 
 `publish` and `adopt` (ADR 0042) mirror the ledger to the scope anchor's **published snapshot**, and
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
@@ -1344,14 +1311,14 @@ join from any other value (`path.join(S3, 'docs', 'agents', 'verification.md')`)
 `tests/publish-kb-templates.test.js` runs the templates of `docs/agents/knowledge-base.md`, `tests/scope-ledger.test.js` pins a
 sentence of `plugin/references/scope-mode.md`). A `.md` path also reaches a suite whose text names a directory
 holding it, because a suite that lists or scans a directory reads every document in it
-(`tests/run-trace-spawn.test.js` lists `plugin/agents/`, `tests/invariant-check.test.js` scans `plugin/`). A named directory
+(`tests/spawn-guard.test.js` lists `plugin/agents/`, `tests/invariant-check.test.js` scans `plugin/`). A named directory
 is a `./` or `../` path string that resolves from `tests/` to a directory of the repository, or the literal segments of
 a `path.join` or `path.resolve` call. A call whose first argument is `__dirname` or a `./` or `../` literal is anchored at
 `tests/`. A bare relative literal (`'docs/agents'`, `path.join('docs', 'agents')`) names nothing, because suites build
 their fixture trees from such paths. A suite that scans a repository directory through a bare cwd-relative literal
 is therefore missed, so a suite names a repository directory from `__dirname` or with `../`. A call whose leading
 directory is `path.dirname(<name>)`, where the suite's own text assigns `<name>` a `require.resolve` of a relative path
-(`const hookPath = require.resolve('../plugin/hooks/run-trace.js')`), is anchored at that path's directory. Any
+(`const hookPath = require.resolve('../plugin/hooks/spawn-guard.js')`), is anchored at that path's directory. Any
 other `path.dirname(...)` names its literal tail, which matches that tail at any depth, so
 it may select a suite for a directory the suite does not scan and never misses one it does. A call whose leading
 directory is any other computed value (a variable, `os.tmpdir()`) builds a path in a fixture tree and names nothing. A directory built from
