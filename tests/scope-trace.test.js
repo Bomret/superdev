@@ -40,6 +40,15 @@ const fresh = (slug) => {
   return root;
 };
 
+test('superdev-view\'s trace fixture holds exactly the step records scope.js writes for step set plan, step set implement, and step clear, `ts` aside.', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'mods', 'superdev-view', 'hooks', 'trace-fixtures.ts'), 'utf8');
+  const fixture = JSON.parse(src.slice(src.indexOf('/* trace:start */') + 17, src.indexOf('/* trace:end */')));
+  const root = fresh('view-steps');
+  for (const argv of [['step', 'set', 'plan'], ['step', 'set', 'implement'], ['step', 'clear']]) ok([...argv, '--root', root]);
+  const written = fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8').trim().split('\n').map((l) => { const { ts, ...rest } = JSON.parse(l); return rest; });
+  assert.deepStrictEqual(written, fixture.filter((r) => r.kind === 'step'));
+});
+
 test('Only a step verb appends a record: set, block, and clear each append one `step` record, and a stage move closing the Step appends a clear.', () => {
   const root = fresh('steps');
   assert.deepEqual(records(root), [], 'init records nothing');

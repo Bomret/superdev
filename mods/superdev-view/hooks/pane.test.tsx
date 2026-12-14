@@ -6,11 +6,15 @@ const R = '/r/.superdev'
 const S = `${R}/scopes/pin`
 const FILES: Record<string, string> = {
   [`${S}/ledger.md`]: '**Stage:** implementing\n**Branch:** fix/pin\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 01 | #1 | Pin it | behavior | — | in-progress | — |\n',
-  [`${S}/trace.log`]: [
-    '2026-01-01T00:00:00Z 01 main dispatch superdev:implementer tu1 Build',
-    '2026-01-01T00:00:01Z 01 main dispatch superdev:slice-reviewer tu2 Review',
-    '2026-01-01T00:00:02Z 01 main dispatch-end superdev:slice-reviewer tu2',
+  [`${S}/trace.jsonl`]: [
+    '{"ts":"2026-01-01T00:00:00Z","slice":"scope","kind":"step","op":"set","name":"implement"}',
+    '{"ts":"2026-01-01T00:00:01Z","slice":"01","kind":"run","run":"path","outcome":"fail"}',
   ].join('\n'),
+}
+// `fs.stat` for this file's hand-wired cases: the trace as a file of its text's length, every other path absent.
+const traceStat = (files: Record<string, string>, path: string) => {
+  const f = path.endsWith('/trace.jsonl') ? files[path] : undefined
+  return f === undefined ? { deny: 'ENOENT' } : { value: { kind: 'file', size: f.length, mtimeMs: 0, isLink: false } as never }
 }
 const dir = (name: string) => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })
 const file = (name: string) => ({ name, kind: 'file' as const, size: 1, mtimeMs: 0, isLink: false })
@@ -33,8 +37,8 @@ test('clicking an active scope shows its log, back returns', async ($, on) => {
     const f = FILES[e.path]
     return f === undefined ? { deny: 'ENOENT' } : { value: f }
   })
-  // A run lock touched now: the never-ended implementer reads `running`, not `lock stale`.
-  on('fs.stat', async (_$, e) => (e.path === `${S}/run.lock` ? { value: { mtimeMs: Date.now() } as never } : { deny: 'ENOENT' }))
+  // A run lock touched now, so the page draws its age; the in-progress slice counts as running.
+  on('fs.stat', async (_$, e) => (e.path === `${S}/run.lock` ? { value: { mtimeMs: Date.now() } as never } : traceStat(FILES, e.path)))
   on('ui.open', async () => ({ value: { isPlaced: true as const } }))
   await $.command.run({ command: 'superdev-view', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
 
@@ -52,9 +56,12 @@ test('clicking an active scope shows its log, back returns', async ($, on) => {
   }
 })
 
-// A run with no end draws its elapsed time, which a rescan advances, so this trace ends every run.
+// A running slice and an open command draw their elapsed time, which a rescan advances, so this run ended both.
 test('a rescan with nothing changed writes no snapshot, so the pane does not redraw', async ($, on) => {
-  const files: Record<string, string> = { ...FILES, [`${S}/trace.log`]: `${FILES[`${S}/trace.log`]}\n2026-01-01T00:00:03Z 01 main dispatch-end superdev:implementer tu1 completed` }
+  const files: Record<string, string> = {
+    [`${S}/ledger.md`]: FILES[`${S}/ledger.md`]!.replace('in-progress', 'merged'),
+    [`${S}/trace.jsonl`]: `${FILES[`${S}/trace.jsonl`]}\n{"ts":"2026-01-01T00:00:03Z","slice":"scope","kind":"step","op":"clear"}`,
+  }
   let writes = 0
   on('state.set', async ($, e, next) => {
     if (e.key === 'snapshot') writes++
@@ -72,7 +79,7 @@ test('a rescan with nothing changed writes no snapshot, so the pane does not red
     const f = files[e.path]
     return f === undefined ? { deny: 'ENOENT' } : { value: f }
   })
-  on('fs.stat', async () => ({ deny: 'ENOENT' }))
+  on('fs.stat', async (_$, e) => traceStat(files, e.path))
   on('ui.open', async () => ({ value: { isPlaced: true as const } }))
   const run = () => $.command.run({ command: 'superdev-view', args: '', origin: { kind: 'composer' }, presentation: { isFullscreen: false, columns: 120 } })
   await run()
@@ -122,7 +129,7 @@ test('a held run lock draws its age on the overview row and on the scope page', 
   fakeRepo(on, files, lists, '/r', undefined, { [`${A}/run.lock`]: Date.now() - 5 * 60e3 })
   await $.command.run(runCommand)
   const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'terminal', ...P })
-  expect(await ui.find({ type: 'Text', text: /1 slices · DoD 0\/0 · 0 running · lock 5m/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /1 slices · DoD 0\/0 · 1 running · lock 5m/ })).toBeDefined()
   await ui.press(scopeLink('b'))
   expect(await ui.find({ type: 'Text', text: /· lock / })).toBeUndefined()
   await ui.press({ key: 'back' })
@@ -400,14 +407,13 @@ for (const [what, main, drafts, designs] of [
     expect(sorted(await cards($))).toEqual({ drafts: [...drafts], designs: [...designs] })
   })
 
-for (const [what, mtimes, count] of [['a stale', () => ({ [`${A}/run.lock`]: Date.now() - 2 * 3600e3 }), 0], ['a held', () => ({ [`${A}/run.lock`]: Date.now() }), 1]] as const)
-  test(`the overview's running count ${count ? 'counts' : 'leaves out'} a never-ended dispatch under ${what} run lock`, async ($, on) => {
+for (const [what, mtimes] of [['a stale', () => ({ [`${A}/run.lock`]: Date.now() - 2 * 3600e3 })], ['a held', () => ({ [`${A}/run.lock`]: Date.now() })]] as const)
+  test(`the overview's running count reads the ledger's in-progress and in-review slices under ${what} run lock`, async ($, on) => {
     const { files, lists } = repo()
-    files[`${A}/ledger.md`] = ledger('implementing', [['01', 'todo']])
-    files[`${A}/trace.log`] = '2026-01-01T00:00:00Z scope main dispatch superdev:final-reviewer f1 Final s1'
+    files[`${A}/ledger.md`] = ledger('implementing', [['01', 'in-progress'], ['02', 'in-review'], ['03', 'todo']])
     delete files[`${ROOT}/scopes/b/ledger.md`]
     fakeRepo(on, files, lists, '/r', undefined, mtimes())
     await $.command.run(runCommand)
     const ui = await $.ui.mount({ plugin: 'superdev-view', surface: 'terminal', ...P })
-    expect(await ui.find({ type: 'Text', text: new RegExp(`^0/1 slices · DoD 0/0 · ${count} running · lock `) })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /^0\/3 slices · DoD 0\/0 · 2 running · lock / })).toBeDefined()
   })

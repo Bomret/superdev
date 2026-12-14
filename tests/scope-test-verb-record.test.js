@@ -67,6 +67,12 @@ test('A passing and a failing file run leave two start and two run records with 
     assert.deepEqual(Object.keys(all[i - 1]).filter((k) => k !== 'procStart'), ['ts', 'slice', 'kind', 'id', 'run', 'pid', 'boot'], 'the start record\'s fields');
   }
   assert.equal(all[3].tail, `tails/${all[3].id}.log`, 'the failing run names its Output tail');
+  // superdev-view's trace fixture holds run records with exactly the keys scope.js writes, `ts` aside.
+  const src = fs.readFileSync(path.join(__dirname, '..', 'mods', 'superdev-view', 'hooks', 'trace-fixtures.ts'), 'utf8');
+  const fixture = JSON.parse(src.slice(src.indexOf('/* trace:start */') + 17, src.indexOf('/* trace:end */')));
+  for (const rec of fixture.filter((x) => x.kind === 'run')) {
+    assert.deepEqual(Object.keys(rec), Object.keys(all[1]).filter((k) => k !== 'ts'), 'a fixture run record carries the keys scope.js writes');
+  }
 });
 
 test('focused and whole are refused naming test path and test full, run nothing, and write no line (ADR 0313).', () => {

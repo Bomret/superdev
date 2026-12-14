@@ -1,36 +1,26 @@
 export type Slice = { id: string; title: string; status: string }
+// One `trace.jsonl` record the event log reads: a `step` record's `op` and `name`, a `run` record's `run` (the run
+// kind) and `outcome`, each '' when the record lacks it. `at` is the record's `ts` as a time.
+export type TraceRecord =
+  | { kind: 'step'; at: number; slice: string; op: string; name: string }
+  | { kind: 'run'; at: number; slice: string; run: string; outcome: string }
 // One line of a scope's event log (ADR 0141), oldest first. `command` is a chain command the trace records as
 // started: its duration runs to its end, or to now while it runs. `wait` is the time between one command's end and
-// the next command's start, a minute or more. `stage` is a stage write after implement, in a trace with no step
-// lines and a stage write past merged. `tamper` is a `tamper` trace line (ADR 0227): scope.js found `file` (`ledger.md` or
-// `trace.log`) changed outside scope.js. `run` is one run of a dispatch, placed at its start (a resumed run at its resume): `ms` is its
-// duration once it ended (`isEnded`), else the time from its start to now; `outcome` is its dispatch outcome ('' when none is
-// recorded). `isLockStale` marks a run with no recorded end in a scope whose run lock is an hour old or older, or absent:
-// the run lock calls such a run dead, so it draws `lock stale` in place of `running` and its time. `date` opens a new day: the
-// flat log reads a group on the day where it sits, and a group's own lines start from the day of its header's `at`.
+// the next command's start, a minute or more. `date` opens a new day.
 export type LogEntry =
   | { kind: 'date'; at: number }
   | { kind: 'command'; at: number; name: string; ms: number; isDone: boolean; isBlocked: boolean }
   | { kind: 'commandEnd'; at: number; name: string; ms: number; isBlocked: boolean }
   | { kind: 'wait'; at: number; ms: number }
-  | { kind: 'stage'; at: number; stage: string }
-  | { kind: 'tamper'; at: number; file: string }
-  | { kind: 'run'; at: number; type: string; slice: string; isResumed: boolean; isEnded: boolean; ms: number; outcome: string; isLockStale?: true }
-  | { kind: 'slice'; at: number; id: string; title: string; status: string; ms?: number; isRunning: boolean; review: number; isOpenByDefault: boolean; entries: LogEntry[] }
-  | { kind: 'sliceEnd'; at: number; status: string; ms?: number }
-  | ({ kind: 'sliceSummary'; at: number; id: string } & SliceSummary)
-// `slice` is one slice's group, placed where the first trace line naming the slice falls, and holding every later line
-// that names it. `at` is its first `in-progress` line, else its first line. `status` is its latest ledger status ('' with
-// none). `ms` runs from the first start to the last end of a merged or blocked slice, or to now while it is in progress
-// (`isRunning`), and is absent otherwise. `review` counts its completed slice-reviewer dispatches. `isOpenByDefault` is
-// false for a merged slice with no run still open. Inside a group, `sliceEnd` is an end line the header does not stand
-// for: the end of an earlier stretch of a slice that ran more than once, or an end whose status a later merged or blocked
-// line changed with no start between (`ms` from that stretch's start, absent with none), and `sliceSummary` counts the trace lines naming the
-// slice in one stretch: `path` and `suite` runs failed and passed, and completed slice-review rounds.
-export type SliceSummary = { path: { fail: number; pass: number }; suite: { fail: number; pass: number }; review: number }
-// `running`: the dispatches whose last run has no recorded end, unless the run lock is stale, plus the slices started and
-// not yet merged or blocked, whatever the lock. `ahead`: the commands still ahead in chain order,
-// 'closed' once the scope closed, or null when the log names none.
+  | ({ kind: 'slice'; at: number | null; id: string; title: string; status: string; ms?: number; isRunning: boolean } & SliceSummary)
+// `slice` is one slice's group, drawn as its header alone. `at` is its first `run` record's time, null for a slice the
+// ledger lists with no `run` record. `status` is its current ledger status ('' for a slice the ledger lacks), and
+// `isRunning` is that status reading `in-progress` or `in-review`. `ms` runs from the first to the last `run` record,
+// or from the first to now while the slice runs, and is absent with no `run` record. `path` and `suite` count its
+// `path` runs and its `full` runs by outcome.
+export type SliceSummary = { path: { fail: number; pass: number }; suite: { fail: number; pass: number } }
+// `running`: the slices the ledger reads `in-progress` or `in-review`. `ahead`: the commands still ahead in chain
+// order, 'closed' once the scope closed, or null when the log names none.
 export type EventLog = { entries: LogEntry[]; running: number; ahead: string[] | 'closed' | null }
 export type Progress = { done: number; total: number }
 export type Scope = {
@@ -44,7 +34,7 @@ export type Scope = {
   // The run's Minor queue: the slice ids under the ledger's `**Minors:**` line, empty with none.
   minors: string[]
   log: EventLog
-  // When the trace records the closed stage write; null for an open scope or a trace with none.
+  // A closed scope's last `step` record time; null for an open scope or a trace with no step record.
   closedAt: number | null
 }
 // `isDraft` from the frontmatter's `status: draft` alone (ADR 0112); `status` is the body's `**Status:**` line, if any.
@@ -70,7 +60,6 @@ declare module 'claude-code' {
       snapshot: Snapshot | null
       selected: string | null
       sections: Record<string, boolean> // overview section id -> open, set by a press
-      groups: Record<string, boolean> // `<scope>/<slice id>` -> slice group open, set by a press
     }
   }
 }
