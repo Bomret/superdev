@@ -5,6 +5,8 @@
 // categories, and the form of each qualified `scope` or `docs` tag (ADR 0233, INV-0189, INV-0137, ADR 0285).
 // With a slices map holding several components, it also checks the owner of each line on a shared anchor.
 // It then checks each component's own `Reachable:` and `Release risk:` lines (ADR 0311, INV-0233).
+// With `--plan`, the check plan runs before it writes an anchor, it also needs exactly one Structural line,
+// `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, one plain line on a shared anchor too (ADR 0330).
 
 const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
@@ -15,6 +17,8 @@ const { takeOption } = require('./options.js');
 const { readSlices, readEdges, ownerOf, integratingOwner, missingOwnLines } = require('./dod-owner.js');
 
 const ABSORBS_MARKER = '**Absorbs:**';
+const STRUCTURAL_MARKER = '**Structural:**';
+const STRUCTURAL_RE = /^\*\*Structural:\*\* (?:yes|no) — (.*)$/;
 const CITATION_RE = /\(triage (#\d+|[A-Z][A-Z0-9_]*-\d+)\)/g;
 const CODE_SPAN_RE = /(`+)[\s\S]*?\1/g;
 const RELEASE_RISK_CATEGORIES = ['rollback', 'deploy-window data compatibility', 'consumer compatibility', 'production visibility'];
@@ -80,7 +84,21 @@ function absorbsEntries(masked) {
   return [...new Set(entries.filter((e) => STORE_REF_RE.test(e)))];
 }
 
+// The Structural line problems of a `--plan` check: each unfenced line whose trimmed start is the label is read, so a
+// checklist item, a mid-line label, and a label inside a code span count for nothing (ADR 0330, INV-0189).
+function structuralProblems(masked) {
+  const lines = masked.map((l) => l.trim()).filter((l) => l.startsWith(STRUCTURAL_MARKER));
+  if (!lines.length) return [`no Structural line: add "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
+  if (lines.length > 1) return [`${lines.length} Structural lines: keep exactly one`];
+  const m = STRUCTURAL_RE.exec(lines[0]);
+  if (m && m[1].trim() && m[1].trim() !== '<reason>') return [];
+  return [`malformed Structural line: ${lines[0]} — accepted form "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
+}
+
 function verbDodCheck(args, stdinRaw) {
+  const planAt = args.indexOf('--plan');
+  if (planAt >= 0 && args.indexOf('--plan', planAt + 1) >= 0) fail('dod-check --plan given twice');
+  if (planAt >= 0) args.splice(planAt, 1);
   const slicesFile = takeOption(args, '--slices-file');
   const edgesFile = takeOption(args, '--edges-file');
   if (args.length) fail(`dod-check takes no argument "${args[0]}"`);
@@ -113,6 +131,7 @@ function verbDodCheck(args, stdinRaw) {
     if (!texts.some((t) => t.startsWith('Reachable:'))) problems.push('no criterion begins with Reachable:');
     for (const category of unnamedRiskCategories(texts)) problems.push(`no Release risk: criterion names ${category}`);
   }
+  if (planAt >= 0) problems.push(...structuralProblems(masked));
   if (problems.length) fail('dod-check refused:\n' + problems.join('\n'));
 }
 
