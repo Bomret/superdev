@@ -89,6 +89,9 @@ as **Read an anchor line** reads it.
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** <key>[, <key>]` (every seeding intent record's key),
   revising the line in place on an append seeded from another one.
+- **Record the Structural line:** append `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`
+  (the plan's structural verdict), revising the line in place on an append, and appending it on an append
+  onto an anchor that carries none.
 
 ## Absorbed records
 
@@ -171,7 +174,7 @@ as the filter joins it, and a description still holding a slice-id tag is a fail
   back: a `fields.parent.key` that is not the Epic's is a failed write, named with that repair `PUT`, and ends
   `/plan` reporting failure, as a slice create's missing parent does. The lone issue is never edited, with three
   exceptions: each anchor line it carries (`**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
-  `**Absorbs:**`, `**Intent:**`) **migrates to the new Epic's own description** and is removed from the lone
+  `**Absorbs:**`, `**Intent:**`, `**Structural:**`) **migrates to the new Epic's own description** and is removed from the lone
   issue, it gains the Epic as its parent, since the Epic is the anchor now, and where a Repairs line migrates,
   its `repair` label moves too. The Epic's read-back looks for each migrated line, and the lone issue's for each
   line's absence. The new Epic carries the feature label from its create, and gains `repair` as **Record the

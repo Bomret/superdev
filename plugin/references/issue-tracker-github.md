@@ -42,6 +42,8 @@ written from `references/issue-tracker-github-plan.md`.
   - `**Repairs:** #<n>`: the scope anchor of the feature this one repairs. It blocks nothing.
   - `**Absorbs:** #<n>[, #<n>]`: every open triage record the scope absorbed. It blocks nothing.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
+  - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
+    writes it, an anchor without it reads as unjudged, and it blocks nothing.
 - Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices carry the
   feature label, reference the epic (`#<epic>`), and are its **sub-issues**. A single-slice feature has
   **no epic**: the lone slice's `acceptance` checklist is the DoD.

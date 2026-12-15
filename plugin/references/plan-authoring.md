@@ -273,8 +273,8 @@ the lone slice's `acceptance` into a new epic as the global Definition of Done, 
 leave the lone slice byte-identical.
 
 - **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice.
-- The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, and the Intent line
-  (`plan-contract.md`'s `## Scope anchor`).
+- The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, the Intent line,
+  and the Structural line (`plan-contract.md`'s `## Scope anchor`).
 - **The `repair` label** → the second exception: where a Repairs line moves, the label moves with it. The new epic
   gains `repair` as the store document's **Record the Repairs line** adds it, read back, and the lone slice loses it.
   Nothing else about the slice changes, except the parent link the store document's `## Append mode` writes.
