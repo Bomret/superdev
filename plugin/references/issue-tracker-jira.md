@@ -216,8 +216,17 @@ allows is skipped by every listing below.
   the *Slice* role allows. An anchor-type issue never decomposed is no slice.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** <key>` line off the anchor's own
   description (`GET <base>/rest/api/3/issue/<key>?fields=description`, or the **List feature slices**
-  response), read through **Read an anchor line**, which owns the first-line rule. No such line means no
-  dependency.
+  response), read through **Read an anchor line**, which owns the first-line rule. It is one of two waits,
+  each judged on its own: the line, and every native outside blocker on the anchor (**The native blockers**
+  below). The anchor waits while either is unsatisfied. Return the line's verdict and each native outside
+  blocker with its verdict. No such line means no line dependency.
+  - **The native blockers.** The anchor's "is blocked by" links of the **`depends-on` link type**, read
+    through **Read a slice** on the anchor. A link whose `inwardIssue.key` is a slice in the feature's listing,
+    or on a shared anchor a slice **List an anchor's slices in every repository** holds, is discarded and
+    reported, naming the key: it holds nothing. Every other link is an outside blocker on the anchor, carried
+    with its `key` and weighed through **Weigh an outside blocker** on each read. A failed anchor read is a
+    failed read of its blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its
+    state** below judge the line alone, never a native blocker.
   - **The value guard.** The value is one store reference matching `[A-Z][A-Z0-9_]+-[0-9]+`. Any other
     value satisfies nothing, reaches no further store call, and is reported naming the anchor.
   - **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,summary,status,resolution,parent`.
@@ -538,4 +547,24 @@ own `acceptance`.
   through **Read a slice**: a done status (**Done**) whose `fields.resolution.name` is not the *Abandoned resolution*
   satisfies it. A blocker closed as abandoned never satisfies it, and a done blocker carrying no resolution does. A sibling
   blocker the gated slice's `**Gate:**` line names is satisfied by **Read a slice's gates** alone, never by Done
-  (INV-0222). Any other blocker outside the feature's slice set stays outside it.
+  (INV-0222).
+- **The feature's own anchor.** An "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
+  is the anchor's own `key` is discarded and reported, naming the key. It holds nothing.
+- **An outside blocker.** Any other "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
+  names no slice in the feature's listing, and on a shared anchor no sibling slice, is an **outside blocker**
+  (`plan-contract.md` → *Outside blocker*): a bug to fix first, or another feature's issue, in this project or
+  another. Carry it with its `key`, which names its project (INV-0242), and never discard it. A slice listing
+  cut short is a failed read, never a reclassification of a blocker as outside.
+- **Weigh an outside blocker.** Read it each time a consumer weighs the slice, through **Read a slice** with its
+  `key`. The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+  - **Done** (**Done**) → `abandoned` when `fields.resolution.name` is the *Abandoned resolution*. Otherwise
+    `satisfied`, a done blocker carrying no resolution included.
+  - **Not done** → `open`.
+  - **Unreadable** → a `404`, which answers both for a deleted issue and for one the login cannot see, any
+    other failure, or a response whose `key` differs from the linked `key` (a moved issue): `unreadable`,
+    reported naming the key and the read that failed. This store reports no deletion apart from that `404`, so
+    no deleted blocker satisfies the wait.
+  - **No pull request.** A Jira issue link names an issue, never a pull request, so no outside blocker here is
+    one.
+- **The close-reason limit.** Only the *Abandoned resolution* reads as abandoned, so an issue done with another
+  resolution, a won't-fix one included, satisfies the wait.

@@ -1947,6 +1947,15 @@ Breaks: silently
 Check: none — whether a finding states a defect or an enhancement is a judgment no test can check; final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-full*.md, plugin/agents/final-reviewer.md
 
+### INV-0251
+
+Class: correctness
+Concepts: Outside blocker, Slice, Scope anchor, Anchor dependency
+Statement: A slice or a scope anchor that carries an outside blocker never starts while that blocker is open, closed as abandoned, or unreadable, except an anchor whose wait the operator overrode with a yes to the anchor-wait question implement or the conductor asks, and every place that holds work on it names the blocker by repository and number, so a native relation is never ignored and never stalls a run silently (ADR 0330).
+Breaks: silently
+Check: none — the store seeds, implement's runnable set, and status's buckets are prose an agent follows at runtime; final-reviewer's invariant compliance judges each blocker read and each wait
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/implement-lite.md, plugin/references/implement-full.md, plugin/skills/implement/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
+
 ### INV-0252
 
 Class: architecture

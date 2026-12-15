@@ -124,8 +124,10 @@ when all of these conditions hold:
 - No run of the anchor has gone past the `planned` stage.
 - The anchor's label matches the filter, where you give one.
 - The anchor's dependency is closed, or is another anchor that stays in the set.
+- Each outside blocker on the anchor is satisfied, or is another anchor that stays in the set. An outside blocker
+  is a native blocker relation that names an issue outside the feature, such as a bug to fix first.
 
-The afk run leaves out every anchor in a dependency cycle. It names each anchor it leaves out, with the reason.
+The afk run leaves out every anchor in a dependency cycle. Two anchors that block each other natively form a cycle too. It names each anchor it leaves out, with the reason.
 
 Before the first session starts, `/superdev:afk` prints the set in run order: by dependency, then oldest first.
 Typing the command is your merge consent for exactly that set. An anchor outside the printed set never joins the run.
