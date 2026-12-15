@@ -234,10 +234,10 @@ outside the Definition-of-Done checklist.
   `scope.js dod-check --plan` refuses a drafted anchor with none, with two or more, or with a malformed one, at plan
   time only. The scope review's anchor check runs without `--plan` and reads no Structural line.
 - An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no`.
-- An append revises the line in place, and adds it to an anchor that carries none.
+- An append revises the line in place, and adds it to an anchor that carries none. An append joining a shared anchor
+  adds it only when the anchor lacks one, and otherwise leaves it as it stands.
 - A shared anchor carries one plain line, for the whole feature.
 - Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
-- It blocks nothing.
 
 **A shared anchor.** Applies to a scope anchor holding slices of more than one repository, each slice under its own
 repository's Repository component (ADR 0285). Only a repository with a Repository component sees one: its store

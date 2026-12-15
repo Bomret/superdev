@@ -14,7 +14,8 @@ docs to a knowledge base. It needs no other plugin.
   small **vertical slices**, each one green on its own. Every plan states whether the feature is structural:
   whether it adds or removes a module, moves a seam, or changes a dependency direction. A structural feature
   gets the repository's **target architecture** amended in `docs/architecture.md`. A new plan in a repository
-  without that file writes it for a structural feature, and offers to write it for any other. Implement builds
+  with no marked target (`docs/architecture.md` absent, or without the `superdev: architecture` frontmatter) writes it
+  for a structural feature, and offers to write it for any other. Implement builds
   toward that file, and review judges the code against it.
 - `/superdev:implement` builds the slices. A plan of 3 behaviour slices or fewer runs test-first, inline,
   however many rename or documentation slices it holds. A plan with more behaviour slices runs in parallel, one

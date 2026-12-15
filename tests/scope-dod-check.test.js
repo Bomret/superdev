@@ -188,7 +188,7 @@ test('With --plan, no Structural line, or one only a checklist item carries, is 
 test('With --plan, two Structural lines, or a malformed verdict, separator, or reason, are refused naming the line and the form.', () => {
   assert.deepStrictEqual(refusal(plan(planBody('**Structural:** no — a', '**Structural:** yes — b'))), ['2 Structural lines: keep exactly one']);
   const form = 'accepted form "**Structural:** yes — <reason>" or "**Structural:** no — <reason>"';
-  for (const bad of ['**Structural:** Yes — a reason', '**Structural:** no - a reason', '**Structural:** no – a reason', '**Structural:** no — ', '**Structural:** no —   ', '**Structural:** no — <reason>', '**Structural:** maybe — a reason', '**Structural:** no']) {
+  for (const bad of ['**Structural:** Yes — a reason', '**Structural:** no - a reason', '**Structural:** no – a reason', '**Structural:** no — ', '**Structural:** no —   ', '**Structural:** no — <reason>', '**Structural:** no — <reason> TBD', '**Structural:** maybe — a reason', '**Structural:** no']) {
     assert.deepStrictEqual(refusal(plan(planBody(bad))), [`malformed Structural line: ${bad.trim()} — ${form}`], bad);
   }
 });
@@ -206,13 +206,13 @@ test('Without --plan, a review-scope-shaped body with no Structural line passes 
   assert.ok(r.ok && r.out === '', 'no --plan reads no Structural line: ' + (r.err || ''));
 });
 
-test('With --plan and a shared map, one plain Structural line passes and none is refused; --plan in any position, twice refused, --plan=x unknown.', () => {
+test('With --plan and a shared map, one plain Structural line passes and none is refused; --plan in any position, a repeated --plan refused, --plan=x unknown.', () => {
   const sharedBody = shared('- [ ] it serves — 01');
   r = call(['dod-check', '--slices-file', SHARED, '--plan'], sharedBody + '\n**Structural:** no — one plain line\n');
   assert.ok(r.ok, 'a shared anchor passes with one plain line: ' + (r.err || ''));
   assert.deepStrictEqual(refusal(plan(sharedBody, '--slices-file', SHARED)), [NO_LINE]);
   r = plan(planBody('**Structural:** no — a'), '--plan');
-  assert.ok(!r.ok && /dod-check --plan given twice/.test(r.err), r.err);
+  assert.ok(!r.ok && /dod-check takes no argument "--plan"/.test(r.err), r.err);
   r = call(['dod-check', '--plan=yes'], planBody('**Structural:** no — a'));
   assert.ok(!r.ok && /dod-check takes no argument "--plan=yes"/.test(r.err), r.err);
 });

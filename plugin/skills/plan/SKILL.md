@@ -236,7 +236,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A settled invariant.** Applies to a rule the system may never break that the interview settles. Record it in the register `references/domain-modeling.md` describes. A slice-specific requirement goes to that slice's `spec` instead.
 
-**The target's first write.** Applies to a new plan in a repository with no marked target, whose feature is structural, or whose operator asks for a target: a yes to §1's **The bootstrap question**, or a plan whose operator asks. A structural append or repair in a repository with no marked target writes no first target, and says so (INV-0251). A plan whose feature is not structural, and whose operator asks for no target, writes no target. Write the target as a capture before §3 decomposes, by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
+**The target's first write.** Applies to a new plan in a repository with no marked target, whose feature is structural, or whose operator asks for a target: a yes to §1's **The bootstrap question**, or a plan whose operator asks. A structural append or repair in a repository with no marked target writes no first target, and says so (INV-0251). A plan whose feature is not structural, and whose operator asks for no target, writes no target. Write the target as a capture before §3 decomposes, or at the breakdown where the operator corrects the verdict to `yes` there (§5's **The breakdown**), by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
 
 - **An unmarked file at the path** → ask once: convert it, its content seeding the derivation below, or skip the target for this plan. A skip leaves the file unchanged. Never overwrite the file without the operator's yes (INV-0247).
 - **Greenfield**, no existing code for the feature's modules to join → interview for the target's modules, their dependency direction, and its seams, one question at a time.
@@ -304,7 +304,7 @@ A triage record already written is amended instead, through the store's own `## 
 **The breakdown.** Applies to every plan. Present it as a numbered list: per slice, title, `depends-on`, and the Definition of Done criteria it covers, the same tags §3 wrote. Where the store document allows more than one slice type, add each slice's type, picked by the configured "use for" lines and falling back to the default.
 
 - **Extending a feature** → present only the **new** slices.
-- **The structural verdict** → show §1's verdict and its reason, on an append too. On a new plan in a repository with no marked target, a verdict the operator corrects to `yes` here runs §2's **The target's first write** before any store write.
+- **The structural verdict** → show §1's verdict and its reason, on an append too. A verdict the operator corrects to `yes` here, on a new plan in a repository with no marked target, runs §2's **The target's first write**, and in a repository with a marked target, §2's **An amendment**, before any store write. Once that write lands, run §3's **The target** over the slice draft, run the readiness check again through **A changed slice set** where the slice set changed, and present the breakdown again for approval.
 - **The readiness check** → show its paraphrase and how you settled each finding beside the breakdown, or its `readiness check: not run — <reason>` line, so the one approval covers both.
 - **A plan that earns a `## Slice graph`** (plan-authoring.md's *Epic visuals* → *When to write them*) → show it here too.
 
@@ -364,7 +364,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A missing Intent call.** Applies to a plan document that states no `## Anchor lines` **Record the Intent line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. A failed Intent write is reported once, and the filed scope stands.
 
-**A missing Structural call.** Applies to a plan document that states no `## Anchor lines` **Record the Structural line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. The anchor check still passes on the drafted body, which carries the line.
+**A missing Structural call.** Applies to a plan document that states no `## Anchor lines` **Record the Structural line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. Only the store write is skipped, as **The anchor check** states.
 
 **Deleting the draft.** Applies once the Definition of Done is durably in the slice store. Delete the draft and the slice draft.
 

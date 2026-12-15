@@ -161,7 +161,7 @@ function usage() {
     '                                     (<from> blocked by <to>), <from> <to> gate for an edge a **Gate:** line marks;',
     '                                     --plan (plan time) also needs exactly one unfenced line starting **Structural:**',
     '                                     yes — <reason> or **Structural:** no — <reason>, refusing none, two or more, or a',
-    '                                     malformed one; a shared anchor needs one plain line',
+    '                                     malformed one, a reason holding the <reason> placeholder included; a shared anchor needs one plain line',
     '  dod-own --component <name> --slices-file <path>',
     '                                     stdin: an anchor body; stdout: its ## Definition of Done section, on a shared anchor',
     '                                     (the slices file, one <store-ref> <component> line per slice, holds another',

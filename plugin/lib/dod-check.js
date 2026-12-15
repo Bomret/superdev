@@ -91,13 +91,12 @@ function structuralProblems(masked) {
   if (!lines.length) return [`no Structural line: add "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
   if (lines.length > 1) return [`${lines.length} Structural lines: keep exactly one`];
   const m = VERDICT_RE.exec(lines[0].slice(STRUCTURAL_MARKER.length));
-  if (m && m[1].trim() && m[1].trim() !== '<reason>') return [];
+  if (m && m[1].trim() && !m[1].includes('<reason>')) return [];
   return [`malformed Structural line: ${lines[0]} — accepted form "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
 }
 
 function verbDodCheck(args, stdinRaw) {
   const planAt = args.indexOf('--plan');
-  if (planAt >= 0 && args.indexOf('--plan', planAt + 1) >= 0) fail('dod-check --plan given twice');
   if (planAt >= 0) args.splice(planAt, 1);
   const slicesFile = takeOption(args, '--slices-file');
   const edgesFile = takeOption(args, '--edges-file');
