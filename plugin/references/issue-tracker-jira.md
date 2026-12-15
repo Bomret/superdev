@@ -103,7 +103,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   def joined: [.content[]? | select(.type == "text") | if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end] | join("");
   ```
 - **Read an anchor line** (every anchor-line read of *Scope anchor*: Blocked by feature, Deploy, Repairs,
-  Absorbs, Intent): walk the description's `paragraph` nodes in document order, join each with the
+  Absorbs, Intent, and the read-back of a Structural line write): walk the description's `paragraph` nodes in document order, join each with the
   `joined` filter, and take the first paragraph whose joined text starts with the line's bold label, such as
   `**Blocked by feature:**`. A paragraph that quotes the label further in, such as a Definition of Done line
   or a spec line naming `` `**Deploy:**` ``, is no anchor line. No such paragraph means no line. The value is
@@ -187,6 +187,7 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | `**Repairs:**` | `<original-key>` | the scope anchor of the feature this one repairs; blocks nothing |
 | `**Absorbs:**` | `<key>[, <key>]` | every open triage record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
+| `**Structural:**` | `yes — <reason>` or `no — <reason>` | the plan's structural verdict; every plan writes it, an anchor without it reads as unjudged; blocks nothing |
 
 ## Scope anchor
 

@@ -72,6 +72,9 @@ looks for the line it appended or revised.
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** #<n>[, #<n>]` (every seeding intent record's
   reference), revising the line in place on an append seeded from another one.
+- **Record the Structural line:** append `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`
+  (the plan's structural verdict), revising the line in place on an append, and appending it on an append
+  onto an anchor that carries none.
 
 ## Absorbed records
 
@@ -134,8 +137,8 @@ edit's read-back looks for every rewritten tag, and a body still holding a slice
   `{ "sub_issue_id": <the lone slice's global id> }`, so the epic stays the feature's one root. That link is
   checked like every sub-issue link, by the parent read-back **Link a slice to its epic** states, and a miss
   ends `/plan` the same way. The lone issue is never edited, with three
-  exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, and
-  `**Intent:**` lines **migrate to the new epic's own body** and are removed from the lone issue, it
+  exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, `**Intent:**`,
+  and `**Structural:**` lines **migrate to the new epic's own body** and are removed from the lone issue, it
   gains the epic as its sub-issue parent, since the epic is the anchor now, and where a Repairs line
   migrates, its `repair` label moves too. The epic's read-back looks for each migrated line, and the lone
   issue's for each line's absence. The new epic gains `repair` as **Record the Repairs line** adds it, read

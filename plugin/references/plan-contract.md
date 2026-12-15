@@ -256,6 +256,20 @@ an absent line reads as no absorbed records, never as an error.
 - Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
 - It blocks nothing, and no command reads it.
 
+**The Structural line.** Applies to every anchor a plan writes. It reads `**Structural:** yes — <reason>` or
+`**Structural:** no — <reason>`: the plan's verdict whether the feature is a structural feature, the verdict word
+lowercase, the separator a space, an em dash, and a space, and the reason non-empty. It is **anchor-only**, and sits
+outside the Definition-of-Done checklist.
+
+- `/superdev:plan` writes exactly one on every anchor, through the store document's **Record the Structural line**.
+  `scope.js dod-check --plan` refuses a drafted anchor with none, with two or more, or with a malformed one, at plan
+  time only. The scope review's anchor check runs without `--plan` and reads no Structural line.
+- An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no`.
+- An append revises the line in place, and adds it to an anchor that carries none. An append joining a shared anchor
+  adds it only when the anchor lacks one, and otherwise leaves it as it stands.
+- A shared anchor carries one plain line, for the whole feature.
+- Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
+
 **A shared anchor.** Applies to a scope anchor holding slices of more than one repository, each slice under its own
 repository's Repository component (ADR 0285). Only a repository with a Repository component sees one: its store
 document's `## Scope anchor` section lists the anchor's slices in every repository and tells a shared anchor.

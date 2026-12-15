@@ -149,6 +149,15 @@ A new-feature plan loads neither reference.
 
 **A deploy question per repository.** Applies to a multi-repository plan on one shared anchor (**Sibling checkouts**). Ask the deploy question once per participating repository, this one included, against that repository's own `docs/agents/deployment.md`: read its posture with `scope.js config posture` run from that repository's checkout, and offer only that repository's targets. A repository whose posture is `none` or `absent`, or whose `## Targets` table is empty, is asked nothing and gets no line. Each answer becomes that repository's own `**Deploy (<component>):**` line (**Anchor-only lines**). A single-repository plan asks once and keeps the plain `**Deploy:**` line.
 
+**The structural verdict.** Applies to every plan kind, a new plan, an append, a repair, a single-slice plan, and a multi-repository plan, right after **The deploy question** and **A deploy question per repository**. State in one line whether the feature is a **Structural feature** and why, `Structural: yes — <reason>` or `Structural: no — <reason>`, so the operator can correct it. Restate it whenever a later answer revises the feature label or the solution shape. §5's breakdown shows it, and §6 writes it as the anchor's Structural line (ADR 0331).
+
+**The bootstrap question.** Applies right after the structural verdict, on a new plan, in a repository with no marked target (`${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker**). On a multi-repository plan only the invoking repository counts.
+
+- **A `no` verdict** → ask once whether to derive a target now. A yes runs §2's **The target's first write** in this plan, its run opening as for any capture. A no writes nothing, is remembered nowhere, and the next new plan asks again.
+- **A `yes` verdict** → run §2's **The target's first write**, with no extra question.
+- **An append, a repair, or a repository with a marked target** → ask nothing (INV-0252).
+- **An authorization to run unattended** → it answers nothing here: the operator answers the question.
+
 **The release-risk criteria.** Applies once the deploy question is answered. Emit them into the Definition of Done per `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s *The release-risk criterion*, which owns the categories, the line shape, and which plans carry them. Read the code first for what it shows (a schema or migration change, a name or format another surface consumes, a new request, event, or schedule handler), and ask the operator only what the code cannot answer, each question with a recommended answer.
 
 | Deploy state | The deploy-dependent categories (rollback, deploy-window data compatibility, production visibility) |
@@ -227,9 +236,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A settled invariant.** Applies to a rule the system may never break that the interview settles. Record it in the register `references/domain-modeling.md` describes. A slice-specific requirement goes to that slice's `spec` instead.
 
-**The structural verdict.** Applies to every plan kind, new, extend, and repair, once the solution shape settles. State in one line whether the feature is a **Structural feature** and why, so the operator can correct it. A plan whose feature is not structural, and whose operator asks for no target, writes no target and asks nothing about one.
-
-**The target's first write.** Applies to a structural feature, and to any plan whose operator asks for a target, in a repository with no marked target. Write the target as a capture before §3 decomposes, by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
+**The target's first write.** Applies to a new plan in a repository with no marked target, whose feature is structural, or whose operator asks for a target: a yes to §1's **The bootstrap question**, or a plan whose operator asks. A structural append or repair in a repository with no marked target writes no first target, and says so (INV-0252). A plan whose feature is not structural, and whose operator asks for no target, writes no target. Write the target as a capture before §3 decomposes, or at the breakdown where the operator corrects the verdict to `yes` there (§5's **The breakdown**), by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
 
 - **An unmarked file at the path** → ask once: convert it, its content seeding the derivation below, or skip the target for this plan. A skip leaves the file unchanged. Never overwrite the file without the operator's yes (INV-0247).
 - **Greenfield**, no existing code for the feature's modules to join → interview for the target's modules, their dependency direction, and its seams, one question at a time.
@@ -297,6 +304,7 @@ A triage record already written is amended instead, through the store's own `## 
 **The breakdown.** Applies to every plan. Present it as a numbered list: per slice, title, `depends-on`, and the Definition of Done criteria it covers, the same tags §3 wrote. Where the store document allows more than one slice type, add each slice's type, picked by the configured "use for" lines and falling back to the default.
 
 - **Extending a feature** → present only the **new** slices.
+- **The structural verdict** → show §1's verdict and its reason, on an append too. A verdict the operator corrects to `yes` here, on a new plan in a repository with no marked target, runs §2's **The target's first write**, and in a repository with a marked target, §2's **An amendment**, before any store write. Once that write lands, run §3's **The target** over the slice draft, run the readiness check again through **A changed slice set** where the slice set changed, and present the breakdown again for approval.
 - **The readiness check** → show its paraphrase and how you settled each finding beside the breakdown, or its `readiness check: not run — <reason>` line, so the one approval covers both.
 - **A plan that earns a `## Slice graph`** (plan-authoring.md's *Epic visuals* → *When to write them*) → show it here too.
 
@@ -317,9 +325,9 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Tag checks.** Applies to a plan with two or more slices. Before the epic is created, pipe the drafted body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags` with no map: it checks that every unjudged line carries a tag `dod-line` reads, and a refusal names each line to fix before anything is written. Once every slice issue exists, the plan document's tag rewrite runs `dod-tags --map-file <path>` as the producer of its body edit, the map holding one `<id> <reference>` pair per slice, so every store tag comes from the verb.
 
-**The anchor check.** Applies to every plan kind, a new plan, an append, and a repair, and to a single-slice plan, whose lone slice carries the Definition of Done. Before any store write, pipe the drafted anchor body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check`, beside the tag checks above. The drafted body carries the Definition of Done and the drafted anchor-only lines below, the Absorbs line included. On an append it carries the whole amended Definition of Done and the revised Absorbs line. A refusal names each problem on its own line: fix each named line in the draft and run the check again, and write nothing to the store until it passes.
+**The anchor check.** Applies to every plan kind, a new plan, an append, and a repair, and to a single-slice plan, whose lone slice carries the Definition of Done. Before any store write, pipe the drafted anchor body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check --plan`, beside the tag checks above. The drafted body carries the Definition of Done and the drafted anchor-only lines below, the Absorbs line included, and always the Structural line, also where the plan document states no call for it: the check then passes, and only the store write is skipped. On an append it carries the whole amended Definition of Done and the revised Absorbs line. A refusal names each problem on its own line: fix each named line in the draft and run the check again, and write nothing to the store until it passes.
 
-**A shared-anchor plan.** Applies to a multi-repository plan (§1's **Sibling checkouts**), and to every append onto an anchor the store document's `## Scope anchor` **Tell a shared anchor** call reports shared. The anchor check judges every line of the whole amended Definition of Done, so an existing line whose owner cannot be told is settled like a new one, and a line whose owner is clear keeps its tag. Write two `mktemp` files and pass them: `scope.js dod-check --slices-file <map> --edges-file <edges>`.
+**A shared-anchor plan.** Applies to a multi-repository plan (§1's **Sibling checkouts**), and to every append onto an anchor the store document's `## Scope anchor` **Tell a shared anchor** call reports shared. The anchor check judges every line of the whole amended Definition of Done, so an existing line whose owner cannot be told is settled like a new one, and a line whose owner is clear keeps its tag. Write two `mktemp` files and pass them: `scope.js dod-check --plan --slices-file <map> --edges-file <edges>`.
 
 - **The map.** One `<key> <component>` line per slice: every drafted slice id with its `repository` component, and on an append every existing slice's store reference with its component.
 - **The edges.** One `<from> <to>` line per `depends-on` (`<from>` blocked by `<to>`), each pair once, with ` gate` appended to each edge a `**Gate:**` line marks (§4's **A cross-repository gate**). On an append, an existing slice's `depends-on` links and `**Gate:**` lines come from the store document's **Read a slice** and **Read a slice's gates** calls (`${CLAUDE_PLUGIN_ROOT}/references/plan-extend.md` → *The ownership check*).
@@ -343,6 +351,7 @@ A triage record already written is amended instead, through the store's own `## 
 | `**Repairs:** #<original anchor>` | The repair choice planned this feature: through the plan document's `## Anchor lines` **Record the Repairs line** call, in the store's key notation, the key `plan-repair.md` read with `scope.js get anchor`. Write nothing to the original anchor, its `dod.md`, or its ledger. |
 | `**Absorbs:** #<n>[, #<n>]` | The operator picked records to absorb: through the plan document's `## Anchor lines` **Record the Absorbs line** call, naming every pick. An append that absorbs more keeps the records the line already names. |
 | `**Intent:** #<n>[, #<n>]` | §1 seeded this plan from an intent record: name that record, through the plan document's `## Anchor lines` **Record the Intent line** call, whether or not the intent turns out fully planned. A plan seeded from a local file or from nothing writes none. An append seeded from another record keeps the records the line already names. |
+| `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` | Every plan: §1's structural verdict, through the plan document's `## Anchor lines` **Record the Structural line** call. An append revises it in place, or adds it when the anchor lacks one. An append joining a shared anchor adds it when the anchor lacks one, and otherwise leaves it as it stands. A shared anchor carries one plain line. |
 
 **Connecting absorbed records.** Applies once the anchor's Absorbs line write succeeded. Make the plan document's `## Absorbed records` **Connect an absorbed record** call for every record this plan newly absorbed, handing it the anchor's reference and the feature label.
 
@@ -354,6 +363,8 @@ A triage record already written is amended instead, through the store's own `## 
 - **The record's lifecycle** → the call changes no status, label, parent, or assignee on the record. Only `/superdev:wrap-up` closes it.
 
 **A missing Intent call.** Applies to a plan document that states no `## Anchor lines` **Record the Intent line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. A failed Intent write is reported once, and the filed scope stands.
+
+**A missing Structural call.** Applies to a plan document that states no `## Anchor lines` **Record the Structural line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. Only the store write is skipped, as **The anchor check** states.
 
 **Deleting the draft.** Applies once the Definition of Done is durably in the slice store. Delete the draft and the slice draft.
 

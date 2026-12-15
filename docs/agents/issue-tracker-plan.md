@@ -62,6 +62,9 @@ looks for the line it appended or revised.
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** #<n>[, #<n>]` (every seeding intent record's
   reference), revising the line in place on an append seeded from another one.
+- **Record the Structural line:** append `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`
+  (the plan's structural verdict), revising the line in place on an append, and appending it on an append
+  onto an anchor that carries none.
 
 ## Absorbed records
 
@@ -123,7 +126,7 @@ tag, and a body still holding a slice-id tag is a failed write.
   new epic with `gh issue edit <lone> --repo Bomret/superdev --parent <epic>`, so the epic stays the
   feature's one root, and reads that parent back the same checked way. The lone issue is never edited
   otherwise, with two exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
-  `**Absorbs:**`, and `**Intent:**` lines **migrate to the new epic's own body** and are removed from the
+  `**Absorbs:**`, `**Intent:**`, and `**Structural:**` lines **migrate to the new epic's own body** and are removed from the
   lone issue, since the epic is the anchor now, and where a Repairs line migrates, its `repair` label moves
   too. The epic's read-back looks for each migrated line, and the lone issue's for each line's absence. The
   new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone issue loses it
