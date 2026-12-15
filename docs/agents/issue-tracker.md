@@ -338,10 +338,32 @@ run continues.
 List the feature's issues by label (**List feature slices**) and reconstruct slice fields from the mapping
 above, out of that one listing call. Each slice's blockers come from its `blockedBy.nodes`, after the
 cut-short check (*gh conventions*). Match each node's `url` (owner, repository, and number) against the
-slice set's issue URLs, never the bare `number`. Discard and report a blocker outside the feature's slice
-set, a same-numbered issue in another repository included: anyone with Issues write can add one, and
-honoring it stalls the run on a slice that never merges. No slice beneath the anchor (single-slice
-feature) → the global DoD is the lone slice issue's own `acceptance`.
+slice set's issue URLs, never the bare `number`. A node that matches a slice becomes that slice's
+`depends-on`. The listing carries no close reason, so each outside blocker takes one read of its own,
+**Weigh an outside blocker** below, each time a consumer weighs the slice. No slice beneath the anchor
+(single-slice feature) → the global DoD is the lone slice issue's own `acceptance`.
+
+- **The feature's own anchor.** A node whose `url` matches the anchor's own `url` is discarded and reported,
+  naming its repository and number. It holds nothing.
+- **An outside blocker.** A node whose `url` matches neither a slice nor the anchor is an **outside
+  blocker** (`plan-contract.md` → *Outside blocker*): a same-numbered issue in another repository, a bug to
+  fix first, or another feature's issue. Keep it with its owner, repository, and number, parsed from its
+  `url`, and its `url`, and never discard it.
+- **Weigh an outside blocker.** `gh api -i repos/<owner>/<repo>/issues/<n>`, the three values parsed from the
+  node's `url`, reading the HTTP status line. The verdict is `satisfied`, `open`, `abandoned`, or
+  `unreadable`:
+  - **`410`** → the issue was deleted: `satisfied`.
+  - **A pull request** (the response carries a `pull_request` key) → `satisfied` only once
+    `pull_request.merged_at` is not `null`. Otherwise `open`, closed unmerged included.
+  - **Closed, an issue** → `state_reason` `not_planned` is `abandoned` (**Close as abandoned**). Any other
+    `state_reason`, `completed` and `duplicate` included, is `satisfied`.
+  - **Open** → `open`.
+  - **Unreadable** → a `404`, any other failure, a response whose `html_url` differs from the node's `url`
+    (a moved issue, whose redirect `gh api` followed; a blocker in another repository is no moved issue), or
+    a response with no `html_url` or no `repository_url`: `unreadable`, reported naming the blocker and the
+    read that failed.
+  - **The close-reason limit.** Any close other than `not_planned` satisfies the wait, a close by hand as
+    won't-fix through `completed` included.
 
 ## Reverting native relations
 
@@ -355,5 +377,5 @@ Ambiguous, and its `**Depends on:**` lines are not read.
 
 ## Seed deviations
 
-- Seed deviation: the REST path and the token env var (*Configuration*, *REST conventions*, *Tooling*, "Read a slice's blockers", and the `/parent` reads of `## Scope anchor`) — this repository reaches GitHub through the `gh` CLI and its own login only, reading blockers and parents from the `blockedBy` and `parent` JSON fields (2026-12-10)
+- Seed deviation: the REST path and the token env var (*Configuration*, *REST conventions*, *Tooling*, "Read a slice's blockers", and the `/parent` reads of `## Scope anchor`) — this repository reaches GitHub through the `gh` CLI and its own login only, reading blockers and parents from the `blockedBy` and `parent` JSON fields, and each outside blocker's close reason from one `gh api repos/<owner>/<repo>/issues/<n>` read of its own (2026-12-15)
 - Seed deviation: the `scope.js` path in "Tick a criterion" (`node plugin/scripts/scope.js`, not `node ${CLAUDE_PLUGIN_ROOT}/scripts/scope.js`) — this repository dogfoods its own checkout's `scope.js` (2026-09-30)

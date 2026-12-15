@@ -62,10 +62,30 @@ written from `references/issue-tracker-github-plan.md`.
   the store's own responses, and never assemble one from the configured owner, repo, or base URL, a GHES
   `https://<host>/api/v3` base included. Never match by the bare `number`: a blocker in another repository
   can share a slice's number. Under the `gh` CLI, both reads go through `gh api`, so both sides carry the
-  API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison. **Discard
-  a blocker whose `url` matches no slice beneath the anchor, and report it**, naming its repository and
-  number: an issue of another repository sharing a slice's number, the anchor itself, or any other issue.
-  Anyone with Issues write can add one, and honouring it stalls the run on a slice that never merges.
+  API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison. A
+  `blocked_by` listing that fails or stops before its last page is a failed read of the slice's blockers,
+  never a reclassification of the blockers it dropped.
+  - **The feature's own anchor.** A blocker whose `url` matches the anchor's own `url` is discarded and
+    reported, naming its repository and number. It holds nothing.
+  - **An outside blocker.** A blocker whose `url` matches neither a slice beneath the anchor nor the anchor
+    is an **outside blocker** (`plan-contract.md` → *Outside blocker*): an issue of another repository
+    sharing a slice's number, a bug to fix first, or another feature's issue. Keep it with its repository
+    and number, both parsed from its `url`, and its `url`, and never discard it.
+  - **Weigh an outside blocker.** Read it each time a consumer weighs the slice:
+    `GET <url>`, the listed `url` itself, read with its HTTP status (under the `gh` CLI, `gh api -i
+    <url>`). The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+    - **`410`** → the store reports it deleted: `satisfied`.
+    - **Closed, an issue** → `state_reason` `not_planned` is `abandoned` (**Close as abandoned**). Any
+      other `state_reason`, `completed` and `duplicate` included, is `satisfied`.
+    - **A pull request** (the response carries a `pull_request` key) → `satisfied` only once
+      `pull_request.merged_at` is not `null`. Otherwise `open`, closed unmerged included.
+    - **Open** → `open`.
+    - **Unreadable** → a `404`, any other failure, a response whose `url` differs from the listed `url` (a
+      moved issue, whose redirect the read followed; a blocker in another repository is no moved issue),
+      or a response with no `html_url` or no `repository_url`: `unreadable`, reported naming the
+      blocker and the read that failed.
+  - **The close-reason limit.** `state_reason` is GitHub's own field, so any close other than
+    `not_planned` satisfies the wait, a close by hand as won't-fix through `completed` included.
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, wrap it
   into the request payload as a file, and send the edit by path only when every step succeeded:
   `gh api repos/<owner>/<repo>/issues/<number> > "$r" && jq -je .body "$r" > "$b" && <producer> < "$b" >
@@ -331,5 +351,7 @@ closed once the slice's commit lands on the scope branch.
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
 the mapping above, each slice's blockers through **Read a slice's blockers**. Fan the per-slice reads out in
-parallel. No epic among the results (single-slice feature) → the global DoD is the lone slice issue's own
-`acceptance`.
+parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
+stays with its slice, keyed by repository and number, and is weighed through **Weigh an outside blocker**
+each time a consumer weighs the slice, never once at load. No epic among the results (single-slice feature)
+→ the global DoD is the lone slice issue's own `acceptance`.
