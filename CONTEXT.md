@@ -251,10 +251,10 @@ _Avoid: "component" (that is the design sketch's actor), "service" (a deployment
 **Divergence**: a place where a repository's code differs from its **Target architecture**, recorded in the target's Divergences table with what the target says and what the code does. Code a slice adds or changes there follows the target. The existing code changes only in a slice planned for its migration, which removes the row.
 _Avoid: "tech debt" (broader, and unrecorded), "violation" (a divergence is known and accepted until a migration slice takes it)_
 
-**Structural feature**: a feature that adds or removes a module, adds or moves a seam, or changes a dependency direction of the **Target architecture**. Its plan writes the target where none exists, and amends it where one does. A feature that changes none of these leaves the target untouched (ADR 0323).
+**Structural feature**: a feature that adds or removes a module, adds or moves a seam, or changes a dependency direction of the **Target architecture**. Its plan amends the target where one exists. Where none exists, a new plan writes it for a structural feature, and a structural append or repair writes no first target. A feature that changes none of these leaves an existing target untouched (ADR 0323, ADR 0330, INV-0251).
 _Avoid: "architectural change" (vaguer, and names no test a plan can apply), "refactor" (a change type; a refactor need not be structural, and a structural feature need not be a refactor)_
 
-**Structural line**: the scope-anchor line `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, the plan's verdict whether the feature is a **Structural feature**. Every plan writes exactly one, outside the Definition-of-Done checklist, and `scope.js dod-check --plan` refuses an anchor without it. An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no` (ADR 0330).
+**Structural line**: the scope-anchor line `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, the plan's verdict whether the feature is a **Structural feature**. Every plan writes exactly one, outside the Definition-of-Done checklist, and `scope.js dod-check --plan` refuses an anchor without it. A plan document with no Record call writes no line, and the anchor lands without one. An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no` (ADR 0330).
 _Avoid: "architecture flag", "structural tag" (a tag is a criterion's slice reference)_
 
 ## Acceptance and verification

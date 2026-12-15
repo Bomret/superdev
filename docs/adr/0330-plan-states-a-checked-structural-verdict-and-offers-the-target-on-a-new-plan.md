@@ -10,8 +10,8 @@ to a new plan.
 
 ADR 0323 has `/superdev:plan` state in one line whether a feature is a **Structural feature**, "once the solution shape
 settles". That trigger names no step, and nothing checks the line. Between 2026-12-10 (v0.139.0) and 2026-12-15, 7 plan
-sessions ran with the verdict prose loaded, and none wrote the line. All 7 were toolchain, chore, or fix plans, so the
-right verdict was "not structural" each time, and a written line would still have produced no target. In a brownfield
+sessions ran with the verdict prose loaded, and none wrote the line. All 7 were toolchain, chore, or fix plans. The right verdict was "not structural" each time,
+and a written line would still have produced no target. In a brownfield
 repository the target's first write therefore happens only when the operator remembers to ask for it.
 
 ## Decision

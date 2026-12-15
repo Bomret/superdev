@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 
-**Amended by:** [ADR 0330](0330-plan-states-a-checked-structural-verdict-and-offers-the-target-on-a-new-plan.md), whose plan states the structural verdict at a named step, checks its anchor line, and runs the first write on a new plan only.
+**Amended by:** [ADR 0330](0330-plan-states-a-checked-structural-verdict-and-offers-the-target-on-a-new-plan.md), which has `/superdev:plan` state the structural verdict at a named step and check its anchor line. It runs the first write of the target on a new plan only.
 
 ## Context
 
