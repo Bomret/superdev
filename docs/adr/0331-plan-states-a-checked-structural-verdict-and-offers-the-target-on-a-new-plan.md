@@ -1,4 +1,4 @@
-# 0330: Plan states a checked structural verdict and offers the target on a new plan
+# 0331: Plan states a checked structural verdict and offers the target on a new plan
 
 **Status:** Accepted
 

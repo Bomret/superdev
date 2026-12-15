@@ -3,7 +3,7 @@
 // Suite for plugin/scripts/scope.js's `dod-check` verb: an anchor body's Absorbs line against its
 // `(triage <ref>)` citations, its `Reachable:` criterion, and its `Release risk:` categories (ADR 0233,
 // INV-0189, INV-0137), and, with a slices map holding several components, each line's owner on a shared anchor
-// (ADR 0311, INV-0233), and, with --plan, its one Structural line (ADR 0330). The shared directory and `call` come from tests/scope-setup.js.
+// (ADR 0311, INV-0233), and, with --plan, its one Structural line (ADR 0331). The shared directory and `call` come from tests/scope-setup.js.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -164,7 +164,7 @@ test('A malformed qualified tag is refused with its line named; a well-formed on
   assert.ok(r.ok, 'a body tagged scope (Billing API) passes: ' + (r.err || ''));
 });
 
-// The --plan cases (ADR 0330): a well-formed body with each Structural line given after the Non-goals section.
+// The --plan cases (ADR 0331): a well-formed body with each Structural line given after the Non-goals section.
 const planBody = (...lines) => [body(null), ...lines, ''].join('\n');
 const plan = (text, ...more) => call(['dod-check', '--plan', ...more], text);
 

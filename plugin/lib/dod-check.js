@@ -6,7 +6,7 @@
 // With a slices map holding several components, it also checks the owner of each line on a shared anchor.
 // It then checks each component's own `Reachable:` and `Release risk:` lines (ADR 0311, INV-0233).
 // With `--plan`, the check plan runs before it writes an anchor, it also needs exactly one Structural line,
-// `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, one plain line on a shared anchor too (ADR 0330).
+// `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, one plain line on a shared anchor too (ADR 0331).
 
 const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
@@ -85,7 +85,7 @@ function absorbsEntries(masked) {
 }
 
 // The Structural line problems of a `--plan` check: each unfenced line whose trimmed start is the label is read, so a
-// checklist item, a mid-line label, and a label inside a code span count for nothing (ADR 0330, INV-0189).
+// checklist item, a mid-line label, and a label inside a code span count for nothing (ADR 0331, INV-0189).
 function structuralProblems(masked) {
   const lines = masked.map((l) => l.trim()).filter((l) => l.startsWith(STRUCTURAL_MARKER));
   if (!lines.length) return [`no Structural line: add "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];

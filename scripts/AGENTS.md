@@ -698,7 +698,7 @@ input with an unterminated fenced code block, checking nothing.
 runs it without `--plan` in its anchor sync on input built from the store's Definition-of-Done lines and Absorbs
 line, again before each stage write. `tests/scope-dod-check.test.js` holds its cases.
 
-`dod-check --plan` adds the Structural line check (ADR 0330, INV-0189). The flag takes no value and sits in any position
+`dod-check --plan` adds the Structural line check (ADR 0331, INV-0189). The flag takes no value and sits in any position
 beside `--slices-file` and `--edges-file`. Given twice, it is refused as the unknown argument `--plan`. The verb reads every unfenced line whose
 trimmed text begins with `**Structural:**`. A checklist item, a label further into a line, and a label inside an
 inline code span count for nothing. A plain line inside the `## Definition of Done` section counts. It refuses each of these, naming the line and the accepted form:
