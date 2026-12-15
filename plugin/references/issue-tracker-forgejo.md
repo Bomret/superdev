@@ -206,10 +206,7 @@ and on a single-slice feature it is the lone issue carrying that label.
     issue-dependencies unit is enabled; a disabled unit holds none. An entry whose `html_url` matches a slice
     beneath the anchor is discarded and reported, naming its repository and number: it holds nothing. Every
     other entry is an outside blocker on the anchor, weighed through **Weigh an outside blocker** on each
-    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. An issue
-    that both the line and a native blocker name is reported once, under the line's verdict. On a
-    single-slice feature the lone slice is the anchor, and this read is the one read of its native
-    blockers. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
+    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
     a native blocker.
   - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
     satisfies nothing, reaches no further store call, and is reported naming the anchor.

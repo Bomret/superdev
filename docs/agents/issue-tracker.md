@@ -156,9 +156,7 @@ the lone issue.
     **Read a slice**, after the cut-short check (*gh conventions*). A node whose `url` matches a slice beneath
     the anchor is discarded and reported, naming its repository and number: it holds nothing. Every other
     node is an outside blocker on the anchor, weighed through **Weigh an outside blocker** (*When a skill says
-    "load slices from the store"*) on each read. An issue that both the line and a native blocker name is reported once, under
-    the line's verdict. On a single-slice feature the lone slice is the anchor, and this read is the one read
-    of its native blockers. The value guard, **The blocker's shape**, and **Its state** below judge the line
+    "load slices from the store"*) on each read. The value guard, **The blocker's shape**, and **Its state** below judge the line
     alone, never a native blocker.
   - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
     satisfies nothing, reaches no further store call, and is reported naming the anchor.
