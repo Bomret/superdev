@@ -107,7 +107,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **No slices** → call the Skill tool with `superdev:plan` and stop once plan ends. Under `--unattended`, block.
 - **One slice, no epic** → the DoD is that slice's `acceptance` (`plan-contract.md`).
 - **A sibling blocker** → on a shared anchor, also load each slice's sibling blockers, the store document's **A sibling blocker** (`plan-contract.md` → *A shared anchor*): another repository's slice under the same anchor, kept with its store key and its repository. It is no ledger row. The playbook's runnable set waits on it, and on each `**Gate:**` line in the slice's body.
-- **An outside blocker** → also load each slice's outside blockers, the store document's **An outside blocker** (`plan-contract.md` → *Outside blocker*): a native blocker naming an issue that is neither a slice of this feature nor, on a shared anchor, a sibling slice, kept with its repository and number. It is no ledger row. The playbook's runnable set waits on it, weighed through the store document's **Weigh an outside blocker** each time the loop weighs the slice. The feature's own anchor named as a blocker is discarded and reported, never loaded.
+- **An outside blocker** → also load each slice's outside blockers, the store document's **An outside blocker** (`plan-contract.md` → *Outside blocker*): a native blocker naming an issue that is neither a slice of this feature nor, on a shared anchor, a sibling slice, kept with its repository and number. It is no ledger row. The playbook's runnable set waits on it, weighed through the store document's **Weigh an outside blocker** each time the loop weighs the slice. The feature's own anchor named as a blocker is discarded and reported, never loaded. A single-slice feature's lone slice loads none: **The anchor waits** weighs its native blockers.
 
 **An outward criterion.** Applies to an `acceptance` criterion that needs a deploy, a migration, or any other outward-facing change to verify. Give it no increment, and report it as needing verification after merge, naming that change. Verifying a criterion changes no system outside the repository. An app instance a verify skill starts for one checkout, with the state it alone owns, counts as inside (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Verification ceiling`).
 
@@ -117,7 +117,16 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **Unreleased** → stop before this run creates a run root or a branch. Name the feature and the missing signal, and ask whether to implement it anyway. A yes runs the feature unchanged and applies no signal.
 - **Unreleased, `--unattended`** → block.
 
-**Pre-flight scan.** Applies once the release check passes. Read all slices once for contradictions: slice against slice, slice against DoD, and a specification mandating something a review would flag. Batch the findings to the user, or proceed silently when clean. Under `--unattended`, block, naming them.
+**The anchor waits.** Applies once the release check passes, on every start, fresh, resumed, and adopted alike, the empty-argument cascade's pick included, before this run writes a run root or cuts a branch. Read the scope anchor's waits through `docs/agents/issue-tracker.md`'s `## Scope anchor` **Read an anchor's dependencies** (`plan-contract.md` → *The anchor dependency*): the `**Blocked by feature:**` line, and every native outside blocker on the anchor, each with its verdict.
+
+- **Every wait satisfied, or none** → continue silently.
+- **An unsatisfied wait** → stop. Name each one: the line's blocker and why it waits, and each native outside blocker by its repository and number with its verdict, `open`, `abandoned`, or `unreadable`, an unreadable one naming the read that failed. For an abandoned one, tell the operator to remove the relation on the host. Ask whether to implement anyway.
+- **A yes** → start the run. It overrides the anchor waits alone, for this start, and records nothing. Every slice still waits on its own outside blockers (INV-0251).
+- **`--unattended`** → block, naming each wait.
+- **`--conducted`** → skip this check: the conductor weighed the shared anchor's waits before it started any participant.
+- **A single-slice feature** → its lone slice is the anchor, so this check is the one weighing of its native blockers, and the playbook's runnable set leaves them out.
+
+**Pre-flight scan.** Applies once the anchor-wait check passes. Read all slices once for contradictions: slice against slice, slice against DoD, and a specification mandating something a review would flag. Batch the findings to the user, or proceed silently when clean. Under `--unattended`, block, naming them.
 
 **The claim.** Applies at run init. `${CLAUDE_PLUGIN_ROOT}/references/run-init.md`'s `### 3. The claim` asks before taking over an anchor claimed by someone else, its `### 7. Create the ledger` reads the claim again before the ledger write, and its `### 8. Write the claim` claims the anchor and its open slices for the operator once the ledger stands.
 
@@ -146,4 +155,4 @@ Applies to every run.
 
 - **Inventing tests for non-behavior slices**: a rename's net is the existing suite.
 - **Inferring dependencies**: use the plan's `depends-on`, never file overlap.
-- **Stalling for routine approval**: stop only for a real blocker, a genuine ambiguity, a plan contradiction, an unreleased feature, an anchor claimed by someone else, or completion.
+- **Stalling for routine approval**: stop only for a real blocker, a genuine ambiguity, a plan contradiction, an unreleased feature, an unsatisfied anchor wait, an anchor claimed by someone else, or completion.

@@ -49,7 +49,8 @@ last line, per `scope-mode.md`'s `## Conducted`.
 **An outside blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
 starts only once the store document's **Weigh an outside blocker** reads it `satisfied`, read afresh each time the loop
 weighs the slice. `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied (INV-0251). The stop above
-covers a slice that waits on one.
+covers a slice that waits on one. A single-slice feature's lone slice carries none here: it is the anchor, and
+`skills/implement/SKILL.md`'s **The anchor waits** weighs its native blockers on every start.
 
 **The change type.** Applies to a feature whose change type is `fix`, the prefix of the ledger's `**Branch:**` line
 (`scope.js get branch --root <run-root>`). Start each `behavior` slice at `${CLAUDE_PLUGIN_ROOT}/references/diagnosis.md`:

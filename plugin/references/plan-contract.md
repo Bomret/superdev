@@ -171,6 +171,15 @@ land on the same record.
   scope anchor, satisfies nothing and is reported naming the anchor.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
   whose dependency is unsatisfied as `waiting`, and one whose value is not a blocker as `blocked`.
+- **A native outside blocker on the anchor** is a separate wait beside the line (*Outside blocker* below, ADR 0330).
+  The line's value guard and **Not a blocker** rule judge the line alone, never a native blocker. The anchor waits
+  while either the line or any native outside blocker on it is unsatisfied, and an issue both name is reported once.
+  A slice of the feature named as its anchor's native blocker is no outside blocker: it is discarded and reported,
+  and holds nothing.
+- **A single-slice feature.** Its lone slice is its anchor, so its native blockers are read once, as anchor waits,
+  and never again as the slice's own.
+- Each store's **Read an anchor's dependencies** returns the line's verdict and every native outside blocker on the
+  anchor, each with its own verdict: `satisfied`, `open`, `abandoned`, or `unreadable`.
 
 **Outside blocker.** Applies to a native blocker relation on a slice that names an issue outside the feature: no slice
 beneath the feature's anchor, and on a shared anchor no sibling slice (*A shared anchor* below). It holds that slice

@@ -196,10 +196,21 @@ and on a single-slice feature it is the lone issue carrying that label.
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
-- **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body,
-  never the `**Depends on:** #<n>` line. The candidate listing already returned the body; fetch it with
-  **Read a slice** when it did not. No such line means no dependency. A body holding several such lines
-  reads the first.
+- **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
+  line off the anchor's own body, never the `**Depends on:** #<n>` line, and every native outside blocker on
+  the anchor (**The native blockers** below). The anchor waits while either is unsatisfied. Return the
+  line's verdict and each native outside blocker with its verdict. The candidate listing already returned
+  the body; fetch it with **Read a slice** when it did not. No such line means no line dependency. A body
+  holding several such lines reads the first.
+  - **The native blockers.** **List a slice's native blockers** applied to the anchor, every page, when the
+    issue-dependencies unit is enabled; a disabled unit holds none. An entry whose `html_url` matches a slice
+    beneath the anchor is discarded and reported, naming its repository and number: it holds nothing. Every
+    other entry is an outside blocker on the anchor, weighed through **Weigh an outside blocker** on each
+    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. An issue
+    that both the line and a native blocker name is reported once, under the line's verdict. On a
+    single-slice feature the lone slice is the anchor, and this read is the one read of its native
+    blockers. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
+    a native blocker.
   - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
     satisfies nothing, reaches no further store call, and is reported naming the anchor.
   - **Resolve `#<n>`** with `tea api -i '/repos/{owner}/{repo}/issues/<n>'`, judging the HTTP status from
