@@ -171,6 +171,37 @@ land on the same record.
   scope anchor, satisfies nothing and is reported naming the anchor.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
   whose dependency is unsatisfied as `waiting`, and one whose value is not a blocker as `blocked`.
+- **A native outside blocker on the anchor** is a separate wait beside the line (*Outside blocker* below, ADR 0330).
+  The line's value guard and **Not a blocker** rule judge the line alone, never a native blocker. The anchor waits
+  while either the line or any native outside blocker on it is unsatisfied, and an issue both name is reported once.
+  A slice of the feature named as its anchor's native blocker is no outside blocker: it is discarded and reported,
+  and holds nothing.
+- **A single-slice feature.** Its lone slice is its anchor, so its native blockers are read once, as anchor waits,
+  and never again as the slice's own.
+- Each store's **Read an anchor's dependencies** returns the line's verdict and every native outside blocker on the
+  anchor, each with its own verdict: `satisfied`, `open`, `abandoned`, or `unreadable`.
+
+**Outside blocker.** Applies to a native blocker relation on a slice that names an issue outside the feature: no slice
+beneath the feature's anchor, and on a shared anchor no sibling slice (*A shared anchor* below). It holds that slice
+until it is satisfied, and it is never discarded for being outside the feature (ADR 0330).
+
+- **Identified by repository and number** (INV-0242). A store keys each blocker it reads by its repository and number,
+  or by a key that already names its project, so an issue of another repository that shares a slice's number is an
+  outside blocker, never that slice.
+- **Satisfied** only when the issue it names is closed for a reason other than abandonment, or the store reports it
+  deleted. A pull request named as the blocker satisfies it only once merged. Each store's document states how it
+  reads the close reason, from a read that carries it, and the limit of that reading.
+- **Abandoned** → an issue closed as abandoned keeps the wait, and a consumer names the abandoned blocker as the
+  reason. The operator removes the relation on the host to proceed.
+- **Unreadable** → a blocker the read cannot resolve keeps the wait, and is reported naming the blocker and the read
+  that failed. A blocker listing cut short is a failed read, never a reclassification of the blockers it dropped.
+- **Read afresh** each time a consumer weighs the slice, so a reopened blocker waits again.
+- **Never the feature itself.** The feature's own anchor named as a slice's blocker is no outside blocker: it is
+  discarded and reported, and holds nothing.
+- **Named, never silent.** Every place that holds work on an outside blocker names it by repository and number, and
+  says why it waits: open, abandoned, or unreadable.
+- Each store's document states the mechanism in its load-slices section: its blocker read, its close-reason read, and
+  its pull-request read.
 
 **The deploy line.** Applies to an anchor recording what its feature deploys to. It reads `**Deploy:** <target>[,
 <target>]`, an ordered list of `docs/agents/deployment.md`'s `## Targets` names in deploy order, or `**Deploy:**
@@ -243,7 +274,8 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **The anchor closes last.** `/superdev:wrap-up` closes its own repository's slices, and closes the anchor once every
   slice in every repository is closed and every line on the anchor is settled.
 - **A sibling blocker.** A slice may wait on a slice of another repository under the same anchor. It starts only once
-  that slice is closed, and a slice closed as abandoned never satisfies it.
+  that slice is closed, and a slice closed as abandoned never satisfies it. A blocker that is neither one of the
+  feature's own slices nor a sibling slice is an **Outside blocker** (above).
 - **A gate.** `/superdev:plan` may mark a sibling blocker as a **gate** (ADR 0305) with one line per gate in the gated
   slice's body, beside its `spec`: `**Gate:** base <producer slice key>` or `**Gate:** release <producer slice key>
   <target>`, the target naming one deploy target of the producer's `docs/agents/deployment.md` that declares a

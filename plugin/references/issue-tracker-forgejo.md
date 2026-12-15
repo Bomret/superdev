@@ -44,11 +44,34 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
   bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
-  **Discard an entry whose `html_url` matches no slice beneath the anchor, and report it**, naming its
-  repository (`repository.full_name`) and number: an issue of another repository, the anchor itself, or
-  any other issue. Anyone with write access can add one, and honouring it stalls the run on a slice that
-  never merges. An entry the caller cannot fully read, a stub with no `html_url` or no `repository` for a
-  blocker the caller lacks access to, matches no slice: discard it and report it as unreadable.
+  A listing that fails or stops before its last page is a failed read of the slice's blockers, never a
+  reclassification of the entries it dropped.
+  - **The feature's own anchor.** An entry whose `html_url` matches the anchor's own `url` is discarded and
+    reported, naming its repository (`repository.full_name`) and number. It holds nothing.
+  - **An outside blocker.** An entry whose `html_url` matches neither a slice beneath the anchor nor the
+    anchor is an **outside blocker** (`plan-contract.md` → *Outside blocker*): an issue of another
+    repository, a bug to fix first, or another feature's issue. Keep it with its repository
+    (`repository.full_name`), its number, and its `html_url`, and never discard it. An entry the caller
+    cannot fully read, a stub with no `html_url` or no `repository` for a blocker the caller lacks access
+    to, is an outside blocker whose verdict is always `unreadable`: keep it with whatever repository and
+    number it carries, and report it as unreadable.
+  - **Weigh an outside blocker.** Read it each time a consumer weighs the slice: `tea api -i
+    '/repos/<repository.full_name>/issues/<number>'`, both values taken from the listed entry, judging the
+    HTTP status from stderr. The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+    - **A pull request** (its `pull_request` field is not `null`) → `satisfied` only once
+      `pull_request.merged` is `true`. Otherwise `open`, closed unmerged included.
+    - **Closed, an issue** → `abandoned` when **Read its comments**, run against the blocker's own
+      `/repos/<repository.full_name>/issues/<number>/comments` path, finds the comment `Abandoned via
+      /superdev:abandon` (**Close as abandoned**). Otherwise `satisfied`.
+    - **Open** → `open`.
+    - **Unreadable** → a `404`, which answers both for a deleted issue and for one the login cannot see,
+      any other failure, a response whose `html_url` differs from the listed `html_url` (a moved issue; a
+      blocker in another repository is no moved issue), a stub with no `html_url` or no `repository`, or
+      a failed comment read: `unreadable`, reported naming the blocker and the read that failed. This store
+      reports no deletion apart from that `404`, so no deleted blocker satisfies the wait.
+  - **The close-reason limit.** The abandon comment is superdev's own marker, so an issue closed as won't-fix
+    without it satisfies the wait. The comment survives a reopen, so a blocker reopened and later closed as
+    completed still reads abandoned.
 - **Anchor lines** (each optional) ↔ body lines in the **anchor's own** body, the epic on a multi-slice
   feature, the lone slice on a single-slice one. Each names one relation, never confused with another
   anchor line or with `**Depends on:** #<n>`:
@@ -173,10 +196,18 @@ and on a single-slice feature it is the lone issue carrying that label.
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
-- **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body,
-  never the `**Depends on:** #<n>` line. The candidate listing already returned the body; fetch it with
-  **Read a slice** when it did not. No such line means no dependency. A body holding several such lines
-  reads the first.
+- **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
+  line off the anchor's own body, never the `**Depends on:** #<n>` line, and every native outside blocker on
+  the anchor (**The native blockers** below). The anchor waits while either is unsatisfied. Return the
+  line's verdict and each native outside blocker with its verdict. The candidate listing already returned
+  the body; fetch it with **Read a slice** when it did not. No such line means no line dependency. A body
+  holding several such lines reads the first.
+  - **The native blockers.** **List a slice's native blockers** applied to the anchor, every page, when the
+    issue-dependencies unit is enabled; a disabled unit holds none. An entry whose `html_url` matches a slice
+    beneath the anchor is discarded and reported, naming its repository and number: it holds nothing. Every
+    other entry is an outside blocker on the anchor, weighed through **Weigh an outside blocker** on each
+    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
+    a native blocker.
   - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
     satisfies nothing, reaches no further store call, and is reported naming the anchor.
   - **Resolve `#<n>`** with `tea api -i '/repos/{owner}/{repo}/issues/<n>'`, judging the HTTP status from
@@ -375,6 +406,9 @@ closed once the slice's commit lands on the scope branch.
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
 the mapping above, each slice's blockers parsed from its `**Depends on:**` body lines, or read through
-**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. No `epic`-labelled
+**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. A native
+blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker stays with its slice,
+keyed by repository and number, and is weighed through **Weigh an outside blocker** each time a consumer weighs the
+slice, never once at load. No `epic`-labelled
 issue among the results (single-slice feature) → the global DoD is the lone slice issue's own
 `acceptance`.
