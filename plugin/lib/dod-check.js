@@ -18,7 +18,7 @@ const { readSlices, readEdges, ownerOf, integratingOwner, missingOwnLines } = re
 
 const ABSORBS_MARKER = '**Absorbs:**';
 const STRUCTURAL_MARKER = '**Structural:**';
-const STRUCTURAL_RE = /^\*\*Structural:\*\* (?:yes|no) — (.*)$/;
+const VERDICT_RE = /^ (?:yes|no) — (.*)$/;
 const CITATION_RE = /\(triage (#\d+|[A-Z][A-Z0-9_]*-\d+)\)/g;
 const CODE_SPAN_RE = /(`+)[\s\S]*?\1/g;
 const RELEASE_RISK_CATEGORIES = ['rollback', 'deploy-window data compatibility', 'consumer compatibility', 'production visibility'];
@@ -90,7 +90,7 @@ function structuralProblems(masked) {
   const lines = masked.map((l) => l.trim()).filter((l) => l.startsWith(STRUCTURAL_MARKER));
   if (!lines.length) return [`no Structural line: add "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
   if (lines.length > 1) return [`${lines.length} Structural lines: keep exactly one`];
-  const m = STRUCTURAL_RE.exec(lines[0]);
+  const m = VERDICT_RE.exec(lines[0].slice(STRUCTURAL_MARKER.length));
   if (m && m[1].trim() && m[1].trim() !== '<reason>') return [];
   return [`malformed Structural line: ${lines[0]} — accepted form "${STRUCTURAL_MARKER} yes — <reason>" or "${STRUCTURAL_MARKER} no — <reason>"`];
 }

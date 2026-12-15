@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0330](0330-plan-states-a-checked-structural-verdict-and-offers-the-target-on-a-new-plan.md), whose plan states the structural verdict at a named step, checks its anchor line, and runs the first write on a new plan only.
+
 ## Context
 
 superdev guided structure per module (the implementer's deep-module line), per diff (`final-reviewer`'s design
