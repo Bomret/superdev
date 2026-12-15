@@ -25,16 +25,16 @@ store seed: GitHub, Forgejo, and Jira.
 - **On a slice** it holds that slice, read again each time implement weighs the slice, as a sibling blocker is.
 - **On a scope anchor** it holds the whole feature. Each seed's **Read an anchor's dependencies** call returns it
   beside the `**Blocked by feature:**` line, which stays its own relation. The anchor waits while either is
-  unsatisfied. `/superdev:status` groups the anchor as `waiting`, `/superdev:afk` leaves it out of its set, and
-  `/superdev:implement` stops before any run root, names each wait, and asks whether to implement anyway, on every start. The
-  conductor asks once for a shared anchor. The yes overrides anchor waits only, for that start, and records nothing; every slice still waits on its own outside
-  blockers. On a single-slice feature the lone slice is the anchor, so its native blockers are read once, as anchor
-  waits, and the yes covers them.
+  unsatisfied. `/superdev:status` groups the anchor as `waiting`, and `/superdev:afk` leaves it out of its set.
+  On every start, `/superdev:implement` stops before any run root. It names each wait and asks whether to
+  implement anyway. The conductor asks once for a shared anchor. The yes overrides anchor waits only, for that
+  start, and records nothing. Every slice still waits on its own outside blockers. On a single-slice feature the
+  lone slice is the anchor. Its native blockers are read once, as anchor waits, and the yes covers them.
 - **Satisfied** only when the issue is closed for a reason other than abandonment, as ADR 0326 reads an anchor
   dependency, or the store reports it deleted. A pull request satisfies it only once merged. A blocker the caller
   cannot read keeps the wait.
 - **Never the feature itself.** The feature's own anchor named on a slice, and a slice of the feature named on its
-  anchor, are no outside blockers: each is discarded and reported, since honouring it would wait forever.
+  anchor, are no outside blockers: each is discarded and reported, since honoring it would wait forever.
 - **Named, never silent.** Every place that holds work on an outside blocker names it by repository and number
   (INV-0242). The operator removes the relation on the host to proceed.
 
@@ -47,7 +47,7 @@ stalls nothing silently, and the operator who disagrees removes one relation on 
 
 - **Keep discarding outside blockers.** No store reads and no new waits. Rejected: the relation the operator wrote is
   ignored, and the slice runs before the issue it waits on.
-- **Ask the operator at run start before honouring each one.** Saves a wait the operator rejects. Not chosen: an
+- **Ask the operator at run start before honoring each one.** Saves a wait the operator rejects. Not chosen: an
   unattended run cannot ask, and the answer has no home in the slice store.
 - **A native epic blocker replaces the `**Blocked by feature:**` line.** One notation on GitHub and Forgejo. Not
   chosen: the anchor dependency stays a separate relation from a native blocker (`plan-contract.md`), existing lines
