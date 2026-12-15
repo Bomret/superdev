@@ -254,6 +254,9 @@ _Avoid: "tech debt" (broader, and unrecorded), "violation" (a divergence is know
 **Structural feature**: a feature that adds or removes a module, adds or moves a seam, or changes a dependency direction of the **Target architecture**. Its plan writes the target where none exists, and amends it where one does. A feature that changes none of these leaves the target untouched (ADR 0323).
 _Avoid: "architectural change" (vaguer, and names no test a plan can apply), "refactor" (a change type; a refactor need not be structural, and a structural feature need not be a refactor)_
 
+**Structural line**: the scope-anchor line `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, the plan's verdict whether the feature is a **Structural feature**. Every plan writes exactly one, outside the Definition-of-Done checklist, and `scope.js dod-check --plan` refuses an anchor without it. An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no` (ADR 0330).
+_Avoid: "architecture flag", "structural tag" (a tag is a criterion's slice reference)_
+
 ## Acceptance and verification
 
 **Acceptance** (per-slice): the checkable criteria for **one** slice. The slice-reviewer verifies against this, and the implementer treats it as the TDD loop's termination condition, one increment per criterion. Different from the global DoD (acceptance is per-slice, DoD is whole-feature). On a `behavior` slice it names the **domain-level** failure and boundary cases too, stated as observable behaviour: those derivable from the interview without seeing the implementation (empty input, absent config, duplicate, auth failure, concurrent arrival). Implementation-level edges (off-by-one, parser boundary, encoding) belong to the implementer's TDD loop and the reviewers, who read the code the planner never sees.

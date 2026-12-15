@@ -1407,7 +1407,7 @@ Paths: plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills
 
 Class: process
 Concepts: Absorbed triage record, Scope anchor, Definition of Done (DoD), Release-risk criterion
-Statement: Before ship, every entry on a scope anchor's Absorbs line is cited as `(triage <reference>)` by exactly one Definition-of-Done criterion, and every such citation names an entry on that line. The Definition of Done carries a `Reachable:` criterion and `Release risk:` criteria naming all four release-risk categories. `/superdev:plan` refuses to write an anchor that breaks this, and a scope review of one holds the stage with an `**Unresolved:**` entry per problem. Both read it through `scope.js dod-check`, never by their own judgement (ADR 0233).
+Statement: Before ship, every entry on a scope anchor's Absorbs line is cited as `(triage <reference>)` by exactly one Definition-of-Done criterion, and every such citation names an entry on that line. The Definition of Done carries a `Reachable:` criterion and `Release risk:` criteria naming all four release-risk categories. `/superdev:plan` refuses to write an anchor that breaks this, and a scope review of one holds the stage with an `**Unresolved:**` entry per problem. Both read it through `scope.js dod-check`, never by their own judgement (ADR 0233). `/superdev:plan` also refuses to write an anchor without exactly one Structural line, outside the checklist, reading yes or no with a reason, through `scope.js dod-check --plan`. The scope review never requires that line, so an anchor planned before it existed passes (ADR 0330).
 Breaks: silently
 Check: the `scope.js dod-check` suite
 Paths: plugin/scripts/scope.js, plugin/lib/dod-check.js, plugin/skills/plan/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md
@@ -1946,3 +1946,12 @@ Statement: A fix-loop finding that states a defect never defers, whatever its re
 Breaks: silently
 Check: none — whether a finding states a defect or an enhancement is a judgment no test can check; final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-full*.md, plugin/agents/final-reviewer.md
+
+### INV-0251
+
+Class: architecture
+Concepts: Target architecture, Structural line
+Statement: Only a new plan writes a repository's first target architecture. An append and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0330).
+Breaks: silently
+Check: none — plan is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-repair.md
