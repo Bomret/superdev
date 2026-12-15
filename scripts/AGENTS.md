@@ -709,7 +709,7 @@ inline code span count for nothing. A plain line inside the `## Definition of Do
 - a line whose separator is not a space, an em dash, and a space;
 - a line whose reason is empty, whitespace, or the placeholder `<reason>`.
 
- Each refusal is one problem line beside the verb's other
+Each refusal is one problem line beside the verb's other
 problems. On a shared anchor one plain line satisfies it. Without `--plan` no Structural line is read, so an anchor
 planned before the line existed reviews as before.
 
