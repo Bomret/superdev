@@ -3,7 +3,7 @@
 The **repair** branch of `/superdev:plan`: plan a `fix` feature for a shipped scope whose Definition of Done holds a
 line observed false. `skills/plan/SKILL.md` §0 reads this only when the operator picks repair.
 
-- **The repair** → a new feature with its own anchor, label, branch, and run. It appends nothing to the original.
+- **The repair** → a new feature with its own anchor, Scope name, branch, and run. It appends nothing to the original.
 
 ## The store gate
 
@@ -38,7 +38,7 @@ into the Repairs line.
 
 **Mark earlier repairs.** Applies to every candidate. Read every repair anchor's Repairs line, open and closed, through
 `docs/agents/issue-tracker.md`'s `## Scope anchor` **List the repair anchors** call and its **Read an anchor's Repairs
-line** call. The repair listing finds a closed repair after its feature label is gone. Mark a candidate whose anchor a
+line** call. The repair listing finds a closed repair by its `repair` label alone. Mark a candidate whose anchor a
 repair already names with every such repair. A store document without **List the repair anchors** marks no candidate,
 and the report names `/superdev:setup`, whose re-run offers the call.
 
@@ -70,13 +70,13 @@ its red-capable reproduction of what the observation showed.
 - **Its Definition of Done** → carries its own criteria and none of the original's.
 - Only the original's own `/superdev:verify-ship` settles the original's line, once the repair has shipped.
 
-## The label
+## The Scope name
 
-**The default label.** Applies to the repair's label. It defaults to `fix/<scope>-repair`, `<scope>` being the
-original's slug. When that label exists as a store label, a branch, or a run root, take the first free `-2`, `-3`, …
-suffix.
+**The default Scope name.** Applies to the repair's Scope name. It defaults to `fix/<scope>-repair`, `<scope>` being
+the original's slug. When that slug is in use by an open anchor's Scope line, a branch, or a run root (plan's **A Scope
+name in use**), take the first free `-2`, `-3`, … suffix.
 
-- §3 may still revise it, like any label.
+- §3 may still revise it, like any Scope name.
 
 **The rest.** Applies to every later step. Everything else follows the new-feature path. §6 writes the Repairs line
 and the `repair` label with it, through `docs/agents/issue-tracker-plan.md`'s `## Anchor lines` **Record the Repairs line** call, and writes nothing to the
