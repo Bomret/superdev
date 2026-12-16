@@ -100,7 +100,16 @@ test('a running step agent and its unfinished workers head the Now line, nested 
   s.agent('w2', jsonl([use('w2c', 'Grep', { pattern: 'y' }, 20000)]), { agentType: 'superdev:simplicity-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
   s.agent('w3', jsonl([use('w3c', 'Grep', { pattern: 'z' }, 90000), result('w3c', 80000)]), { agentType: 'superdev:doc-reader', parentAgentId: 'step', spawnDepth: 2, finished: true });
   const [line] = s.now();
-  assert.match(line, /^alpha now: \[step review-step; workers superdev:final-reviewer, superdev:simplicity-reviewer\] superdev:final-reviewer Read "\/x" running \d+ seconds ago \(\+\d+ running, oldest 5 minutes ago Agent\)$/);
+  assert.match(line, /^alpha now: \[step review-step; workers final-reviewer, simplicity-reviewer\] superdev:final-reviewer Read "\/x" running \d+ seconds ago \(\+\d+ running, oldest 5 minutes ago Agent\)$/);
+});
+
+test('a worker is an unfinished subagent whose parentAgentId is the running step agent', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Read', { file_path: '/a' }, 60000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false });
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 10000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  s.agent('o1', jsonl([use('o1c', 'Read', { file_path: '/y' }, 20000)]), { agentType: 'superdev:implementer', parentAgentId: 'gone', spawnDepth: 2, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers final-reviewer\] /);
 });
 
 test('a finished step agent heads no Now line', () => {

@@ -8,7 +8,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 - `<run-root>` and `<branch>`: the dispatch's `run root:` field and the scope branch its `scope.js state` call reads.
 - `<base>`: the base branch §0 read.
-- `<range-base>`: the scope's range base per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. Before `shipped`, `submitted` included, it is the value §4.1's base concept resolves after the base step. At `shipped` and `closed` no base step runs, and it is the value §1 resolved.
+- `<range-base>`: the scope's range base per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. Before `shipped`, `submitted` included, it is the value §4.1's base concept resolves after the base step. At `shipped` and `closed` no base step runs, and it is the base of the `arguments:` range the dispatch carries.
 
 ## 0. Config
 

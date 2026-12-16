@@ -8,7 +8,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The dispatch
 
-**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool in the foreground with `subagent_type` `superdev:<step>-step`, and never in the background.
+**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
 
 **The dispatch prompt.** Applies to every dispatch call. The prompt carries these fields, each on a line of its own, because the step agent starts in the main conversation's directory with no memory of it.
 
@@ -32,19 +32,23 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
-**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with the marker's `<args>` and the posture it was running in, and start no other command. A chain step whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
+**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with the marker's `<args>` and the posture it was running in, and start no other command. Until every chain step has its agent, a successor whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A step with an agent never takes this branch, and the slice that gives the last chain step its agent deletes it. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
 
-**A failed return.** Applies to a return whose last non-empty line is no marker above or is malformed, to a `next` naming an unknown step, and to a dispatch that failed, errored, or ended on its turn limit. The chain goes on from none of these.
+**A failed return.** Applies, after **A stop** has judged a conducted return, to a return whose last non-empty line is no marker above or is malformed, to a `next` naming an unknown step, and to a dispatch that failed, errored, or ended on its turn limit. The chain goes on from none of these.
 
 - **Attended**: print the Next block naming that step's command, with one line saying how the step ended.
 - **`--unattended`**: block, per `scope-mode.md`'s `## Unattended`.
 - **`--conducted`**: print `conducted: question <line>` naming the failure as the session's last line.
 
-**No `Agent` tool.** Applies to a step agent whose own tool list lacks `Agent` at run time. It stops with a `Blocked:` line naming `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, which the operator raises to 3 or more, and does no reviewer's or implementer's work itself (ADR 0333). The main loop takes that return as **A failed return**.
+**No `Agent` tool.** Applies to a step agent whose own tool list lacks `Agent` at run time. It ends on a blocked stop that names `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`, which the operator raises to 3 or more (ADR 0333). The main loop acts on that return's marker like any other.
 
 ## The relay
 
 **The relay.** Applies to a `step: question` line. The question's options sit above the marker. Ask one `AskUserQuestion` with that question and those options, attended, and send the operator's answer to the same agent through `SendMessage`, the agent id being the one the dispatch call returned.
+
+- **The reply**: the agent's reply to that `SendMessage` is its next return. Wait for it before any other act, read its last line through **The marker**, and wrap it in an after-step pair of its own.
+- **`--unattended`**: the step takes no operator question, so a marker of this kind is **A failed return**.
+- **`--conducted`**: print `conducted: question <line>` per **The conducted mapping**.
 
 **A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root and redoes no finished work.
 
@@ -57,6 +61,14 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **Attended**: ask the question through **The relay** after the registration.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>` after the registration, and start no ship.
+
+## A stop
+
+**A stop.** Applies to a `--conducted` run, at every return of a step agent. A stop is in force when the agent returns `step: stopped`, when the steering file `$SUPERDEV_STEER_FILE` holds a line ending ` stop` (read it with a Bash call, which a stop lets pass), or when the main loop's own `Agent` or `SendMessage` call is denied with the operator's stop reason. A stop denies every call of the step agent and its workers, so the agent closes nothing and its return carries no marker or a `step: stopped` over an unclosed step.
+
+- The main loop closes the step as `scope-mode.md`'s `## Conducted` **A stop** states, `scope.js reviewed clear` before `scope.js step block` where the step is a review, and prints `conducted: stopped` as the session's last line.
+- It acts on no other marker of that return and dispatches nothing further.
+- A stop outranks **A failed return**, so a stopped session never prints `conducted: question`.
 
 ## The conducted mapping
 

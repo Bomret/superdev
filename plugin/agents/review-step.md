@@ -44,20 +44,15 @@ Applies to every point where the review would call `AskUserQuestion`, which is t
 
 Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`.
 
-- `step: next document <range>` at a clean verdict that leaves the stage before `submitted`, `<range>` being the concrete range `review-scope-mode.md`'s closing message names.
-- `step: next ship <scope>` at `submitted`, when `scope.js consent` prints `carried`, `typed`, or `yes` on an attended run. Write one reason line above it naming why ship follows review.
-- `step: ship-question <line>` at `submitted` on a conducted run, the question being the one `scope-mode.md`'s `## Conducted` states.
-- `step: stopped` when a conductor's stop denies your calls and you have closed the step as `scope-mode.md`'s **A stop** states.
-- `step: done <stage>` at every other end: a blocked stop, a refusal, a review exit without a clean verdict, and a clean exit that prints a command. The reply's Next block comes before it, as `review-scope-mode.md`'s closing message states.
-
-A blocked stop on a conducted run ends `step: question <line>`, and on an attended or `--unattended` run ends `step: done <stage>` after the closers `review-scope-mode.md` states.
+- `step: next document <range>`, `step: next ship <scope>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the case that ends each is `review-scope-mode.md`'s **The closing message**, and a `<range>` is the concrete range that message names.
+- `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### No `Agent` tool
 
-Applies to a dispatch where your own tool list lacks `Agent`, or where an `Agent` call fails for the nesting depth.
+Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, when your own tool list lacks `Agent`, or when an `Agent` call fails for the nesting depth. A value below 3 leaves your workers no layer for their own children.
 
 - Dispatch no worker and do no reviewer's or implementer's work yourself.
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, close the step per `review-scope-mode.md`'s step closers, and end `step: done <stage>`.
+- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, close the step per `review-scope-mode.md`'s step closers, and end as the first case of `review-scope-mode.md`'s **The closing message** ends a blocked stop: `step: question <line>` on a conducted run, and `step: done <stage>` otherwise.
 
 ### Hygiene
 

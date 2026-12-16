@@ -17,7 +17,8 @@ const MAX_UNFINISHED = 16;
 const LINE_MAX = 240;
 const TARGET_MAX = 80;
 const MAX_WORKERS = 4;
-const STEP_RE = /^(?:superdev[:_-])?[a-z][a-z-]*-step$/;
+const STEP_RE = /^superdev:[a-z][a-z-]*-step$/;
+const unprefixed = (t) => t.replace(/^superdev:/, '');
 const TARGET_KEYS = ['command', 'file_path', 'pattern', 'url', 'description', 'subagent_type'];
 
 // The first `n` code points of `s`; a code-point slice never splits a surrogate pair.
@@ -123,7 +124,8 @@ function subagentFiles(dir) {
     let meta = null;
     try { meta = JSON.parse(readCapped(file.replace(/\.jsonl$/, '.meta.json'), META_CAP)); } catch { /* no meta */ }
     const actor = meta && typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'agent';
-    const f = { file, actor, mtime, running: !(meta && meta.finished === true) };
+    const parent = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId : null;
+    const f = { file, actor, id: n.slice('agent-'.length, -'.jsonl'.length), parent, mtime, running: !(meta && meta.finished === true) };
     if (meta && meta.finished === true) { if (!finished || mtime > finished.mtime) finished = f; } else unfinished.push(f);
   }
   unfinished.sort((a, b) => b.mtime - a.mtime);
@@ -150,8 +152,10 @@ function nowLine(name, fields, now, age) {
   // a step agent and the workers beneath it.
   const steps = [];
   const workers = [];
-  for (const { file, actor, running } of subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'))) {
-    if (running) (STEP_RE.test(actor) ? steps : workers).push(actor);
+  const files = subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'));
+  for (const f of files) if (f.running && STEP_RE.test(f.actor)) steps.push(f);
+  for (const { file, actor, parent, running } of files) {
+    if (running && !STEP_RE.test(actor) && steps.length && parent === steps[0].id) workers.push(unprefixed(actor));
     try { calls.push(...callsOf(readEntries(file), actor)); } catch { /* an unreadable subagent file is skipped */ }
   }
   if (!calls.length) return done('unknown (no call in the last 1 MB)');
@@ -160,7 +164,7 @@ function nowLine(name, fields, now, age) {
   const state = !live ? 'ended' : newest.answered ? 'done' : 'running';
   // The running step agent heads the line, with the types of the workers still running beneath it.
   const uniq = [...new Set(workers)].sort().slice(0, MAX_WORKERS);
-  const head = live && steps.length ? `[step ${steps[0].replace(/^superdev[:_-]/, '')}${uniq.length ? `; workers ${uniq.join(', ')}` : ''}] ` : '';
+  const head = live && steps.length ? `[step ${unprefixed(steps[0].actor)}${uniq.length ? `; workers ${uniq.join(', ')}` : ''}] ` : '';
   let text = `${head}${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
   const others = calls.filter((c) => c !== newest && !c.answered);
   if (live && others.length) {
