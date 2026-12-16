@@ -258,8 +258,8 @@ invariant of this section. A slice's `id` is the key the backend's server assign
 numbering rule of its own.
 
 **Merged slices are immutable.** Applies to every merged slice's issue. Append never edits, renumbers, closes, or
-deletes it. The anchor lines that migrate when append promotes a single-slice feature, and the `repair` label that
-moves with a Repairs line, are the exceptions (**Extending a single-slice feature creates the epic first**).
+deletes it. The anchor lines that migrate when append promotes a single-slice feature, the `repair` label that
+moves with a Repairs line, and the type label that moves with the Scope line, are the exceptions (**Extending a single-slice feature creates the epic first**).
 
 **Ids are never reused or renumbered.** Applies to every new slice. A new slice's `depends-on` may name an
 already-merged slice's `id` as a satisfied root.
@@ -274,13 +274,15 @@ leave the lone slice byte-identical.
 
 - **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice.
 - The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, the Intent line,
-  and the Structural line (`plan-contract.md`'s `## Scope anchor`).
+  the Structural line, and the Scope line (`plan-contract.md`'s `## Scope anchor`).
 - **The `repair` label** → the second exception: where a Repairs line moves, the label moves with it. The new epic
   gains `repair` as the store document's **Record the Repairs line** adds it, read back, and the lone slice loses it.
   Nothing else about the slice changes, except the parent link the store document's `## Append mode` writes.
+- **The type label** → the third exception, on a store that carries one (`plan-contract.md`'s `## Scope name`): it
+  moves with the Scope line. The new epic gains it, read back, and the lone slice loses it.
 - **The copied criteria** → every criterion copied from the lone slice's `acceptance` takes the lone slice's store
   reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (INV-0182).
-- Two slices under one feature label with no epic is the shape a store's `## Scope anchor` section calls
+- Two open roots whose Scope names share a slug is the shape a store's `## Scope anchor` section calls
   **Ambiguous**.
 
 **An active run refuses.** Applies to an append while a run is active. Append refuses and writes nothing.
