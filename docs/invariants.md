@@ -1969,7 +1969,7 @@ Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/reference
 
 Class: correctness
 Concepts: Type label, Slice store
-Statement: A type label, once created, is never deleted or stripped by any command: wrap-up, abandon, and every close leave it on its issue and in the store.
+Statement: A type label, once created, is never deleted from the store, and no wrap-up, abandon, or close strips it from its issue. Append mode's promotion of a single slice to an epic is the one move: it takes the label from the former lone slice and gives it to the new epic.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md

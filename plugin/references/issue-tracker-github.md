@@ -150,8 +150,8 @@ with no sub-issue parent. On a multi-slice feature that is the `epic` issue. On 
 is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `## Scope name`).
 
 - **Recognise one.** An issue's parent is its `parent_issue_url` field on every issue object the REST API
-  returns, `null` for a root (under the `gh` CLI, `gh issue list --json parent` and `gh issue view --json
-  parent` return it as `parent`). Where a response carries neither,
+  returns, and an absent or `null` `parent_issue_url` marks a root (under the `gh` CLI, `gh issue list --json
+  parent` and `gh issue view --json parent` return it as `parent`). Where a response is no issue object,
   `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for a slice, and `404`
   when the issue has none. A root that carries a type label is a scope anchor.
 - **Resolve a reference.** A reference to a slice resolves to its anchor: follow its parent once. An issue

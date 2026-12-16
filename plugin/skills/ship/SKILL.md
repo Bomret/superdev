@@ -78,7 +78,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **The run root.** Applies to every other start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section. Capture `<run-root>` and refresh `<run-root>/run.lock` now per that file.
 
-- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: a reference names the run root of its anchor's Scope name's slug, a `<type>/<slug>` argument refuses naming `/superdev:ship <anchor reference>`, and an argument that reads as both stops, naming both. No run root by that name → say so and stop.
+- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:ship <anchor reference>`. No run root by that name → say so and stop.
 - **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is `submitted`, plus every run root at `shipped` that §3 finds resumable. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
 
 **A resumable run.** Applies to a run root at `shipped`. It is resumable when its ledger carries a `**PR:**` header, its posture at the merge commit is `auto`, and its deploy record (`scope.js deploy get`) leaves a listed target not recorded `deployed`. That is an `auto` deploy §5 stopped mid-way.

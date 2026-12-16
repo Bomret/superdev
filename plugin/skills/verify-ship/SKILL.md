@@ -62,7 +62,7 @@ Applies to every message this command ends on, the wrap-up start in §6 excepted
 
 Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section:
 
-- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: a reference names the run root of its anchor's Scope name's slug, a `<type>/<slug>` argument refuses naming `/superdev:verify-ship <anchor reference>`, and an argument that reads as both stops, naming both. No run root by that name → adopt it per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Adopting a shipped original`. Nothing adopted → say so and stop.
+- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose refusal here names `/superdev:verify-ship <anchor reference>`. No run root by that name → adopt it per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Adopting a shipped original`. Adopting a shipped original with no run root takes the anchor reference, since a bare slug needs a run root (that section's step 3). Nothing adopted → say so and stop.
 - **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is `shipped`. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
 
 Capture `<run-root>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`. Refresh `<run-root>/run.lock` per that file's `## The run lock`.

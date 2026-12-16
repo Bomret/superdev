@@ -55,7 +55,7 @@ function checkComponent(c) {
 
 function parseLabel(label) {
   const m = /^([^/]+)\/([^/]+)$/.exec(label || '');
-  if (!m || !CHANGE_TYPES.includes(m[1]) || !SLUG_RE.test(m[2])) fail(`conduct needs a <type>/<slug> feature label, got "${label || ''}"`);
+  if (!m || !CHANGE_TYPES.includes(m[1]) || !SLUG_RE.test(m[2])) fail(`conduct needs a <type>/<slug> Scope name, got "${label || ''}"`);
   return { label, file: `${m[1]}-${m[2]}.md` };
 }
 

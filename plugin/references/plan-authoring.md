@@ -282,8 +282,7 @@ leave the lone slice byte-identical.
   moves with the Scope line. The new epic gains it, read back, and the lone slice loses it.
 - **The copied criteria** → every criterion copied from the lone slice's `acceptance` takes the lone slice's store
   reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (INV-0182).
-- Two open roots whose Scope names share a slug is the shape a store's `## Scope anchor` section calls
-  **Ambiguous**.
+- Two open roots whose Scope names share a slug are **Ambiguous** per `plan-contract.md`'s `## Scope anchor`.
 
 **An active run refuses.** Applies to an append while a run is active. Append refuses and writes nothing.
 

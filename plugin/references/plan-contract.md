@@ -408,8 +408,9 @@ lists and owns.
 
 **The Type label.** Applies to a store with a native parent link (GitHub, Jira). The scope anchor carries one fixed
 **Type label**, `<type-prefix><type>`, naming its change type. The store document states the prefix, which
-`/superdev:setup` records. One type label exists per change type: it is created once, never deleted, and never
-stripped from its issue (INV-0253). It marks its anchor as planned work, so a listing tells a feature from an
+`/superdev:setup` records. One type label exists per change type: it is created once and never deleted. No
+wrap-up, abandon, or close strips it from its issue, and append mode's promotion of a single slice to an epic moves it
+from the former lone slice to the new epic (INV-0253). It marks its anchor as planned work, so a listing tells a feature from an
 untriaged issue without reading a body. Slices carry none: a slice's `test-applicability` label already marks it as
 planned work, and its parent names its feature.
 

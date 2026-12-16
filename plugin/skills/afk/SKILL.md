@@ -29,7 +29,7 @@ Applies to every start. You are the **afk driver** (`CONTEXT.md`'s **Afk run**):
 
 Applies before anything else. Each refusal names its reason, starts no session, and writes nothing to the record.
 
-**The argument.** Applies to `$ARGUMENTS`. At most one token is the argument, a filter. `--unattended` and `--conducted` refuse: the driver asks the operator and runs attended only. The filter is a bare change type from `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s list, matched on each anchor's type label, or an anchor reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. A reference is normalised there to the store's short form (`#<n>`, an upper-case Jira key) before any shell use, and the short form passes **A value in a shell command**. A `<type>/<slug>` filter refuses by that section's step 2, and so does any other filter. A store document that lacks **Resolve a reference** or **Read an anchor's scope name** refuses, naming `/superdev:setup`.
+**The argument.** Applies to `$ARGUMENTS`. At most one token is the argument, a filter. `--unattended` and `--conducted` refuse: the driver asks the operator and runs attended only. The filter is a bare change type from `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s list, matched on the `<type>` segment of each anchor's Scope name, or an anchor reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. A reference is normalised there to the store's short form (`#<n>`, an upper-case Jira key) before any shell use, and the short form passes **A value in a shell command**. A `<type>/<slug>` filter refuses by that section's step 2, and so does any other filter. A store document that lacks **Resolve a reference** or **Read an anchor's scope name** refuses, naming `/superdev:setup`.
 
 **The store.** Read the store document. Absent → refuse, naming `/superdev:setup`.
 
@@ -45,7 +45,7 @@ Applies to an entry that found no running record. It reads the store and writes 
 
 1. **The anchors.** List the open candidates through the store document's `## Scope anchor` **List the candidates** call, and recognise each through **Recognise one**. An ambiguous anchor is left out and named.
 2. **The scope names.** Read each anchor's Scope name through the store document's `## Scope anchor` **Read an anchor's scope name** call. An anchor whose read fails, or whose Scope name fails `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`, is left out and named.
-3. **The filter.** For a reference filter, keep the anchor whose store reference equals the filter's short form. For a bare change type, keep an anchor whose type label carries that type.
+3. **The filter.** For a reference filter, keep the anchor whose store reference equals the filter's short form. For a bare change type, keep an anchor whose Scope name's `<type>` segment is that type.
 4. **The release signal.** Keep an anchor the store document's `## Release` **Read** call finds released.
 5. **Not blocked.** Keep an anchor that carries no blocked signal, as the store document's status map names it.
 6. **Not shared.** Where the store document configures a Repository component and states a **Tell a shared anchor** call, ask it for each anchor and keep the unshared. A store document with neither reads every anchor as not shared.

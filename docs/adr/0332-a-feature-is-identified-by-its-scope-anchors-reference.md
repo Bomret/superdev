@@ -43,6 +43,6 @@ delete. One name reaches every command, and the scope name moving into a body li
 ## Consequences
 
 A feature planned under the old feature label on GitHub or Jira is a legacy feature: `/superdev:status` shows it in
-a row of its own, to finish on the previous release or to abandon and re-plan. An adopter's seeded store documents
+a row of its own, with the act to add the type label and Scope line by hand, or to abandon and re-plan. An adopter's seeded store documents
 keep the label calls until a `/superdev:setup` re-run offers the new sections, and a chain command that finds a call
 missing names that re-run.
