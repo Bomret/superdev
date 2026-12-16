@@ -52,7 +52,7 @@ Applies to every observation. Observe within the observe-only bound of `${CLAUDE
 
 ### The closing message
 
-Applies to every reply you end on `step: done`, the wrap-up start in §6 excepted. A reply that ends on `step: question` holds the question per `### A question for the operator` alone. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
+Applies to every reply you end on `step: done`. A reply that ends on `step: question` holds the question per `### A question for the operator` alone. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
 
 **The chained staged pages.** Applies to a dispatch whose `start:` field reads `chained`, on every `step: done` reply it ends on before §6, a refusal and a stop included. Ship named no staged pages on its Next block, so name them here with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. §6's **The staged pages** names them on its own exits.
 

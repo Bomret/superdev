@@ -240,7 +240,7 @@ test('verify-ship and wrap-up each run as a step agent: the skill dispatches sup
     assert.ok(!agent.includes('### No `Agent` tool'), `${step}-step dispatches no worker, so it carries no depth check`);
     assert.ok(agent.includes('Refresh `<run-root>/run.lock` per'), `${step}-step refreshes the run lock as an act`);
     assert.ok(agent.includes('A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block'), `${step}-step blocks its step before a conducted question`);
-    assert.ok(skill.includes('`start:` `chained`') && skill.includes('`start:` `typed`'), `${step} skill tells a chained start from a typed one`);
+    assert.ok(skill.includes('`start:` `typed`') && !skill.includes('chain-start'), `${step} skill dispatches with start: typed and reads no chain-start token`);
     for (const heading of ['### A question for the operator', '### The marker']) assert.ok(agent.includes(heading), `${step}-step has ${heading}`);
     assert.ok(agent.includes('step: question'), `${step}-step relays a question`);
   }
