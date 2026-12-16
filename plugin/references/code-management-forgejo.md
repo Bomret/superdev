@@ -46,7 +46,7 @@ pull-request title superdev writes here follows it (`references/commit-messages.
 Do not fall back to a token or a raw HTTP call (curl). No `tea` or `jq` on the path, or no `tea login list -o json` entry
 whose `url` equals the Base URL: push the branch, then print the instance compare URL
 (`<base-url>/<owner>/<repo>/compare/<base>...<scope-branch>`) and the exact `tea` command the step would
-have run. The merge call below degrades the same way: print the exact `tea api` call and merge nothing. The
+have run. The merge script below degrades the same way: with no `tea` or `jq`, it prints the call it would make and merges nothing. The
 check-status read below degrades the same way: print the exact `tea api` call and judge nothing.
 The pull-request close below degrades the same way: print the exact `tea api` call and close nothing.
 
@@ -61,18 +61,39 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
   request out of draft and strips the `WIP:` prefix from its title. `/superdev:ship` calls it before the
   merge under the merge consent. The merge `title` carries no `WIP:` or `[WIP]` prefix: read it from the
   pull request after the ready call, and strip a leading `WIP:` or `[WIP]` that still stands.
-- **Merge it, pinned**: `jq -n --arg t "$title" --arg sha "<tested-tip-sha>"
-  '{Do:"squash",MergeTitleField:$t,head_commit_id:$sha}'` piped to `tea api -i -X POST
-  '/repos/{owner}/{repo}/pulls/<index>/merge' -d @-`, `title` set from a quoted heredoc as the PR-create
-  line does, so a quote or backtick in the title stays literal in the JSON.
-  `head_commit_id` pins the merge to that sha: the host answers 409 when the head moved since. `tea pr
-  merge` carries no head-pin, so this call is the merge. Never send `force_merge` — that field overrides
-  branch protection and required approvals, and this seed never sets it.
-- **A refusal names the reason**: the status is on stderr (`-i`). 405 means the pull request cannot be
-  merged (an unmet required approval or protection rule, or it is already merged/closed); 409 means the
-  head moved since it was read, or a conflict exists. `/superdev:ship` then reads every check reported on the
-  pinned sha once (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait`
-  and retries the same pinned merge exactly once. Otherwise it relays the host's own message, and merges nothing.
+- **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
+  runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`,
+  so `$1`, `$2`, and `$3` carry the pull request index, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. The script strips a
+  leading `WIP:` or `[WIP]` from the title, builds the request body with `jq` so a quote or backtick in the title stays
+  literal in the JSON, and pins the merge with `head_commit_id`: the host answers 409 when the head moved since. The
+  host's merge command carries no head pin, so the script calls the API. It sets no field that overrides branch
+  protection or required approvals. It reads the HTTP status from stderr (`-i`) and ends with one of the exits below.
+
+```sh
+t=$3
+case "$t" in 'WIP:'*) t=${t#WIP:} ;; '[WIP]'*) t=${t#'[WIP]'} ;; esac
+t=$(printf '%s' "$t" | sed 's/^[[:space:]]*//')
+{ command -v tea >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; } || { echo "tea or jq is absent; nothing merged. The call: tea api -i -X POST --login <login> --repo <owner>/<repo> /repos/{owner}/{repo}/pulls/$1/merge with Do=squash, MergeTitleField=<title>, head_commit_id=$2"; exit 1; }
+body=$(jq -n --arg t "$t" --arg sha "$2" '{Do:"squash",MergeTitleField:$t,head_commit_id:$sha}') || exit 1
+out=$(printf '%s' "$body" | tea api -i -X POST --login <login> --repo <owner>/<repo> "/repos/{owner}/{repo}/pulls/$1/merge" -d @- 2>&1)
+status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
+case "$status" in
+  200|201|204) exit 0 ;;
+  405|409) printf '%s\n' "$out" | tr -d '\r' | sed '1,/^$/d'; exit 3 ;;
+  '') printf '%s\n' "$out"; exit 4 ;;
+  *) printf '%s\n' "$out"; exit 1 ;;
+esac
+```
+
+- **The script's exit contract**: exit 0 means merged. Exit 3 means the host refused (405: an unmet required
+  approval or protection rule, or a pull request already merged or closed; 409: the head moved since, or a conflict
+  exists), its stdout carrying the host's message. Exit 4 means the host gave no answer, so `/superdev:ship` reads the
+  pull request's `merged` state again. Any other status is a failure. `scope.js merge` answers those with exits 0, 3, 4,
+  and 1, and with exit 2 when it refused before it ran the script (no consent, no script, a conductor's stop, or a sha
+  that is not the local tip).
+- **A refusal names the reason**: on exit 3, `/superdev:ship` reads every check reported on the pinned sha once
+  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and runs the same
+  pinned merge exactly once more. Otherwise it relays the host's own message, and merges nothing.
 - **Find an open pull request by its head branch** (a fallback, when no index is on hand):
   `tea pr list --state open -o json --fields index,head --page <p> --limit 50` — the listing carries no
   head filter, so filter the returned array client-side by `head` matching the scope branch. The list
