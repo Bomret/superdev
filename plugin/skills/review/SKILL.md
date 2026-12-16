@@ -6,16 +6,16 @@ argument-hint: "[BASE..HEAD | branch | path | anchor reference | scope-slug | (e
 
 # superdev review
 
-Review a change end to end. §1 decides the mode.
+Review a change end to end. §1 decides the mode before any dispatch.
 
 - **Ad-hoc**: a spot-check, a pre-PR pass, a second opinion on someone else's branch, or `/superdev:sweep`'s code leg under `--chained`. No plan stands behind it, and §3 keeps it read-only, except the inline fix the operator agrees to.
-- **Scope**: the range is a live superdev scope branch, the whole-scope review gate of the implement chain. It reviews against that run's Definition of Done, the whole scope range or, on a repeat invocation, the delta since the last clean verdict's reviewed tip, drives the fix loop over every finding, asking only fix-or-accept per broken criterion, and hands off to `/superdev:document`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` owns everything that differs.
+- **Scope**: the range is a live superdev scope branch, the whole-scope review gate of the implement chain. It reviews against that run's Definition of Done, the whole scope range or, on a repeat invocation, the delta since the last clean verdict's reviewed tip, drives the fix loop over every finding, asking only fix-or-accept per broken criterion, and names `/superdev:document` as its successor. It runs in the `superdev:review-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`. `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` owns everything that differs, and only that agent reads it.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 **The closing message.** Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`.
 
-- A scope review starts or prints its next command per `review-scope-mode.md`'s closing message and integration bar.
+- A scope review's agent ends its reply per `review-scope-mode.md`'s closing message and integration bar, and the main loop acts on its marker per `step-dispatch.md`.
 - A run under `--chained` prints no Next block, and an ad-hoc review starts nothing.
 - An ad-hoc review's block names `/superdev:plan` where a Critical or Important finding or a failed file run stands, the state after an inline fix included.
 - Any other ad-hoc review's block says no command follows: a clean review, a Minor-only remainder fixed, declined, unoffered, or left under `--unattended` or `--conducted`. After an inline fix it names the fix branch.
@@ -40,7 +40,7 @@ Review a change end to end. §1 decides the mode.
 
 - **Trailing description** → everything after a ` -- ` separator, or with no `--` a clear trailing natural-language sentence. It is `final-reviewer`'s `acceptance`.
 - **`--chained` wins over scope mode** → skip the next bullet and resolve the range ad-hoc, whatever the invoking checkout's `HEAD` is.
-- **Scope mode wins over both, otherwise.** Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` for what makes the resolved range a live superdev run. When it is, capture `<run-root>` and read `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` now, before the first scope write (`step set review`). Follow its steps beside §0 to §3.
+- **Scope mode wins over both, otherwise.** Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` for what makes the resolved range a live superdev run. When it is, capture `<run-root>` and dispatch the scope review through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `step` `review`, the resolved range as `arguments:`, and the run root and scopetree of that run. Read no part of `review-scope-mode.md` here, and run no §0, §2, or §3 step in the main loop: the dispatch ends this invocation, and the agent's marker decides what follows.
 - **No trailing description** → run issue-ref discovery, as the next concept states.
 
 **Issue-ref discovery.** Applies when no trailing description is given and `docs/agents/issue-tracker.md` is configured. An explicit description always wins.

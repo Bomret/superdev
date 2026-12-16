@@ -550,3 +550,42 @@ Verified 2026-12-16, on Claude Code 2.1.341, in a scratch project whose settings
   the hook runs, was not seen. `consent record --wait` covers a late entry, and an input without `tool_response.answers` records nothing. An
   interactive session whose settings log every PostToolUse input for the matcher `AskUserQuestion` would verify the claim; until then the
   yes-by-answer path records only if the claim holds, and fails closed at the merge if it does not.
+
+## A step agent runs in the main session, reaches its workers, and takes the operator's answer through SendMessage
+
+The main loop dispatches each chain step after implement as a step agent and relays its questions (ADR 0333,
+`references/step-dispatch.md`). That relies on five claims the documentation leaves partly unstated: a nested subagent's
+transcript lands where `lib/now-line.js` already reads, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` below 3 removes `Agent` from
+the agent at the limit, `SendMessage` continues a subagent that has already returned, a subagent has no `AskUserQuestion`
+the operator sees, and a foreground request is honored.
+
+**Mitigation (implemented):** a step agent never asks the operator. It ends on `step: question <line>`, and the main loop asks
+and answers through `SendMessage`, or dispatches a fresh step agent with the question and the answer where that fails
+(`references/step-dispatch.md`'s `## The relay`). A step agent with no `Agent` tool stops on a `Blocked:` line naming
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. `lib/now-line.js` reads the one `subagents/` directory of the main session, so the
+Now line names a running step agent and the workers beneath it with no new path.
+
+**Fix required at:** none in superdev.
+
+Verified 2026-12-16, on Claude Code 2.1.341, under `claude -p --model haiku --allowedTools "Agent"` in a scratch project
+whose `outer` agent (`tools: Agent, Read`) spawned an `inner` agent:
+
+- **Nested transcripts, observed.** Both agents wrote `<config>/projects/<dir>/<session id>/subagents/agent-<agentId>.jsonl`
+  beside a `.meta.json`, in the one directory of the main session, with no nested directory below the outer agent's file. The
+  outer agent's meta read `spawnDepth` 1 with no `parentAgentId`, and the inner agent's read `spawnDepth` 2 and
+  `parentAgentId` naming the outer agent's id. Both read `finished` `true` after the run.
+- **Depth variable, observed.** `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` ran the same probe: the outer agent reported
+  `No such tool available: Agent` and the run's `subagent_stats` read `spawned` 1, so a subagent at the limit lacks the `Agent`
+  tool and no spawn is refused at call time. The variable's default of 3 and its stated cap were not re-measured.
+- **`SendMessage` resume, observed headless.** A `SendMessage` to an `inner` agent that had returned `hi` delivered the message
+  into that agent's own transcript as a user entry (`The coordinator sent a message while you were working: now say bye`),
+  and the same agent id answered `bye`. Resuming a step agent in an interactive session was not observed.
+- **`AskUserQuestion` in a subagent, unverified.** Every subagent of the probes carried `requestNonInteractive` `true`, and an
+  agent whose `tools:` listed `AskUserQuestion` reported the tool unavailable. `AskUserQuestion` is absent in `claude -p`
+  (above), so the probe shows nothing about an interactive session. An interactive session whose subagent lists
+  `AskUserQuestion` and calls it would verify whether the operator sees it. Until then superdev relays every question.
+- **Background tool filter, unverified.** The main session's `Agent` calls that set no `run_in_background` value ran with
+  `requestShape` `background` in the `SendMessage` probe (`subagent_stats.started_in_background` 2), an `Agent` call that
+  asked for the foreground ran `foreground`, and a nested call from a subagent that set none ran `foreground`. Which tools
+  Claude Code withholds from a background subagent was not enumerated. An interactive session that lists a background
+  subagent's tools would verify it. A step dispatch asks for the foreground, so it does not depend on the filter.
