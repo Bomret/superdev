@@ -69,13 +69,13 @@ judge nothing. The pull-request close below degrades the same way: print the exa
   `/superdev:ship` calls it before the merge under the merge consent.
 - **Merge it, pinned:** `scope.js merge` checks the operator's consent for the scope in the same call and
   runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
-  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. `<title>` is the pull
+  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet): neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. `<title>` is the pull
   request's title read right before the merge. The sha pins the merge: GitHub refuses it when the head moved since.
   The script sends no check or review bypass option. This repo's own branch protection on `main` is what a merge
   must never bypass. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.
 
 ```sh
-{ command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/Bomret/superdev/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
+{ command -v gh >/dev/null 2>&1 && gh auth status --hostname github.com >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/Bomret/superdev/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
 out=$(gh api -i -X PUT "repos/Bomret/superdev/pulls/$1/merge" -f merge_method=squash -f "commit_title=$3" -f "sha=$2" 2>&1)
 status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
 case "$status" in

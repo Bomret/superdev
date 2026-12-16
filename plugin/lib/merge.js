@@ -2,7 +2,7 @@
 
 // merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it reads the
 // operator's consent for the scope, refuses under a conductor's stop, and runs the pinned-merge script of the base branch's
-// `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
+// (the remote's default branch, `refs/remotes/<remote>/HEAD`) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
 // `$1`, `$2`, and `$3`: data, never text of the script. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
 // message); 4 no answer (the script's exit 4, or a run a signal ended); 1 any other failure; 2 refused before the script ran.
 
@@ -17,9 +17,9 @@ const { consentKind } = require('./consent.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
-const { parseBase } = require('./config.js');
+const { parseRemote } = require('./remote.js');
 const { mainWorkTree } = require('./main-work-tree.js');
-const { resolveCommit } = require('./git-spawn.js');
+const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
 
 const REFUSED = 2;
@@ -54,6 +54,16 @@ function mergeScript(docText) {
     if (headingLevel(line) > 0 && headingLevel(line) <= 2) inSection = headingKeyOf(line) === '## Merge';
   }
   return null;
+}
+
+// The default branch of `remote` as the remote-tracking `refs/remotes/<remote>/HEAD` names it, the one source of the base branch a
+// scope tip and an edited working copy cannot move; null where the ref is absent or points outside the remote.
+function remoteDefaultBranch(main, remote) {
+  const read = localRead(['symbolic-ref', '--quiet', `refs/remotes/${remote}/HEAD`], main);
+  refuseKilled('symbolic-ref', read);
+  const prefix = `refs/remotes/${remote}/`;
+  const ref = read.status === 0 ? read.stdout.trim() : '';
+  return ref.startsWith(prefix) && ref.length > prefix.length ? ref.slice(prefix.length) : null;
 }
 
 // Whether the steering file `SUPERDEV_STEER_FILE` names holds a stop entry: a conductor's stop is in force.
@@ -97,8 +107,10 @@ function verbMerge(cwd, root, args) {
   if (tip === null) refuse(`scope branch ${branch} resolves to no commit`);
   if (tip !== sha) refuse(`--sha ${sha} is not the local tip of ${branch} (${tip}); nothing merged`);
 
-  const base = parseBase(readConfigDoc(main, 'code-management.md', undefined, 'merge') || '');
-  if (!base) refuse('docs/agents/code-management.md names no base branch');
+  const remote = parseRemote(readConfigDoc(main, 'code-management.md', undefined, 'merge'));
+  if (!remote) refuse('docs/agents/code-management.md names no remote');
+  const base = remoteDefaultBranch(main, remote);
+  if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
   const script = mergeScript(readConfigDoc(main, 'code-management.md', base, 'merge') || '');
   if (!script || !script.trim()) {
     refuse(`docs/agents/code-management.md at ${base} holds no merge script in its \`## Merge\` section; nothing merged. Re-run /superdev:setup, which offers the seed's script as a seed gap`);

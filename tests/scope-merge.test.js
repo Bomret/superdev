@@ -19,7 +19,7 @@ const SESSION = '123e4567-e89b-42d3-a456-426614174000';
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
 
 // A code-management document whose `## Merge` section holds `script` in its one `sh` fence.
-const doc = (script) => `# Code host\n\n## Configuration\n\n- **Base branch:** \`main\`\n\n## Merge\n\nThe contract is in the script.\n\n\`\`\`sh\n${script}\n\`\`\`\n\n## Check status\n\nNothing.\n`;
+const doc = (script) => `# Code host\n\n## Configuration\n\n- **Remote:** \`origin\`\n- **Base branch:** \`main\`\n\n## Merge\n\nThe contract is in the script.\n\n\`\`\`sh\n${script}\n\`\`\`\n\n## Check status\n\nNothing.\n`;
 const RECORD = 'printf "%s\\n" "$1" "$2" "$3" > args.out';
 const scripted = (exit, extra = '') => `${RECORD}\n${extra}exit ${exit}`;
 
@@ -34,6 +34,7 @@ const fixture = templateOnce((dir) => {
   fs.writeFileSync(path.join(dir, 'docs', 'agents', 'code-management.md'), doc('touch scope-tip-script-ran\nexit 0'));
   git(dir, 'commit', '-q', '-am', 'the scope edits its own script');
   git(dir, 'checkout', '-q', 'main');
+  git(dir, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
 }, 'scope-merge-template-');
 const checkouts = [];
 const dirs = [];
@@ -109,6 +110,27 @@ test('only the base ref\'s script runs: neither the scope branch\'s own script n
   assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
   assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
   assert.ok(ran(s));
+});
+
+test('the base branch is the remote\'s default branch: a working copy or a checked-out scope branch naming another base changes nothing', () => {
+  const s = setup();
+  git(s.cwd, 'checkout', '-q', 'feat/alpha');
+  const dirty = doc('touch working-copy-script-ran\nexit 0').replace('`main`', '`feat/alpha`');
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), dirty);
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
+});
+
+test('a remote that names no default branch refuses and runs nothing, never falling back to the working copy', () => {
+  const s = setup();
+  git(s.cwd, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
+  const r = merge(s);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /default branch/);
+  assert.strictEqual(ran(s), false);
 });
 
 test('a script whose output overflows the capture buffer reads as no answer (exit 4), not as unable to start', () => {
@@ -206,7 +228,7 @@ function withStub(script, name, body, args = ['7', 'a'.repeat(40), 'title']) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
   dirs.push(bin);
   fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-  return cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
+  return cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
 }
 const reply = (text) => `case "$1" in auth) exit 0 ;; esac\nprintf '%b\\n' ${JSON.stringify(text)}`;
 
@@ -228,10 +250,10 @@ test('the GitHub script ends 1 with the call printed where gh holds no login, an
   }
 });
 
-test('the Forgejo script maps the host\'s HTTP status to its exit, strips headers from a refusal, and strips WIP: from the title', () => {
+test('the Forgejo script maps the host\'s HTTP status to its exit, and strips headers from a refusal', () => {
   const forgejo = read(SCRIPT_DOCS[1]);
   const tea = (text) => `cat > body.out\nprintf '%b\\n' ${JSON.stringify(text)}`;
-  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 200 OK\n\n{}'), ['7', 'a'.repeat(40), 'WIP: the title']).status, 0);
+  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 200 OK\n\n{}'), ['7', 'a'.repeat(40), 'the title']).status, 0);
   const refused = withStub(forgejo, 'tea', tea('HTTP/1.1 409 Conflict\nContent-Type: application/json\n\n{"message":"head moved"}'));
   assert.strictEqual(refused.status, 3);
   assert.match(refused.stdout, /head moved/);
@@ -246,7 +268,7 @@ test('the Forgejo script sends the title without its WIP: prefix and pins the he
   dirs.push(bin);
   fs.writeFileSync(path.join(bin, 'tea'), `#!/bin/sh\ncat > "${bin}/body.out"\nprintf 'HTTP/1.1 200 OK\\n\\n{}\\n'\n`, { mode: 0o755 });
   const sha = 'b'.repeat(40);
-  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
+  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
   assert.strictEqual(r.status, 0);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(bin, 'body.out'), 'utf8')), { Do: 'squash', MergeTitleField: 'the title', head_commit_id: sha });
 });
