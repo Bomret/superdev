@@ -170,3 +170,37 @@ test('afk consent read with the main session\'s --session lets the verb merge', 
   assert.ok(ran(s));
   assert.strictEqual(merge(setup({ events: [] })).ok, false, 'no afk record, no consent');
 });
+
+// The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.
+const { mergeScript } = require('../plugin/lib/merge.js');
+const SCRIPT_DOCS = ['plugin/references/code-management-github.md', 'plugin/references/code-management-forgejo.md', 'docs/agents/code-management.md'];
+
+test('each seed and this repository\'s document carries a pinned merge script with no bypass', () => {
+  for (const rel of SCRIPT_DOCS) {
+    const script = mergeScript(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'));
+    assert.ok(script, `${rel} holds a script in its ## Merge section`);
+    assert.match(script, /--arg sha "\$2"|-f "sha=\$2"/, `${rel} pins the sha`);
+    assert.doesNotMatch(script, /--admin|force_merge/, `${rel} sends no bypass`);
+    assert.match(script, /exit 3/);
+    assert.match(script, /exit 4/);
+  }
+  assert.match(mergeScript(fs.readFileSync(path.join(__dirname, '..', SCRIPT_DOCS[1]), 'utf8')), /WIP:/, 'the Forgejo script keeps its WIP: strip');
+});
+
+test('the GitHub script maps the host\'s HTTP status to its exit, with a stub gh answering', () => {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
+  dirs.push(bin);
+  const stub = path.join(bin, 'gh');
+  const github = mergeScript(fs.readFileSync(path.join(__dirname, '..', SCRIPT_DOCS[2]), 'utf8'));
+  const answer = (reply) => {
+    fs.writeFileSync(stub, `#!/bin/sh\nprintf '%b\\n' ${JSON.stringify(reply)}\n`, { mode: 0o755 });
+    const r = cp.spawnSync('sh', ['-c', github, 'sh', '7', 'a'.repeat(40), 'title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
+    return r;
+  };
+  assert.strictEqual(answer('HTTP/2.0 200 OK\n\n{"merged":true}').status, 0);
+  const refused = answer('HTTP/2.0 409 Conflict\n\n{"message":"Head branch was modified"}');
+  assert.strictEqual(refused.status, 3);
+  assert.match(refused.stdout, /Head branch was modified/);
+  assert.strictEqual(answer('connection refused').status, 4);
+  assert.strictEqual(answer('HTTP/2.0 403 Forbidden\n\n{}').status, 1);
+});

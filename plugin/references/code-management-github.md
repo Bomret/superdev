@@ -39,7 +39,7 @@ pull-request title superdev writes here follows it (`references/commit-messages.
 Do not fail. Push the branch, then print the compare URL
 (`https://github.com/<owner>/<repo>/compare/<base>...<scope-branch>?expand=1`) and the exact
 `gh pr create ...` command the user can run once `gh` is available.
-The merge call below degrades the same way: print the exact `gh pr merge`/REST call and merge nothing.
+The merge script below degrades the same way: with no `gh`, it prints the call it would make and merges nothing.
 The check-status read below degrades the same way: print the exact `gh api` calls and judge nothing.
 The pull-request close below degrades the same way: print the exact `gh pr close` call and close nothing.
 
@@ -53,18 +53,34 @@ The pull-request close below degrades the same way: print the exact `gh pr close
 - **Read the draft state**: `gh pr view <number> --json isDraft --jq .isDraft` prints `true` for a draft.
 - **Mark ready**: `gh pr ready <number>` takes a draft pull request out of draft. GitHub refuses to merge a
   draft, so `/superdev:ship` calls it before the merge under the merge consent.
-- **Merge it, pinned**: `gh pr merge --squash --match-head-commit <tested-tip-sha> --subject "$title" <number>` (or
-  `PUT /repos/<owner>/<repo>/pulls/<pull_number>/merge` with
-  `{ "merge_method": "squash", "commit_title": "<pr-title>", "sha": "<tested-tip-sha>" }`), `title` the pull
-  request's title read right before the merge and set from a quoted heredoc as the PR-create line does, so the
-  squash commit on base carries the title `/superdev:submit-pr` composed.
-  `--match-head-commit`/`sha` pins the merge to that sha: the host answers 409 when the head moved
-  since. Never pass `--admin` (or any other check/review bypass) — this seed never sends it.
-- **A refusal names the reason**: 405 means the pull request cannot be merged (an unmet required
-  review or status check, or it is already merged/closed); 409 means the head moved since it was read,
-  or a conflict exists. `/superdev:ship` then reads every check reported on the pinned sha once
-  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and retries
-  the same pinned merge exactly once. Otherwise it relays the host's own message to the operator.
+- **Merge it, pinned**: `scope.js merge` is the one way a pull request reaches the base branch (it checks the
+  operator's consent in the same call). It runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
+  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. `<title>` is the pull
+  request's title read right before the merge, so the squash commit on base carries the title `/superdev:submit-pr`
+  composed. The sha pins the merge: the host answers 409 when the head moved since. The script sends no check or
+  review bypass option. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.
+
+```sh
+command -v gh >/dev/null 2>&1 || { echo "gh is absent; nothing merged. The call: gh api -i -X PUT repos/<owner>/<repo>/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
+out=$(gh api -i -X PUT "repos/<owner>/<repo>/pulls/$1/merge" -f merge_method=squash -f "commit_title=$3" -f "sha=$2" 2>&1)
+status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
+case "$status" in
+  200) exit 0 ;;
+  405|409) printf '%s\n' "$out" | tr -d '\r' | sed '1,/^$/d'; exit 3 ;;
+  '') printf '%s\n' "$out"; exit 4 ;;
+  *) printf '%s\n' "$out"; exit 1 ;;
+esac
+```
+
+- **The script's exit contract**: exit 0 means merged. Exit 3 means the host refused (405: an unmet required review or
+  status check, or a pull request already merged or closed; 409: the head moved since, or a conflict exists), its
+  stdout carrying the host's message. Exit 4 means the host gave no answer, so `/superdev:ship` reads the pull
+  request's `merged` state again. Any other status is a failure. `scope.js merge` answers those with exits 0, 3, 4, and 1,
+  and with exit 2 when it refused before it ran the script (no consent, no script, a conductor's stop, or a sha that is
+  not the local tip).
+- **A refusal names the reason**: on exit 3, `/superdev:ship` reads every check reported on the pinned sha once
+  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and runs the same
+  pinned merge exactly once more. Otherwise it relays the host's own message to the operator.
 - **Find an open pull request by its head branch** (a fallback, when no number is on hand): `gh pr list
   --head <branch> --state open` (or `GET /repos/<owner>/<repo>/pulls?head=<owner>:<branch>&state=open`).
   Leaving `state=open` off would surface closed and merged pull requests too, including an old one left

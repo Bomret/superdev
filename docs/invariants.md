@@ -1146,7 +1146,7 @@ Paths: plugin/hooks/tree-guard.js, plugin/lib/main-work-tree.js, plugin/hooks/ho
 
 Class: architecture
 Concepts: Backend command contract
-Statement: A shipped executable hands text to a shell only to run an operator-supplied command: the repository's test command, a knowledge-base backend command template, or the code-host document's check-status read script that `scope.js ci --wait` runs (ADR 0280). That shell is `sh`, resolved from PATH. No shipped executable names a shell by absolute path, starts `bash`, or runs a command through Node's default shell (`exec`, `execSync`, or `shell: true`) (ADR 0150).
+Statement: A shipped executable hands text to a shell only to run an operator-supplied command: the repository's test command, a knowledge-base backend command template, the code-host document's check-status read script that `scope.js ci --wait` runs (ADR 0280), or the code-host document's pinned-merge script that `scope.js merge` runs with the pull request, the tested tip, and the title as arguments (ADR 0334). That shell is `sh`, resolved from PATH. No shipped executable names a shell by absolute path, starts `bash`, or runs a command through Node's default shell (`exec`, `execSync`, or `shell: true`) (ADR 0150).
 Breaks: loudly
 Check: scripts/drift-check.js `shell-spawn` — fails on a shell start under `plugin/hooks/`, `plugin/scripts/`, or `plugin/lib/` that breaks the rule
 Paths: plugin/hooks/*.js, plugin/scripts/*.js, plugin/lib/*.js
@@ -1980,7 +1980,7 @@ Class: safety
 Concepts: Recorded consent, Carried consent, Afk consent, Step marker
 Statement: A scope's pull request merges into the base branch only through `scope.js merge`, which in the same call reads a recorded consent for that scope (a typed `/superdev:ship`, a recorded yes to its ship question, carried consent, or afk consent) and, finding none, refuses and merges nothing. The merge runs the code-host document's pinned-merge script, and no skill, agent, or reference names a host merge call outside that script. No step marker and no step agent's report is a consent (ADR 0334).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it until the merge verb's suite exists
+Check: tests/scope-merge.test.js — the merge verb's suite: consent refusal, the base branch's script, the title as data, a stop, a missing script, and each exit; final-reviewer's invariant compliance judges that no skill, agent, or reference names a host merge call outside the script
 Paths: plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md
 
 ### INV-0255
