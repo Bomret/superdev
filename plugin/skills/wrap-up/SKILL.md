@@ -1,7 +1,7 @@
 ---
 name: wrap-up
 description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it, an afk ship or verify-ship passing `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
-argument-hint: "[<scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
+argument-hint: "[<anchor reference> | <scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
 # superdev wrap-up
@@ -18,7 +18,7 @@ Applies to every start. You check that a shipped scope is fully settled, then cl
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
-**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`, an anchor reference resolved to its Scope name's slug first by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`.
 
 - **`consent`** → this is **The afk start**: continue with §1.
 - **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
@@ -56,7 +56,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section:
 
-- **A scope slug given** → use it. No run root by that name → say so and stop.
+- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: a reference names the run root of its anchor's Scope name's slug, a `<type>/<slug>` argument refuses naming `/superdev:wrap-up <anchor reference>`, and an argument that reads as both stops, naming both. No run root by that name → say so and stop.
 - **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is `shipped`. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
 
 Capture `<run-root>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`. Refresh `<run-root>/run.lock` now per that file's `## The run lock`.
@@ -139,9 +139,10 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **A failed absorbed-record call.** Applies to an absorbed record's store call. Report it by record name. Continue with the next record and the anchor close.
 
-**The label delete.** Applies after the anchor close, before §6. Delete this scope's feature label, the `branch` field of §2's `scope.js state` read, through the store document's **Delete a feature label** call (ADR 0321). Delete no other label. The decision reads the store alone, never a run root (INV-0243).
+**The label delete.** Applies after the anchor close, before §6, on a store whose document defines a **Delete a feature label** call: a store that keeps its own per-feature grouping label (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*). Delete this scope's grouping label, the `branch` field of §2's `scope.js state` read, through that call (ADR 0321). Delete no other label, and never the anchor's type label (INV-0253). The decision reads the store alone, never a run root (INV-0243).
 
-- **The store document lacks List the repair anchors or Delete a feature label** → delete nothing, name `/superdev:setup` once in the report, whose re-run offers both calls, and go on to §6.
+- **The store document defines no Delete a feature label** → the step does not apply: delete nothing, report no label step, name no setup gap, and go on to §6.
+- **The store document lacks List the repair anchors** → delete nothing, name `/superdev:setup` once in the report, whose re-run offers the call, and go on to §6.
 - **Delete a feature label reads `none`** → delete nothing, say nothing, and go on to §6.
 - **The anchor stays open** (a shared anchor whose **The anchor-close check** did not pass) → delete nothing: the repository whose check passes deletes the label.
 - **A delete, or a label already gone** → go on to §6. A rerun after the delete finds no issue under the label, and reads every close above as done.
@@ -187,8 +188,8 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **A repair hands off to its original.** Applies after the staged pages. Read this scope's anchor's Repairs line through `docs/agents/issue-tracker.md`'s `## Scope anchor` **Read an anchor's Repairs line** call. No line → change nothing above.
 
-**The original's stage.** Applies to a Repairs line naming an anchor. Resolve that anchor's feature label and take its slug. Read the original's stage with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get stage --root <original-run-root>`, where `scope.js root <slug>` names that path.
+**The original's stage.** Applies to a Repairs line naming an anchor. Read that anchor's Scope name through the store document's `## Scope anchor` **Read an anchor's scope name** call and take its slug; a store document without the call names `/superdev:setup` in the report and names nothing for the original. Read the original's stage with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get stage --root <original-run-root>`, where `scope.js root <slug>` names that path.
 
 - **No ledger at that path** → adopt the original first, from the anchor the Repairs line names, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Adopting a shipped original`. Then read the stage.
-- **`shipped`** → pick the original's next command with `scope.js route`, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states, with `<scope>` the original's slug. Its repairs come from the store document's `## Scope anchor` **List the repair anchors** call, which finds this scope's repair after its feature label is gone. A store document without that call routes with `--repairs-failed`, and the report names `/superdev:setup`. Print it as the next command. When it routes to repair, also print the Repair route's open-repair line for each open repair. Move `/superdev:publish-kb <scope>` to an `Or:` line.
+- **`shipped`** → pick the original's next command with `scope.js route`, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states, with `<scope>` the original's slug. Its repairs come from the store document's `## Scope anchor` **List the repair anchors** call, which finds this scope's repair by its `repair` label alone, after its anchor closes. A store document without that call routes with `--repairs-failed`, and the report names `/superdev:setup`. Print it as the next command. When it routes to repair, also print the Repair route's open-repair line for each open repair. Move `/superdev:publish-kb <scope>` to an `Or:` line.
 - **A closed or missing original, or a Repairs line that resolves to no run root after that adoption** → name nothing for the original.

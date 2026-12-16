@@ -1,7 +1,7 @@
 ---
 name: ship
 description: Start only when the operator typed it, asked for it, said yes to submit-pr's ship question, a clean review or document pass at `submitted` started it under carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the host's merge API — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair, starting verify-ship or wrap-up on those routes. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
-argument-hint: "[<scope>  (empty = the only run in this repo)]  [--conducted]"
+argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this repo)]  [--conducted]"
 ---
 
 # superdev ship
@@ -71,14 +71,14 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.
 
-**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`; it is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`.
+**An `--unattended` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`; it is never part of the scope slug. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session ${CLAUDE_SESSION_ID}`, `<scope>` the slug the arguments carry beside `--unattended`, an anchor reference resolved to its Scope name's slug first by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`.
 
 - **`consent`** → this is **The afk start**: continue with **The run root**.
 - **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:ship <scope>` as the command an operator runs (the bare `/superdev:ship` with no slug), and stop.
 
 **The run root.** Applies to every other start. Resolve `$ARGUMENTS` to one scope, a **run root**, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run` section. Capture `<run-root>` and refresh `<run-root>/run.lock` now per that file.
 
-- **A scope slug given** → use it. No run root by that name → say so and stop.
+- **An anchor reference or a scope slug given** → resolve it per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: a reference names the run root of its anchor's Scope name's slug, a `<type>/<slug>` argument refuses naming `/superdev:ship <anchor reference>`, and an argument that reads as both stops, naming both. No run root by that name → say so and stop.
 - **Empty** → this command's **candidate set** (CONTEXT.md) is every run root whose stage is `submitted`, plus every run root at `shipped` that §3 finds resumable. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade over that set.
 
 **A resumable run.** Applies to a run root at `shipped`. It is resumable when its ledger carries a `**PR:**` header, its posture at the merge commit is `auto`, and its deploy record (`scope.js deploy get`) leaves a listed target not recorded `deployed`. That is an `auto` deploy §5 stopped mid-way.
