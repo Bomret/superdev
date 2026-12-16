@@ -1,7 +1,7 @@
 ---
 name: conduct
 description: Conduct a shared-anchor feature across every participating repository, each chain run as a headless session in its own checkout, relaying questions and clearing cross-repository gates. Operator-typed only.
-argument-hint: "<feature-label>  (<type>/<slug>, an anchor shared by several repositories)"
+argument-hint: "<anchor reference>  (the key of an anchor shared by several repositories)"
 disable-model-invocation: true
 ---
 
@@ -12,7 +12,7 @@ disable-model-invocation: true
 Applies to every start. You are the **conductor** (`CONTEXT.md`): you start each participating repository's chain as a headless `claude -p` session inside that repository's checkout, relay the questions those sessions ask, and clear their gates. You build no slice, dispatch no subagent, and commit nothing. The operator typed the command, and no other start exists: the skill carries `disable-model-invocation: true`, so the Skill tool cannot reach it. ADR 0303, ADR 0304, and ADR 0305 own why it is built this way.
 
 - **Conduct record**, **Conducted run**, **Relayed stop**, **Gate**, **Gate-cleared line**, **Shared anchor**: `CONTEXT.md`.
-- **`<L>`**: the argument, the feature label `<type>/<slug>`. **`<slug>`**: its second part.
+- **`<R>`**: the argument, the shared anchor's reference, in the store's short form. **`<L>`**: its **Scope name** `<type>/<slug>` (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Scope name`), the key every `scope.js conduct` verb takes. **`<slug>`**: its second part.
 - **The verbs**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"` with `conduct`, `gate`, `root`, `state`, `config`, `siblings`, or `dod-own`, written `scope.js <verb>` below. Their subverbs own the record's fields, the verdict words, and every refusal. Print what they print and restate none of it.
 - **A participant**: a repository holding slices of the anchor, named by its Repository component. This checkout is one only where it owns a slice of the anchor. **`<path>`**: the checkout path the conduct record holds for it.
 - **Sibling list**: the **Sibling repository** (`CONTEXT.md`) components `scope.js siblings` lists, each with its sibling path, the checkout path the operator configuration records for it, or `absent`.
@@ -28,18 +28,18 @@ Applies to every start. You are the **conductor** (`CONTEXT.md`): you start each
 
 Applies before anything else. Each refusal names its reason, starts no session, and writes nothing to the record.
 
-**The argument.** Applies to `$ARGUMENTS`. Exactly one feature label is the argument. Any other token, `--unattended` and `--conducted` included, refuses: the conductor asks the operator and relays answers, so it runs attended only.
+**The argument.** Applies to `$ARGUMENTS`. Exactly one anchor reference is the argument, resolved per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: a `<type>/<slug>` argument refuses, naming `/superdev:conduct <anchor reference>`, before any store or git call. Any other token, `--unattended` and `--conducted` included, refuses: the conductor asks the operator and relays answers, so it runs attended only.
 
 **The store.** Read the store document.
 
 - **No Repository component configured** → refuse, naming `/superdev:setup`.
-- **The anchor.** Run `scope.js siblings`. Where it prints a sibling, recognise the anchor of `<L>` through the store document's `## Scope anchor` **List the candidates across siblings** and **Recognise one** calls, so a checkout owning no slice of the anchor finds it. Where it prints `none` or `absent`, use **List the candidates**. A store document without **List the candidates across siblings** uses **List the candidates**, and the run's report names `/superdev:setup`. A failed **List the candidates across siblings** refuses, naming the sibling record (the store document's `**Sibling repositories:**` bullet and `issue-tracker.siblings` in `.superdev/info.json`) and `/superdev:setup` as the remedy. None or an ambiguous shape refuses.
+- **The anchor.** Find the anchor of `<R>` by its key through the store document's `## Scope anchor` **Find an anchor in every repository** call, so a checkout owning no slice of the anchor finds it, and read `<L>` through its **Read an anchor's scope name**. A store document without either call refuses, naming `/superdev:setup`, whose re-run offers it. A reference that names no anchor, a failed read, or a Scope value that fails `scope-mode.md`'s `## The scope slug` refuses, naming the anchor. Run `scope.js siblings` for the sibling list the steps below read.
 - **Not shared** → refuse when the store document's `## Scope anchor` **Tell a shared anchor** call finds the anchor not shared.
 - **A closed or abandoned feature** → refuse, starting nothing, when the anchor's status is done, or when **A closed feature** below finds every participant's ledger `closed`.
 
 **The participants.** Applies once the anchor is shared. List the anchor's slices in every repository through the store document's `## Scope anchor` **List an anchor's slices in every repository** call. The component names it returns are the participants. This repository's own is one only where the listing holds its Repository component: a checkout owning no slice of the anchor is no participant, records no `component` section of its own, and runs no session. A failed listing stops the run, naming the failure.
 
-**The route.** Applies to the participants. Participants that are exactly one repository other than this one refuse: the anchor routes to implement, so name `/superdev:implement <L>` run in that repository's checkout, its path read from the sibling list where it holds one. Start nothing and write nothing.
+**The route.** Applies to the participants. Participants that are exactly one repository other than this one refuse: the anchor routes to implement, so name `/superdev:implement <R>` run in that repository's checkout, its path read from the sibling list where it holds one. Start nothing and write nothing.
 
 **The record.** Run `scope.js conduct get <L>`.
 
@@ -68,7 +68,7 @@ An accepted path is held until **A cycle**, **The Definition-of-Done check**, an
 **The Definition-of-Done check.** Applies once **A cycle** passed, on a first run before **A closed feature** writes the record, and on a rerun before §2 and any start or resume. Write the anchor's slices, listed through the store document's **List an anchor's slices in every repository** call, as one `<store-ref> <component>` line each to a `mktemp` slices file, and render the anchor's Definition of Done as `run-init.md`'s **A shared anchor** step does. Pipe the rendering through `scope.js dod-own --component <component> --slices-file <file>` once for every participant. A conductor whose checkout carries no slice of the anchor is no participant: it gets no `dod-own` run, and its own missing `Reachable:` or `Release risk:` line refuses nothing.
 
 - **Every run passes** → go on.
-- **Any refusal** → show the refused lines to the operator once: a line refused for several participants appears once with all their names, and each missing-line refusal names its participant. Write nothing to the record, start and resume nothing, and end on the Next block naming `/superdev:plan` (extend) to fix the anchor and `/superdev:conduct <L>` to rerun.
+- **Any refusal** → show the refused lines to the operator once: a line refused for several participants appears once with all their names, and each missing-line refusal names its participant. Write nothing to the record, start and resume nothing, and end on the Next block naming `/superdev:plan` (extend) to fix the anchor and `/superdev:conduct <R>` to rerun.
 
 **A closed feature.** Applies to an absent record once every participant has an accepted path and **A cycle** and **The Definition-of-Done check** passed, before any write to the record. Read each participant's ledger as §2 step 2 does. Every ledger reading `closed` refuses, starting nothing and writing nothing. Otherwise run `scope.js conduct init <L> --mode <mode>`, then each held `conduct add`. A present record's closed feature is §2 step 5's refusal, and a present record takes each held `conduct add` once §1 passes.
 
@@ -85,7 +85,7 @@ Applies when §1 found the record. The record holds what the conductor last saw,
    - **`unreadable`, or a `claude agents` call that fails** → ask the operator, once per participant the check would judge, through `AskUserQuestion`: treat its session as gone, or leave it and stop. The gone answer runs `scope.js conduct alive <L> --component <component> --gone`, then the failed-end question (step 6). The stop answer starts and resumes nothing, and the run closes per §7.
 4. Correct the record where it disagrees and report each correction: a stage at `shipped` or beyond, or a run root absent after a start, clears the recorded question, session, and live session with `scope.js conduct clear`. A recorded `waiting` whose sibling blockers, gates, and outside blockers read satisfied is re-weighed by §3.
 5. Every participant's run at `closed` → refuse, starting nothing, and run `scope.js conduct remove <L>`.
-6. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <L> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question` and `live`, before §3 weighs the participant.
+6. Ask the operator, once per participant whose `last-end` is `failed`, through `AskUserQuestion`: resume its recorded session, or start `/superdev:implement <R> --conducted` fresh. A participant with no recorded session offers the fresh start alone. On the fresh-start answer run `scope.js conduct clear <L> --component <component> session` and the same with `question` and `live`, before §3 weighs the participant.
 7. A participant whose record holds a pending question is asked it again (§3's relay).
 8. Ask the operator, once per participant whose `last-end` is `stopped`, the choice §3's `stopped` end asks.
 
@@ -101,7 +101,7 @@ Applies once §1 and §2 pass. The conductor starts and resumes sessions, relays
 
 **The steering file.** Applies before every start and every resume, once the login check passed. Run `scope.js conduct steer <L> --component <component> archive`: it moves that participant's earlier steering entries and taken markers aside, touches no other participant's, and prints the steering file's absolute path, named `<steer>` in the start and resume lines. A hint or stop never outlives the session it was typed for (ADR 0316). `<steer>` travels single-quoted under the same rule as every value in a shell command.
 
-**The start.** Applies to each runnable participant with no recorded session. Make one directory per start or resume with `mktemp -d`, and name its absolute path `<dir>` in every later call for that component, since shell variables do not persist across Bash calls. Generate a lowercase UUID, `<uuid>` (a macOS `uuidgen` prints uppercase, so lowercase it), and record it as the participant's **Live session** (`CONTEXT.md`, ADR 0318) with `scope.js conduct set <L> --component <component> live '<uuid>'` before the start. Write the prompt `/superdev:implement <L> --conducted` through the Write tool to `<dir>/prompt`, and start the session in the background from the participant's checkout:
+**The start.** Applies to each runnable participant with no recorded session. Make one directory per start or resume with `mktemp -d`, and name its absolute path `<dir>` in every later call for that component, since shell variables do not persist across Bash calls. Generate a lowercase UUID, `<uuid>` (a macOS `uuidgen` prints uppercase, so lowercase it), and record it as the participant's **Live session** (`CONTEXT.md`, ADR 0318) with `scope.js conduct set <L> --component <component> live '<uuid>'` before the start. Write the prompt `/superdev:implement <R> --conducted` through the Write tool to `<dir>/prompt`, and start the session in the background from the participant's checkout:
 
 ```sh
 cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --session-id '<uuid>' --output-format json --permission-mode <mode> < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'
@@ -138,7 +138,7 @@ Applies to a gated slice, one whose body carries a `**Gate:** <kind> <key> …` 
 1. Run `scope.js config base` and `scope.js config remote` from the producer's checkout. Either printing `absent` → ask the operator which branch or remote to use, and take the answer for this gate. Take each value, from the configuration or the operator, only when it holds letters, digits, `.`, `_`, `-`, and `/` alone, does not begin with `-`, and holds no `..`. Any other value leaves the gate open and reported, before any shell call.
 2. Run `cd '<path>' && git fetch '<remote>' '<base>'`.
 3. Fast-forward the producer's local base only when its checkout is on `<base>`, its working tree is clean, and its session has ended and holds no running background call. The one sentence that admits the write is: run `cd '<path>' && git merge --ff-only '<remote>/<base>'` in that checkout (INV-0001, ADR 0305).
-4. Where any of those three fails, or the fetch or the fast-forward fails, leave the gate open and report which condition failed. The operator fixes the checkout and reruns `/superdev:conduct <L>`; the gate never clears without the fast-forward.
+4. Where any of those three fails, or the fetch or the fast-forward fails, leave the gate open and report which condition failed. The operator fixes the checkout and reruns `/superdev:conduct <R>`; the gate never clears without the fast-forward.
 5. Write the `**Gate cleared:** base` line (below).
 
 **A release gate.** Applies to a `release` gate, cleared only by a version the producer's feed newly prints. The `**Gate:**` line names the row. Its read-only `Version` cell is the version read, found in `docs/agents/deployment.md` in the producer's checkout, and it is a feed read the producer configured beside its deploy commands, never one of them.
@@ -177,4 +177,4 @@ Applies whenever the operator asks, at any point of the run, how the participant
 Applies when no session is running, no wait is pending, and no participant is runnable.
 
 - **Every participant's run closed** → run `scope.js conduct remove <L>`, which archives every participant's steering entries and taken markers with the record, and say so.
-- **Otherwise** → leave the record. Report each participant by component with its stage and last end, each repository the operator left stopped with its recorded question, each participant that ended `stopped` with the choice the operator made about resuming it, each open gate with its reason, each failed session with its reason, each unsatisfiable gate, each orphaned version, and each unpaired line. Close on the one command to type next: `/superdev:conduct <L>` for a rerun after the operator resolved what the report names.
+- **Otherwise** → leave the record. Report each participant by component with its stage and last end, each repository the operator left stopped with its recorded question, each participant that ended `stopped` with the choice the operator made about resuming it, each open gate with its reason, each failed session with its reason, each unsatisfiable gate, each orphaned version, and each unpaired line. Close on the one command to type next: `/superdev:conduct <R>` for a rerun after the operator resolved what the report names.

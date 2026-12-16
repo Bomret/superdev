@@ -25,7 +25,7 @@ that picture.
 - `<main>`: the main working tree, resolved as `review-inline-fix.md`'s **The values** resolves it. Brainstorm and plan
   write here from whichever checkout they run in.
 - `<name>`: the page's name. A page starts under a draft name `draft-<slug>` and takes the feature slug when plan opens
-  the run under its label (`## The name`).
+  the run under its Scope name (`## The name`).
 - `<src>`: the source directory, `<main>/.superdev/design/src/<name>/`.
 - `<page>`: the rendered page, `<main>/.superdev/design/<name>.html`.
 
@@ -37,8 +37,8 @@ plan has no seeded intent, and use the name it prints. It prints a `draft-<slug>
 
 - Ensure `.superdev/` is in the repository's `.gitignore`, and add it when it is absent.
 
-**The feature label renames the page.** Applies to plan's opening of the run under the picked feature label, which gives
-the page a run root a cleanup reaches, and to every label revision after it. Until then the page keeps its draft name,
+**The Scope name renames the page.** Applies to plan's opening of the run under the picked Scope name, which gives
+the page a run root a cleanup reaches, and to every Scope name revision after it. Until then the page keeps its draft name,
 which the intent's page line names. Run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" design move <current name> <feature-slug>`, and print the page path it
 prints. It moves the page and its source together and replaces any page and source already under `<feature-slug>`.

@@ -8,8 +8,8 @@ Applies to `/superdev:implement`'s run opening. Run the steps below in order, fr
 
 ### 1. The liveness check
 
-**An existing run root.** Applies to a run root already on disk for this scope's `<scope>`, the feature label your
-command already resolved. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <scope>` names the path; a `ledger.md`
+**An existing run root.** Applies to a run root already on disk for this scope's `<scope>`, the slug of the Scope name your
+command already resolved (`plan-contract.md`'s `## Scope name`). `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <scope>` names the path; a `ledger.md`
 there makes this a `resumed` run. Call `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" lock --root <run-root>` and act
 on its verdict as `scope-mode.md`'s `## The run lock` states, before any later step writes. No existing run root →
 continue; step 4 creates a `fresh` run's root. A conducted session resumed from a relayed stop runs no liveness check
@@ -56,9 +56,9 @@ step 8 writes the claim once the ledger stands, as step 7's **Read the claim aga
 ### 4. The run root
 
 **Scope, type, and path.** Applies to every run. Fix this run's **scope** `<scope>` and **change type** `<type>` now:
-off the feature label if one resolved, else a short feature slug you choose (such as `lite-perf`) and the Conventional
-Commits type (`scope-mode.md`'s `## The change type`). The **scope branch** is `<type>/<scope>`, the feature label
-verbatim, cut by your playbook's branch model. Capture `<run-root>` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
+off the Scope name if one resolved (`plan-contract.md`'s `## Scope name`), else a short feature slug you choose (such
+as `lite-perf`) and the Conventional Commits type (`scope-mode.md`'s `## The change type`). The **scope branch** is
+`<type>/<scope>`, the Scope name verbatim, cut by your playbook's branch model. Capture `<run-root>` from `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 root <scope>`'s printed absolute path, never a path built against the invoking checkout's own cwd.
 
 - Every artifact lives under the run root, bare slug **`.superdev/scopes/<scope>/`**, in the repository's **main
@@ -194,7 +194,7 @@ echo '{"anchor": "<key> — <title>", "slices": [{"id": "01", "issue": "…", "t
 ```
 
 - `init` takes the entry stage as its own argument, with no default. This path names `implementing`.
-- The call validates both label segments and the entry stage, and refuses when `<run-root>/ledger.md` exists at any
+- The call validates both Scope name segments and the entry stage, and refuses when `<run-root>/ledger.md` exists at any
   stage other than `planned` and `closed`: a `shipped` ledger with its own message naming verify-ship and wrap-up, and
   any other stage, a ledger with no `**Stage:**` line included, as an existing ledger. Over a `closed` ledger it rotates
   (**A ledger present**). A `dod.md` already there is fine.

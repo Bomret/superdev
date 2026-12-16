@@ -295,7 +295,13 @@ const SOURCE_SECTION_CONTRACTS = [
   [
     path.join('references', 'plan-contract.md'),
     /^#{2,3}\s+Feature label\s*$/m,
-    'carry the `## Feature label` section — the change type plus slug `/plan` picks (ADR 0019, ADR 0021)',
+    'carry the `## Feature label` section — a store\'s own per-feature grouping label (ADR 0019, ADR 0332)',
+  ],
+  [
+    path.join('references', 'plan-contract.md'),
+    /^#{2,3}\s+Scope name\s*$/m,
+    'carry the `## Scope name` section — the anchor reference as identity, the Scope name, and the Type label ' +
+      '(ADR 0332)',
   ],
   [
     path.join('references', 'test-selection.md'),

@@ -17,6 +17,12 @@ docs to a knowledge base. It needs no other plugin.
   when `docs/architecture.md` is absent or lacks the `superdev: architecture` frontmatter. A new plan there writes the
   target for a structural feature, and offers to write it for any other. Implement builds
   toward that file, and review judges the code against it.
+- Every chain command after plan names a feature by its **scope anchor**'s store reference, such as `#12` on
+  GitHub or `PROJ-12` on Jira, and plan's last line prints it: `/superdev:implement #12`. The anchor carries the
+  feature's **Scope name**, such as `fix/lite-perf`, on a `**Scope:**` line. The Scope name names the scope branch
+  and the local run, and a command also accepts its slug, `lite-perf`, where a local run holds it. On GitHub and Jira
+  the slices are the anchor's children, and the anchor carries one type label, such as `type:fix`, in place of a
+  label per feature.
 - `/superdev:implement` builds the slices. A plan of 3 behaviour slices or fewer runs test-first, inline,
   however many rename or documentation slices it holds. A plan with more behaviour slices runs in parallel, one
   isolated git worktree per slice, and a separate reviewer subagent checks each behaviour slice before it
@@ -85,8 +91,8 @@ When verify-ship settles every Definition-of-Done line, it starts `/superdev:wra
 turn. A fully verified scope then closes without another prompt.
 Wrap-up still runs every check and asks every question it asks when you type it.
 
-`/superdev:conduct <feature-label>` starts only when you type it. It serves a feature whose scope anchor several
-repositories share. The conductor starts each repository's chain as a headless `claude -p` session in that
+`/superdev:conduct <anchor reference>` starts only when you type it. It serves a feature whose scope anchor several
+repositories share, named by that anchor's key. The conductor starts each repository's chain as a headless `claude -p` session in that
 repository's checkout, passing `--conducted`. A conducted session runs as an unattended one does. Where it would
 block, it ends on one line naming its question. The conductor shows you that question and resumes the same session
 with your answer. A conducted submit-pr relays its ship question the same way, and only your yes starts that
@@ -110,10 +116,10 @@ slice store record, scope branch, or pull request.
 ### Running afk
 
 `/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while
-you are away. It accepts at most one label filter: a change type such as `fix`, or a feature label such as
-`fix/lite-perf`. Each anchor runs its chain in its own headless `claude -p` session, and only one session runs at a
-time. The session starts `/superdev:implement <label> --unattended` and runs on through merge and close. The run ends
-with a report: a table of every anchor in the set, with its key, label, state, and detail.
+you are away. It accepts at most one filter: a change type such as `fix`, or an anchor reference such as `#12`. Each anchor
+runs its chain in its own headless `claude -p` session, and only one session runs at a time. The session starts
+`/superdev:implement <anchor reference> --unattended` and runs on through merge and close. The run ends with a
+report: a table of every anchor in the set, with its key, Scope name, state, and detail.
 
 The afk run refuses to start without a configured slice store, and names `/superdev:setup`. It picks an anchor only
 when all of these conditions hold:
@@ -122,7 +128,8 @@ when all of these conditions hold:
 - The anchor carries no blocked status.
 - The anchor is not shared with another repository.
 - No run of the anchor has gone past the `planned` stage.
-- The anchor's label matches the filter, where you give one.
+- The anchor matches the filter, where you give one: its Scope name leads with that change type, or it is the anchor the
+  reference names.
 - The anchor's dependency is closed, or is another anchor that stays in the set.
 - Each outside blocker on the anchor is satisfied, or is another anchor that stays in the set. An outside blocker
   is a native blocker relation that names an issue outside the feature, such as a bug to fix first.
@@ -216,7 +223,7 @@ second, and the session for `#9002` starts only after `#9001` closes.
 
 Permission mode? auto
 
-| key   | label              | state  | detail |
+| key   | scope name         | state  | detail |
 |-------|--------------------|--------|--------|
 | #9001 | docs/install-guide | closed |        |
 | #9002 | docs/upgrade-guide | closed |        |

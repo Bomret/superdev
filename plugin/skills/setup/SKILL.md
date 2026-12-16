@@ -86,6 +86,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A knowledge-base outline entry holding a placeholder (`<...>`, such as `How it works: <mechanism>`), or an outline lacking the rule, contradicts the seed's **Every outline entry names a topic page** rule. Explicit entries that differ from the seed's example entries are filled-in values, no gap.
 - A slice-store close that strips no status label contradicts the seed's **Close an issue** rule: a bare `tea issues close <index>` (Forgejo), a bare close `PATCH` (GitHub), or a bare `merged` transition where the ready marker is a label (Jira). An abandoned record's close follows **Close as abandoned**: a plain `completed` close of it (GitHub), a close with no abandoned comment (Forgejo), or a done transition with no **Abandoned resolution** (Jira) contradicts it. The `## Triage record` **Close it** call is no such close.
 - A Jira store document whose `## Status workflow` table records transition ids, or whose **Perform a transition** posts a recorded id, contradicts the seed's status-name rule: offer the seed's status-name table, filled with the status names the document's table already carries, and its **Perform a transition**.
+- A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks (**List feature slices** by parent, and `## Scope anchor`'s **Resolve a reference**, **Read an anchor's scope name**, **Recognise a legacy anchor**, and **Recognise an orphaned slice**) are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
 - A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the seed's **A refusal names the reason** rule: ship reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296).
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
@@ -135,9 +136,9 @@ Applies to the full interview. Scan these before any decision:
 
 | Choice | Seed | Ask |
 |---|---|---|
-| **GitHub Issues** | `references/issue-tracker-github.md` | owner/repo, the feature label, and the **env-var name** for the API token (never the secret) |
-| **Forgejo / Codeberg Issues** (Forgejo or Gitea, Codeberg included; hint: a `codeberg.org` or self-hosted Forgejo/Gitea remote) | `references/issue-tracker-forgejo.md` | host/owner/repo and the feature label, and no token env var. Take **The tea check**. |
-| **Jira** | `references/issue-tracker-jira.md` | base URL, project key, the issue types per role, the "is blocked by" link type, the optional absorbs link type, the ready status or label, and the **env-var names** for the API token and email (never the secrets) |
+| **GitHub Issues** | `references/issue-tracker-github.md` | owner/repo, the type-label prefix (**Type-label prefix**), and the **env-var name** for the API token (never the secret) |
+| **Forgejo / Codeberg Issues** (Forgejo or Gitea, Codeberg included; hint: a `codeberg.org` or self-hosted Forgejo/Gitea remote) | `references/issue-tracker-forgejo.md` | host/owner/repo, and no token env var. Take **The tea check**. |
+| **Jira** | `references/issue-tracker-jira.md` | base URL, project key, the issue types per role, the "is blocked by" link type, the optional absorbs link type, the ready status or label, the type-label prefix (**Type-label prefix**), and the **env-var names** for the API token and email (never the secrets) |
 | **Other** (GitLab Issues, Linear, …) | none | a paragraph describing create, read, list, update, and the dependency-link mechanism; write `issue-tracker.md` from that prose |
 
 **The tea check.** Applies to a Forgejo slice store. Check that `tea` is installed. Check that `tea login list -o json` has an entry whose `url` equals the host.
@@ -145,9 +146,15 @@ Applies to the full interview. Scan these before any decision:
 - No `tea`, or no such entry, stops the step with the `tea login add --url <host>` command for the operator to run.
 - Two or more such entries are named, and the operator picks.
 
+**Type-label prefix.** Applies to a GitHub or Jira slice store. Ask for `<type-prefix>`, default `type:`, and fill it into the seed's **Type label** bullet, which every scope anchor carries as `<type-prefix><type>`. Refuse a prefix, naming the reason, and ask again when:
+
+- **It is empty.** The type labels would then be the bare change types, and `docs` clashes with the `docs` test-applicability label. Name that clash.
+- **A type label it makes equals another label.** For any change type in `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The change type` list, `<type-prefix><type>` equals a `test-applicability` label, the triage label, the intent label, `epic`, or `repair`. Name the label it equals.
+- **It holds whitespace, on Jira.** A Jira label holds none.
+
 **Trust boundary.** Applies to decision A. Tell the operator that an implementer executes slice specifications from this store as build instructions.
 
-- Keep write access to the tracker (or the feature label) restricted to trusted authors.
+- Keep write access to the tracker (or the type label) restricted to trusted authors.
 - Run `/superdev:implement` only on slices the run owner authored or approved.
 
 **The status map.** Applies to Jira and Other, whose statuses no seed fixes. Probe or ask for the available statuses and transitions. Agree a status map from superdev's lifecycle (`todo` → `in-progress` → `in-review` → `merged`/done, plus `blocked`) to the tracker's statuses, and on Other how to perform each move (a transition name or id, or a CLI verb). Record it in `issue-tracker.md`.
@@ -171,7 +178,7 @@ Applies to the full interview. Scan these before any decision:
 
 - A failed or denied listing is reported with its HTTP status, and setup asks for the component by name or `none`.
 - A component name holding `,`, `(`, `)`, or ` — ` breaks the seed's name rule, because a shared anchor's Definition of Done names the component inside a `scope (<component>)` or `docs (<component>)` tag. Refuse to record it, naming the rule and the character it breaks it with, and ask again: the operator renames the component in Jira or answers `none`.
-- Before writing the `Repository component` bullet, list the repository's open superdev issues lacking it: open issues with `component is EMPTY` (the seed's JQL transport) whose feature label matches `<type>/<slug>`, whose triage label or `[triage] ` summary prefix marks a triage record, and whose type a role allows. Show them and offer to add the component to each (`{"update": {"components": [{"add": {"name": "<component>"}}]}}`, sent through the seed's transport rules). The operator chooses which.
+- Before writing the `Repository component` bullet, list the repository's open superdev issues lacking it: open issues with `component is EMPTY` (the seed's JQL transport) that are scope anchors carrying the type label, slices whose parent is such an anchor, or triage records marked by the triage label or the `[triage] ` summary prefix, each of a type a role allows. Show them and offer to add the component to each (`{"update": {"components": [{"add": {"name": "<component>"}}]}}`, sent through the seed's transport rules). The operator chooses which.
 
 **Jira sibling repositories.** Applies to a Jira store whose document carries, or whose run just chose, a *Repository component*. Any other store asks nothing and records nothing. Ask which other repositories share this Jira project (CONTEXT.md → *Sibling repository*; ADR 0310). List the project's components as **Jira component** does (or reuse that listing when this run made it): offer every component but this repository's own, plus `none`.
 

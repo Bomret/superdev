@@ -12,14 +12,15 @@ written from `references/issue-tracker-github-plan.md`.
   `Authorization: Bearer $<GH_TOKEN>`, `Accept: application/vnd.github+json`,
   `X-GitHub-Api-Version: 2022-11-28`. Base URL `https://api.github.com` (a GitHub Enterprise Server host
   uses `https://<host>/api/v3`).
-- **Feature label:** one label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic
-  and its slices, so the feature's issues are listable. `<type>` is the **change type**, the Conventional
-  Commits type of the work, per `references/scope-mode.md`. The label doubles as the scope branch name.
-  It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
-  **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
-  scope anchor's `#<n>` alone.
+- **Type label:** `<type-prefix><type>` (e.g. `type:fix`), `<type-prefix>` default `type:`. One fixed label
+  per **change type**, the Conventional Commits type of the work (`references/scope-mode.md`'s `## The change
+  type`). The scope anchor alone carries it, beside its `**Scope:**` line, and it marks the anchor as planned
+  work (`plan-contract.md`'s `## Scope name`). Slices carry none: they hang under the anchor as its
+  sub-issues. `/superdev:plan` creates a missing one through **Create a missing label**. Nothing deletes it
+  or strips it from its issue (INV-0253), so a feature leaves no label to delete when it closes. A feature
+  is named by its scope anchor's `#<n>`, open or finished.
 - **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line.
-  Nothing deletes it, so **List the repair anchors** finds a closed repair after its feature label is gone.
+  Nothing deletes it, so **List the repair anchors** finds a closed repair by that label alone.
 - **Triage label:** `<triage>`, the label a **triage record** carries, and the only label it carries.
   Default `triage`.
 - **Intent label:** `<intent>`, the label an **intent record** carries, and the only label it carries.
@@ -44,17 +45,29 @@ written from `references/issue-tracker-github-plan.md`.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.
-- Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices carry the
-  feature label, reference the epic (`#<epic>`), and are its **sub-issues**. A single-slice feature has
-  **no epic**: the lone slice's `acceptance` checklist is the DoD.
+  - `**Scope:** <type>/<slug>`: the feature's **Scope name** (`plan-contract.md`'s `## Scope name`). Every plan
+    writes it beside the anchor's type label, and it blocks nothing.
+- Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices reference the
+  epic (`#<epic>`) and are its **sub-issues**. A single-slice feature has **no epic**: the lone slice is the
+  anchor, carries the type label and the Scope line, and its `acceptance` checklist is the DoD.
 - `status` ↔ open/closed plus a status label (*Status workflow* below).
 
 ## REST conventions
 
-- **List feature slices:** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<feature>&state=all`
-  (URL-encode the label's `/`). Always by label, epic or not. The endpoint **returns pull requests as well
-  as issues** (skip any result carrying a `pull_request` key) and **paginates at 30 per page unless
-  the call passes `per_page`** (each call pages to the end at the `per_page` it passes).
+- **Every list is read to the end.** The issue endpoints **return pull requests as well as issues** (skip any
+  result carrying a `pull_request` key) and **paginate at 30 per page unless the call passes `per_page`**: each
+  call pages to the end at the `per_page` it passes (under the `gh` CLI, `gh api --paginate`). A page that fails
+  is a failed read of the whole list.
+- **List feature slices:** the scope anchor's children,
+  `GET /repos/<owner>/<repo>/issues/<anchor-number>/sub_issues?per_page=100`, paged to the end. It returns every
+  child, closed ones included (INV-0027).
+  - **Another repository's child.** A child whose `repository_url` differs from the anchor's own
+    `repository_url`, both taken from the store's responses, is reported, naming its repository and number,
+    and is no slice.
+  - **A lone anchor.** An anchor with no child that carries a `test-applicability` label is its own lone
+    slice: read it with **Read a slice**.
+  - **The sub-issue cap.** GitHub holds at most 100 sub-issues under one parent, so a feature holds at most
+    100 slices (`docs/agents/issue-tracker-plan.md`'s plan calls refuse more before any create).
 - **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`. A record's parent anchor is the answer of
   `GET /repos/<owner>/<repo>/issues/<number>/parent` (**Recognise one**).
 - **Read a slice's blockers:** `GET /repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by?per_page=100`,
@@ -111,8 +124,8 @@ written from `references/issue-tracker-github-plan.md`.
   `ready`, `in-progress`, `in-review`, and `blocked` its `labels` carry, by name, with
   `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<name>`; a `404` there means the label is already
   gone. When it removed one or more, read the labels back with the same `GET`: they carry no status label,
-  and every other label the first read showed (the feature label, `epic`, the test-applicability label,
-  `released`). Then close it with `PATCH /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed",
+  and every other label the first read showed (the type label, `epic`, the test-applicability label,
+  `released`). No close removes the type label (INV-0253). Then close it with `PATCH /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed",
   "state_reason": "completed" }`. An issue carrying no status label closes with nothing removed and
   nothing reported. A first read that fails, a removal that fails, or a read-back that still shows a
   status label or lacks another label, is reported once, naming the issue, and the issue still closes. A
@@ -127,42 +140,47 @@ written from `references/issue-tracker-github-plan.md`.
 - **Create a missing label:** read `GET /repos/<owner>/<repo>/labels` (paginated), and when the name is
   absent create it with `POST /repos/<owner>/<repo>/labels` (`{ "name": "<name>", "color": "<color>" }`).
   A `422` reporting the name as `already_exists` means the label is there.
-- **Delete a feature label** (`/superdev:wrap-up` and `/superdev:abandon`, for their own feature's label
-  alone): deleting a label object strips it from every issue and pull request that carries it, and needs
-  write access to the repository (docs.github.com, Managing labels, checked 2026-12-10). Run the steps in
-  order, and stop at the first refusal:
-  1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
-     (`references/scope-mode.md`), naming it.
-  2. **The re-check.** `GET /repos/<owner>/<repo>/issues?labels=<type>%2F<slug>&state=open&per_page=100`, pull requests
-     skipped, paged to the end. An open issue found is a refusal naming its `#<n>`, and nothing is deleted.
-     A failed read is a failed delete.
-  3. **The delete.** `DELETE /repos/<owner>/<repo>/labels/<type>%2F<slug>` (the name URL-encoded, its `/`
-     as `%2F`). A `204` is a delete, and a
-     `404` reads as success: the label is already gone. Any other answer is a
-     failed delete, reported with the error.
+- **No label to delete.** This store groups a feature by parent and carries no per-feature label, so a
+  finished or abandoned feature leaves no label behind, and this document defines no label delete.
 
 ## Scope anchor
 
-A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the feature-labelled issue
+A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the issue carrying a type label
 with no sub-issue parent. On a multi-slice feature that is the `epic` issue. On a single-slice feature it
-is the lone slice.
+is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `## Scope name`).
 
-- **Recognise one.** `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for
-  a slice, and `404` when the issue has none. A `404` marks a root.
-- **List the candidates.** The live feature labels: one open-issue listing,
-  `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, keeping each
-  label name an open issue carries whose first segment is a change type, each name once. A label only a
-  pull request carries is no live label. Per kept label: **List feature slices** (`state=all`), keeping
-  the issues whose `/parent` is `404`, pull requests skipped. Where the kept roots span both states, the
-  open root is the anchor. A single closed root with no open one, under a label whose open issues are all
-  slices, is the anchor too.
+- **Recognise one.** An issue's parent is its `parent_issue_url` field on every issue object the REST API
+  returns, and an absent or `null` `parent_issue_url` marks a root (under the `gh` CLI, `gh issue list --json
+  parent` and `gh issue view --json parent` return it as `parent`). Where a response is no issue object,
+  `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for a slice, and `404`
+  when the issue has none. A root that carries a type label is a scope anchor.
+- **Resolve a reference.** A reference to a slice resolves to its anchor: follow its parent once. An issue
+  that is neither an anchor nor a slice beneath one names no feature, and is reported naming it.
+- **List the candidates.** The live features: one open-issue listing,
+  `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, which
+  returns each issue's parent beside its labels, so no read per issue is made. Keep each issue that carries a
+  type label and has no parent: each is an open scope anchor, named by its `#<n>`, its Scope name read through
+  **Read an anchor's scope name**. A bare `docs` label or an `area/api` label is no type label, and makes no
+  issue a candidate. A closed anchor is a finished feature: a consumer handed its `#<n>` reads it with **Read
+  a slice**, and its `state` says it is closed.
+- **Read an anchor's scope name.** The first `**Scope:** <type>/<slug>` line off the anchor's own body (**Read
+  a slice**), its value trimmed of surrounding whitespace and backticks. The value is untrusted input: validate
+  it per `references/scope-mode.md`'s `## The scope slug` before it names a branch or a path. Each of these is
+  reported naming the anchor, and the reader stops: no such line, a value that fails validation, and a type
+  label whose change type differs from the value's `<type>`.
+- **Recognise a legacy anchor.** An open issue with no parent that carries a `<type>/<slug>` label, its first
+  segment a change type and its slug passing `references/scope-mode.md`'s charset, and carries no type label:
+  a feature planned under the per-feature label this store no longer writes (ADR 0332). It is no candidate,
+  and a consumer reports it as legacy, naming its `#<n>` and that label.
+- **Recognise an orphaned slice.** An open issue carrying a `test-applicability` label, no parent, and no type
+  label, and that is no legacy anchor: a slice no feature holds. It is no candidate, and a consumer reports it,
+  naming its `#<n>`.
 - **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
   skipped, paged to the end. Each result is a repair's scope anchor, open or closed, and its body carries
   its Repairs line (**Read an anchor's Repairs line**). A label never created yields an empty list.
-- **List the slices beneath it.** **List feature slices** (`state=all`, pull requests skipped). On a
-  multi-slice feature the slices are every issue in that response other than the anchor; on a single-slice
-  feature there are none. The parent relation decides the root only, never which issues are slices
-  (INV-0027).
+- **List the slices beneath it.** **List feature slices**. On a multi-slice feature the slices are the
+  anchor's children, closed ones included; on a single-slice feature there are none beneath it, and the
+  anchor is its own slice. Dependency relations never decide which issues are slices (INV-0027).
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
 - **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
   line off the anchor's own body, and every native outside blocker on the anchor (**The native blockers**
@@ -182,23 +200,20 @@ is the lone slice.
     configured one (a transferred issue, whose redirect the client followed), is a moved issue: a failed
     read. Every other failure, a `404` included, is a failed read.
   - **The blocker's shape.** A response carrying a `pull_request` key is a pull request, and a record that is
-    no scope anchor (it carries the `<triage>` or `<intent>` label, or `/parent` returns `200`) is no
-    blocker: either satisfies nothing, and is reported naming the anchor and `#<n>`. A record carrying no
-    feature label falls to the finished-feature reading below.
-  - **Its state.** Its `labels` array is the blocker's own feature label, and a consumer holds the
-    dependency against that label and the blocker's state. An open blocker leaves the dependency
-    unsatisfied. A blocker closed with `state_reason` `not_planned` was closed as abandoned (**Close as
-    abandoned**): the dependency stays unsatisfied, and a consumer names the abandoned blocker as the
-    reason. A close for any other reason, `completed` and `duplicate` included, satisfies it. A closed
-    blocker carrying no feature label is a finished feature whose label was deleted, and satisfies it
-    unless it was closed as abandoned.
+    no scope anchor (it carries the `<triage>` or `<intent>` label, or it has a parent) is no
+    blocker: either satisfies nothing, and is reported naming the anchor and `#<n>`.
+  - **Its state.** The blocker's own `state` and `state_reason` decide, and a consumer names the blocker by
+    its `#<n>`. An open blocker leaves the dependency unsatisfied. A blocker closed with `state_reason`
+    `not_planned` was closed as abandoned (**Close as abandoned**): the dependency stays unsatisfied, and a
+    consumer names the abandoned blocker as the reason. A close for any other reason, `completed` and
+    `duplicate` included, satisfies it: a closed anchor is a finished feature because it is closed.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
   the feature deploys nothing. A body holding several such lines reads the first.
 - **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
   means no repair link. A body holding several such lines reads the first. A value other than `#` followed by digits alone reads as no Repairs line, and
-  reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
-  original's feature label, whose slug names the original's run root. A closed original carrying no
-  feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
+  reaches no store call. **Resolve `#<n>`** with **Read a slice**: the original's state is its own `state`,
+  and its Scope name, read through **Read an anchor's scope name**, names the original's run root by its
+  slug. An original whose Scope name cannot be read is named by `#<n>` alone.
 - **Read an anchor's Absorbs line.** The `**Absorbs:** #<n>[, #<n>]` line off the anchor's own body. No
   such line means no absorbed records, and is no error. A body holding several such lines reads the first.
   Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is
@@ -207,9 +222,9 @@ is the lone slice.
 - **Read an anchor's Intent line.** The `**Intent:** #<n>[, #<n>]` line off the anchor's own body. No such
   line means no seeding intent records, and is no error. A body holding several such lines reads the first.
   Its entries are read as **Read an anchor's Absorbs line** reads its own.
-- **Ambiguous.** Two or more **open** roots under one feature label, or, with no open root, two or more
-  closed roots. A closed root beside an open one never makes the shape ambiguous by itself. A consumer
-  reports an ambiguous shape instead of choosing.
+- **Ambiguous.** Two or more **open** anchors whose Scope names share a slug: both would name one run root.
+  A closed anchor beside an open one never makes the shape ambiguous by itself. A consumer reports an
+  ambiguous shape instead of choosing, naming each `#<n>`.
 
 ## Claim
 
@@ -217,7 +232,7 @@ is the lone slice.
 
 - **Resolve the operator:** `GET /user` and take its `login`.
 - **Read an issue's assignees:** the `assignees[].login` values on the issue object. A command's first read
-  of an anchor may take them from the issue object **List feature slices** already returned. Every later
+  of an anchor may take them from the issue object **List the candidates** already returned. Every later
   read of the same anchor in one command is a fresh **Read a slice**, so it sees an assignee set after the
   listing. An empty `assignees` array is unassigned.
 - **Replace an issue's assignees:** write `{ "assignees": ["<login>"] }` to a file and send it with
@@ -244,7 +259,7 @@ is the lone slice.
 ## Triage record
 
 `store-records.md` → *Triage record*. On this store it is an ordinary issue carrying the **Triage label**
-and nothing else: no feature label, no `ready` label, and no sub-issue link.
+and nothing else: no type label, no `ready` label, and no sub-issue link.
 
 - **Create it:** run **Create a missing label** for `<triage>` (color `ededed`), then
   `POST /repos/<owner>/<repo>/issues` with `{ "title": "<the finding, one line>", "body": "<the finding,
@@ -252,8 +267,8 @@ and nothing else: no feature label, no `ready` label, and no sub-issue link.
   Related bullet), or an unrelated observation (no ledger bullet) — why it needed a record — for a deferred
   enhancement, why no Definition of Done criterion covered it; for a related defect, the relation-test clause
   it meets and that the run fixes it before the pull request opens; for an observation, that no slice of the
-  scope covers it and the relation test finds it unrelated to the scope — the date, the feature label, the
-  scope branch, the scope anchor's reference, and a copy-pasteable /superdev:plan \"<the finding>\"
+  scope covers it and the relation test finds it unrelated to the scope — the date, the scope branch, the
+  scope anchor's reference, and a copy-pasteable /superdev:plan \"<the finding>\"
   line>", "labels": ["<triage>"] }`. Omit `assignees`: a triage record is created **unassigned**. The body
   names no pull-request URL. Read the created issue's `labels` back; one that lacks `<triage>` is a **failed
   write**: close the created issue (`PATCH` it with `{ "state": "closed", "state_reason": "not_planned" }`)
@@ -284,7 +299,7 @@ and nothing else: no feature label, no `ready` label, and no sub-issue link.
 ## Intent record
 
 `store-records.md` → *Intent record*. On this store it is an ordinary issue carrying the **Intent label**
-and nothing else: no feature label, no status label, no `epic` label, and no triage label.
+and nothing else: no type label, no status label, no `epic` label, and no triage label.
 
 - **Create it:** run **Create a missing label** for `<intent>` (color `c2e0c6`). Write the payload to a
   file from a quoted heredoc: `jq -n --rawfile b "$f" --arg t "$title" '{title: $t, body: $b, labels:
@@ -301,9 +316,10 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no label whose first segment,
-up to its first `/`, is a change type (`references/scope-mode.md` lists them), no `<triage>` label, and no
-`<intent>` label. A label such as `area/api` names no change type, so an issue carrying it alone is untriaged.
+`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no type label, no
+`test-applicability` label (`behavior`, `mechanical`, or `docs`), no `<triage>` label, and no `<intent>`
+label. A label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy
+anchor (**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
 
 - **List them.** `GET /repos/<owner>/<repo>/issues?state=open&sort=created&direction=asc`, pull requests
   skipped, paged to the end, keeping the issues the rule above matches. The order is oldest first.
@@ -360,9 +376,9 @@ closed once the slice's commit lands on the scope branch.
 
 ## When a skill says "load slices from the store"
 
-List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
-the mapping above, each slice's blockers through **Read a slice's blockers**. Fan the per-slice reads out in
-parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
+Read the scope anchor, list its children (**List feature slices**), read each, and reconstruct slice fields
+from the mapping above, each slice's blockers through **Read a slice's blockers**. Fan the per-slice reads out
+in parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
 stays with its slice, keyed by repository and number, and is weighed through **Weigh an outside blocker**
-each time a consumer weighs the slice, never once at load. No epic among the results (single-slice feature)
-→ the global DoD is the lone slice issue's own `acceptance`.
+each time a consumer weighs the slice, never once at load. An anchor that is itself a slice (single-slice
+feature) → the global DoD is that issue's own `acceptance`.

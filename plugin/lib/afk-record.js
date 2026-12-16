@@ -29,7 +29,7 @@ function isLabel(label) {
   return m !== null && CHANGE_TYPES.includes(m[1]) && SLUG_RE.test(m[2]);
 }
 
-// A filter is a change type alone or a full feature label.
+// A filter is a change type alone or a full Scope name.
 const isFilter = (f) => typeof f === 'string' && (CHANGE_TYPES.includes(f) || isLabel(f));
 
 function afkDir(cwd) {
@@ -113,7 +113,7 @@ function init(cwd, args) {
   noExtra('init', args);
   if (!MODES.includes(mode)) fail(`afk init: --mode "${mode}" is none of ${MODES.join('|')}`);
   if (!VERSION_RE.test(version)) fail(`afk init: --version "${version}" is not a version`);
-  if (filter !== undefined && !isFilter(filter)) fail(`afk init: --filter "${filter}" is neither a change type (${CHANGE_TYPES.join('|')}) nor a <type>/<slug> feature label`);
+  if (filter !== undefined && !isFilter(filter)) fail(`afk init: --filter "${filter}" is neither a change type (${CHANGE_TYPES.join('|')}) nor a <type>/<slug> Scope name`);
   if (given.length === 0) fail('afk init needs at least one --anchor <key>:<type>/<slug>');
   const anchors = [];
   const bySlug = new Map();
@@ -121,7 +121,7 @@ function init(cwd, args) {
     const at = g.indexOf(':');
     const key = at < 0 ? '' : g.slice(0, at);
     const label = at < 0 ? '' : g.slice(at + 1);
-    if (!KEY_RE.test(key) || !isLabel(label)) fail(`afk init: --anchor "${g}" is not <key>:<type>/<slug> (a key with no ":", a feature label)`);
+    if (!KEY_RE.test(key) || !isLabel(label)) fail(`afk init: --anchor "${g}" is not <key>:<type>/<slug> (a key with no ":", a Scope name)`);
     if (anchors.some((a) => a.key === key)) fail(`afk init: anchor key "${key}" is given twice`);
     const slug = label.slice(label.indexOf('/') + 1);
     const same = anchors[bySlug.get(slug)];

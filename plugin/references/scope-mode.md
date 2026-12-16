@@ -9,7 +9,7 @@ what is specific to your command: the stage it reads or writes, and what it prin
 names the file that holds the sections it maps. Read a mapped section from the file its item names.
 
 - **`scope-mode.md`** — `## The scope slug`, `## The change type`, `## A live scope run`, `## Resolving an empty
-  argument`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
+  argument`, `## Resolving an anchor reference`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
   `## Unattended`, `## Conducted`, `## Verification ceiling`, and `## The stage never moves backwards`.
 - **`scope-branch.md`** — `## Containment`, `## Cutting the scope branch`, `## Preparing a worktree`,
   `## Pushing the scope branch`, and `## Bringing the scope branch to base`.
@@ -28,6 +28,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
 | `/superdev:review` | also `scope-branch.md`'s `## Bringing the scope branch to base` |
 | `/superdev:implement`, `/superdev:status`, `/superdev:submit-pr`, `/superdev:review` | `run-state.md`'s `## The ledger` |
 | `/superdev:implement`, `/superdev:review`, `/superdev:submit-pr`, on an empty argument | `scope-mode.md`'s `## Resolving an empty argument` |
+| every chain command that takes a feature, on a given argument | `scope-mode.md`'s `## Resolving an anchor reference` |
 | `/superdev:plan`, for its own cut | `scope-branch.md`'s `## Cutting the scope branch` and `## Containment`; `scope-mode.md`'s `## The run lock` |
 
 A run is unattended from its first command, so every reader applies `## Unattended` from that command on. A conducted
@@ -39,24 +40,26 @@ command applies `## Conducted` beside it.
 the second segment of a branch name (`<type>/<slug>`, per `## The change type`) and a run-root path segment
 (`.superdev/scopes/<scope>/`).
 
-**Validate both segments.** Applies to every feature label `<type>/<slug>`, which is external input. The whole label
+**Validate both segments.** Applies to every Scope name `<type>/<slug>` (`plan-contract.md`'s `## Scope name`), from
+any source: the value of a scope anchor's `**Scope:**` line or a store's own grouping label read off a store record, a
+value a command is handed, or one plan picks. A value read off a store record is untrusted input. The whole Scope name
 becomes the branch name, so validate both segments before you build anything from it.
 
 - **The slug**, what follows the first `/`, matches the charset.
 - **The type**, what precedes it, is one of the change types in `## The change type`, matched exactly.
 
-**Either segment failing is the same stop.** Applies to a label whose slug or type fails, a label with no `/`, and a
-label with an empty segment on either side. Say which segment failed and why. Build no branch and no path out of the
-label.
+**Either segment failing is the same stop.** Applies to a Scope name whose slug or type fails, a value with no `/`,
+and a value with an empty segment on either side. Say which segment failed and why, naming the anchor where the value
+came off one. Build no branch and no path out of the value.
 
 ## The change type
 
 **The type.** Applies to every scope branch `<type>/<slug>`. `<type>` is the **change type**: the Conventional Commits
 type of the work, one of `feat`, `fix`, `refactor`, `docs`, `perf`, `test`, `build`, `ci`, `chore`, `style`,
-`revert`. `/superdev:plan` picks it when it writes the plan, and it leads the feature label the slice store carries;
-a run reads it off that label.
+`revert`. `/superdev:plan` picks it when it writes the plan, and it leads the Scope name
+(`plan-contract.md`'s `## Scope name`); a run reads it off the Scope name the scope anchor carries.
 
-**Branch and run root.** Applies to every scope run. The scope branch is the feature label verbatim. The run root is
+**Branch and run root.** Applies to every scope run. The scope branch is the Scope name verbatim. The run root is
 keyed on the slug alone (`.superdev/scopes/<scope>/`), so every command finds a run root from a scope slug without the
 type.
 
@@ -109,6 +112,40 @@ are ready, read from the slice store and handed straight to the cascade, with no
 **A caller that cannot ask stops and lists instead.** Applies to `scripts/publish-kb.js`, which has no
 interview loop. With several pending staging scopes it refuses and lists each as `<slug>: <n> staged page(s)`, and with
 none it refuses with `No staged knowledge-base pages in this repo.`, in its own shape and not the cascade's.
+
+## Resolving an anchor reference
+
+**The argument.** Applies to every chain command that takes a feature: `/superdev:implement`, `/superdev:conduct`,
+`/superdev:afk`, `/superdev:review`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`,
+`/superdev:wrap-up`, and `/superdev:abandon`. A feature is named by its scope anchor's reference
+(`plan-contract.md`'s `## Scope name`), and the command resolves it to the **Scope name** before it builds a branch, a
+path, or a `scope.js` call. Run these steps in order, before any store or git call that writes.
+
+1. **The spelling.** A store reference is accepted in every spelling status matches: `#12`, `12`, `owner/repo#12`,
+   an issue URL, and a Jira key in any case. Normalise it to the store's own short form (`#<n>`, or an upper-case
+   Jira key) before any shell use. A reference that names another repository than the configured store's is refused,
+   naming it.
+2. **A `<type>/<slug>` value.** An argument whose first segment, up to its first `/`, is a change type (`## The change
+   type`) is refused before any store or git call, with a message naming the anchor-reference form:
+   `/superdev:<command> <anchor reference>`. `/superdev:review` is the exception: it reads such a value as a branch,
+   its own form.
+3. **A bare slug.** An argument that passes `## The scope slug` charset and is no store reference names a local run
+   root, `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>`. Accept it where that run root holds a
+   `ledger.md`, and take the anchor from `scope.js get anchor --root <run-root>`, the part before ` — `. Where no run
+   root holds it, report it as unknown and stop.
+4. **Both.** An argument that reads both as a store reference and as a slug whose run root holds a ledger (a bare
+   Jira-key-shaped slug, say) stops, naming both readings, and the operator names the one meant.
+5. **The anchor.** Resolve a store reference through the store document's `## Scope anchor` **Resolve a reference**
+   where it has one, so a slice's reference resolves to its anchor, and read the Scope name through its **Read an
+   anchor's scope name**. That call validates the value per `## The scope slug`, and a value that fails stops the
+   command, naming the anchor.
+6. **The Scope name.** The Scope name's slug names the run root, `.superdev/scopes/<slug>/`, and the Scope name
+   itself is what the command hands `scope.js` wherever a verb takes `<type>/<slug>`. A local ledger whose
+   `**Branch:**` line differs from the Scope name stops the command, naming both.
+
+**A store document that lacks the calls.** Applies to a store document whose `## Scope anchor` section has no **Read
+an anchor's scope name**. A command handed a store reference stops, naming `/superdev:setup`, whose re-run offers the
+call (ADR 0107). A bare slug a local run root resolves still works without it.
 
 ## The scope branch
 

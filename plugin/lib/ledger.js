@@ -11,7 +11,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const CHANGE_TYPES = ['feat', 'fix', 'refactor', 'docs', 'perf', 'test', 'build', 'ci', 'chore', 'style', 'revert'];
 // references/scope-mode.md `## The scope slug`.
 const SLUG_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]*$/;
-// The prefix only a draft design page name takes; no feature label slug starts with it.
+// The prefix only a draft design page name takes; no Scope-name slug starts with it.
 const DRAFT_PREFIX = 'draft-';
 // references/plan-contract.md status vocabulary.
 const SLICE_STATUSES = ['todo', 'in-progress', 'in-review', 'blocked', 'merged'];
