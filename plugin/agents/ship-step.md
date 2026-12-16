@@ -34,7 +34,9 @@ You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull 
 
 Applies to every dispatch, before the step record. The merge verb is the one merge this agent makes, and it checks the recorded consent in the same call. Read the consent first, so a refusal costs no step.
 
-**The re-read.** Applies to a read that prints `none` or `afk` while the consent hook may still be recording: on a `typed` start, and on the operator's answer to your own ship question. The hook records detached, so read again after `sleep 2`, up to three reads in all, before the read stands.
+**A resumed dispatch.** Applies to a dispatch that carries `question:` and `answer:`. It skips the consent read below, takes the ship step as already set or blocked under `<main session>` (§3's **The step** sets it where none is), and continues from the answer and the run root's recorded state. A conducted resume reads no `consent --conducted`, since a ship step has been set since the yes. The merge verb still requires the recorded `yes` under the conducted lock.
+
+**The re-read.** Applies to a read that prints `none` or `afk` while the consent hook may still be recording: on a `typed` start, and on the operator's answer to your own ship question. The hook records detached and may take up to 30 s (`consent record --wait 30`), so read again after `sleep 10`, up to four reads in all, one Bash call each, before the read stands. An answer whose read stands at `none` is a record that never landed: merge nothing, name the unrecorded consent, print `/superdev:ship <scope>`, and end `step: done <stage>`.
 
 Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root> --session <main session>`. It prints `typed`, `yes`, `carried`, `afk`, or `none`.
 

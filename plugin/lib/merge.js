@@ -93,6 +93,7 @@ function verbMerge(cwd, root, args) {
   if (kind === 'none') {
     refuse(`no recorded consent for scope ${scope}; nothing merged. Give consent with /superdev:ship ${scope}`);
   }
+  // Residual (INV-0221): this judges the kind alone. That the yes is one no earlier ship step used rests on the ship step's `consent --conducted` read.
   if (kind !== 'yes' && conductedBy(root, session)) {
     refuse(`a conducted run merges only on the operator's relayed yes to its ship question, and scope ${scope} reads ${kind}; nothing merged`);
   }
