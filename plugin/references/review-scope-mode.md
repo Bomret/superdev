@@ -1,12 +1,12 @@
 # Review in scope mode
 
-Applies to a `/superdev:review` run whose `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §1 found a live scope run. The skill reads this file at that point. It reads it before its first scope write (`step set review`). No other review reads it.
+Applies to the `review-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/review-step.md`), which runs a `/superdev:review` whose `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md` §1 found a live scope run. The agent reads this file before its first scope write (`step set review`). No other review reads it.
 
-Each step below applies beside the skill's step of the same number. A departure from the skill names the departed skill rule.
+Each step below applies beside the skill's step of the same number: the agent reads the skill's `## 0. Config (optional)`, `## 2. Review (parallel, read-only)`, and `## 3. Report`, and the main loop's §1 resolved the range before the dispatch. A departure from the skill names the departed skill rule. Each place this file writes the session id, it means the dispatch's `main session:` field, and no `AskUserQuestion` call exists in it: a question ends the reply on a `step: question` line (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`).
 
 Rare branches live in files of their own, each read only when its branch fires: `${CLAUDE_PLUGIN_ROOT}/references/review-scope-holds.md` (an anchor check that refuses or cannot read, the standing-defect writes, the fix cap), `review-scope-denials.md` (a denied dispatch or test run), `review-scope-base.md` (a moved base), and `review-scope-deferrals.md` (a deferred finding).
 
-- `<run-root>` and `<branch>`: the run root and scope branch §1 captured.
+- `<run-root>` and `<branch>`: the dispatch's `run root:` field and the scope branch its `scope.js state` call reads.
 - `<base>`: the base branch §0 read.
 - `<range-base>`: the scope's range base per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. Before `shipped`, `submitted` included, it is the value §4.1's base concept resolves after the base step. At `shipped` and `closed` no base step runs, and it is the value §1 resolved.
 
@@ -18,12 +18,12 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 1. Range
 
-**The acceptance.** Applies once the skill's §1 resolved the range.
+**The acceptance.** Applies once the dispatch names the run root.
 
 - Take `<run-root>/dod.md` as the `acceptance` for `final-reviewer`, as a path and never as pasted text. The scope review takes no trailing description and runs no issue-ref discovery.
-- **No `dod.md` in the run root** → say so in one line, take the acceptance by the skill's §1 rules, and follow this reference as well.
+- **No `dod.md` in the run root** → say so in one line, hand `final-reviewer` the acceptance "no formal specification — general correctness, security, and quality", and follow this reference as well.
 
-**The step record.** Applies after the skill states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session ${CLAUDE_SESSION_ID}`.
+**The step record.** Applies after the review states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id.
 
 - It replaces any standing step.
 - It writes its own `step review` line, even when the step already reads `review`.
@@ -41,7 +41,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 **The dispatch of `final-reviewer`.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### What the dispatch hands you` owns each input's handling below. The dispatch hands these inputs. It restates none of those rules.
 
-- **Summary**: the scope anchor's title, from the `anchor` field of the `scope.js state` call the skill's §1 made (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`). The field reads `absent` → say so in one line and hand a diff-derived summary.
+- **Summary**: the scope anchor's title, from the `anchor` field of a `scope.js state --root <run-root>` call (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`). The field reads `absent` → say so in one line and hand a diff-derived summary.
 - **Acceptance**: the path `<run-root>/dod.md`, as §1 states.
 - **Range**: the whole scope range `<range-base>..<branch>` on the entry dispatch and on a fresh dispatch after a resume that failed, was denied, or ended other than `completed`. A delta review's entry dispatch takes §4.1's **The reviewed-tip check** subject, and every other re-review takes **The warm re-review**'s subject in its place.
 - **Tier and run root**: the `tier:` line of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" tier --root <run-root>` (`full`, `lite`, or `unknown`; `unknown` withholds no check, INV-0056: the reviewer grades every slice's recorded range as on `lite`), and `<run-root>`.
@@ -118,7 +118,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **The check passes** → continue.
 - **A refusal, or a failed anchor read or Absorbs read** → take `review-scope-holds.md`'s `## The anchor check's refusals`, its entry branch.
 
-**The base.** Applies at a stage before `shipped`, `submitted` included, read from the `stage` field of the skill's `scope.js state` call. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Bringing the scope branch to base` after the scope checkout and the run lock. It runs before §4.2's red evidence. Its own rules apply unchanged.
+**The base.** Applies at a stage before `shipped`, `submitted` included, read from the `stage` field of the `scope.js state --root <run-root>` call. Run `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Bringing the scope branch to base` after the scope checkout and the run lock. It runs before §4.2's red evidence. Its own rules apply unchanged.
 
 - The unchanged rules: conflict, numbering-collision, citation, unattended-block, conducted relayed-stop, and degraded-fetch.
 - A stop there ends the review with the scopetree clean.
@@ -242,7 +242,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A warranted cut is a Minor here**, and joins the fix list. A declined cut never joins it: the report names it with the rule it would break.
 - **A Minor-only fix list**, warranted cuts included, runs a fix cycle, a warm cycle by §4.7's **A warm cycle**, under the 3-cycle cap.
 
-**The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one `AskUserQuestion` per such criterion: fix it, or accept it as unmet with the operator's own reason. This is the one decision point where a fresh `accepted:` note gets written.
+**The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one question per such criterion, as a `step: question` line: fix it, or accept it as unmet with the operator's own reason. Wait for the answer the main loop sends back, and ask the next criterion after it. This is the one decision point where a fresh `accepted:` note gets written.
 
 - **Fix it** → the criterion stays in the fix list.
 - **Accepted** (the criterion's own reason) → write `accepted: <reason> (operator, <date>)` as that line's note, through `scope.js dod-line --match-file <path> --verdict accepted --note-file <path>` on `<run-root>/dod.md` and the anchor's checklist, through the store's `## Definition of Done ticks` section (controller-only). That criterion drops out of the fix list. Every other finding stays in it.
@@ -357,13 +357,13 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - Untick `<run-root>/dod.md` and the anchor's checklist through the store's `## Definition of Done ticks` section.
 - **A stage before `documented`** (`documented-unreviewed` included) → no `**Unresolved:**` entry and no stage hold.
 - **`documented` or `submitted`** → write one `**Unresolved:**` entry per unticked `docs` line, worded exactly `docs criterion unmet after the doc pass: <criterion>`, through a quoted heredoc piped to `scope.js unresolved add - --root <run-root>`.
-- **`shipped` or `closed`** → write no `**Unresolved:**` entry and change no route. Name each unticked `docs` line in your report instead. The `/superdev:document` this block prints at that stage judges no `docs` line.
+- **`shipped` or `closed`** → write no `**Unresolved:**` entry and change no route. Name each unticked `docs` line in your report instead. The `/superdev:document` this reply prints at that stage judges no `docs` line.
 
-**The integration bar.** Applies to this review's own steps only, and ends with the review, at the document start included. This review merges nothing into base, pushes nothing, and opens no pull request: `/superdev:submit-pr` and `/superdev:ship`, the chain's last steps, own those. The run-state ref send `scope.js` makes at a step end is no push of the scope branch, and this bar allows it (`run-handoff.md`). A brief this review writes for the next command carries no part of this bar.
+**The integration bar.** Applies to this review's own steps only, and ends with the review, at the next step's start included. This review merges nothing into base, pushes nothing, and opens no pull request: `/superdev:submit-pr` and `/superdev:ship`, the chain's last steps, own those. The run-state ref send `scope.js` makes at a step end is no push of the scope branch, and this bar allows it (`run-handoff.md`). A brief this review writes for the next command carries no part of this bar.
 
-**The closing message.** Applies to the message this review ends on. The skill's closing-message concept requires the Next block. The Next block, when this message prints one, comes last, and names the command by the cases below. The **Otherwise** case, the `docs`-untick case on a scope at `submitted`, and the `submitted` case on carried consent start their command, per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`; a started document or ship leaves this review nothing to print. Every other case prints.
+**The closing message.** Applies to the reply this review ends on. The reply holds the report, then the Next block where the exit prints a command, then the `step:` marker as its last line (`${CLAUDE_PLUGIN_ROOT}/agents/review-step.md`'s marker concept, `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`). A `step: next` case below leaves the start to the main loop, so its reply prints no Next block. Every other case prints the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and ends `step: done <stage>`, the stage the ledger now reads.
 
-- **A stop that made the standing-defect writes of `review-scope-holds.md`**, the cap of §4.7, or the anchor check of the anchor re-sync at a stage before `shipped`, a failed re-read included → put `Blocked: <reason>` before the fence, and print `/superdev:review <scope-slug>` in it as the command that resumes the run.
-- **The `docs` untick wrote an `**Unresolved:**` entry** → on a scope at `submitted`, start `/superdev:document <range>`, carrying the concrete range §1 resolved. Below `submitted`, and where the start is refused or fails, print it, and say in one line that it re-judges the unticked `docs` lines. `/superdev:submit-pr` and `/superdev:ship` wait for it.
-- **The stage reads `submitted`** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first. `carried`, `typed`, or `yes` on an attended run → start `/superdev:ship <scope>`. A conducted run starts no ship and relays the ship question, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted` (INV-0221). `none`, an unattended run, an ad-hoc review, and a start that is refused or fails → print `/superdev:ship <scope>`, and say in one line that it merges the pull request `/superdev:submit-pr` opened. Where this review merged base or landed a fix commit, say in one more line that the merged tip is local and `/superdev:ship` pushes it.
-- **Otherwise** → start `/superdev:document <range>`, carrying the concrete range §1 resolved. Where the start is refused or fails, print it, and say in one line that it reconciles the in-repo docs and the knowledge base with the merged state.
+- **A stop that made the standing-defect writes of `review-scope-holds.md`**, the cap of §4.7, or the anchor check of the anchor re-sync at a stage before `shipped`, a failed re-read included → put `Blocked: <reason>` before the fence, and print `/superdev:review <scope-slug>` in it as the command that resumes the run. A conducted run ends `step: question <line>` after the closers, with no Next block.
+- **The `docs` untick wrote an `**Unresolved:**` entry** → on a scope at `submitted`, end `step: next document <range>`, carrying the concrete range the dispatch resolved. Below `submitted`, print the command and say in one line that it re-judges the unticked `docs` lines. `/superdev:submit-pr` and `/superdev:ship` wait for it.
+- **The stage reads `submitted`** → ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first. `carried`, `typed`, or `yes` on an attended run → write one reason line saying ship follows review because the pull request stands open and consent is recorded, and end `step: next ship <scope>`. A conducted run starts no ship and ends `step: ship-question <line>`, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted` (INV-0221). `none` and an unattended run → print `/superdev:ship <scope>`, and say in one line that it merges the pull request `/superdev:submit-pr` opened. Where this review merged base or landed a fix commit, say in one more line that the merged tip is local and `/superdev:ship` pushes it.
+- **Otherwise** → end `step: next document <range>`, carrying the concrete range the dispatch resolved.

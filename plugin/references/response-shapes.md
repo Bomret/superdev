@@ -80,6 +80,11 @@ exit prints its Next block and starts nothing.
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly
 as one its predecessor started.
 
+**A start by dispatch.** Applies to a start whose successor runs as a step agent: review in scope mode, and every
+step a step marker names (`step-dispatch.md`, ADR 0333). The start is the main loop's foreground dispatch of
+`superdev:<step>-step`, with the arguments its starter's marker carries and the failure rules `step-dispatch.md`'s
+`## The marker` states, and it calls no Skill tool. The steps below apply to a start that runs in the main loop.
+
 **How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
 `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
