@@ -110,9 +110,13 @@ test('The hook exits 0 and prints nothing when its lib module fails to load, and
   assert.strictEqual((await lines(marker, 1)).length, 1, 'only the intact plugin started scope.js');
 });
 
-// The hook starts the verb detached and never waits for it. The spy writes a started marker and then waits for a release file that the case writes only
-// after the hook exited, so the hook cannot have waited for it. A hook that waits ends only at its own 5 s bound, so its run reads far longer than the same
-// hook's run against a spy that ends at once, the baseline this run measures.
+// The hook starts the verb detached and never waits for it. The spy records its own pid, then waits for a release file the
+// case writes only after the hook returned. A hook that waits for the spy ends only at its own 5 s bound, so against the same-run baseline (a spy that
+// ends at once) its run reads at least that bound. The hook has exited when `spawnSync` returns, so the case asserts the spy's pid still answers, and releases the spy.
+const HOOK_BOUND_MS = 5000;
+const alive = (pid) => {
+  try { process.kill(pid, 0); return true; } catch (e) { if (e.code === 'ESRCH') return false; throw e; }
+};
 test('A scope.js that outlives the hook is left running, and the hook exits 0 with nothing printed.', async () => {
   const took = (root) => {
     const t = process.hrtime.bigint();
@@ -120,17 +124,23 @@ test('A scope.js that outlives the hook is left running, and the hook exits 0 wi
     return Number((process.hrtime.bigint() - t) / 1000000n);
   };
   const baseline = took(pluginWith(''));
-  const started = path.join(scratch, `started${seq++}`);
+  const pids = path.join(scratch, `pids${seq++}`);
   const release = path.join(scratch, `release${seq++}`);
-  const root = pluginWith(`const fs = require('fs'); fs.writeFileSync(${JSON.stringify(started)}, '');
+  const root = pluginWith(`const fs = require('fs'); fs.writeFileSync(${JSON.stringify(pids)}, String(process.pid));
 const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(release)})) process.exit(0); }, 50);
 setTimeout(() => process.exit(0), 60000).unref(); void t;\n`);
   const elapsed = took(root);
-  assert.ok(!fs.existsSync(release), 'the hook exited while the release file does not exist');
-  assert.ok(elapsed < baseline + 2500, `the hook did not wait for its child (${elapsed} ms against a ${baseline} ms baseline)`);
-  for (let i = 0; i < 600 && !fs.existsSync(started); i++) await new Promise((r) => setTimeout(r, 50));
-  assert.ok(fs.existsSync(started), 'the verb started');
-  fs.writeFileSync(release, '');
+  for (let i = 0; i < 600 && !fs.existsSync(pids); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(fs.existsSync(pids), 'the verb started');
+  const spy = Number(fs.readFileSync(pids, 'utf8'));
+  try {
+    assert.ok(elapsed < HOOK_BOUND_MS || baseline >= HOOK_BOUND_MS, `the hook ended at its own ${HOOK_BOUND_MS} ms bound: it waited for its child (${elapsed} ms against a ${baseline} ms baseline)`);
+    assert.strictEqual(alive(spy), true, 'the verb still runs after the hook exited');
+  } finally {
+    fs.writeFileSync(release, '');
+  }
+  for (let i = 0; i < 200 && alive(spy); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.strictEqual(alive(spy), false, 'the verb ended once released');
 });
 
 test('hooks.json registers the hook on PostToolUse for AskUserQuestion and on UserPromptSubmit.', () => {

@@ -539,7 +539,10 @@ operator's prompt never waits on it, and a transcript that never shows the input
 transcript as `<command-message>`, `<command-name>`, and `<command-args>` lines, which the verb matches against the prompt's command and
 arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answers` maps the question to the answer; the verb reads that
 object. It reads a transcript only at `<config dir>/projects/<project slug>/<session id>.jsonl`, and matches a typed prompt only against the
-newest user entry.
+newest user entry that is no `isMeta` entry: a skill's slash command is followed at once, with the same timestamp, by an `isMeta: true` user entry
+holding the skill body. The slug is the working directory or an ancestor with every character outside `[A-Za-z0-9]` written as `-`. Claude Code
+shortens the slug of a very long path by a rule superdev has not established (the longest slug seen in a local `projects` directory is 167
+characters), so a checkout at such a path records nothing and fails closed at the merge.
 
 **Fix required at:** none in superdev. Claude Code writing the prompt to the transcript before it runs UserPromptSubmit hooks would end the wait.
 

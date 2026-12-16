@@ -193,6 +193,21 @@ test('A typed ship a later user entry follows records nothing: an earlier prompt
   assert.strictEqual(verdict(roots.alpha), 'none');
 });
 
+// Claude Code writes a skill's slash command as the command entry and, at the same instant, a second user entry with `isMeta: true` holding the skill body.
+const skillBodyEntry = (name) => entry({ content: [{ type: 'text', text: `Base directory for this skill: /plugin/skills/${name.split(':')[1]}\n\n# ${name}` }] }, { isMeta: true, turnCompanion: true });
+
+test('A typed ship followed by the skill-body meta entry Claude Code writes records typed.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha'), skillBodyEntry('superdev:ship')]);
+  assert.strictEqual(verdict(roots.alpha), 'typed');
+});
+
+test('A typed ship followed by its meta entry and then a real user entry records nothing.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha'), skillBodyEntry('superdev:ship'), entry({ content: 'and then I typed this' })]);
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
 test('Two runs holding the same pending question and yes label record nothing.', () => {
   const { top, roots } = repo([['alpha', 'submitted'], ['beta', 'submitted']]);
   pending(roots.alpha);

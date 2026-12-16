@@ -113,11 +113,12 @@ function transcriptShowsAnswer(file, toolUseId, question, yes) {
   });
 }
 
-// Whether the transcript's newest user entry is the operator's typed `prompt`: an entry whose text is the prompt, or, for a slash command, Claude Code's
-// own `<command-name>` and `<command-args>` rendering of it. An earlier entry is never matched, so an old prompt cannot be replayed.
+// Whether the transcript's newest typed user entry is the operator's typed `prompt`: an entry whose text is the prompt, or, for a slash command, Claude Code's
+// own `<command-name>` and `<command-args>` rendering of it. A skill's slash command is followed at once by a second user entry with `isMeta: true`
+// holding the skill body, which is no typed entry and is skipped. An earlier typed entry is never matched, so an old prompt cannot be replayed.
 function transcriptShowsPrompt(file, prompt) {
   const m = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(prompt.trim());
-  const newest = recentUserEntries(file).pop();
+  const newest = recentUserEntries(file).filter((o) => o.isMeta !== true).pop();
   const text = newest ? promptText(newest) : null;
   if (text === null) return false;
   if (text === prompt) return true;
@@ -128,7 +129,7 @@ function transcriptShowsPrompt(file, prompt) {
 
 // The session's own transcript path, or null: `<config dir>/projects/<project slug>/<session id>.jsonl`, the slug being the cwd, or an ancestor of it,
 // with every character outside `[A-Za-z0-9]` written as `-`. A hook input names the path, so a file anywhere else, or one named for another session,
-// is no transcript Claude Code wrote.
+// is no transcript Claude Code wrote. A path long enough that Claude Code shortens its slug matches no plain slug and records nothing (fails closed).
 function ownTranscript(input, cwd) {
   const id = input.session_id;
   if (typeof id !== 'string' || !SESSION_ID_RE.test(id)) return null;
