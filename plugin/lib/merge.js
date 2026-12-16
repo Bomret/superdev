@@ -24,6 +24,7 @@ const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = requ
 
 const REFUSED = 2;
 const SCRIPT_BOUND_MS = 300000;
+const OUTPUT_BOUND = 16 * 1024 * 1024;
 const refuse = (msg) => fail(`merge: ${msg}`, { exitCode: REFUSED });
 const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
 
@@ -108,9 +109,10 @@ function verbMerge(cwd, root, args) {
   if (title.includes('\0')) refuse('the title holds a NUL byte');
 
   const ran = spawnSync('sh', ['-c', script, 'sh', pr[1], sha, title], {
-    cwd: main, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: SCRIPT_BOUND_MS, killSignal: 'SIGKILL', windowsHide: true,
+    cwd: main, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: SCRIPT_BOUND_MS, maxBuffer: OUTPUT_BOUND, killSignal: 'SIGKILL', windowsHide: true,
   });
-  if (ran.error && ran.error.code !== 'ETIMEDOUT') fail(`merge: failed: the script could not start (${ran.error.code || ran.error.message})`, { exitCode: 1 });
+  // A child that started and was ended (timeout, output past the bound) carries no verdict: it reads as no answer below.
+  if (ran.error && !ran.pid) fail(`merge: failed: the script could not start (${ran.error.code || ran.error.message})`, { exitCode: 1 });
   const said = oneLine(ran.stdout || '');
   const err = oneLine(ran.stderr || '');
   if (ran.status === 0) {
@@ -122,4 +124,4 @@ function verbMerge(cwd, root, args) {
   fail(`merge: failed #${pr[1]}: the script exited ${ran.status}${said || err ? `: ${said || err}` : ''}`, { exitCode: 1 });
 }
 
-module.exports = { verbMerge, mergeScript };
+module.exports = { verbMerge };

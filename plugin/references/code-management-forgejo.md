@@ -79,7 +79,7 @@ out=$(printf '%s' "$body" | tea api -i -X POST --login <login> --repo <owner>/<r
 status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
 case "$status" in
   200|201|204) exit 0 ;;
-  405|409) printf '%s\n' "$out" | tr -d '\r'; exit 3 ;;
+  405|409) printf '%s\n' "$out" | tr -d '\r' | sed '1,/^$/d'; exit 3 ;;
   '') printf '%s\n' "$out"; exit 4 ;;
   *) printf '%s\n' "$out"; exit 1 ;;
 esac

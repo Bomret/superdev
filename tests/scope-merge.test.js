@@ -102,11 +102,20 @@ test('a sha that is not the scope branch\'s local tip refuses and runs nothing',
   assert.strictEqual(ran(s), false);
 });
 
-test('the scope branch\'s own different script never runs: the base branch\'s script does', () => {
+test('only the base ref\'s script runs: neither the scope branch\'s own script nor the main work tree\'s uncommitted one does', () => {
   const s = setup();
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), doc('touch working-copy-script-ran\nexit 0'));
   assert.ok(merge(s).ok);
   assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
   assert.ok(ran(s));
+});
+
+test('a script whose output overflows the capture buffer reads as no answer (exit 4), not as unable to start', () => {
+  const s = setup({ mainDoc: doc("head -c 20000000 /dev/zero | tr '\\0' x\nexit 0") });
+  const r = merge(s);
+  assert.strictEqual(r.exitCode, 4);
+  assert.match(r.err, /no-answer/);
 });
 
 test('a title holding a quote, a command substitution, a backtick, and a newline reaches the script unchanged and runs nothing', () => {
@@ -172,35 +181,72 @@ test('afk consent read with the main session\'s --session lets the verb merge', 
 });
 
 // The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.
-const { mergeScript } = require('../plugin/lib/merge.js');
+// A small reader of the section's first `sh` fence, so the suite needs no export of the verb's own.
+function mergeScript(text) {
+  const m = /^## Merge\n[\s\S]*?^```sh\n([\s\S]*?)^```$/m.exec(text);
+  return m ? m[1] : null;
+}
 const SCRIPT_DOCS = ['plugin/references/code-management-github.md', 'plugin/references/code-management-forgejo.md', 'docs/agents/code-management.md'];
+// A seed's placeholders (`<login>`, `<owner>/<repo>`) become values a shell accepts.
+const read = (rel) => mergeScript(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))?.replaceAll('<login>', 'l').replaceAll('<owner>/<repo>', 'o/r');
 
 test('each seed and this repository\'s document carries a pinned merge script with no bypass', () => {
   for (const rel of SCRIPT_DOCS) {
-    const script = mergeScript(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'));
+    const script = read(rel);
     assert.ok(script, `${rel} holds a script in its ## Merge section`);
     assert.match(script, /--arg sha "\$2"|-f "sha=\$2"/, `${rel} pins the sha`);
     assert.doesNotMatch(script, /--admin|force_merge/, `${rel} sends no bypass`);
     assert.match(script, /exit 3/);
     assert.match(script, /exit 4/);
   }
-  assert.match(mergeScript(fs.readFileSync(path.join(__dirname, '..', SCRIPT_DOCS[1]), 'utf8')), /WIP:/, 'the Forgejo script keeps its WIP: strip');
 });
 
-test('the GitHub script maps the host\'s HTTP status to its exit, with a stub gh answering', () => {
+// Runs `script` as the verb does, with a stub executable `name` first on PATH whose body is `body`.
+function withStub(script, name, body, args = ['7', 'a'.repeat(40), 'title']) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
   dirs.push(bin);
-  const stub = path.join(bin, 'gh');
-  const github = mergeScript(fs.readFileSync(path.join(__dirname, '..', SCRIPT_DOCS[2]), 'utf8'));
-  const answer = (reply) => {
-    fs.writeFileSync(stub, `#!/bin/sh\nprintf '%b\\n' ${JSON.stringify(reply)}\n`, { mode: 0o755 });
-    const r = cp.spawnSync('sh', ['-c', github, 'sh', '7', 'a'.repeat(40), 'title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
-    return r;
-  };
-  assert.strictEqual(answer('HTTP/2.0 200 OK\n\n{"merged":true}').status, 0);
-  const refused = answer('HTTP/2.0 409 Conflict\n\n{"message":"Head branch was modified"}');
+  fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  return cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
+}
+const reply = (text) => `case "$1" in auth) exit 0 ;; esac\nprintf '%b\\n' ${JSON.stringify(text)}`;
+
+test('the GitHub script maps the host\'s HTTP status to its exit, with a stub gh answering', () => {
+  const github = read(SCRIPT_DOCS[2]);
+  assert.strictEqual(withStub(github, 'gh', reply('HTTP/2.0 200 OK\n\n{"merged":true}')).status, 0);
+  const refused = withStub(github, 'gh', reply('HTTP/2.0 409 Conflict\n\n{"message":"Head branch was modified"}'));
   assert.strictEqual(refused.status, 3);
   assert.match(refused.stdout, /Head branch was modified/);
-  assert.strictEqual(answer('connection refused').status, 4);
-  assert.strictEqual(answer('HTTP/2.0 403 Forbidden\n\n{}').status, 1);
+  assert.strictEqual(withStub(github, 'gh', reply('connection refused')).status, 4);
+  assert.strictEqual(withStub(github, 'gh', reply('HTTP/2.0 403 Forbidden\n\n{}')).status, 1);
+});
+
+test('the GitHub script ends 1 with the call printed where gh holds no login, and merges nothing', () => {
+  for (const rel of [SCRIPT_DOCS[0], SCRIPT_DOCS[2]]) {
+    const r = withStub(read(rel), 'gh', 'case "$1" in auth) exit 1 ;; esac\nexit 0');
+    assert.strictEqual(r.status, 1, rel);
+    assert.match(r.stdout, /nothing merged/);
+  }
+});
+
+test('the Forgejo script maps the host\'s HTTP status to its exit, strips headers from a refusal, and strips WIP: from the title', () => {
+  const forgejo = read(SCRIPT_DOCS[1]);
+  const tea = (text) => `cat > body.out\nprintf '%b\\n' ${JSON.stringify(text)}`;
+  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 200 OK\n\n{}'), ['7', 'a'.repeat(40), 'WIP: the title']).status, 0);
+  const refused = withStub(forgejo, 'tea', tea('HTTP/1.1 409 Conflict\nContent-Type: application/json\n\n{"message":"head moved"}'));
+  assert.strictEqual(refused.status, 3);
+  assert.match(refused.stdout, /head moved/);
+  assert.doesNotMatch(refused.stdout, /HTTP\/1\.1|Content-Type/);
+  assert.strictEqual(withStub(forgejo, 'tea', tea('dial tcp: refused')).status, 4);
+  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 403 Forbidden\n\n{}')).status, 1);
+});
+
+test('the Forgejo script sends the title without its WIP: prefix and pins the head', () => {
+  const forgejo = read(SCRIPT_DOCS[1]);
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
+  dirs.push(bin);
+  fs.writeFileSync(path.join(bin, 'tea'), `#!/bin/sh\ncat > "${bin}/body.out"\nprintf 'HTTP/1.1 200 OK\\n\\n{}\\n'\n`, { mode: 0o755 });
+  const sha = 'b'.repeat(40);
+  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(bin, 'body.out'), 'utf8')), { Do: 'squash', MergeTitleField: 'the title', head_commit_id: sha });
 });

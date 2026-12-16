@@ -39,7 +39,7 @@ pull-request title superdev writes here follows it (`references/commit-messages.
 Do not fail. Push the branch, then print the compare URL
 (`https://github.com/<owner>/<repo>/compare/<base>...<scope-branch>?expand=1`) and the exact
 `gh pr create ...` command the user can run once `gh` is available.
-The merge script below degrades the same way: with no `gh`, it prints the call it would make and merges nothing.
+The merge script below degrades the same way: with no `gh` or no authenticated login, it prints the call it would make and merges nothing.
 The check-status read below degrades the same way: print the exact `gh api` calls and judge nothing.
 The pull-request close below degrades the same way: print the exact `gh pr close` call and close nothing.
 
@@ -61,7 +61,7 @@ The pull-request close below degrades the same way: print the exact `gh pr close
   review bypass option. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.
 
 ```sh
-command -v gh >/dev/null 2>&1 || { echo "gh is absent; nothing merged. The call: gh api -i -X PUT repos/<owner>/<repo>/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
+{ command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/<owner>/<repo>/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
 out=$(gh api -i -X PUT "repos/<owner>/<repo>/pulls/$1/merge" -f merge_method=squash -f "commit_title=$3" -f "sha=$2" 2>&1)
 status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
 case "$status" in
