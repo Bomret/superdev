@@ -323,7 +323,7 @@ repository listed 359 tools, none of them `AskUserQuestion`, and listed `superde
 
 ## A plugin skill sent as a `claude -p` prompt runs in the directory the session starts in
 
-The conductor starts `/superdev:implement <label> --conducted` as the prompt of a `claude -p` session started from
+The conductor starts `/superdev:implement <anchor reference> --conducted` as the prompt of a `claude -p` session started from
 another repository's checkout (ADR 0303). superdev reads its configuration, run roots, and hook inputs from the
 session's own directory.
 
