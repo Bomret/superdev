@@ -16,6 +16,8 @@ const META_CAP = 4 * 1024;
 const MAX_UNFINISHED = 16;
 const LINE_MAX = 240;
 const TARGET_MAX = 80;
+const MAX_WORKERS = 4;
+const STEP_RE = /^(?:superdev[:_-])?[a-z][a-z-]*-step$/;
 const TARGET_KEYS = ['command', 'file_path', 'pattern', 'url', 'description', 'subagent_type'];
 
 // The first `n` code points of `s`; a code-point slice never splits a surrogate pair.
@@ -121,7 +123,7 @@ function subagentFiles(dir) {
     let meta = null;
     try { meta = JSON.parse(readCapped(file.replace(/\.jsonl$/, '.meta.json'), META_CAP)); } catch { /* no meta */ }
     const actor = meta && typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'agent';
-    const f = { file, actor, mtime };
+    const f = { file, actor, mtime, running: !(meta && meta.finished === true) };
     if (meta && meta.finished === true) { if (!finished || mtime > finished.mtime) finished = f; } else unfinished.push(f);
   }
   unfinished.sort((a, b) => b.mtime - a.mtime);
@@ -144,14 +146,22 @@ function nowLine(name, fields, now, age) {
   if (main === null) return done('unknown (no transcript)');
   let calls;
   try { calls = callsOf(readEntries(main), 'controller'); } catch { return done('unknown (transcript unreadable)'); }
-  for (const { file, actor } of subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'))) {
+  // A nested subagent's transcript sits in the same subagents directory as its parent's (meta `parentAgentId`), so one read covers
+  // a step agent and the workers beneath it.
+  const steps = [];
+  const workers = [];
+  for (const { file, actor, running } of subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'))) {
+    if (running) (STEP_RE.test(actor) ? steps : workers).push(actor);
     try { calls.push(...callsOf(readEntries(file), actor)); } catch { /* an unreadable subagent file is skipped */ }
   }
   if (!calls.length) return done('unknown (no call in the last 1 MB)');
   const newest = calls.reduce((a, b) => (b.at > a.at ? b : a));
   const live = Boolean(fields.live);
   const state = !live ? 'ended' : newest.answered ? 'done' : 'running';
-  let text = `${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
+  // The running step agent heads the line, with the types of the workers still running beneath it.
+  const uniq = [...new Set(workers)].sort().slice(0, MAX_WORKERS);
+  const head = live && steps.length ? `[step ${steps[0].replace(/^superdev[:_-]/, '')}${uniq.length ? `; workers ${uniq.join(', ')}` : ''}] ` : '';
+  let text = `${head}${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
   const others = calls.filter((c) => c !== newest && !c.answered);
   if (live && others.length) {
     const oldest = others.reduce((a, b) => (b.at < a.at ? b : a));
