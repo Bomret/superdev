@@ -165,7 +165,7 @@ test('a steering file holding no stop entry leaves the merge running', () => {
 });
 
 test('a code-management document with no merge script refuses naming /superdev:setup', () => {
-  for (const mainDoc of ['# Code host\n\n- **Base branch:** `main`\n\n## Merge\n\nProse only.\n', '# Code host\n\n- **Base branch:** `main`\n']) {
+  for (const mainDoc of ['# Code host\n\n- **Remote:** `origin`\n- **Base branch:** `main`\n\n## Merge\n\nProse only.\n', '# Code host\n\n- **Remote:** `origin`\n- **Base branch:** `main`\n']) {
     const s = setup({ mainDoc });
     const r = merge(s);
     assert.strictEqual(r.ok, false);
