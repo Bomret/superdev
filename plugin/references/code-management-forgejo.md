@@ -61,8 +61,8 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
   request out of draft and strips the `WIP:` prefix from its title. `/superdev:ship` calls it before the
   merge under the merge consent. The merge `title` carries no `WIP:` or `[WIP]` prefix: read it from the
   pull request after the ready call, and strip a leading `WIP:` or `[WIP]` that still stands.
-- **Merge it, pinned**: `scope.js merge` is the one way a pull request reaches the base branch (it checks the
-  operator's consent in the same call). It runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`,
+- **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
+  runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`,
   so `$1`, `$2`, and `$3` carry the pull request index, the tested tip, and the title as data. The script strips a
   leading `WIP:` or `[WIP]` from the title, builds the request body with `jq` so a quote or backtick in the title stays
   literal in the JSON, and pins the merge with `head_commit_id`: the host answers 409 when the head moved since. The

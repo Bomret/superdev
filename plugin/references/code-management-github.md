@@ -53,8 +53,8 @@ The pull-request close below degrades the same way: print the exact `gh pr close
 - **Read the draft state**: `gh pr view <number> --json isDraft --jq .isDraft` prints `true` for a draft.
 - **Mark ready**: `gh pr ready <number>` takes a draft pull request out of draft. GitHub refuses to merge a
   draft, so `/superdev:ship` calls it before the merge under the merge consent.
-- **Merge it, pinned**: `scope.js merge` is the one way a pull request reaches the base branch (it checks the
-  operator's consent in the same call). It runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
+- **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
+  runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
   so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. `<title>` is the pull
   request's title read right before the merge, so the squash commit on base carries the title `/superdev:submit-pr`
   composed. The sha pins the merge: the host answers 409 when the head moved since. The script sends no check or
