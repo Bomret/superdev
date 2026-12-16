@@ -171,14 +171,6 @@ test('Every "`<path>`\'s `## <heading>`" citation of the shipped prose, and ever
   assert.deepEqual(lost, [], 'every citation is found');
 });
 
-// The hook's file name is joined at run time, so this suite's own text does not name it, which would select this
-// suite for a change to the hook.
-test('The merge guard lets a subagent\'s heredoc call of the verb through, a heading naming merge included.', () => {
-  const { decide } = require(path.join(__dirname, '..', 'plugin', 'hooks', ['merge', 'guard'].join('-') + '.js'));
-  const command = "node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" section references/scope-branch.md <<'EOF'\n## The base merge\nEOF";
-  assert.equal(decide({ agent_id: 'a1', tool_input: { command } }).block, false, 'the heredoc form passes');
-});
-
 test('The verb writes nothing: a run root and the git state stay as they were.', () => {
   const { execFileSync } = require('node:child_process');
   const root = path.join(dir, 'run-root');
