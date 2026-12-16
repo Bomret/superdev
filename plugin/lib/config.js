@@ -69,4 +69,4 @@ function verbConfig(cwd, args) {
   console.log(value || 'absent');
 }
 
-module.exports = { verbConfig };
+module.exports = { verbConfig, parseBase };

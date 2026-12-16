@@ -49,14 +49,15 @@ function verbConsent(cwd, root, args) {
   const session = takeOption(args, '--session', 'consent: ');
   if (args.length) fail(`consent: unrecognized argument "${args[0]}"`);
   if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`consent: --session "${session}" is not a session id`);
+  console.log(consentKind(cwd, root, session));
+}
+
+// The verdict `consent --root` prints for a validated `session` (or none): the one read the pull-request merge verb shares.
+function consentKind(cwd, root, session) {
   const bytes = readBytes(path.join(root, TRACE_FILE));
-  if (bytes !== null && !sameState(readSide(root).journal, stateOf(bytes))) {
-    console.log('none');
-    return;
-  }
+  if (bytes !== null && !sameState(readSide(root).journal, stateOf(bytes))) return 'none';
   const kind = bytes === null ? 'none' : judge(readTrace(bytes.toString('utf8')));
-  if (kind === 'none' && session !== undefined && afkCovers(cwd, session, path.basename(root))) console.log('afk');
-  else console.log(kind);
+  return kind === 'none' && session !== undefined && afkCovers(cwd, session, path.basename(root)) ? 'afk' : kind;
 }
 
 // `afk consent`'s verdict for `slug`. An unreadable or damaged afk record, or a directory outside a repository, reads as no consent.
@@ -68,4 +69,4 @@ function afkCovers(cwd, session, slug) {
   }
 }
 
-module.exports = { verbConsent, judge, lastSubmit };
+module.exports = { verbConsent, consentKind, judge, lastSubmit };
