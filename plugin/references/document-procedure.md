@@ -1,6 +1,6 @@
 # The document procedure
 
-Applies to the `document-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/document-step.md`), which runs a `/superdev:document` pass, and to the main loop of an `audit --chained` start, which reads the sections `${CLAUDE_PLUGIN_ROOT}/skills/document/SKILL.md` names. The agent reads this file whole before its first write. Every other start of `/superdev:document` dispatches the agent and reads none of it.
+Applies to the `document-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/document-step.md`), which runs a `/superdev:document` pass, and to the main loop of an `audit --chained` start, which reads the sections `${CLAUDE_PLUGIN_ROOT}/skills/document/SKILL.md` names. Every other start of `/superdev:document` dispatches the agent and reads none of it.
 
 ## Role and terms
 
@@ -30,13 +30,13 @@ Applies to every start. Read `docs/agents/documentation.md` (the in-repo documen
 
 ## 2. Range
 
-A step agent takes the arguments and the posture from its dispatch, where the main loop took the flags out and refused the two postures together. The three flag paragraphs below bind the main loop's own parse of an `audit --chained` start.
+The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postures together, so a step agent reads its arguments and posture from its dispatch. The paragraphs below govern the posture on every path, the agent's `posture:` included.
 
-**`--unattended`.** Applies before anything else in this section. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. That section governs every stop this command reaches.
+**`--unattended`.** `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section governs every stop this command reaches.
 
-**`--conducted`.** Applies before anything else in this section, beside `--unattended`. Take it out of `$ARGUMENTS` first, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section, and refuse `--conducted` together with `--unattended` before any write, naming both. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`, which the agent reads as its dispatch's `main session:` field.
+**`--conducted`.** `scope-mode.md`'s **Conducted** section governs it. Every `--unattended` rule applies under it, and each block is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`, which the agent reads as its dispatch's `main session:` field.
 
-**`--chained`.** Applies to an argument carrying it. Take it out the same way. It marks this run as `/superdev:sweep`'s doc leg in the **chained posture** (CONTEXT.md), and only `audit` (§6) reads it.
+**`--chained`.** It marks this run as `/superdev:sweep`'s doc leg in the **chained posture** (CONTEXT.md), and only `audit` (§6) reads it.
 
 **The mode.** Applies to the remaining `$ARGUMENTS`. Neither flag is part of the range or the area path.
 
@@ -148,7 +148,7 @@ Applies to an `audit` start. The reader runs first, and a writer only fixes what
 1. **Confirm once.** Tell the user no doc hierarchy was found and ask to seed one, as a `step: question` (the agent body's **A question for the operator**). Proceed only on confirmation. The question follows no write, so a fresh agent resumed with the answer starts at step 2.
 2. **Recon.** A large or unfamiliar repository → fan out 2–4 read-only `Explore` agents in parallel. Each maps one aspect (structure and stack, domain vocabulary, subsystem boundaries, build and conventions) and returns a compressed map. A small repository skips this.
 3. **The writer.** Make a writer dispatch in **bootstrap** mode. Hand it "bootstrap" (no diff, no prior tree), the recon maps or "small repo — explore directly", the two config file paths, and the staging path. It seeds the root `AGENTS.md` and a child `AGENTS.md` only at a real boundary, mines the existing README and `docs/`, and proposes `CONTEXT.md` candidate terms in its report without committing `CONTEXT.md`.
-4. **The glossary.** Present the candidates to the user to confirm or prune, as a `step: question` whose options are one line per candidate, `<term> — <one-line definition>`, and commit none on your own. The operator's answer names the confirmed options with their definitions, so it alone carries the confirmed set, and a fresh agent resumed after a failed `SendMessage` writes the glossary from its dispatch's `answer:` with no writer report to recover. Make a writer dispatch with the confirmed set to write and commit `CONTEXT.md`. An empty confirmed set → no `CONTEXT.md`.
+4. **The glossary.** Present the candidates to the user to confirm or prune, as one `step: question` and commit none on your own. The text above the marker lists each candidate with its definition. The question line names the candidate terms (`Confirm glossary terms: <term>, <term>, …`), and its three options are `Accept all`, `Accept none`, and `Keep only the terms I name` (the operator names them through `Other`). The `question:` and `answer:` pair then carries the whole confirmed set, so a fresh agent resumed after a failed `SendMessage` takes the terms from the pair with no writer report to recover. Make a writer dispatch with the confirmed terms to write and commit `CONTEXT.md`, the writer defining each from the repository. An empty confirmed set → no `CONTEXT.md`.
 5. **Reader test** the seeded files as §4 does, then **report** per §5.
 
 ## 8. Scope mode
@@ -182,6 +182,7 @@ An `accepted:` `docs` line stays exactly as it stands.
 **The accept question.** Applies after the settle and **The settle's clear**, to an attended run at a stage before `shipped` where an open `docs` line still stands, before **The stage write**. It is the one decision point where an operator accepts a `docs` line (`dod-ticks.md`'s Document's case). Ask one `step: question` per open `docs` line, the criterion in the question line, with the options `Leave it blocked` and `Accept it: answer with your reason`, and wait for the answer the main loop sends back.
 
 - **`Leave it blocked`** → the line stays open. Take **The stage write**'s first branch.
+- **The answer `Accept it: answer with your reason`, alone** is no reason: ask the same question again as a second `step: question` that asks for the reason alone.
 - **Any other answer** is the operator's reason. Write `accepted: <reason> (operator, <date>)` as that line's note through `scope.js dod-line --match-file <path> --verdict accepted --note-file <path>` on `<run-root>/dod.md` and the anchor's checklist (**The anchor checklist**). The accepted line is settled, so judge the remaining open `docs` lines, and run **The stage write** again from its top, which now sees one fewer open line.
 - **`--unattended`** → never ask it and never write `accepted:`. **`--conducted`** → never ask it either, and **An unattended stop** makes the relayed stop. An answer the operator relays verbatim counts as the operator's own decision (`dod-ticks.md`'s `## The mapping gate`).
 
@@ -215,7 +216,8 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 | The stage read `submitted` | `/superdev:ship <scope>`. Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` for the verdict first: `carried`, `typed`, or `yes` on an attended run ends `step: next ship <scope>`, which names `scope.js consent` as its gate; `none` on an attended run ends `step: ship-question <line>`; an unattended run prints `/superdev:ship <scope>` and takes **An unattended stop** below; a conducted run starts no ship and ends `step: ship-question <line>` (INV-0221) |
 | The stage read `shipped` | the command `scope.js route` picks, ending `step: done shipped`, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states: `/superdev:plan` (its repair choice, with the route's open-repair line for each open repair and `/superdev:verify-ship <scope>` on the `Or:` line), `/superdev:verify-ship <scope>`, or `/superdev:wrap-up <scope>` (re-verify adds `/superdev:plan`'s repair choice on the `Or:` line); `/superdev:verify-ship <scope>` when the anchor cannot be read |
 | The stage read `closed` | no command follows |
-| Any other | `step: next submit-pr <scope>`, with no reason line: it opens the pull request against the scope's current Definition of Done |
+| Any other, the stage written `documented` (a reviewed scope) | `step: next submit-pr <scope>`, with no reason line: it opens the pull request against the scope's current Definition of Done |
+| Any other, the stage written `documented-unreviewed` | `/superdev:review <range>` printed, because no scope review covered the scope yet, ending `step: done documented-unreviewed`; under `--unattended` or `--conducted`, **An unattended stop** below |
 
 **The review restart.** Applies to the untick row. A run restarts the scope review from here at most once, at stage `reviewed`, `documented`, or `submitted` (INV-0229). Only this pass claims it: a doc commit of this pass that broke a line a scope review had met, or a `**Related:**` bullet this pass added. The untick and the related defect share the one restart. Its row comes before the `submitted` row, so at `submitted` the review start takes precedence over the ship start.
 

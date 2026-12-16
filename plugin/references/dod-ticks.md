@@ -171,7 +171,9 @@ needs.
 
 **`accepted` is written only by an attended operator, never by a report.** Applies to every writer of a verdict. No
 mapping-gate dispatch reports `accepted`, and no controller writes it from a report: only an attended operator's own
-decision, mid-conversation with the controller, writes it. No unattended run and no subagent writes it. An answer a
+decision, mid-conversation with the controller, writes it. No unattended run and no other subagent writes it. A step
+agent writes it only from the operator's own answer, which the main loop relays through `step-dispatch.md`'s `## The
+relay`, as review's criterion question and document's accept question do. An answer a
 conducted session received verbatim from the operator through a relayed stop (`scope-mode.md`'s `## Conducted`) counts
 as that operator's own attended decision, and a conducted run with no such answer writes none.
 
@@ -193,8 +195,8 @@ note from the report.
 
 ## Only a controller ticks
 
-**The writer.** Applies to every tick and untick. Writing one is the controller's own act, never a subagent's, and
-never `/superdev:submit-pr`'s or `/superdev:ship`'s. Judge one criterion at a time, from one report or from one direct
+**The writer.** Applies to every tick and untick. Writing one is the controller's own act, or that of the step agent
+that runs the controller's step (`step-dispatch.md`), never another subagent's, and never `/superdev:submit-pr`'s or `/superdev:ship`'s. Judge one criterion at a time, from one report or from one direct
 check on a pass with no dispatched worker, never batched from an assumption about what several reports covered. Each
 write lands in `<run-root>/dod.md`, the run's own working copy.
 

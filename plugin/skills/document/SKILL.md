@@ -6,7 +6,7 @@ argument-hint: "[BASE..HEAD | area/path | audit [--chained] | (empty = full reco
 
 # superdev document
 
-Bring the docs and the knowledge base into agreement with the code. Every start but `audit --chained` runs in the `superdev:document-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` (ADR 0333). `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` owns the procedure, and only that agent and an `audit --chained` start read it.
+Bring the docs and the knowledge base into agreement with the code. Every start but `audit --chained` runs in the `superdev:document-step` agent, which the main loop dispatches per `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` (ADR 0333). `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` owns the procedure.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 

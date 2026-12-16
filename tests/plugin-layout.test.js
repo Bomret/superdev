@@ -236,6 +236,8 @@ test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL
     assert.ok(skill.includes(`superdev:${step}-step`), `skills/${step}/SKILL.md dispatches superdev:${step}-step`);
     assert.ok(skill.includes('references/step-dispatch.md'), `skills/${step}/SKILL.md dispatches through step-dispatch.md`);
     const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
-    assert.doesNotMatch(agent, new RegExp(`skills/${step}/SKILL\\.md\`\\s+whole`), `${step}-step reads no whole entry skill: its procedure sits in a reference or the agent body`);
+    for (const [, rel] of agent.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/((?:references|skills|agents)\/[\w./-]+\.md)/g)) {
+      assert.ok(fs.existsSync(path.join(plugin, rel)), `${step}-step names ${rel}, which exists`);
+    }
   }
 });
