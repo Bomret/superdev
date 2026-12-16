@@ -44,9 +44,7 @@ table below, each line of the dependency diagram counting as a row keyed by the 
 
 **Conclude a resolved conflict with `git -c commit.cleanup=scissors -C <run-root>/scopetree merge --continue`.**
 Applies to every resolved conflict. Stage the resolution first. The merge's own `-F <file>` message waits in
-`MERGE_MSG`, and the scissors cleanup keeps every line of it while dropping git's `# Conflicts:` block. Spell
-`<run-root>` out as the real absolute path in the command text, never as a shell variable: `hooks/merge-guard.js`
-reads the command text alone.
+`MERGE_MSG`, and the scissors cleanup keeps every line of it while dropping git's `# Conflicts:` block.
 
 **A failed merge with no `MERGE_HEAD`.** Applies to a controller's merge in the scopetree that exited non-zero and
 left no `MERGE_HEAD` (`git -C <run-root>/scopetree rev-parse -q --verify MERGE_HEAD` finds none). It recorded

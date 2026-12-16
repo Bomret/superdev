@@ -96,7 +96,6 @@ config, then run state, then the rest.
 | Where | Target | Code today | Migrate by |
 |---|---|---|---|
 | `plugin/skills/{review,document,submit-pr,ship,verify-ship,wrap-up}/SKILL.md` | each chain step after implement runs as a step agent behind a thin entry | each step runs its whole procedure in the main loop and starts its successor through the Skill tool | feat/chain-step-agents, the step-agent slices |
-| `plugin/hooks/{merge-guard,test-guard,spawn-guard,tree-guard}.js`, `plugin/lib/steering.js` | no hook reads command text (INV-0255) | four guards and steering's stop read a Bash call's text | feat/chain-step-agents, the guard-removal slice |
 | `plugin/lib/ledger-lifecycle.js`, `run-state.js`, `plan-open.js` | run state depends on nothing above it | they require prototype-branch, push, containment, and remote | |
 | `plugin/lib/status.js`, `abandon.js` | run state and branch reach the knowledge base only through its interface | they require kb-merge-stamp and kb-staged-page | |
 | `plugin/lib/md-sections.js` | foundation depends on nothing | it requires kb-frontmatter | |

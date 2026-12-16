@@ -31,8 +31,8 @@ trace to what `scope.js` observes.
    the operator's answer or typed command, as Claude Code passes it, to a `scope.js` verb that writes the record under
    the run lock. The hook writes nothing itself and fails open.
 3. **An after-step check replaces the fences.** `scope.js` takes a baseline before every superdev agent dispatch the
-   main loop makes and compares after it. It reports a change to the main checkout, its git directory, its refs, or
-   its worktree list outside every live run's own, and the chain continues. The run's own scope-branch moves stay with
+   main loop makes and compares after it. It reports a change to the main checkout's HEAD or status, its git configuration
+   and hooks, its refs, or its worktree list outside every live run's own, and the chain continues. The run's own scope-branch moves stay with
    ship's covered-tip gate (ADR 0299).
 4. **No command text.** merge-guard, test-guard, spawn-guard, and tree-guard are removed, and no hook or verb under
    `plugin/` reads a Bash command's text to decide anything. A conductor's stop denies every subagent call and the main

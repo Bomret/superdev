@@ -801,13 +801,13 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   // --- plugin-prefix-path: shipped prose names a shipped path without the repository's plugin/ prefix ---
 
   const prefixed = (files) => found(scanPluginPrefixPath(fixture(files)));
-  for (const dir of ['hooks/merge-guard.js', 'references/doc-pass.md', 'scripts/publish-kb.js', 'skills/ship/SKILL.md', 'agents/implementer.md', 'lib/route.js']) {
+  for (const dir of ['hooks/steer.js', 'references/doc-pass.md', 'scripts/publish-kb.js', 'skills/ship/SKILL.md', 'agents/implementer.md', 'lib/route.js']) {
     assert.equal(prefixed({ 'skills/review/SKILL.md': `The guard is \`plugin/${dir}\`.\n` }).length, 1, `plugin-prefix-path: flags plugin/${dir}`);
   }
   assert.equal(
     prefixed({
       'skills/review/SKILL.md':
-        'The manifest is `.claude-plugin/plugin.json`. See https://github.com/Bomret/superdev/blob/main/plugin/references/x.md and `hooks/merge-guard.js`.\n',
+        'The manifest is `.claude-plugin/plugin.json`. See https://github.com/Bomret/superdev/blob/main/plugin/references/x.md and `hooks/steer.js`.\n',
     }).length,
     0,
     'plugin-prefix-path: .claude-plugin/plugin.json, a URL, and an unprefixed path pass',

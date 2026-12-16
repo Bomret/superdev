@@ -354,16 +354,15 @@ classify` reads:
   command leaves. A resumed submit-pr whose ship answer is not a yes prints `conducted: completed submitted`.
 - `conducted: stopped` ends a stop the operator ordered (**A stop**).
 
-**A stop.** Applies to a conducted controller whose Agent, SendMessage, Edit, Write, NotebookEdit, or Bash call is
-denied with the operator's stop reason, which the conductor's `scope.js conduct steer … stop` set in force (ADR 0316).
-Close the step as a relayed stop closes it, in its steps 1 and 2, and print `conducted: stopped` as the session's last
-line. Write no blocked status and no store comment (INV-0223). The stop leaves these `scope.js` calls open: the verbs
-`step`, `lock`, `get`, `state`, `trace`, `root`, and `section`, and `reviewed` with `clear` or `check` only. A review's
-`reviewed clear` runs before its `step block`, and `reviewed set` stays denied. Every other verb is denied, `push`,
-`abandon`, `discard`, and `publish` among them. Tick no criterion and record no review from the partial report of a
-subagent the stop denied. No process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's
-denials are all of it. The stop publishes no snapshot, since `publish` is denied. The anchor's `## Run state` stays as
-it was until the resumed session's exit publishes.
+**A stop.** Applies to a conducted controller whose Agent, SendMessage, Edit, Write, or NotebookEdit call is denied
+with the operator's stop reason, which the conductor's `scope.js conduct steer … stop` set in force (ADR 0316, ADR 0334).
+The stop denies every call of a step agent and of every worker beneath it at once, and lets the main loop's Bash calls
+pass whatever their text. Close the step as a relayed stop closes it, in its steps 1 and 2, and print
+`conducted: stopped` as the session's last line. Write no blocked status and no store comment (INV-0223). A review's
+`scope.js reviewed clear` runs before its `step block`. Tick no criterion and record no review from the partial report
+of a subagent the stop denied. Run no `push`, `abandon`, `discard`, or `publish`: the stop closes the step and does
+nothing else. No process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are
+all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.
 
 **The run lock.** Applies to every conducted command, at its lock write or its lock refresh alike. It writes the
 content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
