@@ -128,7 +128,7 @@ when all of these conditions hold:
 - The anchor carries no blocked status.
 - The anchor is not shared with another repository.
 - No run of the anchor has gone past the `planned` stage.
-- The anchor matches the filter, where you give one: its type label names that change type, or it is the anchor the
+- The anchor matches the filter, where you give one: its Scope name leads with that change type, or it is the anchor the
   reference names.
 - The anchor's dependency is closed, or is another anchor that stays in the set.
 - Each outside blocker on the anchor is satisfied, or is another anchor that stays in the set. An outside blocker
