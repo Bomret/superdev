@@ -113,9 +113,9 @@ test('#reap-ambiguous-shape: `feat/<scope>` and `fix/<scope>` both match one sco
 });
 
 
-// A reaped scope's design page and source go with its run root, never following a link, and a removal that fails
+// A reaped scope's design sketch and source go with its run root, never following a link, and a removal that fails
 // never keeps the run root standing (#871).
-test('The design page reap: a reaped scope loses .superdev/design/<scope>.html and .superdev/design/src/<scope>/', () => {
+test('The design sketch reap: a reaped scope loses .superdev/design/<scope>.html and .superdev/design/src/<scope>/', () => {
   const repo = makeRepo();
   for (const name of ['gone', 'linked', 'stuck', 'kept']) {
     makeWorkBranch(repo, `feat/${name}`, `${name}.txt`, 'v\n');
@@ -171,7 +171,7 @@ test('The design page reap: a reaped scope loses .superdev/design/<scope>.html a
 });
 
 // A link at `.superdev/design` or `.superdev/design/src` is no design directory: the reap leaves what it points at.
-test('The design page reap leaves a same-named entry behind a linked .superdev/design or .superdev/design/src', () => {
+test('The design sketch reap leaves a same-named entry behind a linked .superdev/design or .superdev/design/src', () => {
   for (const linked of ['design', 'src']) {
     const repo = makeRepo();
     makeWorkBranch(repo, 'feat/gone', 'gone.txt', 'v\n');
