@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md), whose stop lets the controller's Bash calls pass unread.
+
 **Amends:** [ADR 0207](0207-superdev-defines-no-environment-variable.md), whose rule that superdev defines no
 environment variable excepts `SUPERDEV_STEER_FILE`.
 

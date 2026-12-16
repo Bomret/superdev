@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md), which removes the spawn guard of decision 2.
+
 **Amended by:** [ADR 0309](0309-only-a-prefixed-agent-type-is-superdevs.md), whose spawn guard refuses a bare self-spawn.
 
 **Amends:** [ADR 0157](0157-every-chain-command-offers-to-start-its-successor.md)'s reason "a subagent cannot

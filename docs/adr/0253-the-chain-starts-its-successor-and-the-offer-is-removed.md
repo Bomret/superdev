@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0333](0333-chain-steps-run-as-step-agents-in-fresh-contexts.md), under which the main loop starts the successor by dispatching its step agent.
+
 **Supersedes:** [ADR 0176](0176-the-offer-recommends-a-new-session.md),
 [ADR 0183](0183-the-offer-proposes-the-new-session-as-a-card.md),
 [ADR 0201](0201-the-offer-puts-up-the-card-first.md), [ADR 0213](0213-a-stop-hook-holds-the-offer.md),

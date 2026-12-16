@@ -1973,3 +1973,48 @@ Statement: A type label, once created, is never deleted from the store, and no w
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
 Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+
+### INV-0254
+
+Class: safety
+Concepts: Recorded consent, Carried consent, Afk consent, Step marker
+Statement: A scope's pull request merges into the base branch only through `scope.js merge`, which in the same call reads a recorded consent for that scope (a typed `/superdev:ship`, a recorded yes to its ship question, carried consent, or afk consent) and, finding none, refuses and merges nothing. The merge runs the code-host document's pinned-merge script, and no skill, agent, or reference names a host merge call outside that script. No step marker and no step agent's report is a consent (ADR 0334).
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it until the merge verb's suite exists
+Paths: plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md
+
+### INV-0255
+
+Class: architecture
+Concepts: Guardrail
+Statement: No hook and no `scope.js` verb under `plugin/` reads a Bash call's command text to decide anything, a conductor's stop included (ADR 0334).
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it until a drift check scans for it
+Paths: plugin/hooks/**, plugin/lib/**
+
+### INV-0256
+
+Class: safety
+Concepts: After-step check, Invoking checkout, Scopetree, Slicetree
+Statement: Every superdev agent dispatch the main loop makes, each step agent and each implementer, is followed by the after-step check against a baseline taken before it. The check reports, as a `**Degraded:**` bullet, any change to the main checkout's HEAD or status, to its `.git/config` or `.git/hooks`, to its refs, or to its worktree list, outside every live run's own refs and worktrees. A move of the base branch counts unless it lands on this run's own merge commit or on the fetched remote base (ADR 0334).
+Breaks: silently
+Check: none — final-reviewer's invariant compliance judges it until the after-step check's suite exists
+Paths: plugin/scripts/scope.js, plugin/skills/implement/SKILL.md
+
+### INV-0257
+
+Class: process
+Concepts: Step agent, Implementer, Child agent
+Statement: No step agent places an implementer below the second layer under the main loop, so an implementer always keeps a layer for its own children (ADR 0307, ADR 0333).
+Breaks: silently
+Check: none — agent bodies are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/agents/**, plugin/references/delegation.md
+
+### INV-0258
+
+Class: process
+Concepts: Scope branch, Slicetree, Step agent
+Statement: Any agent may merge, rebase, or pull on its own slice branch in its own slicetree. Only the main loop or the one running step agent moves a run's scope branch or pushes to the remote (ADR 0334).
+Breaks: silently
+Check: none — prose assigns it; the after-step check and ship's covered-tip gate report a move it misses
+Paths: plugin/agents/**, plugin/references/implement-full.md
