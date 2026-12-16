@@ -113,6 +113,52 @@ test('another live run, this run\'s slicetree, a push -u, a fetch, and its own m
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
 });
 
+test('a non-base branch moved onto the scope tip is reported', () => {
+  const f = fresh();
+  git(f.repo, 'branch', 'other-b');
+  f.baseline('d10');
+  git(f.repo, 'branch', '-f', 'other-b', 'feat/demo');
+  f.after('d10');
+  assert.match(f.bullets().join('\n'), /ref refs\/heads\/other-b moved from/);
+});
+
+test('the base branch fast-forwarded to a fetched remote base that moved raises nothing', () => {
+  const f = fresh();
+  f.baseline('d11');
+  const clone = f.repo + '-clone';
+  made.push(clone);
+  git(f.repo, 'clone', '-q', git(f.repo, 'remote', 'get-url', 'origin'), clone);
+  fs.writeFileSync(path.join(clone, 'r.txt'), 'r\n');
+  git(clone, 'add', 'r.txt');
+  git(clone, 'commit', '-q', '-m', 'remote');
+  git(clone, 'push', '-q', 'origin', 'main');
+  git(f.repo, 'fetch', '-q', 'origin');
+  git(f.repo, 'merge', '-q', '--ff-only', 'origin/main');
+  assert.match(f.after('d11').stdout, /^clean d11/);
+});
+
+test('the base branch landing on a squash commit with the scope tip\'s tree raises nothing', () => {
+  const f = fresh();
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--no-edit', 'main');
+  git(f.repo, 'switch', '-q', 'main');
+  f.baseline('d12');
+  git(f.repo, 'merge', '-q', '--squash', 'feat/demo');
+  git(f.repo, 'commit', '-q', '-m', 'squash');
+  assert.match(f.after('d12').stdout, /^clean d12/);
+});
+
+test('an outside worktree switched onto a live run\'s branch is reported', () => {
+  const f = fresh();
+  const outside = f.repo + '-outside2';
+  made.push(outside);
+  git(f.repo, 'worktree', 'add', '-q', '--detach', outside);
+  f.baseline('d13');
+  git(outside, 'switch', '-q', 'feat/demo');
+  f.after('d13');
+  assert.match(f.bullets().join('\n'), /worktree .*-outside2 switched from detached to feat\/demo/);
+});
+
 test('a base-branch move that is neither the own merge nor the fetched remote base is reported', () => {
   const f = fresh();
   f.baseline('d4');

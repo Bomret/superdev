@@ -9,7 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { localRead } = require('./git-spawn.js');
+const { spawnSync } = require('child_process');
+const { localRead, listWorktrees } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { scanRunRoots } = require('./run-roots.js');
@@ -18,8 +19,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { verbDegraded } = require('./ledger-records.js');
 
 const BASELINE_DIR = 'after-step';
-// A check that finds more than this many differences records this many bullets and one more that counts the rest.
-const MAX_FINDINGS = 10;
+const SCOPE_JS = path.join(__dirname, '..', 'scripts', 'scope.js');
 
 class NotChecked extends Error {}
 
@@ -106,7 +106,7 @@ function collect(main) {
     const at = line.indexOf(' ');
     if (at > 0) refs[line.slice(at + 1)] = line.slice(0, at);
   }
-  const wt = require('./git-spawn.js').listWorktrees(main);
+  const wt = listWorktrees(main);
   if (wt.failure) throw new NotChecked(wt.failure);
   let config;
   let hooks;
@@ -158,10 +158,18 @@ function verbBaseline(root, dispatch) {
   console.log(record.failed ? `not checked ${oneLine(record.failed)}` : `baseline recorded ${dispatch}`);
 }
 
+// The base branch: `scope.js config base`, absent reading as `main`. A read that fails is not checked.
+function baseBranchOf(main) {
+  const r = spawnSync(process.execPath, [SCOPE_JS, 'config', 'base'], { cwd: main, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  if (r.status !== 0) throw new NotChecked('the base branch could not be read (scope.js config base refused)');
+  const v = r.stdout.trim();
+  return v === 'absent' || v === '' ? 'main' : v;
+}
+
 const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
 
 // The differences between the baseline and the state now, one string each.
-function differences(base, now, runs, ownBranch, main) {
+function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
   const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
   const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
@@ -171,6 +179,7 @@ function differences(base, now, runs, ownBranch, main) {
   // The own merge: the new tip holds this run's scope tip, or has its tree, or is the fetched remote base.
   const scopeTip = ownBranch ? now.refs[`refs/heads/${ownBranch}`] : undefined;
   const ownMerge = (ref, oid) => {
+    if (ref !== `refs/heads/${baseBranch}`) return false;
     const name = ref.slice('refs/heads/'.length);
     for (const [r, o] of Object.entries(now.refs)) if (r.startsWith('refs/remotes/') && r.split('/').slice(3).join('/') === name && o === oid) return true;
     if (!scopeTip) return false;
@@ -199,15 +208,17 @@ function differences(base, now, runs, ownBranch, main) {
     else if (!(ref in now.refs)) found.push(`ref ${ref} deleted (was ${short(base.refs[ref])})`);
     else if (!(ref.startsWith('refs/heads/') && ownMerge(ref, now.refs[ref]))) found.push(`ref ${ref} moved from ${short(base.refs[ref])} to ${short(now.refs[ref])}`);
   }
-  const wtOwned = (t) => ownedBranch(t.branch) || runs.some((r) => underRoot(t.path, r.root));
-  const before = new Map(base.worktrees.filter((t) => !wtOwned(t)).map((t) => [t.path, t]));
-  const after = new Map(now.worktrees.filter((t) => !wtOwned(t)).map((t) => [t.path, t]));
+  const underRun = (t) => runs.some((r) => underRoot(t.path, r.root));
+  const before = new Map(base.worktrees.filter((t) => !underRun(t)).map((t) => [t.path, t]));
+  const after = new Map(now.worktrees.filter((t) => !underRun(t)).map((t) => [t.path, t]));
   for (const [p, t] of after) {
     const old = before.get(p);
     if (!old) found.push(`worktree ${p} added`);
-    else if (old.branch !== t.branch || old.detached !== t.detached) found.push(`worktree ${p} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
+    else if ((old.branch !== t.branch || old.detached !== t.detached) && !(ownedBranch(old.branch) && ownedBranch(t.branch))) {
+      found.push(`worktree ${p} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
+    }
   }
-  for (const p of before.keys()) if (!after.has(p) && !now.worktrees.some((t) => t.path === p)) found.push(`worktree ${p} removed`);
+  for (const [p, t] of before) if (!after.has(p) && !ownedBranch(t.branch) && !now.worktrees.some((n) => n.path === p)) found.push(`worktree ${p} removed`);
   return found;
 }
 
@@ -233,9 +244,7 @@ function verbAfter(root, dispatch) {
     for (const r of liveRuns(main)) if (!runs.some((x) => x.slug === r.slug)) runs.push(r);
     let ownBranch = '';
     try { ownBranch = getHeader(readLines(root), 'Branch') || ''; } catch { /* no ledger branch: no own merge */ }
-    const found = differences(base, now, runs, ownBranch, main);
-    for (const f of found.slice(0, MAX_FINDINGS)) bullets.push(`after-step check: ${oneLine(f)} during dispatch ${dispatch}`);
-    if (found.length > MAX_FINDINGS) bullets.push(`after-step check: ${found.length - MAX_FINDINGS} more differences during dispatch ${dispatch}`);
+    for (const f of differences(base, now, runs, ownBranch, main, baseBranchOf(main))) bullets.push(`after-step check: ${oneLine(f)} during dispatch ${dispatch}`);
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;
     notChecked = oneLine(e.message);
