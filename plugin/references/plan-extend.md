@@ -8,12 +8,14 @@ reads this only when the operator picks extend.
 
 ## Load the feature
 
-**Load first.** Applies before §1's first question. List the store's feature labels (`docs/agents/issue-tracker.md` →
-*Scope anchor*, *List the candidates*) for the user to pick one. Then load that feature's epic, its slices, and its
-Definition of Done.
+**Load first.** Applies before §1's first question. List the open scope anchors (`docs/agents/issue-tracker.md` →
+*Scope anchor*, *List the candidates*), each by its store reference and its Scope name, read through **Read an
+anchor's scope name**, for the user to pick one. A reference the operator names instead resolves per
+`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`. Then load that feature's
+anchor, its slices through **List feature slices**, and its Definition of Done.
 
 **Joining a shared anchor.** Applies when `docs/agents/issue-tracker.md` configures a Repository component and this
-repository's own listing finds no anchor for the label the operator names: the feature's slices so far belong to other
+repository's own listing finds no anchor for the reference the operator names: the feature's slices so far belong to other
 repositories (`plan-contract.md` → *A shared anchor*, ADR 0285). Load the anchor through the store document's **Find an
 anchor in every repository** call, and run the join steps beside §6's writes:
 

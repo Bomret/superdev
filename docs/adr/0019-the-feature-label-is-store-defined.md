@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0332](0332-a-feature-is-identified-by-its-scope-anchors-reference.md), which makes the
+scope anchor's reference the feature's identity and drops the per-feature label on stores with a native parent link.
+
 ## Context
 
 `/superdev:implement` resolves which planned feature to build from a feature label, and derives the run's

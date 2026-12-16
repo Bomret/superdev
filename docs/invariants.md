@@ -244,11 +244,11 @@ Paths: plugin/agents/implementer.md, plugin/references/implement-lite.md
 ### INV-0027
 
 Class: architecture
-Concepts: Feature label, Slice store, Epic, Depends-on
-Statement: On the GitHub store, a feature's slices are listed by feature label only: the slices are every labelled issue but the anchor. Neither the parent relation nor dependency relations decide which issues are slices; the parent relation identifies the root only.
+Concepts: Scope anchor, Slice store, Epic, Depends-on
+Statement: On the GitHub and Jira stores, a feature's slices are listed by parent: every child of the scope anchor, or the anchor alone when it is itself a slice. Dependency relations never decide which issues are slices.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md
 
 ### INV-0028
 
@@ -352,11 +352,11 @@ Paths: plugin/skills/**, plugin/agents/**, plugin/references/plan-contract.md, p
 ### INV-0041
 
 Class: architecture
-Concepts: Feature label, Slice store
-Statement: The feature label's notation is stated only by the active store document, and no command hardcodes a prefix. Every caller can still name its target.
+Concepts: Scope anchor, Feature label, Slice store
+Statement: Every chain command names a feature by its scope anchor's reference. No skill, agent, or shared reference names a per-feature label: only a store document defines one, and it maps the anchor reference to it. Every caller can still name its target.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/implement/SKILL.md, plugin/skills/plan/SKILL.md
+Paths: plugin/skills/*/SKILL.md, plugin/references/plan-contract.md
 
 ### INV-0042
 
@@ -370,8 +370,8 @@ Paths: plugin/agents/final-reviewer.md
 ### INV-0043
 
 Class: architecture
-Concepts: Feature label, Change type, Run root, Ledger, Scope branch
-Statement: The scope branch is the feature label verbatim, `<type>/<slug>`, and the run root is keyed on the slug alone. A command reads the branch from the ledger's `**Branch:**` line and never computes it from the slug.
+Concepts: Scope name, Change type, Run root, Ledger, Scope branch
+Statement: The scope branch is the scope name verbatim, `<type>/<slug>`, and the run root is keyed on the slug alone. The store carries the scope name only on the scope anchor's `**Scope:**` line, and in a store's own feature label where it has one. A command reads the branch from the ledger's `**Branch:**` line and never computes it from the slug.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-mode.md, plugin/references/run-state.md
@@ -524,7 +524,7 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugi
 
 Class: process
 Concepts: Triage record, Scope anchor
-Statement: A triage record's provenance names the feature label, the scope branch and the scope anchor's reference, and never a pull-request URL.
+Statement: A triage record's provenance names the scope branch and the scope anchor's reference, and never a pull-request URL.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
@@ -1407,7 +1407,7 @@ Paths: plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills
 
 Class: process
 Concepts: Absorbed triage record, Scope anchor, Definition of Done (DoD), Release-risk criterion
-Statement: Before ship, every entry on a scope anchor's Absorbs line is cited as `(triage <reference>)` by exactly one Definition-of-Done criterion, and every such citation names an entry on that line. The Definition of Done carries a `Reachable:` criterion and `Release risk:` criteria naming all four release-risk categories. `/superdev:plan` refuses to write an anchor that breaks this, and a scope review of one holds the stage with an `**Unresolved:**` entry per problem. Both read it through `scope.js dod-check`, never by their own judgement (ADR 0233).
+Statement: Before ship, every entry on a scope anchor's Absorbs line is cited as `(triage <reference>)` by exactly one Definition-of-Done criterion, and every such citation names an entry on that line. The Definition of Done carries a `Reachable:` criterion and `Release risk:` criteria naming all four release-risk categories. `/superdev:plan` refuses to write an anchor that breaks this, and a scope review of one holds the stage with an `**Unresolved:**` entry per problem. Both read it through `scope.js dod-check`, never by their own judgement (ADR 0233). `/superdev:plan` also refuses to write an anchor without exactly one Structural line, outside the checklist, reading yes or no with a reason, through `scope.js dod-check --plan`. The scope review never requires that line, so an anchor planned before it existed passes (ADR 0331).
 Breaks: silently
 Check: the `scope.js dod-check` suite
 Paths: plugin/scripts/scope.js, plugin/lib/dod-check.js, plugin/skills/plan/SKILL.md, plugin/references/review-scope-*.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md
@@ -1877,7 +1877,7 @@ Paths: plugin/references/issue-tracker-*.md
 
 Class: correctness
 Concepts: Feature label, Scope anchor, Run root
-Statement: No store listing, routing decision, or feature-label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
+Statement: No store listing, routing decision, or label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each listing, route, and delete
 Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
@@ -1946,3 +1946,30 @@ Statement: A fix-loop finding that states a defect never defers, whatever its re
 Breaks: silently
 Check: none — whether a finding states a defect or an enhancement is a judgment no test can check; final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-full*.md, plugin/agents/final-reviewer.md
+
+### INV-0251
+
+Class: correctness
+Concepts: Outside blocker, Slice, Scope anchor, Anchor dependency
+Statement: A slice or a scope anchor that carries an outside blocker never starts while that blocker is open, closed as abandoned, or unreadable, except an anchor whose wait the operator overrode with a yes to the anchor-wait question implement or the conductor asks, and every place that holds work on it names the blocker by repository and number, so a native relation is never ignored and never stalls a run silently (ADR 0330).
+Breaks: silently
+Check: none — the store seeds, implement's runnable set, and status's buckets are prose an agent follows at runtime; final-reviewer's invariant compliance judges each blocker read and each wait
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/implement-lite.md, plugin/references/implement-full.md, plugin/skills/implement/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
+
+### INV-0252
+
+Class: architecture
+Concepts: Target architecture, Structural line
+Statement: Only a new plan writes a repository's first target architecture. An append and a repair never ask the bootstrap question and never write a first target, so a running scope keeps the target it was planned against (ADR 0331).
+Breaks: silently
+Check: none — plan is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-repair.md
+
+### INV-0253
+
+Class: correctness
+Concepts: Type label, Slice store
+Statement: A type label, once created, is never deleted from the store, and no wrap-up, abandon, or close strips it from its issue. Append mode's promotion of a single slice to an epic is the one move: it takes the label from the former lone slice and gives it to the new epic.
+Breaks: silently
+Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md

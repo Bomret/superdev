@@ -1,7 +1,7 @@
 ---
 name: review
 description: Review a change — a commit range, a branch, a path, or the working tree — for correctness, architecture, security, and over-engineering. Read-only on an ad-hoc range, except an inline fix of Minors on the operator's yes; on a live superdev scope it reviews against the DoD and can drive the fix loop.
-argument-hint: "[BASE..HEAD | branch | path | scope-slug | (empty, or the top-level path = changes, else a scope run, else the whole repo)]  [--unattended | --conducted]  [--chained]  [-- what it should do]"
+argument-hint: "[BASE..HEAD | branch | path | anchor reference | scope-slug | (empty, or the top-level path = changes, else a scope run, else the whole repo)]  [--unattended | --conducted]  [--chained]  [-- what it should do]"
 ---
 
 # superdev review
@@ -91,7 +91,7 @@ Review a change end to end. §1 decides the mode.
   - A path with a non-empty scoped diff keeps that diff.
   - The path exists and holds no files → say there is nothing to review and dispatch nobody.
 - **Empty** → the cascade of the next concept.
-- **A scope slug** → the concept after the cascade, reached only once every shape above fails.
+- **An anchor reference or a scope slug** → the concepts after the cascade, reached only once every shape above fails. A `<type>/<slug>` value is a branch, the shape above.
 
 **The empty cascade.** Applies to an absent argument and to a path naming the top level. Review the first subject below that exists.
 
@@ -106,7 +106,9 @@ Review a change end to end. §1 decides the mode.
    - The review is ad-hoc, attended, unattended, or conducted: no ledger write, no run lock, no fix loop.
    - No files at `HEAD` → say there is nothing to review and dispatch nobody.
 
-**A scope slug.** Applies to an argument that fails every shape above: no `..`, no ref (the ref shape test or the quoted commit peel fails), and no path on disk. Validate it against `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug` charset (`[a-zA-Z0-9][a-zA-Z0-9_-]*`, the test `lib/ledger.js`'s `SLUG_RE` applies) first. Address `.superdev/scopes/<arg>/` only after the slug passes.
+**An anchor reference.** Applies to an argument that fails every shape above and reads as a store reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. Resolve it by that section: its Scope name's slug names the run root, whose range the scope-branch concept below states. An argument that reads both as a store reference and as a slug whose run root holds a ledger stops, naming both readings, and dispatches nobody. A store document that lacks the section's calls stops as that section states.
+
+**A scope slug.** Applies to an argument that fails every shape above: no `..`, no ref (the ref shape test or the quoted commit peel fails), no path on disk, and no anchor reference. Validate it against `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug` charset (`[a-zA-Z0-9][a-zA-Z0-9_-]*`, the test `lib/ledger.js`'s `SLUG_RE` applies) first. Address `.superdev/scopes/<arg>/` only after the slug passes.
 
 - **The slug fails** (a `../`-shaped argument among them) → stop, name the argument and each shape it failed (the ref shape test or `git rev-parse`, no path on disk, the slug charset), and dispatch nobody.
 - **It passes and a run root exists for it** (a `<run-root>/ledger.md` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`) → resolve its range as the scope-branch concept below states.

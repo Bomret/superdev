@@ -20,7 +20,7 @@ _Avoid: "mode", "strategy", "level", "route", "path"_
 **Scope**: a feature's scope branch and all its run artifacts (the `.superdev/scopes/<scope>/` directory, holding the DoD, the ledger, progress logs, and the scopetree or slicetrees). Scope is the namespace that lets multiple features' runs execute in parallel without colliding. `.superdev/` also holds non-scope areas nested outside `scopes/`, for example `.superdev/brainstorm/`. `/status` only scans `.superdev/scopes/*/`, so a sibling area can never be mistaken for a run root.
 _Avoid: "run", "branch", "feature branch" (too generic)_
 
-**Scope branch**: the `<type>/<scope>` branch a feature's work lands on, named by its feature label. `/superdev:plan` cuts it into the scopetree, and every slice merges into it (ADR 0079). The ledger's `**Branch:**` line records it, and a reader resolves it from there rather than rebuilding the name. No superdev command commits to the base branch in its place (INV-0001).
+**Scope branch**: the `<type>/<scope>` branch a feature's work lands on, named by its **Scope name**. `/superdev:plan` cuts it into the scopetree, and every slice merges into it (ADR 0079). The ledger's `**Branch:**` line records it, and a reader resolves it from there rather than rebuilding the name. No superdev command commits to the base branch in its place (INV-0001).
 _Avoid: "feature branch", "work branch"_
 
 **Base branch**: the branch a scope branch is cut from and its pull request targets, named in `docs/agents/code-management.md`. Containment is tested against it, except by `hooks/scope-prune.js`, which tests against `HEAD`.
@@ -32,7 +32,7 @@ _Avoid: "merge base" (git's own term for one of the two candidates), "base commi
 **Numbering collision**: an ADR number in one ADR directory, or an invariant id, that a scope branch adds and the base branch already holds. It is found by comparing numbers, whether or not git reports a conflict. The base step moves the scope's number, and `/superdev:ship` stops on one (ADR 0126).
 _Avoid: "duplicate ADR" (what a collision becomes once it lands), "number conflict" (a git conflict is neither required nor sufficient)_
 
-**Scope anchor**: a feature's root, the single record — the epic issue, or that feature's lone slice issue — that carries its scope-level status signal for a run. How a given store expresses this is stated in that store's own `## Scope anchor` section, which specialises `plan-contract.md` → *Scope anchor*, never assumed by a command (ADR 0017).
+**Scope anchor**: a feature's root, the single record — the epic issue, or that feature's lone slice issue — that carries its scope-level status signal for a run. How a given store expresses this is stated in that store's own `## Scope anchor` section, which specialises `plan-contract.md` → *Scope anchor*, never assumed by a command (ADR 0017). Its store reference is the feature's identity: the name every chain command takes (ADR 0332).
 _Avoid: "epic" (only an epic-bearing feature has one, and the anchor role also falls to a lone slice)_
 
 **Release**: the human agreement that a written plan may be built, carried as a durable signal on the scope anchor. Its consumers are `/plan`, which asks which one it is doing, `/implement`, which asks for confirmation before building an unreleased feature, and `/status`, whose backlog survey groups an anchor carrying no release signal as `unreleased`. How a given store expresses it is stated in that store's own `## Release` section, which specialises `plan-contract.md` → *Release* (ADR 0034).
@@ -209,7 +209,7 @@ _Avoid: "unattended flag" (it is an argument token, not a config setting)_
 **Afk run**: one `/superdev:afk` invocation, typed by the operator. It freezes the **Afk set**, then takes each anchor in it through the whole chain. It takes one anchor at a time, each in its own headless `claude -p` session carrying the unattended token. It builds no slice, and it ends with a report of what closed, what blocked, and what waits (ADR 0306).
 _Avoid: "driver" (the glossary avoids it for the **Conductor**), "batch", "autopilot", "nightly run"_
 
-**Afk set**: the set of scope anchors an **Afk run** may take, frozen and printed at its start. Each member is open, unshared, released, and not `blocked`. Each has no run past `planned` and matches the run's label filter. Its **Anchor dependency** is satisfied or waits on another member. Typing `/superdev:afk` is the merge consent for exactly this set (ADR 0306).
+**Afk set**: the set of scope anchors an **Afk run** may take, frozen and printed at its start. Each member is open, unshared, released, and not `blocked`. Each has no run past `planned` and matches the run's label filter. Its **Anchor dependency** and every **Outside blocker** on it are satisfied or wait on another member. Typing `/superdev:afk` is the merge consent for exactly this set (ADR 0306).
 _Avoid: "queue" (the order is computed afresh after each anchor), "backlog" (the backlog holds anchors the set leaves out)_
 
 **Afk record**: the local record of one **Afk run**. It is `.superdev/afk/record.json` in the main working tree, outside every run root, and is written only through `scope.js afk`. It holds the run's id, which is fresh at each resume so only the newest driver can write. It also holds the start time, the **Afk set**, the permission mode, and the plugin version. Last, it holds the run's status (`running` or `ended`) and each anchor's state and child session (ADR 0306).
@@ -221,7 +221,7 @@ _Avoid: "carried consent" (that is read from the run trace and needs an attended
 **Standing answer**: what a command does at a stop where it would otherwise ask the maintainer, when the unattended token is present. Each is written at the stop it governs. A stop with none written blocks the scope anchor, which is the catch-all that keeps an unwritten question from stalling a run until morning.
 _Avoid: "default" (a default applies always, and a standing answer applies only unattended), "policy", "auto-answer"_
 
-**Anchor dependency**: a recorded relation between two scope anchors, saying the second feature cannot be built until the first's anchor is closed. It is satisfied once the anchor it names is closed, unless it was closed as abandoned, or once no such anchor exists — no ledger stage satisfies it (ADR 0106, ADR 0326). `/plan` records one when its interview named a prerequisite feature; `/status`'s backlog survey reads it, and groups an anchor whose dependency is unsatisfied as `waiting`, naming the anchor it waits on, and one whose recorded value names no anchor as `blocked`, naming the value. How a given store records it is stated in that store's own `## Scope anchor` section, which specialises `plan-contract.md` → *Scope anchor* (ADR 0040, ADR 0108).
+**Anchor dependency**: a recorded relation between two scope anchors, saying the second feature cannot be built until the first's anchor is closed. It is satisfied once the anchor it names is closed, unless it was closed as abandoned, or once no such anchor exists — no ledger stage satisfies it (ADR 0106, ADR 0326). `/plan` records one when its interview named a prerequisite feature; `/status`'s backlog survey reads it, and groups an anchor whose dependency is unsatisfied as `waiting`, naming the anchor it waits on, and one whose recorded value names no anchor as `blocked`, naming the value. It is the `**Blocked by feature:**` line alone: a native **Outside blocker** on the anchor is a separate wait beside it, and the anchor waits while either is unsatisfied (ADR 0330). How a given store records it is stated in that store's own `## Scope anchor` section, which specialises `plan-contract.md` → *Scope anchor* (ADR 0040, ADR 0108).
 _Avoid: "depends-on" (that is the slice-level edge inside one plan, which `/implement` reads), "blocked anchor" (`blocked` is a label a human clears, where a waiting anchor clears itself)_
 
 **Repair**: a `fix` feature planned through `/superdev:plan`'s repair choice for a `shipped` scope whose Definition of Done holds a line `/superdev:verify-ship` observed false (a `not met:` note carrying its repair citation). It has its own scope anchor, label, branch, and run, and its own Definition of Done. Its anchor carries a **Repairs line**, `**Repairs:** #<original anchor>`, the only record linking it to the original. Only the original's `/superdev:verify-ship` settles the original's line (ADR 0124).
@@ -251,8 +251,11 @@ _Avoid: "component" (that is the design sketch's actor), "service" (a deployment
 **Divergence**: a place where a repository's code differs from its **Target architecture**, recorded in the target's Divergences table with what the target says and what the code does. Code a slice adds or changes there follows the target. The existing code changes only in a slice planned for its migration, which removes the row.
 _Avoid: "tech debt" (broader, and unrecorded), "violation" (a divergence is known and accepted until a migration slice takes it)_
 
-**Structural feature**: a feature that adds or removes a module, adds or moves a seam, or changes a dependency direction of the **Target architecture**. Its plan writes the target where none exists, and amends it where one does. A feature that changes none of these leaves the target untouched (ADR 0323).
+**Structural feature**: a feature that adds or removes a module, adds or moves a seam, or changes a dependency direction of the **Target architecture**. Its plan amends the target where one exists. Where none exists, a new plan writes it for a structural feature, and a structural append or repair writes no first target. A feature that changes none of these leaves an existing target untouched (ADR 0323, ADR 0331, INV-0252).
 _Avoid: "architectural change" (vaguer, and names no test a plan can apply), "refactor" (a change type; a refactor need not be structural, and a structural feature need not be a refactor)_
+
+**Structural line**: the scope-anchor line `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`, the plan's verdict whether the feature is a **Structural feature**. Every plan writes exactly one, outside the Definition-of-Done checklist, and `scope.js dod-check --plan` refuses an anchor without it. A plan document with no Record call writes no line, and the anchor lands without one. An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no` (ADR 0331).
+_Avoid: "architecture flag", "structural tag" (a tag is a criterion's slice reference)_
 
 ## Acceptance and verification
 
@@ -479,8 +482,8 @@ met, or once the operator chooses to close it when that criterion is accepted un
 _Avoid: "folded record" ("fold" is the derive pass's word, the plan controller's judgment, for merging a derived
 criterion into an existing one), "planned record" (it stays a triage record, not a slice)_
 
-**Untriaged item**: an open record in the slice store that superdev never wrote — it carries neither a
-feature label, nor the store's triage signal, nor its intent signal, so it is neither a **Scope anchor**,
+**Untriaged item**: an open record in the slice store that superdev never wrote — it carries none of
+the store's planned-work, triage, or intent signals, so it is neither a **Scope anchor**,
 nor a slice, nor a **Triage record**, nor an **Intent record**. It is work a human filed and no `/superdev:plan` interview has yet reached. How a given
 store recognises and lists one is stated in that store's own `## Untriaged item` section. Only a human acts
 on it: reading one is what turns it into a plan or closes it.
@@ -635,6 +638,9 @@ _Avoid: "release gate" for every kind, "hard dependency"_
 **Gate-cleared line**: the `**Gate cleared:** <kind> <producer component> [<version>]` line the conductor writes on a gated slice when its **Gate** clears, the version only for `release`. It is the one thing that satisfies a gate (ADR 0305).
 _Avoid: "Released line" (a `base` gate releases nothing)_
 
+**Outside blocker**: a native blocker relation on a slice or a scope anchor that names an issue outside the feature: no slice beneath the feature's anchor, and on a shared anchor no slice of another participating repository. It holds the slice, or for an anchor the whole feature, until the issue it names is closed for a reason other than abandonment. A blocker the store cannot read holds too. Every place that holds work on one names it by repository and number, and the operator removes the relation on the host to proceed. It sits beside the **Anchor dependency**, a separate relation (ADR 0330).
+_Avoid: "external dependency", "foreign blocker", "sibling blocker" (a slice of another repository under the same shared anchor, with its own rules)_
+
 **Issue-type role**: what an issue does for superdev in a slice store with typed issues — scope anchor, slice, or triage record. Each role names the issue types it allows, each with a one-line "use for", the first being the role's default; superdev creates an issue only in a type its role allows and counts an issue of any other type as none of its own (ADR 0195).
 _Avoid: "issue type" for the role (one role allows several types), "kind"_
 
@@ -670,10 +676,16 @@ _Avoid: "test hook" (a hook is a Claude Code event handler), "test mode", "debug
 **Guardrail**: one of the deterministic Node hooks in `plugin/hooks/`, wired by `hooks/hooks.json`, that decides a tool call or a session event with no model judgment involved.
 _Avoid: "hook" alone (Claude Code's word for the wiring point, which also covers hooks superdev does not ship), "check" (that names a `Check:` proof or a drift assertion)_
 
-**Feature label**: the one slice-store identifier a feature's scope anchor and every one of its slices carry, its **change type** and its slug, in the notation the active `docs/agents/issue-tracker.md` states (a `<type>/<slug>` label). It names the feature to `/superdev:implement`, and it is the scope branch verbatim, so one value fixes which feature gets built and which branch and run root the build uses (ADR 0019, ADR 0021). It lives only while the feature has open work; a finished feature is named by its scope anchor's reference (ADR 0321).
+**Feature label**: a store's own per-feature grouping label, carrying the feature's **Scope name**, on a store with no native parent link (Forgejo). The store document alone defines it and maps a scope anchor's reference to it. GitHub and Jira carry none: they group a feature's slices by parent (ADR 0332). It lives only while the feature has open work (ADR 0321).
 _Avoid: "epic label" (`epic` is a different label on one backend, marking which issue is the anchor), "tag", "component"_
 
-**Change type**: the Conventional Commits type of what a feature does to the codebase: `feat`, `fix`, `refactor`, `docs`, `perf`, `test`, `build`, `ci`, `chore`, `style`, or `revert`. `/superdev:plan` picks it, it leads the **Feature label**, and it is the scope branch's first segment (`<type>/<scope>`), so the branch and the feature label name the kind of work the feature does. It names branches and labels only; the text of a commit or a pull-request title follows the **Commit convention**. `references/scope-mode.md` owns the set. `hooks/scope-prune.js` matches it only on its pre-CLI fallback path, when a scope's ledger carries no `**Branch:**` line to read the branch from directly (ADR 0007).
+**Scope name**: a feature's **change type** and scope slug, `<type>/<slug>`. It names the scope branch, it is the value of the scope anchor's `**Scope:**` line, and every local record (the ledger's `**Branch:**` line, the conduct and afk records) is keyed on it. It is a local name: the feature's identity in the store is its scope anchor's reference (ADR 0332).
+_Avoid: "feature label" (a store's grouping label, which GitHub and Jira do not carry), "branch name" (the scope name names the branch; the branch is a git object)_
+
+**Type label**: the fixed label naming a change type, `<type-prefix><type>` (default `type:feat`), that a scope anchor carries on a store with a native parent link. One exists per change type, created once and never deleted, and it marks its issue as planned work (ADR 0332).
+_Avoid: "feature label" (per feature, where the type label is per change type), "test-applicability label" (`docs` there is a slice class, not a change type)_
+
+**Change type**: the Conventional Commits type of what a feature does to the codebase: `feat`, `fix`, `refactor`, `docs`, `perf`, `test`, `build`, `ci`, `chore`, `style`, or `revert`. `/superdev:plan` picks it, it leads the **Scope name**, and it is the scope branch's first segment (`<type>/<scope>`), so the branch and the **Type label** name the kind of work the feature does. It names branches and labels only; the text of a commit or a pull-request title follows the **Commit convention**. `references/scope-mode.md` owns the set. `hooks/scope-prune.js` matches it only on its pre-CLI fallback path, when a scope's ledger carries no `**Branch:**` line to read the branch from directly (ADR 0007).
 _Avoid: "commit type" (it labels the feature, not one commit), "category", "kind"_
 
 **Status map**: the agreed mapping from superdev's canonical slice lifecycle (`todo`, then `in-progress`, then `in-review`, then `merged` or done, plus `blocked`) to an issue tracker's real statuses, and how each move reaches its status. Jira's map holds status names only, and each move resolves its transition from the target status when it runs (ADR 0327). Captured by `/setup` for issue-backed slice stores, recorded in `issue-tracker.md`, walked by `/implement` at each lifecycle point.

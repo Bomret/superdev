@@ -694,9 +694,24 @@ compatibility, consumer compatibility, and production visibility that no criteri
 risk:` names, and for each line whose rightmost tag segment starts `scope (` or `docs (` but fails the qualified
 form, naming the line. A problem line otherwise quotes only references and category names. It also refuses empty input, and
 input with an unterminated fenced code block, checking nothing.
-`/superdev:plan` runs it on the drafted anchor body before any store write, and the scope review runs it in
-its anchor sync on input built from the store's Definition-of-Done lines and Absorbs line, again before each
-stage write. `tests/scope-dod-check.test.js` holds its cases.
+`/superdev:plan` runs it with `--plan` on the drafted anchor body before any store write, and the scope review
+runs it without `--plan` in its anchor sync on input built from the store's Definition-of-Done lines and Absorbs
+line, again before each stage write. `tests/scope-dod-check.test.js` holds its cases.
+
+`dod-check --plan` adds the Structural line check (ADR 0331, INV-0189). The flag takes no value and sits in any position
+beside `--slices-file` and `--edges-file`. Given twice, it is refused as the unknown argument `--plan`. The verb reads every unfenced line whose
+trimmed text begins with `**Structural:**`. A checklist item, a label further into a line, and a label inside an
+inline code span count for nothing. A plain line inside the `## Definition of Done` section counts. It refuses each of these, naming the line and the accepted form:
+
+- a body with no such line;
+- a body with two or more;
+- a line whose verdict word is not lowercase `yes` or `no`;
+- a line whose separator is not a space, an em dash, and a space;
+- a line whose reason is empty, whitespace, or the placeholder `<reason>`.
+
+Each refusal is one problem line beside the verb's other
+problems. On a shared anchor one plain line satisfies it. Without `--plan` no Structural line is read, so an anchor
+planned before the line existed reviews as before.
 
 `dod-check --slices-file <path> [--edges-file <path>]` adds the ownership check of a shared anchor (ADR 0311,
 INV-0233).

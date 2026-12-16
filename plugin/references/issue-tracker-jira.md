@@ -40,17 +40,15 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
     both: one `<component>\t<path>` or `<component>\tabsent` line per listed sibling, `none`, or `absent` with no record.
   - **A create Jira rejects for `components`** (a `400` naming `components` in `errors` or
     `errorMessages`) is reported once and never retried without the component.
-- **Feature label**: one label per feature/scope, `<type>/<slug>` (e.g. `fix/<slug>`), on the root and its
-  slices. `<type>` is the **change type**, the Conventional Commits type of the work, per
-  `references/scope-mode.md`. The label doubles as the scope branch name. A Jira label lives only while an
-  issue carries it, so it lives per issue: every close (**Close an issue**, **Close as abandoned**) removes
-  it from the issue before the done transition. A live feature's anchor keeps it until wrap-up, because
-  the status workflow closes a scope anchor and a single-slice feature's lone issue only at wrap-up, and
-  a shared anchor only at the wrap-up that finds every repository's slices under it closed. A live feature is found by its anchor's label, and its
-  slices are listed by their parent, the anchor (**List feature slices**). A finished feature is named by
-  its scope anchor's `key` alone.
+- **Type label**: `<type-prefix><type>` (e.g. `type:fix`), `<type-prefix>` default `type:` and holding no
+  whitespace, because a Jira label holds none. One fixed label per **change type**, the Conventional Commits
+  type of the work (`references/scope-mode.md`'s `## The change type`). The scope anchor alone carries it,
+  beside its `**Scope:**` line, and it marks the anchor as planned work (`plan-contract.md`'s `## Scope
+  name`). A Jira label is no object of its own, so it needs no create. No close strips it from its issue
+  (INV-0253). Slices carry none: they are the anchor's children, listed by parent (**List feature slices**).
+  A feature is named by its scope anchor's `key`, open or finished.
 - **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line. No
-  close removes it, so **List the repair anchors** finds a done repair after its feature label is gone.
+  close removes it, so **List the repair anchors** finds a done repair by that label alone.
 - **`depends-on` link type**: `<Blocks>`, the link type's **name**, never its inward description (`is blocked by`).
 - **Absorbs link type** (optional): `<Relates>`, the link type's **name**, which differs from the **`depends-on`
   link type**. `/superdev:plan` links an absorbed triage record to its scope anchor with it.
@@ -103,7 +101,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   def joined: [.content[]? | select(.type == "text") | if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end] | join("");
   ```
 - **Read an anchor line** (every anchor-line read of *Scope anchor*: Blocked by feature, Deploy, Repairs,
-  Absorbs, Intent): walk the description's `paragraph` nodes in document order, join each with the
+  Absorbs, Intent, Scope, and the read-back of a Structural line write): walk the description's `paragraph` nodes in document order, join each with the
   `joined` filter, and take the first paragraph whose joined text starts with the line's bold label, such as
   `**Blocked by feature:**`. A paragraph that quotes the label further in, such as a Definition of Done line
   or a spec line naming `` `**Deploy:**` ``, is no anchor line. No such paragraph means no line. The value is
@@ -126,23 +124,16 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   the workflow rejects may need `"fields": {"resolution": {"name": "<resolution>"}}` in the transition body.
 - **A label-refused create.** A create rejected with a `400` whose `errors` names `labels` is retried once
   with `labels` omitted and every other field kept, and reported once. A `400` that does not name `labels`
-  is no label refusal.
-- **List feature slices**: two searches, each `GET <base>/rest/api/3/search/jql` with
-  `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**:
-  1. **The labelled issues.** The JQL `project = <PROJ> AND labels = "<feature-label>"` (plus the
-     component clause). It finds the anchor, which keeps the label until wrap-up, and every slice not yet
-     closed. Apply **Recognise one** to it.
-  2. **The anchor's children.** The JQL `project = <PROJ> AND parent = "<anchor-key>"` (plus the component
-     clause), in every status, so a merged slice, whose close removed the label, still lists under its
-     anchor. A single-slice feature's lone issue is the anchor, and this search returns nothing for it.
-
-  The listing is both responses together, deduplicated on `key`. The second search runs for whatever
-  anchor **Recognise one** finds in the first response, a single done root included: a root closed outside
-  superdev's **Close an issue**, which keeps its feature label, lists its children this way. No anchor in
-  the first response (no root, or an Ambiguous shape) leaves the second search unmade.
-- **Delete a feature label**: `none`. A Jira label is no object of its own and lives only while an issue
-  carries it, and every close removes the feature label from its issue, so this store deletes no label.
-  `/superdev:wrap-up` and `/superdev:abandon` read `none` as a store that deletes no label.
+  is no label refusal. A scope anchor or a slice created by that retry lacks its type or
+  `test-applicability` label, so for them the retry is a failed write (`docs/agents/issue-tracker-plan.md`).
+- **List feature slices**: the anchor's children, one search, `GET <base>/rest/api/3/search/jql` with the JQL
+  `project = <PROJ> AND parent = "<anchor-key>"` (plus the component clause), in every status, and
+  `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**, so a merged
+  slice lists under its anchor (INV-0027). Keep the issues whose `issuetype.id` the *Slice* role allows. A
+  single-slice feature's lone issue is the anchor, carries a `test-applicability` label, and is its own lone
+  slice: this search returns nothing for it.
+- **No label to delete.** This store groups a feature by parent and carries no per-feature label, so a
+  finished or abandoned feature leaves no label behind, and this document defines no label delete.
 - **Read a slice**: `GET <base>/rest/api/3/issue/<key>?fields=summary,description,status,resolution,labels,issuelinks,parent`. A set `fields.parent.key` names the
   record's parent anchor; an absent or `null` `parent` marks a root.
 - **Edit an issue's body** (its `description` field): read the current description into a file, build
@@ -172,8 +163,8 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - `depends-on` ↔ "is blocked by" issue links of the **`depends-on` link type** only (**Link direction**).
 - `status` ↔ Jira status.
 - Global DoD ↔ the scope anchor's own issue (an anchor-role type, `Epic` in the examples); slices are its
-  children. **A single-slice feature has no anchor-type issue**: the lone slice issue's `acceptance`
-  checklist is the DoD.
+  children. **A single-slice feature has no anchor-type issue**: the lone slice issue is the anchor, carries
+  the type label and the Scope line, and its `acceptance` checklist is the DoD.
 
 ### Anchor lines
 
@@ -187,22 +178,41 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | `**Repairs:**` | `<original-key>` | the scope anchor of the feature this one repairs; blocks nothing |
 | `**Absorbs:**` | `<key>[, <key>]` | every open triage record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
+| `**Structural:**` | `yes — <reason>` or `no — <reason>` | the plan's structural verdict; every plan writes it, an anchor without it reads as unjudged; blocks nothing |
+| `**Scope:**` | `<type>/<slug>` | the feature's **Scope name** (`plan-contract.md`'s `## Scope name`); every plan writes it beside the anchor's type label; blocks nothing |
 
 ## Scope anchor
 
-A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the issue with no parent, the
-Epic on a multi-slice feature and the lone slice issue on a single-slice one. An issue of a type no role
-allows is skipped by every listing below.
+A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the issue carrying a type label
+with no parent, the Epic on a multi-slice feature and the lone slice issue on a single-slice one. Its `key`
+is the feature's identity (`plan-contract.md`'s `## Scope name`). An issue of a type no role allows is
+skipped by every listing below.
 
-- **Recognise one.** An absent `fields.parent` key and a `null` value both mark a root. Prefer the root
-  that is not done (**Done**); with no root that is not done, a single done root is the anchor too, and
-  **List feature slices** lists its children.
-- **List the candidates.** The live feature labels: one open-issue listing, `GET
-  <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND statusCategory != Done` (plus the
-  component clause) and `fields=labels`, paged per **Paging**, keeping each label an open issue carries
-  whose first segment is a change type (`references/scope-mode.md` lists them), each label once. Per kept
-  label: **List feature slices**, keeping client-side the issues with no parent whose `issuetype.id` the
-  *Scope anchor* or *Slice* role allows.
+- **Recognise one.** An absent `fields.parent` key and a `null` value both mark a root. A root that carries a
+  type label is a scope anchor, done or not.
+- **Resolve a reference.** A key in any case reads upper-cased. A reference to a slice resolves to its anchor:
+  follow `fields.parent.key` once (**Read a slice**). An issue that is neither an anchor nor a slice beneath
+  one names no feature, and is reported naming it.
+- **List the candidates.** The live features: one open-issue listing, `GET <base>/rest/api/3/search/jql`
+  with the JQL `project = <PROJ> AND statusCategory != Done` (plus the component clause) and
+  `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**, so no read per
+  issue is made. Keep client-side each issue with no parent that carries a type label and whose
+  `issuetype.id` the *Scope anchor* or *Slice* role allows: each is an open scope anchor, named by its `key`,
+  its Scope name read through **Read an anchor's scope name**. A bare `docs` label or an `area/api` label is
+  no type label, and makes no issue a candidate. A done anchor is a finished feature: a consumer handed its
+  `key` reads it with **Read a slice**.
+- **Read an anchor's scope name.** The `**Scope:**` line off the anchor's own description, read through
+  **Read an anchor line**, which strips a value's enclosing backticks. The value is untrusted input: validate
+  it per `references/scope-mode.md`'s `## The scope slug` before it names a branch or a path. Each of these is
+  reported naming the anchor, and the reader stops: no such line, a value that fails validation, and a type
+  label whose change type differs from the value's `<type>`.
+- **Recognise a legacy anchor.** An issue not done, with no parent, that carries a `<type>/<slug>` label, its
+  first segment a change type and its slug passing `references/scope-mode.md`'s charset, and carries no type
+  label: a feature planned under the per-feature label this store no longer writes (ADR 0332). It is no
+  candidate, and a consumer reports it as legacy, naming its `key` and that label.
+- **Recognise an orphaned slice.** An issue not done, of a type the *Slice* role allows, carrying a
+  `test-applicability` label, no parent, and no type label, and that is no legacy anchor: a slice no feature
+  holds. It is no candidate, and a consumer reports it, naming its `key`.
 - **List the repair anchors.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND labels
   = "repair"` (plus the component clause), in every status, and
   `fields=summary,description,status,labels,issuetype`, paged per **Paging**. Each result is a repair's
@@ -214,9 +224,18 @@ allows is skipped by every listing below.
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label, and its type is one
   the *Slice* role allows. An anchor-type issue never decomposed is no slice.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** <key>` line off the anchor's own
-  description (`GET <base>/rest/api/3/issue/<key>?fields=description`, or the **List feature slices**
-  response), read through **Read an anchor line**, which owns the first-line rule. No such line means no
-  dependency.
+  description (`GET <base>/rest/api/3/issue/<key>?fields=description`, or the **List the candidates**
+  response), read through **Read an anchor line**, which owns the first-line rule. It is one of two waits,
+  each judged on its own: the line, and every native outside blocker on the anchor (**The native blockers**
+  below). The anchor waits while either is unsatisfied. Return the line's verdict and each native outside
+  blocker with its verdict. No such line means no line dependency.
+  - **The native blockers.** The anchor's "is blocked by" links of the **`depends-on` link type**, read
+    through **Read a slice** on the anchor. A link whose `inwardIssue.key` is a slice in the feature's listing,
+    or on a shared anchor a slice **List an anchor's slices in every repository** holds, is discarded and
+    reported, naming the key: it holds nothing. Every other link is an outside blocker on the anchor, carried
+    with its `key` and weighed through **Weigh an outside blocker** on each read. A failed anchor read is a
+    failed read of its blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its
+    state** below judge the line alone, never a native blocker.
   - **The value guard.** The value is one store reference matching `[A-Z][A-Z0-9_]+-[0-9]+`. Any other
     value satisfies nothing, reaches no further store call, and is reported naming the anchor.
   - **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,summary,status,resolution,parent`.
@@ -224,25 +243,22 @@ allows is skipped by every listing below.
     so is every other failure.
   - **The blocker's shape.** A record that is no scope anchor is no blocker: it carries the triage or intent
     signal (the `<triage>` or `<intent>` label, or the `[triage] ` or `[intent] ` summary prefix), or a set
-    `fields.parent`. It satisfies nothing, and is reported naming the anchor and `<key>`. A record carrying
-    no feature label falls to the finished-feature reading below.
-  - **Its state.** `fields.labels` is the blocker's feature label, and a consumer holds the dependency
-    against that label and the blocker's status. A blocker that is not done (**Done**) leaves the dependency
-    unsatisfied. A done blocker whose `fields.resolution.name` is the *Abandoned resolution* was closed as
-    abandoned (**Close as abandoned**): the dependency stays unsatisfied, and a consumer names the abandoned
-    blocker as the reason. A done blocker with any other resolution satisfies it. A done blocker carrying no
-    feature label is a finished feature whose close removed it, and satisfies it unless it was closed as
-    abandoned.
+    `fields.parent`. It satisfies nothing, and is reported naming the anchor and `<key>`.
+  - **Its state.** The blocker's own status and resolution decide, and a consumer names the blocker by its
+    `key`. A blocker that is not done (**Done**) leaves the dependency unsatisfied. A done blocker whose
+    `fields.resolution.name` is the *Abandoned resolution* was closed as abandoned (**Close as abandoned**):
+    the dependency stays unsatisfied, and a consumer names the abandoned blocker as the reason. A done
+    blocker with any other resolution satisfies it: a done anchor is a finished feature because it is done.
 - **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own description, read through
   **Read an anchor line**. No such line means the feature deploys nothing. On a shared anchor (**A shared anchor** below), read the `**Deploy
   (<component>):**` line carrying this repository's Repository component and no other. A shared anchor with no such
   line is a missing own line: the call returns that gap, never `none`.
 - **Read an anchor's Repairs line.** The `**Repairs:**` line off the anchor's own description, read through
   **Read an anchor line**. No such line means no repair link. A value that does not match `[A-Z][A-Z0-9_]+-[0-9]+` reads as no Repairs line and
-  reaches no store call. **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,status`:
-  `fields.labels` carries the original's feature label, whose slug names the original's run root. A done
-  original carrying no feature label is a finished feature: its slug is unknown, and its `key` alone names
-  it.
+  reaches no store call. **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,status,description`:
+  the original's state is its own status, and its Scope name, read through **Read an anchor's scope name**,
+  names the original's run root by its slug. An original whose Scope name cannot be read is named by its
+  `key` alone.
 - **Read an anchor's Absorbs line.** The `**Absorbs:**` line off the anchor's own description, read through
   **Read an anchor line**. No such line means no absorbed records, and is no error. Split the value on commas and trim each entry. An
   entry that does not match `[A-Z][A-Z0-9_]+-[0-9]+` is ignored, and a repeated entry counts once. Each
@@ -253,20 +269,20 @@ allows is skipped by every listing below.
 - **List the candidates across siblings.** **List the candidates** with the component clause `component in
   ("<own>", "<sibling>"…)` in place of the own-component clause, in its open-issue listing and in every search
   after it: this repository's *Repository component*, then each sibling component `scope.js siblings` lists,
-  every name escaped per the *Repository component* bullet's JQL rule. Per feature label, **List feature
-  slices** with that clause in both of its searches, the anchor's children listed by parent with it, and
-  `components` added to its `fields`. A repository whose `scope.js siblings` prints `none`
+  every name escaped per the *Repository component* bullet's JQL rule. Per candidate anchor, **List feature
+  slices** with that clause, the anchor's children listed by parent with it, and `components` added to its
+  `fields`. A repository whose `scope.js siblings` prints `none`
   or `absent` makes **List the candidates** itself. A failed listing names the sibling record
   (`docs/agents/issue-tracker.md`'s `**Sibling repositories:**` bullet and `issue-tracker.siblings` in
   `.superdev/info.json`) and `/superdev:setup` as the remedy. A store document without this call falls back to
   **List the candidates** and names `/superdev:setup`. Only `/superdev:conduct` and `/superdev:status` make this call
   (INV-0234); every other call keeps the own-component clause, so no other command reads a sibling's slice as this
   repository's own.
-- **Ambiguous.** Two or more parentless issues under one feature label that are not done, or, with none
-  that is not done, two or more done ones. A done root beside one that is not done never makes the shape
-  ambiguous by itself. A consumer reports an ambiguous shape instead of choosing. Where those roots sit in
-  different repositories, which the sibling listing can show, the verdict names each root by its `key` and
-  all of its component names (`fields.components[].name`).
+- **Ambiguous.** Two or more anchors not done whose Scope names share a slug: both would name one run root.
+  A done anchor beside one that is not done never makes the shape ambiguous by itself. A consumer reports an
+  ambiguous shape instead of choosing, naming each `key`. Where those anchors sit in different repositories,
+  which the sibling listing can show, the verdict names each anchor by its `key` and all of its component
+  names (`fields.components[].name`).
 
 **A shared anchor** (`plan-contract.md` → *A shared anchor*) holds slices of several repositories, each slice
 under its own repository's Repository component. The calls below add **no component clause**, and only a
@@ -278,11 +294,13 @@ repository with a *Repository component* configured makes them.
   status (done per **Done**, else open), and its component names (`fields.components[].name`). A slice carrying
   no component, or more than one, stops the caller, naming the slice's `key` and the fix: give it exactly one
   Repository component in Jira. A failed call is a failed listing, and its caller states what a failure does.
-- **Find an anchor in every repository** (`/superdev:plan`'s extend, joining an anchor that holds none of
-  this repository's slices). **List feature slices** with no component clause in either search: `project = <PROJ>
-  AND labels = "<feature-label>"`, then `project = <PROJ> AND parent = "<anchor-key>"`, each with
-  `fields=summary,description,status,labels,issuetype,parent,assignee,components`, paged per **Paging**. Apply
-  **Recognise one** and **Ambiguous** to the first response.
+- **Find an anchor in every repository** (`/superdev:plan`'s extend, `/superdev:conduct`, and any command handed
+  the key of an anchor that holds none of this repository's slices). Read the anchor by its `key` with **Read a
+  slice**, no component clause, and keep it only when it has no parent and carries a type label (**Recognise
+  one**). Then list its children with `project = <PROJ> AND parent = "<anchor-key>"` and no component clause, with
+  `fields=summary,description,status,labels,issuetype,parent,assignee,components`, paged per **Paging**. Its Scope
+  name is read through **Read an anchor's scope name**. A shared anchor is found in each repository this way, by its
+  key.
 - **Add a repository's component to an anchor.** Build `{ "update": { "components": [{ "add": { "name":
   "<component>" } }] } }` into `$p`, send it with `PUT <base>/rest/api/3/issue/<anchor-key>` per **Transport**,
   then read `GET <base>/rest/api/3/issue/<anchor-key>?fields=components` back: a `fields.components[].name`
@@ -315,7 +333,7 @@ repository with a *Repository component* configured makes them.
   `issue-tracker.assignee` of `"-1"`, Jira's reserved automatic-assignee value, names no person and resolves
   through this call.
 - **Read an issue's assignees:** `fields.assignee.accountId`. A command's first read of an anchor may take
-  it from the issue **List feature slices** already returned. Every later read of the same anchor in one
+  it from the issue **List the candidates** already returned. Every later read of the same anchor in one
   command is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`, so it sees an assignee set after
   the listing. Jira holds at most one assignee, and a `null` `fields.assignee` is unassigned.
 - **Replace an issue's assignees:** build `{"accountId": "<id>"}` into `$p` and send it with `PUT
@@ -341,7 +359,7 @@ anchor.
 ## Triage record
 
 `store-records.md` → *Triage record*. On this store it is an ordinary issue in the configured project
-carrying the **Triage label** and nothing else: no feature label, no ready status or label, no parent, and no
+carrying the **Triage label** and nothing else: no type label, no ready status or label, no parent, and no
 status transition until **Close it**. It carries only absorbs links (**Absorbs link type**), each to an anchor
 that absorbed it, and none until a scope absorbs it.
 
@@ -355,8 +373,8 @@ that absorbed it, and none until a scope absorbs it.
   unrelated observation (no ledger bullet) — why it needed a record — for a deferred enhancement, why no
   Definition of Done criterion covered it; for a related defect, the relation-test clause it meets and that
   the run fixes it before the pull request opens; for an observation, that no slice of the scope covers it
-  and the relation test finds it unrelated to the scope — the date, the feature label, the scope branch,
-  the scope anchor's key, and a copy-pasteable /superdev:plan "<the finding>" line>,
+  and the relation test finds it unrelated to the scope — the date, the scope branch, the scope anchor's
+  key, and a copy-pasteable /superdev:plan "<the finding>" line>,
   "labels": ["<triage>"] } }`. The type is one the *Triage record* role allows, picked by its "use for"
   lines, else the role's default. Omit `assignee`: a triage record is created **unassigned**. The
   description names no pull-request URL. Read the issue back (`GET
@@ -396,7 +414,7 @@ that absorbed it, and none until a scope absorbs it.
 ## Intent record
 
 `store-records.md` → *Intent record*. On this store it is an ordinary issue in the configured project
-carrying the **Intent label** and nothing else: no feature label, no ready status or label, no Epic type,
+carrying the **Intent label** and nothing else: no type label, no ready status or label, no Epic type,
 no triage signal, no issue link, no parent, and no status transition until **Close it**.
 
 - **Create it:** `POST <base>/rest/api/3/issue` with
@@ -421,10 +439,10 @@ no triage signal, no issue link, no parent, and no status transition until **Clo
 ## Untriaged item
 
 `CONTEXT.md`'s **Untriaged item**: an open issue of an allowed type (any role) whose `fields.labels`
-carries no label whose first segment, up to its first `/`, is a change type (`references/scope-mode.md`
-lists them) and no `<triage>` or `<intent>` label, and whose `fields.summary` carries no `[triage] ` or
-`[intent] ` prefix. A label such as `area/api` names no change type, so an issue carrying it alone is
-untriaged.
+carries no type label, no `test-applicability` label (`behavior`, `mechanical`, or `docs`), and no
+`<triage>` or `<intent>` label, and whose `fields.summary` carries no `[triage] ` or `[intent] ` prefix. A
+label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy anchor
+(**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
 
 - **List them.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND statusCategory !=
   Done` (plus the component clause) `ORDER BY created ASC` and `fields=summary,labels,created,issuetype`,
@@ -503,20 +521,20 @@ status*). Record the status name each lifecycle point maps to:
     call. A failed read of the transitions is a failed transition too.
   - A slice's and an anchor's `merged` move runs through **Close an issue**. A triage or intent record's
     **Close it**, and an intent record's failed-write close, perform the `merged` move directly, never
-    through **Close an issue**, which strips a feature label such a record does not carry.
-- **Close an issue** (a slice at its merge, a scope anchor at wrap-up): remove the feature label, and the
-  *Ready status/label* where it is a label, with one `PUT <base>/rest/api/3/issue/<key>` and
-  `{ "update": { "labels": [{ "remove": "<feature-label>" }, { "remove": "<ready>" }] } }`, the feature
-  label being the caller's own `<type>/<slug>`. Then read the labels back with
-  `GET <base>/rest/api/3/issue/<key>?fields=labels`: they lack the feature label and `<ready>`, and keep
-  every other label. Then perform the `merged` transition. Removing a label the issue lacks is no error,
-  and an issue already lacking both closes with nothing reported. A refused removal, or a read-back that
-  still shows either removed label or lacks another label, is reported once, naming the issue, and the
-  transition still runs. A failed transition stays a failed store call for its caller.
+    through **Close an issue**, which strips a ready label such a record does not carry.
+- **Close an issue** (a slice at its merge, a scope anchor at wrap-up): remove the *Ready status/label*
+  where it is a label, with one `PUT <base>/rest/api/3/issue/<key>` and
+  `{ "update": { "labels": [{ "remove": "<ready>" }] } }`. The type label stays on the issue (INV-0253).
+  Then read the labels back with `GET <base>/rest/api/3/issue/<key>?fields=labels`: they lack `<ready>`,
+  and keep every other label, the type label included. Then perform the `merged` transition. Removing a
+  label the issue lacks is no error, and an issue already lacking it closes with nothing reported. A
+  refused removal, or a read-back that still shows `<ready>` or lacks another label, is reported once,
+  naming the issue, and the transition still runs. A failed transition stays a failed store call for its
+  caller.
 - **Close as abandoned** (a slice, a scope anchor, or an intent record `/superdev:abandon` drops): read it
   with `GET <base>/rest/api/3/issue/<key>?fields=status,labels`; a done record needs nothing more.
-  Otherwise remove the feature label and the *Ready status/label* as **Close an issue** does, an intent
-  record carrying no feature label, then perform the `merged` transition with `"fields": {"resolution":
+  Otherwise remove the *Ready status/label* as **Close an issue** does, leaving the type label in place,
+  then perform the `merged` transition with `"fields": {"resolution":
   {"name": "<Abandoned resolution>"}}` in the transition body. A refused removal is reported once and the
   transition still runs. A transition that fails stays a failed store call for its caller.
 - A slice reaches `merged` at its merge. The **anchor** moves to *In Progress* when the run starts and to
@@ -527,9 +545,9 @@ status*). Record the status name each lifecycle point maps to:
 
 ## When a skill says "load slices from the store"
 
-JQL-search the feature's issues (**List feature slices**, both searches), read each, and reconstruct slice
-fields from the mapping above. No Epic among the results (single-slice feature) → the global DoD is the lone slice issue's
-own `acceptance`.
+Read the scope anchor, JQL-search its children (**List feature slices**), read each, and reconstruct slice
+fields from the mapping above. An anchor that is itself a slice (single-slice feature) → the global DoD is that
+issue's own `acceptance`.
 
 - **A sibling blocker.** On a shared anchor (**Tell a shared anchor**), an "is blocked by" link of the
   **`depends-on` link type** to an issue outside this repository's listing that **List an anchor's slices in
@@ -537,4 +555,24 @@ own `acceptance`.
   through **Read a slice**: a done status (**Done**) whose `fields.resolution.name` is not the *Abandoned resolution*
   satisfies it. A blocker closed as abandoned never satisfies it, and a done blocker carrying no resolution does. A sibling
   blocker the gated slice's `**Gate:**` line names is satisfied by **Read a slice's gates** alone, never by Done
-  (INV-0222). Any other blocker outside the feature's slice set stays outside it.
+  (INV-0222).
+- **The feature's own anchor.** An "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
+  is the anchor's own `key` is discarded and reported, naming the key. It holds nothing.
+- **An outside blocker.** Any other "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
+  names no slice in the feature's listing, and on a shared anchor no sibling slice, is an **outside blocker**
+  (`plan-contract.md` → *Outside blocker*): a bug to fix first, or another feature's issue, in this project or
+  another. Carry it with its `key`, which names its project (INV-0242), and never discard it. A slice listing
+  cut short is a failed read, never a reclassification of a blocker as outside.
+- **Weigh an outside blocker.** Read it each time a consumer weighs the slice, through **Read a slice** with its
+  `key`. The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+  - **Done** (**Done**) → `abandoned` when `fields.resolution.name` is the *Abandoned resolution*. Otherwise
+    `satisfied`, a done blocker carrying no resolution included.
+  - **Not done** → `open`.
+  - **Unreadable** → a `404`, which answers both for a deleted issue and for one the login cannot see, any
+    other failure, or a response whose `key` differs from the linked `key` (a moved issue): `unreadable`,
+    reported naming the key and the read that failed. This store reports no deletion apart from that `404`, so
+    no deleted blocker satisfies the wait.
+  - **No pull request.** A Jira issue link names an issue, never a pull request, so no outside blocker here is
+    one.
+- **The close-reason limit.** Only the *Abandoned resolution* reads as abandoned, so an issue done with another
+  resolution, a won't-fix one included, satisfies the wait.

@@ -146,7 +146,8 @@ slices beneath it, and a single-slice plan's root is its own lone slice.
 
 - **A consumer that needs a feature's scope-level signal** → reads the active `docs/agents/issue-tracker.md`'s own
   `## Scope anchor` section. That section owns the backend mechanism: recognising an anchor, listing the candidates,
-  listing the slices beneath one, telling an anchor that is itself a slice, and reading an anchor's own dependencies.
+  listing the slices beneath one, telling an anchor that is itself a slice, reading an anchor's scope name, and
+  reading an anchor's own dependencies.
 
 **The open candidate wins.** Applies to a candidate listing that spans every state. The open candidate is the anchor.
 `Ambiguous` is two or more *open* candidates, or, with no open candidate, two or more closed ones, never a closed one
@@ -154,6 +155,8 @@ beside a single open one. A single closed candidate
 is itself the anchor, the shape `plan-authoring.md`'s `## Append mode` reads as its shipped-feature done signal.
 
 - Each store's own `## Scope anchor` section specialises *Recognise one* and *Ambiguous* to this rule.
+- **Two open anchors whose Scope names share a slug** are **Ambiguous** too: both would name one run root
+  (`## Scope name`). A consumer reports them instead of choosing.
 
 **The anchor dependency.** Applies to an anchor naming another feature's anchor that must land first. It is the
 feature-level counterpart of a slice's `depends-on`. Record one only when the second feature cannot be built until the
@@ -171,6 +174,37 @@ land on the same record.
   scope anchor, satisfies nothing and is reported naming the anchor.
 - `/superdev:plan` records one when its interview named a prerequisite feature. `/superdev:status` groups an anchor
   whose dependency is unsatisfied as `waiting`, and one whose value is not a blocker as `blocked`.
+- **A native outside blocker on the anchor** is a separate wait beside the line (*Outside blocker* below, ADR 0330).
+  The line's value guard and **Not a blocker** rule judge the line alone, never a native blocker. The anchor waits
+  while either the line or any native outside blocker on it is unsatisfied, and an issue both name is reported once.
+  A slice of the feature named as its anchor's native blocker is no outside blocker: it is discarded and reported,
+  and holds nothing.
+- **A single-slice feature.** Its lone slice is its anchor, so its native blockers are read once, as anchor waits,
+  and never again as the slice's own.
+- Each store's **Read an anchor's dependencies** returns the line's verdict and every native outside blocker on the
+  anchor, each with its own verdict: `satisfied`, `open`, `abandoned`, or `unreadable`.
+
+**Outside blocker.** Applies to a native blocker relation on a slice that names an issue outside the feature: no slice
+beneath the feature's anchor, and on a shared anchor no sibling slice (*A shared anchor* below). It holds that slice
+until it is satisfied, and it is never discarded for being outside the feature (ADR 0330).
+
+- **Identified by repository and number** (INV-0242). A store keys each blocker it reads by its repository and number,
+  or by a key that already names its project, so an issue of another repository that shares a slice's number is an
+  outside blocker, never that slice.
+- **Satisfied** only when the issue it names is closed for a reason other than abandonment, or the store reports it
+  deleted. A pull request named as the blocker satisfies it only once merged. Each store's document states how it
+  reads the close reason, from a read that carries it, and the limit of that reading.
+- **Abandoned** → an issue closed as abandoned keeps the wait, and a consumer names the abandoned blocker as the
+  reason. The operator removes the relation on the host to proceed.
+- **Unreadable** → a blocker the read cannot resolve keeps the wait, and is reported naming the blocker and the read
+  that failed. A blocker listing cut short is a failed read, never a reclassification of the blockers it dropped.
+- **Read afresh** each time a consumer weighs the slice, so a reopened blocker waits again.
+- **Never the feature itself.** The feature's own anchor named as a slice's blocker is no outside blocker: it is
+  discarded and reported, and holds nothing.
+- **Named, never silent.** Every place that holds work on an outside blocker names it by repository and number, and
+  says why it waits: open, abandoned, or unreadable.
+- Each store's document states the mechanism in its load-slices section: its blocker read, its close-reason read, and
+  its pull-request read.
 
 **The deploy line.** Applies to an anchor recording what its feature deploys to. It reads `**Deploy:** <target>[,
 <target>]`, an ordered list of `docs/agents/deployment.md`'s `## Targets` names in deploy order, or `**Deploy:**
@@ -199,7 +233,21 @@ absent line reads as no repair link.
   anchor` **List the repair anchors** call, never through **List the candidates**, which lists live features alone.
 
 **The repair label.** Applies to a repair's anchor. The fixed label `repair` sits on it beside the Repairs line, written
-by the same plan call. Nothing deletes it, so a closed repair stays listable after its feature label is gone (ADR 0321).
+by the same plan call. Nothing deletes it, so a closed repair stays listable by that label alone, whatever grouping its
+store keeps for an open feature (ADR 0321, ADR 0332).
+
+**The Scope line.** Applies to every anchor a plan writes. It reads `**Scope:** <type>/<slug>`, the feature's **Scope
+name** (`## Scope name`). It is **anchor-only**, and sits outside the Definition-of-Done checklist.
+
+- `/superdev:plan` writes exactly one on every anchor of a store whose anchor carries a Scope line (a store whose
+  grouping label carries the Scope name writes none), through the store document's plan calls, and nothing edits it
+  afterwards.
+- **Reading it** → the store document's **Read an anchor's scope name** (`## Scope anchor`). A body holding several
+  such lines reads the first. The value is untrusted input: it names a branch or a path only once it passes
+  `scope-mode.md`'s `## The scope slug` rule, and a value that fails stops the reader, naming the anchor.
+- Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
+- A store with its own grouping label (`## Feature label`) may carry the Scope name there instead, and its **Read an
+  anchor's scope name** says which it reads.
 
 **The Absorbs line.** Applies to an anchor whose scope absorbed open triage records. It reads `**Absorbs:** #<n>[,
 #<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**, and
@@ -225,6 +273,20 @@ an absent line reads as no absorbed records, never as an error.
 - Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
 - It blocks nothing, and no command reads it.
 
+**The Structural line.** Applies to every anchor a plan writes. It reads `**Structural:** yes — <reason>` or
+`**Structural:** no — <reason>`: the plan's verdict whether the feature is a structural feature, the verdict word
+lowercase, the separator a space, an em dash, and a space, and the reason non-empty. It is **anchor-only**, and sits
+outside the Definition-of-Done checklist.
+
+- `/superdev:plan` writes exactly one on every anchor, through the store document's **Record the Structural line**.
+  `scope.js dod-check --plan` refuses a drafted anchor with none, with two or more, or with a malformed one, at plan
+  time only. The scope review's anchor check runs without `--plan` and reads no Structural line.
+- An anchor planned before the line existed lacks it, and that absence reads as unjudged, never as `no`.
+- An append revises the line in place, and adds it to an anchor that carries none. An append joining a shared anchor
+  adds it only when the anchor lacks one, and otherwise leaves it as it stands.
+- A shared anchor carries one plain line, for the whole feature.
+- Append mode's single-slice promotion moves the line to the new epic (`plan-authoring.md`'s `## Append mode`).
+
 **A shared anchor.** Applies to a scope anchor holding slices of more than one repository, each slice under its own
 repository's Repository component (ADR 0285). Only a repository with a Repository component sees one: its store
 document's `## Scope anchor` section lists the anchor's slices in every repository and tells a shared anchor.
@@ -236,14 +298,15 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   carries only that repository's slices (ADR 0311).
   `scope.js dod-check --slices-file` names that repository at plan time. A run's `dod.md` holds only its own lines,
   trimmed by `scope.js dod-own`, and run init stops on a line whose owner it cannot tell.
-- **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <label>`. Slices of exactly one other
-  repository route to `/superdev:implement <label>`, run in that repository's checkout. An anchor whose slices sit
+- **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <anchor reference>`. Slices of exactly one other
+  repository route to `/superdev:implement <anchor reference>`, run in that repository's checkout. An anchor whose slices sit
   under this repository's component alone keeps its own route. This component count decides routing only: **Tell a
   shared anchor** keeps deciding ownership for implement, status's `waiting` rows, gates, and wrap-up (ADR 0310).
 - **The anchor closes last.** `/superdev:wrap-up` closes its own repository's slices, and closes the anchor once every
   slice in every repository is closed and every line on the anchor is settled.
 - **A sibling blocker.** A slice may wait on a slice of another repository under the same anchor. It starts only once
-  that slice is closed, and a slice closed as abandoned never satisfies it.
+  that slice is closed, and a slice closed as abandoned never satisfies it. A blocker that is neither one of the
+  feature's own slices nor a sibling slice is an **Outside blocker** (above).
 - **A gate.** `/superdev:plan` may mark a sibling blocker as a **gate** (ADR 0305) with one line per gate in the gated
   slice's body, beside its `spec`: `**Gate:** base <producer slice key>` or `**Gate:** release <producer slice key>
   <target>`, the target naming one deploy target of the producer's `docs/agents/deployment.md` that declares a
@@ -325,24 +388,44 @@ states:
 - how a criterion's tag renders in the store's own notation;
 - that a failed tick write is **reported once per run and never stops the run** — `dod.md` stays authoritative.
 
+## Scope name
+
+**The anchor reference.** Applies to every feature. A feature's identity is its scope anchor's store reference, in the
+store's own notation (`#12`, `PROJ-12`). Every chain command takes it as its argument, and a finished feature is named
+by it as an open one is (ADR 0332). A skill resolves it to the Scope name through the store document's **Read an
+anchor's scope name**, then hands `scope.js` the Scope name.
+
+**The Scope name.** Applies to every feature. The **Scope name** is `<type>/<slug>`: the feature's **change type** and
+its scope slug. The type is the Conventional Commits type of the work, which `scope-mode.md`'s `## The change type`
+lists and owns.
+
+- `/superdev:plan` picks it once, before its first store write: a bug fix is `fix`, a documentation pass `docs`, and
+  only new behaviour `feat`.
+- It names the scope branch verbatim, and the run root is keyed on its slug (INV-0043). The ledger's `**Branch:**`
+  line and the conduct and afk records keep it.
+- The store holds it on the anchor's **Scope line** (`## Scope anchor`), and on a store with its own grouping label in
+  that label (`## Feature label`).
+- `/superdev:implement` reads the type as the scope branch's prefix and the slug as the scope.
+
+**The Type label.** Applies to a store with a native parent link (GitHub, Jira). The scope anchor carries one fixed
+**Type label**, `<type-prefix><type>`, naming its change type. The store document states the prefix, which
+`/superdev:setup` records. One type label exists per change type: it is created once and never deleted. No
+wrap-up, abandon, or close strips it from its issue, and append mode's promotion of a single slice to an epic moves it
+from the former lone slice to the new epic (INV-0253). It marks its anchor as planned work, so a listing tells a feature from an
+untriaged issue without reading a body. Slices carry none: a slice's `test-applicability` label already marks it as
+planned work, and its parent names its feature.
+
 ## Feature label
 
-**The feature label.** Applies to every feature. The **feature label** is the one identifier its scope anchor and
-every slice beneath it carry. It holds the feature's **change type** and its slug. The type is the Conventional
-Commits type of the work, which `scope-mode.md`'s `## The change type` lists and owns.
+**A store's own grouping label.** Applies to a store with no native parent link, Forgejo among them. Such a store may
+group a feature's issues under a per-feature **feature label** carrying the Scope name. Only that store document
+defines it: its notation, its create, its listing, and its delete. No skill, agent, or other shared reference names it
+as a feature's identity or argument, and the store document maps the anchor reference to it (INV-0041).
 
-- `/plan` picks the type from what the feature does: a bug fix is `fix`, a documentation pass `docs`, and only new
-  behaviour `feat`.
-
-**The label's lifetime.** Applies to every feature label. It lives while its feature has open work, and its open
-issues are how **List the candidates** finds a live feature (ADR 0321). On a store with label objects, `/superdev:wrap-up`
-and `/superdev:abandon` delete it through the store document's **Delete a feature label** call once every issue under
-it is closed. On a store whose labels live per issue, such as Jira, every close removes it from that issue, and the
-anchor keeps it until wrap-up. A finished feature is named by its scope anchor's reference alone, and a closed issue
-carrying no feature label reads as a finished feature.
-
-**The notation.** Applies to reading the label. The notation is the active `docs/agents/issue-tracker.md`'s, a
-`<type>/<slug>` label. `/superdev:implement` reads the type as the scope branch's prefix and the slug as the scope.
+- **Its lifetime.** It lives while its feature has open work (ADR 0321). The store document's **Delete a feature
+  label** removes it once every issue under it is closed, and `/superdev:wrap-up` and `/superdev:abandon` run that call
+  only where the store document defines it.
+- A store with a native parent link carries no feature label: it lists a feature's slices by parent (ADR 0332).
 
 ## Issue-backend mapping (general)
 
@@ -356,6 +439,8 @@ commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and t
 - `spec` ↔ issue description body ("What to build").
 - `acceptance` ↔ a checklist in the description (or sub-tasks).
 - `test-applicability` ↔ a label.
+- the feature ↔ the scope anchor's reference, its slices grouped by the tracker's parent link where it has one
+  (`## Scope name`).
 - `status` ↔ the tracker's status/state; a "ready" label/status marks slices an agent may pick up.
 - global DoD ↔ a parent/epic issue, or the first section of the feature epic. A single-slice feature skips the epic
   issue — the lone slice's `acceptance` checklist is the DoD.

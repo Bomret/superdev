@@ -13,10 +13,15 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Login:** resolved from the Host, never stored: the one `tea login list -o json` entry whose `url`
   equals the Host (*tea conventions* below). No token env var, header, or raw HTTP call (curl) appears in
   this document.
-- **Feature label:** one label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic
-  and its slices, so the feature's issues are listable. `<type>` is the **change type**, the Conventional
-  Commits type of the work, per `references/scope-mode.md`. The label doubles as the scope branch name.
-  It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
+- **Feature label:** this store's own grouping label (`plan-contract.md`'s `## Feature label`), because
+  Forgejo records no parent link between issues. One label per feature scope, `<type>/<slug>` (e.g.
+  `fix/<slug>`), applied to the epic and its slices, so the feature's issues are listable. Its value is the
+  feature's **Scope name** (`plan-contract.md`'s `## Scope name`): `<type>` is the **change type**, the
+  Conventional Commits type of the work, per `references/scope-mode.md`, and the value doubles as the scope
+  branch name. A command names a feature by its scope anchor's `#<n>`, never by this label, and **Read an
+  anchor's scope name** maps the one to the other. A label counts as a feature label only when its first
+  segment, up to its first `/`, is a change type and the rest passes `references/scope-mode.md`'s slug
+  charset, so a bare `docs` label or an `area/api` label is none. It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
   **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
   scope anchor's `#<n>` alone. A finished feature's slices keep no link to their epic, which no reader
   needs: no listing reaches a finished feature's slices.
@@ -44,11 +49,34 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
   bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
-  **Discard an entry whose `html_url` matches no slice beneath the anchor, and report it**, naming its
-  repository (`repository.full_name`) and number: an issue of another repository, the anchor itself, or
-  any other issue. Anyone with write access can add one, and honouring it stalls the run on a slice that
-  never merges. An entry the caller cannot fully read, a stub with no `html_url` or no `repository` for a
-  blocker the caller lacks access to, matches no slice: discard it and report it as unreadable.
+  A listing that fails or stops before its last page is a failed read of the slice's blockers, never a
+  reclassification of the entries it dropped.
+  - **The feature's own anchor.** An entry whose `html_url` matches the anchor's own `url` is discarded and
+    reported, naming its repository (`repository.full_name`) and number. It holds nothing.
+  - **An outside blocker.** An entry whose `html_url` matches neither a slice beneath the anchor nor the
+    anchor is an **outside blocker** (`plan-contract.md` → *Outside blocker*): an issue of another
+    repository, a bug to fix first, or another feature's issue. Keep it with its repository
+    (`repository.full_name`), its number, and its `html_url`, and never discard it. An entry the caller
+    cannot fully read, a stub with no `html_url` or no `repository` for a blocker the caller lacks access
+    to, is an outside blocker whose verdict is always `unreadable`: keep it with whatever repository and
+    number it carries, and report it as unreadable.
+  - **Weigh an outside blocker.** Read it each time a consumer weighs the slice: `tea api -i
+    '/repos/<repository.full_name>/issues/<number>'`, both values taken from the listed entry, judging the
+    HTTP status from stderr. The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+    - **A pull request** (its `pull_request` field is not `null`) → `satisfied` only once
+      `pull_request.merged` is `true`. Otherwise `open`, closed unmerged included.
+    - **Closed, an issue** → `abandoned` when **Read its comments**, run against the blocker's own
+      `/repos/<repository.full_name>/issues/<number>/comments` path, finds the comment `Abandoned via
+      /superdev:abandon` (**Close as abandoned**). Otherwise `satisfied`.
+    - **Open** → `open`.
+    - **Unreadable** → a `404`, which answers both for a deleted issue and for one the login cannot see,
+      any other failure, a response whose `html_url` differs from the listed `html_url` (a moved issue; a
+      blocker in another repository is no moved issue), a stub with no `html_url` or no `repository`, or
+      a failed comment read: `unreadable`, reported naming the blocker and the read that failed. This store
+      reports no deletion apart from that `404`, so no deleted blocker satisfies the wait.
+  - **The close-reason limit.** The abandon comment is superdev's own marker, so an issue closed as won't-fix
+    without it satisfies the wait. The comment survives a reopen, so a blocker reopened and later closed as
+    completed still reads abandoned.
 - **Anchor lines** (each optional) ↔ body lines in the **anchor's own** body, the epic on a multi-slice
   feature, the lone slice on a single-slice one. Each names one relation, never confused with another
   anchor line or with `**Depends on:** #<n>`:
@@ -57,6 +85,8 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   - `**Repairs:** #<n>`: the scope anchor of the feature this one repairs. It blocks nothing.
   - `**Absorbs:** #<n>[, #<n>]`: every open triage record the scope absorbed. It blocks nothing.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
+  - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
+    writes it, an anchor without it reads as unjudged, and it blocks nothing.
 - Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices carry the
   feature label and reference the epic (`#<epic>`). A single-slice feature has **no epic**: the lone
   slice's `acceptance` checklist is the DoD.
@@ -161,10 +191,18 @@ and on a single-slice feature it is the lone issue carrying that label.
   epic under the label, a single open issue is the anchor.
 - **List the candidates.** The live feature labels: one open-issue listing,
   `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&page=<p>&limit=50'`, read to its end
-  (`type=issues` excludes pull requests at the server), keeping each label name an open issue carries
-  whose first segment is a change type (`references/scope-mode.md` lists them), each name once. A label
-  only a pull request carries is no live label. Per kept label: **List feature slices** (`--state all`),
-  then apply the rule above to the result.
+  (`type=issues` excludes pull requests at the server), keeping each feature label an open issue carries
+  (*Configuration*: a change type, a `/`, and a valid slug), each name once. A bare `docs` label or an
+  `area/api` label is no feature label, and makes no issue a candidate. A label only a pull request carries
+  is no live label. Per kept label: **List feature slices** (`--state all`), then apply the rule above to the
+  result. Each anchor found is named by its `#<n>`.
+- **Resolve a reference.** A `#<n>` resolves to its feature through the feature label its issue carries:
+  **Read a slice**, then **Recognise one** over that label's **List feature slices**. A reference to a slice
+  resolves to that label's anchor. An issue carrying no feature label, or several, names no feature, and is
+  reported naming it.
+- **Read an anchor's scope name.** The anchor's own feature label (**Read a slice**'s `labels`), its value
+  validated per `references/scope-mode.md`'s `## The scope slug`. No feature label, several, or a value that
+  fails validation is reported naming the anchor, and the reader stops.
 - **List the repair anchors.** `tea issues list -o json --fields index,state,title,body,labels,url
   --labels repair --state all --page <p> --limit 50`, read to its end. Each result is a repair's scope
   anchor, open or closed, and its body carries its Repairs line (**Read an anchor's Repairs line**). A
@@ -173,10 +211,18 @@ and on a single-slice feature it is the lone issue carrying that label.
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
 - **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
-- **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body,
-  never the `**Depends on:** #<n>` line. The candidate listing already returned the body; fetch it with
-  **Read a slice** when it did not. No such line means no dependency. A body holding several such lines
-  reads the first.
+- **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
+  line off the anchor's own body, never the `**Depends on:** #<n>` line, and every native outside blocker on
+  the anchor (**The native blockers** below). The anchor waits while either is unsatisfied. Return the
+  line's verdict and each native outside blocker with its verdict. The candidate listing already returned
+  the body; fetch it with **Read a slice** when it did not. No such line means no line dependency. A body
+  holding several such lines reads the first.
+  - **The native blockers.** **List a slice's native blockers** applied to the anchor, every page, when the
+    issue-dependencies unit is enabled; a disabled unit holds none. An entry whose `html_url` matches a slice
+    beneath the anchor is discarded and reported, naming its repository and number: it holds nothing. Every
+    other entry is an outside blocker on the anchor, weighed through **Weigh an outside blocker** on each
+    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
+    a native blocker.
   - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
     satisfies nothing, reaches no further store call, and is reported naming the anchor.
   - **Resolve `#<n>`** with `tea api -i '/repos/{owner}/{repo}/issues/<n>'`, judging the HTTP status from
@@ -216,8 +262,9 @@ and on a single-slice feature it is the lone issue carrying that label.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.
-  A closed candidate beside an open one never makes the shape ambiguous by itself. A consumer reports an
-  ambiguous shape instead of choosing.
+  A closed candidate beside an open one never makes the shape ambiguous by itself. Two open anchors whose
+  feature labels share a slug are ambiguous too: both would name one run root. A consumer reports an
+  ambiguous shape instead of choosing, naming each `#<n>`.
 
 ## Claim
 
@@ -262,7 +309,7 @@ and nothing else: no feature label and no `ready` label.
   record — for a deferred enhancement, why no Definition of Done criterion covered it; for a related
   defect, the relation-test clause it meets and that the run fixes it before the pull request opens; for
   an observation, that no slice of the scope covers it and the relation test finds it unrelated to the
-  scope — the date, the feature label, the scope branch, the scope anchor's reference, and a
+  scope — the date, the scope branch, the scope anchor's reference, and a
   copy-pasteable /superdev:plan "<the finding>" line. Then add the triage label by id and read it back
   (*tea conventions*). Pass no `-a`: a triage record is created **unassigned**. The body names no
   pull-request URL. A read-back that lacks the triage label is a **failed write**: close the created issue
@@ -310,9 +357,10 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no label whose first segment,
-up to its first `/`, is a change type (`references/scope-mode.md` lists them), no `<triage>` label, and no
-`<intent>` label. A label such as `area/api` names no change type, so an issue carrying it alone is untriaged.
+`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no feature label (*Configuration*:
+a change type, a `/`, and a valid slug), no `test-applicability` label (`behavior`, `mechanical`, or `docs`), no
+`<triage>` label, and no `<intent>` label. A label such as `area/api` is none of these, so an issue carrying it
+alone is untriaged.
 
 - **List them.**
   `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&sort=oldest&page=<p>&limit=50'`
@@ -375,6 +423,9 @@ closed once the slice's commit lands on the scope branch.
 
 List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
 the mapping above, each slice's blockers parsed from its `**Depends on:**` body lines, or read through
-**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. No `epic`-labelled
+**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. A native
+blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker stays with its slice,
+keyed by repository and number, and is weighed through **Weigh an outside blocker** each time a consumer weighs the
+slice, never once at load. No `epic`-labelled
 issue among the results (single-slice feature) → the global DoD is the lone slice issue's own
 `acceptance`.

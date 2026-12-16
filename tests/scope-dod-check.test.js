@@ -3,7 +3,7 @@
 // Suite for plugin/scripts/scope.js's `dod-check` verb: an anchor body's Absorbs line against its
 // `(triage <ref>)` citations, its `Reachable:` criterion, and its `Release risk:` categories (ADR 0233,
 // INV-0189, INV-0137), and, with a slices map holding several components, each line's owner on a shared anchor
-// (ADR 0311, INV-0233). The shared directory and `call` come from tests/scope-setup.js.
+// (ADR 0311, INV-0233), and, with --plan, its one Structural line (ADR 0331). The shared directory and `call` come from tests/scope-setup.js.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -162,6 +162,59 @@ test('A malformed qualified tag is refused with its line named; a well-formed on
   assert.deepStrictEqual(refusal(r), ['malformed qualified tag "docs ()": - [ ] it holds — docs () — met: seen']);
   r = call(['dod-check'], body(null, '- [ ] it holds — scope (Billing API)').replace(' — scope\n', ' — scope (Billing API)\n'));
   assert.ok(r.ok, 'a body tagged scope (Billing API) passes: ' + (r.err || ''));
+});
+
+// The --plan cases (ADR 0331): a well-formed body with each Structural line given after the Non-goals section.
+const planBody = (...lines) => [body(null), ...lines, ''].join('\n');
+const plan = (text, ...more) => call(['dod-check', '--plan', ...more], text);
+
+test('With --plan, one well-formed Structural line, yes or no, outside the checklist passes.', () => {
+  for (const line of ['**Structural:** no — dod-check gains a flag', '**Structural:** yes — a new seam']) {
+    r = plan(planBody(line));
+    assert.ok(r.ok && r.out === '', `${line} passes: ` + (r.err || ''));
+  }
+});
+
+const NO_LINE = 'no Structural line: add "**Structural:** yes — <reason>" or "**Structural:** no — <reason>"';
+
+test('With --plan, no Structural line, or one only a checklist item carries, is refused beside every other problem.', () => {
+  assert.deepStrictEqual(refusal(plan(planBody())), [NO_LINE]);
+  assert.deepStrictEqual(refusal(plan(planBody().replace(RISK, `${RISK}\n- [ ] **Structural:** no — a reason`))), [NO_LINE]);
+  assert.deepStrictEqual(refusal(plan(planBody('**Absorbs:** #4'))), ['Absorbs entry #4 is cited by no criterion', NO_LINE]);
+  r = plan(planBody().replace(RISK, `${RISK}\n**Structural:** no — inside the section range`));
+  assert.ok(r.ok, 'a plain line inside the Definition of Done section range counts: ' + (r.err || ''));
+});
+
+test('With --plan, two Structural lines, or a malformed verdict, separator, or reason, are refused naming the line and the form.', () => {
+  assert.deepStrictEqual(refusal(plan(planBody('**Structural:** no — a', '**Structural:** yes — b'))), ['2 Structural lines: keep exactly one']);
+  const form = 'accepted form "**Structural:** yes — <reason>" or "**Structural:** no — <reason>"';
+  for (const bad of ['**Structural:** Yes — a reason', '**Structural:** no - a reason', '**Structural:** no – a reason', '**Structural:** no — ', '**Structural:** no —   ', '**Structural:** no — <reason>', '**Structural:** no — <reason> TBD', '**Structural:** maybe — a reason', '**Structural:** no']) {
+    assert.deepStrictEqual(refusal(plan(planBody(bad))), [`malformed Structural line: ${bad.trim()} — ${form}`], bad);
+  }
+});
+
+test('With --plan, a label only inside a fence, an inline code span, or mid-line satisfies nothing; CRLF reads like LF.', () => {
+  for (const hidden of ['```\n**Structural:** no — fenced\n```', '`**Structural:** no — spanned`', 'Prose names **Structural:** no — mid-line']) {
+    assert.deepStrictEqual(refusal(plan(planBody(hidden))), [NO_LINE], hidden);
+  }
+  r = plan(planBody('**Structural:** no — a reason').replace(/\n/g, '\r\n'));
+  assert.ok(r.ok, 'a CRLF body reads as LF: ' + (r.err || ''));
+});
+
+test('Without --plan, a review-scope-shaped body with no Structural line passes as before.', () => {
+  r = call(['dod-check'], body('#158', '- [ ] Closes the gap (triage #158) — 01'));
+  assert.ok(r.ok && r.out === '', 'no --plan reads no Structural line: ' + (r.err || ''));
+});
+
+test('With --plan and a shared map, one plain Structural line passes and none is refused; --plan in any position, a repeated --plan refused, --plan=x unknown.', () => {
+  const sharedBody = shared('- [ ] it serves — 01');
+  r = call(['dod-check', '--slices-file', SHARED, '--plan'], sharedBody + '\n**Structural:** no — one plain line\n');
+  assert.ok(r.ok, 'a shared anchor passes with one plain line: ' + (r.err || ''));
+  assert.deepStrictEqual(refusal(plan(sharedBody, '--slices-file', SHARED)), [NO_LINE]);
+  r = plan(planBody('**Structural:** no — a'), '--plan');
+  assert.ok(!r.ok && /dod-check takes no argument "--plan"/.test(r.err), r.err);
+  r = call(['dod-check', '--plan=yes'], planBody('**Structural:** no — a'));
+  assert.ok(!r.ok && /dod-check takes no argument "--plan=yes"/.test(r.err), r.err);
 });
 
 // The shared-map cases (ADR 0311): a slices map and an edges file written into this suite's own directory.

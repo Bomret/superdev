@@ -22,27 +22,35 @@ Every create sends its payload file through the **Transport** rule.
 - **Create a slice issue** (the type is one the *Slice* role allows, by id):
   `POST <base>/rest/api/3/issue` with `{ "fields": { "project": {"key":"<PROJ>"}, "summary": "<title>",
   "issuetype": {"id":"<slice type id>"}, "description": <ADF body: specification + acceptance checklist>,
-  "labels": ["<feature-label>", "<test-applicability>", "<ready>"], "parent": {"key":"<epic>"},
+  "labels": ["<test-applicability>", "<ready>"], "parent": {"key":"<epic>"},
   "assignee": {"accountId":"<assignee>"}, "components": [{"name":"<component>"}] } }`. `<test-applicability>`
   is `behavior`, `mechanical`, or `docs`; `<ready>` is the *Ready status/label*. Omit `parent` on a
-  single-slice feature (the lone slice is the anchor), the `assignee` field when the assignee resolves to
+  single-slice feature (the lone slice is the anchor, and its create also carries the type label in `labels`
+  and the `**Scope:**` line in its description, as **Create the Epic** states), the `assignee` field when the assignee resolves to
   `none`, and the `components` field when no *Repository component* is configured. `<component>` is the
   component the create is given, the slice's `repository` field on a multi-repository plan (`plan-contract.md`
   → *Fields*), and the configured *Repository component* otherwise. Capture the returned `key` (e.g.
   `<PROJ>-123`) as this slice's external id.
 - **Read a create back.** Once a slice or Epic create returned, read
-  `GET <base>/rest/api/3/issue/<key>?fields=labels,assignee,parent` and compare it with what the create sent.
-  A `fields.labels` lacking a label it sent, or a `fields.assignee` whose `accountId` is not the one it sent, is
-  reported once per run, and the plan continues, as GitHub's empty `labels` and `assignees` are. A
+  `GET <base>/rest/api/3/issue/<key>?fields=labels,assignee,parent,description` and compare it with what the
+  create sent. A `fields.assignee` whose `accountId` is not the one it sent is reported once per run, and the
+  plan continues, as GitHub's empty `assignees` are. A `fields.labels` lacking a label it sent, on a slice or on
+  the anchor, and an anchor description without its `**Scope:**` line (read through **Read an anchor line**),
+  are each a failed write: a slice without its `test-applicability` label and an anchor without its type label
+  name no planned work. Name each with the repair `PUT <base>/rest/api/3/issue/<key>` and `{ "update": {
+  "labels": [{ "add": "<label>" }] } }`, or the **Edit an issue's body** that appends the Scope line, and end
+  `/plan` reporting failure. A create **A label-refused create** retried without `labels` is such a failed
+  write. A
   `fields.parent.key` that is not the Epic's, where the create sent `parent`, is a failed write: name every
   unlinked slice with the repair `PUT <base>/rest/api/3/issue/<key>` and `{ "fields": { "parent":
   {"key":"<epic>"} } }`, and end `/plan` reporting failure (INV-0028), because the anchor rule reads the parent
   and a slice without one reads as a second root. Nothing is deleted, rolled back, or created again.
 - **Create the Epic** (the scope anchor, an issue of the *Scope anchor* role's type, by id): the same
   `POST` with `"summary": "<feature title>"`, `"issuetype": {"id":"<anchor type id>"}`,
-  `"description": <ADF body: the global DoD checklist and the plan-only sections>`,
-  `"labels": ["<feature-label>"]`, and the `assignee` and `components` fields as the slice create carries
-  them. On a multi-repository plan `components` carries every participating repository's component, one
+  `"description": <ADF body: the global DoD checklist, the plan-only sections, and the anchor lines>`, the
+  anchor lines holding the `**Scope:** <type>/<slug>` line, `"labels": ["<type-label>"]` (the type label of the
+  Scope name's change type, `<type-prefix><type>`), and the `assignee` and `components` fields as the slice create
+  carries them. No per-feature label is set. On a multi-repository plan `components` carries every participating repository's component, one
   `{"name":"<component>"}` entry each. It carries no ready label, no `test-applicability` label, and no `parent`.
 - **Write a gate line** (a gated slice, `plan-contract.md` → *A shared anchor*): the slice's description carries one
   ADF `paragraph` (**ADF lines**) per gate, `**Gate:** base <producer-key>` or `**Gate:** release <producer-key>
@@ -55,7 +63,8 @@ Every create sends its payload file through the **Transport** rule.
   `cleared` for is a failed write. Name every failed one with its gated slice and its producer, and the edit that
   repairs it, the same **Edit an issue's body** appending that line, and end `/plan` reporting failure, as a failed
   dependency link does.
-- **A label-refused create** is retried once without `labels`, as `docs/agents/issue-tracker.md` states.
+- **A label-refused create** is retried once without `labels`, as `docs/agents/issue-tracker.md` states, and the
+  retried anchor or slice is a failed write (**Read a create back**).
 - **Link a dependency** (`depends-on`):
   `POST <base>/rest/api/3/issueLink` with
   `{ "type": {"name":"<link type name>"}, "inwardIssue":{"key":"<blocker>"}, "outwardIssue":{"key":"<this slice>"} }`
@@ -72,6 +81,8 @@ Each is an ADF line (**ADF lines**) appended to the **anchor issue's own** descr
 issue's body**, never an issue link. Each write's read-back looks for the line it appended or revised, read
 as **Read an anchor line** reads it.
 
+- **The Scope line** is no edit: the anchor's create description carries it (**Create the Epic**), and only
+  append's single-slice promotion moves it afterwards.
 - **Record an anchor dependency:** append `**Blocked by feature:** <blocker-anchor-key>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
   or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question. On a
@@ -83,18 +94,21 @@ as **Read an anchor line** reads it.
   <base>/rest/api/3/issue/<anchor-key>` and `{ "update": { "labels": [{ "add": "repair" }] } }`, sent
   through the **Transport** rule, and read `GET <base>/rest/api/3/issue/<anchor-key>?fields=labels` back: a
   `fields.labels` without `repair` is reported with Jira's answer, because **List the repair anchors**
-  cannot find that repair once its feature label is gone. A Jira label needs no create of its own. Nothing
+  finds a done repair by that label alone. A Jira label needs no create of its own. Nothing
   is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** <key>[, <key>]` (every absorbed record's key),
   revising the line in place on an append that absorbs more.
 - **Record the Intent line:** append `**Intent:** <key>[, <key>]` (every seeding intent record's key),
   revising the line in place on an append seeded from another one.
+- **Record the Structural line:** append `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`
+  (the plan's structural verdict), revising the line in place on an append, and appending it on an append
+  onto an anchor that carries none.
 
 ## Absorbed records
 
 **Connect an absorbed record:** post a comment on the record through the store document's triage record
 **Comment on it** call, its text from a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). The text names the scope
-anchor as `<anchor-key>` and the feature label, and names no pull-request URL.
+anchor as `<anchor-key>` and its Scope name, and names no pull-request URL.
 
 - **The link.** After the comment, whether or not the comment succeeded, when `docs/agents/issue-tracker.md` names
   an **Absorbs link type** that is no `<…>` placeholder and differs from the **`depends-on` link type**:
@@ -169,19 +183,20 @@ as the filter joins it, and a description still holding a slice-id tag is a fail
   `PUT <base>/rest/api/3/issue/<lone-key>` with `{ "fields": { "parent": {"key":"<epic>"} } }`, sent through
   the **Transport** rule, so the Epic stays the feature's one root. Read `GET <base>/rest/api/3/issue/<lone-key>?fields=parent`
   back: a `fields.parent.key` that is not the Epic's is a failed write, named with that repair `PUT`, and ends
-  `/plan` reporting failure, as a slice create's missing parent does. The lone issue is never edited, with three
+  `/plan` reporting failure, as a slice create's missing parent does. The lone issue is never edited, with four
   exceptions: each anchor line it carries (`**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
-  `**Absorbs:**`, `**Intent:**`) **migrates to the new Epic's own description** and is removed from the lone
-  issue, it gains the Epic as its parent, since the Epic is the anchor now, and where a Repairs line migrates,
-  its `repair` label moves too. The Epic's read-back looks for each migrated line, and the lone issue's for each
-  line's absence. The new Epic carries the feature label from its create, and gains `repair` as **Record the
-  Repairs line** adds it, read back. The lone issue loses it through `PUT <base>/rest/api/3/issue/<lone-key>`
-  with `{ "update": { "labels": [{ "remove": "repair" }] } }`, sent through the **Transport** rule, and
-  `GET <base>/rest/api/3/issue/<lone-key>?fields=labels` read back: a `repair` left on it is reported with
-  Jira's answer. Every criterion copied from the lone slice's `acceptance` takes the lone slice's `key` as its
-  tag (`plan-authoring.md` → *Extending a single-slice feature creates the epic first*). The former lone slice
-  keeps the feature label while it is open, and its close removes it like any slice's
-  (`docs/agents/issue-tracker.md`'s **Close an issue**).
+  `**Absorbs:**`, `**Intent:**`, `**Structural:**`, `**Scope:**`) **migrates to the new Epic's own description** and is removed from the lone
+  issue, it gains the Epic as its parent, since the Epic is the anchor now, its type label moves to the Epic,
+  and where a Repairs line migrates, its `repair` label moves too. The Epic's read-back looks for each migrated
+  line, and the lone issue's for each line's absence. The new Epic carries the type label from its create (**Create
+  the Epic**), and the lone issue loses it through `PUT <base>/rest/api/3/issue/<lone-key>` with `{ "update": {
+  "labels": [{ "remove": "<type-label>" }] } }`, sent through the **Transport** rule, and `GET
+  <base>/rest/api/3/issue/<lone-key>?fields=labels` read back: a type label left on it is a failed write, and ends
+  `/plan` reporting failure. The new Epic gains `repair` as **Record the Repairs line** adds it, read back. The
+  lone issue loses it through `PUT <base>/rest/api/3/issue/<lone-key>` with `{ "update": { "labels": [{ "remove":
+  "repair" }] } }`, sent through the **Transport** rule, and the same read-back: a `repair` left on it is
+  reported with Jira's answer. Every criterion copied from the lone slice's `acceptance` takes the lone slice's
+  `key` as its tag (`plan-authoring.md` → *Extending a single-slice feature creates the epic first*).
 - **Amend the Epic's own description, the one sanctioned edit.** One edit through **Edit an issue's
   body** folds the interview's new criteria into the Epic's Definition of Done in place, and deletes a
   resolved parked question's line from the description's Parked questions block. Its read-back looks for each
@@ -191,7 +206,7 @@ The `key` is assigned by Jira, unique and stable, so append names no continuatio
 
 ## When a skill says "write slices to the store"
 
-**≥2 slices**: create the Epic first (global DoD), then one issue per slice, then link the dependencies.
-**Exactly one slice**: skip the Epic, create only the slice issue with the global DoD folded into its
-`acceptance` checklist, and skip the dependency links. Either way, when the interview named a prerequisite
+**≥2 slices**: create the Epic first (global DoD, type label, Scope line), then one issue per slice, then link
+the dependencies. **Exactly one slice**: skip the Epic, create only the slice issue, its anchor's type label and
+Scope line included, with the global DoD folded into its `acceptance` checklist, and skip the dependency links. Either way, when the interview named a prerequisite
 feature, write the anchor dependency on the anchor: the Epic, or the lone slice issue.

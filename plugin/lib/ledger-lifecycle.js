@@ -97,7 +97,7 @@ function rotateFinishedLedger(root, stage, log) {
 
 function validateLabel(label) {
   const cut = label.indexOf('/');
-  if (cut < 0) fail(`label "${label}" has no "/" — a feature label is <type>/<slug>`);
+  if (cut < 0) fail(`label "${label}" has no "/" — a Scope name is <type>/<slug>`);
   const type = label.slice(0, cut);
   const slug = label.slice(cut + 1);
   if (!type) fail(`label "${label}" has an empty type segment`);

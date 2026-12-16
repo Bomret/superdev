@@ -12,13 +12,13 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 - **The store document**: `docs/agents/issue-tracker.md`, the slice store's configuration: the calls every command makes.
 - **The plan document**: `docs/agents/issue-tracker-plan.md`, the store calls only this command makes: creating issues, the anchor lines, the assignee, the tag rewrite, and append mode.
-- **The feature label**: the feature's change type plus its slug, `<type>/<slug>`, in the notation the store document states (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*).
+- **The Scope name**: the feature's change type plus its slug, `<type>/<slug>`, which the scope anchor carries on its `**Scope:**` line (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope name*). It names the scope branch, the run root, and the ledger. The feature itself is named by the scope anchor's store reference, which the store assigns at create.
 - **A capture**: a glossary term in `CONTEXT.md`, an ADR in `docs/adr/`, an invariant in `docs/invariants.md`, or the **Target architecture** in `docs/architecture.md`, written the moment it crystallises.
 - **A marked target**: a `docs/architecture.md` that carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states. A file there without it is an **unmarked file**.
 - **`<run-root>`**: the run root that §2's `open` prints on its `root` line.
 - **The scopetree**: `<run-root>/scopetree`, the checkout of the scope branch.
 - **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default.
-- **The draft**: `.superdev/dod-draft-<slug>.md` in the invoking checkout, `<slug>` being the feature label's slug.
+- **The draft**: `.superdev/dod-draft-<slug>.md` in the invoking checkout, `<slug>` being the Scope name's slug.
 - **The slice draft**: `.superdev/slice-draft-<slug>.md` in the invoking checkout, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
@@ -129,25 +129,36 @@ A new-feature plan loads neither reference.
 
 **Failure and boundary cases.** Applies to every `behavior` slice's `acceptance`. Name its **domain-level** edge cases alongside the happy path: empty or absent input, missing configuration, a duplicate, an authorization failure, two arriving at once, the documented failure mode of a dependency. Derive and show them yourself as you decompose, with no new interview thread, each as observable behaviour ("rejects an empty payload with a 400 and no write"), never as a count ("covers the edge cases"). Implementation-level edges such as off-by-one, parser boundaries, and encoding stay with the implementer and the reviewers (`plan-authoring.md`'s **Negotiable** rule).
 
-**The feature label.** Applies once the interview settles the solution shape. Pick the feature label (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Feature label*). The type is what the feature does to the codebase: a defect repaired is `fix`, a behaviour-preserving restructuring is `refactor`, a prose-only pass is `docs`, and new behaviour is `feat`.
+**The Scope name.** Applies once the interview settles the solution shape. Pick the Scope name (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope name*), its slug passing `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`. The type is what the feature does to the codebase: a defect repaired is `fix`, a behaviour-preserving restructuring is `refactor`, a prose-only pass is `docs`, and new behaviour is `feat`.
 
 - **A kept design page** → keeps its draft name until the run opens: §2's **Opening the run** moves it to the feature's slug, so a run root exists for every page under a feature slug.
 
-**A label revision.** Applies to a later answer, during the interview or in §3, that changes what the feature does. Revise the label in place. A kept design page not yet moved takes the revised slug when the run opens. §2's **A label revised before §6** takes down what the old label set up, and moves a page already under the old slug to the revised slug.
+**A Scope name in use.** Applies to every Scope name picked or revised, and again in §6 before any store write. Refuse a Scope name whose slug an open anchor's Scope line already uses, read through the store document's `## Scope anchor` **List the candidates** and **Read an anchor's scope name** calls, or a local run root already uses, as `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` from the main working tree finds it. Two exceptions hold: an append to that same anchor, and this plan's own run root (`<run-root>`), which §2's **Opening the run** creates before §6 and which a type-only revision meets. A refusal names the anchor or the run root holding the slug, writes nothing to the store, and asks for another slug.
 
-**The inline off-ramp.** Applies right after the feature label is picked, before the deploy question, on a new plan whose label is not `fix`, while no capture has run `scope.js open` or is held under §2's **A capture before the label**, and no triage record was written (**A later defect**) or absorbed (**The triage check**). Every other plan skips it. Offer the off-ramp per `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`, from its `## 1. The criterion`.
+**A Scope name revision.** Applies to a later answer, during the interview or in §3, that changes what the feature does. Revise the Scope name in place. A kept design page not yet moved takes the revised slug when the run opens. §2's **A Scope name revised before §6** takes down what the old Scope name set up, and moves a page already under the old slug to the revised slug.
+
+**The inline off-ramp.** Applies right after the Scope name is picked, before the deploy question, on a new plan whose change type is not `fix`, while no capture has run `scope.js open` or is held under §2's **A capture before the Scope name**, and no triage record was written (**A later defect**) or absorbed (**The triage check**). Every other plan skips it. Offer the off-ramp per `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`, from its `## 1. The criterion`.
 
 - **"continue superdev"**, or no question asked → the plan goes on unchanged.
 - **"inline here"** → follow the reference's `## 3. The worktree`. After a successful cut, take the steps below in order, then follow the reference from its `## 4. The work` to its exit report. The plan ends there.
 
 1. Ignore the result of any running derive dispatch, and skip the draft write.
 2. Delete this run's draft and slice draft where they exist.
-3. For a seeded intent record or a ready local intent file, run **Settling the seeded intent** of §6 with these changes: every dropped direction, with its horizon, and every `Load-bearing commitment` it carried is resolved out loud first, no scope is filed, its question asks whether the intent is fully handled, its comment says the intent is handled inline outside superdev and names no anchor and no label, and a failed settle is reported once.
+3. For a seeded intent record or a ready local intent file, run **Settling the seeded intent** of §6 with these changes: every dropped direction, with its horizon, and every `Load-bearing commitment` it carried is resolved out loud first, no scope is filed, its question asks whether the intent is fully handled, its comment says the intent is handled inline outside superdev and names no anchor and no Scope name, and a failed settle is reported once.
 4. Remove a kept design page's `<page>` and `<src>`.
 
-**The deploy question.** Applies once the label is picked. Read the posture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture`, which prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md`; `absent` asks no target question here and takes the no-recorded-posture row of the release-risk table below. Under `manual` or `auto` with a non-empty `## Targets` table, ask which recorded targets this feature deploys to, offering only those targets plus `none`, and the answer order becomes the deploy order. Under `none`, or with the `## Targets` table empty, ask nothing.
+**The deploy question.** Applies once the Scope name is picked. Read the posture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture`, which prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md`; `absent` asks no target question here and takes the no-recorded-posture row of the release-risk table below. Under `manual` or `auto` with a non-empty `## Targets` table, ask which recorded targets this feature deploys to, offering only those targets plus `none`, and the answer order becomes the deploy order. Under `none`, or with the `## Targets` table empty, ask nothing.
 
 **A deploy question per repository.** Applies to a multi-repository plan on one shared anchor (**Sibling checkouts**). Ask the deploy question once per participating repository, this one included, against that repository's own `docs/agents/deployment.md`: read its posture with `scope.js config posture` run from that repository's checkout, and offer only that repository's targets. A repository whose posture is `none` or `absent`, or whose `## Targets` table is empty, is asked nothing and gets no line. Each answer becomes that repository's own `**Deploy (<component>):**` line (**Anchor-only lines**). A single-repository plan asks once and keeps the plain `**Deploy:**` line.
+
+**The structural verdict.** Applies to every plan kind, a new plan, an append, a repair, a single-slice plan, and a multi-repository plan, right after **The deploy question** and **A deploy question per repository**. State in one line whether the feature is a **Structural feature** and why, `Structural: yes — <reason>` or `Structural: no — <reason>`, so the operator can correct it. Restate it whenever a later answer revises the Scope name or the solution shape. §5's breakdown shows it, and §6 writes it as the anchor's Structural line (ADR 0331).
+
+**The bootstrap question.** Applies right after the structural verdict, on a new plan, in a repository with no marked target (`${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker**). On a multi-repository plan only the invoking repository counts.
+
+- **A `no` verdict** → ask once whether to derive a target now. A yes runs §2's **The target's first write** in this plan, its run opening as for any capture. A no writes nothing, is remembered nowhere, and the next new plan asks again.
+- **A `yes` verdict** → run §2's **The target's first write**, with no extra question.
+- **An append, a repair, or a repository with a marked target** → ask nothing (INV-0252).
+- **An authorization to run unattended** → it answers nothing here: the operator answers the question.
 
 **The release-risk criteria.** Applies once the deploy question is answered. Emit them into the Definition of Done per `${CLAUDE_PLUGIN_ROOT}/references/plan-authoring.md`'s *The release-risk criterion*, which owns the categories, the line shape, and which plans carry them. Read the code first for what it shows (a schema or migration change, a name or format another surface consumes, a new request, event, or schedule handler), and ask the operator only what the code cannot answer, each question with a recommended answer.
 
@@ -173,7 +184,7 @@ A new-feature plan loads neither reference.
 - **Related, or a relation you cannot settle** → it is fixed in this scope. Ask only its placement, testing each answer with cross-exam.md's live-options test: **in a planned slice** (the one already touching that code) or **its own slice in this scope**.
 - **Unrelated** → **later**. One the derive report surfaces goes **later** without asking.
 
-**A later defect.** Applies to a defect placed **later**. It is an **observation**: write its triage record the moment it is placed, per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`. Give it the provenance that exists at that moment: the date, and the feature label, scope branch, and anchor once each exists. The record goes to the store at once, whether or not a scopetree exists yet.
+**A later defect.** Applies to a defect placed **later**. It is an **observation**: write its triage record the moment it is placed, per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations`. Give it the provenance that exists at that moment: the date, and the scope branch and the anchor reference once each exists. The record goes to the store at once, whether or not a scopetree exists yet.
 
 ## 2. Domain-model as you go
 
@@ -192,7 +203,7 @@ A new-feature plan loads neither reference.
 | `not-contained` | Show the commits it printed, ask, and name the rename remedy it printed. Where its last line is `refetch timed-out` or `refetch failed`, the refetch ended without a base, so the answer is the local one and carries no verdict on the branch (INV-0003, INV-0009): say the second pass did not run, name that line, and ask with the answer named as local. Where its last line is `local <verb> no verdict`, a signal ended that local read, so the answer is no verdict on the branch (INV-0003, INV-0009): say so, name the read, offer to run `open` again, and name no rename remedy. |
 | `dirty` or `held` | Name what it printed and stop. |
 
-A kept design page still under its draft name → after `cut`, `reused`, or `existing`, move it to the feature's slug by design-sketch.md's **The feature label renames the page**, and print the page path it prints. The `not-contained`, `dirty`, and `held` stops write nothing and leave the page under its draft name.
+A kept design page still under its draft name → after `cut`, `reused`, or `existing`, move it to the feature's slug by design-sketch.md's **The Scope name renames the page**, and print the page path it prints. The `not-contained`, `dirty`, and `held` stops write nothing and leave the page under its draft name.
 
 **The step exit.** Applies to every exit after a successful `open`. It ends in one call from the list below, and a blocked stop, a refusal, and a `First:` wait each run `step block` first.
 
@@ -204,9 +215,9 @@ A kept design page still under its draft name → after `cut`, `reused`, or `exi
 
 **A target in another scope.** Applies to a first write of the target architecture (**The target's first write**), before you draft it. Read `docs/architecture.md` at each live scope's branch tip, the runs **A shared identifier** lists. A marked target found there is your starting point, which this plan amends rather than drafting a rival. Where several live scopes each hold a marked target, ask the operator which to start from. Put the line `Target seeded from <full commit>` in the message of the commit that writes the target, naming the tip you read, so a later merge of the two targets has its base (`${CLAUDE_PLUGIN_ROOT}/references/merge-conflicts.md`'s **Two targets resolve row by row**).
 
-**A capture before the label.** Applies to a capture that crystallises before §1 settles the feature label. Hold it in the conversation until the label exists. Then open the run and write it.
+**A capture before the Scope name.** Applies to a capture that crystallises before §1 settles the Scope name. Hold it in the conversation until the Scope name exists. Then open the run and write it.
 
-**A label revised before §6.** Applies to a feature label revised before §6 writes to the store; an append never revises a picked label. The captures already written carry over as one saved diff: save them, undo the old label's setup, run `open` under the revised label, and apply the diff there. Run the steps in this order, and stop at the first step that fails:
+**A Scope name revised before §6.** Applies to a Scope name revised before §6 writes to the store; an append never revises a picked Scope name. The captures already written carry over as one saved diff: save them, undo the old Scope name's setup, run `open` under the revised Scope name, and apply the diff there. Run the steps in this order, and stop at the first step that fails:
 
 1. **Stage.** `git -C <run-root>/scopetree add -A`, so a new file such as an ADR counts.
 2. **Save.** `git -C <run-root>/scopetree diff --cached --binary > .superdev/captures-<old-slug>.patch`, in the main working tree beside the drafts, outside both the scopetree and the old run root.
@@ -215,11 +226,11 @@ A kept design page still under its draft name → after `cut`, `reused`, or `exi
 5. `git branch -D <old-type>/<old-slug>`.
 6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
 7. Delete `.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
-8. Run `open` under the revised label, with §2's `--session ${CLAUDE_SESSION_ID}`.
+8. Run `open` under the revised Scope name, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index .superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
-10. **The page.** A kept design page moves to the revised slug by design-sketch.md's **The feature label renames the page**. No kept page skips this step.
+10. **The page.** A kept design page moves to the revised slug by design-sketch.md's **The Scope name renames the page**. No kept page skips this step.
 
-A triage record already written is amended instead, through the store's own `## Triage record` section (best-effort), so its provenance names the revised label and branch.
+A triage record already written is amended instead, through the store's own `## Triage record` section (best-effort), so its provenance names the revised scope branch.
 
 **Dropped alternatives.** Applies to every dropped direction §1 carried in and every alternative this interview drops, before this plan ends. Route each one to a durable home by `references/domain-modeling.md`'s **Route each cut** and **The filter**.
 
@@ -227,9 +238,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A settled invariant.** Applies to a rule the system may never break that the interview settles. Record it in the register `references/domain-modeling.md` describes. A slice-specific requirement goes to that slice's `spec` instead.
 
-**The structural verdict.** Applies to every plan kind, new, extend, and repair, once the solution shape settles. State in one line whether the feature is a **Structural feature** and why, so the operator can correct it. A plan whose feature is not structural, and whose operator asks for no target, writes no target and asks nothing about one.
-
-**The target's first write.** Applies to a structural feature, and to any plan whose operator asks for a target, in a repository with no marked target. Write the target as a capture before §3 decomposes, by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
+**The target's first write.** Applies to a new plan in a repository with no marked target, whose feature is structural, or whose operator asks for a target: a yes to §1's **The bootstrap question**, or a plan whose operator asks. A structural append or repair in a repository with no marked target writes no first target, and says so (INV-0252). A plan whose feature is not structural, and whose operator asks for no target, writes no target. Write the target as a capture before §3 decomposes, or at the breakdown where the operator corrects the verdict to `yes` there (§5's **The breakdown**), by `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s `## The form`. Take the first case below that fits.
 
 - **An unmarked file at the path** → ask once: convert it, its content seeding the derivation below, or skip the target for this plan. A skip leaves the file unchanged. Never overwrite the file without the operator's yes (INV-0247).
 - **Greenfield**, no existing code for the feature's modules to join → interview for the target's modules, their dependency direction, and its seams, one question at a time.
@@ -281,7 +290,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 ## 5. Quiz the user
 
-**The readiness check.** Applies to every plan, a new plan, an append, and a repair, at every size, a single-slice plan included, once §3 and §4 have drafted every slice's `spec` and `acceptance` and before the breakdown. Write the slice draft, then dispatch `superdev:slice-readiness-reviewer`. Hand it the paths of the draft, the slice draft, and the scopetree, the feature label, and no interview text.
+**The readiness check.** Applies to every plan, a new plan, an append, and a repair, at every size, a single-slice plan included, once §3 and §4 have drafted every slice's `spec` and `acceptance` and before the breakdown. Write the slice draft, then dispatch `superdev:slice-readiness-reviewer`. Hand it the paths of the draft, the slice draft, and the scopetree, the Scope name, and no interview text.
 
 - On an append, the draft is the amended Definition of Done, and the slice draft also lists the feature's existing slices.
 - With no run open yet, no scopetree exists: hand the repository's path and `<base>` in its place, the base branch `scope.js open` receives as `--base`.
@@ -297,6 +306,7 @@ A triage record already written is amended instead, through the store's own `## 
 **The breakdown.** Applies to every plan. Present it as a numbered list: per slice, title, `depends-on`, and the Definition of Done criteria it covers, the same tags §3 wrote. Where the store document allows more than one slice type, add each slice's type, picked by the configured "use for" lines and falling back to the default.
 
 - **Extending a feature** → present only the **new** slices.
+- **The structural verdict** → show §1's verdict and its reason, on an append too. A verdict the operator corrects to `yes` here, on a new plan in a repository with no marked target, runs §2's **The target's first write**, and in a repository with a marked target, §2's **An amendment**, before any store write. Once that write lands, run §3's **The target** over the slice draft, run the readiness check again through **A changed slice set** where the slice set changed, and present the breakdown again for approval.
 - **The readiness check** → show its paraphrase and how you settled each finding beside the breakdown, or its `readiness check: not run — <reason>` line, so the one approval covers both.
 - **A plan that earns a `## Slice graph`** (plan-authoring.md's *Epic visuals* → *When to write them*) → show it here too.
 
@@ -304,7 +314,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 ## 6. Write to the store
 
-**The label.** Applies before anything is written. State the feature label with the slice list.
+**The Scope name.** Applies before anything is written. State the Scope name with the slice list, and check it again by §1's **A Scope name in use**: a refusal writes nothing to the store.
 
 **The records.** Applies to the approved slices. Write them per the plan document as issues, with the plan-contract's `id`, `depends-on`, `test-applicability`, `spec`, and `acceptance` fields.
 
@@ -317,9 +327,9 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Tag checks.** Applies to a plan with two or more slices. Before the epic is created, pipe the drafted body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags` with no map: it checks that every unjudged line carries a tag `dod-line` reads, and a refusal names each line to fix before anything is written. Once every slice issue exists, the plan document's tag rewrite runs `dod-tags --map-file <path>` as the producer of its body edit, the map holding one `<id> <reference>` pair per slice, so every store tag comes from the verb.
 
-**The anchor check.** Applies to every plan kind, a new plan, an append, and a repair, and to a single-slice plan, whose lone slice carries the Definition of Done. Before any store write, pipe the drafted anchor body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check`, beside the tag checks above. The drafted body carries the Definition of Done and the drafted anchor-only lines below, the Absorbs line included. On an append it carries the whole amended Definition of Done and the revised Absorbs line. A refusal names each problem on its own line: fix each named line in the draft and run the check again, and write nothing to the store until it passes.
+**The anchor check.** Applies to every plan kind, a new plan, an append, and a repair, and to a single-slice plan, whose lone slice carries the Definition of Done. Before any store write, pipe the drafted anchor body through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check --plan`, beside the tag checks above. The drafted body carries the Definition of Done and the drafted anchor-only lines below, the Absorbs line included, and always the Structural line, also where the plan document states no call for it: the check then passes, and only the store write is skipped. On an append it carries the whole amended Definition of Done and the revised Absorbs line. A refusal names each problem on its own line: fix each named line in the draft and run the check again, and write nothing to the store until it passes.
 
-**A shared-anchor plan.** Applies to a multi-repository plan (§1's **Sibling checkouts**), and to every append onto an anchor the store document's `## Scope anchor` **Tell a shared anchor** call reports shared. The anchor check judges every line of the whole amended Definition of Done, so an existing line whose owner cannot be told is settled like a new one, and a line whose owner is clear keeps its tag. Write two `mktemp` files and pass them: `scope.js dod-check --slices-file <map> --edges-file <edges>`.
+**A shared-anchor plan.** Applies to a multi-repository plan (§1's **Sibling checkouts**), and to every append onto an anchor the store document's `## Scope anchor` **Tell a shared anchor** call reports shared. The anchor check judges every line of the whole amended Definition of Done, so an existing line whose owner cannot be told is settled like a new one, and a line whose owner is clear keeps its tag. Write two `mktemp` files and pass them: `scope.js dod-check --plan --slices-file <map> --edges-file <edges>`.
 
 - **The map.** One `<key> <component>` line per slice: every drafted slice id with its `repository` component, and on an append every existing slice's store reference with its component.
 - **The edges.** One `<from> <to>` line per `depends-on` (`<from>` blocked by `<to>`), each pair once, with ` gate` appended to each edge a `**Gate:**` line marks (§4's **A cross-repository gate**). On an append, an existing slice's `depends-on` links and `**Gate:**` lines come from the store document's **Read a slice** and **Read a slice's gates** calls (`${CLAUDE_PLUGIN_ROOT}/references/plan-extend.md` → *The ownership check*).
@@ -330,21 +340,24 @@ A triage record already written is amended instead, through the store's own `## 
 
 **Write order.** Applies to every store write. Order is strict only where one record references another.
 
-1. Create the epic first, since slices reference its key, carrying the assignee the plan document configures.
-2. Create **all slice issues in parallel**, a single batch, applying each slice's labels (`test-applicability` + feature + ready) and the same assignee **at creation**.
+0. Check any cap the plan document's `## Creating issues` states on one anchor's children, such as GitHub's 100-sub-issue refusal, before any create: a plan over it creates nothing.
+1. Create the epic first, since slices reference its key, carrying the assignee the plan document configures and the type label and `**Scope:**` line its `## Creating issues` states for the anchor.
+2. Create **all slice issues in parallel**, a single batch, applying each slice's labels as that section states them (`test-applicability` + ready, plus a store's own grouping label where it defines one, and no type label) and the same assignee **at creation**.
 3. Once every slice key is known, apply the `depends-on` cross-references **in parallel**, then each gated slice's `**Gate:**` line whose producer key the slice create lacked.
 
 **Anchor-only lines.** Applies to the scope anchor. Write each line below whose condition holds, through the call the plan document's `## Anchor lines` section states for it (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *Scope anchor*). An append onto a `planned` feature revises a line already there in place.
 
 | Line | Condition and content |
 |---|---|
+| `**Scope:** <type>/<slug>` | Every plan on a store whose anchor carries a Scope line (a store whose grouping label carries the Scope name writes none): the Scope name, written by the anchor's create through the plan document's `## Creating issues`, with the anchor's type label. An append never edits it, and an append that makes a single-slice feature an epic moves it with the type label per the plan document's `## Append mode`. |
 | Anchor dependency | The interview established that this feature cannot be built until another one has landed: name the other feature's anchor, and `/superdev:status` groups this feature as `waiting` until it closes. Ask nothing new for it, since a prerequisite surfaces as a constraint during §1 or not at all. Record one only where this feature cannot be built first, the honesty rule slice-level `depends-on` carries. |
 | `**Deploy:** <target>[, <target>]` or `**Deploy:** none` | §1 asked the deploy question; targets in the operator's answer order. On a shared anchor, one `**Deploy (<component>):**` line per repository asked, each in place of the plain line. |
 | `**Repairs:** #<original anchor>` | The repair choice planned this feature: through the plan document's `## Anchor lines` **Record the Repairs line** call, in the store's key notation, the key `plan-repair.md` read with `scope.js get anchor`. Write nothing to the original anchor, its `dod.md`, or its ledger. |
 | `**Absorbs:** #<n>[, #<n>]` | The operator picked records to absorb: through the plan document's `## Anchor lines` **Record the Absorbs line** call, naming every pick. An append that absorbs more keeps the records the line already names. |
 | `**Intent:** #<n>[, #<n>]` | §1 seeded this plan from an intent record: name that record, through the plan document's `## Anchor lines` **Record the Intent line** call, whether or not the intent turns out fully planned. A plan seeded from a local file or from nothing writes none. An append seeded from another record keeps the records the line already names. |
+| `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` | Every plan: §1's structural verdict, through the plan document's `## Anchor lines` **Record the Structural line** call. An append revises it in place, or adds it when the anchor lacks one. An append joining a shared anchor adds it when the anchor lacks one, and otherwise leaves it as it stands. A shared anchor carries one plain line. |
 
-**Connecting absorbed records.** Applies once the anchor's Absorbs line write succeeded. Make the plan document's `## Absorbed records` **Connect an absorbed record** call for every record this plan newly absorbed, handing it the anchor's reference and the feature label.
+**Connecting absorbed records.** Applies once the anchor's Absorbs line write succeeded. Make the plan document's `## Absorbed records` **Connect an absorbed record** call for every record this plan newly absorbed, handing it the anchor's reference and the Scope name.
 
 - **Newly absorbed** → on a new, single-slice, or repair plan, every entry of the line. On an append, only the entries the revised line adds over the line it read, both compared after the Absorbs-line read rule (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *The Absorbs line*): each entry trimmed, a malformed entry ignored, a repeated entry counted once.
 - **An append that makes a single-slice feature an epic** → connect every record the moved Absorbs line names to the new epic. The connection to the former lone slice stays.
@@ -355,14 +368,16 @@ A triage record already written is amended instead, through the store's own `## 
 
 **A missing Intent call.** Applies to a plan document that states no `## Anchor lines` **Record the Intent line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. A failed Intent write is reported once, and the filed scope stands.
 
+**A missing Structural call.** Applies to a plan document that states no `## Anchor lines` **Record the Structural line** call. Write no line and name `/superdev:setup`, whose re-run offers the call. Only the store write is skipped, as **The anchor check** states.
+
 **Deleting the draft.** Applies once the Definition of Done is durably in the slice store. Delete the draft and the slice draft.
 
 **Settling the seeded intent.** Applies to a plan started from an intent record or a local intent file, once the scope is filed (a new plan or an append) and every dropped direction and every `Load-bearing commitment` it carried has a durable home (§2) or was resolved out loud. Ask once: is the intent fully planned? Settle only the intent the user picked, and leave every other intent untouched.
 
 | Answer | A record | A local file |
 |---|---|---|
-| Fully planned | Make the store's `## Intent record` **Close it** call with a comment naming the scope anchor, the feature label, and every finding id this scope planned as `#<record> F<n>`. **Close it** posts that comment itself. | Delete it. |
-| Not fully planned | Post a comment naming the scope anchor, the feature label, and what this scope planned, with every finding id it planned as `#<record> F<n>`. Leave the record open, so the next plan offers it again. | Keep it. |
+| Fully planned | Make the store's `## Intent record` **Close it** call with a comment naming the scope anchor's reference, its Scope name, and every finding id this scope planned as `#<record> F<n>`. **Close it** posts that comment itself. | Delete it. |
+| Not fully planned | Post a comment naming the scope anchor's reference, its Scope name, and what this scope planned, with every finding id it planned as `#<record> F<n>`. Leave the record open, so the next plan offers it again. | Keep it. |
 
 **A failed settle.** Applies to a comment or close that fails. Report it once. The filed scope stands, its records, ledger, and branch as written, and a record already closed is no error.
 
@@ -391,4 +406,4 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The release answer.** Applies to the release question. The answer is the user's, so **wait for it**; an authorization to run the whole chain unattended is not that answer. A correction the user names on seeing the list is applied to the store before the question is put again.
 
-**The last act.** Applies once the release answer is applied. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`, where a run was opened. When this run's `prototype push` recorded a branch, publish the snapshot next, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state`, so the record reaches the anchor's run state. Then print the next command with the feature label resolved, carrying the real label this plan wrote, in the shape the store document states, by `plan-contract.md`'s *A shared anchor* → **The route**: slices under two or more repository components → `/superdev:conduct <feature-label>`; slices of exactly one other repository → a `First:` line naming that repository's checkout as where to run it, and `/superdev:implement <feature-label>` in the fence (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`); otherwise `/superdev:implement <feature-label>`. End on that Next block and start nothing, also when `/superdev:implement` started this plan: the operator starts implement.
+**The last act.** Applies once the release answer is applied. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step clear --root <run-root>`, where a run was opened. When this run's `prototype push` recorded a branch, publish the snapshot next, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state`, so the record reaches the anchor's run state. Then print the next command with the anchor reference resolved, carrying the real reference the store assigned the scope anchor, in the store's short form, by `plan-contract.md`'s *A shared anchor* → **The route**: slices under two or more repository components → `/superdev:conduct <anchor reference>`; slices of exactly one other repository → a `First:` line naming that repository's checkout as where to run it, and `/superdev:implement <anchor reference>` in the fence (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`); otherwise `/superdev:implement <anchor reference>`. End on that Next block and start nothing, also when `/superdev:implement` started this plan: the operator starts implement.

@@ -23,7 +23,7 @@ the detour for one question that must run before it can be answered.
 forms, and names the branch local until a push of it is confirmed (`## The push and its teardown`).
 
 - **Local**: `Prototype: prototype/<slug> (local to the planner's clone)`.
-- **Pushed**: `Prototype: prototype/<scope>/<slug> on <remote>`, `<scope>` the feature label's slug and `<remote>` the
+- **Pushed**: `Prototype: prototype/<scope>/<slug> on <remote>`, `<scope>` the Scope name's slug and `<remote>` the
   remote the branch was pushed to.
 - **On a multi-repository plan**, either form names, right after the branch, the Repository component of the
   repository that holds the branch: `Prototype: prototype/<slug> in <component> (local to the planner's clone)`.
