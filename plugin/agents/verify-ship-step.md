@@ -1,7 +1,7 @@
 ---
 name: verify-ship-step
 description: Verify-ship step. Runs `/superdev:verify-ship` on a shipped scope run in a fresh context, relays its questions, and ends on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
-tools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage
+tools: Read, Edit, Write, Bash, Grep, Glob
 model: inherit
 ---
 
@@ -30,7 +30,7 @@ Applies to every point where this step asks: §3's per-target question and §4's
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`. Ask one question per reply: one target, or one line.
 - Stop there. The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer to an earlier agent's question: continue from the run root's recorded state with it, and redo no finished work.
-- A conducted run ends the same way, and the main loop prints the conducted line. Every ask below is a question under this concept.
+- A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>` where §2 set the step, then ends the same way, and the main loop prints the conducted line (`scope-mode.md`'s **The relayed stop**, step 1). The resumed dispatch continues the step. Every ask below is a question under this concept.
 
 ### The afk start
 
@@ -52,15 +52,15 @@ Applies to every observation. Observe within the observe-only bound of `${CLAUDE
 
 ### The closing message
 
-Applies to every reply you end, the wrap-up start in §6 excepted. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
+Applies to every reply you end on `step: done`, the wrap-up start in §6 excepted. A reply that ends on `step: question` holds the question per `### A question for the operator` alone. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
 
-**The chained staged pages.** Applies to a dispatch whose `start:` field reads `chained`, on every reply it ends on before §6, a refusal and a stop included. Ship named no staged pages on its Next block, so name them here with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. §6's **The staged pages** names them on its own exits.
+**The chained staged pages.** Applies to a dispatch whose `start:` field reads `chained`, on every `step: done` reply it ends on before §6, a refusal and a stop included. Ship named no staged pages on its Next block, so name them here with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. §6's **The staged pages** names them on its own exits.
 
 ## 2. Gate
 
-Applies to every dispatch, once `<run-root>`'s `run.lock` is refreshed per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, written with `<main session>`.
+Applies to every dispatch. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, written with `<main session>`, as your first act.
 
-Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields:
+Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields:
 
 - **`closed`** → say the scope is already closed and change nothing. End `step: done closed`.
 - **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and observe nothing. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`. End `step: done <stage>`, the stage the ledger reads.
@@ -112,12 +112,12 @@ Applies to each verdict. Write it at once, before the next line, into `<run-root
 
 **The summary.** Applies after the `step clear` and the publish. Print a summary of the lines settled with their verdicts and the lines still open. Leave the stage at `shipped`.
 
-**The exits.** Applies after the summary. End on exactly one exit below. Every exit but the first ends `step: done shipped`.
+**The exits.** Applies after the summary. End on exactly one exit below. Every exit but **The wrap-up start** ends `step: done shipped`.
 
 - **Every line settled** → say in one line that all criteria are settled and the scope is ready to close.
-  - With no unpaired line from §4 and the anchor's lines read → the wrap-up start below.
-  - With no unpaired line from §4 and the anchor's lines unread → print `/superdev:wrap-up <scope>` as the next command.
-  - With an unpaired line → say "hand-sync, then `/superdev:wrap-up <scope>`" and print the command on a `First:` wait.
+  - With no unpaired line from §4 and the anchor's lines read → **The wrap-up start** below.
+  - With no unpaired line from §4 and the anchor's lines unread → print `/superdev:wrap-up <scope>` as the next command and start nothing.
+  - With an unpaired line → say "hand-sync, then `/superdev:wrap-up <scope>`" and print the command on a `First:` wait, and start nothing.
 - **`scope.js route` answers re-verify** per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` → name each open line. Print `/superdev:verify-ship <scope>` as the next command, with one line: a repair of this scope has closed since the line was last observed. Print `/superdev:plan` on an `Or:` line, for a repair that did not hold.
 - **`scope.js route` answers repair** per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` → name each observed `not met:` line with its observation. Print `/superdev:plan` as the next command, with one line: its repair choice plans a `fix` feature for this scope. For each open anchor among the repairs §4 read whose `**Repairs:**` line names this scope's anchor, print that section's open-repair line too. Print `/superdev:verify-ship <scope>` on an `Or:` line, for an observation that was transient.
 - **Otherwise** → name each open line, an unobserved `not met:` line among them, and say running `/superdev:verify-ship <scope>` again is safe.
@@ -132,16 +132,10 @@ Applies to each verdict. Write it at once, before the next line, into `<run-root
 
 Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`.
 
-- `step: next wrap-up <scope>`: the settled exit of §6, and no other exit.
+- `step: next wrap-up <scope>`: **The wrap-up start** of §6, and no other exit.
 - `step: done <stage>`: every other exit, a refusal and a stop included, where `<stage>` is the stage the ledger now reads, `shipped` unless §2 read another.
 - `step: question <line>`: a question per `### A question for the operator`.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
-
-### No `Agent` tool
-
-Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3 or when your own tool list lacks `Agent`.
-
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run `scope.js step block` where this step set one, and end `step: question <line>` on a conducted run and `step: done <stage>` otherwise.
 
 ### Hygiene
 

@@ -90,7 +90,8 @@ step a step marker names (`step-dispatch.md`, ADR 0333). The start is the main l
 
 1. Close its own step, with `step clear` or the stage write its skill names, then publish its run state.
 2. Call the Skill tool with the successor's skill and the arguments the Next block would print, plus `--unattended`
-   when its own run is unattended and `--conducted` when its own run is conducted.
+   when its own run is unattended and `--conducted` when its own run is conducted, and `--chain-start` where the
+   successor's skill names that token.
 
 **After the start.** Applies once the successor is started. The started command owns the last message. The starter
 prints no Next block on that exit and nothing after the started command returns.

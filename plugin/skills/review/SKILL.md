@@ -40,7 +40,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 - **Trailing description** → everything after a ` -- ` separator, or with no `--` a clear trailing natural-language sentence. It is `final-reviewer`'s `acceptance`.
 - **`--chained` wins over scope mode** → skip the next bullet and resolve the range ad-hoc, whatever the invoking checkout's `HEAD` is.
-- **Scope mode wins over both, otherwise.** Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` for what makes the resolved range a live superdev run. When it is, capture `<run-root>` and dispatch the scope review through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `step` `review`, the resolved range as `arguments:`, and the run root and scopetree of that run. Read no part of `review-scope-mode.md` here, and run no §0, §2, or §3 step in the main loop: the dispatch ends this invocation, and the agent's marker decides what follows.
+- **Scope mode wins over both, otherwise.** Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` for what makes the resolved range a live superdev run. When it is, capture `<run-root>` and dispatch the scope review through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `step` `review`, `start:` `typed`, the resolved range as `arguments:`, and the run root and scopetree of that run. Read no part of `review-scope-mode.md` here, and run no §0, §2, or §3 step in the main loop: the dispatch ends this invocation, and the agent's marker decides what follows.
 - **No trailing description** → run issue-ref discovery, as the next concept states.
 
 **Issue-ref discovery.** Applies when no trailing description is given and `docs/agents/issue-tracker.md` is configured. An explicit description always wins.

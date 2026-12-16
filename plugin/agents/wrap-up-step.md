@@ -1,7 +1,7 @@
 ---
 name: wrap-up-step
 description: Wrap-up step. Runs `/superdev:wrap-up` on a shipped scope run in a fresh context, relays its questions, and ends on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
-tools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage
+tools: Read, Edit, Write, Bash, Grep, Glob
 model: inherit
 ---
 
@@ -29,7 +29,7 @@ Applies to every point where this step asks: §4's per-entry question, an `accep
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`. Ask one question per reply.
 - Stop there. The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer to an earlier agent's question: continue from the run root's recorded state with it, and redo no finished work.
-- A conducted run ends the same way, and the main loop prints the conducted line. Every ask below is a question under this concept.
+- A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>` where §2 set the step, then ends the same way, and the main loop prints the conducted line (`scope-mode.md`'s **The relayed stop**, step 1). The resumed dispatch continues the step. Every ask below is a question under this concept.
 
 ### The afk start
 
@@ -45,15 +45,15 @@ Applies to every dispatch. Ask no extra question. §6's branch question is the o
 
 ### The closing message
 
-Applies to every reply you end. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
+Applies to every reply you end on `step: done`. A reply that ends on `step: question` holds the question per `### A question for the operator` alone. The reply holds the report, then the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block`, then the `step:` marker as its last line (`### The marker`).
 
-**The chained staged pages.** Applies to a dispatch whose `start:` field reads `chained`, on every reply it ends on before §7, a refusal and a stop included. The starter named no staged pages on its Next block, so name them here with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. §7's finish names them on its own exit.
+**The chained staged pages.** Applies to a dispatch whose `start:` field reads `chained`, on every `step: done` reply it ends on before §7, a refusal and a stop included. The starter named no staged pages on its Next block, so name them here with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. §7's finish names them on its own exit.
 
 ## 2. Stage and store
 
-Applies to every dispatch, once `<run-root>`'s `run.lock` is refreshed per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, written with `<main session>`.
+Applies to every dispatch. Refresh `<run-root>/run.lock` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The run lock`, written with `<main session>`, as your first act.
 
-Read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields:
+Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call, its `stage` and `pr` fields:
 
 - **`closed`** → say the scope is already closed and change nothing. On a shared anchor that is still open (§5's **A shared anchor**), run only §5's **The anchor-close check** instead: close the anchor when it passes, and otherwise name what remains. Either way write nothing to the ledger and clean up nothing. End `step: done closed`.
 - **Below `shipped`** (`planned`, `implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, `submitted`, or no line at all) → refuse and change nothing else. Name the command that comes first: `/superdev:submit-pr` for a scope short of `submitted`, `/superdev:ship` for `submitted`. End `step: done <stage>`, the stage the ledger reads.
@@ -190,16 +190,10 @@ End the finish on `step: done closed`.
 
 Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`.
 
-- `step: done closed`: the scope is closed, the cleanup ran, and the publish-kb line is printed above. It is the chain's last line.
+- `step: done closed`: §7's finish, where the scope is closed, the cleanup ran, and the publish-kb line is printed above, or §2's already-closed exit. It is the chain's last line.
 - `step: done <stage>`: a refusal, a stop, or a failed store call above, where `<stage>` is the stage the ledger now reads, `shipped` unless §2 read another.
 - `step: question <line>`: a question per `### A question for the operator`.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
-
-### No `Agent` tool
-
-Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3 or when your own tool list lacks `Agent`.
-
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run `scope.js step block` where this step set one, and end `step: question <line>` on a conducted run and `step: done <stage>` otherwise.
 
 ### Hygiene
 

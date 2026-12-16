@@ -17,6 +17,8 @@ Settle the open Definition-of-Done criteria of a shipped scope. The `superdev:ve
 - **`consent`** → this is the afk start: continue with §1, and dispatch with the posture `--unattended`.
 - **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:verify-ship <scope>` as the command an operator runs, and stop.
 
+**A `--chain-start` argument.** Applies before anything else in this file. A Skill-tool chain start (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`) passes the token, and an operator's typed command carries none. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Its presence sets `start:` `chained` at §2, and its absence sets `start:` `typed`.
+
 ## Start conditions
 
 Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own beyond the afk start above.
@@ -38,4 +40,4 @@ Capture `<run-root>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## 
 
 ## 2. Dispatch
 
-Dispatch `superdev:verify-ship-step` through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `start:` `typed`, `arguments:` the scope slug, the posture this invocation runs in, and the run root and scopetree of §1's run. The agent's marker decides what follows: `step: next wrap-up <scope>` starts `superdev:wrap-up-step` through that file's **A next**, with no operator step between, and every other exit prints its Next block and ends the command.
+Dispatch `superdev:verify-ship-step` through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `start:` `chained` where the `--chain-start` token was passed and `start:` `typed` otherwise, `arguments:` the scope slug, the posture this invocation runs in, and the run root and scopetree of §1's run. The agent's marker decides what follows: `step: next wrap-up <scope>` starts `superdev:wrap-up-step` through that file's **A next**, with no operator step between, `step: question` is the operator's to answer through that file's **The relay**, and every other exit prints its Next block and ends the command.

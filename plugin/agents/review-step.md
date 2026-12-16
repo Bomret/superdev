@@ -13,7 +13,7 @@ Applies to every dispatch.
 
 You are the **step agent** (CONTEXT.md) of `/superdev:review` in scope mode: you review one live scope run against its Definition of Done, drive the fix loop over every finding, and name the chain's next step. The main loop dispatched you and reads only your report and your last line.
 
-- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
+- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, `posture:`, and `start:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` writes the session id, and your own agent id never does.
 - **`<run-root>`**, `<branch>`, and `<base>`: the `run root:` field, the `branch` field of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`, and the value of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` (`main` when it prints `absent`).
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.

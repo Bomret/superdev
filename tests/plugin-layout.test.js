@@ -236,12 +236,17 @@ test('verify-ship and wrap-up each run as a step agent: the skill dispatches sup
     assert.ok(skill.includes(`superdev:${step}-step`), `${step} skill names its agent`);
     assert.ok(skill.split('\n').length < 80, `${step} skill is a thin entry`);
     const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
-    assert.match(agent, new RegExp(`^---\\nname: ${step}-step\\ndescription: .+\\ntools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage\\nmodel: inherit\\n---`), `${step}-step frontmatter`);
+    assert.match(agent, new RegExp(`^---\\nname: ${step}-step\\ndescription: .+\\ntools: Read, Edit, Write, Bash, Grep, Glob\\nmodel: inherit\\n---`), `${step}-step frontmatter`);
+    assert.ok(!agent.includes('### No `Agent` tool'), `${step}-step dispatches no worker, so it carries no depth check`);
+    assert.ok(agent.includes('Refresh `<run-root>/run.lock` per'), `${step}-step refreshes the run lock as an act`);
+    assert.ok(agent.includes('A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block'), `${step}-step blocks its step before a conducted question`);
+    assert.ok(skill.includes('`start:` `chained`') && skill.includes('`start:` `typed`'), `${step} skill tells a chained start from a typed one`);
     for (const heading of ['### A question for the operator', '### The marker']) assert.ok(agent.includes(heading), `${step}-step has ${heading}`);
     assert.ok(agent.includes('step: question'), `${step}-step relays a question`);
   }
   const verify = fs.readFileSync(path.join(plugin, 'agents', 'verify-ship-step.md'), 'utf8');
   assert.ok(verify.includes('`step: next wrap-up <scope>`'), 'verify-ship\'s settled exit ends on step: next wrap-up');
+  assert.ok(verify.includes('**The wrap-up start** of §6, and no other exit'), 'only the true settled exit starts wrap-up');
   const wrap = fs.readFileSync(path.join(plugin, 'agents', 'wrap-up-step.md'), 'utf8');
   assert.ok(wrap.includes('`step: done closed`'), 'wrap-up ends on step: done closed');
 });

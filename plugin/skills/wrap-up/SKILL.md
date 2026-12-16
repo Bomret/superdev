@@ -17,6 +17,8 @@ Check that a shipped scope is fully settled, then close its anchor and take the 
 - **`consent`** → this is the afk start: continue with §1, and dispatch with the posture `--unattended`.
 - **`none`, a refusal of the call (read as `none`), or no slug** → refuse before any write. Say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:wrap-up <scope>` as the command an operator runs, and stop.
 
+**A `--chain-start` argument.** Applies before anything else in this file. A Skill-tool chain start (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`) passes the token, and an operator's typed command carries none. Take it out of `$ARGUMENTS`, wherever it sits. It is never part of the scope slug. Its presence sets `start:` `chained` at §2, and its absence sets `start:` `typed`.
+
 ## Start conditions
 
 Applies to every start. Start this command only on one of the starts below. The command carries no unattended mode of its own beyond the afk start above.
@@ -39,4 +41,4 @@ Capture `<run-root>` per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## 
 
 ## 2. Dispatch
 
-Dispatch `superdev:wrap-up-step` through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `start:` `typed`, `arguments:` the scope slug, the posture this invocation runs in, and the run root and scopetree of §1's run. The agent's marker decides what follows: `step: question` is the operator's to answer through that file's **The relay**, and `step: done <stage>` ends the command on the Next block the agent printed, with the publish-kb line of a closed scope in it.
+Dispatch `superdev:wrap-up-step` through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`, with `start:` `chained` where the `--chain-start` token was passed and `start:` `typed` otherwise, `arguments:` the scope slug, the posture this invocation runs in, and the run root and scopetree of §1's run. The agent's marker decides what follows: `step: question` is the operator's to answer through that file's **The relay**, and `step: done <stage>` ends the command on the Next block the agent printed, with the publish-kb line of a closed scope in it.
