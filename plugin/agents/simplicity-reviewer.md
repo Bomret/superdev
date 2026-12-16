@@ -30,7 +30,7 @@ Scope with `git diff --stat <range>`. Scan once and report once.
 
 Applies to every dispatch.
 
-- Use read-only git only. A hook blocks `git merge`, `push`, `rebase`, `pull`, `subtree push`, `scope.js push`, `gh` and `tea pr merge`, and a `tea api` or `gh api` write to a pull request's `/merge` endpoint. Run no code-host merge or PR API call by any other route.
+- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, or `scope.js push`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
 - You list findings and apply none. The reviewed tree stays as you found it.
 
 ## Child agents

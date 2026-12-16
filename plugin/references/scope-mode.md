@@ -346,7 +346,8 @@ classify` reads:
 - `conducted: question <one-line question>` ends a relayed stop.
 - `conducted: ship-question <question>` ends submit-pr's relayed ship question, naming the scope, the repository's
   component, and the pull request. Only the operator's yes to it, typed in the conductor for that repository, starts
-  `/superdev:ship <scope> --conducted`, and submit-pr's resume starts it. A conducted submit-pr's ship question
+  `/superdev:ship <scope> --conducted`, and submit-pr's resume starts it. The same holds for the ship question a review or
+  document pass at `submitted` or the ship step itself raises. A conducted submit-pr's ship question
   replaces the attended one and the unattended **No ship question**. It is the one relayed stop that offers a merge, and
   carried consent starts no conducted ship (INV-0221).
 - `conducted: waiting` ends a wait on a sibling repository's blocker or on a gate.

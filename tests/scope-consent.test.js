@@ -19,7 +19,8 @@ after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 // One `step` record per step event (`step set <name>`, `step block [<name>]`, `step clear`), as `lib/trace-log.js` writes it.
 const line = (event) => {
-  const [, op, name] = event.split(' ');
+  const [first, op, name] = event.split(' ');
+  if (first === 'consent') return JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'consent', op, source: name }) + '\n';
   return JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'step', op, ...(name === undefined ? {} : { name }) }) + '\n';
 };
 const SUBMIT = ['step set submit', 'step clear'];
@@ -112,6 +113,20 @@ test('A hand edit a writing verb resealed reads as its records say.', () => {
   assert.match(err, /trace\.jsonl in .* was changed outside scope\.js/, 'the reseal warns: ' + err);
   assert.strictEqual(fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8'), [...SUBMIT, ...SHIP_BLOCKED].map(line).join(''), 'the reseal writes no record');
   assert.strictEqual(verdict(root), 'carried');
+});
+
+test('--conducted reads yes only for a recorded yes that no ship step has started on.', () => {
+  const fresh = (events) => {
+    const r = call(['consent', '--conducted', '--root', rootWith(events)]);
+    assert.ok(r.ok, r.err);
+    return r.out;
+  };
+  assert.strictEqual(fresh([...SUBMIT, 'consent record yes']), 'yes', 'a yes before any ship step is the relayed yes');
+  assert.strictEqual(fresh([...SUBMIT, 'consent record yes', ...SHIP_BLOCKED]), 'none', 'a yes a blocked ship step already used is carried');
+  assert.strictEqual(fresh([...SUBMIT, 'consent record yes', ...SHIP_BLOCKED, 'consent record yes']), 'yes', 'a new yes after the block is fresh');
+  assert.strictEqual(fresh([...SUBMIT, 'consent record typed']), 'none', 'a typed command is no relayed yes');
+  assert.strictEqual(fresh([...SUBMIT, ...SHIP_BLOCKED]), 'none', 'carried consent is no relayed yes');
+  assert.strictEqual(fresh([...SUBMIT, 'consent record yes', 'step set review', 'step clear']), 'yes', 'a later non-ship step leaves the yes fresh until a ship step starts');
 });
 
 test('Refusals: a missing --root, a non-directory --root, and an extra argument each exit 1.', () => {

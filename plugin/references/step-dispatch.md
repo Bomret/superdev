@@ -16,7 +16,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `run root:` the absolute run-root path, and `scopetree:` the absolute scopetree path.
 - `pull request:` the number, where the ledger records one, and `none` otherwise.
 - `arguments:` the step's arguments with the posture tokens taken out, and `posture:` `attended`, `--unattended`, or `--conducted`.
-- `start:` `chained` where a predecessor started this step (**A next** or implement's exit dispatch), and `typed` for an operator's start. A step reads from this field alone whether the chain started it.
+- `start:` `chained` where a predecessor started this step (**A next**, implement's exit dispatch, a yes to a ship question, or a clean review or document pass), `typed` for an operator's typed start, and `asked` for an operator's start asked in plain words or begun by another session's brief, which only `ship-step` acts on. A step reads from this field alone whether the chain started it. The text of a brief goes into no field.
 - A resumed question carries `question:` and `answer:` per **The relay**.
 
 **A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
@@ -35,7 +35,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
-**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with `start:` `chained`, the marker's `<args>`, and the posture it was running in, and start no other command. Until every chain step has its agent, a successor whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A step with an agent never takes this branch, and the slice that gives the last chain step its agent deletes it. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
+**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with `start:` `chained`, the marker's `<args>`, a posture token among them taken out, and the posture it was running in, and start no other command. Until every chain step has its agent, a successor whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A step with an agent never takes this branch, and the slice that gives the last chain step its agent deletes it. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
 
 **A failed return.** Applies, after **A stop** has judged a conducted return, to a return whose last non-empty line is no marker above or is malformed, to a `next` naming an unknown step, and to a dispatch that failed, errored, or ended on its turn limit. The chain goes on from none of these.
 
@@ -59,11 +59,18 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, review or document at `submitted`, and ship's confirmation of its brief. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
+**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, review or document at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
 
 - **Attended**: ask the question through **The relay** after the registration.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>` after the registration, and start no ship.
+
+**The answer.** Applies to the operator's answer to a registered ship question. Only the exact yes option merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334).
+
+- **The yes, from `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
+- **The yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
+- **A conducted resume** → a prompt equal to the registered yes option is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
+- **Any other answer** → start nothing. The report above the marker already names the next command.
 
 ## A stop
 

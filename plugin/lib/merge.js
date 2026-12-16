@@ -13,7 +13,7 @@ const { fail } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { drivePath } = require('./drive-path.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
-const { consentKind } = require('./consent.js');
+const { consentKind, conductedBy } = require('./consent.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
@@ -89,8 +89,13 @@ function verbMerge(cwd, root, args) {
   if (titleFile === undefined) refuse('--title-file needs the path of the pull request title');
   const scope = path.basename(root);
 
-  if (consentKind(cwd, root, session) === 'none') {
+  const kind = consentKind(cwd, root, session);
+  if (kind === 'none') {
     refuse(`no recorded consent for scope ${scope}; nothing merged. Give consent with /superdev:ship ${scope}`);
+  }
+  // Residual (INV-0221): this judges the kind alone. That the yes is one no earlier ship step used rests on the ship step's `consent --conducted` read.
+  if (kind !== 'yes' && conductedBy(root, session)) {
+    refuse(`a conducted run merges only on the operator's relayed yes to its ship question, and scope ${scope} reads ${kind}; nothing merged`);
   }
   if (stopInForce()) refuse(`a conductor's stop is in force for scope ${scope}; nothing merged`);
 

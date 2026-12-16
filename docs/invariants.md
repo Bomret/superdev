@@ -10,11 +10,11 @@ joined by hyphens there as a check id, and fails an id that the registry does no
 ### INV-0001
 
 Class: architecture
-Statement: No superdev command commits to the base branch, with two exceptions: `/superdev:ship`'s merge of the pull request through the host's merge API, pinned to the tested head (ADR 0096), and `/superdev:setup`'s push offer, which commits and pushes only the configuration files that run wrote, and only when the operator chooses the current branch (ADR 0282). Every other write a run makes lands on that run's own scope branch, in its own scopetree, except a prototype detour's commit, which lands on its own `prototype/<slug>` branch (INV-0210). No other command merges or pushes to the base branch with local git. The only local-git writes to the base branch are implement's ref-only fast-forward of the local base ref to the fetched remote tip, `git fetch . <tip>:refs/heads/<base>`, which git refuses when the base is checked out in any worktree or the update is not a fast-forward (ADR 0120), and the conductor's clearing of a `base` gate, `git merge --ff-only <remote>/<base>` in a producer checkout that is on that base branch with a clean working tree and no running session of its own (ADR 0305).
+Statement: No superdev command commits to the base branch, with two exceptions: the ship step's merge of the pull request through `scope.js merge`, pinned to the tested head (ADR 0096, ADR 0334), and `/superdev:setup`'s push offer, which commits and pushes only the configuration files that run wrote, and only when the operator chooses the current branch (ADR 0282). Every other write a run makes lands on that run's own scope branch, in its own scopetree, except a prototype detour's commit, which lands on its own `prototype/<slug>` branch (INV-0210). No other command merges or pushes to the base branch with local git. The only local-git writes to the base branch are implement's ref-only fast-forward of the local base ref to the fetched remote tip, `git fetch . <tip>:refs/heads/<base>`, which git refuses when the base is checked out in any worktree or the update is not a fast-forward (ADR 0120), and the conductor's clearing of a `base` gate, `git merge --ff-only <remote>/<base>` in a producer checkout that is on that base branch with a clean working tree and no running session of its own (ADR 0305).
 Concepts: Base branch, Scope branch, Scopetree, Run root
 Breaks: silently
-Check: scripts/drift-check.js `no-base-branch-commit` — no shipped prose instructs a commit to the base branch, other than the two admitted sites: ship's host-API merge and setup's push offer. Conduct's base-gate fast-forward names its target `<remote>/<base>`, which the check does not read as the base branch
-Paths: plugin/skills/**, plugin/references/**
+Check: scripts/drift-check.js `no-base-branch-commit` — no shipped prose instructs a commit to the base branch, other than the two admitted sites: `plugin/agents/ship-step.md`'s `scope.js merge` and setup's push offer. Conduct's base-gate fast-forward names its target `<remote>/<base>`, which the check does not read as the base branch
+Paths: plugin/skills/**, plugin/agents/**, plugin/references/**
 
 ### INV-0002
 
@@ -87,7 +87,7 @@ Concepts: No verdict, Containment
 Statement: A spawn whose own bound expired, whether or not its kill succeeded, carries no verdict, on `plugin/scripts/scope.js`, `plugin/lib/containment.js`, `plugin/lib/push.js`, the shared local git reads in `plugin/lib/git-spawn.js`, `plugin/lib/main-work-tree.js`, and `plugin/lib/branch-delete.js`, which carry a bound by default (ADR 0290), and the `plugin/skills/ship/SKILL.md` and `plugin/skills/submit-pr/SKILL.md` skills. No gate reads its absence as a pass, and no assertion about behaviour stands on it. Such a spawn is reported as killed, never as a decision it never made. A spawn that never started carries a Spawn failure instead, which this rule does not govern (ADR 0087).
 Breaks: silently
 Check: tests/spawn-verdict.test.js — the helper's throw-or-not and message for the killed, never-started, EPIPE-but-decided, and genuinely-decided result shapes; tests/scope-containment.test.js — the refetch asserts the kill signal rather than the clock; tests/scope-push.test.js — a refetch of base its bound ended prints `timed-out`, never `refused`; tests/git-spawn.test.js — a killed `rev-parse` refuses as no verdict from `resolveCommit` and `refResolves`, and a killed `ls-tree` or `show` answers `null` with no second spawn; tests/main-work-tree.test.js — a killed `mainWorkTree` read refuses, a caller's own `timeout` replaces the bound, and a read hung past the 60 s bound refuses with its signal named; tests/scope-branch-delete.test.js — a killed ref or `git remote` read prints one no-verdict line and exits nonzero, never `nothing-to-judge`; tests/scope-contained.test.js — a killed local read answers `not-contained` with the `local <verb> no verdict` mark; tests/scope-prune-containment.test.js and tests/slicetree-sweep.test.js — a hook that meets a killed read exits 0, writes nothing to stderr, and keeps its fallback
-Paths: plugin/scripts/scope.js, plugin/lib/containment.js, plugin/lib/push.js, plugin/lib/git-spawn.js, plugin/lib/main-work-tree.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, tests/**
+Paths: plugin/scripts/scope.js, plugin/lib/containment.js, plugin/lib/push.js, plugin/lib/git-spawn.js, plugin/lib/main-work-tree.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/agents/ship-step.md, plugin/agents/submit-pr-step.md, tests/**
 
 ### INV-0010
 
@@ -122,7 +122,7 @@ Concepts: Run lock, Live implement run
 Statement: `/superdev:implement` entering a run root it did not itself create in this invocation reads the ledger's stage and the lock's freshness before its first write into that run. Any stage other than `planned`, with a lock under an hour old, is a live implement run: attended, the caller asks before writing; unattended, it blocks. A `planned` stage, or a stale or absent lock, imposes no such stop. This governs `/superdev:implement`'s own entry alone — `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, and `/superdev:ship`'s ordinary hand-off is each the chain's own single designed entry, not a case this rule tests, and `/superdev:plan` keeps its own separate, narrower check (triage #510).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/references/implement-full-resume.md
+Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/references/implement-full-resume.md, plugin/agents/submit-pr-step.md
 
 ### INV-0014
 
@@ -158,7 +158,7 @@ Concepts: File run, Suite record, Run trace
 Statement: A slice implementer, a lite controller, and a fix cycle run only file runs (`scope.js test path`) of the test files their own work names or changes: one per increment and one final run at their tip. No run of theirs is wide. Where `docs/agents/verification.md`'s `## CI` names no check, `/superdev:implement`'s run handoff runs the full command once, after the last slice lands, and records its result; where `## CI` names checks, no full run happens locally in the scope, and the named checks are ship's evidence (INV-0191). `/superdev:ship` reuses a green record at the head it merges, and carries it to a later head only across a delta it can attribute: a delta of test files and Markdown, each changed test file one the run trace already ran by name, takes a passing file run of its changed test files at that head; any other delta needs a passing run of the `## Complete selector` command over the delta's paths at that head, where that section names one; a delta that changes the run configuration, and any delta with neither, has ship run the full command. No verb writes a carried record. A full run at a head that failed in exactly one test file counts green once that file alone passes at that head. A failed run whose commit reads `unknown` refuses every reuse and carry it could stand against (INV-0009, ADR 0255, ADR 0313).
 Breaks: silently
 Check: tests/scope-suite-record.test.js, tests/scope-suite-carry.test.js, tests/scope-suite-complete.test.js, tests/scope-suite-rerun.test.js, tests/scope-suite-config.test.js — the suite record's read and write, and `suite reusable`'s tip-match, carry, selector, and rerun cases
-Paths: plugin/references/run-handoff.md, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/test-selection.md, plugin/lib/suite-base-get.js, plugin/lib/test-verb.js, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/submit-pr/**, plugin/skills/ship/**, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/scripts/scope.js
+Paths: plugin/references/run-handoff.md, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/test-selection.md, plugin/lib/suite-base-get.js, plugin/lib/test-verb.js, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/submit-pr/**, plugin/skills/ship/**, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/scripts/scope.js, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0018
 
@@ -230,7 +230,7 @@ Concepts: Stage, Ledger
 Statement: Only `/superdev:submit-pr` writes the `submitted` stage, and only after opening the pull request. Only `/superdev:ship` writes the `shipped` stage, and only once the pull request has merged — through its own pinned merge, or by adopting a merge someone made by hand. `scope.js adopt --shipped`, run by `/superdev:plan`'s repair choice, `/superdev:verify-ship`, and `/superdev:wrap-up`, writes a ledger reading `shipped` only as a copy of the stage the anchor's own `## Run state` snapshot already records, so it moves no stage (INV-0132).
 Breaks: silently
 Check: none — no single-writer pin
-Paths: plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md
+Paths: plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0026
 
@@ -293,7 +293,7 @@ Concepts: Run lock, Scope mode
 Statement: `/superdev:review`, `/superdev:document`, `/superdev:submit-pr` and `/superdev:ship` refresh an existing `run.lock`'s mtime and never create one.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/scope-mode.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md
+Paths: plugin/references/scope-mode.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0033
 
@@ -311,7 +311,7 @@ Concepts: Stage
 Statement: `/superdev:submit-pr` warns when the ledger shows a skipped review or doc pass, and does not refuse on it.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/submit-pr/SKILL.md
+Paths: plugin/skills/submit-pr/SKILL.md, plugin/agents/submit-pr-step.md
 
 ### INV-0035
 
@@ -645,7 +645,7 @@ Concepts: Candidate set, Run root, Stage
 Statement: One section, `scope-mode.md`'s `## Resolving an empty argument`, owns how an empty argument resolves. Each run-taking command names only its own candidate set and cites that section. A caller that cannot ask lists the candidates and stops. A command may add its own step after that cascade finds no candidate, and the step still reports every run root with its stage before it acts: `/superdev:review` reads standing code of the whole repository there (ADR 0165).
 Breaks: silently
 Check: `tests/publish-kb-scope.test.js` (more than one pending scope and no `--scope`: lists every scope with its page count)
-Paths: plugin/references/scope-mode.md, plugin/skills/implement/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/review/SKILL.md, plugin/scripts/publish-kb.js
+Paths: plugin/references/scope-mode.md, plugin/skills/implement/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/review/SKILL.md, plugin/scripts/publish-kb.js, plugin/agents/submit-pr-step.md
 
 ### INV-0078
 
@@ -767,10 +767,10 @@ Paths: plugin/lib/kb-backend.js, plugin/lib/kb-staged-page.js, plugin/references
 
 Class: process
 Concepts: Pinned merge, Suite record, Stage
-Statement: A merge superdev makes lands only a scope-branch head whose full-suite evidence `/superdev:ship` read for that exact head (ADR 0255). Where `docs/agents/verification.md` at the head names CI checks, the evidence is every named check green on that SHA, judged by `scope.js ci` (INV-0191). Otherwise it is a suite record `scope.js suite reusable` accepts (INV-0017 states the full rule), or ship's own green local run of the full command on the head. The record is accepted directly, across Markdown-only commits (ADR 0128), across a delta of Markdown and test files a file run named, on a passing file run of those files at the head, across any other delta on a passing `test selector --since` run under the complete-selector declaration (ADR 0175, ADR 0313), or, for a record that reads red at the head or at an ancestor of it followed only by Markdown-only commits, on its one recorded rerun (ADR 0172, ADR 0189). That is either such a head, or `/superdev:ship`'s own conflict-free merge of base into the scope branch, tested green before it lands on the local path, and pushed and waited on through `scope.js ci --wait` on the CI path (ADR 0280). The merge is pinned to that head, so a head that moved after the test is refused by the host. It never forces past the host's branch protection or required approvals. A red result `suite reusable` does not accept, a denied result, a local run that carries no verdict, a named check that is missing, pending, finished not green, or failed, a check status that cannot be read or judged, or a conflicting result lands nothing, and neither does a head whose suite record review invalidated for a standing unresolved defect (ADR 0096, ADR 0105).
+Statement: A merge superdev makes lands only a scope-branch head whose full-suite evidence the ship step read for that exact head (ADR 0255), and it lands through `scope.js merge` alone (ADR 0334). Where `docs/agents/verification.md` at the head names CI checks, the evidence is every named check green on that SHA, judged by `scope.js ci` (INV-0191). Otherwise it is a suite record `scope.js suite reusable` accepts (INV-0017 states the full rule), or ship's own green local run of the full command on the head. The record is accepted directly, across Markdown-only commits (ADR 0128), across a delta of Markdown and test files a file run named, on a passing file run of those files at the head, across any other delta on a passing `test selector --since` run under the complete-selector declaration (ADR 0175, ADR 0313), or, for a record that reads red at the head or at an ancestor of it followed only by Markdown-only commits, on its one recorded rerun (ADR 0172, ADR 0189). That is either such a head, or `/superdev:ship`'s own conflict-free merge of base into the scope branch, tested green before it lands on the local path, and pushed and waited on through `scope.js ci --wait` on the CI path (ADR 0280). The merge is pinned to that head, so a head that moved after the test is refused by the host. It never forces past the host's branch protection or required approvals. A red result `suite reusable` does not accept, a denied result, a local run that carries no verdict, a named check that is missing, pending, finished not green, or failed, a check status that cannot be read or judged, or a conflicting result lands nothing, and neither does a head whose suite record review invalidated for a standing unresolved defect (ADR 0096, ADR 0105).
 Breaks: silently
 Check: scripts/drift-check.js `code-management-no-force` — no code-management document forces a merge; tests/scope-suite-record.test.js, tests/scope-suite-carry.test.js, tests/scope-suite-complete.test.js, tests/scope-suite-rerun.test.js — `suite reusable`, the verb that decides reuse; final-reviewer's invariant compliance judges ship's pinned-merge and not-green-lands-nothing clauses
-Paths: plugin/skills/ship/**, plugin/references/code-management-*.md, plugin/scripts/scope.js, plugin/lib/suite-base-get.js
+Paths: plugin/skills/ship/**, plugin/agents/ship-step.md, plugin/references/code-management-*.md, plugin/scripts/scope.js, plugin/lib/merge.js, plugin/lib/suite-base-get.js
 
 ### INV-0093
 
@@ -779,7 +779,7 @@ Concepts: Unattended run, Stage
 Statement: Only the operator's answer moves a scope past its open pull request. The operator types `/superdev:ship`, asks for it, answers yes to the one ship question `/superdev:submit-pr` asks, or types `/superdev:afk`, which consents for its whole afk set (INV-0225). Submit-pr asks the ship question only where `docs/agents/verification.md` at the tip holds no `## CI` configuration error and the open recorded a pull request number (ADR 0255, ADR 0280). The ship question names the pull request, says nobody has reviewed it, and says a yes merges it now, or, where the tip names CI checks, once every named check is green. Where `docs/agents/code-management.md` at the tip carries the check-status read script, ship waits up to 60 minutes for those checks, and without it ship refuses while a check is pending. Every unattended run ends at `/superdev:submit-pr`, which asks no ship question on it, unless afk consent covers its scope (INV-0225). Without that consent, `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` each run no unattended start, and ship refuses an `--unattended` argument. No model starts any of the three unless the operator typed the command, asked for it, or answered yes to submit-pr's ship question, or another session's brief asked for it, or, under afk consent, submit-pr started ship and ship started verify-ship and wrap-up on its route (INV-0225), or, for ship, a clean scope review or a document pass on a scope at `submitted` started it where the run trace shows carried consent (the latest ship step after the scope's last submit step ended blocked, which a declined question whether to merge with unresolved entries standing never leaves), or, for verify-ship and wrap-up, ship started it on its route, or, for wrap-up, verify-ship started it at its exit where every Definition-of-Done line is settled, no line waits for a hand-sync of the anchor's criterion text, and the anchor's lines were read. Ship started from another session's brief asks the operator one yes confirming the command before any write, and a brief is never merge consent. A started command keeps every gate and every ask it has when typed, and none of the three asks an extra question on any other start, except the one deploy-gate ask a ship started under carried consent makes where its deploy gate shows a changed posture, target, or named-check list (ADR 0268). A start under afk consent asks no question at all. Ship, verify-ship, and wrap-up take a standing answer, and ship's refusal blocks the anchor and closes its step with `step clear` (INV-0227, ADR 0306). The three skills' descriptions and their own gates carry that bound, because the platform does not (ADR 0096, ADR 0106, ADR 0132, ADR 0157, ADR 0224, ADR 0230, ADR 0253, ADR 0268).
 Breaks: silently
 Check: scripts/drift-check.js `past-pr-skills` — none of ship, verify-ship, and `plugin/references/response-shapes.md` names `--from-ship`; final-reviewer's invariant compliance judges ship's refusal, the ship question, and the start conditions; partial: nothing stops a model that ignores a description
-Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/references/review-scope-mode.md, plugin/skills/document/**, plugin/references/document-procedure.md, plugin/skills/ship/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**
+Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/references/review-scope-mode.md, plugin/skills/document/**, plugin/references/document-procedure.md, plugin/skills/ship/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0094
 
@@ -815,7 +815,7 @@ Concepts: Deploy posture, Deploy target, Scope anchor
 Statement: Only `/superdev:ship` runs a deploy target's command. It runs one only under the repository's `auto` deploy posture, only after the pull request has merged, and only in a tree checked out at the merge commit. No other command deploys, and no unattended run deploys, except a ship that afk consent started where the deployment document carries the unattended-deploy opt-in (ADR 0101, ADR 0306, INV-0228).
 Breaks: silently
 Check: scripts/drift-check.js `deploy-runner-exclusivity` — no skill, agent, or reference names a deploy target's command as something it runs, unless ship is the subject running it, and ship's skill and plugin/references/deployment.md are excepted; final-reviewer's invariant compliance judges the auto, after-merge, and merge-commit conditions
-Paths: plugin/skills/ship/**, plugin/references/deployment.md, plugin/skills/verify-ship/**
+Paths: plugin/skills/ship/**, plugin/references/deployment.md, plugin/skills/verify-ship/**, plugin/agents/ship-step.md
 
 ### INV-0099
 
@@ -824,7 +824,7 @@ Concepts: Deploy posture, Deploy target, Scope anchor, Definition of Done (DoD),
 Statement: After the merge, only `/superdev:wrap-up` closes a scope anchor. It closes one only when the pull request has merged, every Definition-of-Done criterion is a settled line, noted `met:` or `accepted:`, and every deploy target listed on the anchor is recorded `deployed`. A failed close changes neither the stage nor the run's scaffolding. A failed `auto` target keeps the anchor open, and a later ship resumes at the first target not yet deployed. On a shared anchor, a repository's wrap-up closes its own slices and closes the anchor only once every slice in every repository is closed and every Definition-of-Done line on the anchor is settled; otherwise it leaves the anchor open and writes no verdict on a sibling's line (ADR 0101, ADR 0106, ADR 0285).
 Breaks: silently
 Check: `tests/scope-ledger.test.js` for the ledger's deploy record; final-reviewer's invariant compliance judges ship's stop and wrap-up's close gate
-Paths: plugin/skills/ship/**, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/skills/wrap-up/**
+Paths: plugin/skills/ship/**, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/skills/wrap-up/**, plugin/agents/ship-step.md
 
 ### INV-0104
 
@@ -833,7 +833,7 @@ Concepts: Deploy posture, Deploy target
 Statement: Under the `auto` deploy posture, `/superdev:ship` runs a deploy target's command only from a `docs/agents/deployment.md` whose every change the operator was shown. A change the merge commit carries against the tested head, and on a merge ship did not gate itself the pull request's own change, is printed and confirmed before the first target runs (ADR 0104).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/**
+Paths: plugin/skills/ship/**, plugin/agents/ship-step.md
 
 ### INV-0105
 
@@ -887,7 +887,7 @@ Concepts: Next block, Chain start, Response shape
 Statement: Every message that `/superdev:brainstorm`, `/superdev:plan`, `/superdev:implement`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`, `/superdev:wrap-up`, `/superdev:sweep`, or `/superdev:review-tests` ends on closes with the Next block that `references/response-shapes.md` defines, and nothing follows it. This holds for a refusal, a blocked stop, an ad-hoc run, an unattended run, and a command with no successor. A command in the chained posture prints none. A command that starts its successor at a chain start prints no Next block on that exit. It prints nothing after the started command returns. The chain's last message is the Next block of the command that stopped it. None of those commands puts up a session card, calls the session tool, or asks a Start or Stop question about its next command. Each of those skills cites the reference and restates none of the block's shape (ADR 0113, ADR 0224, ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md
+Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0112
 
@@ -932,7 +932,7 @@ Concepts: Stage, Scope anchor, Definition of Done (DoD), Deploy target
 Statement: `/superdev:ship`'s final hand-off, `/superdev:status`'s routing of a `shipped` run, `/superdev:document`'s leave-alone hand-off, run init's shipped-run stops, `/superdev:verify-ship`'s end, and `/superdev:wrap-up`'s hand-off from a closed repair to its original apply one rule, stated once in `references/shipped-run.md`, so all name the same next command for the same run state: for a run holding a `not met:` note `/superdev:verify-ship` wrote, which carries the repair citation, `/superdev:verify-ship` with `/superdev:plan`'s repair choice as the alternative once a closed anchor's `**Repairs:**` line names the run, the line's `not met:` note does not yet cite that anchor in its repair citation, and no open anchor's line names the run, and `/superdev:plan`'s repair choice or `/superdev:verify-ship` again otherwise, an open anchor's line outranking every closed one and adding a line that names each open repair; otherwise `/superdev:verify-ship` or `/superdev:wrap-up`, a `not met:` note written before merge counting as a line still to verify (ADR 0116, ADR 0124).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/run-init.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/run-init.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/agents/ship-step.md
 
 ### INV-0117
 
@@ -977,7 +977,7 @@ Concepts: Staged page, Next block, Stage
 Statement: `/superdev:ship`'s post-merge hand-off, `/superdev:verify-ship`'s end message, and `/superdev:wrap-up`'s finish name a scope's staged pages by one rule, stated once in `references/shipped-run.md`, from a page count read in the same run. A count of zero names nothing. A command that starts its successor names none on that exit: ship's verify-ship and wrap-up routes and verify-ship's settled exit. The chain's last message names them, whichever of verify-ship or wrap-up ends it and whether it finishes, refuses, or stops (ADR 0119, ADR 0224, ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md
+Paths: plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/agents/ship-step.md
 
 ### INV-0124
 
@@ -1022,7 +1022,7 @@ Concepts: Controller, Scope branch, Suite record
 Statement: No hook runs a test suite on a merge. A slice merge into the scope branch runs no suite. Implement's base merge runs no suite. The integrated scope's first full-suite verification is the run handoff's one full run, where `docs/agents/verification.md` names no CI check, or the named checks ship waits on (ADR 0255, ADR 0313). Ship's merge of the base is followed by a full-suite gate that ship takes itself. Where named CI checks are recorded, ship runs no local suite on the merged tip: it pushes it and waits on the named checks for the pushed head through `scope.js ci --wait` (INV-0191, ADR 0280). On the local path the gate is met by a suite record `scope.js suite reusable` accepts at the merged tip, by a carry, or by the recorded rerun, each without a green full run at the merged tip: a carried tip writes no suite record, and a rerun's record stays `red`. Otherwise the merging step runs `scope.js test full`, and that run's result is the suite record. INV-0017 states which records, carries, and reruns count.
 Breaks: silently
 Check: scripts/drift-check.js `implement-no-full-run` — no implement document instructs a full run outside the run handoff's one run
-Paths: plugin/hooks/hooks.json, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/skills/ship/SKILL.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md
+Paths: plugin/hooks/hooks.json, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/skills/ship/SKILL.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/references/run-handoff.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
 
 ### INV-0130
 
@@ -1059,7 +1059,7 @@ Concepts: Numbering collision, Scope branch, Base branch
 Statement: A scope branch never reaches the base branch carrying a numbering collision. The base step at implement start moves each colliding number of the scope to the next free one before it merges the base. After the move, no line the scope branch added still cites the old number, except a line the attended operator kept as a legitimate citation of it. `/superdev:ship` merges nothing while one stands. In this repository, the test run fails while two ADRs share a number (ADR 0126).
 Breaks: silently
 Check: tests/scope-citations-collisions.test.js — the collision verb reports a same-number ADR with a different slug, and an invariant id, that base holds; tests/scope-citations-collisions.test.js — the citations verb reports an added line citing an old number, and none for a longer number or an unchanged line; scripts/drift-check.js `adr-numbers` — no two ADRs in docs/adr/ share a number
-Paths: plugin/scripts/scope.js, plugin/lib/citations.js, plugin/lib/collisions.js, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/references/merge-conflicts.md, plugin/skills/ship/SKILL.md
+Paths: plugin/scripts/scope.js, plugin/lib/citations.js, plugin/lib/collisions.js, plugin/references/scope-mode.md, plugin/references/scope-branch.md, plugin/references/merge-conflicts.md, plugin/skills/ship/SKILL.md, plugin/agents/ship-step.md
 
 ### INV-0135
 
@@ -1266,7 +1266,7 @@ Concepts: Chain start, Run root, Next block
 Statement: A chain command takes its state from its own arguments and the run root, never from the conversation that preceded it. Started with the arguments its predecessor's Next block prints, it behaves the same when its predecessor started it in the same conversation, after `/clear`, and in a new session (ADR 0176, ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it; a fact only a conversation holds has no file a test could read
-Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0173
 
@@ -1392,7 +1392,7 @@ Concepts: Definition of Done (DoD), Settled line, Open line, Tick
 Statement: A Definition-of-Done line's state is decided by its verdict note, never by its checkbox. A line noted `met:` or `accepted:` is settled; a line noted `not met:` or `ceiling:`, or carrying no note, is open. Every command that judges a line's state applies this one rule, so a line wrap-up calls open is a line verify-ship observes (ADR 0247).
 Breaks: silently
 Check: scripts/drift-check.js `dod-box-rule` — no shipped prose judges a line by its box; tests/scope-dod-line.test.js — `scope.js dod-line` writes exactly the lines in `mods/superdev-view/hooks/dod-fixtures.ts`, which `mods/superdev-view/hooks/parse.test.ts` counts by their note, and the tag and verdict patterns in `mods/superdev-view/hooks/parse.ts` read as `plugin/lib/dod-line.js`'s
-Paths: mods/superdev-view/hooks/parse.ts, plugin/references/dod-ticks.md, plugin/references/shipped-run.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/agents/doc-writer.md, plugin/references/review-scope-mode.md, plugin/agents/final-reviewer.md, plugin/references/plan-repair.md, plugin/skills/submit-pr/SKILL.md, plugin/references/run-handoff.md, plugin/references/plan-contract.md
+Paths: mods/superdev-view/hooks/parse.ts, plugin/references/dod-ticks.md, plugin/references/shipped-run.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/agents/doc-writer.md, plugin/references/review-scope-mode.md, plugin/agents/final-reviewer.md, plugin/references/plan-repair.md, plugin/skills/submit-pr/SKILL.md, plugin/references/run-handoff.md, plugin/references/plan-contract.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0191
 
@@ -1401,7 +1401,7 @@ Concepts: Named check, Pinned merge, Suite record
 Statement: Where `docs/agents/verification.md` at the merged head names CI checks, `/superdev:ship` merges a pull request only when every named check reads green on the exact head SHA it pins the merge to. A named check that is missing, pending, or failed on that SHA lands nothing, and a check not named counts for nothing. Where several reports on that SHA carry one name, every one of them reads green. Ship runs no local full or whole-repo command on that path, and writes no suite record from the check status (ADR 0255).
 Breaks: silently
 Check: `tests/scope-ci.test.js` holds the verdict of `scope.js ci`; final-reviewer's invariant compliance judges ship's CI gate and the hand-merge adopt
-Paths: plugin/skills/ship/**, plugin/references/code-management-*.md, plugin/scripts/scope.js, plugin/lib/ci.js, plugin/lib/verification.js
+Paths: plugin/skills/ship/**, plugin/references/code-management-*.md, plugin/scripts/scope.js, plugin/lib/ci.js, plugin/lib/verification.js, plugin/agents/ship-step.md
 
 ### INV-0192
 
@@ -1419,7 +1419,7 @@ Concepts: Suite record, File run
 Statement: `/superdev:review` starts no full-suite run on its own, in scope mode or ad hoc, in every repository: its fix loop runs file runs, except one `scope.js test full` at a fix cycle's tip where the cycle closes a red full-suite result that names no failed test file, and the scope's full-suite evidence is the run handoff's record or the named CI checks, taken at `/superdev:ship`. An ad-hoc review runs the full command only where the operator asks for it, and never under `--chained`. `/superdev:submit-pr` runs no full-suite run before it opens the pull request (ADR 0255, ADR 0313).
 Breaks: silently
 Check: scripts/drift-check.js `scope-review-no-full-run` — the review prose instructs no full run outside the ad-hoc operator-asked clause; final-reviewer's invariant compliance judges the review and submit-pr prose
-Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/agents/final-reviewer.md, plugin/skills/submit-pr/**
+Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/agents/final-reviewer.md, plugin/skills/submit-pr/**, plugin/agents/submit-pr-step.md
 
 ### INV-0194
 
@@ -1502,7 +1502,7 @@ Concepts: Scope branch, Containment, Code host
 Statement: Every superdev step that reaches a remote, a push of the scope branch, a fetch of base, or a containment refetch, names the `Remote:` value of `docs/agents/code-management.md` or a remote its caller passed explicitly. With neither, the step reaches no remote; no step falls back to a remote named `origin`.
 Breaks: silently
 Check: tests/scope-open.test.js — `open` with no `--remote` refetches from the configured remote, and with no `Remote:` value refetches nothing; tests/remote.test.js — the top-level `Remote:` value from a subdirectory, and null with none; tests/scope-contained.test.js — the configured remote and the no-remote local verdict; tests/scope-config.test.js — `config remote` prints what `resolveRemote` returns; tests/run-state-ref.test.js — the run-state push names the configured remote, and with none sends nothing
-Paths: plugin/lib/plan-open.js, plugin/lib/contained.js, plugin/lib/containment.js, plugin/lib/remote.js, plugin/lib/run-state-ref.js, plugin/lib/config.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/references/shipped-run.md, plugin/references/scope-branch.md, plugin/references/code-management-*.md
+Paths: plugin/lib/plan-open.js, plugin/lib/contained.js, plugin/lib/containment.js, plugin/lib/remote.js, plugin/lib/run-state-ref.js, plugin/lib/config.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/references/shipped-run.md, plugin/references/scope-branch.md, plugin/references/code-management-*.md, plugin/agents/ship-step.md
 
 ### INV-0204
 
@@ -1556,7 +1556,7 @@ Concepts: Controller, Scopetree, Commit convention
 Statement: Every local merge commit superdev instructs in a scopetree, a slice merge, the integration-branch merge, or a merge that brings base in, carries a message that follows the repository's commit convention, passed to git as a message file written outside every worktree through a quoted heredoc, so the shell expands none of its text, and its body names the merged branch or commit. A merge commit the repository's commit-msg hook refuses is escalated to the operator, and blocks an unattended run; superdev never bypasses the hook, never commits the refused merge itself, and never invents a message to satisfy it.
 Breaks: silently
 Check: scripts/drift-check.js `merge-message-required` — no shipped prose instructs a local merge commit without a message
-Paths: plugin/references/implement-full.md, plugin/references/implement-full-resume.md, plugin/references/scope-branch.md, plugin/references/merge-conflicts.md, plugin/references/plan-authoring.md, plugin/skills/ship/SKILL.md
+Paths: plugin/references/implement-full.md, plugin/references/implement-full-resume.md, plugin/references/scope-branch.md, plugin/references/merge-conflicts.md, plugin/references/plan-authoring.md, plugin/skills/ship/SKILL.md, plugin/agents/ship-step.md
 
 ### INV-0210
 
@@ -1602,7 +1602,7 @@ Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
 Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
-Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
 
 ### INV-0216
 
@@ -1639,7 +1639,7 @@ Concepts: Staged page, Merge stamp, Knowledge base
 Statement: publish-kb sends no staged page of a scope whose merge stamp the base has moved past, or whose comparison with the base it cannot make (an unreadable or malformed stamp, a stamp or base ref the checkout cannot resolve, a configuration or git read that fails), unless the operator answered the staleness stop with the override. The stop comes before any backend call and keeps every staged page. A staging directory with no merge stamp takes no staleness check. The merge stamp is no staged page and no stray: `scope.js status` reports no stray for it, and the abandon inventory's page count leaves it out (ADR 0302).
 Breaks: silently
 Check: tests/kb-staleness.test.js — a stamp the base has moved past, and an unresolvable stamp, each publish nothing without the override and publish with it; tests/scope-ledger.test.js and tests/scope-abandon.test.js — a stamp beside a staged page is no stray and no counted page
-Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-merge-stamp.js, plugin/lib/status.js, plugin/lib/abandon.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md
+Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-merge-stamp.js, plugin/lib/status.js, plugin/lib/abandon.js, plugin/skills/publish-kb/SKILL.md, plugin/skills/ship/SKILL.md, plugin/agents/ship-step.md
 
 ### INV-0220
 
@@ -1653,10 +1653,10 @@ Check: none — final-reviewer's invariant compliance judges it
 
 Class: safety
 Concepts: Conductor, Conducted run, Carried consent
-Statement: Under `--conducted`, a repository's `/superdev:ship` starts only on the operator's yes to that repository's own submit-pr ship question, typed in the conductor session and relayed verbatim. A yes for another repository or to any other question is no merge consent, and carried consent never starts a conducted ship.
+Statement: Under `--conducted`, a repository's `/superdev:ship` starts only on the operator's yes to that repository's own registered ship question (the one submit-pr, a review or document pass at `submitted`, or the ship step itself raises), typed in the conductor session and relayed verbatim. A yes for another repository or to any other question is no merge consent, and carried consent, or a yes a ship step already started on, never starts a conducted ship. Under a conducted run lock, `scope.js merge` requires a recorded `yes`; that a yes no earlier ship step used rests on the ship step's start read (`scope.js consent --conducted`), because the trace cannot tell a wait's block and set from a new dispatch.
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md
+Check: tests/scope-consent.test.js — `consent --conducted` reads a fresh recorded yes only; tests/scope-merge.test.js — a conducted run merges on a recorded yes and refuses typed consent and carried consent that holds no yes; final-reviewer's invariant compliance judges the ship step's start read
+Paths: plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/agents/ship-step.md, plugin/agents/submit-pr-step.md, plugin/lib/consent.js, plugin/lib/merge.js
 
 ### INV-0222
 
@@ -1692,7 +1692,7 @@ Concepts: Afk consent, Afk set, Unattended run
 Statement: Under `--unattended`, `/superdev:submit-pr` starts `/superdev:ship`, and ship, `/superdev:verify-ship`, and `/superdev:wrap-up` run an unattended start, only where the afk record is `running`, lists the scope's anchor in its afk set with that anchor's own state `running`, and records the invoking session's id as that anchor's child session. Any other unattended start of the three refuses before any write. An anchor outside the set the operator saw printed at the start of the afk run never gains that consent during the run.
 Breaks: silently
 Check: tests/scope-afk.test.js — `afk consent` prints `consent` only for a scope whose anchor a `running` record lists as `running` under the given child session; final-reviewer's invariant compliance judges the four skills' gates
-Paths: plugin/lib/afk-record.js, plugin/scripts/scope.js, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+Paths: plugin/lib/afk-record.js, plugin/scripts/scope.js, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0226
 
@@ -1710,7 +1710,7 @@ Concepts: Afk consent, Carried consent
 Statement: A ship that afk consent started and that refuses the merge blocks the scope anchor in the slice store with a comment naming the reason, and closes its ledger step with `step clear`, never `step block`. No afk ship refusal leaves carried consent, so the next attended review at `submitted` starts no ship without the operator.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/SKILL.md
+Paths: plugin/skills/ship/SKILL.md, plugin/agents/ship-step.md
 
 ### INV-0228
 
@@ -1719,7 +1719,7 @@ Concepts: Afk consent, Deploy posture
 Statement: Under posture `auto`, a ship that afk consent started runs a deploy target's command only where `docs/agents/deployment.md`, read at the merge commit's first parent and at the merge-base of the tested head and the merge commit, both reads carrying the line and the merge commit itself never read, carries `Unattended deploy: allowed`. Without that line it merges, records each target `pending`, runs no target, and leaves the scope anchor open and unblocked, so the anchor and its dependents wait for the operator.
 Breaks: silently
 Check: tests/scope-config.test.js — `config unattended-deploy` prints `allowed` only for that line; final-reviewer's invariant compliance judges ship's deploy step
-Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md
+Paths: plugin/lib/config.js, plugin/skills/ship/SKILL.md, plugin/references/deployment.md, plugin/agents/ship-step.md
 
 ### INV-0229
 
@@ -1891,7 +1891,7 @@ Concepts: Related defect, Triage record, Ledger, Unresolved defect
 Statement: A related defect a run meets leaves the chain only fixed, or as an Unresolved defect after the scope review's fix-loop cap, never as a triage record alone. Its `**Related:**` ledger bullet stands until a re-review confirms the fix or the cap moves it to `**Unresolved:**`. A standing `**Related:**` bullet holds every pre-merge stage write from `reviewed` on, and refuses `/superdev:submit-pr` and `/superdev:ship`'s merge, naming `/superdev:review`. On the fix list it is Important or above, never Minor (ADR 0325).
 Breaks: silently
 Check: tests/scope-related.test.js — `related add` and `related resolve` write and remove the bullet, `get related` and `state` print it; final-reviewer's invariant compliance judges the capture, the fix list, and the gates
-Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js
+Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js, plugin/agents/submit-pr-step.md, plugin/agents/ship-step.md
 
 ### INV-0250
 
@@ -1936,7 +1936,7 @@ Concepts: Recorded consent, Carried consent, Afk consent, Step marker
 Statement: A scope's pull request merges into the base branch only through `scope.js merge`, which in the same call reads a recorded consent for that scope (a typed `/superdev:ship`, a recorded yes to its ship question, carried consent, or afk consent) and, finding none, refuses and merges nothing. The merge runs the code-host document's pinned-merge script, and no skill, agent, or reference names a host merge call outside that script. No step marker and no step agent's report is a consent (ADR 0334).
 Breaks: silently
 Check: tests/scope-merge.test.js — the merge verb's suite: consent refusal, the base branch's script, the title as data, a stop, a missing script, and each exit; final-reviewer's invariant compliance judges that no skill, agent, or reference names a host merge call outside the script
-Paths: plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md
+Paths: plugin/scripts/scope.js, plugin/skills/ship/SKILL.md, plugin/references/code-management-github.md, plugin/references/code-management-forgejo.md, plugin/agents/ship-step.md, plugin/lib/merge.js
 
 ### INV-0255
 

@@ -83,18 +83,18 @@ module.exports = ({ assert, path, fixture, found }) => {
 
   const offenders5b = found(
     scanScopetreeRunRootPaths(
-      fixture({ 'skills/ship/SKILL.md': 'Remove this run\'s scopetree: `.superdev/scopes/<scope>/scopetree`.\n' }),
+      fixture({ 'agents/ship-step.md': 'Remove this run\'s scopetree: `.superdev/scopes/<scope>/scopetree`.\n' }),
     ),
   );
   assert.equal(offenders5b.length, 1, 'flags the checkout-relative scopetree literal');
-  assert.equal(offenders5b[0].source, path.join('skills', 'ship', 'SKILL.md'), 'names ship.md');
+  assert.equal(offenders5b[0].source, path.join('agents', 'ship-step.md'), 'names ship-step.md');
 
   // the absolute form is clean, and a document outside the list is never read
   assert.equal(
     found(
       scanScopetreeRunRootPaths(
         fixture({
-          'skills/ship/SKILL.md': 'Remove this run\'s scopetree: `<run-root>/scopetree`.\n',
+          'agents/ship-step.md': 'Remove this run\'s scopetree: `<run-root>/scopetree`.\n',
           'references/scope-mode.md': 'git worktree add `.superdev/scopes/<scope>/scopetree` -b <branch>\n',
         }),
       ),

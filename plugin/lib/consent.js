@@ -11,6 +11,7 @@ const { readTrace, TRACE_FILE } = require('./trace-log.js');
 const { readBytes, stateOf, sameState, readSide } = require('./run-digest.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { coversScope } = require('./afk-record.js');
+const { readLock } = require('./run-lock.js');
 
 const isStep = (r, op, name) => r.kind === 'step' && r.op === op && (name === undefined || r.name === name);
 
@@ -42,14 +43,47 @@ function judge(records) {
   return held || (ship === 'blocked' ? 'carried' : 'none');
 }
 
+// The relayed yes a conducted ship step starts on (INV-0221): `yes` where the last `consent` record after the last submit step is a `yes` and no
+// ship step has been set since, so a yes a ship step already started on, one that blocked included, reads `none`. Typed, carried, and afk
+// consent read `none`.
+function freshYes(records) {
+  const start = lastSubmit(records);
+  if (start < 0) return 'none';
+  let fresh = false;
+  for (const r of records.slice(start + 1)) {
+    if (r.kind === 'consent' && r.op === 'record') fresh = r.source === 'yes';
+    else if (isStep(r, 'set', 'ship')) fresh = false;
+  }
+  return fresh ? 'yes' : 'none';
+}
+
 // `consent --root` prints `typed`, `yes`, `carried`, `afk`, or `none`. A trace that differs from the digest sidecar reads `none`, and so does an
 // absent trace with no afk consent. Read-only verbs skip `checkRun`, so the digest comparison lives here. Afk consent reads the afk record only
 // where `--session` names a session id (the main session's, which every step dispatch carries) and the run's own slug is the scope.
+// `--conducted` prints `yes` or `none` by `freshYes` alone.
 function verbConsent(cwd, root, args) {
+  const conducted = args.includes('--conducted');
+  if (conducted) args.splice(args.indexOf('--conducted'), 1);
   const session = takeOption(args, '--session', 'consent: ');
   if (args.length) fail(`consent: unrecognized argument "${args[0]}"`);
   if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`consent: --session "${session}" is not a session id`);
-  console.log(consentKind(cwd, root, session));
+  if (!conducted) {
+    console.log(consentKind(cwd, root, session));
+    return;
+  }
+  const bytes = readBytes(path.join(root, TRACE_FILE));
+  const sealed = bytes !== null && sameState(readSide(root).journal, stateOf(bytes));
+  console.log(sealed ? freshYes(readTrace(bytes.toString('utf8'))) : 'none');
+}
+
+// Whether `root`'s run lock reads `conducted <session>`: the main session conducts this run.
+function conductedBy(root, session) {
+  try {
+    const held = readLock(path.join(root, 'run.lock'), 'consent');
+    return held !== null && session !== undefined && held.first.toLowerCase() === `conducted ${session.toLowerCase()}`;
+  } catch {
+    return false;
+  }
 }
 
 // The verdict `consent --root` prints for a validated `session` (or none): the one read the pull-request merge verb shares.
@@ -69,4 +103,4 @@ function afkCovers(cwd, session, slug) {
   }
 }
 
-module.exports = { verbConsent, consentKind, judge, lastSubmit };
+module.exports = { verbConsent, consentKind, conductedBy, judge, freshYes, lastSubmit };
