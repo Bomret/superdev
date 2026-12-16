@@ -15,8 +15,10 @@ const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('./drive-path.js');
 
-// The agent names `hooks/spawn-guard.js` accepts as superdev's own, in every prefix spelling Claude Code may report.
-const AGENT_RE = /^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger)$/;
+// The agent names superdev ships, in every prefix spelling Claude Code may report, and the step agents among them.
+const STEP_NAMES = 'review-step|document-step|submit-pr-step|ship-step|verify-ship-step|wrap-up-step';
+const AGENT_RE = new RegExp(`^(superdev[:_-])?(implementer|slice-reviewer|simplicity-reviewer|final-reviewer|doc-writer|doc-reader|test-auditor|test-gap-auditor|slice-readiness-reviewer|intent-challenger|${STEP_NAMES})$`);
+const STEP_RE = new RegExp(`^(${STEP_NAMES})$`);
 const HINT_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) hint (\S+) ("(?:[^"\\]|\\.)*")$/;
 
 const STOP_RE = /^(\d+) (\d{4}-\d{2}-\d{2}T\S+Z) stop$/;
@@ -85,39 +87,22 @@ function archiveAll(dir) {
 const callerOf = (input) => {
   const id = typeof input.agent_id === 'string' ? input.agent_id : '';
   const type = typeof input.agent_type === 'string' ? input.agent_type : '';
-  return { controller: id === '', type, name: (AGENT_RE.exec(type) || [])[2] || null };
+  const name = (AGENT_RE.exec(type) || [])[2] || null;
+  return { controller: id === '', type, name, step: name !== null && STEP_RE.test(name) };
 };
 
-// Whether a hint aimed at `target` is for this caller. `--agent` compares agent names across every prefix spelling.
+// Whether a hint aimed at `target` is for this caller. `--agent` compares agent names across every prefix spelling. A `controller` hint
+// is for the main loop or a step agent, whichever claims it first, and never for a worker agent.
 function aims(target, caller) {
   if (target === '*') return true;
-  if (target === 'controller') return caller.controller;
+  if (target === 'controller') return caller.controller || caller.step;
   const wanted = AGENT_RE.exec(target);
   return !caller.controller && wanted !== null && caller.name === wanted[2];
 }
 
 const SUBAGENT_STOP = 'superdev: the operator stopped this conducted run. Stop and return at once: make no further tool call, and report where the work stands. (steer)';
-const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report) and end with the last line `conducted: stopped`. Only a `scope.js` call with the verb `step`, `reviewed` (`clear` or `check` only), `lock`, `get`, `state`, `trace`, `root`, or `section` passes. Calls may be joined by a newline, `;`, `&&`, `||`, or `|`, and every joined command must be such a call. No call may hold `&`, a substitution, or a `>` redirect, except the redirects `2>&1` and `>&2`. (steer)';
+const CONTROLLER_STOP = 'superdev: the operator stopped this conducted run. Close the current step as a relayed stop closes it (no blocked status, no store comment, no criterion ticked, no review recorded from a denied subagent\'s partial report): run `scope.js reviewed clear` before `scope.js step block`, then end with the last line `conducted: stopped`. Your Bash calls pass; your Agent, SendMessage, Edit, Write, and NotebookEdit calls are denied. (steer)';
 const CONTROLLER_DENIED = new Set(['Agent', 'SendMessage', 'Edit', 'Write', 'NotebookEdit']);
-// The path may end in either separator (a Windows path, ADR 0150) and sit in single or double quotes.
-// The verbs a stopped controller closes its step with: `step` blocks or clears it, and the rest read the run's state.
-const STOP_VERBS = new Set(['step', 'reviewed', 'lock', 'get', 'state', 'trace', 'root', 'section']);
-const SCOPE_CALL =/^\s*(?:node\s+)?["']?(?:[^\s"']*[\\/])?scope\.js["']?\s+(\S+)(?:\s+(\S+))?/;
-// `reviewed` passes only with `clear` or `check`: `reviewed set` would record a tip a stopped review never cleanly judged (INV-0201).
-const REVIEWED_SUBVERBS = new Set(['clear', 'check']);
-
-// Whether every command of a Bash call runs `scope.js` with a verb of `STOP_VERBS`: the raw text split on newlines, `;`, `&&`, `||`,
-// and `|`, a segment holding `&`, a substitution, or a `>` redirect other than `2>&1` or `>&2` refused. simplicity: a command built at run time slips past, as merge-guard's does (INV-0187 records this read).
-function runsOnlyScope(command) {
-  if (typeof command !== 'string') return false;
-  return command.split(/\n|;|&&|\|\||\|/).every((seg) => {
-    const m = SCOPE_CALL.exec(seg);
-    if (!m || /`|\$\(|<\(/.test(seg) || /[&>]/.test(seg.replace(/\d?>&\d/g, ''))) return false;
-    const verb = m[1].replace(/["'\\]/g, '');
-    if (!STOP_VERBS.has(verb)) return false;
-    return verb !== 'reviewed' || REVIEWED_SUBVERBS.has((m[2] || '').replace(/["'\\]/g, ''));
-  });
-}
 
 // The reason to deny one PreToolUse call while a stop entry is in force, or null. A stop wins over a pending hint: no hint is claimed.
 function stopReason(input, given) {
@@ -126,10 +111,7 @@ function stopReason(input, given) {
   try { entries = parseEntries(fs.readFileSync(path.resolve(drivePath(given)), 'utf8')); } catch { return null; }
   if (!entries || !entries.some((e) => e.kind === 'stop')) return null;
   if (!callerOf(input).controller) return SUBAGENT_STOP;
-  const ti = input.tool_input;
-  if (CONTROLLER_DENIED.has(input.tool_name)) return CONTROLLER_STOP;
-  if (input.tool_name === 'Bash' && !runsOnlyScope(ti && ti.command)) return CONTROLLER_STOP;
-  return null;
+  return CONTROLLER_DENIED.has(input.tool_name) ? CONTROLLER_STOP : null;
 }
 
 // The additionalContext the hook injects for one PreToolUse call, or null. Each matching pending hint is claimed by exclusive-creating

@@ -10,7 +10,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { OURS } = require('../plugin/hooks/spawn-guard.js');
 const { AGENT_RE, appendHint, appendStop } = require('../plugin/lib/steering.js');
 
 const plugin = path.join(__dirname, '..', 'plugin');
@@ -69,11 +68,24 @@ test('two implementer calls racing deliver the hint exactly once', async () => {
   assert.strictEqual(results.filter((o) => o !== '').length, 1);
 });
 
-test('--agent controller reaches only a call without agent_id', () => {
+const STEPS = ['review-step', 'document-step', 'submit-pr-step', 'ship-step', 'verify-ship-step', 'wrap-up-step'];
+
+test('--agent controller reaches the main loop or a step agent and never a worker agent', () => {
   const file = steeringFile(['controller', 'for the controller']);
   assert.strictEqual(context(run(implementer(), file)), null);
   assert.strictEqual(context(run(reviewer, file)), null);
+  assert.strictEqual(context(run(call({ agent_id: 'g', agent_type: 'general-purpose' }), file)), null);
   assert.match(context(run(call(), file)), /for the controller/);
+});
+
+test('a controller hint goes to the first claimer among the main loop and a step agent, in every prefix spelling', () => {
+  for (const step of STEPS) {
+    for (const prefix of ['', 'superdev:', 'superdev_', 'superdev-']) {
+      const file = steeringFile(['controller', 'for the step']);
+      assert.match(context(run(call({ agent_id: 's', agent_type: `${prefix}${step}` }), file)), /for the step/, `${prefix}${step}`);
+      assert.strictEqual(context(run(call(), file)), null, 'the main loop finds it taken');
+    }
+  }
 });
 
 test('no target reaches the first call of any agent, the controller included', () => {
@@ -152,15 +164,17 @@ test('with a stop in force the controller is denied Agent, SendMessage, Edit, Wr
   assert.strictEqual(run(call({ tool_name: 'Read' }), file).status, 0);
 });
 
-test('with a stop in force the controller\'s Bash call passes only where each command runs scope.js with a verb a stopped step closes with', () => {
+test('with a stop in force the controller\'s Bash call passes whatever its text', () => {
   const file = stopFile();
-  const S = 'node "/p/plugin/scripts/scope.js"';
-  for (const c of [`${S} step block --root /r`, `${S} state --root /r | ${S} trace`, `scope.js step block; ${S} trace`, `${S} get anchor --root /r`, `${S} lock --root /r`, `${S} root x`, `${S} section f`, `${S} reviewed clear --root /r`, `${S} reviewed clear --root /r && ${S} step block --root /r`, `${S} reviewed check --branch b --base main --root /r`]) {
+  for (const c of ['ls', '', 'node "/p/plugin/scripts/scope.js" step block > src/x.js', 'rm -rf x\nls']) {
     assert.strictEqual(run(bash(c), file).status, 0, c);
   }
-  for (const c of [`${S} state | grep x`, `${S} push --root /r`, `${S} abandon x`, `${S} discard x`, `${S} publish x`, `${S} step block; ${S} push`, `${S} reviewed set abc --root /r`, `${S} reviewed`, `${S} reviewed clear; ${S} reviewed set x`,`${S} test full`, `${S} test path a -- node a`, 'git push', `git push && ${S} step block --root /r`, `${S} step block\nrm -rf x`,
-    `${S} step block || ls`, `${S} step block & ls`, `${S} step block $(ls)`, 'ls', '']) {
-    denied(run(bash(c), file), /conducted: stopped/);
+});
+
+test('with a stop in force a step agent\'s and a worker\'s Bash call are denied whatever its text', () => {
+  const file = stopFile();
+  for (const type of ['superdev:review-step', 'superdev:implementer']) {
+    denied(run(bash('node "/p/plugin/scripts/scope.js" step block', { agent_id: 'a', agent_type: type }), file), /stop and return at once/);
   }
 });
 
@@ -180,14 +194,6 @@ test('a controller call a stop lets through claims no entry and delivers no pend
   for (const n of [1, 2, 3]) assert.ok(!fs.existsSync(`${file}.taken.${n}`), `taken.${n}`);
 });
 
-test('a scope.js call with a redirect to a file, a backslash path, or a single-quoted path is judged as the call it is', () => {
-  const file = stopFile();
-  denied(run(bash('node "/p/scope.js" state > src/x.js'), file), /conducted: stopped/);
-  for (const c of ['node "C:\\p\\plugin\\scripts\\scope.js" step block', "node '/p/plugin/scripts/scope.js' step block", 'node "/p/scope.js" state 2>&1']) {
-    assert.strictEqual(run(bash(c), file).status, 0, c);
-  }
-});
-
 test('a file with no stop denies nothing, and a malformed file with a stop line denies nothing', () => {
   assert.strictEqual(run(bash('git push'), steeringFile(['*', 'x'])).status, 0);
   const bad = stopFile();
@@ -195,6 +201,9 @@ test('a file with no stop denies nothing, and a malformed file with a stop line 
   assert.strictEqual(run(implementer(), bad).status, 0);
 });
 
-test('the lib\'s agent-name pattern is the spawn-guard hook\'s OURS', () => {
-  assert.strictEqual(AGENT_RE.source, OURS.source);
+test('the lib\'s agent-name pattern accepts each superdev agent and each step agent in every prefix spelling, and nothing else', () => {
+  for (const name of [...STEPS, 'implementer', 'slice-reviewer', 'doc-writer']) {
+    for (const prefix of ['', 'superdev:', 'superdev_', 'superdev-']) assert.ok(AGENT_RE.test(`${prefix}${name}`), `${prefix}${name}`);
+  }
+  for (const name of ['general-purpose', 'Explore', 'other:review-step', 'review-step-x']) assert.ok(!AGENT_RE.test(name), name);
 });

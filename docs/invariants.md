@@ -1079,15 +1079,6 @@ Breaks: silently
 Check: the `scope.js dod-check` suite — a Definition of Done whose `Release risk:` lines leave a category unnamed is refused (INV-0189); that a category is named exactly once stays final-reviewer's invariant compliance judgement
 Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md
 
-### INV-0141
-
-Class: safety
-Concepts: Guardrail
-Statement: merge-guard reads no shell words and requires no module (ADR 0227). For a call that carries `agent_id` it denies one raw-text rule: a line, read after a backslash-newline is joined, that holds a lead word (`git`, `gh`, `tea`, or `scope.js`, in any letter case, at the line's start or after whitespace, `/`, a backslash, a quote, a backtick, `;`, `&`, `|`, or `(`) and later a verb word (`push`, `merge`, `rebase`, `pull`, or `m` after `tea`; the lower-case `abandon` counts only as the first word after `scope.js` (in any letter case), read with every quote and backslash removed so `"abandon"`, `'abandon'`, and `ab""andon` count, so `--root …/scopes/abandon` and `feat/abandon` hold no verb), a verb word being bounded on both sides by the line's ends, whitespace, `/`, a quote, a backtick, `;`, `&`, `|`, `)`, `<`, or `>`. So `git -C /x merge main`, `rtk git push`, `\git push`, `/usr/bin/git rebase main`, `gh api -X PUT repos/o/r/pulls/1/merge`, `node "…/scope.js" push`, `node "…/scope.js" abandon apply`, and `git stash push` are denied, and `git add src/push.ts`, `dod-merge`, and `merge-guard.test.js` hold no verb. A commit message holding a verb passes when written through a heredoc on the lines after the command, as long as no line of the heredoc holds a lead word followed by a verb word, and the denial message names that form and that limit. A path or ref segment that is a verb word denies its line too (`git add src/push/notify.ts`, `git log feat/merge`), The denial message names that case. It offers two rewrites: naming a file through a parent directory whose path holds no verb segment, or leaving the command to the controller. A call with no `agent_id` passes whatever its text, and a deliberately obfuscated command (`G=git; $G push`) is outside the rule. A whole command that is one progress-log append passes unchecked (ADR 0300): its first line is `cat >> "<path>" <<'SUPERDEV_TEXT_EOF'` alone, the path double-quoted, holding a `.superdev/scopes/` segment, ending in `.md`, with no `..` segment and no `"`, `$`, backtick, backslash, or line break, and only empty lines follow the first line exactly equal to `SUPERDEV_TEXT_EOF`, lines split on LF alone. Every other shape gets the line check.
-Breaks: silently
-Check: tests/merge-guard.test.js — a subagent's call is denied for each spelling of a lead word and verb word above and allowed where the line holds no verb word, the controller's call passes, and the denial names the heredoc form and its limit, and the path-segment case and its rewrite; a progress-log append whose body quotes an integration verb passes, and each departure from its shape is denied
-Paths: plugin/hooks/merge-guard.js
-
 ### INV-0143
 
 Class: process
@@ -1133,15 +1124,6 @@ Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md
 
-### INV-0152
-
-Class: safety
-Concepts: Implementer, Slicetree, Invoking checkout, Guardrail
-Statement: A dispatched implementer's Edit, Write, or NotebookEdit call never lands in a working tree of a repository that holds a superdev run outside that repository's main-working-tree `.superdev/` directory, nor under that repository's main `.git/` directory, its linked working trees' and submodules' gitdirs included, whatever the target's spelling. A git directory spelled by its real path outside `<repo>/.git` (a `.git` symlink's target, a `--separate-git-dir` directory), or through a symlinked `.git` in another letter case, is outside this rule. The guard knows the implementer by the hook input's agent type `implementer` after a `superdev:`, `superdev_`, or `superdev-` prefix, matched case-sensitively; a bare `implementer` is an adopter's own agent and passes. A call the guard cannot judge passes, and Bash writes are outside this rule (ADR 0148, ADR 0309).
-Breaks: silently
-Check: tests/tree-guard.test.js — an implementer write into the main checkout, into another linked working tree, into the main `.git/` (through a `.git` that is a symlink included), into a linked working tree's gitdir, and into a submodule's gitdir under `.git/modules/` is denied for each agent-type spelling above, one into a slicetree, a run root, a repository holding no run, or a bare repository holding no run inside the main checkout passes, and every other caller passes without a git call, a bare `implementer` and another plugin's `implementer` included; tree-guard fences exactly the implementer spellings the spawn guard reads as superdev's; on Windows the suite also denies a write spelled with backslashes, forward slashes, a lower-case drive, an 8.3 name, or through a junction to an absolute target, and through a UNC admin share where the runner offers one, printing its skip where it does not, and passes a write to an unmapped drive or a UNC host with no DNS entry, the hook terminating on its own
-Paths: plugin/hooks/tree-guard.js, plugin/lib/main-work-tree.js, plugin/hooks/hooks.json
-
 ### INV-0153
 
 Class: architecture
@@ -1182,9 +1164,9 @@ Paths: plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md
 
 Class: safety
 Concepts: Guardrail
-Statement: Each guardrail reads its own hook input and writes its own decision with code in its own file. A guardrail loads every plugin module it uses through a guarded require, and it keeps the failure posture it documents for each module on its own: when one module cannot load, when only some of its modules load, and when a function of a loaded module throws. merge-guard and spawn-guard require no module (INV-0141, INV-0230). tree-guard allows (ADR 0148). scope-prune and slicetree-sweep remove nothing (ADR 0151).
+Statement: Each guardrail reads its own hook input and writes its own decision with code in its own file. A guardrail loads every plugin module it uses through a guarded require, and it keeps the failure posture it documents for each module on its own: when one module cannot load, when only some of its modules load, and when a function of a loaded module throws. scope-prune and slicetree-sweep remove nothing (ADR 0151).
 Breaks: silently
-Check: tests/merge-guard.test.js, tests/scope-prune-guards.test.js, tests/slicetree-sweep.test.js, tests/tree-guard.test.js — each runs its hook copied away from the modules it loads, with a stub module in each module's place that the test confirms was loaded, and asserts that hook's documented verdict; tests/spawn-guard.test.js runs its hook copied away from every plugin module and asserts the refusal; tests/scope-prune-guards.test.js also runs with its containment module throwing on load or carrying no probe, and asserts it prunes by tree comparison alone; tests/scope-prune-guards.test.js and tests/slicetree-sweep.test.js also run each hook with `plugin/lib/git-spawn.js` unloadable, missing a function the hook takes, or with one of those functions throwing, each beside a control stub that does prune or sweep, and assert that the hook prunes or sweeps nothing; tests/slicetree-sweep.test.js also runs a `parseBranchList` that throws for only one of two scopes, and asserts that the hook skips that scope and sweeps the other
+Check: tests/scope-prune-guards.test.js, tests/slicetree-sweep.test.js — each runs its hook copied away from the modules it loads, with a stub module in each module's place that the test confirms was loaded, and asserts that hook's documented verdict; tests/scope-prune-guards.test.js also runs with its containment module throwing on load or carrying no probe, and asserts it prunes by tree comparison alone; tests/scope-prune-guards.test.js and tests/slicetree-sweep.test.js also run each hook with `plugin/lib/git-spawn.js` unloadable, missing a function the hook takes, or with one of those functions throwing, each beside a control stub that does prune or sweep, and assert that the hook prunes or sweeps nothing; tests/slicetree-sweep.test.js also runs a `parseBranchList` that throws for only one of two scopes, and asserts that the hook skips that scope and sweeps the other
 Paths: plugin/hooks/*.js, plugin/lib/*.js
 
 ### INV-0162
@@ -1384,15 +1366,6 @@ Statement: Each record written to a run root's `trace.jsonl` sets that run root'
 Breaks: silently
 Check: tests/scope-trace.test.js — a trace record refreshes a two-hour-old lock with its bytes unchanged, creates no lock, leaves a symlinked lock's target, a directory lock, another run root's lock, and a removed run root as they were, refreshes nothing on a failed append, and a `step` record refreshes the lock
 Paths: plugin/lib/trace-log.js
-
-### INV-0187
-
-Class: architecture
-Concepts: Guardrail
-Statement: No shipped hook or module reads a Bash call's `tool_input.command`, except merge-guard's and test-guard's raw-text checks (ADR 0227, ADR 0312) and the steering hook's check, while a stop is in force, of whether the controller's call runs `scope.js` (ADR 0316).
-Breaks: silently
-Check: tests/plugin-layout.test.js — the files under `plugin/` that read the command field are merge-guard.js, test-guard.js, and the steering hook alone, and the same scan finds a fixture file outside `plugin/` that reads it
-Paths: plugin/hooks/*.js, plugin/lib/*.js, plugin/scripts/*.js
 
 ### INV-0188
 
@@ -1757,15 +1730,6 @@ Breaks: silently
 Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, on an untrusted trace, and after another writing verb or test run resealed an edited trace; final-reviewer's invariant compliance judges document's exits
 Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
 
-### INV-0230
-
-Class: safety
-Concepts: Child agent, Guardrail
-Statement: A superdev agent, a caller whose agent type carries a `superdev:`, `superdev_`, or `superdev-` prefix, spawns only `Explore`, `Plan`, or its own agent type in one of those prefixed spellings, and never with `isolation` set; a bare `subagent_type` naming its own agent is refused. A spawn by the controller, by a `claude --agent` main thread, or by an agent that is not superdev's, a caller with a bare agent type such as `implementer` included, passes unrestricted. The spawn guard requires no plugin module, so it holds when one fails to load (ADR 0307, ADR 0309).
-Breaks: silently
-Check: tests/spawn-guard.test.js — the allowed and refused spawns in every spelling, a bare self-spawn refused, `isolation` refused, the controller and non-superdev callers passing, a bare-typed caller included, every agent under `plugin/agents/` covered by its agent-name list, and the deny kept with the hook copied away from every plugin module
-Paths: plugin/hooks/spawn-guard.js, plugin/hooks/hooks.json
-
 ### INV-0231
 
 Class: process
@@ -1811,15 +1775,6 @@ Breaks: silently
 Check: tests/scope-test-verb-reuse.test.js — the reuse, the failing-run-after-pass rerun, a changed file, an untracked file, a Markdown edit, and a line without the field
 Symbols: verbTest
 Paths: plugin/lib/test-verb.js, plugin/lib/tree-hash.js, plugin/lib/trace-log.js, plugin/scripts/scope.js
-
-### INV-0236
-
-Class: architecture
-Concepts: Run trace, File run, Scopetree
-Statement: A Bash call, from the main session or a subagent, whose working directory lies in a scopetree or slicetree or whose command names such a tree's path, is denied when a line of it holds a runner text `docs/agents/verification.md`'s `## Test runners` lists and no `scope.js`; the denial names the `scope.js test path` form. A repository without the section gets no check. A progress-log append of the shape merge-guard exempts (ADR 0300) passes whole, except where its path holds a backslash (a native Windows `C:\…` path), which is judged line by line. The check reads raw text and no shell words (ADR 0312).
-Breaks: silently
-Check: tests/test-guard.test.js — the denial in a scopetree and a slicetree, a named tree path, the `scope.js` pass, the progress-log append pass and the shapes that stay denied, the denial's named rewrites, the plain checkout, and a repository without the section
-Paths: plugin/hooks/test-guard.js, plugin/hooks/hooks.json
 
 ### INV-0237
 
@@ -1989,8 +1944,8 @@ Class: architecture
 Concepts: Guardrail
 Statement: No hook and no `scope.js` verb under `plugin/` reads a Bash call's command text to decide anything, a conductor's stop included (ADR 0334).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it until a drift check scans for it
-Paths: plugin/hooks/**, plugin/lib/**
+Check: tests/plugin-layout.test.js — no `.js` file under `plugin/` reads a Bash call's `tool_input.command`, and the same scan finds a fixture file outside `plugin/` that reads it
+Paths: plugin/hooks/**, plugin/lib/**, plugin/scripts/**
 
 ### INV-0256
 
