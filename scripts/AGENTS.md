@@ -1252,7 +1252,7 @@ atomically (`lib/atomic-write.js`).
 `scope.js design name <text>` prints a free `draft-<slug>` name, adding `-2`, `-3` … while a page or source of that name
 exists. `scope.js design move <from> <to>` moves the source directory and then the page to the feature's name in the
 main working tree's `.superdev/design/`, replacing any already there, and refuses a `<to>` starting with `draft-` or
-naming the same page as `<from>` (`lib/design-page.js`, `tests/design-page.test.js`).
+naming the same page as `<from>` (`lib/design-sketch.js`, `tests/design-sketch.test.js`).
 
 The CLI exports nothing. `tests/sketch-render.test.js` runs it through its real argv on directories in a temporary
 directory, and pins the vendored file's sha256.

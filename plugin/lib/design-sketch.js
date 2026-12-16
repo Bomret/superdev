@@ -1,6 +1,6 @@
 'use strict';
 
-// design-page.js: the `design name` and `design move` verbs, which give a draft design page a free name and move a page and its source to the feature's name in the main working tree.
+// design-sketch.js: the `design name` and `design move` verbs, which give a draft design sketch a free name and move a page and its source to the feature's name in the main working tree.
 
 const fs = require('fs');
 const path = require('path');

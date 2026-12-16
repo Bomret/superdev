@@ -1,6 +1,6 @@
 'use strict';
 
-// Suite for `scope.js design name` and `design move` (lib/design-page.js) and the `draft-` label refusal: a free draft
+// Suite for `scope.js design name` and `design move` (lib/design-sketch.js) and the `draft-` label refusal: a free draft
 // name from an intent, the move of a page and its source to the feature's name from any checkout, and no feature label
 // that aliases a draft page. Real git repositories, a linked worktree for the cross-checkout case.
 
@@ -28,10 +28,10 @@ const template = templateOnce((dir) => {
   fs.writeFileSync(path.join(dir, 'README.md'), 'x\n');
   git(['add', '.'], dir);
   git(['commit', '-q', '-m', 'init'], dir);
-}, 'design-page-template-');
+}, 'design-sketch-template-');
 
 function fixture() {
-  const repo = copyFixture(template(), 'design-page-');
+  const repo = copyFixture(template(), 'design-sketch-');
   made.push(repo);
   const design = path.join(repo, '.superdev', 'design');
   return { repo, design };

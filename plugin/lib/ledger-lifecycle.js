@@ -104,7 +104,7 @@ function validateLabel(label) {
   if (!slug) fail(`label "${label}" has an empty slug segment`);
   if (!CHANGE_TYPES.includes(type)) fail(`label type "${type}" is not a change type (${CHANGE_TYPES.join(', ')})`);
   if (!SLUG_RE.test(slug)) fail(`label slug "${slug}" fails the scope-slug charset [a-zA-Z0-9][a-zA-Z0-9_-]*`);
-  if (slug.toLowerCase().startsWith(DRAFT_PREFIX)) fail(`label slug "${slug}" starts with the "${DRAFT_PREFIX}" prefix, which only a draft design page takes`);
+  if (slug.toLowerCase().startsWith(DRAFT_PREFIX)) fail(`label slug "${slug}" starts with the "${DRAFT_PREFIX}" prefix, which only a draft design sketch takes`);
   return { type, slug };
 }
 

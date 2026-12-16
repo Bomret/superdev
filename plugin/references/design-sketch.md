@@ -8,7 +8,7 @@
 # Design sketch
 
 A living HTML page that shows the operator the design the interview holds, and why. `skills/brainstorm/SKILL.md` and
-`skills/plan/SKILL.md` read this once the operator said yes to their design page question, or asked for a page later
+`skills/plan/SKILL.md` read this once the operator said yes to their design sketch question, or asked for a page later
 (ADR 0324).
 
 **The reader.** Applies to every page. Write it for the operator running the interview. It draws what the feature is
@@ -52,7 +52,7 @@ prints. It moves the page and its source together and replaces any page and sour
 and after diagrams you hold, and render, before the first direction or option is discussed.
 
 **Re-render on a shape change only.** Applies to every later turn. Re-render only when a decision settles, or when
-options that differ in shape are on the table. A message that re-rendered the page carries one line `Design page
+options that differ in shape are on the table. A message that re-rendered the page carries one line `Design sketch
 updated: <what changed>`.
 
 **One fact per fragment.** Applies to every write to `<src>`. Each update rewrites one fragment or adds one. Write
