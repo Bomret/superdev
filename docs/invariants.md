@@ -244,11 +244,11 @@ Paths: plugin/agents/implementer.md, plugin/references/implement-lite.md
 ### INV-0027
 
 Class: architecture
-Concepts: Feature label, Slice store, Epic, Depends-on
-Statement: On the GitHub store, a feature's slices are listed by feature label only: the slices are every labelled issue but the anchor. Neither the parent relation nor dependency relations decide which issues are slices; the parent relation identifies the root only.
+Concepts: Scope anchor, Slice store, Epic, Depends-on
+Statement: On the GitHub and Jira stores, a feature's slices are listed by parent: every child of the scope anchor, or the anchor alone when it is itself a slice. Dependency relations never decide which issues are slices.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md
 
 ### INV-0028
 
@@ -352,11 +352,11 @@ Paths: plugin/skills/**, plugin/agents/**, plugin/references/plan-contract.md, p
 ### INV-0041
 
 Class: architecture
-Concepts: Feature label, Slice store
-Statement: The feature label's notation is stated only by the active store document, and no command hardcodes a prefix. Every caller can still name its target.
+Concepts: Scope anchor, Feature label, Slice store
+Statement: Every chain command names a feature by its scope anchor's reference. No skill, agent, or shared reference names a per-feature label: only a store document defines one, and it maps the anchor reference to it. Every caller can still name its target.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/implement/SKILL.md, plugin/skills/plan/SKILL.md
+Paths: plugin/skills/*/SKILL.md, plugin/references/plan-contract.md
 
 ### INV-0042
 
@@ -370,8 +370,8 @@ Paths: plugin/agents/final-reviewer.md
 ### INV-0043
 
 Class: architecture
-Concepts: Feature label, Change type, Run root, Ledger, Scope branch
-Statement: The scope branch is the feature label verbatim, `<type>/<slug>`, and the run root is keyed on the slug alone. A command reads the branch from the ledger's `**Branch:**` line and never computes it from the slug.
+Concepts: Scope name, Change type, Run root, Ledger, Scope branch
+Statement: The scope branch is the scope name verbatim, `<type>/<slug>`, and the run root is keyed on the slug alone. The store carries the scope name only on the scope anchor's `**Scope:**` line, and in a store's own feature label where it has one. A command reads the branch from the ledger's `**Branch:**` line and never computes it from the slug.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-mode.md, plugin/references/run-state.md
@@ -524,7 +524,7 @@ Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugi
 
 Class: process
 Concepts: Triage record, Scope anchor
-Statement: A triage record's provenance names the feature label, the scope branch and the scope anchor's reference, and never a pull-request URL.
+Statement: A triage record's provenance names the scope branch and the scope anchor's reference, and never a pull-request URL.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
@@ -1877,7 +1877,7 @@ Paths: plugin/references/issue-tracker-*.md
 
 Class: correctness
 Concepts: Feature label, Scope anchor, Run root
-Statement: No store listing, routing decision, or feature-label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
+Statement: No store listing, routing decision, or label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each listing, route, and delete
 Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
@@ -1964,3 +1964,12 @@ Statement: Only a new plan writes a repository's first target architecture. An a
 Breaks: silently
 Check: none — plan is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/**, plugin/references/plan-extend.md, plugin/references/plan-repair.md
+
+### INV-0253
+
+Class: correctness
+Concepts: Type label, Slice store
+Statement: A type label, once created, is never deleted or stripped by any command: wrap-up, abandon, and every close leave it on its issue and in the store.
+Breaks: silently
+Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md

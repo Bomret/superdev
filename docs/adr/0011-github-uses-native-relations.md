@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0332](0332-a-feature-is-identified-by-its-scope-anchors-reference.md), which makes the
+scope anchor's reference the feature's identity and drops the per-feature label on stores with a native parent link.
+
 **Amended by:** [ADR 0320](0320-a-failed-sub-issue-link-stops-the-plan.md), which makes a failed sub-issue link a
 failed write that stops the plan.
 
