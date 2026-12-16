@@ -61,5 +61,5 @@ flowchart LR
 - Per step, the main loop gains only the step's result and its relayed questions.
 - A step agent works through paths its dispatch names, the run's trees, the pull request number, and the session id,
   because it starts in the main conversation's directory and its shell directory resets on every call.
-- An operator who lowers `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` below 3 leaves a step agent or an implementer without
-  its children. The step then stops on a `Blocked:` line naming the variable.
+- An operator who lowers `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` below 3 leaves a step agent that dispatches workers, or an
+  implementer, without its children. That step then stops on a `Blocked:` line naming the variable.

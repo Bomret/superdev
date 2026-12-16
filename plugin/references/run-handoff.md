@@ -64,7 +64,7 @@ base`; `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config 
 
 **Start the review.** Applies once every slice is on the scope branch and this handoff's closer and publish ran, on a
 chain start that `response-shapes.md`'s `## The chain start` allows. Dispatch the `superdev:review-step` agent through
-`step-dispatch.md`, with `<scope-slug>`'s run root and scopetree, the resolved range as `arguments:`, and this run's
+`step-dispatch.md`, with `start:` `chained`, `<scope-slug>`'s run root and scopetree, the resolved range as `arguments:`, and this run's
 posture, and call no Skill tool. A dispatched review leaves this command nothing to print, and its marker decides what
 follows.
 
