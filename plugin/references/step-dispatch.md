@@ -32,7 +32,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
-**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with the marker's `<args>` and the posture it was running in, and start no other command. Until every chain step has its agent, a successor whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A step with an agent never takes this branch, and the slice that gives the last chain step its agent deletes it. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
+**A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with the marker's `<args>`, a posture token among them taken out, and the posture it was running in, and start no other command. Until every chain step has its agent, a successor whose `superdev:<step>-step` is no listed agent type starts through the Skill tool, with `/superdev:<step>`'s skill, the marker's `<args>`, and the posture token, per `response-shapes.md`'s `## The chain start`. A step with an agent never takes this branch, and the slice that gives the last chain step its agent deletes it. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
 
 **A failed return.** Applies, after **A stop** has judged a conducted return, to a return whose last non-empty line is no marker above or is malformed, to a `next` naming an unknown step, and to a dispatch that failed, errored, or ended on its turn limit. The chain goes on from none of these.
 
@@ -61,6 +61,13 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **Attended**: ask the question through **The relay** after the registration.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>` after the registration, and start no ship.
+
+**The answer.** Applies to the operator's answer to a registered ship question. Only the exact yes option merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334).
+
+- **The yes, from `ship-step`'s own marker** (its confirmation of a brief) → **The relay** sends it to that agent, which reads the consent and merges.
+- **The yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:` and the posture the question was asked in.
+- **A conducted resume** → a prompt equal to the registered yes option is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
+- **Any other answer** → start nothing. The report above the marker already names the next command.
 
 ## A stop
 
