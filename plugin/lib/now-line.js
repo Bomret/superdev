@@ -153,10 +153,15 @@ function nowLine(name, fields, now, age) {
   const steps = [];
   const workers = [];
   const files = subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'));
-  // A step agent the controller's newest call postdates, with a meta still unfinished, was interrupted unless it or a worker directly
+  // A step agent the controller's newest call postdates, with a meta still unfinished, was interrupted unless it or a running worker at any depth
   // beneath it wrote since: a running one writes after the call that dispatched it, or waits in a worker that does.
   const controllerAt = calls.reduce((m, c) => Math.max(m, c.at), 0);
-  const written = (f) => f.mtime >= controllerAt || files.some((w) => w.running && w.parent === f.id && w.mtime >= controllerAt);
+  const byId = new Map(files.map((w) => [w.id, w]));
+  const beneath = (w, id) => {
+    for (let p = w.parent, hops = 0; p && hops < files.length; p = byId.has(p) ? byId.get(p).parent : null, hops += 1) if (p === id) return true;
+    return false;
+  };
+  const written = (f) => f.mtime >= controllerAt || files.some((w) => w.running && w.mtime >= controllerAt && beneath(w, f.id));
   for (const f of files) if (f.running && STEP_RE.test(f.actor) && written(f)) steps.push(f);
   for (const { file, actor, parent, running } of files) {
     if (running && !STEP_RE.test(actor) && steps.length && parent === steps[0].id) workers.push(unprefixed(actor));

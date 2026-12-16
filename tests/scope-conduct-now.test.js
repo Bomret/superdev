@@ -134,6 +134,25 @@ test('an unfinished step agent silent in one long worker call still heads the No
   assert.match(s.now()[0], /^alpha now: \[step review-step; workers final-reviewer\] /);
 });
 
+test('an interrupted step whose unfinished worker is also stale heads no Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  const old = Date.now() / 1000 - 3600;
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'final review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, old);
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 590000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false }, old);
+  assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago \(\+2 running, oldest 10 minutes ago Agent\)$/);
+});
+
+test('a step agent silent while a depth-2 descendant is being written still heads the Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  const old = Date.now() / 1000 - 3600;
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, old);
+  s.agent('w1', jsonl([use('w1c', 'Agent', { description: 'dig', subagent_type: 'superdev:doc-reader' }, 590000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false }, old);
+  s.agent('d1', jsonl([use('d1c', 'Read', { file_path: '/y' }, 2000)]), { agentType: 'superdev:doc-reader', parentAgentId: 'w1', spawnDepth: 3, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers/);
+});
+
 test('with live unset and session set, an unanswered last call reads ended, never running', () => {
   const s = setup({ session: ID });
   s.main(jsonl([use('t1', 'Bash', { command: 'sleep 1' }, 60000)]));
