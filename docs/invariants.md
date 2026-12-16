@@ -60,7 +60,7 @@ Concepts: Definition of Done (DoD), Verification ceiling, Scope branch
 Statement: Verifying a Definition-of-Done criterion observes. It changes no system outside the repository. An app instance a verify skill starts for one checkout, with the state that instance alone owns, counts as inside; state shared with the main checkout or with a third-party service counts as outside (ADR 0277). An item that needs an outward-facing change to verify stays unticked, with a note, for the operator to verify after merge. After the merge, `/superdev:verify-ship` observes the deployed system read-only and runs no deploy target's command (ADR 0106).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/agents/final-reviewer.md, plugin/agents/implementer.md, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/document/**, plugin/references/run-handoff.md, plugin/references/dod-ticks.md, plugin/skills/verify-ship/**
+Paths: plugin/references/scope-mode.md, plugin/agents/final-reviewer.md, plugin/agents/implementer.md, plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/implement/**, plugin/skills/document/**, plugin/references/document-procedure.md, plugin/references/run-handoff.md, plugin/references/dod-ticks.md, plugin/skills/verify-ship/**
 
 ### INV-0007
 
@@ -122,7 +122,7 @@ Concepts: Run lock, Live implement run
 Statement: `/superdev:implement` entering a run root it did not itself create in this invocation reads the ledger's stage and the lock's freshness before its first write into that run. Any stage other than `planned`, with a lock under an hour old, is a live implement run: attended, the caller asks before writing; unattended, it blocks. A `planned` stage, or a stale or absent lock, imposes no such stop. This governs `/superdev:implement`'s own entry alone — `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, and `/superdev:ship`'s ordinary hand-off is each the chain's own single designed entry, not a case this rule tests, and `/superdev:plan` keeps its own separate, narrower check (triage #510).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/references/implement-full-resume.md
+Paths: plugin/references/scope-mode.md, plugin/references/run-init.md, plugin/references/implement-full.md, plugin/references/implement-lite.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/references/implement-full-resume.md
 
 ### INV-0014
 
@@ -149,7 +149,7 @@ Concepts: Stage, Definition of Done (DoD), Verification ceiling
 Statement: A scope's stage never advances past review while a Definition-of-Done criterion stands unmet, except one only a deploy can verify, one an attended operator accepted as unmet (`accepted:`), or one tagged `docs`, which the doc pass settles (ADR 0161). The stage never advances past the doc pass while a `docs` criterion stands unmet and not `accepted:`. Every scope passes review, whatever its slice types.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/skills/document/**
+Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/skills/document/**, plugin/references/document-procedure.md
 
 ### INV-0017
 
@@ -194,7 +194,7 @@ Concepts: Final-reviewer, Doc-writer, Scope checkout
 Statement: The doc reconcile runs after the final review and its fix loop, never concurrently with them, so it describes the final state.
 Breaks: silently
 Check: none — enforced by chain structure only
-Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/document/**
+Paths: plugin/skills/review/**, plugin/references/review-scope-*.md, plugin/skills/document/**, plugin/references/document-procedure.md
 
 ### INV-0022
 
@@ -293,7 +293,7 @@ Concepts: Run lock, Scope mode
 Statement: `/superdev:review`, `/superdev:document`, `/superdev:submit-pr` and `/superdev:ship` refresh an existing `run.lock`'s mtime and never create one.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/scope-mode.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md
+Paths: plugin/references/scope-mode.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md
 
 ### INV-0033
 
@@ -383,7 +383,7 @@ Concepts: Staged page, Invoking checkout, Scopetree, Run root
 Statement: A staged page is written to an absolute path under `.superdev/kb-pending/<scope>/`, never inside a run root or a scopetree, so no cleanup of either removes it.
 Breaks: silently
 Check: none — the absolute-path half is unpinned
-Paths: plugin/references/doc-pass.md, plugin/skills/document/SKILL.md
+Paths: plugin/references/doc-pass.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md
 
 ### INV-0046
 
@@ -428,7 +428,7 @@ Concepts: Inline doc pass, Ledger, Tier
 Statement: A `**Docs:**` record stands only for the commits its pass saw. On a live run that is no test-only scope, `/superdev:document` dispatches no doc-writer only when the record reads `inline@<sha>`, every commit after `<sha>` on the scope branch's first-parent chain is a conflict-free merge of the base branch, the inline pass's list of docs it changed or judged current is present and well-formed, and no `docs`-tagged Definition-of-Done line is open. Every other live run dispatches the doc-writer, a run whose every changed path is a test-path file and whose Definition of Done holds no line the doc pass settles excepted, which gets no doc pass (ADR 0252). A failed or unbounded read of that state dispatches the writer. A review fix loop that lands commits clears the record. A full-tier run never writes one (ADR 0301).
 Breaks: silently
 Check: tests/scope-docs-fresh.test.js judges the freshness verdict; final-reviewer's invariant compliance judges the dispatch
-Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js, plugin/lib/docs-fresh.js
+Paths: plugin/references/implement-lite.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/references/doc-pass.md, plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/covered-tip.js, plugin/lib/docs-fresh.js
 
 ### INV-0051
 
@@ -554,7 +554,7 @@ Concepts: Model-invocable surface, Unattended run
 Statement: Every chain step (`/superdev:implement`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`) stays model-invocable, carrying no `disable-model-invocation: true` key, and so do `/superdev:setup`, `/superdev:plan`, `/superdev:verify-ship`, `/superdev:wrap-up`, and `/superdev:publish-kb`. `/superdev:plan` and `/superdev:implement` start setup and plan through the Skill tool. A chain step that runs as a step agent starts by the main loop's foreground dispatch of `superdev:<step>-step` through `references/step-dispatch.md`, with no Skill tool: at its clean exit `/superdev:implement` dispatches `review-step`, and each step agent names its successor on its step marker, which the main loop dispatches. Review names document, and ship at `submitted` only where `scope.js consent` reads `carried`, `typed`, or `yes` on an attended run. Document names submit-pr, and review at its untick exit, once per run (INV-0229). Submit-pr names ship on the operator's yes to its ship question, or under afk consent (INV-0225). Ship names verify-ship on its verify-ship route and wrap-up on its wrap-up route. Verify-ship names wrap-up at its exit where every line is settled, no line waits for a hand-sync, and the anchor's lines were read. A step that ends on no well-formed marker, or whose dispatch fails, ends the chain on the stopping step's Next block, a block, or a relayed question per the run mode. A start the Skill tool refuses or fails ends on the starting command's Next block, which prints the command it could not start (ADR 0132, ADR 0157, ADR 0224, ADR 0253, ADR 0333).
 Breaks: silently
 Check: scripts/drift-check.js `past-pr-skills` (review, document, submit-pr, ship, verify-ship, wrap-up, publish-kb, and every ship start in an agent body naming `scope.js consent`); final-reviewer's invariant compliance judges the other skills and the dispatch
-Paths: plugin/references/step-dispatch.md, plugin/agents/*-step.md, plugin/skills/ship/SKILL.md, plugin/skills/setup/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**, plugin/skills/publish-kb/SKILL.md
+Paths: plugin/references/step-dispatch.md, plugin/agents/*-step.md, plugin/skills/ship/SKILL.md, plugin/skills/setup/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**, plugin/skills/publish-kb/SKILL.md
 
 ### INV-0068
 
@@ -716,7 +716,7 @@ Concepts: Doc-reader, Doc-writer, Audit
 Statement: Doc-reader findings trigger exactly one doc-writer fix round.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/document/SKILL.md
+Paths: plugin/references/document-procedure.md
 
 ### INV-0086
 
@@ -725,7 +725,7 @@ Concepts: Bootstrap
 Statement: `/superdev:document` never bootstraps a documentation hierarchy when invoked on a range or an area.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/document/SKILL.md
+Paths: plugin/references/document-procedure.md
 
 ### INV-0087
 
@@ -761,7 +761,7 @@ Concepts: Staged page, Knowledge base
 Statement: `/superdev:publish-kb` never replaces a live non-aggregate page its staged `upsert` was not built from. An `upsert` whose recorded body hash differs from the live page's is refused and stays staged, with the refusal reported per page, whether or not the staged file carries a `created-by-publish` marker. A hashless `upsert` on an existing page is refused the same way, unless the staged file carries that marker, which shows the page is this publish's own create landing; the marker substitutes for a hash only where none was recorded.
 Breaks: silently
 Check: tests/publish-kb-guard.test.js — the mismatched-hash refusal; tests/publish-kb-timeout.test.js — the hashless-existing-page refusal, the hashless new-page create, and the marker retry that sends an update instead of a refusal
-Paths: plugin/lib/kb-backend.js, plugin/lib/kb-staged-page.js, plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills/document/SKILL.md
+Paths: plugin/lib/kb-backend.js, plugin/lib/kb-staged-page.js, plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md
 
 ### INV-0092
 
@@ -779,7 +779,7 @@ Concepts: Unattended run, Stage
 Statement: Only the operator's answer moves a scope past its open pull request. The operator types `/superdev:ship`, asks for it, answers yes to the one ship question `/superdev:submit-pr` asks, or types `/superdev:afk`, which consents for its whole afk set (INV-0225). Submit-pr asks the ship question only where `docs/agents/verification.md` at the tip holds no `## CI` configuration error and the open recorded a pull request number (ADR 0255, ADR 0280). The ship question names the pull request, says nobody has reviewed it, and says a yes merges it now, or, where the tip names CI checks, once every named check is green. Where `docs/agents/code-management.md` at the tip carries the check-status read script, ship waits up to 60 minutes for those checks, and without it ship refuses while a check is pending. Every unattended run ends at `/superdev:submit-pr`, which asks no ship question on it, unless afk consent covers its scope (INV-0225). Without that consent, `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` each run no unattended start, and ship refuses an `--unattended` argument. No model starts any of the three unless the operator typed the command, asked for it, or answered yes to submit-pr's ship question, or another session's brief asked for it, or, under afk consent, submit-pr started ship and ship started verify-ship and wrap-up on its route (INV-0225), or, for ship, a clean scope review or a document pass on a scope at `submitted` started it where the run trace shows carried consent (the latest ship step after the scope's last submit step ended blocked, which a declined question whether to merge with unresolved entries standing never leaves), or, for verify-ship and wrap-up, ship started it on its route, or, for wrap-up, verify-ship started it at its exit where every Definition-of-Done line is settled, no line waits for a hand-sync of the anchor's criterion text, and the anchor's lines were read. Ship started from another session's brief asks the operator one yes confirming the command before any write, and a brief is never merge consent. A started command keeps every gate and every ask it has when typed, and none of the three asks an extra question on any other start, except the one deploy-gate ask a ship started under carried consent makes where its deploy gate shows a changed posture, target, or named-check list (ADR 0268). A start under afk consent asks no question at all. Ship, verify-ship, and wrap-up take a standing answer, and ship's refusal blocks the anchor and closes its step with `step clear` (INV-0227, ADR 0306). The three skills' descriptions and their own gates carry that bound, because the platform does not (ADR 0096, ADR 0106, ADR 0132, ADR 0157, ADR 0224, ADR 0230, ADR 0253, ADR 0268).
 Breaks: silently
 Check: scripts/drift-check.js `past-pr-skills` — none of ship, verify-ship, and `plugin/references/response-shapes.md` names `--from-ship`; final-reviewer's invariant compliance judges ship's refusal, the ship question, and the start conditions; partial: nothing stops a model that ignores a description
-Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/references/review-scope-mode.md, plugin/skills/document/**, plugin/skills/ship/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**
+Paths: plugin/references/response-shapes.md, plugin/skills/submit-pr/**, plugin/references/review-scope-mode.md, plugin/skills/document/**, plugin/references/document-procedure.md, plugin/skills/ship/**, plugin/skills/verify-ship/**, plugin/skills/wrap-up/**
 
 ### INV-0094
 
@@ -887,7 +887,7 @@ Concepts: Next block, Chain start, Response shape
 Statement: Every message that `/superdev:brainstorm`, `/superdev:plan`, `/superdev:implement`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`, `/superdev:wrap-up`, `/superdev:sweep`, or `/superdev:review-tests` ends on closes with the Next block that `references/response-shapes.md` defines, and nothing follows it. This holds for a refusal, a blocked stop, an ad-hoc run, an unattended run, and a command with no successor. A command in the chained posture prints none. A command that starts its successor at a chain start prints no Next block on that exit. It prints nothing after the started command returns. The chain's last message is the Next block of the command that stopped it. None of those commands puts up a session card, calls the session tool, or asks a Start or Stop question about its next command. Each of those skills cites the reference and restates none of the block's shape (ADR 0113, ADR 0224, ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md
+Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md
 
 ### INV-0112
 
@@ -932,7 +932,7 @@ Concepts: Stage, Scope anchor, Definition of Done (DoD), Deploy target
 Statement: `/superdev:ship`'s final hand-off, `/superdev:status`'s routing of a `shipped` run, `/superdev:document`'s leave-alone hand-off, run init's shipped-run stops, `/superdev:verify-ship`'s end, and `/superdev:wrap-up`'s hand-off from a closed repair to its original apply one rule, stated once in `references/shipped-run.md`, so all name the same next command for the same run state: for a run holding a `not met:` note `/superdev:verify-ship` wrote, which carries the repair citation, `/superdev:verify-ship` with `/superdev:plan`'s repair choice as the alternative once a closed anchor's `**Repairs:**` line names the run, the line's `not met:` note does not yet cite that anchor in its repair citation, and no open anchor's line names the run, and `/superdev:plan`'s repair choice or `/superdev:verify-ship` again otherwise, an open anchor's line outranking every closed one and adding a line that names each open repair; otherwise `/superdev:verify-ship` or `/superdev:wrap-up`, a `not met:` note written before merge counting as a line still to verify (ADR 0116, ADR 0124).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/run-init.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/run-init.md, plugin/references/scope-mode.md, plugin/references/shipped-run.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
 
 ### INV-0117
 
@@ -959,7 +959,7 @@ Concepts: Staged page, Scopetree
 Statement: A staged page is written only into the main working tree's `.superdev/kb-pending/<scope>/`, whichever checkout the staging step runs from. Every staging instruction and the staged-page scan resolve that directory through `scope.js staging`, which refuses outside a git repository rather than fall back to the cwd (ADR 0119).
 Breaks: silently
 Check: tests/scope-root-base.test.js — the verb and the staged-page scan run from a linked worktree's cwd
-Paths: plugin/scripts/scope.js, plugin/lib/status.js, plugin/skills/document/SKILL.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/agents/doc-writer.md
+Paths: plugin/scripts/scope.js, plugin/lib/status.js, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/agents/doc-writer.md
 
 ### INV-0122
 
@@ -1266,7 +1266,7 @@ Concepts: Chain start, Run root, Next block
 Statement: A chain command takes its state from its own arguments and the run root, never from the conversation that preceded it. Started with the arguments its predecessor's Next block prints, it behaves the same when its predecessor started it in the same conversation, after `/clear`, and in a new session (ADR 0176, ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it; a fact only a conversation holds has no file a test could read
-Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
+Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md
 
 ### INV-0173
 
@@ -1284,7 +1284,7 @@ Concepts: Doc-writer, Affected form, Suite record
 Statement: `/superdev:document` runs no test command, in any mode or fix round, and `/superdev:setup` runs no test command in any configuration. Setup validates an affected form only through read-only tool queries, and asks the operator where a query fails or cannot decide (ADR 0189). Running the prepare command in a probe worktree is no test run (ADR 0218).
 Breaks: silently
 Check: scripts/drift-check.js `doc-setup-no-test-run`
-Paths: plugin/skills/document/**, plugin/skills/setup/**, plugin/agents/doc-writer.md, plugin/agents/doc-reader.md, plugin/references/doc-pass.md
+Paths: plugin/skills/document/**, plugin/references/document-procedure.md, plugin/skills/setup/**, plugin/agents/doc-writer.md, plugin/agents/doc-reader.md, plugin/references/doc-pass.md
 
 ### INV-0177
 
@@ -1347,7 +1347,7 @@ Concepts: Chain start, Next block
 Statement: A chain start passes the started command only the arguments its Next block would print, plus `--unattended` when the starting run is unattended. No rule, bar, or limit of the starting command reaches the started command, which takes its limits from its own skill. A step-scoped bar, such as `/superdev:review`'s integration bar or `/superdev:document`'s bar on test runs, ends at the start (ADR 0253).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/response-shapes.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/skills/document/SKILL.md
+Paths: plugin/references/response-shapes.md, plugin/references/review-scope-*.md, plugin/references/run-handoff.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md
 
 ### INV-0185
 
@@ -1356,7 +1356,7 @@ Concepts: Doc-reader, Doc-writer, Staged page
 Statement: Every doc pass `/superdev:document` runs, ad hoc or on a live run, ends with a reader test, or with the degraded entry a denied reader writes, except the pass with an empty file list below. The reader's file list holds every doc the pass changed, every doc the writer judged current, and every page staged under the run's staging path whose action is not `delete`. On a pass that dispatches no writer because the inline doc pass is fresh (ADR 0301), the list holds every doc the inline pass changed or judged current, every doc the scope's own commits changed that the scope tip still holds, every non-Markdown file whose comments the inline pass rewrote, and those staged pages. A pass whose writer, or whose inline pass, judged no doc relevant and that staged nothing has an empty file list: it dispatches no reader and ends with the stated reason in the report. Every other doc pass ends on a reader's result, never on a writer's or an inline pass's claim alone (ADR 0219, ADR 0301).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/skills/document/SKILL.md, plugin/agents/doc-reader.md, plugin/agents/doc-writer.md, plugin/references/implement-lite.md, plugin/references/doc-pass.md, plugin/scripts/scope.js
+Paths: plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/agents/doc-reader.md, plugin/agents/doc-writer.md, plugin/references/implement-lite.md, plugin/references/doc-pass.md, plugin/scripts/scope.js
 
 ### INV-0186
 
@@ -1374,7 +1374,7 @@ Concepts: Topic page, Knowledge base, Staged page
 Statement: The doc pass writes knowledge-base text only to a page the outline names explicitly. An outline entry that holds a placeholder names no page. Text no named page fits goes to a new outline entry, added to `docs/agents/knowledge-base.md` in the scope's doc commit with its reason, before any page for it is written. A page the outline does not name is corrected when the change makes it stale, and receives no new text.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills/document/SKILL.md, plugin/references/knowledge-base-*.md
+Paths: plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/knowledge-base-*.md
 
 ### INV-0189
 
@@ -1392,7 +1392,7 @@ Concepts: Definition of Done (DoD), Settled line, Open line, Tick
 Statement: A Definition-of-Done line's state is decided by its verdict note, never by its checkbox. A line noted `met:` or `accepted:` is settled; a line noted `not met:` or `ceiling:`, or carrying no note, is open. Every command that judges a line's state applies this one rule, so a line wrap-up calls open is a line verify-ship observes (ADR 0247).
 Breaks: silently
 Check: scripts/drift-check.js `dod-box-rule` — no shipped prose judges a line by its box; tests/scope-dod-line.test.js — `scope.js dod-line` writes exactly the lines in `mods/superdev-view/hooks/dod-fixtures.ts`, which `mods/superdev-view/hooks/parse.test.ts` counts by their note, and the tag and verdict patterns in `mods/superdev-view/hooks/parse.ts` read as `plugin/lib/dod-line.js`'s
-Paths: mods/superdev-view/hooks/parse.ts, plugin/references/dod-ticks.md, plugin/references/shipped-run.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/agents/doc-writer.md, plugin/references/review-scope-mode.md, plugin/agents/final-reviewer.md, plugin/references/plan-repair.md, plugin/skills/submit-pr/SKILL.md, plugin/references/run-handoff.md, plugin/references/plan-contract.md
+Paths: mods/superdev-view/hooks/parse.ts, plugin/references/dod-ticks.md, plugin/references/shipped-run.md, plugin/references/doc-pass.md, plugin/references/implement-lite.md, plugin/skills/verify-ship/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/agents/doc-writer.md, plugin/references/review-scope-mode.md, plugin/agents/final-reviewer.md, plugin/references/plan-repair.md, plugin/skills/submit-pr/SKILL.md, plugin/references/run-handoff.md, plugin/references/plan-contract.md
 
 ### INV-0191
 
@@ -1602,7 +1602,7 @@ Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
 Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
-Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/review-scope-*.md
+Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md
 
 ### INV-0216
 
@@ -1728,7 +1728,7 @@ Concepts: Unattended run, Chain start, Afk run
 Statement: When a doc pass at stage `reviewed`, `documented`, or `submitted` lands a commit that breaks a Definition-of-Done line a scope review had met, or records a related defect, `/superdev:document` starts `/superdev:review` on the scope itself, passing `--unattended` or `--conducted` through, at most once per run; both triggers share that one restart (ADR 0325). The claim of that one restart is recorded before the start, and a run trace that is missing, unreadable, or edited outside `scope.js` reads as the restart spent, and an edit stays recorded in the run's digest sidecar until the trace moves aside. A later doc pass in that run that breaks a met line again starts no review, and neither does an untick at an earlier stage: attended it prints `/superdev:review`, under `--unattended` it blocks the scope anchor naming the broken line, and under `--conducted` it makes a relayed stop. Every live-run document exit under `--unattended` before `shipped` that starts no successor blocks the scope anchor with a comment naming the stop and its reason, so no unattended doc pass ends its session with the anchor open and unblocked; an exit at `shipped` or `closed` leaves the anchor as it is.
 Breaks: silently
 Check: tests/scope-docs-restart.test.js — `docs restart` prints `started` once per run and `spent` after, on an untrusted trace, and after another writing verb or test run resealed an edited trace; final-reviewer's invariant compliance judges document's exits
-Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/response-shapes.md
+Paths: plugin/lib/docs-restart.js, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/response-shapes.md
 
 ### INV-0231
 
@@ -1873,7 +1873,7 @@ Concepts: Target architecture
 Statement: Only `/superdev:plan` writes a repository's target architecture, except that a slice planned for a divergence's migration removes that divergence's row, a slice applies an amendment plan wrote into its `spec`, and a merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`). The doc pass edits nothing in it, in any mode, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
 Breaks: silently
 Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/merge-conflicts.md
+Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/merge-conflicts.md
 
 ### INV-0248
 
@@ -1891,7 +1891,7 @@ Concepts: Related defect, Triage record, Ledger, Unresolved defect
 Statement: A related defect a run meets leaves the chain only fixed, or as an Unresolved defect after the scope review's fix-loop cap, never as a triage record alone. Its `**Related:**` ledger bullet stands until a re-review confirms the fix or the cap moves it to `**Unresolved:**`. A standing `**Related:**` bullet holds every pre-merge stage write from `reviewed` on, and refuses `/superdev:submit-pr` and `/superdev:ship`'s merge, naming `/superdev:review`. On the fix list it is Important or above, never Minor (ADR 0325).
 Breaks: silently
 Check: tests/scope-related.test.js — `related add` and `related resolve` write and remove the bullet, `get related` and `state` print it; final-reviewer's invariant compliance judges the capture, the fix list, and the gates
-Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js
+Paths: plugin/references/scope-findings.md, plugin/references/review-scope-*.md, plugin/references/implement-*.md, plugin/skills/implement/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/skills/submit-pr/SKILL.md, plugin/skills/ship/SKILL.md, plugin/skills/plan/SKILL.md, plugin/agents/final-reviewer.md, plugin/lib/ledger-records.js, plugin/lib/ledger-lifecycle.js
 
 ### INV-0250
 

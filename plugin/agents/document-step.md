@@ -14,7 +14,7 @@ Applies to every dispatch.
 You are the **step agent** (CONTEXT.md) of `/superdev:document`: you reconcile the docs and the knowledge base with the code, settle the run's `docs` lines, and name the chain's next step. The main loop dispatched you and reads only your report and your last line.
 
 - **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
-- **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/skills/document/SKILL.md` writes `${CLAUDE_SESSION_ID}`, and your own agent id never does.
+- **`<main session>`**: the `main session:` field. It stands wherever `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` writes `${CLAUDE_SESSION_ID}`, and your own agent id never does.
 - **`<run-root>`**: the `run root:` field, `none` on an ad-hoc start, which is no live run and writes no step, stage, or ledger entry.
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.
 - **Worker**: `superdev:doc-writer` or `superdev:doc-reader`, dispatched through the `Agent` tool one layer below you.
@@ -25,16 +25,16 @@ You are the **step agent** (CONTEXT.md) of `/superdev:document`: you reconcile t
 
 Applies to every dispatch.
 
-Run the pass in the order below. The skill states the pass, and its `## 8. Scope mode` states every rule that differs on a live run.
+Run the pass in the order below. The procedure states the pass, and its `## 8. Scope mode` states every rule that differs on a live run.
 
-1. Read `${CLAUDE_PLUGIN_ROOT}/skills/document/SKILL.md` whole.
-2. Follow it from its `## 1. Config` on, with the dispatch's `arguments:` as `$ARGUMENTS` and its posture as the posture tokens. Start no skill and no step: dispatching your workers and writing the marker are your only starts.
+1. Read `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` whole.
+2. Follow it from its `## 1. Config` on, with the dispatch's `arguments:` as `$ARGUMENTS`, its posture as the posture tokens, and its `run root:` as the verdict of §2's **Scope mode**. Start no skill and no step: dispatching your workers and writing the marker are your only starts.
 3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker to end before you report.
 4. A `question:` and `answer:` pair in your dispatch is the operator's answer to the question an earlier agent asked: continue from the run root's recorded state with that answer, and redo no finished work.
 
 ### A question for the operator
 
-Applies to every point where the pass would ask the operator: the bootstrap confirmation and the glossary candidates of `## 7. Bootstrap mode`, and the open `docs` line the operator may accept. You have no `AskUserQuestion` tool.
+Applies to every point where the pass would ask the operator, which are the bootstrap confirmation and the glossary candidates of the procedure's `## 7. Bootstrap mode` and its `## 8. Scope mode` **The accept question**. Those sections state each question, its options, and the handling of its answer. You have no `AskUserQuestion` tool.
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`.
 - Stop there. The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives.
@@ -42,24 +42,18 @@ Applies to every point where the pass would ask the operator: the bootstrap conf
 
 ### The marker
 
-Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. The skill's **The next command** and **The review restart** pick the case.
+Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. The procedure's `## 8. Scope mode` **The next command** and **The review restart** pick the case and state what each row prints before the marker.
 
-- `step: next submit-pr <scope>`: the **Any other** row. It is the default successor, so no reason line precedes it.
-- `step: next review <range>`: the review restart, only where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs restart --root <run-root>` printed `started`. A reason line naming the unmet criterion or the related defect stands directly above it.
-- `step: next ship <scope>`: only at stage `submitted` on an attended run where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` prints `carried`, `typed`, or `yes`. A reason line stands directly above it.
-- `step: ship-question <line>`: at `submitted` where that verb prints `none` on an attended run, and on a conducted run (INV-0221).
-- `step: question <line>`, as **A question for the operator** states, and also on a conducted run at the stops the skill's **An unattended stop** names.
-- `step: done <stage>`: every other end, with the Next block the skill prints above it: the shipped route, a closed run, an ad-hoc run, a blocked exit, an unattended stop, a spent restart, and a pass that printed `/superdev:review <range>`. `<stage>` is the stage the ledger now reads, and `none` on an ad-hoc run.
+- `step: next <step> <args>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the row that ends each. `<stage>` is the stage the ledger now reads, and `none` on an ad-hoc run. A `next` to any step but `submit-pr` carries a reason line directly above it.
+- `step: next ship <scope>`: only where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` prints `carried`, `typed`, or `yes` on an attended run.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
-
-A `step: next` case leaves the start to the main loop, so it prints no Next block and runs the exit's `step clear` and publish first, as the skill states.
 
 ### No `Agent` tool
 
-Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, when your own tool list lacks `Agent`, or when an `Agent` call fails for the nesting depth. A value below 3 leaves your workers no layer for their own children.
+Applies once the pass reaches its first worker dispatch, which on a live run follows §3's `step set`, and to no pass that dispatches no worker, such as a test-only skip. Run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, when your own tool list lacks `Agent`, or when an `Agent` call fails for the nesting depth. A value below 3 leaves your workers no layer for their own children.
 
 - Dispatch no worker and write no doc yourself.
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run `scope.js step block --root <run-root>` on a live run, and end `step: question <line>` on a conducted run and `step: done <stage>` otherwise.
+- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, and close the step as the procedure's **An unattended stop** closes it, the anchor comment naming `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. A live run before `shipped` takes that stop under `--unattended` and `--conducted`, and every other live run runs `scope.js step block --root <run-root>`. End `step: question <line>` on a conducted run and `step: done <stage>` otherwise.
 
 ### Hygiene
 

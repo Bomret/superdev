@@ -36,6 +36,7 @@ const RUN_ROOT_DOCS = [
   'skills/implement/SKILL.md',
   'skills/review/SKILL.md',
   'skills/document/SKILL.md',
+  'references/document-procedure.md',
   'skills/submit-pr/SKILL.md',
   'skills/publish-kb/SKILL.md',
   'references/implement-lite.md',
@@ -78,6 +79,7 @@ const RUN_ROOT_ARTIFACT_PATTERN =
 const SCOPETREE_RUN_ROOT_DOCS = [
   path.join('skills', 'ship', 'SKILL.md'),
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('scripts', 'publish-kb.js'),
   path.join('lib', 'kb-staging.js'),
 ];
@@ -192,6 +194,7 @@ const UNMAPPED_PATHS_DOCS = [
 const KB_NO_CALL_DOCS = [
   path.join('skills', 'plan', 'SKILL.md'),
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('agents', 'doc-writer.md'),
   path.join('references', 'doc-pass.md'),
 ];
@@ -601,6 +604,7 @@ const GITHUB_WIKI_GH_ONLY_MARKERS = [
 // states the forms that pass and the forms that fire.
 const NO_TEST_RUN_DOCS = [
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('skills', 'setup', 'SKILL.md'),
   path.join('agents', 'doc-writer.md'),
   path.join('agents', 'doc-reader.md'),

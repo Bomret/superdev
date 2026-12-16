@@ -195,7 +195,7 @@ function scanShipNoOpensPr(root) {
 // in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); a verify-ship or wrap-up that names
 // `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`
 // (INV-0093, INV-0225); the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
-// review-scope-mode.md, document's skill, and every agent body that starts `/superdev:ship` or ends a step marker
+// review-scope-mode.md, document's skill and procedure, and every agent body that starts `/superdev:ship` or ends a step marker
 // `step: next ship` also names `scope.js consent` (ADR 0268, ADR 0333), and
 // every line of submit-pr's skill that starts `/superdev:ship` with `--unattended` also names `scope.js afk consent`
 // (INV-0225).
@@ -215,7 +215,7 @@ const NO_FROM_SHIP_DOCS = [
 // step, the forms those files use. Every `agents/*.md` body is a starter too (ADR 0333).
 // simplicity: shape-based, and its ceiling is those forms. A start that names ship another way ("hand off to ship") walks
 // past.
-const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('skills', 'document', 'SKILL.md')];
+const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('references', 'document-procedure.md'), path.join('skills', 'document', 'SKILL.md')];
 const SHIP_START = /\bstart(?:s|ed)? `\/superdev:ship\b|`step: next ship\b/i;
 const CONSENT_VERB = /scope\.js"? consent\b/;
 // The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line.

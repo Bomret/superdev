@@ -52,7 +52,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **`--unattended`**: the step takes no operator question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: question <line>` per **The conducted mapping**.
 
-**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root and redoes no finished work.
+**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root, and from the `question:` and `answer:` alone where the dispatch has none (`none` in `run root:`), and redoes no finished work.
 
 **Waits.** Applies to every step agent. No step agent ends waiting: a wait on a sibling repository's blocker or on a gate is `/superdev:implement`'s, which stays in the main loop, so the main loop prints `conducted: waiting` for implement alone.
 
