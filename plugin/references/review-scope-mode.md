@@ -256,7 +256,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - The scope tip is `git -C <run-root>/scopetree rev-parse HEAD`.
 
-**The fix dispatch.** Applies when §4.6's fix list holds a finding that is not deferred. Dispatch **one** `superdev:implementer` with the **complete** fix list. The dispatch is the review fix dispatch of the implementer's own contract. It restates none of that contract beyond the red-evidence, sibling-surfaces, and separate-calls bullets below.
+**The fix dispatch.** Applies when §4.6's fix list holds a finding that is not deferred. Dispatch **one** `superdev:implementer` with the **complete** fix list, wrapped in the after-step pair, `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## The after-step check`, with the id `review-fix-<n>`. The dispatch is the review fix dispatch of the implementer's own contract. It restates none of that contract beyond the red-evidence, sibling-surfaces, and separate-calls bullets below.
 
 - The implementer's contract owns the RED-test rule, the diagnosis loop, the test-run bound, and the report.
 - One fixer takes the whole list and never one per finding.

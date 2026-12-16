@@ -1998,8 +1998,8 @@ Class: safety
 Concepts: After-step check, Invoking checkout, Scopetree, Slicetree
 Statement: Every superdev agent dispatch the main loop makes, each step agent and each implementer, is followed by the after-step check against a baseline taken before it. The check reports, as a `**Degraded:**` bullet, any change to the main checkout's HEAD or status, to its `.git/config` or `.git/hooks`, to its refs, or to its worktree list, outside every live run's own refs and worktrees. A move of the base branch counts unless it lands on this run's own merge commit or on the fetched remote base (ADR 0334).
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it until the after-step check's suite exists
-Paths: plugin/scripts/scope.js, plugin/skills/implement/SKILL.md
+Check: tests/scope-after-step-check.test.js — a stray file, a config edit, a hook edit, a new branch and an outside worktree; another live run, this run's slicetree, a push, a fetch and its own merge; a torn-down run; a missing baseline and a git call a signal ended; an escaped newline. The wrapping of the step agents is judged by final-reviewer's invariant compliance until their slice lands
+Paths: plugin/scripts/scope.js, plugin/lib/after-step-check.js, plugin/skills/implement/SKILL.md, plugin/references/scope-findings.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md, plugin/references/review-scope-mode.md
 
 ### INV-0257
 
