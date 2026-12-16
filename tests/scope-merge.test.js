@@ -34,6 +34,7 @@ const fixture = templateOnce((dir) => {
   fs.writeFileSync(path.join(dir, 'docs', 'agents', 'code-management.md'), doc('touch scope-tip-script-ran\nexit 0'));
   git(dir, 'commit', '-q', '-am', 'the scope edits its own script');
   git(dir, 'checkout', '-q', 'main');
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
   git(dir, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
 }, 'scope-merge-template-');
 const checkouts = [];
@@ -52,6 +53,7 @@ function setup({ events = CARRIED, mainDoc } = {}) {
   if (mainDoc !== undefined) {
     fs.writeFileSync(path.join(cwd, 'docs', 'agents', 'code-management.md'), mainDoc);
     git(cwd, 'commit', '-q', '-am', 'main document');
+    git(cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
   }
   const root = path.join(cwd, '.superdev', 'scopes', 'alpha');
   fs.mkdirSync(root, { recursive: true });
@@ -121,6 +123,17 @@ test('the base branch is the remote\'s default branch: a working copy or a check
   assert.ok(ran(s));
   assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
   assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
+});
+
+test('the script comes from the remote-tracking ref: a tag named for the base on the scope tip and a diverged local base change nothing', () => {
+  const s = setup();
+  git(s.cwd, 'tag', 'main', 'feat/alpha');
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), doc('touch local-base-script-ran\nexit 0'));
+  git(s.cwd, 'commit', '-q', '-am', 'local main diverges from origin/main');
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'local-base-script-ran')), false);
 });
 
 test('a remote that names no default branch refuses and runs nothing, never falling back to the working copy', () => {

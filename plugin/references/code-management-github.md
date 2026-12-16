@@ -55,13 +55,13 @@ The pull-request close below degrades the same way: print the exact `gh pr close
   draft, so `/superdev:ship` calls it before the merge under the merge consent.
 - **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
   runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
-  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet): neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. `<title>` is the pull
+  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The script names `github.com` as the host: a GitHub Enterprise adopter edits that hostname to theirs. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. `<title>` is the pull
   request's title read right before the merge, so the squash commit on base carries the title `/superdev:submit-pr`
   composed. The sha pins the merge: the host answers 409 when the head moved since. The script sends no check or
   review bypass option. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.
 
 ```sh
-{ command -v gh >/dev/null 2>&1 && gh auth status --hostname "<host>" >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/<owner>/<repo>/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
+{ command -v gh >/dev/null 2>&1 && gh auth status --hostname github.com >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/<owner>/<repo>/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
 out=$(gh api -i -X PUT "repos/<owner>/<repo>/pulls/$1/merge" -f merge_method=squash -f "commit_title=$3" -f "sha=$2" 2>&1)
 status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
 case "$status" in

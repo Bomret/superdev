@@ -69,7 +69,7 @@ judge nothing. The pull-request close below degrades the same way: print the exa
   `/superdev:ship` calls it before the merge under the merge consent.
 - **Merge it, pinned:** `scope.js merge` checks the operator's consent for the scope in the same call and
   runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
-  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet): neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. `<title>` is the pull
+  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. `<title>` is the pull
   request's title read right before the merge. The sha pins the merge: GitHub refuses it when the head moved since.
   The script sends no check or review bypass option. This repo's own branch protection on `main` is what a merge
   must never bypass. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.

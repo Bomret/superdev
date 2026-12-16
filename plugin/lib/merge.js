@@ -2,8 +2,8 @@
 
 // merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it reads the
 // operator's consent for the scope, refuses under a conductor's stop, and runs the pinned-merge script of the base branch's
-// (the remote's default branch, `refs/remotes/<remote>/HEAD`) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
-// `$1`, `$2`, and `$3`: data, never text of the script. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
+// (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
+// `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
 // message); 4 no answer (the script's exit 4, or a run a signal ended); 1 any other failure; 2 refused before the script ran.
 
 const fs = require('fs');
@@ -111,9 +111,9 @@ function verbMerge(cwd, root, args) {
   if (!remote) refuse('docs/agents/code-management.md names no remote');
   const base = remoteDefaultBranch(main, remote);
   if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
-  const script = mergeScript(readConfigDoc(main, 'code-management.md', base, 'merge') || '');
+  const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
   if (!script || !script.trim()) {
-    refuse(`docs/agents/code-management.md at ${base} holds no merge script in its \`## Merge\` section; nothing merged. Re-run /superdev:setup, which offers the seed's script as a seed gap`);
+    refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. Re-run /superdev:setup, which offers the seed's script as a seed gap`);
   }
 
   let title;

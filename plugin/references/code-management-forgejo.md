@@ -63,7 +63,7 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
   pull request after the ready call, and strip a leading `WIP:` or `[WIP]` that still stands.
 - **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
   runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`,
-  so `$1`, `$2`, and `$3` carry the pull request index, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet): neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The script strips a
+  so `$1`, `$2`, and `$3` carry the pull request index, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. The script strips a
   leading `WIP:` or `[WIP]` from the title, builds the request body with `jq` so a quote or backtick in the title stays
   literal in the JSON, and pins the merge with `head_commit_id`: the host answers 409 when the head moved since. The
   host's merge command carries no head pin, so the script calls the API. It sets no field that overrides branch
