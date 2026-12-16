@@ -353,6 +353,16 @@ module.exports = ({ assert, fixture, found }) => {
     );
     assert.equal(pastPr({ [rel]: openSkill('- **Submitted** → print `/superdev:ship <scope>`.') }).length, 0, `${rel}: a printed ship is no start`);
   }
+  // A step agent's ship start, in the agents directory, names the consent verb too (ADR 0333): its marker `step: next ship`
+  // and a backticked start both count.
+  assert.equal(pastPr({ 'agents/review-step.md': openSkill('- `step: next ship <scope>` at `submitted`.') }).length, 1, 'a step marker naming a ship next without scope.js consent is caught');
+  assert.equal(pastPr({ 'agents/other-step.md': openSkill('At `submitted` start `/superdev:ship <scope>`.') }).length, 1, 'any agent body\'s ship start without scope.js consent is caught');
+  assert.equal(
+    pastPr({ 'agents/review-step.md': openSkill('- `step: next ship <scope>` when `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` prints `carried`.') }).length,
+    0,
+    'a step marker beside scope.js consent is clean',
+  );
+  assert.equal(pastPr({ 'agents/review-step.md': openSkill('Print `/superdev:ship <scope>`.') }).length, 0, 'a printed ship in an agent body is no start');
   // Submit-pr's unattended ship start names the afk consent verb on the same line (INV-0225).
   const afkRel = 'skills/submit-pr/SKILL.md';
   assert.equal(pastPr({ [afkRel]: openSkill('`consent` → start `/superdev:ship <scope> --unattended`.') }).length, 1, 'an unattended ship start without scope.js afk consent is caught');
