@@ -335,6 +335,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   const noRun = (files) => found(scanDocSetupNoTestRun(fixture(files)));
   const noRunDocs = [
     'skills/document/SKILL.md',
+    'references/document-procedure.md',
     'skills/setup/SKILL.md',
     'agents/doc-writer.md',
     'agents/doc-reader.md',

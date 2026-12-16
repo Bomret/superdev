@@ -19,7 +19,9 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `start:` `chained` where a predecessor started this step (**A next** or implement's exit dispatch), and `typed` for an operator's start. A step reads from this field alone whether the chain started it.
 - A resumed question carries `question:` and `answer:` per **The relay**.
 
-**The after-step pair.** Applies to every dispatch call. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
+**A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
+
+**The after-step pair.** Applies to every dispatch call on a live run. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
 
 ## The marker
 
@@ -51,7 +53,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **`--unattended`**: the step takes no operator question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: question <line>` per **The conducted mapping**. The step agent ran the relayed stop's closer (`scope.js step block` where it set the step, `scope-mode.md`'s **The relayed stop** step 1) before it ended the question, so the main loop runs none.
 
-**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root and redoes no finished work.
+**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root, and from the `question:` and `answer:` alone where the dispatch has none (`none` in `run root:`), and redoes no finished work.
 
 **Waits.** Applies to every step agent. No step agent ends waiting: a wait on a sibling repository's blocker or on a gate is `/superdev:implement`'s, which stays in the main loop, so the main loop prints `conducted: waiting` for implement alone.
 

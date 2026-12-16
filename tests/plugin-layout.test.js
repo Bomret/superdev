@@ -250,3 +250,17 @@ test('verify-ship and wrap-up each run as a step agent: the skill dispatches sup
   const wrap = fs.readFileSync(path.join(plugin, 'agents', 'wrap-up-step.md'), 'utf8');
   assert.ok(wrap.includes('`step: done closed`'), 'wrap-up ends on step: done closed');
 });
+
+test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL.md names `superdev:<step>-step` (ADR 0333).', () => {
+  const steps = fs.readdirSync(path.join(plugin, 'agents')).filter((n) => /-step\.md$/.test(n)).map((n) => n.replace(/-step\.md$/, ''));
+  assert.ok(steps.length > 0, 'a step agent exists');
+  for (const step of steps) {
+    const skill = fs.readFileSync(path.join(plugin, 'skills', step, 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes(`superdev:${step}-step`), `skills/${step}/SKILL.md dispatches superdev:${step}-step`);
+    assert.ok(skill.includes('references/step-dispatch.md'), `skills/${step}/SKILL.md dispatches through step-dispatch.md`);
+    const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
+    for (const [, rel] of agent.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/((?:references|skills|agents)\/[\w./-]+\.md)/g)) {
+      assert.ok(fs.existsSync(path.join(plugin, rel)), `${step}-step names ${rel}, which exists`);
+    }
+  }
+});
