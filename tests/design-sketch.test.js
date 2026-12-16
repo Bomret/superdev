@@ -2,7 +2,7 @@
 
 // Suite for `scope.js design name` and `design move` (lib/design-sketch.js) and the `draft-` label refusal: a free draft
 // name from an intent, the move of a page and its source to the feature's name from any checkout, and no feature label
-// that aliases a draft page. Real git repositories, a linked worktree for the cross-checkout case.
+// that aliases a draft sketch. Real git repositories, a linked worktree for the cross-checkout case.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');

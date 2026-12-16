@@ -92,7 +92,7 @@ function parseArgs(sub, args) {
     if (flag === '--design-sketch') {
       const value = rest[1];
       if (value === undefined || value === '' || value.startsWith('--')) fail(`${prefix}--design-sketch needs a value`);
-      if (!isDraftSketchName(value)) fail(`${prefix}--design-sketch ${value} is no draft page name: it must be draft-<slug>`);
+      if (!isDraftSketchName(value)) fail(`${prefix}--design-sketch ${value} is no draft sketch name: it must be draft-<slug>`);
       if (designSketches.includes(value)) fail(`${prefix}--design-sketch ${value} given twice`);
       designSketches.push(value);
       rest.splice(0, 2);
@@ -101,7 +101,7 @@ function parseArgs(sub, args) {
     opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, prefix) : takeOption(rest, flag, prefix, ownFlag);
   }
   if (opts.root !== undefined && opts.intentFile !== undefined) fail(`abandon ${sub}: --root and --intent-file are mutually exclusive`);
-  if (opts.root !== undefined && designSketches.length) fail(`abandon ${sub}: --design-sketch cannot join --root: a run's own page is listed by --root`);
+  if (opts.root !== undefined && designSketches.length) fail(`abandon ${sub}: --design-sketch cannot join --root: a run's own sketch is listed by --root`);
   if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length && !designSketches.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, --prototype <branch>, or --design-sketch <name>`);
   if (opts.base === undefined) fail(`abandon ${sub} needs --base <base-ref>`);
   for (const name of prototypes) if (namesBase(name, opts.base, null)) fail(`${prefix}--prototype ${name} names the base branch ${opts.base}; abandon never removes base`);
@@ -267,7 +267,7 @@ function prototypeItems(mwt, base, remote, names) {
   return items;
 }
 
-// The `design-sketch` item (file) and `design-source` item (directory) of one page name, each listed where it exists and each
+// The `design-sketch` item (file) and `design-source` item (directory) of one sketch name, each listed where it exists and each
 // subject and kind only: no hash, no mark.
 function designItems(sd, name) {
   const items = [];

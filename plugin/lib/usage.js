@@ -258,7 +258,7 @@ function usage() {
     '                                     kept-checked-out, unknown <reason>), then `token <hex>`, a SHA-256 over those lines; refuses (exit 1)',
     '                                     a shipped or closed run (run /superdev:wrap-up), a live run lock (under an hour old, or held by a session claude agents lists) other than the --session caller\'s own, a code-management.md that cannot be read where no --remote is given, an --intent-file that does not resolve to',
     '                                     .superdev/brainstorm/<slug>.md, a --prototype that is not prototype/<slug> or names base, and a --design-sketch that is not',
-    '                                     draft-<slug> or joins --root (a run\'s own page is listed by --root); at least one of',
+    '                                     draft-<slug> or joins --root (a run\'s own sketch is listed by --root); at least one of',
     '                                     --root, --intent-file, --prototype, and --design-sketch is required, and `--prototype` or `--design-sketch` alone is the form for an intent',
     '                                     record target; writes nothing (ADR 0288, INV-0211)',
     '  abandon apply [--root <run-root> | --intent-file <path>] --base <base> [--prototype <prototype/slug>]... [--design-sketch <draft-slug>]... [--remote <remote>] [--session <id>] --token <hex>',
@@ -321,7 +321,7 @@ function usage() {
     '  afk consent <scope> --session <uuid>   prints consent only where the record is running, exactly one anchor is running, its label\'s slug is the scope\'s slug (bare or <type>/<slug>), and its session is --session; else none',
     '  gate check [--blocker <key>=<component>]...   stdin: one slice body; prints "cleared|open <kind> <key>" per **Gate:** line, then satisfied or unsatisfied; a line inside a fenced code block is no marker; refuses a Gate line naming no --blocker key, an unknown kind, a release gate with no target, a malformed or misplaced **Gate:** or **Gate cleared:** line',
     '  gate cycle                         stdin: one "<from> <to>" blocker edge per line; prints none, or "cycle <key> <key> ..." from the cycle\'s smallest key',
-    '  design name <text>                 prints a free draft page name `draft-<slug>` for the main working tree: the slug is <text> lowercased with each run of other characters as `-`, `draft-sketch` where it is empty, and `-2`, `-3` … while `.superdev/design/<name>.html` or `.superdev/design/src/<name>/` exists; writes nothing',
+    '  design name <text>                 prints a free draft sketch name `draft-<slug>` for the main working tree: the slug is <text> lowercased with each run of other characters as `-`, `draft-sketch` where it is empty, and `-2`, `-3` … while `.superdev/design/<name>.html` or `.superdev/design/src/<name>/` exists; writes nothing',
     '  design move <from> <to>            moves `.superdev/design/src/<from>/` and `.superdev/design/<from>.html` to <to> in the main working tree, replacing an existing <to> page and source whole, and prints the path of each it moved (the page first); `missing` where neither exists; exits 2 for a <from> that is no slug, a <to> that is no slug or starts `draft-` in any case, or a <from> equal to <to> in any case',
   ].join('\n');
 }

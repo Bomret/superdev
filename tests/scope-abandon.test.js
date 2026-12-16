@@ -461,7 +461,7 @@ test('a design sketch re-rendered between inventory and apply is removed with no
   assert.ok(!fs.existsSync(d.page) && !fs.existsSync(d.src));
 });
 
-test('--design-sketch draft-foo alone lists and removes that draft page and source, and joins an intent file', () => {
+test('--design-sketch draft-foo alone lists and removes that draft sketch and source, and joins an intent file', () => {
   const f = fixture();
   const d = designPair(f, 'draft-foo');
   const keep = designPair(f, 'draft-bar');
