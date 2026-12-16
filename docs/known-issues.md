@@ -77,14 +77,9 @@ started with `claude --agent`. A spawned subagent's model is the call's `model`,
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
-**Mitigation:** the spawn guard in `hooks/spawn-guard.js` (ADR 0307, INV-0230) and the write fence in
-`hooks/tree-guard.js` (ADR 0148, INV-0152). Both rest on the prefixed `agent_type` observation below (Claude Code
-2.1.327, 2026-12-06), and read an agent type as superdev's only behind a `superdev:`, `superdev_`, or `superdev-` prefix
-(ADR 0309). On `PreToolUse` on `Agent`, a call carrying an `agent_id` and a superdev `agent_type` may spawn only
-`Explore`, `Plan`, or its own type behind one of those prefixes, and never with `isolation` set; every other such
-spawn, a bare self-spawn such as `implementer` included, is refused with exit 2. A call with no `agent_id`, or with a
-bare `agent_type` such as `implementer`, passes. A file-tool write by a bare `implementer` passes the write fence
-without a git call.
+**Mitigation:** `references/delegation.md` states the types an agent spawns (ADR 0307, ADR 0334), and no hook refuses a
+spawn. Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
+prefixed `agent_type` observation below (Claude Code 2.1.327, 2026-12-06). A call with no `agent_id` is the main loop's.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
 "Let subagents spawn their own subagents" states nesting up to three layers below the main conversation, "Restrict
@@ -111,25 +106,14 @@ were not captured.
 A PreToolUse hook can return `updatedInput`, which replaces a tool's arguments before the tool runs.
 A PostToolUse or PostToolUseFailure hook then receives the rewritten `tool_input`, because that is the
 command that ran. RTK, a third-party output filter, ships such a hook: it rewrites `bun run test` to
-`rtk bun run test`. The run trace reads no Bash command (ADR 0227): it records a test run only from
+`rtk bun run test`. The run trace reads no Bash command (INV-0255): it records a test run only from
 `scope.js test`, which writes the run line itself, so a rewrite hides no run.
 
-**Mitigation (implemented):** merge-guard reads each line as raw text and needs no `rtk` handling: a lead word
-(`git`, `gh`, `tea`, or `scope.js`) followed later on the line by a verb word is denied wherever `rtk`, or any
-other prefix, stands before it, so `rtk git push` and `rtk proxy git push` are denied alike.
+**Mitigation (implemented):** none is needed. No hook under `plugin/` reads a Bash command (INV-0255, ADR 0334), so a
+rewrite of the command, and an `rtk` prefix an agent types itself, change no decision. `hooks/slicetree-sweep.js` and
+`hooks/scope-prune.js` run on Stop and read no command.
 
-The PreToolUse hooks are out of the rewrite's reach. Claude Code runs every matching hook of one event
-in parallel, so `hooks/merge-guard.js` receives the
-command as it was written, before RTK's hook rewrites it. `hooks/spawn-guard.js` refuses a superdev agent's disallowed spawn on the Agent
-tool, which RTK does not rewrite. `hooks/slicetree-sweep.js` and `hooks/scope-prune.js` run on Stop and
-read no command.
-
-An agent can still type the `rtk` prefix itself, and RTK runs the command behind it. `hooks/merge-guard.js`
-denies a subagent's hand-typed `rtk git push`, `rtk gh pr merge`, `rtk proxy git push`, `rtk proxy -- git push`,
-and `rtk proxy rtk git push` through the same raw-text rule, which names no prefix (#958).
-
-**Fix required at:** no platform fix is due, because the hook sees the command that actually ran. A
-different rewriting hook needs no change to `hooks/merge-guard.js`, which reads no prefix.
+**Fix required at:** no platform fix is due, because the hook sees the command that actually ran.
 
 Verified 2026-10-08, on Claude Code 2.1.289 and rtk 0.51.0. Two session transcripts of that day show
 RTK's PreToolUse hook rewriting `bun run test` to `rtk bun run test`, and the run-trace hook of superdev
@@ -220,8 +204,8 @@ call, with the next command not started, are the evidence ADR 0213 records.
 Code Mode is an experimental Claude Code setting (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, interactive
 terminal sessions only). In it, Claude writes JavaScript that the `REPL` tool runs, and the code makes the
 tool calls. Each call from code reaches the PreToolUse and PostToolUse hooks under its own tool name. A
-subagent also works in Code Mode, and its calls carry `agent_id` and `agent_type`. `merge-guard.js`,
-`tree-guard.js`, and `spawn-guard.js` therefore match and decide as they do outside Code Mode. One behaviour
+subagent also works in Code Mode, and its calls carry `agent_id` and `agent_type`. `steer.js`
+therefore matches and decides as it does outside Code Mode. One behaviour
 differs:
 
 - A PreToolUse hook that fails without a decision refuses a call from code. Exit 126, exit 127, an exit

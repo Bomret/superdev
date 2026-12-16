@@ -494,7 +494,7 @@ function run(argv, cwd, stdinJson) {
     case 'ci':
       libCi().verbCi(cwd, args, stdinJson);
       break;
-    // Reads one file and writes nothing: the heading line of the section to print arrives on stdin (INV-0141, INV-0196).
+    // Reads one file and writes nothing: the heading line of the section to print arrives on stdin (INV-0196).
     case 'section':
       libSection().verbSection(cwd, args, stdinJson);
       break;

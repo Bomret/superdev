@@ -1,12 +1,12 @@
 'use strict';
 
 // Suite for plugin/lib/verification.js: the readers of a `docs/agents/verification.md` text. The full command is the first fence
-// outside the sections the reader cuts out, the complete selector holds its own command and files, and `## Test runners` lists
-// runner texts (ADR 0313).
+// outside the sections the reader cuts out, a leftover `## Test runners` section included, and the complete selector holds its own
+// command and files (ADR 0313).
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { verificationCommandsOf, completeSelector, testRunnersOf } = require('../plugin/lib/verification.js');
+const { verificationCommandsOf, completeSelector } = require('../plugin/lib/verification.js');
 
 test('A second fence, a fence under `## Complete selector`, and a fence under `## Test runners` leave the first fence as the full command.', () => {
   const raw = [
@@ -76,41 +76,4 @@ test('`## Complete selector` yields its own command and its listed files, and no
   assert.deepEqual(completeSelector('# V\n\n## Complete selector\n\n- `a.js`\n'), { command: null, files: ['a.js'] }, 'a section with no fence has no command');
   assert.equal(completeSelector('# V\n\nNo section.\n'), null);
   assert.deepEqual(completeSelector('# V\n\n## Complete selector\n\n1) `a.js`\n2. `b.js`\n'), { command: null, files: ['b.js'] }, 'a `1)` item is no listed file');
-});
-
-test('`## Test runners` yields exactly the list items\' first spans, whatever the marker, outside fences, with prose as comment.', () => {
-  const raw = [
-    '# V',
-    '',
-    '## Test runners',
-    '',
-    'Prose with `a-span-in-prose`.',
-    '',
-    '- `node tests/` first, `ignored`',
-    '* `node scripts/run-tests.js`',
-    '+ the runner `node --test`',
-    '1. `bun test`',
-    '- an item with no span',
-    '',
-    '```',
-    '- `in-a-fence`',
-    '```',
-    '',
-    '### Detail',
-    '',
-    '- `under-a-subheading`',
-    '',
-    '## After',
-    '',
-    '- `after-the-section`',
-  ].join('\n');
-  assert.deepEqual(testRunnersOf(raw), ['node tests/', 'node scripts/run-tests.js', 'node --test', 'bun test', 'under-a-subheading']);
-  assert.equal(testRunnersOf('# V\n\nNo section.\n'), null);
-  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\nNothing listed.\n'), []);
-});
-
-test('`## Test runners` takes no `1)` marker, ends at a level-1 heading, and survives a heading inside a fence.', () => {
-  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n1) `paren-marker`\n2. `dot-marker`\n'), ['dot-marker']);
-  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n- `before`\n\n# Top\n\n- `after-level-one`\n'), ['before']);
-  assert.deepEqual(testRunnersOf('# V\n\n## Test runners\n\n- `before`\n\n```\n## Not a heading\n# Nor this\n```\n\n- `after-fence`\n'), ['before', 'after-fence']);
 });

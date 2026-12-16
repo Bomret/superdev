@@ -1,7 +1,7 @@
 # Delegation
 
 **Delegation.** Applies to every reader of this file. A dispatched superdev agent, the **parent**, may spawn **child
-agents** (CONTEXT.md) of its own through the `Agent` tool (ADR 0307, INV-0230, INV-0231). This file owns when a child
+agents** (CONTEXT.md) of its own through the `Agent` tool (ADR 0307, INV-0231). This file owns when a child
 pays, what a parent spawns, what it hands a child, and what stays the parent's own work.
 
 ## When to spawn
@@ -9,14 +9,16 @@ pays, what a parent spawns, what it hands a child, and what stays the parent's o
 **A child pays.** Applies when you weigh spawning a child. Spawn one for work that splits into stages or into parallel
 parts, or for a read-only search whose results would fill your own context. Do the work yourself otherwise.
 
-**The allowed types.** Applies to every spawn. Spawn only `Explore`, `Plan`, or your own agent type written under its
-`superdev:` prefix, such as `superdev:implementer`, and leave `isolation` unset. A child works in your checkout. The
-spawn-guard hook refuses any other spawn, your own type written bare included (INV-0230).
+**The allowed types.** Applies to every spawn. A step agent spawns the worker agents its step orchestrates, `Explore`,
+and `Plan`. An implementer and every other agent spawn their own agent type written under its `superdev:` prefix, such
+as `superdev:implementer`, `Explore`, and `Plan`. Leave `isolation` unset. A child works in your checkout. A step agent
+places an implementer no deeper than the second layer under the main loop, so an implementer keeps a layer for its own
+children (INV-0257).
 
 **The model.** Applies to a child of your own type. Pass the model you judge right for its part, or omit `model` for the
 agent's default.
 
-**A refused spawn.** Applies to a spawn the hook refuses, and to one at the platform's nesting limit. Do the work
+**A refused spawn.** Applies to a spawn the platform refuses, and to one at its nesting limit. Do the work
 yourself, or report `BLOCKED` with the reason.
 
 ## The brief

@@ -579,7 +579,6 @@ test('A `.md` path under a directory a suite names reaches that suite: a suite t
   fs.writeFileSync(path.join(root, 'plugin', 'hooks', 'nobody.js'), '');
   assert.deepStrictEqual(picked(root, ['plugin/hooks/nobody.js']), discoverSuites(path.join(root, 'tests')).map((f) => path.basename(f, '.test.js')), 'a code path no rule places still runs every suite');
   const real = (md) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [md]).map((f) => path.basename(f, '.test.js'));
-  assert.ok(real(['plugin', 'agents', 'implementer.md'].join('/')).includes('spawn-guard'), 'spawn-guard lists the agents directory');
   assert.ok(real(['plugin', 'skills', 'plan', 'SKILL.md'].join('/')).includes('invariant-check'), 'invariant-check scans every file under plugin/');
 });
 
@@ -594,8 +593,6 @@ test('A `path.dirname(<name>)` join, where the suite assigns `<name>` a `require
   });
   assert.deepStrictEqual(picked(root, ['plugin/agents/a.md']), ['pin'], 'the resolved directory is named');
   assert.deepStrictEqual(picked(root, ['docs/agents/b.md']), [], 'a same-named directory elsewhere is not');
-  const real = (md) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [md]).map((f) => path.basename(f, '.test.js'));
-  assert.ok(!real(['docs', 'agents', ['toolchain', 'md'].join('.')].join('/')).includes(['spawn', 'guard'].join('-')), 'spawn-guard lists plugin/agents, not docs/agents');
 });
 
 test('A join whose leading directory is a variable or another computed value other than `path.dirname(...)` builds a path inside a fixture tree, so it names no directory of the repository.', () => {
@@ -635,7 +632,6 @@ test('A basename more than one file of the repository carries names a file only 
   assert.deepStrictEqual(picked(root, [`other/deep/${G}`]), ['deepcite', 'joincite', 'tailcite'], 'a relative, partial, or joined directory the path ends with names it');
   assert.deepStrictEqual(picked(root, ['docs/manual.md']), ['uniq'], 'a unique basename matches bare');
   const real = (p) => selectSuites(repoRoot, discoverSuites(path.join(repoRoot, 'tests')), [p]).map((f) => path.basename(f, '.test.js'));
-  assert.ok(!real(['scripts', ['AGENTS', 'md'].join('.')].join('/')).includes('merge-guard'), 'a citation of the root AGENTS.md does not select a suite for scripts/AGENTS.md');
   assert.deepStrictEqual(real(['AGENTS', 'md'].join('.')), [], 'a comment citation or a fixture sentence naming the root AGENTS.md is no read');
   assert.deepStrictEqual(real(['release', 'config', 'cjs'].join('.')), ['release-config'], 'the semantic-release config selects only its own suite');
 });

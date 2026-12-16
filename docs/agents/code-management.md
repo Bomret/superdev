@@ -42,7 +42,7 @@ Every commit, merge commit, and pull-request title superdev writes here follows 
   feature's slug where there is a feature (optional otherwise), the subject in the imperative; a body where the change needs one. PRs are **squash-merged**, so
   the pull-request title becomes the commit message on `main`, and semantic-release parses it for the version bump
   and the changelog. A title without a conventional type is silently ignored, and no release happens.
-- **Commit:** `test(merge-guard): cover a merge refused by the commit-msg hook`
+- **Commit:** `test(merge): cover a merge refused by the commit-msg hook`
 - **Merge commit:** `feat(commit-convention): merge slice/commit-convention/02`, its body naming the merged branch
   or commit.
 - **Pull-request title:** `feat(implement): size the execution tier by behavior slices`
