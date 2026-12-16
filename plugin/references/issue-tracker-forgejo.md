@@ -13,10 +13,15 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Login:** resolved from the Host, never stored: the one `tea login list -o json` entry whose `url`
   equals the Host (*tea conventions* below). No token env var, header, or raw HTTP call (curl) appears in
   this document.
-- **Feature label:** one label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic
-  and its slices, so the feature's issues are listable. `<type>` is the **change type**, the Conventional
-  Commits type of the work, per `references/scope-mode.md`. The label doubles as the scope branch name.
-  It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
+- **Feature label:** this store's own grouping label (`plan-contract.md`'s `## Feature label`), because
+  Forgejo records no parent link between issues. One label per feature scope, `<type>/<slug>` (e.g.
+  `fix/<slug>`), applied to the epic and its slices, so the feature's issues are listable. Its value is the
+  feature's **Scope name** (`plan-contract.md`'s `## Scope name`): `<type>` is the **change type**, the
+  Conventional Commits type of the work, per `references/scope-mode.md`, and the value doubles as the scope
+  branch name. A command names a feature by its scope anchor's `#<n>`, never by this label, and **Read an
+  anchor's scope name** maps the one to the other. A label counts as a feature label only when its first
+  segment, up to its first `/`, is a change type and the rest passes `references/scope-mode.md`'s slug
+  charset, so a bare `docs` label or an `area/api` label is none. It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
   **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
   scope anchor's `#<n>` alone. A finished feature's slices keep no link to their epic, which no reader
   needs: no listing reaches a finished feature's slices.
@@ -186,10 +191,18 @@ and on a single-slice feature it is the lone issue carrying that label.
   epic under the label, a single open issue is the anchor.
 - **List the candidates.** The live feature labels: one open-issue listing,
   `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&page=<p>&limit=50'`, read to its end
-  (`type=issues` excludes pull requests at the server), keeping each label name an open issue carries
-  whose first segment is a change type (`references/scope-mode.md` lists them), each name once. A label
-  only a pull request carries is no live label. Per kept label: **List feature slices** (`--state all`),
-  then apply the rule above to the result.
+  (`type=issues` excludes pull requests at the server), keeping each feature label an open issue carries
+  (*Configuration*: a change type, a `/`, and a valid slug), each name once. A bare `docs` label or an
+  `area/api` label is no feature label, and makes no issue a candidate. A label only a pull request carries
+  is no live label. Per kept label: **List feature slices** (`--state all`), then apply the rule above to the
+  result. Each anchor found is named by its `#<n>`.
+- **Resolve a reference.** A `#<n>` resolves to its feature through the feature label its issue carries:
+  **Read a slice**, then **Recognise one** over that label's **List feature slices**. A reference to a slice
+  resolves to that label's anchor. An issue carrying no feature label, or several, names no feature, and is
+  reported naming it.
+- **Read an anchor's scope name.** The anchor's own feature label (**Read a slice**'s `labels`), its value
+  validated per `references/scope-mode.md`'s `## The scope slug`. No feature label, several, or a value that
+  fails validation is reported naming the anchor, and the reader stops.
 - **List the repair anchors.** `tea issues list -o json --fields index,state,title,body,labels,url
   --labels repair --state all --page <p> --limit 50`, read to its end. Each result is a repair's scope
   anchor, open or closed, and its body carries its Repairs line (**Read an anchor's Repairs line**). A
@@ -249,8 +262,9 @@ and on a single-slice feature it is the lone issue carrying that label.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.
-  A closed candidate beside an open one never makes the shape ambiguous by itself. A consumer reports an
-  ambiguous shape instead of choosing.
+  A closed candidate beside an open one never makes the shape ambiguous by itself. Two open anchors whose
+  feature labels share a slug are ambiguous too: both would name one run root. A consumer reports an
+  ambiguous shape instead of choosing, naming each `#<n>`.
 
 ## Claim
 
@@ -295,7 +309,7 @@ and nothing else: no feature label and no `ready` label.
   record — for a deferred enhancement, why no Definition of Done criterion covered it; for a related
   defect, the relation-test clause it meets and that the run fixes it before the pull request opens; for
   an observation, that no slice of the scope covers it and the relation test finds it unrelated to the
-  scope — the date, the feature label, the scope branch, the scope anchor's reference, and a
+  scope — the date, the scope branch, the scope anchor's reference, and a
   copy-pasteable /superdev:plan "<the finding>" line. Then add the triage label by id and read it back
   (*tea conventions*). Pass no `-a`: a triage record is created **unassigned**. The body names no
   pull-request URL. A read-back that lacks the triage label is a **failed write**: close the created issue
@@ -343,9 +357,10 @@ and nothing else: no feature label, no status label, no `epic` label, and no tri
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no label whose first segment,
-up to its first `/`, is a change type (`references/scope-mode.md` lists them), no `<triage>` label, and no
-`<intent>` label. A label such as `area/api` names no change type, so an issue carrying it alone is untriaged.
+`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no feature label (*Configuration*:
+a change type, a `/`, and a valid slug), no `test-applicability` label (`behavior`, `mechanical`, or `docs`), no
+`<triage>` label, and no `<intent>` label. A label such as `area/api` is none of these, so an issue carrying it
+alone is untriaged.
 
 - **List them.**
   `tea api -i '/repos/{owner}/{repo}/issues?state=open&type=issues&sort=oldest&page=<p>&limit=50'`

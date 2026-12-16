@@ -73,7 +73,7 @@ write's read-back looks for the line it appended or revised.
 
 **Connect an absorbed record:** post a comment on the record through the store document's triage record
 **Comment on it** call, its text from a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). The text names the scope
-anchor as `#<anchor>` and the feature label, and names no pull-request URL. No native link is written: Forgejo offers no relation between
+anchor as `#<anchor>` and its Scope name, and names no pull-request URL. No native link is written: Forgejo offers no relation between
 issues besides a dependency, and a dependency would make the record block the anchor.
 
 ## Assignee
