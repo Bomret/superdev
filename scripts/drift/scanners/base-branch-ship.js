@@ -9,7 +9,7 @@ const { docPath, readDoc, missingDoc, maskFences, maskedSentences, normalizeWhit
 const { walkFiles, NEVER_NEGATION_WINDOW } = require('./walkers');
 
 // INV-0001 (docs/invariants.md): no shipped prose instructs a commit, a push, or a merge to the base
-// branch, whether it names the target by the words "base branch" or by the base's own configured name
+// branch, whether it names the target by the words "base branch" or "default branch" or by the base's own configured name
 // (e.g. `main`, read from docs/agents/code-management.md's own `**Base branch:**` bullet). `/superdev:ship`'s
 // own merge onto base runs only through `scope.js merge` (ADR 0096, ADR 0334, INV-0092), the one site this
 // scanner admits — SHIP_MERGE_ADMIT_FILE plus the SHIP_MERGE_ADMIT_PATTERN wording below, so the
@@ -46,7 +46,7 @@ function verbTargetPattern(targetSource) {
   return new RegExp(`${BASE_BRANCH_VERB}([\\s\\S]{0,150}?)(?:${targetSource})`, 'iy');
 }
 const BASE_BRANCH_VERB_POSITIONS = new RegExp(BASE_BRANCH_VERB, 'gi');
-const BASE_BRANCH_PHRASE_PATTERN = verbTargetPattern('\\bbase branch\\b');
+const BASE_BRANCH_PHRASE_PATTERN = verbTargetPattern('\\b(?:base|default) branch\\b');
 
 // The base's own configured name is a git target only in an unambiguous shape — backtick-quoted (like
 // the `**Base branch:**` bullet's own value) or pushed to `origin` — never a bare word, since a base
@@ -74,7 +74,7 @@ function negated(beforeVerbText, betweenText) {
   );
 }
 
-// scanNoBaseBranchCommit(): walks every file under `skills/` and `references/` (INV-0001's own `Paths:`)
+// scanNoBaseBranchCommit(): walks every file under `skills/`, `agents/`, and `references/` (INV-0001's own `Paths:`)
 // and reports the line of every commit-or-push-to-base-branch instruction it finds, not only the first —
 // one gap per real instance, however many a file carries. Fenced examples are masked first. The window
 // joins real newlines so a match's own line is recoverable by counting the newlines ahead of it, which is
@@ -217,8 +217,9 @@ const NO_FROM_SHIP_DOCS = [
 // past.
 const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('skills', 'document', 'SKILL.md')];
 const SHIP_START = /\bstart(?:s|ed)? `\/superdev:ship\b|`step: next ship\b/i;
-const CONSENT_VERB = /scope\.js"? (?:afk )?consent\b/;
-// The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line.
+const CONSENT_VERB = /scope\.js"? consent\b/;
+// The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line, and
+// that line answers to this rule alone, not to CONSENT_VERB.
 const AFK_SHIP_STARTER = path.join('agents', 'submit-pr-step.md');
 const AFK_CONSENT_VERB = /scope\.js"? afk consent\b/;
 
@@ -272,7 +273,8 @@ function scanPastPrSkills(root) {
   for (const source of [...SHIP_STARTERS, ...agentBodies]) {
     if (!present(source)) continue;
     read(source).split('\n').forEach((text, i) => {
-      if (SHIP_START.test(text) && !CONSENT_VERB.test(text)) {
+      const afkStart = source === AFK_SHIP_STARTER && /--unattended\b/.test(text);
+      if (SHIP_START.test(text) && !afkStart && !CONSENT_VERB.test(text)) {
         gaps.push({ source, line: i + 1, expectation: 'name `scope.js consent` on every line that starts `/superdev:ship`: a start needs carried consent (ADR 0268, INV-0093)' });
       }
     });

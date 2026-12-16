@@ -42,7 +42,9 @@ const dirs = [];
 after(() => [...checkouts, ...dirs].forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
 
 const tracePath = (root) => path.join(root, 'trace.jsonl');
-const step = (op, name) => JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'step', op, ...(name === undefined ? {} : { name }) }) + '\n';
+const step = (op, name) => op === 'consent'
+  ? JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'consent', op: 'record', source: name }) + '\n'
+  : JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'step', op, ...(name === undefined ? {} : { name }) }) + '\n';
 const CARRIED = [['set', 'submit'], ['clear'], ['set', 'ship'], ['block', 'ship']];
 
 // A copy of the fixture on `main` with a run root for the scope `alpha`: a ledger naming the branch and the pull request, and
@@ -213,6 +215,38 @@ test('afk consent read with the main session\'s --session lets the verb merge', 
   assert.ok(merge(s).ok);
   assert.ok(ran(s));
   assert.strictEqual(merge(setup({ events: [] })).ok, false, 'no afk record, no consent');
+});
+
+// Each consent kind the read feeds the verb: attended consent merges, a conducted run merges on a recorded yes only, and none refuses.
+test('attended consent kinds (typed, yes, carried) merge and none refuses', () => {
+  const submit = [['set', 'submit'], ['clear']];
+  for (const events of [[...submit, ['consent', 'typed']], [...submit, ['consent', 'yes']], CARRIED]) {
+    const s = setup({ events });
+    assert.ok(merge(s).ok, JSON.stringify(events));
+    assert.ok(ran(s));
+  }
+  const none = setup({ events: submit });
+  assert.strictEqual(merge(none).exitCode, 2);
+  assert.strictEqual(ran(none), false);
+});
+
+test('a conducted run merges on a recorded yes, and refuses typed and carried consent', () => {
+  const submit = [['set', 'submit'], ['clear']];
+  const conducted = (events) => {
+    const s = setup({ events });
+    fs.writeFileSync(path.join(s.root, 'run.lock'), `conducted ${SESSION}\n`);
+    return s;
+  };
+  const yes = conducted([...submit, ['consent', 'yes']]);
+  assert.ok(merge(yes).ok);
+  assert.ok(ran(yes));
+  for (const events of [CARRIED, [...submit, ['consent', 'typed']]]) {
+    const s = conducted(events);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, JSON.stringify(events));
+    assert.match(r.err, /conducted/);
+    assert.strictEqual(ran(s), false);
+  }
 });
 
 // The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.

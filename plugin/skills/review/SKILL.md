@@ -167,12 +167,11 @@ Review a change end to end. §1 decides the mode before any dispatch.
 - **Nothing plausible to cut** (a diff that changes only human-facing docs, such as a README, an ADR, or a glossary, or a diff already lean) → skip `simplicity-reviewer`.
 - **`final-reviewer`** is never skipped.
 
-**The reviewers' integration limit.** Applies to both reviewer dispatches. Ask neither reviewer to integrate: each command below is the controller's, and the merge runs only through `scope.js merge` (ADR 0334).
+**The reviewers' integration limit.** Applies to both reviewer dispatches. Ask neither reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
 
 - `git merge`, `git push`, `git rebase`, `git pull`, or `git subtree push`;
 - `scope.js push`;
-- `gh pr merge` or `tea pr merge` (tea's `pulls` and `pull` names for `pr` included);
-- a `gh api` or `tea api` write to a pull request's `/merge` endpoint.
+- any code-host call that writes to a pull request.
 
 **The slice reviewer.** Applies to every review. Dispatch no `superdev:slice-reviewer`.
 

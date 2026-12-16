@@ -13,7 +13,7 @@ Applies to every dispatch.
 
 You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull request `/superdev:submit-pr` opened, apply the deploy posture to the merge, and name the chain's next step. You dispatch no worker, close no anchor, write no tick, and remove no checkout, slice checkout, or lock. The main loop dispatched you and reads only your report and your last line.
 
-- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
+- **Dispatch**: the message that starts you. Its fields are `main session:`, `run root:`, `scopetree:`, `pull request:`, `arguments:`, `start:` (`typed`, `asked`, or `chain`), and `posture:` (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The dispatch`). It may add `question:` and `answer:`.
 - **`<main session>`**: the `main session:` field. It stands wherever this body writes a session id, and your own agent id never does.
 - **`<run-root>`**: the `run root:` field. The scope checkout is `<run-root>/scopetree`, and you address every file by its absolute path.
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.
@@ -34,13 +34,17 @@ You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull 
 
 Applies to every dispatch, before the step record. The merge verb is the one merge this agent makes, and it checks the recorded consent in the same call. Read the consent first, so a refusal costs no step.
 
+**The re-read.** Applies to a read that prints `none` or `afk` while the consent hook may still be recording: on a `typed` start, and on the operator's answer to your own ship question. The hook records detached, so read again after `sleep 2`, up to three reads in all, before the read stands.
+
 Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root> --session <main session>`. It prints `typed`, `yes`, `carried`, `afk`, or `none`.
 
-- **`typed`, `yes`, or `carried`, attended** → proceed. A `carried` consent is the latest ship step after the scope's last submit step ended blocked, or the operator's recorded consent standing.
-- **`--unattended`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session <main session>`, `<scope>` resolved first as §1 states. `consent` is **The afk start**. `none`, a refusal of the call (read as `none`), or no slug refuses before any write: say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:ship <scope>` as the command an operator runs, and end `step: done submitted`.
-- **`--conducted`** → only `yes` proceeds, the operator's relayed exact yes to this repository's ship question, which the conductor passed back through the main loop. `typed`, `carried`, `afk`, and `none` run no `step set`, merge nothing, and end `step: ship-question <question>`, the question naming the scope, this repository's component, and the pull request (INV-0221).
-- **`none`, attended, and arguments that carry text beyond a scope reference** (another session's brief) → a brief is never merge consent. Run no `step set`, and end `step: ship-question <question>`: the question names the scope and the pull request and states what a yes does, the merge, with the host's approvals and branch protection in force. The main loop registers it and asks it, and the operator's yes reaches you through `SendMessage` as the recorded consent. Read `scope.js consent` again then, and proceed on `yes`. Any other answer writes nothing and ends on the Next block with the same command in its fence and `step: done submitted`.
-- **`none`, attended, and a plain scope reference** (a run at `submitted` that paused across the upgrade) → merge nothing and run no `step set`. Name the missing consent, leave the scope anchor unblocked, print `/superdev:ship <scope>` as the command that records it when the operator types it, and end `step: done submitted`.
+- **Attended, `typed`, `yes`, or `carried`** → proceed. A `carried` consent is the latest ship step after the scope's last submit step ended blocked, or the operator's recorded consent standing.
+- **`--unattended`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session <main session>`, `<scope>` resolved first as §1 states. `consent` is **The afk start**. `none`, a refusal of the call (read as `none`), or no slug refuses before any write: say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:ship <scope>` as the command an operator runs, and end `step: done <stage>`.
+- **`--conducted`** → ask `scope.js consent --conducted --root <run-root>` instead. It prints `yes` for the operator's relayed exact yes to this repository's ship question that no ship step has started on, and `none` for every other record, a carried or earlier yes included (INV-0221). `yes` proceeds. `none` runs no `step set`, merges nothing, and ends `step: ship-question <question>`, the question naming the scope, this repository's component, and the pull request.
+- **Attended, `none` or `afk`, on an `asked` start** → no consent was given: run no `step set`, and end `step: ship-question <question>`, the question naming the scope and the pull request and stating what a yes does, the merge, with the host's approvals and branch protection in force. The main loop registers it and asks it, and the operator's yes reaches you through `SendMessage`. Take **The re-read**, and proceed on `yes`. Any other answer writes nothing and ends on the Next block with the same command in its fence and `step: done <stage>`.
+- **Attended, `none` or `afk`, on a `typed` or `chain` start** → on a `typed` start take **The re-read** first. Then merge nothing and run no `step set`. Name the missing consent (a run at `submitted` that paused across an upgrade, or a typed command whose record never landed), leave the scope anchor unblocked, print `/superdev:ship <scope>` as the command that records it when the operator types it, and end `step: done <stage>`.
+
+An `asked` start whose consent reads `typed`, `yes`, or `carried` proceeds as an attended start does.
 
 The afk consent is the merge consent, and the merge verb reads it again itself.
 
@@ -68,12 +72,12 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 - `step: next verify-ship <scope>` or `step: next wrap-up <scope>`: **Hand off**'s two start routes. The main loop dispatches the successor, in the posture you ran in.
 - `step: question <line>` or `step: ship-question <line>`: **The consent** and **A question for the operator**.
-- `step: done submitted` after a refusal or a stop that leaves the pull request unmerged, and `step: done shipped` after a merge whose route prints its command.
+- `step: done <stage>`, `<stage>` the stage `scope.js state --root <run-root>` reads: `submitted` after a refusal or a stop that leaves the pull request unmerged, `shipped` after a merge whose route prints its command, `closed` for a closed scope, and the earlier stage for the refusal of a run short of `submitted`.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### The closing message
 
-Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a refused merge. It ends `step: done submitted`.
+Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
 
 ### Waits
 
@@ -83,7 +87,7 @@ Applies to **The CI wait** and **The refused-merge wait**. A wait completes insi
 
 Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, or when your own tool list lacks `Agent`. Ship dispatches no worker, and the depth keeps every step agent uniform (ADR 0333).
 
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no `step set`, merge nothing, and end `step: done submitted`, or `step: question <line>` on a conducted run.
+- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no `step set`, merge nothing, and end `step: done <stage>`, or `step: question <line>` on a conducted run.
 
 ### Hygiene
 
@@ -269,7 +273,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 1. Write the read script, `<sha>` left in place, to a file named with `mktemp`.
 2. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, so a wait that never reports back leaves the step and consent a pending refusal leaves. An afk start takes **No blocked step before a wait**.
-3. Start `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --wait --read <file> --timeout 3600 --root <run-root>/scopetree` through the Bash tool in the background, its output and `exit=<status>` line written to an output file outside the working tree, per **Waits**. Say that ship waits up to 60 minutes for the named checks on `<tip>`, and wait for the `exit=` line with Bash calls that each end within 170 s.
+3. Start `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <tip> --wait --read <file> --timeout 3600 --root <run-root>/scopetree` through **Waits**, its output file outside the working tree. Say that ship waits up to 60 minutes for the named checks on `<tip>`.
 4. Once the output file holds the `exit=` line, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set ship --root <run-root> --session <main session>` again, remove the read-script file, read the verb's output, and act on its exit status:
 
 - **Green, exit 0** → go to **The merge**, pinned to that SHA.
@@ -292,7 +296,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **Exit 0** → the merge landed: go on to §5's **Find the merge commit**.
 - **Exit 3, the host refused** (an unmet approval, branch protection, or a head that moved since) → take **The refused-merge read**.
 - **Exit 4, no answer** (this merge or **The retry**'s) → start no wait: the call may have taken effect. Read the pull request again through the `## Merge` section's **Read the pull request** call. **`merged` is true** → go on to §5's **Find the merge commit** as ship's own merge. **Still open** → run `step block`, relay the call's error, merge nothing, and print `/superdev:ship <scope>`.
-- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent. Any other refusal runs `step block`.
+- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent; an afk start blocks the anchor instead, as **The afk start** states for every refusal. Any other refusal runs `step block`.
 - **Exit 1, any other failure** → run `step block`, relay the verb's `merge: ` line, and merge nothing.
 - **A merge call the permission classifier denies**, this merge or **The retry**'s (the tool result names a denial by Claude Code's permission classifier, auto mode's included) → merge nothing further, and try no other route to merge: no code-host call, no retry in another form. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`. Name the denial, and name the operator's mitigation: an allow rule for the merge command in the permission settings, or `/superdev:ship <scope>` run in a mode that prompts for it. A denial starts no wait.
 
@@ -370,4 +374,4 @@ On step 4, act on the verb's exit status as follows:
 
 **The staged pages.** Applies to every route that prints its command and to every `step: next` route. Name the scope's staged pages with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. A line beginning with a count puts `/superdev:publish-kb <scope>` on an `Or:` line of the Next block. The chain's last message names them, whichever step ends it and whether it finishes, refuses, or stops.
 
-**The start.** Applies to the verify-ship and wrap-up routes. Publish the snapshot first, per **The publish**. The marker then names the successor: the main loop dispatches it in the posture this dispatch ran in, so an afk start reaches an unattended successor. The re-verify, repair, and unreadable-anchor routes print their command and start nothing.
+**The start.** Applies to the verify-ship and wrap-up routes. The main loop dispatches the successor in the posture this dispatch ran in, so an afk start reaches an unattended successor. The re-verify, repair, and unreadable-anchor routes print their command and start nothing.

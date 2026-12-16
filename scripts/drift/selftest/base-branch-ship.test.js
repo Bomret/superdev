@@ -167,6 +167,11 @@ module.exports = ({ assert, fixture, found }) => {
     'an agent body is walked too',
   );
   assert.equal(
+    noBase({ 'agents/other-step.md': 'Commit the docs to the default branch.\n' }).length,
+    1,
+    'the words "default branch" name the base too',
+  );
+  assert.equal(
     noBase({ 'agents/ship-step.md': 'Merge base into the scope branch, in the scope checkout, by its literal absolute path.\n' }).length,
     0,
     "ship's own base-into-scope-branch merge is never mistaken for a commit onto base",
@@ -378,6 +383,11 @@ module.exports = ({ assert, fixture, found }) => {
     'a step marker beside scope.js consent is clean',
   );
   assert.equal(pastPr({ 'agents/review-step.md': openSkill('Print `/superdev:ship <scope>`.') }).length, 0, 'a printed ship in an agent body is no start');
+  assert.equal(
+    pastPr({ 'agents/review-step.md': openSkill('- `step: next ship <scope>` when `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope>` prints `consent`.') }).length,
+    1,
+    'an attended step marker that names only the afk consent verb is caught',
+  );
   // Submit-pr's unattended ship start names the afk consent verb on the same line (INV-0225).
   const afkRel = 'agents/submit-pr-step.md';
   assert.equal(pastPr({ [afkRel]: openSkill('`scope.js consent` → start `/superdev:ship <scope> --unattended`.') }).length, 1, 'an unattended ship start without scope.js afk consent is caught');
