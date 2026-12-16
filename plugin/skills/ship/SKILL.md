@@ -33,7 +33,7 @@ Applies to every start. Start this command only on one of the starts below. The 
 - The operator asked for it.
 - The operator said yes to `/superdev:submit-pr`'s ship question, which started it.
 - Another session's brief asked for it, confirmed by the one yes `## A brief started` asks first.
-- A clean scope review or a document pass on a scope at `submitted` started it where `scope.js consent --root <run-root>` printed `carried`: the latest ship step after the scope's last submit step ended blocked. It takes no `## A brief started` path.
+- A clean scope review or a document pass on a scope at `submitted` started it where `scope.js consent --root <run-root>` printed `carried`, `typed`, or `yes`: the latest ship step after the scope's last submit step ended blocked, or the operator's recorded consent stands. It takes no `## A brief started` path.
 - `/superdev:submit-pr` started it with `--unattended` where `scope.js afk consent` printed `consent` (**The afk start**). It takes no `## A brief started` path.
 
 **A conducted start.** Applies to a `--conducted` argument. The only start is the one `/superdev:submit-pr`'s resumed session makes on the operator's yes to that repository's own ship question (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The marker lines**, INV-0221). A typed command, a brief, carried consent, and a repair loop's start (`${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The chain start`) are none of it, and none takes `## A brief started`. Each runs no `step set`, merges nothing, and relays the ship question: a relayed stop whose last line is `conducted: ship-question <question>`, naming the scope, this repository's component, and the pull request.

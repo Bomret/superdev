@@ -29,4 +29,4 @@ function findTranscript(id) {
   return null;
 }
 
-module.exports = { SESSION_ID_RE, findTranscript };
+module.exports = { SESSION_ID_RE, findTranscript, configDir };

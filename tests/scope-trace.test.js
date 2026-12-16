@@ -342,7 +342,7 @@ test('trace filters (ADR 0261): --kind, --last, and --slice combine as AND; an u
       return r.err;
     };
     for (const kind of ['edit', 'ledger', 'run-start', 'tamper', 'bogus']) {
-      assert.match(refused(['trace', '--kind', kind], '--kind'), /the kinds are run, start, step, docs-restart$/, `${kind} names the four kinds`);
+      assert.match(refused(['trace', '--kind', kind], '--kind'), /the kinds are run, start, step, docs-restart, consent$/, `${kind} names every kind`);
     }
     for (const v of ['0', '-1', 'x', '1.5']) refused(['trace', '--last', v], '--last');
     refused(['trace', '--last'], '--last');

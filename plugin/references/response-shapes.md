@@ -60,7 +60,7 @@ most one successor, from the list below. Its own skill names the exit that start
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
-asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried` in
+asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, or `yes` in
 an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
 (INV-0221).
 

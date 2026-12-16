@@ -24,10 +24,13 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts; no field is
 //                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
 //   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs.
+//   consent       `op` (pending|record) and, for `pending`, `question` (the ship question's exact text) and `yes` (its yes label);
+//                 for `record`, `source` (typed|yes). Written only by `scope.js consent pending` and `scope.js consent record`
+//                 (lib/consent-record.js); `consent record` writes it only from what the `consent` hook handed it (ADR 0334).
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
 // caller-chosen record; `trace` only reads.
-const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart'];
+const TRACE_KINDS = ['run', 'start', 'step', 'docs-restart', 'consent'];
 
 // The trace file's name. Its digest is the run sidecar's `journal` key (`run-digest.js`).
 const TRACE_FILE = 'trace.jsonl';

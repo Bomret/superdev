@@ -524,3 +524,45 @@ interactive session held `subagents/agent-a459982bda9cca642.jsonl` and its `.met
 `superdev:final-reviewer`, `requestShape` `background`, and `finished` `true`. Its parent's `Agent` call
 `toolu_01NonQzDhYhNJT5dKq5zNTH9` got the `tool_result` "Async agent launched successfully." 2 s after the call, and the
 subagent's own file holds its later calls.
+
+## The consent hook reads the operator's answer and typed command from hook input, and the transcript lags a UserPromptSubmit
+
+`hooks/consent.js` hands a PostToolUse input of `AskUserQuestion` and a UserPromptSubmit input to `scope.js consent record`, which records a
+typed `/superdev:ship` or a yes to the pending ship question only where the session's transcript shows it (ADR 0334). That relies on three
+facts the hooks documentation leaves unstated: PostToolUse fires for `AskUserQuestion` with `tool_response.answers` mapping each question's
+text to the answer, UserPromptSubmit carries a typed slash command's raw text as `prompt` in an interactive session and under `claude -p
+--resume`, and the transcript holds the answer or the prompt when the hook runs.
+
+**Mitigation (implemented):** the third fact fails for a prompt, so the hook starts `scope.js consent record --wait 30` detached and exits at
+once. The verb looks again every 250 ms for up to 30 s until the transcript shows the prompt, and records nothing where it never does. The
+operator's prompt never waits on it, and a transcript that never shows the input fails closed at the merge. A typed command appears in the
+transcript as `<command-message>`, `<command-name>`, and `<command-args>` lines, which the verb matches against the prompt's command and
+arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answers` maps the question to the answer; the verb reads that
+object. It reads a transcript only at `<config dir>/projects/<project slug>/<session id>.jsonl`, and matches a typed prompt only against the
+newest user entry that is no `isMeta` entry: a skill's slash command is followed at once, with the same timestamp, by an `isMeta: true` user entry
+holding the skill body. The slug is the working directory or an ancestor with every character outside `[A-Za-z0-9]` written as `-`. Claude Code
+shortens the slug of a very long path by a rule superdev has not established (the longest slug seen in a local `projects` directory is 167
+characters), so a checkout at such a path records nothing and fails closed at the merge.
+
+**Fix required at:** none in superdev. Claude Code writing the prompt to the transcript before it runs UserPromptSubmit hooks would end the wait.
+
+Verified 2026-12-16, on Claude Code 2.1.341, in a scratch project whose settings logged every UserPromptSubmit input and the transcript's tail
+(`claude -p --model haiku --settings <hooks> "/probe alpha beta"`, `/probe` a one-line project command):
+
+- **UserPromptSubmit carries the raw prompt, observed.** The input held `hook_event_name` `UserPromptSubmit`, `session_id`,
+  `transcript_path`, `cwd`, `prompt_id`, and `prompt` `/probe alpha beta`, with no `source` field. A second run with `--resume <session id>` and
+  the prompt `/probe gamma` carried `prompt` `/probe gamma` and the same `session_id`. An interactive session was not observable from a
+  headless context.
+- **The transcript lags the prompt, observed.** On the first run the file at `transcript_path` did not exist when the hook ran. On the resumed
+  run it existed, and its last entries were `queue-operation` records, with no user entry for `/probe gamma`. After each run the file held that
+  prompt as `<command-message>probe</command-message>\n<command-name>/probe</command-name>\n<command-args>gamma</command-args>`.
+- **UserPromptSubmit in an interactive session, unverified.** Both runs above were headless. That an interactive session passes the same raw
+  `prompt` and writes the transcript the same way was not observed. An interactive session whose settings log every UserPromptSubmit input and
+  the transcript's tail would verify it.
+- **PostToolUse for `AskUserQuestion` with `tool_response.answers`, unverified, not observable here.** `AskUserQuestion` is absent in `claude -p` (above), and no
+  interactive session was available. A transcript of an interactive session on Claude Code 2.1.345 holds, after an `AskUserQuestion` call, a user
+  entry with a `tool_result` block whose `tool_use_id` is the call's id, `content` `Your questions have been answered: "<question>"="<answer>", ….`,
+  and a top-level `toolUseResult.answers` object. Whether PostToolUse fires with `tool_response.answers`, and whether the entry is written before
+  the hook runs, was not seen. `consent record --wait` covers a late entry, and an input without `tool_response.answers` records nothing. An
+  interactive session whose settings log every PostToolUse input for the matcher `AskUserQuestion` would verify the claim; until then the
+  yes-by-answer path records only if the claim holds, and fails closed at the merge if it does not.
