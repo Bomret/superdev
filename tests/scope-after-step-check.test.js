@@ -1,0 +1,181 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `check baseline` and `check after` verbs (INV-0256, ADR 0334). Each case runs the real
+// CLI in a child process from a copy of one fixture repository: main (c1), a feature branch `feat/demo` that is the run
+// `demo`'s scope branch, and a bare remote `origin`. A case that needs git to be ended by a signal runs the CLI with a
+// `git` wrapper first on PATH that kills itself on `for-each-ref` and hands every other call to the real git.
+
+const { test, after } = require('node:test');
+require('./fixture-git');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { scopePath, sliceJson } = require('./scope-setup');
+const { assertSpawnDecided } = require('./spawn-verdict');
+
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
+const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+
+// Opens the implementing run `slug` (scope branch `feat/<slug>`) in `dir`, its dod.md written first.
+const initRun = (dir, slug) => {
+  const root = path.join(dir, '.superdev', 'scopes', slug);
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\n- [ ] The first thing holds — #1\n- [ ] The second thing holds — scope\n');
+  const r = spawnSync(process.execPath, [scopePath, 'init', `feat/${slug}`, 'implementing'], { cwd: dir, input: sliceJson, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'fixture init: ' + r.stderr);
+};
+
+const template = templateOnce((dir) => {
+  git(dir, 'init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(dir, 'a.txt'), '1\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'c1');
+  git(dir, 'switch', '-q', '-c', 'feat/demo');
+  fs.writeFileSync(path.join(dir, 'a.txt'), '2\n');
+  git(dir, 'commit', '-q', '-am', 'c2');
+  git(dir, 'switch', '-q', 'main');
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'ignore');
+  const bare = dir + '-origin.git';
+  git(dir, 'init', '-q', '--bare', bare);
+  git(dir, 'remote', 'add', 'origin', bare);
+  git(dir, 'push', '-q', 'origin', 'main');
+  initRun(dir, 'demo');
+}, 'scope-after-step-');
+
+const made = [];
+after(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const fresh = () => {
+  const repo = copyFixture(template(), 'scope-after-step-case-');
+  made.push(repo, repo + '-bin');
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  const sc = (argv, env) => {
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', env: env || process.env });
+    assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+    return r;
+  };
+  const baseline = (id = 'd1', env) => sc(['check', 'baseline', '--dispatch', id, '--root', root], env);
+  const after = (id = 'd1', env) => sc(['check', 'after', '--dispatch', id, '--root', root], env);
+  const bullets = () => sc(['get', 'degraded', '--root', root]).stdout.split('\n').filter(Boolean);
+  return { repo, root, sc, baseline, after, bullets };
+};
+
+test('a file written into the main checkout is one bullet naming the dispatch', () => {
+  const f = fresh();
+  assert.match(f.baseline().stdout, /baseline recorded d1/);
+  fs.writeFileSync(path.join(f.repo, 'stray.txt'), 'x\n');
+  const r = f.after();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)).length, 1);
+  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.* during dispatch d1$/);
+});
+
+test('an edit of .git/config, of a hook, a new local branch, and a new outside worktree are one bullet each', () => {
+  const f = fresh();
+  f.baseline('d2');
+  git(f.repo, 'config', 'user.nickname', 'zz');
+  fs.mkdirSync(path.join(f.repo, '.git', 'hooks'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, '.git', 'hooks', 'pre-commit'), '#!/bin/sh\n');
+  git(f.repo, 'branch', 'stray');
+  const outside = f.repo + '-outside';
+  made.push(outside);
+  git(f.repo, 'worktree', 'add', '-q', '-b', 'wt-branch', outside);
+  assert.strictEqual(f.after('d2').status, 0);
+  const b = f.bullets().join('\n');
+  assert.match(b, /\.git\/config section \[user\] added during dispatch d2/);
+  assert.match(b, /\.git\/hooks\/pre-commit added during dispatch d2/);
+  assert.match(b, /ref refs\/heads\/stray added/);
+  assert.match(b, /worktree .*-outside added during dispatch d2/);
+  assert.match(b, /ref refs\/heads\/wt-branch added/);
+});
+
+test('another live run, this run\'s slicetree, a push -u, a fetch, and its own merge raise nothing', () => {
+  const f = fresh();
+  f.baseline('d3');
+  initRun(f.repo, 'other');
+  git(f.repo, 'branch', 'feat/other');
+  git(f.repo, 'branch', 'slice/other/01');
+  git(f.repo, 'worktree', 'add', '-q', path.join(f.repo, '.superdev', 'scopes', 'other', 'scopetree'), 'feat/other');
+  git(f.repo, 'worktree', 'add', '-q', path.join(f.root, 'slicetrees', '01'), '-b', 'slice/demo/01', 'feat/demo');
+  git(f.repo, 'worktree', 'remove', '--force', path.join(f.root, 'slicetrees', '01'));
+  git(f.repo, 'push', '-q', '-u', 'origin', 'feat/demo');
+  git(f.repo, 'fetch', '-q', 'origin');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'merge', 'feat/demo');
+  const r = f.after('d3');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^clean d3/);
+  assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
+});
+
+test('a base-branch move that is neither the own merge nor the fetched remote base is reported', () => {
+  const f = fresh();
+  f.baseline('d4');
+  fs.writeFileSync(path.join(f.repo, 'b.txt'), 'b\n');
+  git(f.repo, 'add', 'b.txt');
+  git(f.repo, 'commit', '-q', '-m', 'operator');
+  f.after('d4');
+  assert.match(f.bullets().join('\n'), /ref refs\/heads\/main moved from/);
+});
+
+test('a run torn down between baseline and check raises nothing for its own refs', () => {
+  const f = fresh();
+  initRun(f.repo, 'other');
+  git(f.repo, 'branch', 'feat/other');
+  git(f.repo, 'branch', 'slice/other/01');
+  f.baseline('d5');
+  git(f.repo, 'branch', '-D', 'feat/other', 'slice/other/01');
+  fs.rmSync(path.join(f.repo, '.superdev', 'scopes', 'other'), { recursive: true, force: true });
+  const r = f.after('d5');
+  assert.match(r.stdout, /^clean d5/);
+});
+
+test('a missing or consumed baseline reads not checked and adds a bullet', () => {
+  const f = fresh();
+  const r = f.after('nope');
+  assert.strictEqual(r.status, 0);
+  assert.match(r.stdout, /^not checked no baseline recorded for dispatch nope/);
+  assert.match(f.bullets()[0], /not checked during dispatch nope/);
+  f.baseline('d6');
+  assert.match(f.after('d6').stdout, /^clean/);
+  assert.match(f.after('d6').stdout, /^not checked/);
+});
+
+test('a git call ended by a signal reads not checked, never clean', () => {
+  const f = fresh();
+  const bin = f.repo + '-bin';
+  fs.mkdirSync(bin, { recursive: true });
+  const wrapper = path.join(bin, 'git');
+  fs.writeFileSync(wrapper, `#!/bin/sh\nfor a in "$@"; do if [ "$a" = for-each-ref ]; then kill -9 $$; fi; done\nexec "${realGit}" "$@"\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+  const base = f.baseline('d7', env);
+  assert.match(base.stdout, /^not checked git for-each-ref was ended by signal/);
+  const r = f.after('d7');
+  assert.match(r.stdout, /^not checked the baseline was not taken/);
+  f.baseline('d8');
+  const r2 = f.after('d8', env);
+  assert.match(r2.stdout, /^not checked git for-each-ref was ended by signal/);
+  assert.doesNotMatch(r2.stdout, /clean/);
+});
+
+test('a worktree path holding a newline reaches the bullet as one escaped line', { skip: process.platform === 'win32' }, () => {
+  const f = fresh();
+  f.baseline('d9');
+  const odd = f.repo + '-odd\nname';
+  made.push(odd);
+  git(f.repo, 'worktree', 'add', '-q', '--detach', odd);
+  f.after('d9');
+  const hit = f.bullets().filter((b) => /worktree/.test(b));
+  assert.strictEqual(hit.length, 1);
+  assert.match(hit[0], /-odd\\nname added during dispatch d9$/);
+});
+
+test('a dispatch id outside letters, digits, dot, underscore, and hyphen is refused', () => {
+  const f = fresh();
+  assert.notStrictEqual(f.baseline('../x').status, 0);
+});

@@ -2,7 +2,7 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
 // publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
@@ -79,6 +79,7 @@ const libCoveredTip = () => require('../lib/covered-tip.js');
 const libDocsFresh = () => require('../lib/docs-fresh.js');
 const libDocsRestart = () => require('../lib/docs-restart.js');
 const libUsage = () => require('../lib/usage.js');
+const libAfterStepCheck = () => require('../lib/after-step-check.js');
 
 // --- root: the verbs over `lib/main-work-tree.js`'s run-root resolver (ADR 0080) -----------------
 
@@ -155,6 +156,7 @@ function writtenRoot(verb, args) {
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && rest[0] === 'pending')
+    || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
@@ -211,6 +213,18 @@ function run(argv, cwd, stdinJson) {
       const range = libOptions().takeOption(args, '--range');
       if (!args[0] || !args[1]) fail('slice needs <id> <status>');
       libLedgerLifecycle().verbSlice(root, args[0], args[1], range);
+      break;
+    }
+    case 'check': {
+      const root = takeRoot(args);
+      const dispatch = libOptions().takeOption(args, '--dispatch');
+      const sub = args[0];
+      if (sub !== 'baseline' && sub !== 'after') fail(`unknown check subcommand "${sub}" — use baseline|after`);
+      if (dispatch === undefined) fail(`check ${sub} needs --dispatch <id>`);
+      if (args.length > 1) fail(`check ${sub}: unrecognized argument "${args[1]}"`);
+      const check = libAfterStepCheck();
+      if (sub === 'baseline') check.verbBaseline(root, dispatch);
+      else check.verbAfter(root, dispatch);
       break;
     }
     case 'degraded': {

@@ -1,0 +1,250 @@
+'use strict';
+
+// after-step-check.js: the `check baseline` and `check after` verbs (INV-0256, ADR 0334). The baseline records the main checkout's
+// HEAD, status, `.git/config`, `.git/hooks/`, refs, and worktree list, with the run roots live at that moment, under the run
+// root keyed to a dispatch id. The check consumes it and reports each difference no live run's own work explains as one
+// `**Degraded:**` bullet, and the chain goes on. A baseline that is missing, or a git call that fails or outlasts its bound,
+// reads `not checked <reason>`, never clean (INV-0009).
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { localRead } = require('./git-spawn.js');
+const { fail } = require('./refusal.js');
+const { mainWorkTree } = require('./main-work-tree.js');
+const { scanRunRoots } = require('./run-roots.js');
+const { writeFileAtomic } = require('./atomic-write.js');
+const { readLines, getHeader } = require('./ledger.js');
+const { verbDegraded } = require('./ledger-records.js');
+
+const BASELINE_DIR = 'after-step';
+// A check that finds more than this many differences records this many bullets and one more that counts the rest.
+const MAX_FINDINGS = 10;
+
+class NotChecked extends Error {}
+
+const sha = (text) => crypto.createHash('sha256').update(text).digest('hex');
+
+// One line: every control character, the newline included, as an escape, so a path or ref name never splits a bullet.
+function oneLine(text) {
+  return String(text).replace(/[\u0000-\u001f\u007f]/g, (c) => {
+    if (c === '\n') return '\\n';
+    if (c === '\r') return '\\r';
+    if (c === '\t') return '\\t';
+    return '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0');
+  });
+}
+
+// The stdout of a git call that must answer, as a string; a call that failed or that a signal ended (its bound's kill included) is not checked.
+function git(cwd, args, okStatuses = [0]) {
+  const r = localRead(args, cwd);
+  const verb = args.find((a) => !a.startsWith('-') && a !== 'core.quotepath=false');
+  if (r.signal != null) throw new NotChecked(`git ${verb} was ended by signal ${r.signal}`);
+  if (r.error) throw new NotChecked(`git ${verb} could not run (${r.error.code || r.error.message})`);
+  if (!okStatuses.includes(r.status)) throw new NotChecked(`git ${verb} exited with status ${r.status}`);
+  return { status: r.status, out: r.stdout };
+}
+
+// A path as one spelling (ADR 0150): the resolved real path, no trailing slash, `/`-separated for the comparison.
+function canon(p) {
+  let abs = path.resolve(p);
+  try { abs = fs.realpathSync(abs); } catch { /* a removed path keeps its resolved spelling */ }
+  return abs.split(path.sep).join('/');
+}
+
+// The run roots live now: each `.superdev/scopes/<slug>/` holding a ledger, with its scope branch.
+function liveRuns(main) {
+  const { scopesDir, names } = scanRunRoots(main);
+  return names.map((slug) => {
+    const root = path.join(scopesDir, slug);
+    let branch = '';
+    try { branch = getHeader(readLines(root), 'Branch') || ''; } catch { /* a ledger that cannot be read names no branch */ }
+    return { slug, root: canon(root), branch };
+  });
+}
+
+// `.git/config` as `{ header: hash }`, one entry per section, the text before the first section under ''.
+function configSections(gitDir) {
+  const text = fs.readFileSync(path.join(gitDir, 'config'), 'utf8');
+  const sections = new Map();
+  let header = '';
+  let body = [];
+  const flush = () => { sections.set(header, sha((sections.get(header) || '') + body.filter((l) => l.trim()).join('\n'))); };
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*\[/.test(line)) { flush(); header = line.replace(/\s*[#;].*$/, '').replace(/\s+/g, ' ').trim(); body = []; } else body.push(line);
+  }
+  flush();
+  return Object.fromEntries(sections);
+}
+
+// The files under `.git/hooks/` as `{ relative path: hash }`; no such directory holds none.
+function hookFiles(gitDir) {
+  const out = {};
+  const walk = (dir, rel) => {
+    let entries;
+    try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { if (e.code === 'ENOENT' || e.code === 'ENOTDIR') return; throw e; }
+    for (const d of entries) {
+      const r = rel ? `${rel}/${d.name}` : d.name;
+      if (d.isDirectory()) walk(path.join(dir, d.name), r);
+      else out[r] = sha(d.isSymbolicLink() ? 'link:' + fs.readlinkSync(path.join(dir, d.name)) : fs.readFileSync(path.join(dir, d.name)));
+    }
+  };
+  walk(path.join(gitDir, 'hooks'), '');
+  return out;
+}
+
+// The main checkout's state as one JSON-able object. Throws `NotChecked` where a read cannot answer.
+function collect(main) {
+  const gitDirOut = git(main, ['rev-parse', '--git-common-dir']).out.trim();
+  const gitDir = path.resolve(main, gitDirOut);
+  const sym = git(main, ['symbolic-ref', '-q', 'HEAD'], [0, 1]);
+  const oid = git(main, ['rev-parse', '--verify', '-q', 'HEAD'], [0, 1]).out.trim();
+  const statusEntries = git(main, ['--no-optional-locks', 'status', '--porcelain', '-z']).out.split('\0')
+    .filter((e) => e && !/^.. \.superdev(\/|$)/.test(e));
+  const refs = {};
+  for (const line of git(main, ['for-each-ref', '--format=%(objectname) %(refname)']).out.split('\n')) {
+    const at = line.indexOf(' ');
+    if (at > 0) refs[line.slice(at + 1)] = line.slice(0, at);
+  }
+  const wt = require('./git-spawn.js').listWorktrees(main);
+  if (wt.failure) throw new NotChecked(wt.failure);
+  let config;
+  let hooks;
+  try {
+    config = configSections(gitDir);
+    hooks = hookFiles(gitDir);
+  } catch (e) {
+    throw new NotChecked(`the git directory could not be read (${e.code || e.message})`);
+  }
+  return {
+    head: { ref: sym.status === 0 ? sym.out.trim() : null, oid },
+    status: sha(statusEntries.sort().join('\0')),
+    config,
+    hooks,
+    refs,
+    worktrees: wt.trees.map((t) => ({ path: canon(t.path), branch: t.branch, detached: t.detached })),
+  };
+}
+
+function baselinePath(root, dispatch) {
+  return path.join(root, BASELINE_DIR, `${dispatch}.json`);
+}
+
+function checkedDispatch(dispatch) {
+  if (!dispatch || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(dispatch)) fail(`check: --dispatch needs an id of letters, digits, ".", "_" and "-", not "${dispatch === undefined ? '' : oneLine(dispatch)}"`);
+  return dispatch;
+}
+
+function mainOf(root) {
+  const main = mainWorkTree(root);
+  if (main === null) throw new NotChecked(`the run root ${oneLine(root)} is inside no git repository`);
+  return main;
+}
+
+// `check baseline`: records the state keyed to the dispatch id. Always exits 0 once its arguments are valid: a state that could
+// not be read is recorded as such, and the check then reads `not checked`.
+function verbBaseline(root, dispatch) {
+  checkedDispatch(dispatch);
+  let record;
+  try {
+    const main = mainOf(root);
+    record = { v: 1, dispatch, main: canon(main), ...collect(main), runs: liveRuns(main) };
+  } catch (e) {
+    if (!(e instanceof NotChecked)) throw e;
+    record = { v: 1, dispatch, failed: e.message };
+  }
+  fs.mkdirSync(path.join(root, BASELINE_DIR), { recursive: true });
+  writeFileAtomic(baselinePath(root, dispatch), JSON.stringify(record) + '\n');
+  console.log(record.failed ? `not checked ${oneLine(record.failed)}` : `baseline recorded ${dispatch}`);
+}
+
+const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
+
+// The differences between the baseline and the state now, one string each.
+function differences(base, now, runs, ownBranch, main) {
+  const found = [];
+  const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
+  const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
+  const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ref.startsWith('refs/superdev/') || ref.startsWith('refs/superdev-seen/') || ownedRef(ref);
+  const short = (o) => o.slice(0, 7);
+
+  // The own merge: the new tip holds this run's scope tip, or has its tree, or is the fetched remote base.
+  const scopeTip = ownBranch ? now.refs[`refs/heads/${ownBranch}`] : undefined;
+  const ownMerge = (ref, oid) => {
+    const name = ref.slice('refs/heads/'.length);
+    for (const [r, o] of Object.entries(now.refs)) if (r.startsWith('refs/remotes/') && r.split('/').slice(3).join('/') === name && o === oid) return true;
+    if (!scopeTip) return false;
+    if (git(main, ['merge-base', '--is-ancestor', scopeTip, base.refs[ref]], [0, 1]).status === 0) return false;
+    if (git(main, ['merge-base', '--is-ancestor', scopeTip, oid], [0, 1]).status === 0) return true;
+    return git(main, ['rev-parse', `${oid}^{tree}`]).out === git(main, ['rev-parse', `${scopeTip}^{tree}`]).out;
+  };
+
+  const head = now.head;
+  if (head.ref !== base.head.ref || (head.ref === null && head.oid !== base.head.oid)) {
+    found.push(`main checkout HEAD moved from ${base.head.ref || short(base.head.oid)} to ${head.ref || short(head.oid)}`);
+  }
+  if (now.status !== base.status) found.push('main checkout status changed (a file written or removed outside .superdev/)');
+
+  for (const h of new Set([...Object.keys(base.config), ...Object.keys(now.config)])) {
+    const m = /^\[branch "(.*)"\]$/.exec(h);
+    if (m && ownedBranch(m[1])) continue;
+    if (base.config[h] !== now.config[h]) found.push(`.git/config section ${h || '(top)'} ${h in base.config ? (h in now.config ? 'changed' : 'removed') : 'added'}`);
+  }
+  for (const f of new Set([...Object.keys(base.hooks), ...Object.keys(now.hooks)])) {
+    if (base.hooks[f] !== now.hooks[f]) found.push(`.git/hooks/${f} ${f in base.hooks ? (f in now.hooks ? 'changed' : 'removed') : 'added'}`);
+  }
+  for (const ref of new Set([...Object.keys(base.refs), ...Object.keys(now.refs)])) {
+    if (exemptRef(ref) || base.refs[ref] === now.refs[ref]) continue;
+    if (!(ref in base.refs)) found.push(`ref ${ref} added at ${short(now.refs[ref])}`);
+    else if (!(ref in now.refs)) found.push(`ref ${ref} deleted (was ${short(base.refs[ref])})`);
+    else if (!(ref.startsWith('refs/heads/') && ownMerge(ref, now.refs[ref]))) found.push(`ref ${ref} moved from ${short(base.refs[ref])} to ${short(now.refs[ref])}`);
+  }
+  const wtOwned = (t) => ownedBranch(t.branch) || runs.some((r) => underRoot(t.path, r.root));
+  const before = new Map(base.worktrees.filter((t) => !wtOwned(t)).map((t) => [t.path, t]));
+  const after = new Map(now.worktrees.filter((t) => !wtOwned(t)).map((t) => [t.path, t]));
+  for (const [p, t] of after) {
+    const old = before.get(p);
+    if (!old) found.push(`worktree ${p} added`);
+    else if (old.branch !== t.branch || old.detached !== t.detached) found.push(`worktree ${p} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
+  }
+  for (const p of before.keys()) if (!after.has(p) && !now.worktrees.some((t) => t.path === p)) found.push(`worktree ${p} removed`);
+  return found;
+}
+
+// `check after`: consumes the baseline, prints each finding (or `not checked <reason>`, or `clean`), and records one bullet each. Exits 0.
+function verbAfter(root, dispatch) {
+  checkedDispatch(dispatch);
+  const file = baselinePath(root, dispatch);
+  const bullets = [];
+  let notChecked = null;
+  try {
+    let raw;
+    try { raw = fs.readFileSync(file, 'utf8'); } catch (e) {
+      if (e.code === 'ENOENT') throw new NotChecked(`no baseline recorded for dispatch ${dispatch}, or it was already consumed`);
+      throw new NotChecked(`the baseline could not be read (${e.code || e.message})`);
+    }
+    try { fs.rmSync(file, { force: true }); } catch { /* an unremovable baseline is read once more at worst */ }
+    let base;
+    try { base = JSON.parse(raw); } catch { throw new NotChecked('the baseline is not readable JSON'); }
+    if (base.failed) throw new NotChecked(`the baseline was not taken: ${base.failed}`);
+    const main = mainOf(root);
+    const now = collect(main);
+    const runs = [...base.runs];
+    for (const r of liveRuns(main)) if (!runs.some((x) => x.slug === r.slug)) runs.push(r);
+    let ownBranch = '';
+    try { ownBranch = getHeader(readLines(root), 'Branch') || ''; } catch { /* no ledger branch: no own merge */ }
+    const found = differences(base, now, runs, ownBranch, main);
+    for (const f of found.slice(0, MAX_FINDINGS)) bullets.push(`after-step check: ${oneLine(f)} during dispatch ${dispatch}`);
+    if (found.length > MAX_FINDINGS) bullets.push(`after-step check: ${found.length - MAX_FINDINGS} more differences during dispatch ${dispatch}`);
+  } catch (e) {
+    if (!(e instanceof NotChecked)) throw e;
+    notChecked = oneLine(e.message);
+    bullets.push(`after-step check: not checked during dispatch ${dispatch}: ${notChecked}`);
+  }
+  for (const b of bullets) verbDegraded(root, 'add', b);
+  if (notChecked !== null) console.log(`not checked ${notChecked}`);
+  else if (!bullets.length) console.log(`clean ${dispatch}`);
+  else console.log(bullets.join('\n'));
+}
+
+module.exports = { verbBaseline, verbAfter, oneLine };
