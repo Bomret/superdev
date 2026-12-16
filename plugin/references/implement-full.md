@@ -129,6 +129,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      NEEDS_CONTEXT or BLOCKED, a slice fix dispatch, and a SendMessage resume. A `mechanical` or `docs` slice and a tiny
      slice hand none. The sweep fix dispatch hands the path or `none` too (`implement-full-minor-sweep.md`'s step 1).
 
+   Wrap the dispatch in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-build`.
+
    `agents/implementer.md` owns the rest, and the dispatch restates none of it: `## Scope of the work`, `### Defect
    repair` (a `fix` change type starts a `behavior` slice at `references/diagnosis.md`), `### Running tests`, `### A dependency you add`, `### Edit
    tools`, `## A failing test your slice did not cause`, `## Documentation`, `## Self-check`, and `## Report`.

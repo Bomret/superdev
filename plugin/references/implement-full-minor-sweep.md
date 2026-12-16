@@ -27,7 +27,7 @@ contributes nothing, and the run's final report names it.
 **Each cycle.** Applies to every sweep cycle, each counting toward the cap of 3. Append `cycle <n> base <full commit>`,
 the scope tip the cycle began from, when the cycle starts, then run these steps in order.
 
-1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree. Pass the model you judge right for its list, weighing
+1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree, wrapped in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `sweep-<n>`. Pass the model you judge right for its list, weighing
    `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default. Hand it only these values:
    - the list, each finding quoted with its remedy: every collected Minor in cycle 1, and every finding the last
      re-review lists open in a later cycle or a reopened cycle 1;

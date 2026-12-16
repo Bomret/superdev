@@ -21,7 +21,7 @@ or Important finding outside the deferred ones.
 - **The model** is the one you judge right for the fix list, weighing `skills/implement/SKILL.md`'s `## A mechanical
   finding`, or none for the agent's default.
 
-**The fix dispatch.** Applies to every slice fix dispatch. Hand it only these values:
+**The fix dispatch.** Applies to every slice fix dispatch. Wrap it in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-fix-<n>`. Hand it only these values:
 
 - the complete fix list, each finding quoted with its remedy;
 - the slicetree path (`<run-root>/slicetrees/<id>`), and the slice's `<base>`, the commit its branch was cut from, as a
