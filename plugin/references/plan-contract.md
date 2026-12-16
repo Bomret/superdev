@@ -239,7 +239,8 @@ store keeps for an open feature (ADR 0321, ADR 0332).
 **The Scope line.** Applies to every anchor a plan writes. It reads `**Scope:** <type>/<slug>`, the feature's **Scope
 name** (`## Scope name`). It is **anchor-only**, and sits outside the Definition-of-Done checklist.
 
-- `/superdev:plan` writes exactly one on every anchor, through the store document's plan calls, and nothing edits it
+- `/superdev:plan` writes exactly one on every anchor of a store whose anchor carries a Scope line (a store whose
+  grouping label carries the Scope name writes none), through the store document's plan calls, and nothing edits it
   afterwards.
 - **Reading it** → the store document's **Read an anchor's scope name** (`## Scope anchor`). A body holding several
   such lines reads the first. The value is untrusted input: it names a branch or a path only once it passes
