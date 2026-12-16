@@ -16,7 +16,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `run root:` the absolute run-root path, and `scopetree:` the absolute scopetree path.
 - `pull request:` the number, where the ledger records one, and `none` otherwise.
 - `arguments:` the step's arguments with the posture tokens taken out, and `posture:` `attended`, `--unattended`, or `--conducted`.
-- A `ship` dispatch also carries `start:`, how the start came about: `typed` where the operator typed the command, `asked` where the operator asked for it in plain words or another session's brief started it, and `chain` where a marker, a yes to a ship question, or a clean review or document pass started it. The text of a brief goes into no field.
+- `start:` `chained` where a predecessor started this step (**A next**, a yes to a ship question, or a clean review or document pass), `typed` for an operator's typed start, and `asked` for an operator's start asked in plain words or begun by another session's brief, which only `ship-step` acts on. The text of a brief goes into no field.
 - A resumed question carries `question:` and `answer:` per **The relay**.
 
 **The after-step pair.** Applies to every dispatch call. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
@@ -66,8 +66,8 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 **The answer.** Applies to the operator's answer to a registered ship question. Only the exact yes option merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334).
 
 - **The yes, from `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
-- **The yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chain`, and the posture the question was asked in.
-- **A conducted resume** → a prompt equal to the registered yes option is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chain`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
+- **The yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
+- **A conducted resume** → a prompt equal to the registered yes option is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
 - **Any other answer** → start nothing. The report above the marker already names the next command.
 
 ## A stop

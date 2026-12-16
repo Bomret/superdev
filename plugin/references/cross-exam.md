@@ -49,7 +49,7 @@ check it). **Offer at most two options.**
 
 **A required question.** Applies to a question a skill requires by name: a release, new, extend, or repair, the
 feature to extend, the deploy target, where a found defect goes, a brainstorm draft choice, a setup choice,
-submit-pr's ship question. It keeps its fixed option set, outside the two-option cap, and is asked every time.
+a ship question (submit-pr's, or a review, document, or ship step's). It keeps its fixed option set, outside the two-option cap, and is asked every time.
 
 - **An option in that set that can name no saving** → states why, and stays.
 

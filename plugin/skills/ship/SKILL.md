@@ -27,7 +27,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 ## 2. Dispatch
 
-**The dispatch.** Applies once one run root is resolved. Capture `<run-root>`, and dispatch `superdev:ship-step` per `step-dispatch.md`'s `## The dispatch`, with the scope reference as `arguments:`, the posture, and `start:`: `typed` where the operator typed `/superdev:ship`, `asked` where the operator asked for it in plain words or another session's brief started it, and `chain` for every other start. Pass no brief text on.
+**The dispatch.** Applies once one run root is resolved. Capture `<run-root>`, and dispatch `superdev:ship-step` per `step-dispatch.md`'s `## The dispatch`, with the scope reference as `arguments:`, the posture, and `start:`: `typed` where the operator typed `/superdev:ship`, `asked` where the operator asked for it in plain words or another session's brief started it, and `chained` for every other start. Pass no brief text on.
 
 - **The ship question.** The agent ends `step: ship-question <line>` where it holds no consent on an `asked` start, and on a conducted start. `step-dispatch.md`'s `## The ship question` registers it. On the operator's yes the answer reaches the same agent, which merges through the verb.
 - **The routes.** The agent ends `step: next verify-ship <scope>` or `step: next wrap-up <scope>`, which **A next** dispatches, or prints `/superdev:plan` and ends `step: done shipped`.
