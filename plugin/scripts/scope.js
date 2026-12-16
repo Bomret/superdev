@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -67,6 +67,7 @@ const libBranchDelete = () => require('../lib/branch-delete.js');
 const libScopeCheckout = () => require('../lib/scope-checkout.js');
 const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
+const libConsentRecord = () => require('../lib/consent-record.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
 const libPreRunLock = () => require('../lib/pre-run-lock.js');
@@ -153,6 +154,7 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
+    || (verb === 'consent' && rest[0] === 'pending')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
@@ -542,11 +544,23 @@ function run(argv, cwd, stdinJson) {
       libDenial().verbDenial(root, args);
       break;
     }
-    // Reads the run trace and its digest and writes nothing: the operator's carried merge consent, `carried` or `none` (ADR 0268, INV-0196).
+    // `consent --root` reads the run trace, its digest, and the afk record and writes nothing: the merge consent kind, `typed`, `yes`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334, INV-0196).
+    // `consent pending` writes one `consent` trace record registering a ship question as pending. `consent record` reads the `consent` hook's input on stdin and, only for an answer
+    // or typed command the session's transcript shows (looking again for `--wait` seconds, as Claude Code writes the transcript after the hook), writes one `consent` trace record under the run lock; it fails silent and exits 0 (ADR 0334).
     case 'consent': {
+      if (args[0] === 'record') {
+        args.shift();
+        const wait = Number(libOptions().takeOption(args, '--wait', 'consent record: ') || 0);
+        if (args.length) fail(`consent record: unrecognized argument "${args[0]}"`);
+        libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
+        break;
+      }
+      const pending = args[0] === 'pending';
+      if (pending) args.shift();
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
-      libConsent().verbConsent(root, args);
+      if (pending) libConsentRecord().verbConsentPending(root, args);
+      else libConsent().verbConsent(cwd, root, args);
       break;
     }
     // Reads the ledger, the run trace, git, and a check-status file and writes nothing (INV-0196); `verbRedEvidence` takes `--root` itself.
@@ -613,7 +627,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--yes', '--wait'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 function asksForHelp(argv) {
@@ -667,7 +681,7 @@ function main() {
   }
   // `ci --wait` reads its check status through its read script, never stdin, so it runs with stdin left open.
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate';
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'consent' && argv[1] === 'record');
   const go = (stdinJson) => {
     // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
     const settle = (e) => {

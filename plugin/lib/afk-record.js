@@ -234,12 +234,16 @@ function consent(cwd, args) {
   const [scope, ...extra] = args;
   noExtra('consent', extra);
   if (scope === undefined) fail('afk consent needs a <scope>');
+  console.log(coversScope(cwd, session, scope) ? 'consent' : 'none');
+}
+
+// True where the afk record covers `scope` (a bare slug or a `<type>/<slug>` name) for `session`: the one `consent` verdict, shared with `scope.js consent --session`.
+function coversScope(cwd, session, scope) {
   const { rec } = load(afkDir(cwd));
   const slug = isLabel(scope) ? scope.split('/')[1] : scope;
   const running = rec && rec.status === 'running' ? rec.anchors.filter((a) => a.state === 'running') : [];
-  const ok = running.length === 1 && SLUG_RE.test(slug) && running[0].label.split('/')[1] === slug
+  return running.length === 1 && SLUG_RE.test(slug) && running[0].label.split('/')[1] === slug
     && UUID_RE.test(session) && running[0].session === session.toLowerCase();
-  console.log(ok ? 'consent' : 'none');
 }
 
 const SUBS = { init, get, anchor, end, resume, consent };
@@ -251,4 +255,4 @@ function verbAfk(cwd, args) {
   return SUBS[sub](cwd, argv);
 }
 
-module.exports = { verbAfk };
+module.exports = { verbAfk, coversScope };

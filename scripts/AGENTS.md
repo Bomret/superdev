@@ -176,7 +176,7 @@ answer (INV-0199). `baseHistoryHasPatch` and `baseCommitHoldsBranch` are their b
 guards its own CLI entry with `require.main === module`. No hook writes the run trace (ADR 0328).
 `hooks/spawn-guard.js` refuses a superdev agent's spawn of any type but `Explore`, `Plan`, or its own, and any spawn of its
 that sets `isolation`, on PreToolUse(Agent). It requires no module, so a failed load leaves the refusal in force (ADR 0307,
-INV-0230). `hooks/steer.js` takes `deliver` and `stopReason` from `steering.js` through one guarded `require`. A module that fails to load leaves it delivering and denying nothing (ADR 0316, INV-0159). `conduct-record.js` takes `AGENT_RE`, `steerDir`, `steerFile`, `appendHint`, `appendStop`, `archiveParticipant`, and `archiveAll` from `steering.js`, and `conduct-status.js` takes `steerFile`, `parseEntries`, and `takenOf`. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
+INV-0230). `hooks/steer.js` takes `deliver` and `stopReason` from `steering.js` through one guarded `require`. A module that fails to load leaves it delivering and denying nothing (ADR 0316, INV-0159). `conduct-record.js` takes `AGENT_RE`, `steerDir`, `steerFile`, `appendHint`, `appendStop`, `archiveParticipant`, and `archiveAll` from `steering.js`, and `conduct-status.js` takes `steerFile`, `parseEntries`, and `takenOf`. `hooks/consent.js` takes `holdsRun` from `consent-hook.js` through one guarded `require` and starts `scope.js consent record` detached (ADR 0334, INV-0254, INV-0159). `tests/consent-hook.test.js` holds its cases. `hooks/tree-guard.js` takes `mainWorkTree` from `main-work-tree.js` (ADR 0148). `hooks/test-guard.js` requires no module, as `merge-guard.js` requires none (ADR 0227): it re-implements `lib/verification.js`'s `testRunnersOf` over `docs/agents/verification.md`'s `## Test runners` and denies, inside a run tree, a line that runs a listed runner without `scope.js` (ADR 0312, INV-0236). `tests/test-guard.test.js` holds its cases. `publish-kb.js` takes
 `readLedgerHeader`, `STAGES`, and `SLUG_RE` from `ledger.js`, `mainWorkTree` from `main-work-tree.js`, and `fail` and `readPresent` from
 `refusal.js`, through its `lib/kb-*.js` modules. It reaches no containment verdict and runs no git command for its gate (ADR 0278). `base set` appends no trace record. Normalisation is per
 header: `Stage` and `Branch` are single tokens,
@@ -339,7 +339,7 @@ holds the setup they share and is no suite. The `test` verb's cases split over `
 first-moment-term, install, kill, late-fork, record, refusals, slots, tree) and the `prepare` verb's over `scope-prepare` and
 `scope-prepare-slots`. The rest: `scope-ledger` (init, stage, step, slice, the bullet and header records, get, status, and the ledger-fixtures pin),
 `scope-ledger-header` (`readLedgerHeader`), `scope-suite` (the suite and base records), `scope-dod-line` (the `dod-line` verb and the dod-fixtures pin), `scope-dod-tags` (the `dod-tags` verb), `scope-dod-check` (the `dod-check` verb), `scope-dod-merge` (the `dod-merge` verb), `scope-publish-adopt` (`publish`, `adopt`, and the
-`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-digest` (the digest check), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent`, `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
+`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-digest` (the digest check), `scope-section`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent` (and `scope-consent-record` for `consent pending` and `consent record`), `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done check on entering `implementing`), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
 `scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A `--related` run for `scope.js`, or for a module it requires, selects
 every suite that reaches it (`run-tests.js`, below).
 
@@ -494,7 +494,7 @@ matches nothing on a non-empty trace prints `no match: the filter matched no lin
 value, and a value starting with `--` is refused. A flag given twice and an unrecognized argument are refused, naming the verb
 and the flag. `tests/scope-trace.test.js` holds its cases.
 
-`section`, `tier`, `dod-open`, `contained`, `red-evidence`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). A
+`section`, `tier`, `dod-open`, `contained`, `red-evidence`, `branch`, `checkout`, `lock`, `route`, `denial`, `consent --root`, `candidates`, `siblings`, and `config` are read-only decision verbs (ADR 0262, ADR 0263, INV-0195, INV-0196). A verb reads the ledger, `dod.md`, the run trace, git, and the files of the main working tree's `.superdev/`, and `config` one `docs/agents/` document. A verb takes a slice-store or code-host result its caller fetched, handed over as a flag or on stdin. A verb makes no backend call itself (ADR 0263). A
 table or procedure whose every branch the ledger, `dod.md`, the run trace, a reference, or git decides lives in the verb, and a
 reference names the verb and the judgment the agent keeps. Each prints a verdict or the lines or section its caller named. None
 writes a ledger line, a trace line, or a digest, and none runs a test. A usage refusal exits 1 and prints nothing on stdout.
@@ -588,14 +588,22 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `inline`, or `block implementer | unknown-tier | authored | second-denial`. `<pass>` is `implementer`, `fix`, `final-reviewer`,
   `slice-reviewer`, or `doc-reader`. It refuses an unknown pass and a verification pass with no denial recorded since the last
   reset. The code lives in `plugin/lib/denial.js`, over `tierOf` and `denialCount`.
-- **`consent --root <run-root>`** prints the operator's carried merge consent: `carried` or `none` (ADR 0268). It reads the
-  `step` records of `trace.jsonl` after the last one setting `submit`. `carried` means the latest ship step there ended in a
-  `step` record blocking `ship`. A ship step ends at the first `step` record after it, and any end but that block withdraws
-  it. An absent, empty, or unreadable trace, a trace with no submit step, and a trace that differs from the digest sidecar
-  print `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and records
-  nothing. `/superdev:review` and `/superdev:document` ask it before
-  they start `/superdev:ship` on a scope at `submitted`. The code lives in `plugin/lib/consent.js`, over `readTrace` and
-  `run-digest.js`'s `readSide` and `stateOf`.
+- **`consent --root <run-root> [--session <uuid>]`** prints the merge consent a scope holds as of the start of the current ship step:
+  `typed`, `yes`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334). It reads the `step` and `consent` records of `trace.jsonl` after the
+  last `step` record setting submit. `typed` and `yes` are a `consent` record of that source written before the current ship step began.
+  `carried` means the latest ship step there ended in a `step` record blocking `ship`. A ship step ends at the first `step` record after it,
+  and any end but that block withdraws a recorded consent as it withdraws carried consent. A ship step that blocks and is set again is one
+  ship step. `afk` is `afk consent`'s verdict for the run's own slug, read only where `--session` names a session id. A trace that differs
+  from the digest sidecar prints `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
+  records nothing. `/superdev:review` and `/superdev:document` ask it before they start `/superdev:ship` on a scope at `submitted`. The code
+  lives in `plugin/lib/consent.js`, over `readTrace`, `run-digest.js`'s `readSide` and `stateOf`, and `afk-record.js`'s `coversScope`.
+- **`consent pending --root <run-root> --question-file <path> --yes <label>`** writes a `consent` record of `op` `pending`, naming one ship
+  question's exact text and its yes label. It grants nothing. **`consent record [--wait <seconds>]`** reads the `consent` hook's input on
+  stdin and writes a `consent` record of `op` `record` under the run lock for a PostToolUse `AskUserQuestion` answering the pending question
+  with its exact yes label, a UserPromptSubmit whose first token is `/superdev:ship` and which binds to one run at `submitted`, or, under a
+  conducted run lock, a prompt equal to the pending yes label. It records only what the session's transcript shows, looks again for up to
+  `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009). Both live in `plugin/lib/consent-record.js`. The
+  `consent` record kind is written only by these two verbs.
 - **`route --root <run-root> [--merge <sha>] [--target <name>]… [--repair open|closed <key>]… [--repairs-failed|--repairs-none]`**
   reads the anchor's Definition of Done on stdin and prints a shipped run's route: `repair`, `re-verify`, `verify-ship`, `wrap-up`,
   or `needs-repairs`, with `repair <key> is open` lines and a `hand-sync` line where a `dod.md` line has no matching anchor line.

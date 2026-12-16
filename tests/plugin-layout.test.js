@@ -197,6 +197,8 @@ test('INV-0068: each hook run as a process acts.', () => {
   const DIRECT = {
     'checkout-version-check.js': { input: {}, env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: checkoutDir },
       check: (r) => { assert.strictEqual(r.status, 0); assert.strictEqual(JSON.parse(r.stdout).hookSpecificOutput.hookEventName, 'SessionStart', 'reports the mismatching pair'); } },
+    'consent.js': { input: { hook_event_name: 'UserPromptSubmit', cwd: os.tmpdir(), prompt: 'a prompt' },
+      check: (r) => { assert.strictEqual(r.status, 0); assert.strictEqual(r.stdout, '', 'prints nothing and lets the prompt through'); } },
     'merge-guard.js': { input: { agent_id: 'a1', tool_input: { command: 'git merge scope' } },
       check: (r) => { assert.strictEqual(r.status, 2, 'blocks a subagent merge'); assert.match(r.stderr, /subagents must not integrate/); } },
     'scope-prune.js': { input: { cwd: pruneRepo },
