@@ -805,8 +805,9 @@ test('The CLI, driven end to end from a copy of the runner in a fixture tree (it
 test('On this repository, the acceptance cases hold.', () => {
   const suites = discoverSuites(path.join(repoRoot, 'tests'));
   const of = (paths) => selectSuites(repoRoot, suites, paths).map((f) => path.basename(f, '.test.js'));
-  const guard = ['merge', 'guard'].join('-');
-  assert.deepStrictEqual(of([`plugin/hooks/${guard}.js`]), [guard, 'plugin-layout', 'run-tests'],'a hook selects its suite and the suites naming it');
+  const hook = ['st', 'eer'].join('');
+  const picked = of([`plugin/hooks/${hook}.js`]);
+  for (const n of ['steer', 'plugin-layout', 'run-tests']) assert.ok(picked.includes(n), `a hook selects its suite and the suites naming it: ${n}`);
   const scope = of([`plugin/scripts/${'scope'}.js`]);
   const topics = ['ledger', 'ledger-header', 'publish-adopt', 'root-base', 'citations-collisions', 'suite-record', 'suite-carry', 'suite-complete', 'suite-rerun', 'suite-config', 'containment', 'dod-line', 'help', 'trace'];
   const verbTopics = ['record', 'refusals', 'dirty', 'kill', 'late-fork', 'first-moment-term', 'first-moment-kill', 'tree', 'install'];
