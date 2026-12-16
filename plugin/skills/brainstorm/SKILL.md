@@ -15,13 +15,13 @@ Applies to every start. You turn a vague idea into an intent sharp enough for `/
 - **cross-exam.md**: `${CLAUDE_PLUGIN_ROOT}/references/cross-exam.md`.
 - **domain-modeling.md**: `${CLAUDE_PLUGIN_ROOT}/references/domain-modeling.md`.
 - **design-sketch.md**: `${CLAUDE_PLUGIN_ROOT}/references/design-sketch.md`. Its `<main>`, `<name>`, `<src>`, and `<page>` values hold here.
-- **The page line**: `Design page: <name>`, the intent file's first line under its frontmatter, present only while a design page is kept.
+- **The page line**: `Design sketch: <name>`, the intent file's first line under its frontmatter, present only while a design sketch is kept.
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 ## What you write
 
-Applies to every start. Write only these: the session's pre-run lock (**The pre-run lock** below), the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, the design page `<page>` and its source `<src>` when the operator keeps one, and on §6's inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
+Applies to every start. Write only these: the session's pre-run lock (**The pre-run lock** below), the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, the design sketch `<page>` and its source `<src>` when the operator keeps one, and on §6's inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
 
 ## The pre-run lock
 
@@ -59,7 +59,7 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 
 - `AskUserQuestion` holds 2–4 options. Drafts beyond the options → name them in the question text, and the operator reaches them through the tool's free-text "Other".
 - **Resume** → re-read the file, summarize where it stands, skip §1, and continue at the first still-open decision. Ask no point the file records as settled.
-- **A resumed draft with a page line** → read design-sketch.md and keep that page through this session. The question of §1's **The design page question** stays asked.
+- **A resumed draft with a page line** → read design-sketch.md and keep that page through this session. The question of §1's **The design sketch question** stays asked.
 - **Start fresh** → continue at §1, and leave every existing draft in place.
 
 **Keep the file current.** Applies once the intent file exists. Edit each point into its section in the turn it settles: the problem, a direction, a success criterion, a scope line, a commitment, or a dropped direction. You own the file during the interview, and the operator steers through the conversation.
@@ -78,7 +78,7 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 - `.superdev/` absent from the repo's `.gitignore` → add it.
 - The file sits beside `.superdev/scopes/`, never inside it, and never loose in the tracked working tree of the checked-out branch.
 
-**The design page question.** Applies once, right after the intent file is written, and never again in that run. Ask one question: keep a design page for this idea? Recommend no for a mechanical idea, one where no component changes shape and no screen or data model is involved, and recommend yes otherwise.
+**The design sketch question.** Applies once, right after the intent file is written, and never again in that run. Ask one question: keep a design sketch showing what this adds, changes, or removes in the system? Recommend no only when the idea adds, changes, or removes no module, interface, data flow, data model, or screen, and recommend yes otherwise.
 
 - **Yes** → read design-sketch.md, take the draft name its `## The name` gives, write the page line, and follow the reference through §2 to §6.
 - **No** → load nothing of design-sketch.md. An operator who asks for a page at any later turn gets it by the yes branch.
@@ -151,7 +151,7 @@ Applies once the space has been explored. Bring the intent file to its final for
 **A stop before ready.** Applies when the operator stops while the file reads `status: draft`. Write nothing to the slice store, and name `/superdev:brainstorm` as the next command.
 
 - It resumes the draft at §0.
-- The design page stays with the draft.
+- The design sketch stays with the draft.
 - `/superdev:plan` skips a draft, so it is never this exit's next command.
 
 **The report.** Applies to every exit. Close with the brainstorm report per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The brainstorm report` section.

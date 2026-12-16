@@ -1,6 +1,6 @@
 'use strict';
 
-// design-page.js: the `design name` and `design move` verbs, which give a draft design page a free name and move a page and its source to the feature's name in the main working tree.
+// design-sketch.js: the `design name` and `design move` verbs, which give a draft design sketch a free name and move a page and its source to the feature's name in the main working tree.
 
 const fs = require('fs');
 const path = require('path');
@@ -34,7 +34,7 @@ function verbMove(cwd, args) {
   const [from, to] = args;
   if (!SLUG_RE.test(from)) usageFail(`design move: <from> "${from}" is not a draft name or a slug`);
   if (!SLUG_RE.test(to)) usageFail(`design move: <to> "${to}" is not a slug`);
-  if (to.toLowerCase().startsWith(DRAFT_PREFIX)) usageFail(`design move: <to> "${to}" starts with "${DRAFT_PREFIX}", which only a draft page takes`);
+  if (to.toLowerCase().startsWith(DRAFT_PREFIX)) usageFail(`design move: <to> "${to}" starts with "${DRAFT_PREFIX}", which only a draft sketch takes`);
   if (from.toLowerCase() === to.toLowerCase()) usageFail(`design move: <from> and <to> name the same page ("${from}", "${to}")`);
   const dir = designDir(cwd);
   const pairs = [[path.join(dir, 'src', from), path.join(dir, 'src', to)], [path.join(dir, `${from}.html`), path.join(dir, `${to}.html`)]];

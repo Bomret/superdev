@@ -15,8 +15,8 @@
 // `<main>/.superdev/prototypes/<slug>`, and a `prototype-branch` item). `--prototype` joins `--root` or an intent file, or
 // stands alone as the form for an intent record target. The verb lists and deletes only the names it was given.
 //
-// A design page is two items: a `design-page` item for `<main>/.superdev/design/<name>.html` and a `design-source` item for the
-// directory `<main>/.superdev/design/src/<name>/`. A run root lists its scope's pair. `--design-page draft-<slug>` (repeatable)
+// A design sketch is two items: a `design-sketch` item for `<main>/.superdev/design/<name>.html` and a `design-source` item for the
+// directory `<main>/.superdev/design/src/<name>/`. A run root lists its scope's pair. `--design-sketch draft-<slug>` (repeatable)
 // lists a draft's pair with no run root, alone, with an intent file, or with prototypes. Neither item carries a content hash or a
 // `loss` mark: a page re-rendered between listing and removal is still removed under the same token.
 
@@ -66,17 +66,17 @@ const unknown = (reason) => `unknown ${reason}`;
 // A `--prototype` value: `prototype/<slug>` with a slug `SLUG_RE` accepts, checked before any git process runs, as is a name
 // equal to `--base`. A remote-qualified spelling of base needs the resolved remote, so `prototypeItems` checks it again.
 const PROTOTYPE_PREFIX = 'prototype/';
-const isDraftPageName = (v) => v.startsWith(DRAFT_PREFIX) && SLUG_RE.test(v.slice(DRAFT_PREFIX.length));
+const isDraftSketchName = (v) => v.startsWith(DRAFT_PREFIX) && SLUG_RE.test(v.slice(DRAFT_PREFIX.length));
 const isPrototypeName = (v) => v.startsWith(PROTOTYPE_PREFIX) && SLUG_RE.test(v.slice(PROTOTYPE_PREFIX.length));
 
 function parseArgs(sub, args) {
   const opts = {};
   const flags = { '--root': 'root', '--base': 'base', '--remote': 'remote', '--intent-file': 'intentFile', '--session': 'session', ...(sub === 'apply' ? { '--token': 'token' } : {}) };
-  const ownFlag = (v) => Object.hasOwn(flags, v) || v === '--prototype' || v === '--design-page';
+  const ownFlag = (v) => Object.hasOwn(flags, v) || v === '--prototype' || v === '--design-sketch';
   const prefix = `abandon ${sub}: `;
   const rest = [...args];
   const prototypes = [];
-  const designPages = [];
+  const designSketches = [];
   while (rest.length) {
     const flag = rest[0];
     if (!ownFlag(flag)) fail(`abandon ${sub}: unrecognized argument "${flag}"`);
@@ -89,24 +89,24 @@ function parseArgs(sub, args) {
       rest.splice(0, 2);
       continue;
     }
-    if (flag === '--design-page') {
+    if (flag === '--design-sketch') {
       const value = rest[1];
-      if (value === undefined || value === '' || value.startsWith('--')) fail(`${prefix}--design-page needs a value`);
-      if (!isDraftPageName(value)) fail(`${prefix}--design-page ${value} is no draft page name: it must be draft-<slug>`);
-      if (designPages.includes(value)) fail(`${prefix}--design-page ${value} given twice`);
-      designPages.push(value);
+      if (value === undefined || value === '' || value.startsWith('--')) fail(`${prefix}--design-sketch needs a value`);
+      if (!isDraftSketchName(value)) fail(`${prefix}--design-sketch ${value} is no draft sketch name: it must be draft-<slug>`);
+      if (designSketches.includes(value)) fail(`${prefix}--design-sketch ${value} given twice`);
+      designSketches.push(value);
       rest.splice(0, 2);
       continue;
     }
     opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, prefix) : takeOption(rest, flag, prefix, ownFlag);
   }
   if (opts.root !== undefined && opts.intentFile !== undefined) fail(`abandon ${sub}: --root and --intent-file are mutually exclusive`);
-  if (opts.root !== undefined && designPages.length) fail(`abandon ${sub}: --design-page cannot join --root: a run's own page is listed by --root`);
-  if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length && !designPages.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, --prototype <branch>, or --design-page <name>`);
+  if (opts.root !== undefined && designSketches.length) fail(`abandon ${sub}: --design-sketch cannot join --root: a run's own sketch is listed by --root`);
+  if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length && !designSketches.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, --prototype <branch>, or --design-sketch <name>`);
   if (opts.base === undefined) fail(`abandon ${sub} needs --base <base-ref>`);
   for (const name of prototypes) if (namesBase(name, opts.base, null)) fail(`${prefix}--prototype ${name} names the base branch ${opts.base}; abandon never removes base`);
   opts.prototypes = prototypes;
-  opts.designPages = designPages;
+  opts.designSketches = designSketches;
   return opts;
 }
 
@@ -267,11 +267,11 @@ function prototypeItems(mwt, base, remote, names) {
   return items;
 }
 
-// The `design-page` item (file) and `design-source` item (directory) of one page name, each listed where it exists and each
+// The `design-sketch` item (file) and `design-source` item (directory) of one sketch name, each listed where it exists and each
 // subject and kind only: no hash, no mark.
 function designItems(sd, name) {
   const items = [];
-  for (const [kind, p] of [['design-page', path.join(sd, 'design', `${name}.html`)], ['design-source', path.join(sd, 'design', 'src', name)]]) {
+  for (const [kind, p] of [['design-sketch', path.join(sd, 'design', `${name}.html`)], ['design-source', path.join(sd, 'design', 'src', name)]]) {
     try {
       fs.lstatSync(p);
     } catch (e) {
@@ -283,8 +283,8 @@ function designItems(sd, name) {
   return items;
 }
 
-// The inventory of a target with no run root: an intent file, prototype branches, design pages, or a mix.
-function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages }) {
+// The inventory of a target with no run root: an intent file, prototype branches, design sketches, or a mix.
+function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches }) {
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
@@ -293,7 +293,7 @@ function detourInventory(cwd, { base, remote: given, intentFile, prototypes, des
     const it = intentItem(cwd, mwt, intentFile);
     if (it) items.push(it);
   }
-  for (const name of designPages) items.push(...designItems(path.join(mwt, '.superdev'), name));
+  for (const name of designSketches) items.push(...designItems(path.join(mwt, '.superdev'), name));
   items.push(...prototypeItems(mwt, base, remote, prototypes));
   const lines = items.map((i) => i.line);
   return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, mainTree: mwt };
@@ -337,8 +337,8 @@ function checkRun(cwd, rootArg, base, given, session) {
 
 // The inventory of a run: `{ items, lines, token, root, scope, branch, remote, stateRemote, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
-function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designPages = [], session }) {
-  if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designPages });
+function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designSketches = [], session }) {
+  if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches });
   const run = checkRun(cwd, rootArg, base, given, session);
   const { mwt, root, scope, stage, branch, remote, lock } = run;
   const items = [];
@@ -433,7 +433,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
     else if (seenTip.why) items.push(makeItem('run-state-seen', seen, null, [unknown(seenTip.why)]));
   }
 
-  // Drafts, captures, staged pages, the design page and its source directory, the lock, the unregistered trees, and the run root last.
+  // Drafts, captures, staged pages, the design sketch and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
   for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`]) {
     const it = fileItem(path.join(sd, f));

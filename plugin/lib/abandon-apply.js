@@ -3,7 +3,7 @@
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
 // slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts, staged
-// pages, the design page and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
+// pages, the design sketch and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
 // file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
 // before the run root. Every step tolerates an item already gone, every branch goes under a
@@ -129,12 +129,12 @@ function removePending(ctx, item) {
   });
 }
 
-// A design page: its file directly inside `<main>/.superdev/design/`, and its source directory only where it resolves, links
+// A design sketch: its file directly inside `<main>/.superdev/design/`, and its source directory only where it resolves, links
 // included, to its own name under `<main>/.superdev/design/src/`. A link that leads elsewhere is refused and its target stays.
 function removeDesign(ctx, item) {
   const p = item.subject;
-  if (item.kind === 'design-page') {
-    return guardedRm('design-page', p, {
+  if (item.kind === 'design-sketch') {
+    return guardedRm('design-sketch', p, {
       inParent: () => realish(path.dirname(p)) === path.join(ctx.realSd, 'design'),
       refused: `it is not directly inside ${path.join(ctx.realSd, 'design')}`,
       byHand: `rm ${q(p)}`,
@@ -217,7 +217,7 @@ function removeItems(inv, base) {
     run(removePending, of('kb-pending'));
   }
   run(removeFile, of('intent-file'));
-  run(removeDesign, of('design-page'));
+  run(removeDesign, of('design-sketch'));
   run(removeDesign, of('design-source'));
   const trees = of('prototype-worktree');
   run(removeWorktree, trees);
