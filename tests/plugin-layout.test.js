@@ -227,3 +227,12 @@ test('INV-0255: no `.js` file under plugin/ reads a Bash call\'s `tool_input.com
     fs.rmSync(T, { recursive: true, force: true });
   }
 });
+
+test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL.md names `superdev:<step>-step` (ADR 0333).', () => {
+  const steps = fs.readdirSync(path.join(plugin, 'agents')).filter((n) => /-step\.md$/.test(n)).map((n) => n.replace(/-step\.md$/, ''));
+  assert.ok(steps.length > 0, 'a step agent exists');
+  for (const step of steps) {
+    const skill = fs.readFileSync(path.join(plugin, 'skills', step, 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes(`superdev:${step}-step`), `skills/${step}/SKILL.md dispatches superdev:${step}-step`);
+  }
+});
