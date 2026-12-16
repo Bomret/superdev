@@ -630,12 +630,14 @@ function isBulletStdinInvocation(argv) {
 const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--yes', '--wait'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
+// Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
+const takesValues = (argv, flag) => VALUE_FLAGS.includes(flag) && (flag !== '--wait' || argv[0] === 'consent');
 function asksForHelp(argv) {
   // After `test --` every word belongs to the command.
   if (argv[0] === 'test' && argv.includes('--')) argv = argv.slice(0, argv.indexOf('--'));
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else rest.push(argv[i]);
   }
   if (BULLET_STDIN_VERBS.includes(rest[0]) && libLedgerRecords().BULLET_STDIN_SUBS.includes(rest[1]) && rest[2] !== '-') rest.length = 2; // `-` reads stdin: no text on the command line
@@ -647,7 +649,7 @@ function asksForHelp(argv) {
 function helpTarget(argv) {
   if (!argv[0] || argv[0].startsWith('-')) return [];
   for (let i = 1; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else if (!argv[i].startsWith('-')) return [argv[0], argv[i]];
   }
   return [argv[0]];
@@ -662,7 +664,7 @@ const isConductStdinInvocation = (argv) => {
   if (argv[1] !== 'set' && argv[1] !== 'steer') return false;
   const positional = [];
   for (let i = 2; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else positional.push(argv[i]);
   }
   if (argv[1] === 'steer') return positional[1] === 'hint';

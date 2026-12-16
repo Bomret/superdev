@@ -10,6 +10,7 @@ const { takeOption } = require('./options.js');
 const { readTrace, TRACE_FILE } = require('./trace-log.js');
 const { readBytes, stateOf, sameState, readSide } = require('./run-digest.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
+const { coversScope } = require('./afk-record.js');
 
 const isStep = (r, op, name) => r.kind === 'step' && r.op === op && (name === undefined || r.name === name);
 
@@ -61,7 +62,7 @@ function verbConsent(cwd, root, args) {
 // `afk consent`'s verdict for `slug`. An unreadable or damaged afk record, or a directory outside a repository, reads as no consent.
 function afkCovers(cwd, session, slug) {
   try {
-    return require('./afk-record.js').coversScope(cwd, session, slug);
+    return coversScope(cwd, session, slug);
   } catch {
     return false;
   }

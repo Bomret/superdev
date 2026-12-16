@@ -110,10 +110,27 @@ test('The hook exits 0 and prints nothing when its lib module fails to load, and
   assert.strictEqual((await lines(marker, 1)).length, 1, 'only the intact plugin started scope.js');
 });
 
-// The hook starts the verb detached and never waits for it, so a verb that outlives the hook's bound delays nothing. This one ends itself after 3 s.
-test('A scope.js that outlives the hook is left running, and the hook exits 0 with nothing printed.', () => {
-  const root = pluginWith('setTimeout(() => {}, 3000);\n');
-  assertQuiet(hook(root, prompt(runDir())));
+// The hook starts the verb detached and never waits for it. The spy writes a started marker and then waits for a release file that the case writes only
+// after the hook exited, so the hook cannot have waited for it. A hook that waits ends only at its own 5 s bound, so its run reads far longer than the same
+// hook's run against a spy that ends at once, the baseline this run measures.
+test('A scope.js that outlives the hook is left running, and the hook exits 0 with nothing printed.', async () => {
+  const took = (root) => {
+    const t = process.hrtime.bigint();
+    assertQuiet(hook(root, prompt(runDir())));
+    return Number((process.hrtime.bigint() - t) / 1000000n);
+  };
+  const baseline = took(pluginWith(''));
+  const started = path.join(scratch, `started${seq++}`);
+  const release = path.join(scratch, `release${seq++}`);
+  const root = pluginWith(`const fs = require('fs'); fs.writeFileSync(${JSON.stringify(started)}, '');
+const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(release)})) process.exit(0); }, 50);
+setTimeout(() => process.exit(0), 60000).unref(); void t;\n`);
+  const elapsed = took(root);
+  assert.ok(!fs.existsSync(release), 'the hook exited while the release file does not exist');
+  assert.ok(elapsed < baseline + 2500, `the hook did not wait for its child (${elapsed} ms against a ${baseline} ms baseline)`);
+  for (let i = 0; i < 600 && !fs.existsSync(started); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(fs.existsSync(started), 'the verb started');
+  fs.writeFileSync(release, '');
 });
 
 test('hooks.json registers the hook on PostToolUse for AskUserQuestion and on UserPromptSubmit.', () => {

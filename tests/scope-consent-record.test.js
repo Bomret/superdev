@@ -14,6 +14,8 @@ const cp = require('node:child_process');
 const { call } = require('./scope-setup');
 
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-consent-record-')));
+// `consent record` accepts only a transcript under <config dir>/projects/<project slug>/<session id>.jsonl; every spawned scope.js inherits this config dir.
+process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude-config');
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
 const SESSION = '11111111-2222-4333-8444-555555555555';
@@ -42,8 +44,12 @@ const entry = (message, extra = {}) => JSON.stringify({ type: 'user', message: {
 const typedEntry = (name, args) => entry({ content: `<command-message>${name.slice(1)}</command-message>\n<command-name>${name}</command-name>\n<command-args>${args}</command-args>` });
 const answerEntry = (id, answers) => entry({ content: [{ type: 'tool_result', tool_use_id: id,
   content: `Your questions have been answered: ${Object.entries(answers).map(([q, a]) => `"${q}"="${a}"`).join(', ')}. You can now continue.` }] }, { toolUseResult: { answers } });
-const transcript = (...lines) => {
-  const file = path.join(dir, `t${n++}.jsonl`);
+const slugOf = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
+const transcriptPath = (top, session) => path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', slugOf(top), `${session}.jsonl`);
+// Writes the session's transcript where Claude Code keeps it and returns its path.
+const transcript = (top, session, ...lines) => {
+  const file = transcriptPath(top, session);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, lines.join('\n') + '\n');
   return file;
 };
@@ -65,9 +71,9 @@ const record = (top, input) => {
   assert.strictEqual(r.out, '', 'consent record prints nothing');
 };
 const answered = (top, answers, extra = {}) => record(top, { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'tu1',
-  tool_response: { answers }, transcript_path: transcript(answerEntry('tu1', answers)), ...extra });
+  tool_response: { answers }, transcript_path: transcript(top, extra.session_id || MAIN, answerEntry('tu1', answers)), ...extra });
 const prompted = (top, prompt, lines = [typedEntry('/superdev:ship', '')], extra = {}) => record(top, { hook_event_name: 'UserPromptSubmit', prompt,
-  transcript_path: transcript(...lines), ...extra });
+  transcript_path: transcript(top, extra.session_id || MAIN, ...lines), ...extra });
 
 test('A yes to the pending ship question, shown in the transcript, records yes.', () => {
   const { top, roots } = repo([['alpha', 'submitted']]);
@@ -94,9 +100,10 @@ test('An answer the transcript does not show records nothing.', () => {
   pending(roots.alpha);
   const answers = { [QUESTION]: YES };
   const base = { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'tu1', tool_response: { answers } };
-  record(top, { ...base, transcript_path: transcript(answerEntry('other-id', answers)) });
-  record(top, { ...base, transcript_path: transcript(answerEntry('tu1', { [QUESTION]: 'No' })) });
-  record(top, { ...base, transcript_path: path.join(dir, 'absent.jsonl') });
+  record(top, { ...base, transcript_path: transcript(top, MAIN, answerEntry('other-id', answers)) });
+  record(top, { ...base, transcript_path: transcript(top, MAIN, answerEntry('tu1', { [QUESTION]: 'No' })) });
+  const absent = 'bbbbbbbb-2222-4333-8444-555555555555';
+  record(top, { ...base, session_id: absent, transcript_path: transcriptPath(top, absent) });
   assert.strictEqual(verdict(roots.alpha), 'none');
 });
 
@@ -159,10 +166,65 @@ test('The exact yes label typed outside a conducted run records nothing.', () =>
   assert.strictEqual(verdict(roots.alpha), 'none');
 });
 
+test('A transcript Claude Code did not write for this session and project records nothing.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  pending(roots.alpha);
+  const ship = [typedEntry('/superdev:ship', 'alpha')];
+  const forged = path.join(dir, `forged${n++}.jsonl`);
+  fs.writeFileSync(forged, ship.join('\n') + '\n');
+  prompted(top, '/superdev:ship alpha', ship, { transcript_path: forged });
+  const answers = { [QUESTION]: YES };
+  const base = { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'tu1', tool_response: { answers } };
+  fs.writeFileSync(forged, answerEntry('tu1', answers) + '\n');
+  record(top, { ...base, transcript_path: forged });
+  prompted(top, '/superdev:ship alpha', ship, { transcript_path: transcript(top, SESSION, ...ship) });
+  const other = path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', 'some-other-project', `${MAIN}.jsonl`);
+  fs.mkdirSync(path.dirname(other), { recursive: true });
+  fs.writeFileSync(other, ship.join('\n') + '\n');
+  prompted(top, '/superdev:ship alpha', ship, { transcript_path: other });
+  assert.strictEqual(verdict(roots.alpha), 'none', 'a transcript outside the projects directory, named for another session, or in another project records nothing');
+  prompted(top, '/superdev:ship alpha', ship);
+  assert.strictEqual(verdict(roots.alpha), 'typed', 'the session\'s own transcript records');
+});
+
+test('A typed ship a later user entry follows records nothing: an earlier prompt is not replayed.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha'), entry({ content: 'and then I typed this' })]);
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
+test('Two runs holding the same pending question and yes label record nothing.', () => {
+  const { top, roots } = repo([['alpha', 'submitted'], ['beta', 'submitted']]);
+  pending(roots.alpha);
+  pending(roots.beta);
+  answered(top, { [QUESTION]: YES });
+  assert.strictEqual(verdict(roots.alpha), 'none');
+  assert.strictEqual(verdict(roots.beta), 'none');
+});
+
+test('A yes answered while the ship step runs is no consent: the blocked step reads carried.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  const step = (...argv) => assert.ok(call(['step', ...argv, '--root', roots.alpha], '', top).ok);
+  step('set', 'ship');
+  pending(roots.alpha);
+  answered(top, { [QUESTION]: YES });
+  step('block');
+  assert.strictEqual(verdict(roots.alpha), 'carried');
+});
+
+test('A blocked ship step reads typed or yes where a recorded consent stands, and carried where none does.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  const step = (...argv) => assert.ok(call(['step', ...argv, '--root', roots.alpha], '', top).ok);
+  prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha')]);
+  step('set', 'ship');
+  step('block');
+  assert.strictEqual(verdict(roots.alpha), 'typed');
+});
+
 test('A hook input that is malformed, or of another event, records nothing and prints nothing.', () => {
   const { top, roots } = repo([['alpha', 'submitted']]);
   for (const raw of ['', 'not json', '[]', '{}', JSON.stringify({ cwd: top }), JSON.stringify({ hook_event_name: 'UserPromptSubmit', cwd: top, prompt: '/superdev:ship' }),
-    JSON.stringify({ hook_event_name: 'PreToolUse', cwd: top, transcript_path: transcript(typedEntry('/superdev:ship', '')), prompt: '/superdev:ship' })]) {
+    JSON.stringify({ hook_event_name: 'PreToolUse', cwd: top, transcript_path: transcript(top, MAIN, typedEntry('/superdev:ship', '')), prompt: '/superdev:ship' })]) {
     const r = call(['consent', 'record'], raw, top);
     assert.ok(r.ok);
     assert.strictEqual(r.out, '');
@@ -232,6 +294,9 @@ test('consent pending refuses a missing flag, a missing or empty question file, 
     assert.ok(!call(['consent', 'pending', '--root', roots.alpha, ...argv]).ok, argv.join(' '));
   }
   assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', file, '--yes', YES, 'extra']).ok);
+  const q = path.join(dir, 'q-label.txt');
+  fs.writeFileSync(q, QUESTION + '\n');
+  for (const label of ['conducted: continue', 'conducted: resync']) assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', label]).ok, label);
 });
 
 test('The consent record kind is a trace kind `trace --kind consent` filters.', () => {
@@ -245,7 +310,8 @@ test('The consent record kind is a trace kind `trace --kind consent` filters.', 
 test('consent record --wait records a typed ship the transcript shows only after the verb started.', async () => {
   const { top, roots } = repo([['alpha', 'submitted']]);
   const input = (file) => JSON.stringify({ session_id: MAIN, cwd: top, hook_event_name: 'UserPromptSubmit', prompt: '/superdev:ship alpha', transcript_path: file });
-  const late = path.join(dir, `late${n++}.jsonl`);
+  const late = transcriptPath(top, MAIN);
+  fs.mkdirSync(path.dirname(late), { recursive: true });
   const child = cp.spawn(process.execPath, [require('./scope-setup').scopePath, 'consent', 'record', '--wait', '30'], { cwd: top, stdio: ['pipe', 'ignore', 'ignore'] });
   const ended = new Promise((resolve) => child.on('exit', resolve));
   child.stdin.end(input(late));

@@ -16,13 +16,16 @@ const { checkRun } = require('./run-check.js');
 const { scanRunRoots } = require('./run-roots.js');
 const { readLock } = require('./run-lock.js');
 const { lastSubmit } = require('./consent.js');
-const { SESSION_ID_RE } = require('./session-transcript.js');
+const { SESSION_ID_RE, configDir } = require('./session-transcript.js');
 const { drivePath } = require('./drive-path.js');
 
 // How much of a transcript's end the verb reads: the answer or the command stands among its last entries.
 const TAIL_BYTES = 1024 * 1024;
 // How many of the transcript's last user entries the verb searches for the answer or the command.
 const RECENT_ENTRIES = 30;
+
+// The prompts a conducted run's resume sends; no yes label is one of them.
+const CONDUCTED_PROMPTS = ['conducted: continue', 'conducted: resync'];
 
 // `consent pending --root <run-root> --question-file <path> --yes <label>`: writes one `pending` record naming the ship question's exact text (the file's
 // text without its one trailing line break) and its yes label. It grants nothing.
@@ -36,6 +39,7 @@ function verbConsentPending(root, args) {
   if (text === null) fail(`consent pending: --question-file "${file}" does not exist`);
   const question = text.replace(/\r?\n$/, '');
   if (question === '') fail('consent pending: the question file is empty');
+  if (CONDUCTED_PROMPTS.includes(yes.trim())) fail(`consent pending: --yes "${yes}" is a conducted resume prompt, which is no yes`);
   appendTrace(root, { kind: 'consent', op: 'pending', question, yes });
 }
 
@@ -105,23 +109,37 @@ function transcriptShowsAnswer(file, toolUseId, question, yes) {
     const result = Array.isArray(c) ? c.find((b) => b && b.type === 'tool_result' && b.tool_use_id === toolUseId) : null;
     if (!result) return false;
     const answers = o.toolUseResult && o.toolUseResult.answers;
-    if (answers && typeof answers === 'object' && Object.prototype.hasOwnProperty.call(answers, question)) return answers[question] === yes;
-    return typeof result.content === 'string' && result.content.includes(`"${question}"="${yes}"`);
+    return Boolean(answers) && typeof answers === 'object' && Object.prototype.hasOwnProperty.call(answers, question) && answers[question] === yes;
   });
 }
 
-// Whether the transcript shows the operator's typed `prompt`: a user entry whose text is the prompt, or, for a slash command, Claude Code's own
-// `<command-name>` and `<command-args>` rendering of it.
+// Whether the transcript's newest user entry is the operator's typed `prompt`: an entry whose text is the prompt, or, for a slash command, Claude Code's
+// own `<command-name>` and `<command-args>` rendering of it. An earlier entry is never matched, so an old prompt cannot be replayed.
 function transcriptShowsPrompt(file, prompt) {
   const m = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(prompt.trim());
-  return recentUserEntries(file).some((o) => {
-    const text = promptText(o);
-    if (text === null) return false;
-    if (text === prompt) return true;
-    if (!m) return false;
-    const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text);
-    return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim();
-  });
+  const newest = recentUserEntries(file).pop();
+  const text = newest ? promptText(newest) : null;
+  if (text === null) return false;
+  if (text === prompt) return true;
+  if (!m) return false;
+  const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text);
+  return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim();
+}
+
+// The session's own transcript path, or null: `<config dir>/projects/<project slug>/<session id>.jsonl`, the slug being the cwd, or an ancestor of it,
+// with every character outside `[A-Za-z0-9]` written as `-`. A hook input names the path, so a file anywhere else, or one named for another session,
+// is no transcript Claude Code wrote.
+function ownTranscript(input, cwd) {
+  const id = input.session_id;
+  if (typeof id !== 'string' || !SESSION_ID_RE.test(id)) return null;
+  const file = path.resolve(drivePath(input.transcript_path));
+  if (path.basename(file).toLowerCase() !== `${id.toLowerCase()}.jsonl`) return null;
+  if (path.dirname(path.dirname(file)) !== path.resolve(configDir(), 'projects')) return null;
+  const slug = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
+  for (let dir = path.resolve(cwd); ; dir = path.dirname(dir)) {
+    if (path.basename(path.dirname(file)) === slug(dir)) return file;
+    if (path.dirname(dir) === dir) return null;
+  }
 }
 
 // The runs a typed `/superdev:ship` binds to: a run at `submitted` whose slug, branch (`<type>/<slug>`), or anchor reference (the first word of
@@ -187,6 +205,9 @@ function verbConsentRecord(raw, waitSeconds = 0) {
     const input = JSON.parse(raw);
     if (!isPlain(input) || typeof input.cwd !== 'string' || typeof input.transcript_path !== 'string') return;
     const cwd = drivePath(input.cwd);
+    const own = ownTranscript(input, cwd);
+    if (own === null) return;
+    input.transcript_path = own;
     const decision = decide(input, runsOf(cwd));
     if (decision === null) return;
     const deadline = Date.now() + Math.min(Math.max(waitSeconds, 0), MAX_WAIT_S) * 1000;

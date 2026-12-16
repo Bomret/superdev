@@ -537,8 +537,9 @@ text to the answer, UserPromptSubmit carries a typed slash command's raw text as
 once. The verb looks again every 250 ms for up to 30 s until the transcript shows the prompt, and records nothing where it never does. The
 operator's prompt never waits on it, and a transcript that never shows the input fails closed at the merge. A typed command appears in the
 transcript as `<command-message>`, `<command-name>`, and `<command-args>` lines, which the verb matches against the prompt's command and
-arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answers` maps the question to the answer, and whose text reads
-`"<question>"="<answer>"`.
+arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answers` maps the question to the answer; the verb reads that
+object. It reads a transcript only at `<config dir>/projects/<project slug>/<session id>.jsonl`, and matches a typed prompt only against the
+newest user entry.
 
 **Fix required at:** none in superdev. Claude Code writing the prompt to the transcript before it runs UserPromptSubmit hooks would end the wait.
 
@@ -552,8 +553,13 @@ Verified 2026-12-16, on Claude Code 2.1.341, in a scratch project whose settings
 - **The transcript lags the prompt, observed.** On the first run the file at `transcript_path` did not exist when the hook ran. On the resumed
   run it existed, and its last entries were `queue-operation` records, with no user entry for `/probe gamma`. After each run the file held that
   prompt as `<command-message>probe</command-message>\n<command-name>/probe</command-name>\n<command-args>gamma</command-args>`.
-- **PostToolUse for `AskUserQuestion` with `tool_response.answers`, not observable.** `AskUserQuestion` is absent in `claude -p` (above), and no
+- **UserPromptSubmit in an interactive session, unverified.** Both runs above were headless. That an interactive session passes the same raw
+  `prompt` and writes the transcript the same way was not observed. An interactive session whose settings log every UserPromptSubmit input and
+  the transcript's tail would verify it.
+- **PostToolUse for `AskUserQuestion` with `tool_response.answers`, unverified, not observable here.** `AskUserQuestion` is absent in `claude -p` (above), and no
   interactive session was available. A transcript of an interactive session on Claude Code 2.1.345 holds, after an `AskUserQuestion` call, a user
   entry with a `tool_result` block whose `tool_use_id` is the call's id, `content` `Your questions have been answered: "<question>"="<answer>", ….`,
   and a top-level `toolUseResult.answers` object. Whether PostToolUse fires with `tool_response.answers`, and whether the entry is written before
-  the hook runs, was not seen. `consent record --wait` covers a late entry, and an input without `tool_response.answers` records nothing.
+  the hook runs, was not seen. `consent record --wait` covers a late entry, and an input without `tool_response.answers` records nothing. An
+  interactive session whose settings log every PostToolUse input for the matcher `AskUserQuestion` would verify the claim; until then the
+  yes-by-answer path records only if the claim holds, and fails closed at the merge if it does not.

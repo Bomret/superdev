@@ -32,6 +32,7 @@ function main() {
       if (mine && holdsRun && holdsRun(input.cwd)) {
         const child = cp.spawn(process.execPath, [path.join(__dirname, '..', 'scripts', 'scope.js'), 'consent', 'record', '--wait', '30'], {
           detached: true,
+          windowsHide: true,
           stdio: ['pipe', 'ignore', 'ignore'],
         });
         child.on('error', () => process.exit(0));
