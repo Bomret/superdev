@@ -44,7 +44,7 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 Applies to an entry that found no running record. It reads the store and writes nothing. A listing that fails or returns a partial page stops the run before §3, naming the listing and what it returned. A read for one anchor that fails (its release read, its blocked signal, its sharing call, its run root or stage, or its dependency read) leaves that anchor out, named with the read that failed.
 
 1. **The anchors.** List the open candidates through the store document's `## Scope anchor` **List the candidates** call, and recognise each through **Recognise one**. An ambiguous anchor is left out and named.
-2. **The scope names.** Read each anchor's Scope name through the store document's **Read an anchor's scope name** call. An anchor whose read fails, or whose Scope name fails `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`, is left out and named.
+2. **The scope names.** Read each anchor's Scope name through the store document's `## Scope anchor` **Read an anchor's scope name** call. An anchor whose read fails, or whose Scope name fails `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope slug`, is left out and named.
 3. **The filter.** For a reference filter, keep the anchor whose store reference equals the filter's short form. For a bare change type, keep an anchor whose type label carries that type.
 4. **The release signal.** Keep an anchor the store document's `## Release` **Read** call finds released.
 5. **Not blocked.** Keep an anchor that carries no blocked signal, as the store document's status map names it.
