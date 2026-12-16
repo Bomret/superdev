@@ -126,6 +126,14 @@ test('an unfinished step agent last written before the controller\'s newest call
   assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago \(\+1 running, oldest 10 minutes ago Read\)$/);
 });
 
+test('an unfinished step agent silent in one long worker call still heads the Now line while its worker is being written', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'final review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, Date.now() / 1000 - 3600);
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 2000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers final-reviewer\] /);
+});
+
 test('with live unset and session set, an unanswered last call reads ended, never running', () => {
   const s = setup({ session: ID });
   s.main(jsonl([use('t1', 'Bash', { command: 'sleep 1' }, 60000)]));

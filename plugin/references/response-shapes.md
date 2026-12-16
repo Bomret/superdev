@@ -81,15 +81,16 @@ exit prints its Next block and starts nothing.
 as one its predecessor started.
 
 **A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`, ADR 0333).
-The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments its starter's marker
-carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
+The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments the starter's marker
+or Next block carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
 
 **How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
 `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
-1. Close its own step, with `step clear` or the stage write its skill names, then publish its run state.
-2. Dispatch the successor's `superdev:<step>-step` per **A start by dispatch**, with the arguments the Next block
-   would print, plus `--unattended` when its own run is unattended and `--conducted` when its own run is conducted.
+1. The starter closes its own step, with `step clear` or the stage write its skill names, then publishes its run state.
+2. The main loop dispatches the successor's `superdev:<step>-step` per **A start by dispatch**, with the arguments
+   the Next block would print, the posture tokens taken out of `arguments:` and the starting run's posture as
+   `posture:`, per `step-dispatch.md`'s **The dispatch prompt**.
 
 **After the start.** Applies once the successor is started. The started command owns the last message. The starter
 prints no Next block on that exit and nothing after the started command returns.
