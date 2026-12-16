@@ -1,7 +1,7 @@
 ---
 name: implement
 description: Execute a superdev plan — drive its vertical slices to merge as a dependency-ordered DAG, with an execution tier sized to its `behavior` slices, then hand off to the next command in the chain. Use when a plan exists in the slice store; run /superdev:plan first if not.
-argument-hint: "[<feature-label>  (empty = the only plan in the store)]  [--unattended | --conducted]"
+argument-hint: "[<anchor reference>  (empty = the only plan in the store)]  [--unattended | --conducted]"
 ---
 
 # superdev implement
@@ -88,14 +88,16 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **The verify skill** → read `docs/agents/verification.md`'s `## Verify skill` section once per run, per `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s `## The section`, and read it again after a compaction or a resume rather than from memory. The playbook hands its path, or `none`, wherever it builds or fixes a `behavior` slice, and to the Minor sweep's fix and re-review. An absent section or `none` calls no setup and blocks nothing, `--unattended` included.
 - **`docs/agents/toolchain.md` absent while the repo has build manifests** (`package.json`, `*.csproj`/`*.sln`, `pom.xml`/`build.gradle*`, `pyproject.toml`, `Cargo.toml`, `go.mod`, …) → suggest **`/superdev:setup`** and continue.
 
-**The feature label.** Applies to a given argument. It is the feature's slice-store label per `docs/agents/issue-tracker.md`, in that store's shape, carrying a **change type** and a slug (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The change type`). Both segments pass `scope-mode.md`'s scope-slug rule, because the whole label becomes the branch.
+**The anchor reference.** Applies to a given argument. It names the feature by its scope anchor's store reference, resolved to the feature's **Scope name** per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: every spelling status matches, a reference to another repository refused, a slice's reference resolved to its anchor, a `<type>/<slug>` argument refused naming the reference form before any store or git call, and a bare slug accepted where a local run root resolves it. Hand `scope.js` the Scope name unchanged.
 
-- `fix/lite-perf` gives scope `lite-perf`, branch `fix/lite-perf`, and run root `.superdev/scopes/lite-perf/`. Run init skips its scope-naming step.
-- **A segment fails** → say which, stop, create no run root, and cut no branch.
+- Anchor `#12` whose Scope line reads `fix/lite-perf` gives scope `lite-perf`, branch `fix/lite-perf`, and run root `.superdev/scopes/lite-perf/`. Run init skips its scope-naming step.
+- **A checkout with no run root for it** → run init and the playbook cut or adopt the branch the Scope name names.
+- **A Scope value that fails** `scope-mode.md`'s `## The scope slug` → name the anchor and the failed segment, stop, create no run root, and cut no branch.
+- **A store document with no Read an anchor's scope name** → stop, naming `/superdev:setup`, per that section. Under `--unattended`, block.
 
-**A label given.** Applies to a label that passes. Load the scope anchor carrying it and every slice carrying it. On a single-slice plan the anchor is the slice: load that one issue once.
+**A reference given.** Applies to a reference that resolves. Load the scope anchor and every slice beneath it through the store document's **List feature slices**. On a single-slice plan the anchor is the slice: load that one issue once.
 
-- **Label unknown to the store** → say so and stop, creating no run root.
+- **Reference unknown to the store** → say so and stop, creating no run root.
 - **An epic carrying no slices** → say so, point at **`/superdev:plan`**, and stop. Under `--unattended`, block.
 
 **Empty.** Applies to an empty argument. This command's **candidate set** (CONTEXT.md) is the features whose slices are ready, computed over the store's own calls. Hand it to `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an empty argument` cascade.
