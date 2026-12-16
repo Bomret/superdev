@@ -14,7 +14,9 @@ whose stop lets the controller's Bash calls pass unread.
 
 merge-guard, test-guard, spawn-guard, and tree-guard each try to force agents down one path. On the maintainer's Mac
 from 2026-12-01, merge-guard denied 30 subagent calls and none was an integration attempt. test-guard denied 81, about
-half of them greps and heredocs that only named a runner. Three rounds of shell reading (ADR 0135, ADR 0227, ADR 0300)
+half of them greps and heredocs that only named a runner. On a second machine, merge-guard denied 21 calls, of which 15
+only named a merge word, such as a commit message; the 6 others put a git verb in command position, such as a `git
+pull` in a main checkout, and were not checked by hand. test-guard's denials there were about 80% false positives. Three rounds of shell reading (ADR 0135, ADR 0227, ADR 0300)
 never settled. merge-guard would also deny a step agent's push and merge (ADR 0333). ADR 0328 already moved the run
 trace to what `scope.js` observes.
 
@@ -39,8 +41,8 @@ trace to what `scope.js` observes.
 
 ## Considered options
 
-- **Keep merge-guard, test-guard, and spawn-guard in any form.** Rejected: merge-guard's denials held no integration
-  attempt, test-guard's were about half false positives, both rest on reading shell text, and spawn-guard prescribes
+- **Keep merge-guard, test-guard, and spawn-guard in any form.** Rejected: most of merge-guard's denials held no integration
+  attempt (all 30 on one machine, 15 of 21 on another), half to four fifths of test-guard's were false positives, both rest on reading shell text, and spawn-guard prescribes
   how agents delegate.
 - **Merge calls in JavaScript for each host.** Lost: shipped code would name host CLIs and ignore an adopter's merge
   line.

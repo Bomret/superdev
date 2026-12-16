@@ -10,7 +10,9 @@ step between chain steps, the ship question, a stop ending the chain.
 
 A run from `/superdev:implement` to `/superdev:wrap-up` runs in one conversation (ADR 0253), and every main-loop turn
 re-reads all of it. In 226 sessions since 2026-12-01 the main loop read 5.9 B cache tokens against 2.2 B in all
-subagents, at about 212k context per turn. The steps after implement each start at about 150k to 210k. A stop between
+subagents, at about 212k context per turn. The steps after implement each start at about 150k to 210k. A second machine's 763 main transcripts show the same
+shape: there the steps after implement start at a median of 177k to 259k and run 5 to 31 turns, review the longest,
+and implement is the largest single cost. A stop between
 steps for a fresh session was tried (ADR 0176 to ADR 0253): it saved no significant tokens and made the operator react
 at every step.
 
