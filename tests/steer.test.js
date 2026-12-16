@@ -201,6 +201,14 @@ test('a file with no stop denies nothing, and a malformed file with a stop line 
   assert.strictEqual(run(implementer(), bad).status, 0);
 });
 
+test('every agent body under plugin/agents has a name the lib\'s agent-name pattern accepts', () => {
+  const dir = path.join(__dirname, '..', 'plugin', 'agents');
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md'))) {
+    const m = /^name:\s*(\S+)\s*$/m.exec(fs.readFileSync(path.join(dir, f), 'utf8'));
+    assert.ok(m && AGENT_RE.test(m[1]), f);
+  }
+});
+
 test('the lib\'s agent-name pattern accepts each superdev agent and each step agent in every prefix spelling, and nothing else', () => {
   for (const name of [...STEPS, 'implementer', 'slice-reviewer', 'doc-writer']) {
     for (const prefix of ['', 'superdev:', 'superdev_', 'superdev-']) assert.ok(AGENT_RE.test(`${prefix}${name}`), `${prefix}${name}`);

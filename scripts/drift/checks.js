@@ -192,7 +192,7 @@ module.exports = [
   },
   {
     id: 'test-seams',
-    ok: 'no shipped JavaScript names a superdev test file, reads an environment variable no shipped document names (outside CLAUDE_), or reads or sets a SUPERDEV_ one, and no shipped Markdown names one (ADR 0207), except SUPERDEV_TEXT_EOF and SUPERDEV_STEER_FILE (ADR 0316)',
+    ok: 'no shipped JavaScript names a superdev test file, reads an environment variable no shipped document names (outside CLAUDE_), or reads or sets a SUPERDEV_ one, and no shipped Markdown names one (ADR 0207), except SUPERDEV_TEXT_EOF (the quoted-heredoc delimiter shipped references use) and SUPERDEV_STEER_FILE (ADR 0316)',
     run: scanTestSeams,
     format: contractGap,
   },

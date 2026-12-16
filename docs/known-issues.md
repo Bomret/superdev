@@ -113,7 +113,7 @@ command that ran. RTK, a third-party output filter, ships such a hook: it rewrit
 rewrite of the command, and an `rtk` prefix an agent types itself, change no decision. `hooks/slicetree-sweep.js` and
 `hooks/scope-prune.js` run on Stop and read no command.
 
-**Fix required at:** no platform fix is due, because the hook sees the command that actually ran.
+**Fix required at:** no platform fix is due, because no superdev hook reads the command (INV-0255).
 
 Verified 2026-10-08, on Claude Code 2.1.289 and rtk 0.51.0. Two session transcripts of that day show
 RTK's PreToolUse hook rewriting `bun run test` to `rtk bun run test`, and the run-trace hook of superdev

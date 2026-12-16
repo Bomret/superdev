@@ -685,7 +685,7 @@ _Avoid: "conducted marker" (the `conducted:` line a conducted session prints, on
 **Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Carried consent**, or **Afk consent** (ADR 0334).
 _Avoid: "ship yes" (one source of it), "merge permission" (a platform permission prompt)_
 
-**After-step check**: the `scope.js` comparison, after each superdev agent dispatch the main loop makes, of the main checkout and the repository outside every live run against a baseline taken before it. A finding becomes a `**Degraded:**` bullet, and the chain continues (ADR 0334).
+**After-step check**: the `scope.js` comparison, after each superdev agent dispatch the main loop makes, of the main checkout's HEAD and status, its git configuration and hooks, its refs, and its worktree list against a baseline taken before it, outside every live run's own. A finding becomes a `**Degraded:**` bullet, and the chain continues (ADR 0334).
 _Avoid: "tree guard", "fence" (both prevent a call; this check reports)_
 
 **Feature label**: a store's own per-feature grouping label, carrying the feature's **Scope name**, on a store with no native parent link (Forgejo). The store document alone defines it and maps a scope anchor's reference to it. GitHub and Jira carry none: they group a feature's slices by parent (ADR 0332). It lives only while the feature has open work (ADR 0321).
