@@ -1,6 +1,6 @@
 ---
 name: verify-ship
-description: Start only when the operator typed it, asked for it, or ship's verify-ship route started it, an afk ship's route passing `--unattended`: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
+description: Start only when the operator typed it or asked for it, an afk run passing `--unattended`: verify a shipped superdev scope's open Definition-of-Done criteria by observing the deployed system, ticking each one that holds with its evidence, and start `/superdev:wrap-up` when every line settles. Run it after `/superdev:ship` merged and deployed. It is safe to run again.
 argument-hint: "[<anchor reference> | <scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
@@ -23,9 +23,8 @@ Applies to every start. Start this command only on one of the starts below. The 
 
 - The operator typed the command.
 - The operator asked for it.
-- `/superdev:ship`'s verify-ship route started it.
 - Another session's brief asked for it.
-- An afk ship's verify-ship route started it with `--unattended` where `scope.js afk consent` printed `consent`.
+- An afk run started it with `--unattended` where `scope.js afk consent` printed `consent`.
 
 ## 1. Scope + run root
 

@@ -80,22 +80,21 @@ exit prints its Next block and starts nothing.
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly
 as one its predecessor started.
 
-**A start by dispatch.** Applies to a start whose successor runs as a step agent: review in scope mode, and every
-step a step marker names (`step-dispatch.md`, ADR 0333). The start is the main loop's foreground dispatch of
-`superdev:<step>-step`, with the arguments its starter's marker carries and the failure rules `step-dispatch.md`'s
-`## The marker` states, and it calls no Skill tool. The steps below apply to a start that runs in the main loop.
+**A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`, ADR 0333).
+The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments its starter's marker
+carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
 
 **How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
 `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
 1. Close its own step, with `step clear` or the stage write its skill names, then publish its run state.
-2. Call the Skill tool with the successor's skill and the arguments the Next block would print, plus `--unattended`
-   when its own run is unattended and `--conducted` when its own run is conducted.
+2. Dispatch the successor's `superdev:<step>-step` per **A start by dispatch**, with the arguments the Next block
+   would print, plus `--unattended` when its own run is unattended and `--conducted` when its own run is conducted.
 
 **After the start.** Applies once the successor is started. The started command owns the last message. The starter
 prints no Next block on that exit and nothing after the started command returns.
 
-- **A start the Skill tool refuses or fails** → print the starter's Next block, naming the command it did not start.
+- **A start whose dispatch fails** → print the starter's Next block, naming the command it did not start.
 
 **The started command's limits.** Applies to every started command. It takes its gates, questions, and bars from its
 own skill alone. A step-scoped bar of the starter, such as review's integration bar or document's bar on test runs,

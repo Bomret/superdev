@@ -159,6 +159,45 @@ test('an outside worktree switched onto a live run\'s branch is reported', () =>
   assert.match(f.bullets().join('\n'), /worktree .*-outside2 switched from detached to feat\/demo/);
 });
 
+test('an outside worktree on a live run\'s branch, removed or switched to another owned branch, is reported', () => {
+  const f = fresh();
+  git(f.repo, 'branch', 'slice/demo/01', 'feat/demo');
+  const gone = f.repo + '-outside3';
+  const moved = f.repo + '-outside4';
+  made.push(gone, moved);
+  git(f.repo, 'worktree', 'add', '-q', gone, 'feat/demo');
+  git(f.repo, 'worktree', 'add', '-q', moved, 'slice/demo/01');
+  f.baseline('d14');
+  git(f.repo, 'worktree', 'remove', gone);
+  git(moved, 'switch', '-q', '--detach');
+  git(moved, 'switch', '-q', 'feat/demo');
+  f.after('d14');
+  const b = f.bullets().join('\n');
+  assert.match(b, /worktree .*-outside3 removed/);
+  assert.match(b, /worktree .*-outside4 switched from slice\/demo\/01 to feat\/demo/);
+});
+
+// Commits the configured base branch `develop` on main, then cuts `develop` from it.
+const configureDevelop = (f) => {
+  fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `develop`.\n');
+  git(f.repo, 'add', '.');
+  git(f.repo, 'commit', '-q', '-m', 'configure base');
+  git(f.repo, 'branch', 'develop');
+};
+
+test('a configured base other than main: its move onto the own merge reads clean, and the same move on main is reported', () => {
+  const f = fresh();
+  configureDevelop(f);
+  f.baseline('d15');
+  git(f.repo, 'branch', '-f', 'develop', 'feat/demo');
+  assert.match(f.after('d15').stdout, /^clean d15/);
+  f.baseline('d16');
+  git(f.repo, 'update-ref', 'refs/heads/main', 'feat/demo');
+  f.after('d16');
+  assert.match(f.bullets().join('\n'), /ref refs\/heads\/main moved from/);
+});
+
 test('a base-branch move that is neither the own merge nor the fetched remote base is reported', () => {
   const f = fresh();
   f.baseline('d4');

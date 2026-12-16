@@ -1,6 +1,6 @@
 ---
 name: wrap-up
-description: Start only when the operator typed it, asked for it, or ship's wrap-up route or verify-ship's settled exit started it, an afk ship or verify-ship passing `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
+description: Start only when the operator typed it or asked for it, an afk run passing `--unattended`: wrap up a shipped superdev scope — check the pull request is merged, every Definition-of-Done line is settled, and every deploy target is deployed, then close the scope anchor and its slice records and take the run down. Run it after `/superdev:ship` and, where criteria stayed open, `/superdev:verify-ship`.
 argument-hint: "[<anchor reference> | <scope>  (empty = the only shipped run in this repo)]  [--unattended | --conducted]"
 ---
 
@@ -23,10 +23,8 @@ Applies to every start. Start this command only on one of the starts below. The 
 
 - The operator typed the command.
 - The operator asked for it.
-- `/superdev:ship`'s wrap-up route started it.
 - Another session's brief asked for it.
-- `/superdev:verify-ship`'s settled exit started it.
-- An afk ship's wrap-up route or an afk verify-ship's settled exit started it with `--unattended` where `scope.js afk consent` printed `consent`.
+- An afk run started it with `--unattended` where `scope.js afk consent` printed `consent`.
 
 ## 1. Scope + run root
 

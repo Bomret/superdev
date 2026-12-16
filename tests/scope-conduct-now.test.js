@@ -119,6 +119,13 @@ test('a finished step agent heads no Now line', () => {
   assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago$/);
 });
 
+test('an unfinished step agent last written before the controller\'s newest call is an interrupted step and heads no Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Read', { file_path: '/a' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, Date.now() / 1000 - 3600);
+  assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago \(\+1 running, oldest 10 minutes ago Read\)$/);
+});
+
 test('with live unset and session set, an unanswered last call reads ended, never running', () => {
   const s = setup({ session: ID });
   s.main(jsonl([use('t1', 'Bash', { command: 'sleep 1' }, 60000)]));

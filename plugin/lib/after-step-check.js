@@ -161,7 +161,9 @@ function verbBaseline(root, dispatch) {
 // The base branch: `scope.js config base`, absent reading as `main`. A read that fails is not checked.
 function baseBranchOf(main) {
   const r = spawnSync(process.execPath, [SCOPE_JS, 'config', 'base'], { cwd: main, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  if (r.status !== 0) throw new NotChecked('the base branch could not be read (scope.js config base refused)');
+  if (r.signal != null) throw new NotChecked(`the base branch could not be read (scope.js config base was ended by signal ${r.signal})`);
+  if (r.error) throw new NotChecked(`the base branch could not be read (scope.js config base could not run: ${r.error.code || r.error.message})`);
+  if (r.status !== 0) throw new NotChecked(`the base branch could not be read (scope.js config base exited with status ${r.status})`);
   const v = r.stdout.trim();
   return v === 'absent' || v === '' ? 'main' : v;
 }
@@ -214,11 +216,11 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   for (const [p, t] of after) {
     const old = before.get(p);
     if (!old) found.push(`worktree ${p} added`);
-    else if ((old.branch !== t.branch || old.detached !== t.detached) && !(ownedBranch(old.branch) && ownedBranch(t.branch))) {
+    else if (old.branch !== t.branch || old.detached !== t.detached) {
       found.push(`worktree ${p} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
     }
   }
-  for (const [p, t] of before) if (!after.has(p) && !ownedBranch(t.branch) && !now.worktrees.some((n) => n.path === p)) found.push(`worktree ${p} removed`);
+  for (const [p, t] of before) if (!after.has(p) && !now.worktrees.some((n) => n.path === p)) found.push(`worktree ${p} removed`);
   return found;
 }
 

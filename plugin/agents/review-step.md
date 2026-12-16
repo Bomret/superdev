@@ -53,7 +53,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 Applies at the start of every dispatch: run `echo "${CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH:-unset}"` through Bash, and stop when the value is a number below 3, when your own tool list lacks `Agent`, or when an `Agent` call fails for the nesting depth. A value below 3 leaves your workers no layer for their own children.
 
 - Dispatch no worker and do no reviewer's or implementer's work yourself.
-- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, close the step per `review-scope-mode.md`'s step closers, and end as the first case of `review-scope-mode.md`'s **The closing message** ends a blocked stop: `step: question <line>` on a conducted run, and `step: done <stage>` otherwise.
+- Write `Blocked: dispatch needs CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH set to 3 or more`, run no step closer, because this check runs before `step set review` and no step is set, and end as the first case of `review-scope-mode.md`'s **The closing message** ends a blocked stop: `step: question <line>` on a conducted run, and `step: done <stage>` otherwise.
 
 ### Hygiene
 

@@ -153,7 +153,9 @@ function nowLine(name, fields, now, age) {
   const steps = [];
   const workers = [];
   const files = subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'));
-  for (const f of files) if (f.running && STEP_RE.test(f.actor)) steps.push(f);
+  // A step agent the controller's newest call postdates, with a meta still unfinished, was interrupted: a running one writes after the call that dispatched it.
+  const controllerAt = calls.reduce((m, c) => Math.max(m, c.at), 0);
+  for (const f of files) if (f.running && STEP_RE.test(f.actor) && f.mtime >= controllerAt) steps.push(f);
   for (const { file, actor, parent, running } of files) {
     if (running && !STEP_RE.test(actor) && steps.length && parent === steps[0].id) workers.push(unprefixed(actor));
     try { calls.push(...callsOf(readEntries(file), actor)); } catch { /* an unreadable subagent file is skipped */ }
