@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const hookPath = require.resolve('../plugin/hooks/checkout-version-check.js');
 
@@ -49,7 +50,7 @@ function run({ root, dir }) {
   if (typeof root === 'string') env.CLAUDE_PLUGIN_ROOT = root;
   if (typeof dir === 'string') env.CLAUDE_PROJECT_DIR = dir;
   return new Promise((resolve) => {
-    const child = cp.spawn(process.execPath, [hookPath], { env, timeout: 15000 });
+    const child = cp.spawn(process.execPath, [hookPath], { env, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (c) => (stdout += c));

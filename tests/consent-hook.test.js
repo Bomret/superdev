@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const plugin = path.join(__dirname, '..', 'plugin');
 const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'consent-hook-')));
@@ -38,9 +39,13 @@ function runDir() {
   fs.writeFileSync(path.join(top, '.superdev', 'scopes', 'alpha', 'ledger.md'), '# Ledger\n\n**Stage:** submitted\n');
   return top;
 }
-const hook = (root, input) => cp.spawnSync(process.execPath, [path.join(root, 'hooks', 'consent.js')], {
-  input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', timeout: 60000,
-});
+const hook = (root, input) => {
+  const r = cp.spawnSync(process.execPath, [path.join(root, 'hooks', 'consent.js')], {
+    input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
+  });
+  assertSpawnDecided(r, 'consent hook');
+  return r;
+};
 // A `scope.js` that appends one line, its argv and stdin, to `marker`.
 const spy = (marker) => `require('fs').appendFileSync(${JSON.stringify(marker)}, JSON.stringify({ argv: process.argv.slice(2), stdin: require('fs').readFileSync(0, 'utf8') }) + '\\n');\n`;
 const prompt = (cwd) => ({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, cwd, prompt: '/superdev:ship alpha', transcript_path: '/x.jsonl' });

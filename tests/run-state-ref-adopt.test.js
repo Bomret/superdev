@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, sliceJson, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { pushRunState } = require('../plugin/lib/run-state-ref.js');
 const { publishText } = require('../plugin/lib/run-state.js');
 
@@ -67,7 +67,7 @@ function fixture() {
 
 function run(args, cwd, input, env = {}) {
   const r = spawnSync(process.execPath, [scopePath, ...args], {
-    cwd, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, ...env },
+    cwd, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, ...env },
   });
   assertSpawnDecided(r, 'scope.js ' + args[0]);
   return r;

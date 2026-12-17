@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -43,7 +43,7 @@ function put(file, body = 'x') {
 }
 
 function scope(cwd, argv) {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
   return r;
 }

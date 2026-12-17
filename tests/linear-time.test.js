@@ -54,10 +54,10 @@ test('Quadratic work still reads above the ceiling, so neither the thread clock 
 
 test('Work handed to a child process reaches no reading: the big input runs four times the small input\'s work in a child, and its reading, the spawn\'s own cost on this thread, stays below the small input\'s in-thread work.', () => {
   const cp = require('node:child_process');
-  const { assertSpawnDecided } = require('./spawn-verdict');
+  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
   const [small, big] = timePair((n) => {
     if (n === 1) return work(10);
-    const r = cp.spawnSync(process.execPath, ['-e', 'let x = 0; for (let i = 0; i < 4e7; i++) x = (x + i) | 0;'],{ timeout: 30000 });
+    const r = cp.spawnSync(process.execPath, ['-e', 'let x = 0; for (let i = 0; i < 4e7; i++) x = (x + i) | 0;'],{ timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, 'the child-process case');
     assert.strictEqual(r.status, 0, `the child-process case's child failed: ${r.stderr}`);
   }, 1, 4, 1);

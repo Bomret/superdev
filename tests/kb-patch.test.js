@@ -286,7 +286,7 @@ test('the CLI: each refusal prints its one-line message, exits 1, and writes not
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
-  const { assertSpawnDecided } = require('./spawn-verdict');
+  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-patch-cli-'));
   made.push(dir);
   const livePage = path.join(dir, 'live.md');
@@ -294,7 +294,7 @@ test('the CLI: each refusal prints its one-line message, exits 1, and writes not
   fs.writeFileSync(livePage, '# T\n\n## A\n\nold.\n');
   fs.writeFileSync(stagedPage, staged('## A', 'new.'));
   const cli = (...args) => {
-    const r = spawnSync('node', [kbPatchPath, ...args], { encoding: 'utf8', timeout: 60000 });
+    const r = spawnSync('node', [kbPatchPath, ...args], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, `kb-patch ${args.length} args`);
     return r;
   };

@@ -15,7 +15,7 @@ const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const {
   publishKbPath,
   shq,
@@ -83,7 +83,7 @@ test('the operator configuration\'s `knowledge-base.timeoutMs` (ADR 0207)', () =
   const tree = path.join(repo, 'wt');
   git(['worktree', 'add', '-q', '--detach', tree], repo);
   const r = spawnSync(process.execPath, ['-e', 'console.log(require(process.argv[1]).timeoutMs(process.cwd()))', publishKbPath], {
-    cwd: tree, encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL', env: { ...process.env, SUPERDEV_PUBLISH_KB_TIMEOUT_MS: '1' },
+    cwd: tree, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, SUPERDEV_PUBLISH_KB_TIMEOUT_MS: '1' },
   });
   assertSpawnDecided(r, 'timeoutMs reader');
   assert.deepEqual({ ms: Number(r.stdout.trim()), err: r.stderr }, { ms: 250, err: '' }, 'the bound read from the linked worktree');

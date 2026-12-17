@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -43,7 +43,7 @@ Module._load = function (request, ...rest) {
 );
 
 function run(args, env, label) {
-  const r = spawnSync(process.execPath, ['-r', preload, CLI, ...args], { encoding: 'utf8', timeout: 20000, env: { ...process.env, ...env } });
+  const r = spawnSync(process.execPath, ['-r', preload, CLI, ...args], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, ...env } });
   assertSpawnDecided(r, label);
   return r;
 }

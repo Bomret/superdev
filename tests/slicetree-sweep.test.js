@@ -13,7 +13,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -382,7 +382,7 @@ test('#reader-unavailable: the hook cannot load the shared `readLedgerHeader` re
   fold(repo, 'scope/orphan', 'slice/orphan/1');
 
   const orphan = cp.spawnSync(process.execPath, [path.join(away, 'slicetree-sweep.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 15000,
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   assertSpawnDecided(orphan, 'spawning slicetree-sweep.js with an unavailable reader');
   assert.equal(orphan.status, 0, 'a hook that cannot load the reader still exits 0');
@@ -408,7 +408,7 @@ test('#reader-unavailable: the hook cannot load the shared `readLedgerHeader` re
   );
   fs.writeFileSync(path.join(stubbed, 'lib', 'ledger.js'), `require('fs').writeFileSync(${JSON.stringify(stubMarker)}, 'x'); throw new Error('gone');`);
   const stubRun = cp.spawnSync(process.execPath, [path.join(stubbed, 'hooks', 'slicetree-sweep.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 15000,
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   assertSpawnDecided(stubRun, 'spawning slicetree-sweep.js with a throwing ledger module');
   assert.equal(stubRun.status, 0, 'a hook whose ledger module throws on load still exits 0');
@@ -420,7 +420,7 @@ test('#reader-unavailable: the hook cannot load the shared `readLedgerHeader` re
   fs.rmSync(stubMarker);
   fs.writeFileSync(path.join(stubbed, 'lib', 'ledger.js'), `require('fs').writeFileSync(${JSON.stringify(stubMarker)}, 'x'); module.exports = { readLedgerHeader() { throw new Error('boom'); } };`);
   const throwRun = cp.spawnSync(process.execPath, [path.join(stubbed, 'hooks', 'slicetree-sweep.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 15000,
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   assertSpawnDecided(throwRun, 'spawning slicetree-sweep.js with a throwing ledger reader');
   assert.equal(throwRun.status, 0, 'a hook whose ledger reader throws still exits 0');
@@ -466,7 +466,7 @@ test('#git-spawn-posture: the hook takes `gitThrow`, `parseBranchList`, and `lis
     }
     const { repo, wt, wtOther } = foldedRepo(twoScopes);
     const ran = cp.spawnSync(process.execPath, [path.join(dir, 'hooks', 'slicetree-sweep.js')], {
-      input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 15000,
+      input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
     });
     assertSpawnDecided(ran, `spawning slicetree-sweep.js (${caseName})`);
     assert.equal(ran.status, 0, `the hook exits 0 (${caseName})`);
@@ -651,7 +651,7 @@ test('#resolver-unavailable: the hook takes the main working tree from `../lib/m
     }
     const { repo, wt } = foldedRepo();
     const ran = cp.spawnSync(process.execPath, [path.join(dir, 'hooks', 'slicetree-sweep.js')], {
-      input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 15000,
+      input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
     });
     assertSpawnDecided(ran, `spawning slicetree-sweep.js (${caseName})`);
     assert.equal(ran.status, 0, `the hook exits 0 (${caseName})`);
@@ -681,7 +681,7 @@ test('#resolver-unavailable: the hook takes the main working tree from `../lib/m
   fs.mkdirSync(outsideSlicetree, { recursive: true });
   fs.writeFileSync(path.join(outside, '.superdev', 'scopes', 'resolver', 'ledger.md'), '# ledger\n\n**Branch:** scope/resolver\n');
   const outsideRun = cp.spawnSync(process.execPath, [hookPath], {
-    input: JSON.stringify({ cwd: outside }), encoding: 'utf8', timeout: 15000,
+    input: JSON.stringify({ cwd: outside }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   assertSpawnDecided(outsideRun, 'spawning slicetree-sweep.js outside a repository');
   assert.equal(outsideRun.status, 0, 'a session outside any repository exits 0');
@@ -762,8 +762,8 @@ test('#no-verdict: a killed mainWorkTree read (ADR 0290) sweeps nothing and thro
   const killed = fakeGit({ match: '^rev-parse --git-common-dir' });
   assert.doesNotThrow(() => killed.withPath(() => main(repo)), 'main() keeps its quiet fallback');
   assert.ok(fs.existsSync(wt), 'a read with no verdict sweeps nothing');
-  const r = cp.spawnSync(process.execPath, [require.resolve('../plugin/hooks/slicetree-sweep.js')], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: killed.env });
-  require('./spawn-verdict').assertSpawnDecided(r, 'slicetree-sweep');
+  const r = cp.spawnSync(process.execPath, [require.resolve('../plugin/hooks/slicetree-sweep.js')], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: killed.env });
+  assertSpawnDecided(r, 'slicetree-sweep');
   assert.equal(r.status, 0, 'the hook exits 0');
   assert.equal(r.stderr, '', 'nothing reaches stderr');
   assert.ok(fs.existsSync(wt), 'the spawned hook sweeps nothing either');

@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided, boundFromSamples, shq } = require('./spawn-verdict');
+const { assertSpawnDecided, boundFromSamples, shq, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 test('boundFromSamples: a fast sample floors the bound at 1000 ms, and each sample runs once per index 0..2.', () => {
   const seen = [];
@@ -37,7 +37,7 @@ test('boundFromSamples: a slower sample lifts the bound to ten times the slowest
 
 test('shq: a `$`, a backtick, a quote, a backslash, and a space reach `sh -c` as written (triage #1380).', () => {
   const weird = "a$HOME`true`'\"b c\\d";
-  const echoed = spawnSync('sh', ['-c', `printf %s ${shq(weird)}`], { encoding: 'utf8', timeout: 15000 });
+  const echoed = spawnSync('sh', ['-c', `printf %s ${shq(weird)}`], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(echoed, 'shq round trip');
   assert.equal(echoed.stdout, weird, 'shq passes the string through the shell as written');
 });
@@ -48,7 +48,7 @@ test('shq: a shell script written under a hostile TMPDIR, the shape tests/scope-
     const marker = path.join(hostile, 'marker');
     const script = path.join(hostile, 'payload.sh');
     fs.writeFileSync(script, `#!/bin/sh\ntouch ${shq(marker)}\n`, { mode: 0o755 });
-    const r = spawnSync(script, [], { timeout: 15000 });
+    const r = spawnSync(script, [], { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, 'hostile TMPDIR script');
     assert.ok(fs.existsSync(marker), 'the script touched the marker inside the hostile directory');
   } finally {
@@ -111,7 +111,8 @@ test('fixture-git.js appends to a pre-existing GIT_CONFIG_* set instead of clobb
   const r = spawnSync(process.execPath, ['-e', probe], {
     cwd: require('node:path').join(__dirname, '..'),
     encoding: 'utf8',
-    timeout: 15000,
+    timeout: SPAWN_CEILING_MS,
+    killSignal: 'SIGKILL',
     env: { ...process.env, GIT_FIXTURE_GPGSIGN: '', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*' },
   });
   assertSpawnDecided(r, 'fixture-git probe');
