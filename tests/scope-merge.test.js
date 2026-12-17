@@ -186,6 +186,8 @@ test('a code-management document with no merge script refuses naming /superdev:s
     assert.strictEqual(r.ok, false);
     assert.strictEqual(r.exitCode, 2);
     assert.match(r.err, /\/superdev:setup/);
+    assert.match(r.err, /reach(es)? origin\/main/);
+    assert.match(r.err, /hand/);
     assert.strictEqual(ran(s), false);
   }
 });

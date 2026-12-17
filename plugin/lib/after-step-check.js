@@ -175,7 +175,7 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
   const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
   const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
-  const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ref.startsWith('refs/superdev/') || ref.startsWith('refs/superdev-seen/') || ownedRef(ref);
+  const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ref.startsWith('refs/tags/') || ref.startsWith('refs/superdev/') || ref.startsWith('refs/superdev-seen/') || ownedRef(ref);
   const short = (o) => o.slice(0, 7);
 
   // The own merge: the new tip holds this run's scope tip, or has its tree, or is the fetched remote base.

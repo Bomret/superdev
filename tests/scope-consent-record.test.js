@@ -42,8 +42,8 @@ function repo(runs) {
 
 const entry = (message, extra = {}) => JSON.stringify({ type: 'user', message: { role: 'user', ...message }, ...extra });
 const typedEntry = (name, args) => entry({ content: `<command-message>${name.slice(1)}</command-message>\n<command-name>${name}</command-name>\n<command-args>${args}</command-args>` });
-const answerEntry = (id, answers) => entry({ content: [{ type: 'tool_result', tool_use_id: id,
-  content: `Your questions have been answered: ${Object.entries(answers).map(([q, a]) => `"${q}"="${a}"`).join(', ')}. You can now continue.` }] }, { toolUseResult: { answers } });
+const answerEntry = (id, answers, timestamp = new Date().toISOString()) => entry({ content: [{ type: 'tool_result', tool_use_id: id,
+  content: `Your questions have been answered: ${Object.entries(answers).map(([q, a]) => `"${q}"="${a}"`).join(', ')}. You can now continue.` }] }, { toolUseResult: { answers }, timestamp });
 const slugOf = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
 const transcriptPath = (top, session) => path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', slugOf(top), `${session}.jsonl`);
 // Writes the session's transcript where Claude Code keeps it and returns its path.
@@ -104,6 +104,15 @@ test('An answer the transcript does not show records nothing.', () => {
   record(top, { ...base, transcript_path: transcript(top, MAIN, answerEntry('tu1', { [QUESTION]: 'No' })) });
   const absent = 'bbbbbbbb-2222-4333-8444-555555555555';
   record(top, { ...base, session_id: absent, transcript_path: transcriptPath(top, absent) });
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
+test('An answer that precedes the active pending record records nothing: a replayed old answer under a re-registered question.', () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  pending(roots.alpha);
+  const answers = { [QUESTION]: YES };
+  const base = { hook_event_name: 'PostToolUse', tool_name: 'AskUserQuestion', tool_use_id: 'tu1', tool_response: { answers } };
+  record(top, { ...base, transcript_path: transcript(top, MAIN, answerEntry('tu1', answers, '2000-01-01T00:00:00.000Z')) });
   assert.strictEqual(verdict(roots.alpha), 'none');
 });
 

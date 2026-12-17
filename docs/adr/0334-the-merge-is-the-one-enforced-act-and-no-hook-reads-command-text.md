@@ -62,4 +62,5 @@ trace to what `scope.js` observes.
 - An agent that calls the host's merge directly, outside `scope.js merge`, is not stopped. The after-step check sees no
   local ref move for a host-side merge. Branch protection on the code host is the backstop setup may recommend.
 - A code-management document without the merge script cannot merge through superdev until setup's re-run adds it as a
-  seed gap (ADR 0107).
+  seed gap (ADR 0107) and that change reaches the remote's base branch, because the verb reads the script only there. The
+  first ship after an upgrade therefore refuses, the operator merges setup's change by hand, and a typed ship runs again.

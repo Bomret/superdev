@@ -118,7 +118,7 @@ function verbMerge(cwd, root, args) {
   if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
   const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
   if (!script || !script.trim()) {
-    refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. Re-run /superdev:setup, which offers the seed's script as a seed gap`);
+    refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${remote}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
   }
 
   let title;

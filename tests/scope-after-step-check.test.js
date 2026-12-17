@@ -113,6 +113,19 @@ test('another live run, this run\'s slicetree, a push -u, a fetch, and its own m
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
 });
 
+test('a tag a fetch auto-follows raises nothing', () => {
+  const f = fresh();
+  git(f.repo, 'tag', 'v1');
+  git(f.repo, 'push', '-q', 'origin', 'v1');
+  git(f.repo, 'tag', '-d', 'v1');
+  f.baseline('d5');
+  git(f.repo, 'fetch', '-q', '--tags', 'origin');
+  const r = f.after('d5');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^clean d5/);
+  assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
+});
+
 test('a non-base branch moved onto the scope tip is reported', () => {
   const f = fresh();
   git(f.repo, 'branch', 'other-b');

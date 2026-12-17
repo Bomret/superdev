@@ -101,13 +101,16 @@ function promptText(entry) {
   return c.map((b) => b.text).join('');
 }
 
-// Whether the transcript shows the answer `yes` to `question` as the tool result of `toolUseId`.
-function transcriptShowsAnswer(file, toolUseId, question, yes) {
+// Whether the transcript shows the answer `yes` to `question` as the tool result of `toolUseId`, written at or after `since` (the pending record's `ts`).
+// An entry with no readable timestamp shows no answer, so an old answer replayed under a re-registered question records nothing.
+function transcriptShowsAnswer(file, toolUseId, question, yes, since) {
   if (typeof toolUseId !== 'string' || toolUseId === '') return false;
   return recentUserEntries(file).some((o) => {
     const c = o.message.content;
     const result = Array.isArray(c) ? c.find((b) => b && b.type === 'tool_result' && b.tool_use_id === toolUseId) : null;
     if (!result) return false;
+    const at = Date.parse(o.timestamp);
+    if (!(at >= Date.parse(since))) return false;
     const answers = o.toolUseResult && o.toolUseResult.answers;
     return Boolean(answers) && typeof answers === 'object' && Object.prototype.hasOwnProperty.call(answers, question) && answers[question] === yes;
   });
@@ -178,7 +181,7 @@ function decide(input, runs) {
       .filter(({ p }) => p && Object.prototype.hasOwnProperty.call(answers, p.question) && answers[p.question] === p.yes);
     if (hits.length !== 1) return null;
     const { r, p } = hits[0];
-    return { root: r.root, source: 'yes', show: () => transcriptShowsAnswer(input.transcript_path, input.tool_use_id, p.question, p.yes) };
+    return { root: r.root, source: 'yes', show: () => transcriptShowsAnswer(input.transcript_path, input.tool_use_id, p.question, p.yes, p.ts) };
   }
   if (event === 'UserPromptSubmit' && typeof input.prompt === 'string') {
     const prompt = input.prompt;
