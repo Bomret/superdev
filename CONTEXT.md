@@ -676,7 +676,7 @@ _Avoid: "test hook" (a hook is a Claude Code event handler), "test mode", "debug
 **Guardrail**: one of the deterministic Node hooks in `plugin/hooks/`, wired by `hooks/hooks.json`, that decides a tool call or a session event with no model judgment involved.
 _Avoid: "hook" alone (Claude Code's word for the wiring point, which also covers hooks superdev does not ship), "check" (that names a `Check:` proof or a drift assertion)_
 
-**Step agent**: the plugin agent one chain step after implement runs as, in a fresh context: review in scope mode, document, submit-pr, ship, verify-ship, or wrap-up. The main loop dispatches it, relays its questions to the operator, and returns each answer to it; per step the main loop gains only its result (ADR 0333).
+**Step agent**: the plugin agent one chain step after implement runs as, in a fresh context: review in scope mode, document, submit-pr, ship, verify-ship, or wrap-up. The main loop dispatches it, relays its questions to the operator, and returns each answer to it, except the answer to a ship question from a step other than ship, which the main loop acts on itself; per step the main loop gains only its result, and it acts on one **Step marker** per return (ADR 0333).
 _Avoid: "step skill" (the skill is the thin entry that dispatches it), "chain subagent"_
 
 **Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, or `done <stage>`. It names the successor or the stop, and it is never a consent (ADR 0333).
