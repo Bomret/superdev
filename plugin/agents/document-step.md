@@ -46,6 +46,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 - `step: next <step> <args>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the row that ends each. `<stage>` is the stage the ledger now reads, and `none` on an ad-hoc run. A `next` to any step but `submit-pr` carries a reason line directly above it.
 - `step: next ship <scope>`: only where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` prints `carried`, `typed`, or `yes` on an attended run.
+- A `step: ship-question` ends your turn for good: the main loop registers and asks it, and starts the ship step itself on the operator's yes.
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### No `Agent` tool
