@@ -1,6 +1,8 @@
 # 0312: A raw-text guard routes test runs in a run tree through scope.js
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md), which removes the guard and reports through the after-step check.
 
 **Amends:** [ADR 0227](0227-guardrails-read-no-shell-words.md), which gains a second raw-text exception beside
 merge-guard.

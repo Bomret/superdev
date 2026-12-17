@@ -43,10 +43,13 @@ docs to a knowledge base. It needs no other plugin.
   It then retries the same merge once.
   Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
-- Deterministic hooks hold the rules a prompt cannot. A subagent's command that merges or pushes is denied.
-  A deliberately obfuscated command, such as `G=git; $G push`, gets through. An implementer's Edit, Write, or
-  NotebookEdit is refused in another checkout of a repository that holds a run, outside its `.superdev/`. The
-  same fence covers that repository's git directory. `scope.js` reports an outside edit of a run's ledger or trace.
+- Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base
+  branch only through `scope.js merge`, which refuses without a recorded consent: your typed `/superdev:ship`,
+  your yes to the ship question, carried consent, or afk consent. A hook on your answers and typed commands
+  hands them to `scope.js consent record`. The main loop compares your main checkout's HEAD, status, git
+  configuration, refs, and worktree list before and after each step agent, and the pull request lists every
+  difference as degraded. `scope.js` warns when a run's ledger or trace was edited outside it. An agent that
+  calls the code host's merge directly is not stopped, so branch protection on the host is the backstop.
 - Backends are pluggable. Slices live in GitHub Issues, Jira, Forgejo or Codeberg Issues, or a tracker you
   describe. Docs can go to a knowledge base such as a GitHub Wiki or Confluence.
 

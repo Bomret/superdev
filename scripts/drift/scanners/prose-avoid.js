@@ -316,11 +316,11 @@ const scanGithubWikiGhOnly = (root) => scanDocsAvoid(root, GITHUB_WIKI_GH_ONLY_D
 
 // ADR 0101, INV-0098: only `/superdev:ship` ever runs a deploy target's command. `references/
 // deployment.md` states the rule itself, so it is exempt here the way a caution naming the forbidden thing
-// always is; `skills/ship/SKILL.md` is the one surface entitled to claim the run. Every other skill and
+// always is; `agents/ship-step.md` is the one surface entitled to claim the run. Every other skill and
 // agent is scanned for the same shape a claim to run one would take — "run(s) … target's … command" —
 // masked against fenced examples first, so an illustrative command block never trips it.
 const DEPLOY_RUNNER_EXEMPT_FILES = new Set([
-  path.join('skills', 'ship', 'SKILL.md'),
+  path.join('agents', 'ship-step.md'),
   path.join('references', 'deployment.md'),
 ]);
 const DEPLOY_RUNNER_PATTERN = /\brun(?:s|ning)?\b[\s\S]{0,40}?\btarget'?s?\b[\s\S]{0,25}?\bcommand\b/gi;
@@ -357,7 +357,7 @@ function scanDeployRunnerExclusivity(root) {
         gaps.push({
           source,
           expectation:
-            "name no deploy target's command as something it runs — only `skills/ship/SKILL.md` does, " +
+            "name no deploy target's command as something it runs — only `agents/ship-step.md` does, " +
             'and only under posture `auto` (INV-0098)',
         });
       }

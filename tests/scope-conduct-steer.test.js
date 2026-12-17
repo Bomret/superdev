@@ -79,7 +79,7 @@ test('a hint holding a newline and a line shaped like a stop entry stays one hin
 
 test('hint accepts controller and every prefix spelling of one of superdev\'s agent names', () => {
   const cwd = started('api');
-  for (const a of ['controller', 'implementer', 'superdev:implementer', 'superdev_final-reviewer', 'superdev-doc-writer']) {
+  for (const a of ['controller', 'implementer', 'superdev:implementer', 'superdev_final-reviewer', 'superdev-doc-writer', 'review-step', 'document-step', 'submit-pr-step', 'ship-step', 'verify-ship-step', 'superdev:wrap-up-step']) {
     assert.ok(steer(cwd, 'api', 'hint', ['--agent', a], 'x').ok, a);
   }
 });

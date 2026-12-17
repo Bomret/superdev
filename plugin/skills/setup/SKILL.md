@@ -22,7 +22,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
   | `documentation.md` | the in-repo **documentation** convention |
   | `knowledge-base.md` | the optional **knowledge base**: software, local file, or none |
   | `toolchain.md` | the detected **toolchain** profile (package manager, build, lint, format, and release commands, style pointers), one section per workspace |
-  | `verification.md` | the optional **test commands**: the full one, an optional **complete selector** with its own command, the **test runners** the repository's tests run under, an optional **timing command**, which a test audit reads, the **prepare command**, which every test worktree runs first, and the **verify skill**'s path or `none` |
+  | `verification.md` | the optional **test commands**: the full one, an optional **complete selector** with its own command, an optional **timing command**, which a test audit reads, the **prepare command**, which every test worktree runs first, and the **verify skill**'s path or `none` |
   | `deployment.md` | the repository's **deploy posture** (`none` / `manual` / `auto`) and its **deploy targets**, which `/superdev:ship` reads once a feature's pull request has merged |
 
 - **The operator file**: `.superdev/info.json`, the **operator configuration** (`CONTEXT.md`). It is no config document. It holds the slice store's assignee, display name, and sibling checkout paths under `issue-tracker`, a Forgejo knowledge base's tea login under `knowledge-base`, and the time bounds and test-slot count an operator sets (`assignee.md` → *Assignee* lists every key). It is git-ignored.
@@ -51,7 +51,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 | Document | Check |
 |---|---|
 | `verification.md`, `toolchain.md` | Every command named (the full, selector, and timing commands, each toolchain entry) still resolves: a package-manager script is still declared in its manifest (`package.json`, `pyproject.toml`, a `Makefile` target, …), and a bare executable is still reachable. A command the manifest no longer defines is drift. |
-| `verification.md` | A second fenced block outside the `## Prepare command`, `## CI`, `## Complete selector`, and `## Test runners` sections, or a `{paths}` token in the first fence, is reported, never a drift verdict: state that a second fence runs nowhere and that the full command is the first fence alone (`references/test-selection.md`'s `## The two commands`), and that a re-run of `/superdev:setup` offers the move of a declared selector's command into its section. |
+| `verification.md` | A second fenced block outside the `## Prepare command`, `## CI`, and `## Complete selector` sections, or a `{paths}` token in the first fence, is reported, never a drift verdict: state that a second fence runs nowhere and that the full command is the first fence alone (`references/test-selection.md`'s `## The two commands`), and that a re-run of `/superdev:setup` offers the move of a declared selector's command into its section. |
 | `verification.md` | A full command that does not reach a test framework the repository holds is drift: name the framework and its evidence, detected and followed as decision E's **The test frameworks** and **The framework reach** state. An `Excludes:` line beside the first fence naming that framework, matched by name without regard to case, makes it no drift. A command whose chain cannot be followed to the end is no drift. |
 | `verification.md` | Test commands and no `## Test paths` section get an **advisory** line, never a drift verdict: state that the default patterns of `references/test-selection.md`'s `## Test paths` section apply, and that the operator may add the section to name the repository's own test locations. A section with no usable entry, empty or all malformed, gets the same line. A `verification.md` with no test command gets no such line. |
 | `verification.md` | A `## Complete selector` section whose command, its first fence, carries no `{paths}` token gets an **advisory** line, never a drift verdict: state that the declaration has no effect there. |
@@ -89,6 +89,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks (**List feature slices** by parent, and `## Scope anchor`'s **Resolve a reference**, **Read an anchor's scope name**, **Recognise a legacy anchor**, and **Recognise an orphaned slice**) are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
 - A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the seed's **A refusal names the reason** rule: ship reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296).
+- A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses (ADR 0334). Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
 
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
@@ -346,7 +347,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 
 **The full command.** Applies to decision E. Ask for the single command that runs the repository's test suite (`npm test`, `pytest -q`, `cargo test`). Detect a likely one from the §1 scan (package.json scripts, a Makefile `test` target, `pyproject.toml`), and propose it.
 
-- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The selector, test-runners, timing, test-paths, and framework-reach questions are skipped too.
+- **No suite** (a docs-only repository) skips this question, and nothing runs a suite. The selector, timing, test-paths, and framework-reach questions are skipped too.
 - **"No suite" beside framework evidence** → where **The test frameworks** finds any framework, name each with its evidence before you accept the answer, and ask once whether the repository really has no suite.
 
 **The test frameworks.** Applies to decision E, on a first run and on a re-run over an existing `verification.md` alike. Detect every test framework the repository's tracked files hold: list them with `git ls-files`, and leave out vendored, dependency, and fixture trees (`vendor/`, `node_modules/`, `third_party/`, a `fixtures/` or `testdata/` directory, and their like). A framework counts as present on any one marker, each kept as its **evidence**:
@@ -371,8 +372,6 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 - A no, or no answer, writes no section.
 - **A slow full suite.** Ask roughly how long the full suite runs. Where it runs for several minutes or more, recommend the declaration: ship's local gates then carry a green record across a covered change.
 - A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
-
-**The test runners.** Applies to a repository with a full command. Read `references/test-selection.md`'s `## The two commands`, which owns the `## Test runners` contract. Pre-fill the list from the configured commands, each entry being the text a test command starts with (`node --test`, `pytest`, `go test`). The commands are the full command, each command it chains to, and the selector's command. Ask the operator to confirm, add, or remove entries, and write the answer as the section's list. A re-run on a `verification.md` without the section asks once. One with the section asks nothing.
 
 **An older verification document.** Applies to a re-run over a `verification.md` that holds a second fenced block outside the sections the full command's read cuts out, or a `{paths}` token in its first fence. Report each leftover by name: a second fence runs nowhere, and the full command is the first fence alone. Where the file declares a `## Complete selector` section and the leftover second fence or the first fence's `{paths}` form is the selector's command, offer to move that command into the section's fence, and remove it from where it stood. **Apply** writes the move, **Leave for later** writes nothing, and the report names the leftover again next time. A leftover with no declared selector is reported and edited by no offer.
 
@@ -517,7 +516,6 @@ npm test
 |---|---|---|
 | `## Timing command` | decision E settled one | its command in a backtick span. No timing command writes E's one-line reason as prose in its place. |
 | `## Complete selector` | the operator's explicit yes to E's selector question | `references/test-selection.md`'s format: the selector's command in a fence, then an unfenced list, one backtick-spanned path per item |
-| `## Test runners` | decision E settled them | `references/test-selection.md`'s format: an unfenced list, one backtick-spanned runner text per item. No test command writes no section. |
 | `## Test paths` | decision E settled them | `references/test-selection.md`'s format: an unfenced list, one pattern per item. No test command writes no section. |
 | `## Prepare command` | decision E settled a command or `none` | the command, or `none`, in a backtick span |
 | `## CI` | decision E settled named checks or `none` | each named check as a list item in a backtick span, or `none` in a backtick span; `references/test-selection.md`'s `## CI` |
@@ -540,13 +538,6 @@ npx vitest related --passWithNoTests {paths}
 
 - `scripts/run-tests.js`
 `````
-
-````markdown
-## Test runners
-
-- `npm test`
-- `npx vitest`
-````
 
 ````markdown
 ## Prepare command

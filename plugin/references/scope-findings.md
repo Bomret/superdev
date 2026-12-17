@@ -71,6 +71,13 @@ creates the line or appends to it. Each bullet names the pass, why it degraded, 
 - A run with nothing to report carries no such line.
 - An ad-hoc run, with no run root, reports the degraded pass in its own output and writes nothing.
 
+## The after-step check
+
+**The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on the full tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, a sweep fix dispatch, and a scope review's fix dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --root <run-root>` once the agent has returned. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `sweep-<n>`, `review-fix-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
+
+- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet naming the dispatch. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on.
+- A `not checked <reason>` line also becomes a bullet. It is no clean verdict.
+
 ## Unresolved defects
 
 **What counts.** Applies to a defect the run finds in the code and leaves standing, an **unresolved defect**: a

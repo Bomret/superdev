@@ -77,14 +77,9 @@ started with `claude --agent`. A spawned subagent's model is the call's `model`,
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
-**Mitigation:** the spawn guard in `hooks/spawn-guard.js` (ADR 0307, INV-0230) and the write fence in
-`hooks/tree-guard.js` (ADR 0148, INV-0152). Both rest on the prefixed `agent_type` observation below (Claude Code
-2.1.327, 2026-12-06), and read an agent type as superdev's only behind a `superdev:`, `superdev_`, or `superdev-` prefix
-(ADR 0309). On `PreToolUse` on `Agent`, a call carrying an `agent_id` and a superdev `agent_type` may spawn only
-`Explore`, `Plan`, or its own type behind one of those prefixes, and never with `isolation` set; every other such
-spawn, a bare self-spawn such as `implementer` included, is refused with exit 2. A call with no `agent_id`, or with a
-bare `agent_type` such as `implementer`, passes. A file-tool write by a bare `implementer` passes the write fence
-without a git call.
+**Mitigation:** `references/delegation.md` states the types an agent spawns (ADR 0307, ADR 0334), and no hook refuses a
+spawn. Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
+prefixed `agent_type` observation below (Claude Code 2.1.327, 2026-12-06). A call with no `agent_id` is the main loop's.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
 "Let subagents spawn their own subagents" states nesting up to three layers below the main conversation, "Restrict
@@ -111,25 +106,14 @@ were not captured.
 A PreToolUse hook can return `updatedInput`, which replaces a tool's arguments before the tool runs.
 A PostToolUse or PostToolUseFailure hook then receives the rewritten `tool_input`, because that is the
 command that ran. RTK, a third-party output filter, ships such a hook: it rewrites `bun run test` to
-`rtk bun run test`. The run trace reads no Bash command (ADR 0227): it records a test run only from
+`rtk bun run test`. The run trace reads no Bash command (INV-0255): it records a test run only from
 `scope.js test`, which writes the run line itself, so a rewrite hides no run.
 
-**Mitigation (implemented):** merge-guard reads each line as raw text and needs no `rtk` handling: a lead word
-(`git`, `gh`, `tea`, or `scope.js`) followed later on the line by a verb word is denied wherever `rtk`, or any
-other prefix, stands before it, so `rtk git push` and `rtk proxy git push` are denied alike.
+**Mitigation (implemented):** none is needed. No hook under `plugin/` reads a Bash command (INV-0255, ADR 0334), so a
+rewrite of the command, and an `rtk` prefix an agent types itself, change no decision. `hooks/slicetree-sweep.js` and
+`hooks/scope-prune.js` run on Stop and read no command.
 
-The PreToolUse hooks are out of the rewrite's reach. Claude Code runs every matching hook of one event
-in parallel, so `hooks/merge-guard.js` receives the
-command as it was written, before RTK's hook rewrites it. `hooks/spawn-guard.js` refuses a superdev agent's disallowed spawn on the Agent
-tool, which RTK does not rewrite. `hooks/slicetree-sweep.js` and `hooks/scope-prune.js` run on Stop and
-read no command.
-
-An agent can still type the `rtk` prefix itself, and RTK runs the command behind it. `hooks/merge-guard.js`
-denies a subagent's hand-typed `rtk git push`, `rtk gh pr merge`, `rtk proxy git push`, `rtk proxy -- git push`,
-and `rtk proxy rtk git push` through the same raw-text rule, which names no prefix (#958).
-
-**Fix required at:** no platform fix is due, because the hook sees the command that actually ran. A
-different rewriting hook needs no change to `hooks/merge-guard.js`, which reads no prefix.
+**Fix required at:** no platform fix is due, because no superdev hook reads the command (INV-0255).
 
 Verified 2026-10-08, on Claude Code 2.1.289 and rtk 0.51.0. Two session transcripts of that day show
 RTK's PreToolUse hook rewriting `bun run test` to `rtk bun run test`, and the run-trace hook of superdev
@@ -220,8 +204,8 @@ call, with the next command not started, are the evidence ADR 0213 records.
 Code Mode is an experimental Claude Code setting (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, interactive
 terminal sessions only). In it, Claude writes JavaScript that the `REPL` tool runs, and the code makes the
 tool calls. Each call from code reaches the PreToolUse and PostToolUse hooks under its own tool name. A
-subagent also works in Code Mode, and its calls carry `agent_id` and `agent_type`. `merge-guard.js`,
-`tree-guard.js`, and `spawn-guard.js` therefore match and decide as they do outside Code Mode. One behaviour
+subagent also works in Code Mode, and its calls carry `agent_id` and `agent_type`. `steer.js`
+therefore matches and decides as it does outside Code Mode. One behaviour
 differs:
 
 - A PreToolUse hook that fails without a decision refuses a call from code. Exit 126, exit 127, an exit
@@ -524,3 +508,84 @@ interactive session held `subagents/agent-a459982bda9cca642.jsonl` and its `.met
 `superdev:final-reviewer`, `requestShape` `background`, and `finished` `true`. Its parent's `Agent` call
 `toolu_01NonQzDhYhNJT5dKq5zNTH9` got the `tool_result` "Async agent launched successfully." 2 s after the call, and the
 subagent's own file holds its later calls.
+
+## The consent hook reads the operator's answer and typed command from hook input, and the transcript lags a UserPromptSubmit
+
+`hooks/consent.js` hands a PostToolUse input of `AskUserQuestion` and a UserPromptSubmit input to `scope.js consent record`, which records a
+typed `/superdev:ship` or a yes to the pending ship question only where the session's transcript shows it (ADR 0334). That relies on three
+facts the hooks documentation leaves unstated: PostToolUse fires for `AskUserQuestion` with `tool_response.answers` mapping each question's
+text to the answer, UserPromptSubmit carries a typed slash command's raw text as `prompt` in an interactive session and under `claude -p
+--resume`, and the transcript holds the answer or the prompt when the hook runs.
+
+**Mitigation (implemented):** the third fact fails for a prompt, so the hook starts `scope.js consent record --wait 30` detached and exits at
+once. The verb looks again every 250 ms for up to 30 s until the transcript shows the prompt, and records nothing where it never does. The
+operator's prompt never waits on it, and a transcript that never shows the input fails closed at the merge. A typed command appears in the
+transcript as `<command-message>`, `<command-name>`, and `<command-args>` lines, which the verb matches against the prompt's command and
+arguments. An answer appears as a `tool_result` entry whose `toolUseResult.answers` maps the question to the answer; the verb reads that
+object. It reads a transcript only at `<config dir>/projects/<project slug>/<session id>.jsonl`, and matches a typed prompt only against the
+newest user entry that is no `isMeta` entry: a skill's slash command is followed at once, with the same timestamp, by an `isMeta: true` user entry
+holding the skill body. The slug is the working directory or an ancestor with every character outside `[A-Za-z0-9]` written as `-`. Claude Code
+shortens the slug of a very long path by a rule superdev has not established (the longest slug seen in a local `projects` directory is 167
+characters), so a checkout at such a path records nothing and fails closed at the merge.
+
+**Fix required at:** none in superdev. Claude Code writing the prompt to the transcript before it runs UserPromptSubmit hooks would end the wait.
+
+Verified 2026-12-16, on Claude Code 2.1.341, in a scratch project whose settings logged every UserPromptSubmit input and the transcript's tail
+(`claude -p --model haiku --settings <hooks> "/probe alpha beta"`, `/probe` a one-line project command):
+
+- **UserPromptSubmit carries the raw prompt, observed.** The input held `hook_event_name` `UserPromptSubmit`, `session_id`,
+  `transcript_path`, `cwd`, `prompt_id`, and `prompt` `/probe alpha beta`, with no `source` field. A second run with `--resume <session id>` and
+  the prompt `/probe gamma` carried `prompt` `/probe gamma` and the same `session_id`. An interactive session was not observable from a
+  headless context.
+- **The transcript lags the prompt, observed.** On the first run the file at `transcript_path` did not exist when the hook ran. On the resumed
+  run it existed, and its last entries were `queue-operation` records, with no user entry for `/probe gamma`. After each run the file held that
+  prompt as `<command-message>probe</command-message>\n<command-name>/probe</command-name>\n<command-args>gamma</command-args>`.
+- **UserPromptSubmit in an interactive session, unverified.** Both runs above were headless. That an interactive session passes the same raw
+  `prompt` and writes the transcript the same way was not observed. An interactive session whose settings log every UserPromptSubmit input and
+  the transcript's tail would verify it.
+- **PostToolUse for `AskUserQuestion` with `tool_response.answers`, unverified, not observable here.** `AskUserQuestion` is absent in `claude -p` (above), and no
+  interactive session was available. A transcript of an interactive session on Claude Code 2.1.345 holds, after an `AskUserQuestion` call, a user
+  entry with a `tool_result` block whose `tool_use_id` is the call's id, `content` `Your questions have been answered: "<question>"="<answer>", ….`,
+  and a top-level `toolUseResult.answers` object. Whether PostToolUse fires with `tool_response.answers`, and whether the entry is written before
+  the hook runs, was not seen. `consent record --wait` covers a late entry, and an input without `tool_response.answers` records nothing. An
+  interactive session whose settings log every PostToolUse input for the matcher `AskUserQuestion` would verify the claim; until then the
+  yes-by-answer path records only if the claim holds, and fails closed at the merge if it does not.
+
+## A step agent runs in the main session, reaches its workers, and takes the operator's answer through SendMessage
+
+The main loop dispatches each chain step after implement as a step agent and relays its questions (ADR 0333,
+`references/step-dispatch.md`). That relies on five claims the documentation leaves partly unstated: a nested subagent's
+transcript lands where `lib/now-line.js` already reads, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` below 3 removes `Agent` from
+the agent at the limit, `SendMessage` continues a subagent that has already returned, a subagent has no `AskUserQuestion`
+the operator sees, and a foreground request is honored.
+
+**Mitigation (implemented):** a step agent never asks the operator. It ends on `step: question <line>`, and the main loop asks
+and answers through `SendMessage`, or dispatches a fresh step agent with the question and the answer where that fails
+(`references/step-dispatch.md`'s `## The relay`). A step agent with no `Agent` tool stops on a `Blocked:` line naming
+`CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. `lib/now-line.js` reads the one `subagents/` directory of the main session, so the
+Now line names a running step agent and the workers beneath it with no new path.
+
+**Fix required at:** none in superdev.
+
+Verified 2026-12-16, on Claude Code 2.1.341, under `claude -p --model haiku --allowedTools "Agent"` in a scratch project
+whose `outer` agent (`tools: Agent, Read`) spawned an `inner` agent:
+
+- **Nested transcripts, observed.** Both agents wrote `<config>/projects/<dir>/<session id>/subagents/agent-<agentId>.jsonl`
+  beside a `.meta.json`, in the one directory of the main session, with no nested directory below the outer agent's file. The
+  outer agent's meta read `spawnDepth` 1 with no `parentAgentId`, and the inner agent's read `spawnDepth` 2 and
+  `parentAgentId` naming the outer agent's id. Both read `finished` `true` after the run.
+- **Depth variable, observed.** `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1` ran the same probe: the outer agent reported
+  `No such tool available: Agent` and the run's `subagent_stats` read `spawned` 1, so a subagent at the limit lacks the `Agent`
+  tool and no spawn is refused at call time. The variable's default of 3 and its stated cap were not re-measured.
+- **`SendMessage` resume, observed headless.** A `SendMessage` to an `inner` agent that had returned `hi` delivered the message
+  into that agent's own transcript as a user entry (`The coordinator sent a message while you were working: now say bye`),
+  and the same agent id answered `bye`. Resuming a step agent in an interactive session was not observed.
+- **`AskUserQuestion` in a subagent, unverified.** Every subagent of the probes carried `requestNonInteractive` `true`, and an
+  agent whose `tools:` listed `AskUserQuestion` reported the tool unavailable. `AskUserQuestion` is absent in `claude -p`
+  (above), so the probe shows nothing about an interactive session. An interactive session whose subagent lists
+  `AskUserQuestion` and calls it would verify whether the operator sees it. Until then superdev relays every question.
+- **Background tool filter, unverified.** The main session's `Agent` calls that set no `run_in_background` value ran with
+  `requestShape` `background` in the `SendMessage` probe (`subagent_stats.started_in_background` 2), an `Agent` call that
+  asked for the foreground ran `foreground`, and a nested call from a subagent that set none ran `foreground`. Which tools
+  Claude Code withholds from a background subagent was not enumerated. An interactive session that lists a background
+  subagent's tools would verify it. A step dispatch asks for the foreground, so it does not depend on the filter.

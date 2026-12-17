@@ -60,7 +60,7 @@ most one successor, from the list below. Its own skill names the exit that start
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
-asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried` in
+asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, or `yes` in
 an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
 (INV-0221).
 
@@ -80,17 +80,22 @@ exit prints its Next block and starts nothing.
 **A typed command.** Applies to a chain command the operator typed on a live scope. It chains on from there, exactly
 as one its predecessor started.
 
+**A start by dispatch.** Applies to every start: each successor runs as a step agent (`step-dispatch.md`, ADR 0333).
+The start is the main loop's foreground dispatch of `superdev:<step>-step`, with the arguments the starter's marker
+or Next block carries and the failure rules `step-dispatch.md`'s `## The marker` states, and it calls no Skill tool.
+
 **How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
 `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
-1. Close its own step, with `step clear` or the stage write its skill names, then publish its run state.
-2. Call the Skill tool with the successor's skill and the arguments the Next block would print, plus `--unattended`
-   when its own run is unattended and `--conducted` when its own run is conducted.
+1. The starter closes its own step, with `step clear` or the stage write its skill names, then publishes its run state.
+2. The main loop dispatches the successor's `superdev:<step>-step` per **A start by dispatch**, with the arguments
+   the Next block would print, the posture tokens taken out of `arguments:` and the starting run's posture as
+   `posture:`, per `step-dispatch.md`'s **The dispatch prompt**.
 
 **After the start.** Applies once the successor is started. The started command owns the last message. The starter
 prints no Next block on that exit and nothing after the started command returns.
 
-- **A start the Skill tool refuses or fails** → print the starter's Next block, naming the command it did not start.
+- **A start whose dispatch fails** → print the starter's Next block, naming the command it did not start.
 
 **The started command's limits.** Applies to every started command. It takes its gates, questions, and bars from its
 own skill alone. A step-scoped bar of the starter, such as review's integration bar or document's bar on test runs,

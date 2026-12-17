@@ -192,13 +192,13 @@ module.exports = [
   },
   {
     id: 'test-seams',
-    ok: 'no shipped JavaScript names a superdev test file, reads an environment variable no shipped document names (outside CLAUDE_), or reads or sets a SUPERDEV_ one, and no shipped Markdown names one (ADR 0207), except SUPERDEV_TEXT_EOF and SUPERDEV_STEER_FILE (ADR 0316)',
+    ok: 'no shipped JavaScript names a superdev test file, reads an environment variable no shipped document names (outside CLAUDE_), or reads or sets a SUPERDEV_ one, and no shipped Markdown names one (ADR 0207), except SUPERDEV_TEXT_EOF (the quoted-heredoc delimiter shipped references use) and SUPERDEV_STEER_FILE (ADR 0316)',
     run: scanTestSeams,
     format: contractGap,
   },
   {
     id: 'past-pr-skills',
-    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, a verify-ship or wrap-up that names `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`, no `--from-ship` remains, and every start of ship in review-scope-mode.md and document names `scope.js consent`, and every line of submit-pr that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0268)',
+    ok: 'review, document, submit-pr, ship, verify-ship, wrap-up, and publish-kb carry no `disable-model-invocation: true`, a verify-ship or wrap-up that names `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`, no `--from-ship` remains, and every start of ship in review-scope-mode.md, document, and every agent body, a `step: next ship` marker included, names `scope.js consent`, and every line of submit-pr that starts `/superdev:ship` with `--unattended` names `scope.js afk consent` (INV-0066, INV-0093, INV-0225, ADR 0268, ADR 0333)',
     run: scanPastPrSkills,
     format: contractGap,
   },
@@ -240,7 +240,7 @@ module.exports = [
   },
   {
     id: 'no-base-branch-commit',
-    ok: 'no shipped prose instructs a commit, a push, or a merge to the base branch, other than ship\'s own admitted host-API merge and setup\'s push offer (INV-0001, ADR 0282)',
+    ok: 'no shipped prose instructs a commit, a push, or a merge to the base branch, other than ship-step\'s `scope.js merge` and setup\'s push offer (INV-0001, ADR 0282)',
     run: scanNoBaseBranchCommit,
     format: (g) => `${g.source}:${g.line} instructs a commit, a push, or a merge to the base branch — no superdev command reaches the base branch that way (INV-0001, docs/invariants.md)`,
   },

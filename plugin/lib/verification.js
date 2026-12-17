@@ -1,6 +1,6 @@
 'use strict';
 
-// verification.js: the readers of a tree's `docs/agents/verification.md`: its full command, prepare command, complete selector, test runners, and test-path patterns.
+// verification.js: the readers of a tree's `docs/agents/verification.md`: its full command, prepare command, complete selector, and test-path patterns.
 
 const fs = require('fs');
 const path = require('path');
@@ -29,7 +29,7 @@ function fenceBlocks(raw) {
 // A `verification.md` text split at its `## <title>` section: `section` holds the section's lines after its heading, or is
 // null where the text has no such section, and `rest` every other line. The section runs to the next heading of level
 // `endLevel` or above (any level by default). A heading inside a fenced block opens and ends no section. The `## Prepare
-// command` (ADR 0218), `## CI` (ADR 0255), `## Complete selector`, and `## Test runners` sections are cut out this way, so no
+// command` (ADR 0218), `## CI` (ADR 0255), `## Complete selector` sections, and a leftover `## Test runners` section, are cut out this way, so no
 // fence of theirs is the full command.
 function sectionSplit(raw, title, endLevel = 6) {
   const section = [];
@@ -191,14 +191,4 @@ function listSpans(text) {
   return spans;
 }
 
-// The runner texts of a `verification.md` text's `## Test runners` section: null where there is no such section, else the first backtick
-// span of each list item (marker `-`, `*`, `+`, or an ordered `1.`), in order. The section runs from its level-2 heading to the
-// next heading of level 2 or above and is read outside code fences; text outside list items is a comment, and an item with no span
-// yields nothing.
-function testRunnersOf(text) {
-  const { section } = sectionSplit(text, 'Test runners', 2);
-  if (!section) return null;
-  return listSpans(fenceBlocks(section.join('\n')).outside);
-}
-
-module.exports = { prepareCommandOf, namedChecksOf, isTestPath, testPathPatterns, configuredTestPaths, verificationCommands, verificationCommandsOf, completeSelector, testRunnersOf };
+module.exports = { prepareCommandOf, namedChecksOf, isTestPath, testPathPatterns, configuredTestPaths, verificationCommands, verificationCommandsOf, completeSelector };

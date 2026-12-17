@@ -81,7 +81,7 @@ test('Every writing verb the usage text lists, other than step, appends no recor
   git('init', '-q', '--bare', protoRemote);
   const usageText = require('../plugin/lib/usage.js').usage();
   const readOnly = new Set(['get', 'state', 'trace', 'publish', 'status', 'root', 'staging', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod-merge', 'ci', 'section', 'tier', 'dod-open', 'contained', 'branch', 'checkout', 'lock', 'route', 'denial', 'consent', 'red-evidence', 'collisions', 'citations', 'source-set', 'push', 'run-state', 'test', 'prepare', 'config',
-    'candidates', 'siblings', 'discard', 'abandon', 'conduct', 'afk', 'prerun', 'gate', 'design']);
+    'candidates', 'siblings', 'discard', 'abandon', 'conduct', 'afk', 'prerun', 'gate', 'design', 'check', 'merge']);
   const readOnlySub = /^\s+(deploy get|suite reusable|base resolve|reviewed check|covered check)\b/;
   const usageVerbs = new Set(usageText.split('\n').slice(1)
     .filter((l) => /^ {2}[^-\s]/.test(l) && !readOnlySub.test(l))
@@ -342,7 +342,7 @@ test('trace filters (ADR 0261): --kind, --last, and --slice combine as AND; an u
       return r.err;
     };
     for (const kind of ['edit', 'ledger', 'run-start', 'tamper', 'bogus']) {
-      assert.match(refused(['trace', '--kind', kind], '--kind'), /the kinds are run, start, step, docs-restart$/, `${kind} names the four kinds`);
+      assert.match(refused(['trace', '--kind', kind], '--kind'), /the kinds are run, start, step, docs-restart, consent$/, `${kind} names every kind`);
     }
     for (const v of ['0', '-1', 'x', '1.5']) refused(['trace', '--last', v], '--last');
     refused(['trace', '--last'], '--last');

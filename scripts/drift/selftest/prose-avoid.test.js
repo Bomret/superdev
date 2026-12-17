@@ -196,10 +196,10 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   assert.equal(deployRunnerGaps.length, 1, 'flags a non-ship document claiming to run a target\'s command');
   assert.equal(deployRunnerGaps[0].source, 'skills/document/SKILL.md', 'names the offending document');
   const claim = "This command runs each target's deploy command itself.\n";
-  assert.equal(scanDeployRunnerExclusivity(fixture({ 'skills/ship/SKILL.md': claim })).length, 0, 'skills/ship/SKILL.md is exempt');
+  assert.equal(scanDeployRunnerExclusivity(fixture({ 'agents/ship-step.md': claim })).length, 0, 'agents/ship-step.md is exempt');
   assert.equal(scanDeployRunnerExclusivity(fixture({ 'references/deployment.md': claim })).length, 0, 'references/deployment.md is exempt');
   assert.equal(scanDeployRunnerExclusivity(fixture({ 'references/other.md': claim })).length, 1, 'the same text in another reference is flagged');
-  assert.equal(scanDeployRunnerExclusivity(fixture({ 'agents/ship/SKILL.md': claim })).length, 1, 'the ship exemption is bound to skills/');
+  assert.equal(scanDeployRunnerExclusivity(fixture({ 'skills/ship/SKILL.md': claim })).length, 1, 'the ship exemption is bound to agents/ship-step.md');
   assert.equal(
     scanDeployRunnerExclusivity(fixture({ 'skills/verify-ship/SKILL.md': "It runs no deploy target's command, and never runs a target's command.\n" })).length,
     0,
@@ -335,6 +335,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   const noRun = (files) => found(scanDocSetupNoTestRun(fixture(files)));
   const noRunDocs = [
     'skills/document/SKILL.md',
+    'references/document-procedure.md',
     'skills/setup/SKILL.md',
     'agents/doc-writer.md',
     'agents/doc-reader.md',
@@ -801,13 +802,13 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   // --- plugin-prefix-path: shipped prose names a shipped path without the repository's plugin/ prefix ---
 
   const prefixed = (files) => found(scanPluginPrefixPath(fixture(files)));
-  for (const dir of ['hooks/merge-guard.js', 'references/doc-pass.md', 'scripts/publish-kb.js', 'skills/ship/SKILL.md', 'agents/implementer.md', 'lib/route.js']) {
+  for (const dir of ['hooks/steer.js', 'references/doc-pass.md', 'scripts/publish-kb.js', 'skills/ship/SKILL.md', 'agents/implementer.md', 'lib/route.js']) {
     assert.equal(prefixed({ 'skills/review/SKILL.md': `The guard is \`plugin/${dir}\`.\n` }).length, 1, `plugin-prefix-path: flags plugin/${dir}`);
   }
   assert.equal(
     prefixed({
       'skills/review/SKILL.md':
-        'The manifest is `.claude-plugin/plugin.json`. See https://github.com/Bomret/superdev/blob/main/plugin/references/x.md and `hooks/merge-guard.js`.\n',
+        'The manifest is `.claude-plugin/plugin.json`. See https://github.com/Bomret/superdev/blob/main/plugin/references/x.md and `hooks/steer.js`.\n',
     }).length,
     0,
     'plugin-prefix-path: .claude-plugin/plugin.json, a URL, and an unprefixed path pass',

@@ -72,8 +72,7 @@ oldest-first, git-ignored record of how the slice unfolded, and you own it.
   slice.
 - **Pass its path** to every agent you dispatch for the slice, implementer, fix implementers, and reviewers, and tell
   each to append to it as it works. Tell each implementer, build and fix dispatches alike, to append one line after
-  each failing `scope.js test` run, what failed and what it tries next (an expected RED run, one short line), in the
-  append shape `merge-guard` and `test-guard` exempt (INV-0236, ADR 0300). The sweep fix dispatch is outside this.
+  each failing `scope.js test` run, what failed and what it tries next (an expected RED run, one short line). The sweep fix dispatch is outside this.
 - **After each agent returns**, append a one-line outcome yourself: agent, status, commit range or finding count.
 
 **Mark each dispatch.** Applies before each `implementer` or `slice-reviewer` dispatch, and before each resume message
@@ -128,6 +127,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
      that dispatches or resumes the implementer on that slice hands the same value: this dispatch, a re-dispatch after
      NEEDS_CONTEXT or BLOCKED, a slice fix dispatch, and a SendMessage resume. A `mechanical` or `docs` slice and a tiny
      slice hand none. The sweep fix dispatch hands the path or `none` too (`implement-full-minor-sweep.md`'s step 1).
+
+   Wrap the dispatch in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `<slice id>-build`.
 
    `agents/implementer.md` owns the rest, and the dispatch restates none of it: `## Scope of the work`, `### Defect
    repair` (a `fix` change type starts a `behavior` slice at `references/diagnosis.md`), `### Running tests`, `### A dependency you add`, `### Edit

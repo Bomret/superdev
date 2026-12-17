@@ -1,6 +1,8 @@
 # 0227: Guardrails read no shell words
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md), which removes the guard and reports through the after-step check.
 
 **Amended by:** [ADR 0312](0312-a-raw-text-guard-routes-test-runs-in-a-run-tree-through-scope-js.md), which adds a raw-text test guard as a second exception.
 

@@ -45,12 +45,12 @@ dependencies serve the release toolchain only (`docs/agents/toolchain.md`).
 ## One-suite run
 
 While working on one suite, run it alone: `node tests/<suite>.test.js` from the repo root, for example
-`node tests/merge-guard.test.js`. It runs that suite and no tail, prints one line per case and a summary, and its exit
+`node tests/steer.test.js`. It runs that suite and no tail, prints one line per case and a summary, and its exit
 code is the verdict. To run one case, pass a pattern that matches its name: `node --test-name-pattern="<pattern>"
 tests/<suite>.test.js`. The pattern is a regular expression, so escape a character such as `(`, `.`, or `?` that the
 name holds literally. The other cases of the suite are skipped. A case that uses state from an earlier case can fail
 when it runs alone. To time
-one suite alone, run it the same way under `time`, for example `time node tests/merge-guard.test.js`: no
+one suite alone, run it the same way under `time`, for example `time node tests/steer.test.js`: no
 other step shares the machine with it. A one-suite run does not replace the full command before the merge. `package.json` carries no test script,
 so every test run names exactly what it runs (ADR 0166).
 
@@ -63,15 +63,6 @@ node scripts/run-tests.js --related {paths}
 ```
 
 - `scripts/run-tests.js` — the selector
-
-## Test runners
-
-Every runner this repository's tests run under, each in a backtick span (`references/test-selection.md`).
-
-- `node tests/`
-- `node scripts/run-tests.js`
-- `node --test`
-- `node --test-name-pattern`
 
 ## Timing command
 
@@ -99,7 +90,7 @@ their own cost, time each one alone (`## One-suite run`).
 
 The full-suite workflow under .github/workflows runs the full command on Linux for every pull request to main, and its
 one job reports the check run named above. /superdev:ship merges when that check is green on the head it merges, and
-runs no local suite (ADR 0255). The cross-platform workflow runs the knowledge-base template suite, the write-fence suite, and the test-run guard suite on three platforms and
+runs no local suite (ADR 0255). The cross-platform workflow runs the knowledge-base template suite on three platforms and
 counts for nothing here. This explanation carries no backtick span, because every span in this section reads as a check name.
 
 ## Verify skill

@@ -26,35 +26,25 @@
             "command": "[ -z \"$SUPERDEV_STEER_FILE\" ] || node \"${CLAUDE_PLUGIN_ROOT}/hooks/steer.js\""
           }
         ]
-      },
+      }
+    ],
+    "PostToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "AskUserQuestion",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/merge-guard.js\""
-          },
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/test-guard.js\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/consent.js\""
           }
         ]
-      },
+      }
+    ],
+    "UserPromptSubmit": [
       {
-        "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/tree-guard.js\""
-          }
-        ]
-      },
-      {
-        "matcher": "Agent",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/spawn-guard.js\""
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/consent.js\""
           }
         ]
       }

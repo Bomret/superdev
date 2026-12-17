@@ -36,7 +36,8 @@ const RUN_ROOT_DOCS = [
   'skills/implement/SKILL.md',
   'skills/review/SKILL.md',
   'skills/document/SKILL.md',
-  'skills/submit-pr/SKILL.md',
+  'references/document-procedure.md',
+  'agents/submit-pr-step.md',
   'skills/publish-kb/SKILL.md',
   'references/implement-lite.md',
   'references/implement-full.md',
@@ -76,8 +77,9 @@ const RUN_ROOT_ARTIFACT_PATTERN =
 // their own cwd, which may not be that checkout, so a reverted cwd-relative literal here is the same bug
 // class with no legitimate reading.
 const SCOPETREE_RUN_ROOT_DOCS = [
-  path.join('skills', 'ship', 'SKILL.md'),
+  path.join('agents', 'ship-step.md'),
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('scripts', 'publish-kb.js'),
   path.join('lib', 'kb-staging.js'),
 ];
@@ -192,6 +194,7 @@ const UNMAPPED_PATHS_DOCS = [
 const KB_NO_CALL_DOCS = [
   path.join('skills', 'plan', 'SKILL.md'),
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('agents', 'doc-writer.md'),
   path.join('references', 'doc-pass.md'),
 ];
@@ -601,6 +604,7 @@ const GITHUB_WIKI_GH_ONLY_MARKERS = [
 // states the forms that pass and the forms that fire.
 const NO_TEST_RUN_DOCS = [
   path.join('skills', 'document', 'SKILL.md'),
+  path.join('references', 'document-procedure.md'),
   path.join('skills', 'setup', 'SKILL.md'),
   path.join('agents', 'doc-writer.md'),
   path.join('agents', 'doc-reader.md'),

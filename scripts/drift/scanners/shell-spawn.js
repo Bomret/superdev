@@ -40,7 +40,7 @@ function scanHookLedgerParsers(root) {
 }
 
 // INV-0153 (ADR 0150): no shipped executable starts a shell by absolute path, starts `bash`, or runs a
-// command through Node's default shell. Allowed: `sh` with `-c`, `git`, `taskkill`, `process.execPath`.
+// command through Node's default shell. Allowed: `sh` with `-c` for an operator-supplied command (the test command, a knowledge-base template, the check-status read script, the pinned-merge script), `git`, `taskkill`, `process.execPath`.
 // simplicity: regex over comment-stripped text, not a parser; a program held in a variable escapes it, and a quote inside a regex literal can skew the per-line string scan. upgrade: a JS tokenizer if a shipped file ever hides a start in one.
 const SHELL_SPAWN_FORMS = [
   ['execSync', /\bexecSync\s*\(/],

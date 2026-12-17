@@ -9,9 +9,9 @@ const { docPath, readDoc, missingDoc, maskFences, maskedSentences, normalizeWhit
 const { walkFiles, NEVER_NEGATION_WINDOW } = require('./walkers');
 
 // INV-0001 (docs/invariants.md): no shipped prose instructs a commit, a push, or a merge to the base
-// branch, whether it names the target by the words "base branch" or by the base's own configured name
+// branch, whether it names the target by the words "base branch" or "default branch" or by the base's own configured name
 // (e.g. `main`, read from docs/agents/code-management.md's own `**Base branch:**` bullet). `/superdev:ship`'s
-// own merge onto base runs only through the host's merge API (ADR 0096, INV-0092), the one site this
+// own merge onto base runs only through `scope.js merge` (ADR 0096, ADR 0334, INV-0092), the one site this
 // scanner admits — SHIP_MERGE_ADMIT_FILE plus the SHIP_MERGE_ADMIT_PATTERN wording below, so the
 // admission is narrow: a literal git merge or push to base written anywhere else, ship's own file
 // included, still fails. The verb and the target have to sit close together, or a legitimate "never
@@ -28,12 +28,12 @@ const { walkFiles, NEVER_NEGATION_WINDOW } = require('./walkers');
 // bound below, in step) if that shape turns up for real.
 const BASE_BRANCH_COMMIT_WINDOW = 4;
 const BASE_BRANCH_VERB = '\\b(?:commit(?:s|ted|ting)?|push(?:es|ed|ing)?|merge(?:s|d|ing)?)\\b(?!-)';
-// The one admitted site: `/superdev:ship`'s own squash-merge onto base, through the host's merge API —
+// The one admitted site: `/superdev:ship`'s own squash-merge onto base, through `scope.js merge` —
 // admitted by file AND by this wording sitting within reach forward of the match's own position, never
 // by file alone, so a second, unrelated base-branch instruction ship's own file might one day carry
 // still fails.
-const SHIP_MERGE_ADMIT_FILE = path.join('skills', 'ship', 'SKILL.md');
-const SHIP_MERGE_ADMIT_PATTERN = /host'?s merge API/i;
+const SHIP_MERGE_ADMIT_FILE = path.join('agents', 'ship-step.md').split(path.sep).join('/');
+const SHIP_MERGE_ADMIT_PATTERN = /scope\.js"? merge\b/;
 // The second admitted site: `/superdev:setup`'s push offer, which commits its own configuration files to the
 // current branch on the operator's choice, the base branch included (ADR 0282). Admitted the same way, by file
 // AND by the ADR citation within reach forward of the match.
@@ -46,7 +46,7 @@ function verbTargetPattern(targetSource) {
   return new RegExp(`${BASE_BRANCH_VERB}([\\s\\S]{0,150}?)(?:${targetSource})`, 'iy');
 }
 const BASE_BRANCH_VERB_POSITIONS = new RegExp(BASE_BRANCH_VERB, 'gi');
-const BASE_BRANCH_PHRASE_PATTERN = verbTargetPattern('\\bbase branch\\b');
+const BASE_BRANCH_PHRASE_PATTERN = verbTargetPattern('\\b(?:base|default) branch\\b');
 
 // The base's own configured name is a git target only in an unambiguous shape — backtick-quoted (like
 // the `**Base branch:**` bullet's own value) or pushed to `origin` — never a bare word, since a base
@@ -74,7 +74,7 @@ function negated(beforeVerbText, betweenText) {
   );
 }
 
-// scanNoBaseBranchCommit(): walks every file under `skills/` and `references/` (INV-0001's own `Paths:`)
+// scanNoBaseBranchCommit(): walks every file under `skills/`, `agents/`, and `references/` (INV-0001's own `Paths:`)
 // and reports the line of every commit-or-push-to-base-branch instruction it finds, not only the first —
 // one gap per real instance, however many a file carries. Fenced examples are masked first. The window
 // joins real newlines so a match's own line is recoverable by counting the newlines ahead of it, which is
@@ -86,7 +86,7 @@ function scanNoBaseBranchCommit(root) {
   const baseNameMatch = codeManagement && codeManagement.match(/\*\*Base branch:?\*\*:?\s*`([^`]+)`/i);
   const patterns = [BASE_BRANCH_PHRASE_PATTERN];
   if (baseNameMatch) patterns.push(baseNamePattern(baseNameMatch[1]));
-  for (const dir of ['skills', 'references']) {
+  for (const dir of ['skills', 'agents', 'references']) {
     const dirPath = docPath(root, dir);
     let files;
     try {
@@ -195,9 +195,10 @@ function scanShipNoOpensPr(root) {
 // in its frontmatter, since the Skill tool cannot start such a skill (INV-0066); a verify-ship or wrap-up that names
 // `--unattended` carries an **An `--unattended` argument.** paragraph whose opening line names `scope.js afk consent`
 // (INV-0093, INV-0225); the removed `--from-ship` path stays out of ship, verify-ship, and response-shapes.md; and every line of
-// review-scope-mode.md and document's skill that starts `/superdev:ship` also names `scope.js consent` (ADR 0268), and
-// every line of submit-pr's skill that starts `/superdev:ship` with `--unattended` also names `scope.js afk consent`
-// (INV-0225).
+// review-scope-mode.md, document's skill and procedure, and every agent body that starts `/superdev:ship` or ends a step marker
+// `step: next ship` also names `scope.js consent` (ADR 0268, ADR 0333), and
+// every line of submit-pr-step's body that starts `/superdev:ship` or ends `step: next ship` with `--unattended` also names
+// `scope.js afk consent` (INV-0225).
 // MODEL_INVOCABLE_SKILLS: the chain-start targets plus publish-kb, which INV-0066 also keeps model-invocable.
 const MODEL_INVOCABLE_SKILLS = ['review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up', 'publish-kb'];
 // AFK_GATED_SKILLS: the skills whose own `--unattended` start runs only under afk consent. UNATTENDED_PARAGRAPH
@@ -210,14 +211,16 @@ const NO_FROM_SHIP_DOCS = [
   path.join('references', 'response-shapes.md'),
 ];
 // SHIP_STARTERS: the files whose repair-loop exits start ship. A line holding a ship start must name the consent verb.
-// SHIP_START matches a start written with the backticked command, in any case, the form both files use.
-// simplicity: shape-based, and its ceiling is that form. A start that names ship another way ("hand off to ship") walks
+// SHIP_START matches a start written with the backticked command, in any case, or a step marker naming ship as the next
+// step, the forms those files use. Every `agents/*.md` body is a starter too (ADR 0333).
+// simplicity: shape-based, and its ceiling is those forms. A start that names ship another way ("hand off to ship") walks
 // past.
-const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('skills', 'document', 'SKILL.md')];
-const SHIP_START = /\bstart(?:s|ed)? `\/superdev:ship\b/i;
+const SHIP_STARTERS = [path.join('references', 'review-scope-mode.md'), path.join('references', 'document-procedure.md'), path.join('skills', 'document', 'SKILL.md')];
+const SHIP_START = /\bstart(?:s|ed)? `\/superdev:ship\b|`step: next ship\b/i;
 const CONSENT_VERB = /scope\.js"? consent\b/;
-// The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line.
-const AFK_SHIP_STARTER = path.join('skills', 'submit-pr', 'SKILL.md');
+// The afk start: submit-pr's chain start of an unattended ship names the afk consent verb on the same line, and
+// that line answers to this rule alone, not to CONSENT_VERB.
+const AFK_SHIP_STARTER = path.join('agents', 'submit-pr-step.md');
 const AFK_CONSENT_VERB = /scope\.js"? afk consent\b/;
 
 function scanPastPrSkills(root) {
@@ -263,10 +266,15 @@ function scanPastPrSkills(root) {
       gaps.push({ source, expectation: 'name no `--from-ship` path: a started verify-ship runs exactly as a typed one (ADR 0157)' });
     }
   }
-  for (const source of SHIP_STARTERS) {
+  let agentBodies = [];
+  try {
+    agentBodies = walkFiles(docPath(root, 'agents')).filter((f) => f.endsWith('.md')).map((f) => path.join('agents', f));
+  } catch { /* no agents directory → nothing to scan */ }
+  for (const source of [...SHIP_STARTERS, ...agentBodies]) {
     if (!present(source)) continue;
     read(source).split('\n').forEach((text, i) => {
-      if (SHIP_START.test(text) && !CONSENT_VERB.test(text)) {
+      const afkStart = source === AFK_SHIP_STARTER && /--unattended\b/.test(text);
+      if (SHIP_START.test(text) && !afkStart && !CONSENT_VERB.test(text)) {
         gaps.push({ source, line: i + 1, expectation: 'name `scope.js consent` on every line that starts `/superdev:ship`: a start needs carried consent (ADR 0268, INV-0093)' });
       }
     });

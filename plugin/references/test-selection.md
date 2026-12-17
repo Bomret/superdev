@@ -23,7 +23,7 @@ the question. Rerun a failing run only after a change meant to fix it.
 ## The two commands
 
 **The full command.** Applies to `docs/agents/verification.md` in a repository with a suite. Its first fenced block
-outside the `## Prepare command`, `## CI`, `## Complete selector`, and `## Test runners` sections is the **full
+outside the `## Prepare command`, `## CI`, and `## Complete selector` sections is the **full
 command**, run verbatim, and the only fence that runs as a test command. It runs whatever the repository calls its full
 suite, an affected form included. A repository with no suite carries no such file.
 
@@ -33,14 +33,11 @@ suite, an affected form included. A repository with no suite carries no such fil
   it to a detected framework without regard to case.
 - **Everything else stays unfenced.** A second fence anywhere runs nowhere. A watch command, a coverage command,
   sample failure output, and every other text is prose or a backtick span.
+- **A leftover section.** A `## Test runners` section an earlier setup run wrote is cut out of that read like the
+  sections above and is read as nothing else: setup neither writes nor asks for it, and no command is taken from it.
 - **Fence syntax.** A fence opens on a line of three or more backticks or tildes, indented by up to three spaces,
   with any info string after them (a backtick fence's info string holds no backtick). It closes on a line of the same
   character at least as long as the opener. A fence that never closes holds no block.
-- **Test runners.** An optional `## Test runners` section lists the runner texts the repository's tests run under,
-  one list item each (marker `-`, `*`, `+`, or an ordered `1.`), the item's first backtick span being the text, such
-  as `node --test`. The section runs from its heading to the next heading of level 2 or above and is read outside
-  code fences, and text outside list items is a comment. `/superdev:setup` writes it, pre-filled from the configured
-  commands and confirmed by the operator.
 
 **The file run.** Applies to every run of named test files. `scope.js test path <file>... -- <command>` runs the
 command as given from the current directory against the files it names, and `scope.js test path --since <ref> --

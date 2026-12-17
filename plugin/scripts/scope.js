@@ -2,8 +2,8 @@
 'use strict';
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
-// Verbs: open, init, stage, step, slice, degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent, candidates, siblings, config, conduct, afk, gate; `main()` also runs test and prepare. Exit
+// Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test and prepare. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -67,6 +67,8 @@ const libBranchDelete = () => require('../lib/branch-delete.js');
 const libScopeCheckout = () => require('../lib/scope-checkout.js');
 const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
+const libConsentRecord = () => require('../lib/consent-record.js');
+const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
 const libPreRunLock = () => require('../lib/pre-run-lock.js');
@@ -78,6 +80,7 @@ const libCoveredTip = () => require('../lib/covered-tip.js');
 const libDocsFresh = () => require('../lib/docs-fresh.js');
 const libDocsRestart = () => require('../lib/docs-restart.js');
 const libUsage = () => require('../lib/usage.js');
+const libAfterStepCheck = () => require('../lib/after-step-check.js');
 
 // --- root: the verbs over `lib/main-work-tree.js`'s run-root resolver (ADR 0080) -----------------
 
@@ -153,6 +156,8 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
+    || (verb === 'consent' && rest[0] === 'pending')
+    || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
     || verb === 'suite'
@@ -209,6 +214,18 @@ function run(argv, cwd, stdinJson) {
       const range = libOptions().takeOption(args, '--range');
       if (!args[0] || !args[1]) fail('slice needs <id> <status>');
       libLedgerLifecycle().verbSlice(root, args[0], args[1], range);
+      break;
+    }
+    case 'check': {
+      const root = takeRoot(args);
+      const dispatch = libOptions().takeOption(args, '--dispatch');
+      const sub = args[0];
+      if (sub !== 'baseline' && sub !== 'after') fail(`unknown check subcommand "${sub}" — use baseline|after`);
+      if (dispatch === undefined) fail(`check ${sub} needs --dispatch <id>`);
+      if (args.length > 1) fail(`check ${sub}: unrecognized argument "${args[1]}"`);
+      const check = libAfterStepCheck();
+      if (sub === 'baseline') check.verbBaseline(root, dispatch);
+      else check.verbAfter(root, dispatch);
       break;
     }
     case 'degraded': {
@@ -477,7 +494,7 @@ function run(argv, cwd, stdinJson) {
     case 'ci':
       libCi().verbCi(cwd, args, stdinJson);
       break;
-    // Reads one file and writes nothing: the heading line of the section to print arrives on stdin (INV-0141, INV-0196).
+    // Reads one file and writes nothing: the heading line of the section to print arrives on stdin (INV-0196).
     case 'section':
       libSection().verbSection(cwd, args, stdinJson);
       break;
@@ -542,11 +559,30 @@ function run(argv, cwd, stdinJson) {
       libDenial().verbDenial(root, args);
       break;
     }
-    // Reads the run trace and its digest and writes nothing: the operator's carried merge consent, `carried` or `none` (ADR 0268, INV-0196).
+    // `consent --root` reads the run trace, its digest, and the afk record and writes nothing: the merge consent kind, `typed`, `yes`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334, INV-0196).
+    // `consent pending` writes one `consent` trace record registering a ship question as pending. `consent record` reads the `consent` hook's input on stdin and, only for an answer
+    // or typed command the session's transcript shows (looking again for `--wait` seconds, as Claude Code writes the transcript after the hook), writes one `consent` trace record under the run lock; it fails silent and exits 0 (ADR 0334).
     case 'consent': {
+      if (args[0] === 'record') {
+        args.shift();
+        const wait = Number(libOptions().takeOption(args, '--wait', 'consent record: ') || 0);
+        if (args.length) fail(`consent record: unrecognized argument "${args[0]}"`);
+        libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
+        break;
+      }
+      const pending = args[0] === 'pending';
+      if (pending) args.shift();
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
-      libConsent().verbConsent(root, args);
+      if (pending) libConsentRecord().verbConsentPending(root, args);
+      else libConsent().verbConsent(cwd, root, args);
+      break;
+    }
+    // `merge` is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254): it reads the scope's consent and runs the base branch's pinned-merge script under `sh`, and writes no run file.
+    case 'merge': {
+      const root = path.resolve(cwd, takeRoot(args));
+      if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`merge: --root "${root}" is not a directory`, { exitCode: 2 });
+      libMerge().verbMerge(cwd, root, args);
       break;
     }
     // Reads the ledger, the run trace, git, and a check-status file and writes nothing (INV-0196); `verbRedEvidence` takes `--root` itself.
@@ -613,15 +649,17 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--yes', '--wait', '--title-file'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
+// Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
+const takesValues = (argv, flag) => VALUE_FLAGS.includes(flag) && (flag !== '--wait' || argv[0] === 'consent');
 function asksForHelp(argv) {
   // After `test --` every word belongs to the command.
   if (argv[0] === 'test' && argv.includes('--')) argv = argv.slice(0, argv.indexOf('--'));
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else rest.push(argv[i]);
   }
   if (BULLET_STDIN_VERBS.includes(rest[0]) && libLedgerRecords().BULLET_STDIN_SUBS.includes(rest[1]) && rest[2] !== '-') rest.length = 2; // `-` reads stdin: no text on the command line
@@ -633,7 +671,7 @@ function asksForHelp(argv) {
 function helpTarget(argv) {
   if (!argv[0] || argv[0].startsWith('-')) return [];
   for (let i = 1; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else if (!argv[i].startsWith('-')) return [argv[0], argv[i]];
   }
   return [argv[0]];
@@ -648,7 +686,7 @@ const isConductStdinInvocation = (argv) => {
   if (argv[1] !== 'set' && argv[1] !== 'steer') return false;
   const positional = [];
   for (let i = 2; i < argv.length; i++) {
-    if (VALUE_FLAGS.includes(argv[i])) i += flagArity(argv[i]);
+    if (takesValues(argv, argv[i])) i += flagArity(argv[i]);
     else positional.push(argv[i]);
   }
   if (argv[1] === 'steer') return positional[1] === 'hint';
@@ -667,7 +705,7 @@ function main() {
   }
   // `ci --wait` reads its check status through its read script, never stdin, so it runs with stdin left open.
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate';
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'consent' && argv[1] === 'record');
   const go = (stdinJson) => {
     // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
     const settle = (e) => {

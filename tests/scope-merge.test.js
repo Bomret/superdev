@@ -1,0 +1,323 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254): the consent read, the stop refusal, the
+// base branch's pinned-merge script run with the pull request, the tested tip, and the title as data, and the exit status of
+// each script outcome. Each case copies one fixture repository whose `main` holds a code-management document with a merge
+// script and whose scope branch holds another; the script writes the arguments it received to `args.out` in the checkout.
+
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { test, after } = require('node:test');
+const assert = require('node:assert');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const cp = require('node:child_process');
+const { call } = require('./scope-setup');
+
+const SESSION = '123e4567-e89b-42d3-a456-426614174000';
+const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
+
+// A code-management document whose `## Merge` section holds `script` in its one `sh` fence.
+const doc = (script) => `# Code host\n\n## Configuration\n\n- **Remote:** \`origin\`\n- **Base branch:** \`main\`\n\n## Merge\n\nThe contract is in the script.\n\n\`\`\`sh\n${script}\n\`\`\`\n\n## Check status\n\nNothing.\n`;
+const RECORD = 'printf "%s\\n" "$1" "$2" "$3" > args.out';
+const scripted = (exit, extra = '') => `${RECORD}\n${extra}exit ${exit}`;
+
+const fixture = templateOnce((dir) => {
+  git(dir, 'init', '-q', '-b', 'main');
+  fs.mkdirSync(path.join(dir, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.gitignore'), '.superdev/\nargs.out\n');
+  fs.writeFileSync(path.join(dir, 'docs', 'agents', 'code-management.md'), doc(scripted(0)));
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'init');
+  git(dir, 'checkout', '-q', '-b', 'feat/alpha');
+  fs.writeFileSync(path.join(dir, 'docs', 'agents', 'code-management.md'), doc('touch scope-tip-script-ran\nexit 0'));
+  git(dir, 'commit', '-q', '-am', 'the scope edits its own script');
+  git(dir, 'checkout', '-q', 'main');
+  git(dir, 'update-ref', 'refs/remotes/origin/main', 'main');
+  git(dir, 'symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main');
+}, 'scope-merge-template-');
+const checkouts = [];
+const dirs = [];
+after(() => [...checkouts, ...dirs].forEach((d) => fs.rmSync(d, { recursive: true, force: true })));
+
+const tracePath = (root) => path.join(root, 'trace.jsonl');
+const step = (op, name) => op === 'consent'
+  ? JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'consent', op: 'record', source: name }) + '\n'
+  : JSON.stringify({ ts: '2026-11-20T12:00:00.000Z', slice: 'scope', kind: 'step', op, ...(name === undefined ? {} : { name }) }) + '\n';
+const CARRIED = [['set', 'submit'], ['clear'], ['set', 'ship'], ['block', 'ship']];
+
+// A copy of the fixture on `main` with a run root for the scope `alpha`: a ledger naming the branch and the pull request, and
+// a trace sealed by its digest that holds `events` (carried consent by default). `mainDoc` replaces main's document text.
+function setup({ events = CARRIED, mainDoc } = {}) {
+  const cwd = copyFixture(fixture(), 'scope-merge-');
+  checkouts.push(cwd);
+  if (mainDoc !== undefined) {
+    fs.writeFileSync(path.join(cwd, 'docs', 'agents', 'code-management.md'), mainDoc);
+    git(cwd, 'commit', '-q', '-am', 'main document');
+    git(cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+  }
+  const root = path.join(cwd, '.superdev', 'scopes', 'alpha');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger — alpha\n\n**Stage:** submitted\n**Branch:** feat/alpha\n**PR:** #7\n');
+  const bytes = Buffer.from(events.map((e) => step(...e)).join(''), 'utf8');
+  fs.writeFileSync(tracePath(root), bytes);
+  const state = { size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
+  fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ journal: state }) + '\n');
+  const tip = git(cwd, 'rev-parse', 'feat/alpha');
+  const titleFile = path.join(cwd, '.superdev', 'title.txt');
+  const write = (title) => fs.writeFileSync(titleFile, title + '\n');
+  write('feat(alpha): the title');
+  return { cwd, root, tip, titleFile, write, argsOut: path.join(cwd, 'args.out') };
+}
+const merge = (s, { sha = s.tip, session = SESSION } = {}) =>
+  call(['merge', '--root', s.root, '--session', session, '--sha', sha, '--title-file', s.titleFile], '', s.cwd);
+const ran = (s) => fs.existsSync(s.argsOut);
+const withSteerFile = (text, fn) => {
+  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-steer-'));
+  dirs.push(d);
+  const file = path.join(d, 'steer.txt');
+  fs.writeFileSync(file, text);
+  process.env.SUPERDEV_STEER_FILE = file;
+  try { return fn(); } finally { delete process.env.SUPERDEV_STEER_FILE; }
+};
+
+test('no recorded consent refuses with exit 2, names /superdev:ship <scope>, and runs nothing', () => {
+  const s = setup({ events: [] });
+  const r = merge(s);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /\/superdev:ship alpha/);
+  assert.strictEqual(ran(s), false);
+});
+
+test('with consent the base branch script runs with the pull request, the sha, and the title as its arguments', () => {
+  const s = setup();
+  const r = merge(s);
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(fs.readFileSync(s.argsOut, 'utf8').split('\n').slice(0, 3), ['7', s.tip, 'feat(alpha): the title']);
+});
+
+test('a sha that is not the scope branch\'s local tip refuses and runs nothing', () => {
+  const s = setup();
+  const r = merge(s, { sha: git(s.cwd, 'rev-parse', 'main') });
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /local tip/);
+  assert.strictEqual(ran(s), false);
+});
+
+test('only the base ref\'s script runs: neither the scope branch\'s own script nor the main work tree\'s uncommitted one does', () => {
+  const s = setup();
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), doc('touch working-copy-script-ran\nexit 0'));
+  assert.ok(merge(s).ok);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
+  assert.ok(ran(s));
+});
+
+test('the base branch is the remote\'s default branch: a working copy or a checked-out scope branch naming another base changes nothing', () => {
+  const s = setup();
+  git(s.cwd, 'checkout', '-q', 'feat/alpha');
+  const dirty = doc('touch working-copy-script-ran\nexit 0').replace('`main`', '`feat/alpha`');
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), dirty);
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'working-copy-script-ran')), false);
+});
+
+test('the script comes from the remote-tracking ref: a tag named for the base on the scope tip and a diverged local base change nothing', () => {
+  const s = setup();
+  git(s.cwd, 'tag', 'main', 'feat/alpha');
+  fs.writeFileSync(path.join(s.cwd, 'docs', 'agents', 'code-management.md'), doc('touch local-base-script-ran\nexit 0'));
+  git(s.cwd, 'commit', '-q', '-am', 'local main diverges from origin/main');
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'scope-tip-script-ran')), false);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'local-base-script-ran')), false);
+});
+
+test('a remote that names no default branch refuses and runs nothing, never falling back to the working copy', () => {
+  const s = setup();
+  git(s.cwd, 'symbolic-ref', '--delete', 'refs/remotes/origin/HEAD');
+  const r = merge(s);
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /default branch/);
+  assert.strictEqual(ran(s), false);
+});
+
+test('a script whose output overflows the capture buffer reads as no answer (exit 4), not as unable to start', () => {
+  const s = setup({ mainDoc: doc("head -c 20000000 /dev/zero | tr '\\0' x\nexit 0") });
+  const r = merge(s);
+  assert.strictEqual(r.exitCode, 4);
+  assert.match(r.err, /no-answer/);
+});
+
+test('a title holding a quote, a command substitution, a backtick, and a newline reaches the script unchanged and runs nothing', () => {
+  const s = setup();
+  const title = 'a "q" $(touch injected) `touch injected2` \\n line\nsecond $HOME';
+  s.write(title);
+  assert.ok(merge(s).ok);
+  assert.strictEqual(fs.readFileSync(s.argsOut, 'utf8'), `7\n${s.tip}\n${title}\n`);
+  assert.strictEqual(fs.existsSync(path.join(s.cwd, 'injected')) || fs.existsSync(path.join(s.cwd, 'injected2')), false);
+});
+
+test('a steering stop in force refuses the merge and runs nothing', () => {
+  const s = setup();
+  const r = withSteerFile('1 2026-11-20T12:00:00.000Z stop\n', () => merge(s));
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /stop/);
+  assert.strictEqual(ran(s), false);
+});
+
+test('a steering file holding no stop entry leaves the merge running', () => {
+  const s = setup();
+  assert.ok(withSteerFile('', () => merge(s)).ok);
+  assert.ok(ran(s));
+});
+
+test('a code-management document with no merge script refuses naming /superdev:setup', () => {
+  for (const mainDoc of ['# Code host\n\n- **Remote:** `origin`\n- **Base branch:** `main`\n\n## Merge\n\nProse only.\n', '# Code host\n\n- **Remote:** `origin`\n- **Base branch:** `main`\n']) {
+    const s = setup({ mainDoc });
+    const r = merge(s);
+    assert.strictEqual(r.ok, false);
+    assert.strictEqual(r.exitCode, 2);
+    assert.match(r.err, /\/superdev:setup/);
+    assert.match(r.err, /reach(es)? origin\/main/);
+    assert.match(r.err, /hand/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('each script exit maps to its own verb exit status', () => {
+  const cases = [[0, undefined], [3, 3], [4, 4], [1, 1], [9, 1]];
+  for (const [scriptExit, verbExit] of cases) {
+    const s = setup({ mainDoc: doc(scripted(scriptExit, 'echo "host said no"\n')) });
+    const r = merge(s);
+    if (verbExit === undefined) {
+      assert.ok(r.ok, r.err);
+      assert.match(r.out, /merged/);
+    } else {
+      assert.strictEqual(r.exitCode, verbExit, `script exit ${scriptExit}`);
+      assert.match(r.err, /^merge: /);
+      if (verbExit === 3) assert.match(r.err, /host said no/);
+    }
+  }
+});
+
+test('afk consent read with the main session\'s --session lets the verb merge', () => {
+  const s = setup({ events: [] });
+  const afk = (...argv) => call(['afk', ...argv], '', s.cwd);
+  assert.ok(afk('init', '--mode', 'auto', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
+  const run = /^run (\S+)$/m.exec(afk('get').out)[1];
+  assert.ok(afk('anchor', '#1', '--state', 'running', '--session', SESSION, '--run', run).ok);
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  assert.strictEqual(merge(setup({ events: [] })).ok, false, 'no afk record, no consent');
+});
+
+// Each consent kind the read feeds the verb: attended consent merges, a conducted run merges on a recorded yes only, and none refuses.
+test('attended consent kinds (typed, yes, carried) merge and none refuses', () => {
+  const submit = [['set', 'submit'], ['clear']];
+  for (const events of [[...submit, ['consent', 'typed']], [...submit, ['consent', 'yes']], CARRIED]) {
+    const s = setup({ events });
+    assert.ok(merge(s).ok, JSON.stringify(events));
+    assert.ok(ran(s));
+  }
+  const none = setup({ events: submit });
+  assert.strictEqual(merge(none).exitCode, 2);
+  assert.strictEqual(ran(none), false);
+});
+
+test('a conducted run merges on a recorded yes, and refuses typed and carried consent', () => {
+  const submit = [['set', 'submit'], ['clear']];
+  const conducted = (events) => {
+    const s = setup({ events });
+    fs.writeFileSync(path.join(s.root, 'run.lock'), `conducted ${SESSION}\n`);
+    return s;
+  };
+  const yes = conducted([...submit, ['consent', 'yes']]);
+  assert.ok(merge(yes).ok);
+  assert.ok(ran(yes));
+  for (const events of [CARRIED, [...submit, ['consent', 'typed']]]) {
+    const s = conducted(events);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, JSON.stringify(events));
+    assert.match(r.err, /conducted/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+// The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.
+// A small reader of the section's first `sh` fence, so the suite needs no export of the verb's own.
+function mergeScript(text) {
+  const m = /^## Merge\n[\s\S]*?^```sh\n([\s\S]*?)^```$/m.exec(text);
+  return m ? m[1] : null;
+}
+const SCRIPT_DOCS = ['plugin/references/code-management-github.md', 'plugin/references/code-management-forgejo.md', 'docs/agents/code-management.md'];
+// A seed's placeholders (`<login>`, `<owner>/<repo>`) become values a shell accepts.
+const read = (rel) => mergeScript(fs.readFileSync(path.join(__dirname, '..', rel), 'utf8'))?.replaceAll('<login>', 'l').replaceAll('<owner>/<repo>', 'o/r');
+
+test('each seed and this repository\'s document carries a pinned merge script with no bypass', () => {
+  for (const rel of SCRIPT_DOCS) {
+    const script = read(rel);
+    assert.ok(script, `${rel} holds a script in its ## Merge section`);
+    assert.match(script, /--arg sha "\$2"|-f "sha=\$2"/, `${rel} pins the sha`);
+    assert.doesNotMatch(script, /--admin|force_merge/, `${rel} sends no bypass`);
+    assert.match(script, /exit 3/);
+    assert.match(script, /exit 4/);
+  }
+});
+
+// Runs `script` as the verb does, with a stub executable `name` first on PATH whose body is `body`.
+function withStub(script, name, body, args = ['7', 'a'.repeat(40), 'title']) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
+  dirs.push(bin);
+  fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+  return cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+}
+const reply = (text) => `case "$1" in auth) exit 0 ;; esac\nprintf '%b\\n' ${JSON.stringify(text)}`;
+
+test('the GitHub script maps the host\'s HTTP status to its exit, with a stub gh answering', () => {
+  const github = read(SCRIPT_DOCS[2]);
+  assert.strictEqual(withStub(github, 'gh', reply('HTTP/2.0 200 OK\n\n{"merged":true}')).status, 0);
+  const refused = withStub(github, 'gh', reply('HTTP/2.0 409 Conflict\n\n{"message":"Head branch was modified"}'));
+  assert.strictEqual(refused.status, 3);
+  assert.match(refused.stdout, /Head branch was modified/);
+  assert.strictEqual(withStub(github, 'gh', reply('connection refused')).status, 4);
+  assert.strictEqual(withStub(github, 'gh', reply('HTTP/2.0 403 Forbidden\n\n{}')).status, 1);
+});
+
+test('the GitHub script ends 1 with the call printed where gh holds no login, and merges nothing', () => {
+  for (const rel of [SCRIPT_DOCS[0], SCRIPT_DOCS[2]]) {
+    const r = withStub(read(rel), 'gh', 'case "$1" in auth) exit 1 ;; esac\nexit 0');
+    assert.strictEqual(r.status, 1, rel);
+    assert.match(r.stdout, /nothing merged/);
+  }
+});
+
+test('the Forgejo script maps the host\'s HTTP status to its exit, and strips headers from a refusal', () => {
+  const forgejo = read(SCRIPT_DOCS[1]);
+  const tea = (text) => `cat > body.out\nprintf '%b\\n' ${JSON.stringify(text)}`;
+  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 200 OK\n\n{}'), ['7', 'a'.repeat(40), 'the title']).status, 0);
+  const refused = withStub(forgejo, 'tea', tea('HTTP/1.1 409 Conflict\nContent-Type: application/json\n\n{"message":"head moved"}'));
+  assert.strictEqual(refused.status, 3);
+  assert.match(refused.stdout, /head moved/);
+  assert.doesNotMatch(refused.stdout, /HTTP\/1\.1|Content-Type/);
+  assert.strictEqual(withStub(forgejo, 'tea', tea('dial tcp: refused')).status, 4);
+  assert.strictEqual(withStub(forgejo, 'tea', tea('HTTP/1.1 403 Forbidden\n\n{}')).status, 1);
+});
+
+test('the Forgejo script sends the title without its WIP: prefix and pins the head', () => {
+  const forgejo = read(SCRIPT_DOCS[1]);
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
+  dirs.push(bin);
+  fs.writeFileSync(path.join(bin, 'tea'), `#!/bin/sh\ncat > "${bin}/body.out"\nprintf 'HTTP/1.1 200 OK\\n\\n{}\\n'\n`, { mode: 0o755 });
+  const sha = 'b'.repeat(40);
+  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  assert.strictEqual(r.status, 0);
+  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(bin, 'body.out'), 'utf8')), { Do: 'squash', MergeTitleField: 'the title', head_commit_id: sha });
+});

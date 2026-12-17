@@ -1,0 +1,144 @@
+'use strict';
+
+// merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it reads the
+// operator's consent for the scope, refuses under a conductor's stop, and runs the pinned-merge script of the base branch's
+// (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
+// `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
+// message); 4 no answer (the script's exit 4, or a run a signal ended); 1 any other failure; 2 refused before the script ran.
+
+const fs = require('fs');
+const path = require('path');
+const { spawnSync } = require('child_process');
+const { fail } = require('./refusal.js');
+const { takeOption } = require('./options.js');
+const { drivePath } = require('./drive-path.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
+const { consentKind, conductedBy } = require('./consent.js');
+const { parseEntries } = require('./steering.js');
+const { readLedgerHeader } = require('./ledger.js');
+const { readConfigDoc } = require('./config-doc.js');
+const { parseRemote } = require('./remote.js');
+const { mainWorkTree } = require('./main-work-tree.js');
+const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
+const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
+
+const REFUSED = 2;
+const SCRIPT_BOUND_MS = 300000;
+const OUTPUT_BOUND = 16 * 1024 * 1024;
+const refuse = (msg) => fail(`merge: ${msg}`, { exitCode: REFUSED });
+const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+
+// The text of the first `sh` fence of the document's `## Merge` section, or null where the section or the fence is absent or the
+// fence is unterminated. A heading or fence shown inside another fence is no section start or end.
+function mergeScript(docText) {
+  const lines = readLines(docText);
+  let fence = null;
+  let inSection = false;
+  let body = null;
+  for (const line of lines) {
+    if (fence !== null) {
+      if (!fenceCloses(line, fence)) {
+        if (body !== null) body.push(line);
+        continue;
+      }
+      fence = null;
+      if (body !== null) return body.join('\n');
+      continue;
+    }
+    const opener = fenceOpener(line);
+    if (opener !== null) {
+      fence = opener;
+      if (inSection && body === null && line.trim().slice(opener.length).trim() === 'sh') body = [];
+      continue;
+    }
+    if (headingLevel(line) > 0 && headingLevel(line) <= 2) inSection = headingKeyOf(line) === '## Merge';
+  }
+  return null;
+}
+
+// The default branch of `remote` as the remote-tracking `refs/remotes/<remote>/HEAD` names it, the one source of the base branch a
+// scope tip and an edited working copy cannot move; null where the ref is absent or points outside the remote.
+function remoteDefaultBranch(main, remote) {
+  const read = localRead(['symbolic-ref', '--quiet', `refs/remotes/${remote}/HEAD`], main);
+  refuseKilled('symbolic-ref', read);
+  const prefix = `refs/remotes/${remote}/`;
+  const ref = read.status === 0 ? read.stdout.trim() : '';
+  return ref.startsWith(prefix) && ref.length > prefix.length ? ref.slice(prefix.length) : null;
+}
+
+// Whether the steering file `SUPERDEV_STEER_FILE` names holds a stop entry: a conductor's stop is in force.
+function stopInForce() {
+  const given = process.env.SUPERDEV_STEER_FILE;
+  if (!given) return false;
+  try {
+    const entries = parseEntries(fs.readFileSync(path.resolve(drivePath(given)), 'utf8'));
+    return entries !== null && entries.some((e) => e.kind === 'stop');
+  } catch {
+    return false;
+  }
+}
+
+// `merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`.
+function verbMerge(cwd, root, args) {
+  const session = takeOption(args, '--session', 'merge: ');
+  const sha = takeOption(args, '--sha', 'merge: ');
+  const titleFile = takeOption(args, '--title-file', 'merge: ');
+  if (args.length) refuse(`unrecognized argument "${args[0]}"`);
+  if (session === undefined || !SESSION_ID_RE.test(session)) refuse('--session needs the main session\'s id');
+  if (sha === undefined || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(sha)) refuse('--sha needs the tested tip as a full commit');
+  if (titleFile === undefined) refuse('--title-file needs the path of the pull request title');
+  const scope = path.basename(root);
+
+  const kind = consentKind(cwd, root, session);
+  if (kind === 'none') {
+    refuse(`no recorded consent for scope ${scope}; nothing merged. Give consent with /superdev:ship ${scope}`);
+  }
+  // Residual (INV-0221): this judges the kind alone. That the yes is one no earlier ship step used rests on the ship step's `consent --conducted` read.
+  if (kind !== 'yes' && conductedBy(root, session)) {
+    refuse(`a conducted run merges only on the operator's relayed yes to its ship question, and scope ${scope} reads ${kind}; nothing merged`);
+  }
+  if (stopInForce()) refuse(`a conductor's stop is in force for scope ${scope}; nothing merged`);
+
+  let ledger;
+  try { ledger = fs.readFileSync(path.join(root, 'ledger.md'), 'utf8'); } catch { refuse(`${root} holds no readable ledger`); }
+  const branch = readLedgerHeader(ledger, 'Branch');
+  const pr = /^#?(\d+)$/.exec(readLedgerHeader(ledger, 'PR') || '');
+  if (!branch) refuse('the ledger names no scope branch');
+  if (!pr) refuse('the ledger records no pull request (**PR:**)');
+
+  const main = mainWorkTree(cwd);
+  if (main === null) refuse(`${cwd} is no git repository`);
+  const tip = resolveCommit(branch, main);
+  if (tip === null) refuse(`scope branch ${branch} resolves to no commit`);
+  if (tip !== sha) refuse(`--sha ${sha} is not the local tip of ${branch} (${tip}); nothing merged`);
+
+  const remote = parseRemote(readConfigDoc(main, 'code-management.md', undefined, 'merge'));
+  if (!remote) refuse('docs/agents/code-management.md names no remote');
+  const base = remoteDefaultBranch(main, remote);
+  if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
+  const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
+  if (!script || !script.trim()) {
+    refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${remote}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
+  }
+
+  let title;
+  try { title = fs.readFileSync(path.resolve(cwd, drivePath(titleFile)), 'utf8').replace(/\r?\n$/, ''); } catch { refuse(`--title-file "${titleFile}" cannot be read`); }
+  if (title.includes('\0')) refuse('the title holds a NUL byte');
+
+  const ran = spawnSync('sh', ['-c', script, 'sh', pr[1], sha, title], {
+    cwd: main, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: SCRIPT_BOUND_MS, maxBuffer: OUTPUT_BOUND, killSignal: 'SIGKILL', windowsHide: true,
+  });
+  // A child that started and was ended (timeout, output past the bound) carries no verdict: it reads as no answer below.
+  if (ran.error && !ran.pid) fail(`merge: failed: the script could not start (${ran.error.code || ran.error.message})`, { exitCode: 1 });
+  const said = oneLine(ran.stdout || '');
+  const err = oneLine(ran.stderr || '');
+  if (ran.status === 0) {
+    console.log(`merge: merged #${pr[1]} at ${sha}`);
+    return;
+  }
+  if (ran.status === 3) fail(`merge: host-refused #${pr[1]}: ${said || err || 'no message'}`, { exitCode: 3 });
+  if (ran.status === null || ran.status === 4) fail(`merge: no-answer for #${pr[1]}: the host did not answer; read the pull request's merged state${said ? ` (${said})` : ''}`, { exitCode: 4 });
+  fail(`merge: failed #${pr[1]}: the script exited ${ran.status}${said || err ? `: ${said || err}` : ''}`, { exitCode: 1 });
+}
+
+module.exports = { verbMerge };

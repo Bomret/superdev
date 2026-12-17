@@ -3,7 +3,7 @@
 A self-contained **Claude Code plugin** that takes a feature from a rough idea to a verified deploy:
 brainstorm, plan, implement, review, document, pull request, ship, verify, and wrap-up. Beside that chain
 it audits tests, sweeps a repository, reports run status, and publishes a knowledge base. It gives you interview-driven
-vertical slicing, an execution tier sized to the plan, deterministic hook guardrails, and a pluggable
+vertical slicing, an execution tier sized to the plan, a merge that only a recorded consent opens, and a pluggable
 slice store plus code host.
 No prerequisite plugins.
 
@@ -38,8 +38,8 @@ No prerequisite plugins.
                          the shipped tree below, `superdev-view`'s copies only `mods/superdev-view`, both as
                          the release tag holds them
 .github/workflows/     — the CI workflows, each stating what it runs in its own header. The cross-platform
-                         workflow runs the knowledge-base template suite, the write-fence suite, and the test-run guard suite (INV-0236) on Linux, macOS, and
-                         Windows (Git Bash) for every pull request to `main` (ADR 0212, INV-0152). The full-suite workflow
+                         workflow runs the knowledge-base template suite on Linux, macOS, and
+                         Windows (Git Bash) for every pull request to `main` (ADR 0212). The full-suite workflow
                          runs `node scripts/run-tests.js` on Linux for every pull request to `main`.
                          `docs/agents/verification.md` → CI names its check
 plugin/                — the SHIPPED tree: everything a user's install copies, nothing else

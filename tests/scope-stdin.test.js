@@ -20,6 +20,8 @@ after(() => {
 });
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-stdin-'));
+// `consent record` reads only a transcript under <config dir>/projects; every spawned scope.js inherits this config dir.
+process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'claude-config');
 
 // One CLI spawn. `input` is piped and its end closes stdin; `stdin: 'open'` instead hands a pipe nobody ever
 // writes to or closes, so a verb waiting on it is killed by the loose, qualitative bound.
@@ -145,6 +147,20 @@ cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => asser
 // gate check reads one slice body on stdin.
 cases.gate = [[['gate', 'check', '--blocker', '#5=API'], '**Gate:** base #5\n', () => assert.strictEqual(pipedOut, 'open base #5\nunsatisfied\n', 'gate check read the piped body')]];
 
+// consent record reads the consent hook's input on stdin and records a typed ship the transcript shows, which `consent --root` then reads.
+const consentRepo = path.join(tmp, 'consent-repo');
+const consentRoot = path.join(consentRepo, '.superdev', 'scopes', 'c1');
+const consentSession = '11111111-2222-4333-8444-555555555555';
+const consentTranscript = path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', consentRepo.replace(/[^a-zA-Z0-9]/g, '-'), `${consentSession}.jsonl`);
+fs.mkdirSync(path.dirname(consentTranscript), { recursive: true });
+fs.mkdirSync(consentRoot, { recursive: true });
+fs.writeFileSync(path.join(consentRoot, 'ledger.md'), '# Ledger\n\n**Stage:** submitted\n');
+fs.writeFileSync(consentTranscript, JSON.stringify({ type: 'user', message: { role: 'user', content: '/superdev:ship c1' } }) + '\n');
+cases.consent = [[['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', session_id: consentSession, cwd: consentRepo, prompt: '/superdev:ship c1', transcript_path: consentTranscript }),
+  () => assert.strictEqual(cli(['consent', '--root', consentRoot]).stdout.trim(), 'typed', 'consent record recorded the piped typed ship')]];
+cp.spawnSync('git', ['init', '-q'], { cwd: consentRepo });
+for (const argv of [['step', 'set', 'submit', '--root', consentRoot], ['step', 'clear', '--root', consentRoot]]) cli(argv);
+
 for (const verb of stdinVerbs) {
   test(`Every verb that reads piped input has a case in this suite (${verb})`, () => {
     assert.ok(cases[verb], `verb "${verb}" reads piped input and has a case in this suite`);
@@ -189,6 +205,12 @@ test('A verb that reads no piped input runs to completion with its input left op
   const res = cli(['get', 'stage', '--root', root]);
   assert.strictEqual(res.status, 0, res.stderr);
   assert.match(res.stdout, /implementing/, 'get stage printed with its input left open');
+});
+
+test('--help after ci --wait, a boolean flag there, prints usage.', () => {
+  const res = cli(['ci', '--wait', '--help']);
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.ok(res.stdout.includes('usage: node scope.js'), 'ci --wait --help prints the usage');
 });
 
 for (const verb of stdinVerbs) {

@@ -42,7 +42,7 @@ Every commit, merge commit, and pull-request title superdev writes here follows 
   feature's slug where there is a feature (optional otherwise), the subject in the imperative; a body where the change needs one. PRs are **squash-merged**, so
   the pull-request title becomes the commit message on `main`, and semantic-release parses it for the version bump
   and the changelog. A title without a conventional type is silently ignored, and no release happens.
-- **Commit:** `test(merge-guard): cover a merge refused by the commit-msg hook`
+- **Commit:** `test(merge): cover a merge refused by the commit-msg hook`
 - **Merge commit:** `feat(commit-convention): merge slice/commit-convention/02`, its body naming the merged branch
   or commit.
 - **Pull-request title:** `feat(implement): size the execution tier by behavior slices`
@@ -52,8 +52,7 @@ Every commit, merge commit, and pull-request title superdev writes here follows 
 Do not fall back to a token or a raw HTTP call (curl). No `gh` or `jq` on the path, or no authenticated
 `gh` login for `github.com`: push the branch, then print the compare URL
 (`https://github.com/Bomret/superdev/compare/main...<scope-branch>?expand=1`) and the exact `gh` command
-the step would have run. The merge call below degrades the same way: print the exact `gh pr merge` or
-`gh api` REST call and merge nothing. The check-status read below degrades the same way: print the exact `gh api` calls and
+the step would have run. The merge script below degrades the same way: with no `gh` or no authenticated login, it prints the call it would make and merges nothing. The check-status read below degrades the same way: print the exact `gh api` calls and
 judge nothing. The pull-request close below degrades the same way: print the exact `gh pr close` call and close nothing.
 
 ## Merge
@@ -68,20 +67,34 @@ judge nothing. The pull-request close below degrades the same way: print the exa
   `true` for a draft.
 - **Mark ready:** `gh pr ready <number> --repo Bomret/superdev` takes a draft pull request out of draft.
   `/superdev:ship` calls it before the merge under the merge consent.
-- **Merge it, pinned:** `gh pr merge <number> --repo Bomret/superdev --squash --match-head-commit
-  <tested-tip-sha> --subject "$title"` (or `gh api -X PUT repos/Bomret/superdev/pulls/<number>/merge
-  -f merge_method=squash -f commit_title="$title" -f sha=<tested-tip-sha>`), `title` the pull request's title read
-  right before the merge and set from a quoted heredoc as the PR-create line does.
-  `--match-head-commit`/`sha` pins the merge to that sha: GitHub refuses the merge when the head moved since.
-  Pass no check or review bypass option. This repo's own branch protection on `main` is what a merge must
-  never bypass.
-- **A refusal names the reason:** `gh pr merge` exits non-zero and prints GitHub's message. An unmet
-  required review or status check, or a pull request that is already merged or closed, cannot be merged.
-  A head that moved since it was read, or a conflict, refuses the merge too. On the REST call, 405 means the
-  pull request cannot be merged and 409 means the head moved or a conflict exists. `/superdev:ship` then reads
-  every check reported on the pinned sha once (`## Check status`). Where one is still pending, it waits through
-  `scope.js ci --every --wait` and retries the same pinned merge exactly once. Otherwise it relays GitHub's own
-  message to the operator, and merges nothing.
+- **Merge it, pinned:** `scope.js merge` checks the operator's consent for the scope in the same call and
+  runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
+  so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. `<title>` is the pull
+  request's title read right before the merge. The sha pins the merge: GitHub refuses it when the head moved since.
+  The script sends no check or review bypass option. This repo's own branch protection on `main` is what a merge
+  must never bypass. It reads the host's HTTP status from `gh api -i` and ends with one of the exits below.
+
+```sh
+{ command -v gh >/dev/null 2>&1 && gh auth status --hostname github.com >/dev/null 2>&1; } || { echo "gh is absent or holds no login; nothing merged. The call: gh api -i -X PUT repos/Bomret/superdev/pulls/$1/merge -f merge_method=squash -f commit_title=<title> -f sha=$2"; exit 1; }
+out=$(gh api -i -X PUT "repos/Bomret/superdev/pulls/$1/merge" -f merge_method=squash -f "commit_title=$3" -f "sha=$2" 2>&1)
+status=$(printf '%s\n' "$out" | sed -n 's/^HTTP[^ ]* \([0-9][0-9]*\).*/\1/p' | head -n 1)
+case "$status" in
+  200) exit 0 ;;
+  405|409) printf '%s\n' "$out" | tr -d '\r' | sed '1,/^$/d'; exit 3 ;;
+  '') printf '%s\n' "$out"; exit 4 ;;
+  *) printf '%s\n' "$out"; exit 1 ;;
+esac
+```
+
+- **The script's exit contract:** exit 0 means merged. Exit 3 means GitHub refused (405: an unmet required review or
+  status check, or a pull request already merged or closed; 409: the head moved since, or a conflict exists), its
+  stdout carrying GitHub's message. Exit 4 means GitHub gave no answer, so `/superdev:ship` reads the pull request's
+  `merged` state again. Any other status is a failure. `scope.js merge` answers those with exits 0, 3, 4, and 1, and
+  with exit 2 when it refused before it ran the script (no consent, no script, a conductor's stop, or a sha that is
+  not the local tip).
+- **A refusal names the reason:** on exit 3, `/superdev:ship` reads every check reported on the pinned sha once
+  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and runs the same
+  pinned merge exactly once more. Otherwise it relays GitHub's own message to the operator, and merges nothing.
 - **Find an open pull request by its head branch** (a fallback, when no number is on hand):
   `gh pr list --repo Bomret/superdev --head <scope-branch> --state open --json number,headRefName` (or
   `gh api 'repos/Bomret/superdev/pulls?head=Bomret:<scope-branch>&state=open'`).

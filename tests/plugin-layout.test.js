@@ -37,11 +37,12 @@ test('The CommonJS anchor covers plugin/lib/: the nearest package.json above it 
   }
 });
 
-test('No module classifies a test command, and test-guard is the one raw-text hook that denies a runner in a run tree (ADR 0227, ADR 0312).', () => {
+test('No module classifies a test command, and hooks.json registers no PreToolUse hook on Bash, Edit, Write, NotebookEdit, or Agent (ADR 0334).', () => {
   assert.ok(!fs.existsSync(path.join(plugin, 'lib', 'test-runs.js')), 'no test-runs module');
   const hooks = JSON.parse(fs.readFileSync(path.join(plugin, 'hooks', 'hooks.json'), 'utf8'));
-  const bash = hooks.hooks.PreToolUse.find((g) => g.matcher === 'Bash').hooks.map((h) => h.command);
-  assert.ok(bash.some((c) => c.includes('hooks/test-guard.js')), 'hooks.json registers test-guard on PreToolUse(Bash)');
+  assert.deepStrictEqual(hooks.hooks.PreToolUse.filter((g) => g.matcher !== undefined), [], 'every PreToolUse entry runs for every tool');
+  assert.ok(!/(?:merge|test|spawn|tree)-guard/.test(JSON.stringify(hooks)), 'hooks.json names none of the four removed guards');
+  for (const guard of ['merge', 'test', 'spawn', 'tree']) assert.ok(!fs.existsSync(path.join(plugin, 'hooks', `${guard}-guard.js`)), `no ${guard}-guard hook`);
 });
 
 test('No hook refuses a scopetree\'s creation: a run recreates its own absent scopetree with a plain `git worktree add` (ADR 0227).', () => {
@@ -58,13 +59,9 @@ test('superdev sends no operator alert: no hook denies an AskUserQuestion or blo
 test('The export names of each entry point, sorted.', () => {
   const EXPORTS = {
     'hooks/checkout-version-check.js': [],
-    'hooks/merge-guard.js': ['decide'],
     'hooks/scope-prune.js': ['TTL_MS', 'branchNamesFrom', 'main', 'readBranch', 'readHeader', 'readStage', 'selectPrunable'],
     'hooks/slicetree-sweep.js': ['git', 'main', 'selectRemovable'],
-    'hooks/spawn-guard.js': ['OURS', 'decide'],
     'hooks/steer.js': [],
-    'hooks/test-guard.js': ['decide'],
-    'hooks/tree-guard.js': ['decide'],
     'hooks/update-check.js': [],
     'scripts/kb-patch.js': ['merge'],
     'scripts/publish-kb.js': ['addParentLink', 'classifyBackend', 'hashBody',
@@ -148,19 +145,6 @@ test('INV-0068: each hook run as a process acts.', () => {
     git(['commit', '-q', '-m', 'base'], d);
     return d;
   };
-  const ledger = (rows) => '# Ledger — demo\n\n**Stage:** implementing\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    rows.map(([id, st]) => `| ${id} | #${id} | t | behavior | — | ${st} | — |`).join('\n') + '\n';
-  const implementer = (extra) => ({ hook_event_name: 'PreToolUse', agent_id: 'a1', agent_type: 'superdev:implementer', session_id: 's', ...extra });
-
-  // A repository holding a run root `s` with a slicetree `01` and a verification.md of two equal fences.
-  const runRepo = repoIn('run-repo');
-  const runRoot = path.join(runRepo, '.superdev', 'scopes', 's');
-  const slicetree = path.join(runRoot, 'slicetrees', '01');
-  fs.mkdirSync(path.join(slicetree, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(runRoot, 'ledger.md'), ledger([['01', 'in-progress']]));
-  fs.writeFileSync(path.join(slicetree, 'docs', 'agents', 'verification.md'), '# Verification\n\n```sh\nnpm test\n```\n\n```sh\nnpm test\n```\n\n## Test runners\n\n- `node tests/`\n');
-  git(['init', '-q', '-b', 'main'], slicetree);
-
   const pluginRoot = dir('plugin-root');
   fs.mkdirSync(path.join(pluginRoot, '.claude-plugin'));
   fs.writeFileSync(path.join(pluginRoot, '.claude-plugin', 'plugin.json'), JSON.stringify({ version: '0.0.1' }));
@@ -197,20 +181,14 @@ test('INV-0068: each hook run as a process acts.', () => {
   const DIRECT = {
     'checkout-version-check.js': { input: {}, env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PROJECT_DIR: checkoutDir },
       check: (r) => { assert.strictEqual(r.status, 0); assert.strictEqual(JSON.parse(r.stdout).hookSpecificOutput.hookEventName, 'SessionStart', 'reports the mismatching pair'); } },
-    'merge-guard.js': { input: { agent_id: 'a1', tool_input: { command: 'git merge scope' } },
-      check: (r) => { assert.strictEqual(r.status, 2, 'blocks a subagent merge'); assert.match(r.stderr, /subagents must not integrate/); } },
+    'consent.js': { input: { hook_event_name: 'UserPromptSubmit', cwd: os.tmpdir(), prompt: 'a prompt' },
+      check: (r) => { assert.strictEqual(r.status, 0); assert.strictEqual(r.stdout, '', 'prints nothing and lets the prompt through'); } },
     'scope-prune.js': { input: { cwd: pruneRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(pruneScope), 'prunes the gone, closed, stale scope'); } },
     'slicetree-sweep.js': { input: { cwd: sweepRepo },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(!fs.existsSync(sweepTree), 'sweeps the merged-and-worked slice'); } },
-    'spawn-guard.js': { input: { hook_event_name: 'PreToolUse', tool_name: 'Agent', agent_id: 'a1', agent_type: 'superdev:implementer', tool_input: { subagent_type: 'general-purpose', prompt: 'p' } },
-      check: (r) => { assert.strictEqual(r.status, 2, 'refuses a superdev agent spawning another type'); assert.match(r.stderr, /may spawn only Explore, Plan/); } },
     'steer.js': { input: { hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {} }, env: { SUPERDEV_STEER_FILE: steerFile },
       check: (r) => { assert.strictEqual(r.status, 0); assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /layout hint/, 'delivers the pending hint'); } },
-    'test-guard.js': { input: { tool_input: { command: 'node tests/x.test.js' }, cwd: slicetree },
-      check: (r) => { assert.strictEqual(r.status, 2, 'denies a listed runner outside scope.js'); assert.match(r.stderr, /scope\.js test path/); } },
-    'tree-guard.js': { input: implementer({ tool_name: 'Write', cwd: runRepo, tool_input: { file_path: path.join(runRepo, 'a.txt'), content: 'x' } }),
-      check: (r) => { assert.strictEqual(r.status, 2, 'refuses a write into the main checkout'); } },
     'update-check.js': { input: {}, nodeArgs: ['--require', path.join(__dirname, 'fixtures', 'stub-https-get.js')], env: { CLAUDE_PLUGIN_ROOT: pluginRoot, CLAUDE_PLUGIN_DATA: updateData, STUB_HTTPS_MARKER: updateMarker },
       check: (r) => { assert.strictEqual(r.status, 0); assert.ok(fs.existsSync(path.join(updateData, '.update-check')), 'stamps the check'); assert.ok(fs.readFileSync(updateMarker, 'utf8').length > 0, 'the https.get stub ran'); } },
   };
@@ -232,18 +210,57 @@ test('Both SessionStart version hooks take the release pattern from lib/release-
 });
 
 // The scan takes a root, so the fixture is a temporary tree outside plugin/.
-test('INV-0187: no shipped file but merge-guard\'s and test-guard\'s raw-text checks and the steering module\'s stop check read a Bash call\'s `tool_input.command` (ADR 0227, ADR 0316).', () => {
+test('INV-0255: no `.js` file under plugin/ reads a Bash call\'s `tool_input.command` (ADR 0334).', () => {
   const READS = /\b(?:ti|tool_input|toolInput)\s*(?:\??\.\s*command\b|\[\s*['"]command['"]\s*\])|\{[^}]*\bcommand\b[^}]*\}\s*=\s*(?:input\.)?(?:ti|tool_input)\b/;
   const readers = (root) => fs.readdirSync(root, { recursive: true })
     .filter((f) => f.endsWith('.js') && READS.test(fs.readFileSync(path.join(root, f), 'utf8')))
     .map((f) => f.split(path.sep).join('/')).sort();
-  assert.deepStrictEqual(readers(plugin), ['hooks/merge-guard.js', 'hooks/test-guard.js', 'lib/steering.js'], 'only merge-guard, test-guard, and the steering module read a Bash call\'s command');
-  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-0187-'));
+  assert.deepStrictEqual(readers(plugin), [], 'no hook, module, or script reads a Bash call\'s command');
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'inv-0255-'));
   try {
     fs.writeFileSync(path.join(T, 'reader.js'), "const cmd = input.tool_input.command;\n");
+    fs.writeFileSync(path.join(T, 'bracket.js'), "const cmd = input.tool_input['command'];\n");
+    fs.writeFileSync(path.join(T, 'destructure.js'), "const { command } = input.tool_input;\n");
     fs.writeFileSync(path.join(T, 'plain.js'), "const p = input.tool_input.prompt;\n");
-    assert.deepStrictEqual(readers(T), ['reader.js'], 'a file reading tool_input.command is found');
+    assert.deepStrictEqual(readers(T), ['bracket.js', 'destructure.js', 'reader.js'], 'a file reading tool_input.command is found');
   } finally {
     fs.rmSync(T, { recursive: true, force: true });
+  }
+});
+
+// ADR 0333: a chain command is a thin entry that dispatches its step agent, and the agent's body ends on a step marker.
+test('verify-ship and wrap-up each run as a step agent: the skill dispatches superdev:<step>-step through step-dispatch.md, and the agent body carries the marker contract.', () => {
+  for (const step of ['verify-ship', 'wrap-up']) {
+    const skill = fs.readFileSync(path.join(plugin, 'skills', step, 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes('references/step-dispatch.md'), `${step} skill reads step-dispatch.md`);
+    assert.ok(skill.includes(`superdev:${step}-step`), `${step} skill names its agent`);
+    assert.ok(skill.split('\n').length < 80, `${step} skill is a thin entry`);
+    const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
+    assert.match(agent, new RegExp(`^---\\nname: ${step}-step\\ndescription: .+\\ntools: Read, Edit, Write, Bash, Grep, Glob\\nmodel: inherit\\n---`), `${step}-step frontmatter`);
+    assert.ok(!agent.includes('### No `Agent` tool'), `${step}-step dispatches no worker, so it carries no depth check`);
+    assert.ok(agent.includes('Refresh `<run-root>/run.lock` per'), `${step}-step refreshes the run lock as an act`);
+    assert.ok(agent.includes('A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block'), `${step}-step blocks its step before a conducted question`);
+    assert.ok(skill.includes('`start:` `typed`') && !skill.includes('chain-start'), `${step} skill dispatches with start: typed and reads no chain-start token`);
+    for (const heading of ['### A question for the operator', '### The marker']) assert.ok(agent.includes(heading), `${step}-step has ${heading}`);
+    assert.ok(agent.includes('step: question'), `${step}-step relays a question`);
+  }
+  const verify = fs.readFileSync(path.join(plugin, 'agents', 'verify-ship-step.md'), 'utf8');
+  assert.ok(verify.includes('`step: next wrap-up <scope>`'), 'verify-ship\'s settled exit ends on step: next wrap-up');
+  assert.ok(verify.includes('**The wrap-up start** of §6, and no other exit'), 'only the true settled exit starts wrap-up');
+  const wrap = fs.readFileSync(path.join(plugin, 'agents', 'wrap-up-step.md'), 'utf8');
+  assert.ok(wrap.includes('`step: done closed`'), 'wrap-up ends on step: done closed');
+});
+
+test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL.md names `superdev:<step>-step` (ADR 0333).', () => {
+  const steps = fs.readdirSync(path.join(plugin, 'agents')).filter((n) => /-step\.md$/.test(n)).map((n) => n.replace(/-step\.md$/, ''));
+  assert.ok(steps.length > 0, 'a step agent exists');
+  for (const step of steps) {
+    const skill = fs.readFileSync(path.join(plugin, 'skills', step, 'SKILL.md'), 'utf8');
+    assert.ok(skill.includes(`superdev:${step}-step`), `skills/${step}/SKILL.md dispatches superdev:${step}-step`);
+    assert.ok(skill.includes('references/step-dispatch.md'), `skills/${step}/SKILL.md dispatches through step-dispatch.md`);
+    const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
+    for (const [, rel] of agent.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/((?:references|skills|agents)\/[\w./-]+\.md)/g)) {
+      assert.ok(fs.existsSync(path.join(plugin, rel)), `${step}-step names ${rel}, which exists`);
+    }
   }
 });

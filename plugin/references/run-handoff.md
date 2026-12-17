@@ -62,8 +62,11 @@ result or that none ran, and each failing test a slice named as inherited.
 base`; `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`). The next command is `/superdev:review
 <BASE-sha>..<branch>` with the real commit substituted, for every scope whatever its slice types.
 
-**Start the review.** Applies once every slice is on the scope branch and this handoff's closer and publish ran. Start
-that command per `response-shapes.md`'s `## The chain start`. A started review leaves this command nothing to print.
+**Start the review.** Applies once every slice is on the scope branch and this handoff's closer and publish ran, on a
+chain start that `response-shapes.md`'s `## The chain start` allows. Dispatch the `superdev:review-step` agent through
+`step-dispatch.md`, with `start:` `chained`, `<scope-slug>`'s run root and scopetree, the resolved range as `arguments:`, and this run's
+posture, and call no Skill tool. A dispatched review leaves this command nothing to print, and its marker decides what
+follows.
 
 **Print the next command.** Applies to every exit that starts no review, a failed start included. Print the resolved
 command, plus one line on what it does: review the integrated scope against the DoD, with `/superdev:ship` merging it. This line fills the Next block that closes the message, so it comes last. The exit stops

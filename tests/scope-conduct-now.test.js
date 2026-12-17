@@ -92,6 +92,67 @@ test('an unfinished subagent silent for longer than three newer finished ones is
   assert.match(line, /^alpha now: superdev:doc-reader Read "\/f3" done \d+ seconds ago \(\+1 running, oldest 1 hours ago Grep\)$/);
 });
 
+test('a running step agent and its unfinished workers head the Now line, nested transcripts read from the one subagents directory', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Agent', { description: 'review', subagent_type: 'superdev:review-step' }, 300000)]));
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'final review', subagent_type: 'superdev:final-reviewer' }, 200000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false });
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 10000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  s.agent('w2', jsonl([use('w2c', 'Grep', { pattern: 'y' }, 20000)]), { agentType: 'superdev:simplicity-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  s.agent('w3', jsonl([use('w3c', 'Grep', { pattern: 'z' }, 90000), result('w3c', 80000)]), { agentType: 'superdev:doc-reader', parentAgentId: 'step', spawnDepth: 2, finished: true });
+  const [line] = s.now();
+  assert.match(line, /^alpha now: \[step review-step; workers final-reviewer, simplicity-reviewer\] superdev:final-reviewer Read "\/x" running \d+ seconds ago \(\+\d+ running, oldest 5 minutes ago Agent\)$/);
+});
+
+test('a worker is an unfinished subagent whose parentAgentId is the running step agent', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Read', { file_path: '/a' }, 60000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false });
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 10000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  s.agent('o1', jsonl([use('o1c', 'Read', { file_path: '/y' }, 20000)]), { agentType: 'superdev:implementer', parentAgentId: 'gone', spawnDepth: 2, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers final-reviewer\] /);
+});
+
+test('a finished step agent heads no Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Read', { file_path: '/a' }, 60000), result('s1', 59000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: true });
+  assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago$/);
+});
+
+test('an unfinished step agent last written before the controller\'s newest call is an interrupted step and heads no Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Read', { file_path: '/a' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, Date.now() / 1000 - 3600);
+  assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago \(\+1 running, oldest 10 minutes ago Read\)$/);
+});
+
+test('an unfinished step agent silent in one long worker call still heads the Now line while its worker is being written', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'final review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, Date.now() / 1000 - 3600);
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 2000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers final-reviewer\] /);
+});
+
+test('an interrupted step whose unfinished worker is also stale heads no Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  const old = Date.now() / 1000 - 3600;
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'final review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, old);
+  s.agent('w1', jsonl([use('w1c', 'Read', { file_path: '/x' }, 590000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false }, old);
+  assert.match(s.now()[0], /^alpha now: controller Bash "ls" running \d+ seconds ago \(\+2 running, oldest 10 minutes ago Agent\)$/);
+});
+
+test('a step agent silent while a depth-2 descendant is being written still heads the Now line', () => {
+  const s = setup({ live: ID });
+  s.main(jsonl([use('t1', 'Bash', { command: 'ls' }, 5000)]));
+  const old = Date.now() / 1000 - 3600;
+  s.agent('step', jsonl([use('s1', 'Agent', { description: 'review', subagent_type: 'superdev:final-reviewer' }, 600000)]), { agentType: 'superdev:review-step', spawnDepth: 1, finished: false }, old);
+  s.agent('w1', jsonl([use('w1c', 'Agent', { description: 'dig', subagent_type: 'superdev:doc-reader' }, 590000)]), { agentType: 'superdev:final-reviewer', parentAgentId: 'step', spawnDepth: 2, finished: false }, old);
+  s.agent('d1', jsonl([use('d1c', 'Read', { file_path: '/y' }, 2000)]), { agentType: 'superdev:doc-reader', parentAgentId: 'w1', spawnDepth: 3, finished: false });
+  assert.match(s.now()[0], /^alpha now: \[step review-step; workers/);
+});
+
 test('with live unset and session set, an unanswered last call reads ended, never running', () => {
   const s = setup({ session: ID });
   s.main(jsonl([use('t1', 'Bash', { command: 'sleep 1' }, 60000)]));

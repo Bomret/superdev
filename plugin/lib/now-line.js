@@ -16,6 +16,9 @@ const META_CAP = 4 * 1024;
 const MAX_UNFINISHED = 16;
 const LINE_MAX = 240;
 const TARGET_MAX = 80;
+const MAX_WORKERS = 4;
+const STEP_RE = /^superdev:[a-z][a-z-]*-step$/;
+const unprefixed = (t) => t.replace(/^superdev:/, '');
 const TARGET_KEYS = ['command', 'file_path', 'pattern', 'url', 'description', 'subagent_type'];
 
 // The first `n` code points of `s`; a code-point slice never splits a surrogate pair.
@@ -121,7 +124,8 @@ function subagentFiles(dir) {
     let meta = null;
     try { meta = JSON.parse(readCapped(file.replace(/\.jsonl$/, '.meta.json'), META_CAP)); } catch { /* no meta */ }
     const actor = meta && typeof meta.agentType === 'string' && meta.agentType ? meta.agentType : 'agent';
-    const f = { file, actor, mtime };
+    const parent = meta && typeof meta.parentAgentId === 'string' ? meta.parentAgentId : null;
+    const f = { file, actor, id: n.slice('agent-'.length, -'.jsonl'.length), parent, mtime, running: !(meta && meta.finished === true) };
     if (meta && meta.finished === true) { if (!finished || mtime > finished.mtime) finished = f; } else unfinished.push(f);
   }
   unfinished.sort((a, b) => b.mtime - a.mtime);
@@ -144,14 +148,33 @@ function nowLine(name, fields, now, age) {
   if (main === null) return done('unknown (no transcript)');
   let calls;
   try { calls = callsOf(readEntries(main), 'controller'); } catch { return done('unknown (transcript unreadable)'); }
-  for (const { file, actor } of subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'))) {
+  // A nested subagent's transcript sits in the same subagents directory as its parent's (meta `parentAgentId`), so one read covers
+  // a step agent and the workers beneath it.
+  const steps = [];
+  const workers = [];
+  const files = subagentFiles(path.join(path.dirname(main), id.toLowerCase(), 'subagents'));
+  // A step agent the controller's newest call postdates, with a meta still unfinished, was interrupted unless it or a running worker at any depth
+  // beneath it wrote since: a running one writes after the call that dispatched it, or waits in a worker that does.
+  const controllerAt = calls.reduce((m, c) => Math.max(m, c.at), 0);
+  const byId = new Map(files.map((w) => [w.id, w]));
+  const beneath = (w, id) => {
+    for (let p = w.parent, hops = 0; p && hops < files.length; p = byId.has(p) ? byId.get(p).parent : null, hops += 1) if (p === id) return true;
+    return false;
+  };
+  const written = (f) => f.mtime >= controllerAt || files.some((w) => w.running && w.mtime >= controllerAt && beneath(w, f.id));
+  for (const f of files) if (f.running && STEP_RE.test(f.actor) && written(f)) steps.push(f);
+  for (const { file, actor, parent, running } of files) {
+    if (running && !STEP_RE.test(actor) && steps.length && parent === steps[0].id) workers.push(unprefixed(actor));
     try { calls.push(...callsOf(readEntries(file), actor)); } catch { /* an unreadable subagent file is skipped */ }
   }
   if (!calls.length) return done('unknown (no call in the last 1 MB)');
   const newest = calls.reduce((a, b) => (b.at > a.at ? b : a));
   const live = Boolean(fields.live);
   const state = !live ? 'ended' : newest.answered ? 'done' : 'running';
-  let text = `${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
+  // The running step agent heads the line, with the types of the workers still running beneath it.
+  const uniq = [...new Set(workers)].sort().slice(0, MAX_WORKERS);
+  const head = live && steps.length ? `[step ${unprefixed(steps[0].actor)}${uniq.length ? `; workers ${uniq.join(', ')}` : ''}] ` : '';
+  let text = `${head}${newest.actor} ${newest.tool} "${target(newest.input)}" ${state} ${age(newest.iso, now)}`;
   const others = calls.filter((c) => c !== newest && !c.answered);
   if (live && others.length) {
     const oldest = others.reduce((a, b) => (b.at < a.at ? b : a));
