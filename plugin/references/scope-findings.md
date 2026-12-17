@@ -203,7 +203,7 @@ SendMessage, with its context intact, in place of a fresh `superdev:implementer`
 - the resume fails, is denied, or ends other than `completed`. The fresh dispatch then carries the cycle's complete
   fix list.
 
-**The resumed run's own end comes first.** Applies to a resumed implementer. Wait for its reply before the
+**The resumed run's reply comes first.** Applies to a resumed implementer. Wait for its reply before the
 re-review, per `delegation.md`'s **Waiting for a child**.
 
 **The resume message.** Applies to every warm cycle's implementer resume and to every continued reviewer's resume

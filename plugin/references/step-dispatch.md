@@ -36,8 +36,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 **One act per return.** Applies to every result the main loop receives from a step agent. Act on each return once, through **The marker**. Each result below counts as its bullet states.
 
 - **A launch result is no return.** The `Agent` call's async-launch result is no return and no **A failed return**. Wait for the completion **The dispatch call** calls the same return, and start no second dispatch of the step meanwhile.
-- **A copy changes nothing.** A further copy of one return, a hand-back or a task notification, starts, asks, and prints nothing more, whatever its marker kind.
-- **A late return.** A return that arrives after the main loop acted on that agent's terminal return is printed in no part and acted on in no part. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
+- **A copy or a late return changes nothing.** A further copy of one return (a hand-back or a task notification), and a return that arrives after the main loop acted on that agent's terminal return, are printed in no part and acted on in no part, whatever their marker kind. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
 - **One message.** The main loop sends a step agent a message only through **The relay**.
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
@@ -66,7 +65,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, review or document at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
+**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
 
 - **Attended, from `ship-step`**: ask the question through **The relay** after the registration.
 - **Attended, from any other step**: after the registration, ask the question with one `AskUserQuestion`, and send the answer to no agent. **The answer** acts on it.

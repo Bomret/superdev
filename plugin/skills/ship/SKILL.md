@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Start only when the operator typed it, asked for it, said yes to submit-pr's ship question, a clean review or document pass at `submitted` started it under carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the merge verb — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
+description: Start only when the operator typed it, asked for it, said yes to a ship question, a clean review or document pass at `submitted` started it under carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the merge verb — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
 argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this repo)]  [--unattended | --conducted]"
 ---
 
