@@ -126,6 +126,21 @@ test('a tag a fetch auto-follows raises nothing', () => {
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
 });
 
+test('a tag moved with tag -f or deleted is reported', () => {
+  const f = fresh();
+  git(f.repo, 'tag', 'v2');
+  git(f.repo, 'tag', 'v3');
+  git(f.repo, 'commit', '-q', '--allow-empty', '-m', 'next');
+  f.baseline('d6');
+  git(f.repo, 'tag', '-f', 'v2');
+  git(f.repo, 'tag', '-d', 'v3');
+  const r = f.after('d6');
+  assert.strictEqual(r.status, 0, r.stderr);
+  const b = f.bullets().join('\n');
+  assert.match(b, /ref refs\/tags\/v2 moved/);
+  assert.match(b, /ref refs\/tags\/v3 deleted/);
+});
+
 test('a non-base branch moved onto the scope tip is reported', () => {
   const f = fresh();
   git(f.repo, 'branch', 'other-b');

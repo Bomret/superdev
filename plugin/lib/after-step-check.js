@@ -3,7 +3,7 @@
 // after-step-check.js: the `check baseline` and `check after` verbs (INV-0256, ADR 0334). The baseline records the main checkout's
 // HEAD, status, `.git/config`, `.git/hooks/`, refs, and worktree list, with the run roots live at that moment, under the run
 // root keyed to a dispatch id. The check consumes it and reports each difference no live run's own work explains as one
-// `**Degraded:**` bullet, and the chain goes on. A baseline that is missing, or a git call that fails or outlasts its bound,
+// `**Degraded:**` bullet, and the chain goes on. A tag added since the baseline is no difference: a fetch auto-follows tags. A baseline that is missing, or a git call that fails or outlasts its bound,
 // reads `not checked <reason>`, never clean (INV-0009).
 
 const fs = require('fs');
@@ -175,7 +175,7 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
   const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
   const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
-  const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ref.startsWith('refs/tags/') || ref.startsWith('refs/superdev/') || ref.startsWith('refs/superdev-seen/') || ownedRef(ref);
+  const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ref.startsWith('refs/superdev/') || ref.startsWith('refs/superdev-seen/') || ownedRef(ref);
   const short = (o) => o.slice(0, 7);
 
   // The own merge: the new tip holds this run's scope tip, or has its tree, or is the fetched remote base.
@@ -205,7 +205,9 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
     if (base.hooks[f] !== now.hooks[f]) found.push(`.git/hooks/${f} ${f in base.hooks ? (f in now.hooks ? 'changed' : 'removed') : 'added'}`);
   }
   for (const ref of new Set([...Object.keys(base.refs), ...Object.keys(now.refs)])) {
-    if (exemptRef(ref) || base.refs[ref] === now.refs[ref]) continue;
+    // A tag added since the baseline is what a refspec-less fetch auto-follows; a moved or deleted tag stays reported.
+    const addedTag = ref.startsWith('refs/tags/') && !(ref in base.refs);
+    if (addedTag || exemptRef(ref) || base.refs[ref] === now.refs[ref]) continue;
     if (!(ref in base.refs)) found.push(`ref ${ref} added at ${short(now.refs[ref])}`);
     else if (!(ref in now.refs)) found.push(`ref ${ref} deleted (was ${short(base.refs[ref])})`);
     else if (!(ref.startsWith('refs/heads/') && ownMerge(ref, now.refs[ref]))) found.push(`ref ${ref} moved from ${short(base.refs[ref])} to ${short(now.refs[ref])}`);
