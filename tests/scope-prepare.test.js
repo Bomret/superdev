@@ -264,9 +264,9 @@ test('A listing git cannot produce, from a directory outside any repository, kee
 test('An interrupt ends every process the command started.', () => {
   const pid = path.join(D, 'pid');
   const mark = path.join(D, 'mark');
-  // The `gone` poll is a verdict window (VERDICT_WINDOW_MS) shorter than the child's life (PROBE_LIFE_S), so a leaked child fails the case.
+  // The verb's end and the `gone` poll are verdict windows (VERDICT_WINDOW_MS) shorter than the child's life (PROBE_LIFE_S), so a leaked child fails the case.
   const hang = worktree(repo, 'hang', section(`\`sleep ${PROBE_LIFE_S} & echo $! > "${pid}"; touch "${mark}"; wait\``));
-  const driver = spawnDecided('bash', ['-c', `node "${scopePath}" prepare "${hang}" 2>/dev/null & V=$!; for i in $(seq ${SPAWN_CEILING_MS / 50}); do [ -e "${mark}" ] && break; sleep 0.05; done; kill -TERM $V; wait $V; echo "status $?"; for i in $(seq ${VERDICT_WINDOW_MS / 100}); do kill -0 $(cat "${pid}") 2>/dev/null || { echo gone; exit 0; }; sleep 0.1; done; kill -9 $(cat "${pid}"); echo alive`], { cwd: repo, encoding: 'utf8' }, 'the interrupt driver');
+  const driver = spawnDecided('bash', ['-c', `node "${scopePath}" prepare "${hang}" 2>/dev/null & V=$!; for i in $(seq ${SPAWN_CEILING_MS / 50}); do [ -e "${mark}" ] && break; sleep 0.05; done; kill -TERM $V; for i in $(seq ${VERDICT_WINDOW_MS / 100}); do kill -0 $V 2>/dev/null || break; sleep 0.1; done; kill -0 $V 2>/dev/null && { kill -9 $V $(cat "${pid}") 2>/dev/null; echo alive; exit 0; }; wait $V; echo "status $?"; for i in $(seq ${VERDICT_WINDOW_MS / 100}); do kill -0 $(cat "${pid}") 2>/dev/null || { echo gone; exit 0; }; sleep 0.1; done; kill -9 $(cat "${pid}"); echo alive`], { cwd: repo, encoding: 'utf8' }, 'the interrupt driver');
   assert.match(driver.stdout, /status 143/, 'the verb exits 128 plus the signal: ' + driver.stdout + driver.stderr);
   assert.equal(driver.stdout.trim().split('\n').pop(), 'gone', "the command's background child is ended");
 });

@@ -47,11 +47,14 @@ function boundFromSamples(sample) {
 // site needs its own.
 const SPAWN_CEILING_MS = 120000;
 // A verdict window is a wait a case configures to see whether something ends (a leaked child, a hung process), and it is no
-// hang guard. It stays a quarter of the ceiling, so a driver that runs two such waits in turn ends inside its
-// `spawnDecided` bound, and every probe child the window watches lives `PROBE_LIFE_S`, four windows, so a child that leaks
-// is still alive when the window closes and the case fails. A window longer than its probe's life would pass a leak.
+// hang guard. It stays a quarter of the ceiling, so a driver that runs three such waits in turn (the verb's end, the
+// child's appearance, the child's end) ends inside its `spawnDecided` bound. Every probe child lives `PROBE_LIFE_S`, three
+// ceilings: the probe outlives every wait before the verdict, the window, and the driver's own bound, so a child that
+// leaks is still alive when the window closes and the case fails, whichever timer fires first. A driver waits for the
+// verb through a polled `kill -0` loop of one window, never a bare `wait`, so a leak reaches its own `alive` branch, and
+// that branch kills each leaked probe before it prints.
 const VERDICT_WINDOW_MS = SPAWN_CEILING_MS / 4;
-const PROBE_LIFE_S = (4 * VERDICT_WINDOW_MS) / 1000;
+const PROBE_LIFE_S = (3 * SPAWN_CEILING_MS) / 1000;
 function spawnDecided(command, args, opts = {}, label = `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80)) {
   const result = spawnSync(command, args, { ...opts, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(result, label);

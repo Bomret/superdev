@@ -186,8 +186,11 @@ const firstMoment = (sig) => {
       const waitFor = n === rounds ? 'spid' : 'pid';
       const out = bash(`alive() { for f in pid spid late; do [ -s ${k}/$f ] && kill -0 $(<${k}/$f) 2>/dev/null && return 0; done; return 1; };` +
         ` rm -f ${k}/pid ${k}/spid ${k}/late; node ${scopePath} test full & V=$!;` +
-        ` while [ ! -s ${k}/${waitFor} ]; do sleep 0.01; done; [ -s ${k}/spid ] && echo running; kill -${sig} $V; wait $V;` +
-        ` for i in $(seq ${VERDICT_WINDOW_MS / 20}); do alive || break; sleep 0.02; done; sleep 0.1; alive && { echo alive; exit 0; }; echo gone`);
+        ` while [ ! -s ${k}/${waitFor} ]; do sleep 0.01; done; [ -s ${k}/spid ] && echo running; kill -${sig} $V;` +
+        ` for i in $(seq ${VERDICT_WINDOW_MS / 20}); do kill -0 $V 2>/dev/null || break; sleep 0.02; done;` +
+        ` kill -0 $V 2>/dev/null && { kill -9 $V $(cat ${k}/pid ${k}/spid ${k}/late 2>/dev/null) 2>/dev/null; echo alive; exit 0; }; wait $V;` +
+        ` for i in $(seq ${VERDICT_WINDOW_MS / 20}); do alive || break; sleep 0.02; done; sleep 0.1;` +
+        ` alive && { for f in pid spid late; do [ -s ${k}/$f ] && kill -9 $(<${k}/$f) 2>/dev/null; done; echo alive; exit 0; }; echo gone`);
       assert.equal(out.stdout.trim().split('\n').pop(), 'gone', 'SIG' + sig + ' right after the start, round ' + n + ': no child is left running: ' + out.stdout + out.stderr);
       assert.deepEqual(lines(), [], 'SIG' + sig + ' right after the start, round ' + n + ': no line is written');
       if (out.stdout.includes('running')) withChild++;
