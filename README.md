@@ -266,7 +266,7 @@ cd superdev
 claude --plugin-dir ./plugin
 ```
 
-A checkout loaded this way runs its working tree, not the release, so a half-edited hook fires on
+A checkout loaded this way runs its working tree, not the release, so a half-edited guardrail hook fires on
 the very run that edits it.
 
 A session started in a superdev checkout without `--plugin-dir ./plugin` runs the installed release. When
