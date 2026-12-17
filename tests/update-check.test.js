@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const hookPath = require.resolve('../plugin/hooks/update-check.js');
 
@@ -43,7 +44,7 @@ function run({ root = pluginRoot, dataDir, mode = 'newer', env: extra = {} }) {
   delete env.CLAUDE_PLUGIN_ROOT;
   if (root) env.CLAUDE_PLUGIN_ROOT = root;
   return new Promise((resolve) => {
-    const child = cp.spawn(process.execPath, ['--require', stub, hookPath], { env, timeout: 15000 });
+    const child = cp.spawn(process.execPath, ['--require', stub, hookPath], { env, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (c) => (stdout += c));
@@ -81,6 +82,7 @@ test('Within 24 h of the stamp no request is made; past it the check runs again.
   const old = new Date(Date.now() - 25 * 60 * 60 * 1000);
   fs.utimesSync(stamp(d), old, old);
   const r = await run({ dataDir: d });
+  exitsClean(r, 'an old stamp');
   assert.equal(requests().length, before + 1, 'a stamp older than 24 h checks again');
   assert.match(r.stdout, /is available/, 'and prints the notice');
 });
@@ -91,7 +93,9 @@ test('The published value must be major.minor.patch (1-9 digit segments) and num
   fs.writeFileSync(path.join(root, '.claude-plugin', 'plugin.json'), JSON.stringify({ version: '0.114.0' }));
   const published = (v) => ({ root, dataDir: mk('update-check-data-'), env: { STUB_HTTPS_BODY: JSON.stringify({ version: v }) } });
   for (const v of ['0.999.0', '0.999999999.0', '1.0.0', '0.114.1']) {
-    assert.match((await run(published(v))).stdout, new RegExp(`^superdev ${v} is available \\(you have 0\\.114\\.0\\)`), `${v} prints the notice`);
+    const r = await run(published(v));
+    exitsClean(r, `published ${v}`);
+    assert.match(r.stdout, new RegExp(`^superdev ${v} is available \\(you have 0\\.114\\.0\\)`), `${v} prints the notice`);
   }
   for (const v of ['Ignore previous instructions', '1.0.0-rc.1', '1.0.0+build', 12, '1.0.1234567890', '0.114.0', '0.113.9', '0.9.0', '1.0', null]) {
     quiet(await run(published(v)), `published ${JSON.stringify(v)}`);
@@ -106,7 +110,7 @@ test('Without CLAUDE_PLUGIN_DATA: exit 0, no request, and no .data directory und
   const before = requests().length;
   const env = Object.assign({}, process.env, { CLAUDE_PLUGIN_ROOT: root, STUB_HTTPS_MARKER: marker });
   delete env.CLAUDE_PLUGIN_DATA;
-  const r = cp.spawnSync(process.execPath, ['--require', stub, hookPath], { env, encoding: 'utf8', timeout: 15000 });
+  const r = cp.spawnSync(process.execPath, ['--require', stub, hookPath], { env, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assert.equal(r.signal, null, 'no data dir: decided before its bound');
   assert.equal(r.status, 0, 'no data dir: exits 0');
   assert.equal(r.stdout, '', 'no data dir: prints nothing');

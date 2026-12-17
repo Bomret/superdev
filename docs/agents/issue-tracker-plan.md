@@ -17,10 +17,21 @@ The calls `/superdev:plan` makes on `Bomret/superdev` and no other command makes
 - **Check the CLI version first.** Before the first write, run `gh --version`. A version older than
   2.94.0 stops `/plan` before any write, naming 2.94.0 as the minimum (*Tooling* in
   `docs/agents/issue-tracker.md`).
+- **The sub-issue cap first.** Before any create, count the slices the anchor would hold: on a new plan the
+  plan's slices, on an append the anchor's children (**List feature slices**) plus the new slices, plus the
+  former lone slice where append creates the epic. GitHub holds at most 100 sub-issues under one parent, so
+  more than 100 is a refusal naming the count, and no issue is created.
 - **Labels exist first.** Before the first issue that carries a label, run **Create a missing label** for
-  the feature label, the release label (`released`), the status labels (`ready`, `in-progress`,
-  `in-review`, `blocked`), the `behavior`/`mechanical`/`docs` set, `epic`, `triage`, and `intent`. Labels
-  are addressed by name, so nothing else catches a missing one.
+  the feature's type label (`type:<type>`, the change type of its Scope name), the release label
+  (`released`), the status labels (`ready`, `in-progress`, `in-review`, `blocked`), the
+  `behavior`/`mechanical`/`docs` set, `epic`, `triage`, and `intent`. Labels are addressed by name, so
+  nothing else catches a missing one. No per-feature label is created.
+- **The anchor's identity.** The anchor's create carries the type label among its labels and the
+  `**Scope:** <type>/<slug>` line in its body, beside the other anchor lines. A slice's create carries
+  neither. Read both back with **Read a slice**: a `labels` list without the type label, or a body without
+  the Scope line, is a failed write, named with the exact call that repairs it (`gh issue edit <n> --repo
+  Bomret/superdev --add-label "type:<type>"`, or **Edit an issue's body** appending the Scope line), and
+  ends `/plan` reporting failure, as a failed sub-issue link does.
 - **Create an issue:** `gh issue create --repo Bomret/superdev --title "$title" --body-file - --label
   "<labels>" --assignee <assignee>`, the specification and acceptance checklist on stdin. Set `title`
   first from a quoted heredoc (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), so a backtick or
@@ -49,6 +60,8 @@ Each is a body edit of the **anchor issue's own** body through **Edit an issue's
 relation, so the slice-level and feature-level relations never collide on one issue. Each write's read-back
 looks for the line it appended or revised.
 
+- **The Scope line** is no edit: the anchor's create body carries it (**The anchor's identity**), and only
+  append's single-slice promotion moves it afterwards.
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
 - **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
   or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
@@ -56,7 +69,7 @@ looks for the line it appended or revised.
   repair, and never edit it afterwards. Then run **Create a missing label** for `repair` (color `d93f0b`)
   and add it to the repair's anchor with `gh issue edit <anchor> --repo Bomret/superdev --add-label
   repair`, and read it back (**Read every label write back**): a read-back that lacks `repair` is
-  reported, because **List the repair anchors** cannot find that repair once its feature label is gone.
+  reported, because **List the repair anchors** finds a closed repair by that label alone.
   Nothing is written to the original anchor.
 - **Record the Absorbs line:** append `**Absorbs:** #<n>[, #<n>]` (every absorbed record's reference),
   revising the line in place on an append that absorbs more.
@@ -70,7 +83,7 @@ looks for the line it appended or revised.
 
 **Connect an absorbed record:** post a comment on the record through the store document's triage record
 **Comment on it** call, its text from a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`). The text names the scope
-anchor as `#<anchor>` and the feature label, and names no pull-request URL. No native link is written: the anchor's Absorbs line already
+anchor as `#<anchor>` and its Scope name, and names no pull-request URL. No native link is written: the anchor's Absorbs line already
 creates a timeline cross-reference on the record.
 
 ## Assignee
@@ -125,11 +138,14 @@ tag, and a body still holding a slice-id tag is a failed write.
   (**Link a slice to its epic**). It also makes the former lone slice, open or closed, a sub-issue of the
   new epic with `gh issue edit <lone> --repo Bomret/superdev --parent <epic>`, so the epic stays the
   feature's one root, and reads that parent back the same checked way. The lone issue is never edited
-  otherwise, with two exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
-  `**Absorbs:**`, `**Intent:**`, and `**Structural:**` lines **migrate to the new epic's own body** and are removed from the
-  lone issue, since the epic is the anchor now, and where a Repairs line migrates, its `repair` label moves
-  too. The epic's read-back looks for each migrated line, and the lone issue's for each line's absence. The
-  new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone issue loses it
+  otherwise, with three exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`,
+  `**Absorbs:**`, `**Intent:**`, `**Structural:**`, and `**Scope:**` lines **migrate to the new epic's own
+  body** and are removed from the lone issue, since the epic is the anchor now, its type label moves to the
+  epic, and where a Repairs line migrates, its `repair` label moves too. The epic's read-back looks for each
+  migrated line, and the lone issue's for each line's absence. The new epic is created carrying the type
+  label (**The anchor's identity**), and the lone issue loses it through `gh issue edit <lone> --repo
+  Bomret/superdev --remove-label "type:<type>"`, read back (**Read every label write back**): a type label
+  left on the lone issue is a failed write, and ends `/plan` reporting failure. The new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone issue loses it
   through `gh issue edit <lone> --repo Bomret/superdev --remove-label repair`, read back (**Read every label
   write back**): a `repair` left on the lone issue is reported. Every criterion copied from the lone slice's
   `acceptance` takes the lone slice's `#<n>` as its tag (`plan-authoring.md` → *Extending a single-slice
@@ -143,13 +159,14 @@ The issue number is server-assigned, unique, and stable, so append names no cont
 
 ## When a skill says "write slices to the store"
 
-**≥2 slices**: create the epic first (global DoD), then one issue per slice as its sub-issue, then read
-each parent back and write each `depends-on` edge as a native `blocked_by` relationship once every number
-is known. **Exactly one slice**: skip the epic, create only the slice issue with the global DoD folded into
-its `acceptance` checklist, and skip both relation steps. Either way, when the interview named a prerequisite feature, write the anchor dependency on the
+Check the sub-issue cap first. **≥2 slices**: create the epic first (global DoD, type label, Scope line),
+then one issue per slice as its sub-issue, then read each parent back and write each `depends-on` edge as a
+native `blocked_by` relationship once every number is known. **Exactly one slice**: skip the epic, create
+only the slice issue, its anchor's type label and Scope line included, with the global DoD folded into its
+`acceptance` checklist, and skip both relation steps. Either way, when the interview named a prerequisite feature, write the anchor dependency on the
 anchor: the epic, or the lone slice issue.
 
 ## Seed deviations
 
-- Seed deviation: the REST path and the token env var (*Two identifiers per issue*, *Create an issue*, "Link a slice to its epic", "Record a dependency", the link step of *Append mode*, and *Assignee*) — this repository reaches GitHub through the `gh` CLI and its own login only, so an issue's `number` is the one identifier, the link is `--parent`, and a dependency is `--add-blocked-by` (2026-12-10)
+- Seed deviation: the REST path and the token env var (*Two identifiers per issue*, *Create an issue*, "Link a slice to its epic", "Record a dependency", the link step of *Append mode*, and *Assignee*, and the label `DELETE` of append's type-label move) — this repository reaches GitHub through the `gh` CLI and its own login only, so an issue's `number` is the one identifier, the link is `--parent`, a dependency is `--add-blocked-by`, and a label moves through `--add-label`/`--remove-label` (2026-12-17)
 - Seed deviation: the `scope.js` path in the `dod-tags` producer (`node plugin/scripts/scope.js`, not `node ${CLAUDE_PLUGIN_ROOT}/scripts/scope.js`) — this repository dogfoods its own checkout's `scope.js` (2026-09-30)

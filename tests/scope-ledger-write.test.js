@@ -8,9 +8,9 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn } = require('node:child_process');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 
 const digestPath = require.resolve('../plugin/lib/run-digest.js');
 const made = [];
@@ -30,19 +30,22 @@ function fixture() {
 }
 
 function sc(f, argv, input = '') {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.cwd, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js ' + argv[0]);
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: f.cwd, input, encoding: 'utf8' }, 'scope.js ' + argv[0]);
   return r;
 }
 
 // Runs each argv in its own process at once and resolves with every result.
 function together(f, argvs) {
-  return Promise.all(argvs.map((argv) => new Promise((resolve) => {
+  return Promise.all(argvs.map((argv) => new Promise((resolve, reject) => {
     const p = spawn(process.execPath, [scopePath, ...argv], { cwd: f.cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     let stderr = '';
     p.stderr.on('data', (d) => { stderr += d; });
-    const guard = setTimeout(() => p.kill('SIGKILL'), 120000);
-    p.on('exit', (status, signal) => { clearTimeout(guard); resolve({ status, signal, stderr }); });
+    const guard = setTimeout(() => p.kill('SIGKILL'), SPAWN_CEILING_MS);
+    p.on('exit', (status, signal) => {
+      clearTimeout(guard);
+      try { assertSpawnDecided({ status, signal }, 'scope.js ' + argv.slice(0, 2).join(' ')); } catch (e) { reject(e); return; }
+      resolve({ status, signal, stderr });
+    });
   })));
 }
 
@@ -84,8 +87,12 @@ if (role === 'second') fs.openSync = function (file) {
     p.stdin.end(input);
     let stderr = '';
     p.stderr.on('data', (d) => { stderr += d; });
-    const guard = setTimeout(() => p.kill('SIGKILL'), 120000);
-    const out = new Promise((resolve) => p.on('exit', (status, signal) => { clearTimeout(guard); resolve({ status, signal, stderr }); }));
+    const guard = setTimeout(() => p.kill('SIGKILL'), SPAWN_CEILING_MS);
+    const out = new Promise((resolve, reject) => p.on('exit', (status, signal) => {
+      clearTimeout(guard);
+      try { assertSpawnDecided({ status, signal }, `scope.js ${role} ${argv.slice(0, 2).join(' ')}`); } catch (e) { reject(e); return; }
+      resolve({ status, signal, stderr });
+    }));
     out.done = false;
     out.then(() => { out.done = true; });
     return out;
@@ -157,8 +164,7 @@ test('A nested hold runs inside its outer hold: the lock file stays the outer ho
     `withRunLock(root, () => { seen.push(fs.readFileSync(lock, 'utf8') === token && ino() === i0); });` +
     `seen.push(fs.existsSync(lock) && fs.readFileSync(lock, 'utf8') === token && ino() === i0); });` +
     `seen.push(!fs.existsSync(lock)); console.log(JSON.stringify(seen));`;
-  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'nested hold');
+  const r = spawnDecided(process.execPath, ['-e', code], { encoding: 'utf8' }, 'nested hold');
   assert.strictEqual(r.status, 0, 'the nested hold returned: ' + r.stderr);
   assert.deepStrictEqual(JSON.parse(r.stdout), [true, true, true], 'inside the inner hold and after it the outer lock stands unmoved; after the outer hold it is gone');
   const w = sc(f, ['pr', 'set', '#7', '--root', f.root]);
@@ -217,8 +223,7 @@ test('A rename the system refuses removes the temporary file and keeps the targe
   fs.mkdirSync(path.join(target, 'inner'), { recursive: true });
   const atomicPath = require.resolve('../plugin/lib/atomic-write.js');
   const code = `const { writeFileAtomic } = require(${JSON.stringify(atomicPath)}); try { writeFileAtomic(${JSON.stringify(target)}, 'x'); process.exit(3); } catch { process.exit(0); }`;
-  const r = spawnSync(process.execPath, ['-e', code], { timeout: 20000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'refused rename');
+  const r = spawnDecided(process.execPath, ['-e', code], {}, 'refused rename');
   assert.strictEqual(r.status, 0, 'the refused rename threw');
   assert.deepStrictEqual(fs.readdirSync(dir), ['ledger.md'], 'no temporary file beside the target');
 });

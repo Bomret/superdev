@@ -23,7 +23,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { assertSpawnDecided, boundFromSamples, shq } = require('./spawn-verdict');
+const { assertSpawnDecided, boundFromSamples, shq, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const publishKbPath = require.resolve('../plugin/scripts/publish-kb.js');
 const { run } = require(publishKbPath);
@@ -53,12 +53,12 @@ process.on('exit', () => {
 // `node` slowly. So `hangBound()` times that spawn, in the shape `publish-kb.js` runs it (`sh -c`), through
 // tests/spawn-verdict.js's `boundFromSamples`: three times, bounding every backend command at ten times the
 // slowest, never below 1000ms. A healthy verb then clears the bound however busy the machine is, and only the hung verb
-// reaches it. A sample that fails to start, hits its own 60s bound, or answers other than not-found timed
+// reaches it. A sample that fails to start, hits the shared spawn ceiling (`SPAWN_CEILING_MS`), or answers other than not-found timed
 // nothing healthy, so it stops the suite with its reason (INV-0009).
 function healthySpawn(i) {
   const valuesFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kb-sample-')), 'values.json');
   fs.writeFileSync(valuesFile, JSON.stringify({ title: 'sample' }));
-  const sample = spawnSync('sh', ['-c', `node ${shq(FAKE_BACKEND)} find "$1"`, 'sh', valuesFile], { encoding: 'utf8', timeout: 60000 });
+  const sample = spawnSync('sh', ['-c', `node ${shq(FAKE_BACKEND)} find "$1"`, 'sh', valuesFile], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   fs.rmSync(path.dirname(valuesFile), { recursive: true, force: true });
   assertSpawnDecided(sample, `healthy-spawn sample ${i + 1}`);
   // With no state file, `find` answers 3 (not found): any other status means the sample timed something else.
@@ -91,13 +91,13 @@ function hangBound() {
 // ADR 0086). `cliBound()` times a refused `--scope -h` outside any repository through tests/spawn-verdict.js's
 // `boundFromSamples`: three times, bounding each help-case spawn at ten times the slowest, never below 1000ms. The
 // refusal is the costliest healthy call those cases make, because it runs the repository lookup a help request skips,
-// so its bound covers the help requests as well. A sample that fails to start, hits its own 60s bound, or answers other
+// so its bound covers the help requests as well. A sample that fails to start, hits the shared spawn ceiling (`SPAWN_CEILING_MS`), or answers other
 // than a refusal with empty stdout timed nothing healthy, so it stops the case with its reason (INV-0009).
 function cliSample(i) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-cli-sample-'));
   let sample;
   try {
-    sample = spawnSync(process.execPath, [publishKbPath, '--scope', '-h'], { cwd: dir, encoding: 'utf8', timeout: 60000 });
+    sample = spawnSync(process.execPath, [publishKbPath, '--scope', '-h'], { cwd: dir, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

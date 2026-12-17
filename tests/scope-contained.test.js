@@ -10,11 +10,10 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { scopePath, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
-const { shq } = require('./spawn-verdict');
+const { shq, spawnDecided } = require('./spawn-verdict');
 
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -68,14 +67,11 @@ function fixture() {
 }
 
 function contained(repo, args, env = {}) {
-  const r = spawnSync(process.execPath, [scopePath, 'contained', ...args], {
+  const r = spawnDecided(process.execPath, [scopePath, 'contained', ...args], {
     cwd: repo,
     encoding: 'utf8',
-    timeout: 120000,
-    killSignal: 'SIGKILL',
-    env: { ...process.env, ...env },
-  });
-  assertSpawnDecided(r, `scope.js contained ${args.join(' ')}`);
+    env: { ...process.env, ...env }
+  }, `scope.js contained ${args.join(' ')}`);
   return { status: r.status, lines: r.stdout.split('\n').filter(Boolean), out: r.stdout, err: r.stderr };
 }
 
@@ -108,8 +104,7 @@ test('#remote: `--remote` wins; the default is code-management.md\'s `Remote:` v
   assert.strictEqual(fromDoc.lines[2], 'remote upstream', `the default comes from code-management.md: ${fromDoc.out}`);
   // A call from a subdirectory reads the document at the repository's top level.
   const sub = path.join(repo, 'docs', 'agents');
-  const fromSub = spawnSync(process.execPath, [scopePath, 'contained', 'main', 'fix/open'], { cwd: sub, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(fromSub, 'scope.js contained from a subdirectory');
+  const fromSub = spawnDecided(process.execPath, [scopePath, 'contained', 'main', 'fix/open'], { cwd: sub, encoding: 'utf8' }, 'scope.js contained from a subdirectory');
   assert.strictEqual(fromSub.stdout.split('\n')[2], 'remote upstream', `a subdirectory call finds the Remote: value: ${fromSub.stdout}${fromSub.stderr}`);
 
 });

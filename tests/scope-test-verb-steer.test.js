@@ -13,6 +13,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { readTrace } = require('../plugin/lib/trace-log.js');
 const { runStarts } = require('../plugin/lib/run-starts.js');
 const { watchMain } = require('../plugin/lib/run-supervision.js');
@@ -31,7 +32,7 @@ const stopLine = '1 2026-12-01T10:00:00.000Z stop\n';
 const hintLine = '1 2026-12-01T10:00:00.000Z hint * "careful"\n';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const until = async (what, fn) => {
-  for (let i = 0; i < 600; i++) {
+  for (let i = 0; i < SPAWN_CEILING_MS / 50; i++) {
     if (fn()) return;
     await sleep(50);
   }

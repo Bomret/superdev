@@ -10,10 +10,10 @@ const assert = require('node:assert');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawn, spawnSync, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 
 const traceLogPath = require.resolve('../plugin/lib/trace-log.js');
 const made = [];
@@ -54,8 +54,7 @@ function fixture(stage = 'implementing') {
 }
 
 function sc(f, argv, input = '') {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.repo, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js ' + argv[0]);
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: f.repo, input, encoding: 'utf8' }, 'scope.js ' + argv[0]);
   return r;
 }
 // A writing verb that touches the ledger on every call and writes no trace record.
@@ -70,8 +69,7 @@ const records = (f) => traceText(f).split('\n').filter(Boolean).map((l) => JSON.
 const stepAppend = (root, name) => `require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(root)}, { kind: 'step', op: 'set', name: ${name} })`;
 const warnings = (r) => r.stderr.split('\n').filter((l) => /was changed outside scope\.js/.test(l));
 const sh = (cwd, script) => {
-  const r = spawnSync('sh', ['-c', script], { cwd, encoding: 'utf8', timeout: 20000 });
-  assertSpawnDecided(r, 'sh');
+  const r = spawnDecided('sh', ['-c', script], { cwd, encoding: 'utf8' }, 'sh');
   assert.strictEqual(r.status, 0, script + ': ' + r.stderr);
 };
 const snapshot = (dir) => Object.fromEntries(fs.readdirSync(dir).filter((e) => fs.statSync(path.join(dir, e)).isFile()).map((e) => [e, fs.readFileSync(path.join(dir, e), 'utf8')]));
@@ -142,7 +140,6 @@ test('#open: `open` names no `--root`.', () => {
   assert.match(fs.readFileSync(ledgerFile(f), 'utf8'), /\*\*Step:\*\* plan/, 'open wrote the plan step');
   assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
 });
-
 
 test('#trace: the same four, on `trace.jsonl`.', () => {
   const f = fixture();
@@ -284,14 +281,12 @@ test('A sidecar an older release wrote, under its `trace` key, seals nothing: th
   assert.deepStrictEqual(now.journal, sealOf(traceFile(f)), 'the trace is sealed under journal');
 });
 
-
 test('#lock: a lock older than the stale age, or one whose token names a dead process, is broken at once, and an append waiting on it lands.', async () => {
   const f = fixture();
   const lock = path.join(f.root, 'digest.lock');
   const append = () => {
     const code = `process.exit(${stepAppend(f.root, "'late'")} ? 0 : 3);`;
-    const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'append behind a lock');
+    const r = spawnDecided(process.execPath, ['-e', code], { encoding: 'utf8' }, 'append behind a lock');
     return r;
   };
   // An old lock is broken at once.
@@ -302,7 +297,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   assert.ok(!fs.existsSync(lock), 'the old lock is gone');
   // A holder killed with its lock in place: its token names a dead process. The lock's mtime is set an hour into the future, so
   // the stale-age rule can never break it and only the dead-holder check can. A waiter with no dead-holder check waits forever,
-  // and its 90 s bound kills it, which assertSpawnDecided reports as no verdict (INV-0009).
+  // and the shared spawn ceiling kills it, which assertSpawnDecided reports as no verdict (INV-0009).
   const holder = spawn(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(lock)}, process.pid + '-tok', { flag: 'wx' }); console.log('held'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   holder.kill('SIGKILL');
@@ -311,8 +306,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   const ahead = new Date(Date.now() + 3600 * 1000);
   fs.utimesSync(lock, ahead, ahead);
   const code = `const ok = ${stepAppend(f.root, "'late'")}; console.log(JSON.stringify({ ok }));`;
-  const dead = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 90000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(dead, 'append behind a dead holder');
+  const dead = spawnDecided(process.execPath, ['-e', code], { encoding: 'utf8' }, 'append behind a dead holder');
   assert.ok(JSON.parse(dead.stdout).ok, 'an append lands behind the killed holder\'s lock');
   assert.strictEqual(records(f).filter((r) => r.name === 'late').length, 2, 'both appends landed');
   assert.ok(!fs.existsSync(lock), 'the lock was broken and released');
@@ -330,21 +324,20 @@ test('#lock-live: a lock a live process holds, younger than the stale age, is wa
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   const code = `const fs = require('fs'); const ok = ${stepAppend(f.root, "'waited'")};` +
     `console.log(ok && fs.existsSync(${JSON.stringify(marker)}) ? 'after' : 'before');`;
-  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'append behind a live holder');
+  const r = spawnDecided(process.execPath, ['-e', code], { encoding: 'utf8' }, 'append behind a live holder');
   assert.strictEqual(r.stdout.trim(), 'after', 'the append waited for the live holder and broke nothing');
   await new Promise((resolve) => (holder.exitCode !== null ? resolve() : holder.on('exit', resolve)));
   assert.ok(!fs.existsSync(path.join(f.root, 'digest.lock')), 'the lock is released');
 });
 
-// The holders hand off through marker files, never a clock. Each wait's 30 s ceiling only turns a hang into its own exit code (INV-0009).
+// The holders hand off through marker files, never a clock. Each wait's ceiling (SPAWN_CEILING_MS) only turns a hang into its own exit code (INV-0009).
 test('#lock-owner: a holder whose lock was broken after the stale bound removes no lock but its own, so the holder after it keeps its lock.', async () => {
   const f = fixture();
   const lock = path.join(f.root, 'digest.lock');
   const secondIn = path.join(f.root, 'second-in');
   const release = path.join(f.root, 'release');
   const digestPath = require.resolve('../plugin/lib/run-digest.js');
-  const waitFor = 'const waitFor = (file, code) => { const until = Date.now() + 30000; while (!require("fs").existsSync(file)) {' +
+  const waitFor = 'const waitFor = (file, code) => { const until = Date.now() + ' + SPAWN_CEILING_MS + '; while (!require("fs").existsSync(file)) {' +
     ' if (Date.now() > until) process.exit(code); Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5); } };';
   const run = (body) => {
     const p = spawn(process.execPath, ['-e',
@@ -395,8 +388,7 @@ test('#adopt-race: a hook append that lands while adopt moves the trace into pla
   assert.ok(fs.existsSync(traceFile(f)), 'adopt unpacked the trace');
   if (!exposed) {
     const code = `process.exit(${stepAppend(f.root, "'raced'")} ? 0 : 3);`;
-    const late = spawnSync(process.execPath, ['-e', code], { timeout: 60000, killSignal: 'SIGKILL' });
-    assertSpawnDecided(late, 'append after adopt');
+    const late = spawnDecided(process.execPath, ['-e', code], {}, 'append after adopt');
     assert.strictEqual(late.status, 0);
   }
   assert.ok(records(f).some((r) => r.name === 'raced'), 'the raced append is in the trace');

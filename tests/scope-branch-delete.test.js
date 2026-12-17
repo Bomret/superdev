@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { verbBranchDelete } = require('../plugin/lib/branch-delete.js');
 const { declineWithReason } = require('./proc-receive-hook');
 
@@ -75,12 +75,11 @@ function fixture({ ledger = `# Ledger — delete-me\n\n**Stage:** shipped\n**Bra
 }
 
 function del(f, extra = ['--remote', 'origin'], env = {}) {
-  const result = spawnSync(
+  const result = spawnDecided(
     process.execPath,
     [scopePath, 'branch', 'delete', '--root', f.root, '--base', 'main', ...extra],
-    { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, ...env } }
-  );
-  assertSpawnDecided(result, 'scope.js branch delete');
+    { cwd: f.repo, encoding: 'utf8', env: { ...process.env, ...env } }
+  , 'scope.js branch delete');
   const lines = {};
   for (const l of result.stdout.split('\n')) {
     const [ref, word] = l.split(' ');
@@ -249,7 +248,7 @@ test('#nothing-to-judge: neither the local ref nor the remote\'s tracking ref is
 for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['refs/heads/main', 'main'], ['origin/main', 'main'], ['main', 'origin/main']]) {
   test(`#base-guard: a ledger branch naming the base, in any spelling, refuses with exit 1 and deletes nothing. (${branch} on ${base})`, () => {
     const f = fixture({ ledger: `# Ledger\n\n**Branch:** ${branch}\n` });
-    const r = spawnSync(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', base, '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8', timeout: 120000 });
+    const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', base, '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
     assert.strictEqual(r.status, 1, `branch ${branch} against base ${base} refuses: ${r.stdout} ${r.stderr}`);
     assert.match(r.stderr, /base/, `names the base: ${r.stderr}`);
     assert.notStrictEqual(refAt(f.repo, 'refs/heads/main'), null, 'the local base stays');
@@ -268,7 +267,7 @@ for (const [label, branch, extra, kept] of [
   test(`#option-shaped: an option-shaped ledger branch, remote, or base reaches git as a name, never as an option. (${label})`, () => {
     const f = fixture({ ledger: `# Ledger\n\n**Branch:** ${branch}\n` });
     const before = kept(f);
-    const r = spawnSync(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, ...extra], { cwd: f.repo, encoding: 'utf8', timeout: 120000 });
+    const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, ...extra], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
     assert.notStrictEqual(r.status, 0, `${label} exits nonzero: ${r.stdout} ${r.stderr}`);
     assert.deepStrictEqual(kept(f), before, `${label} deletes no ref past the contained local one: ${r.stdout}`);
     assert.notStrictEqual(refAt(f.repo, 'refs/heads/main'), null, `${label} keeps the local base`);
@@ -373,7 +372,10 @@ test('#timed-out: an upload-pack that stalls past the verb\'s own bound; the kil
 
 test('#read-verb: `branch --root` prints the verdict it printed before, and `branch --root delete` reads `delete` as the root path.', () => {
   const f = fixture();
-  const run = (args) => spawnSync(process.execPath, [scopePath, 'branch', ...args], { cwd: f.repo, encoding: 'utf8', timeout: 120000 });
+  const run = (args) => {
+    const r = spawnDecided(process.execPath, [scopePath, 'branch', ...args], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch ' + args.join(' '));
+    return r;
+  };
   const read = run(['--root', f.root]);
   assert.strictEqual(read.status, 0, `the read exits 0: ${read.stderr}`);
   assert.strictEqual(read.stdout.trim(), `ledger ${BRANCH}`, `prints the ledger verdict: ${read.stdout}`);
@@ -385,7 +387,10 @@ test('#read-verb: `branch --root` prints the verdict it printed before, and `bra
 
 test('#usage: a missing, duplicate, or unknown flag, and a --root that is no directory, refuse with exit 1.', () => {
   const f = fixture();
-  const run = (args) => spawnSync(process.execPath, [scopePath, 'branch', 'delete', ...args], { cwd: f.repo, encoding: 'utf8', timeout: 120000 });
+  const run = (args) => {
+    const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', ...args], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete ' + args.join(' '));
+    return r;
+  };
   for (const [label, args] of [
     ['no --root', ['--base', 'main']],
     ['no --base', ['--root', f.root]],
@@ -399,7 +404,6 @@ test('#usage: a missing, duplicate, or unknown flag, and a --root that is no dir
   }
   assert.notStrictEqual(localTip(f), null, 'nothing is deleted');
 });
-
 
 // The no-verdict reads (ADR 0290, INV-0009): a fake git ends one read with SIGKILL and runs every other call.
 const { fakeGit: killGit } = require('./fake-git.js');

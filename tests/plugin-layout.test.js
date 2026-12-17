@@ -11,7 +11,7 @@ const cp = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -121,8 +121,7 @@ test('INV-0068: requiring a lib module or a hook prints nothing, spawns nothing,
   const childData = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-layout-require-'));
   made.push(childData);
   const childEnv = { ...process.env, CLAUDE_PLUGIN_ROOT: '', CLAUDE_PLUGIN_DATA: childData };
-  const r = cp.spawnSync(process.execPath, ['-e', child], { input: '', encoding: 'utf8', timeout: 60000, env: childEnv });
-  assertSpawnDecided(r, 'requiring every lib module and hook');
+  const r = spawnDecided(process.execPath, ['-e', child], { input: '', encoding: 'utf8', env: childEnv }, 'requiring every lib module and hook');
   assert.deepStrictEqual([r.status, r.stderr, r.stdout], [0, '', '[]'], `requiring prints, spawns, and exits nothing: ${r.stdout} ${r.stderr}`);
   for (const n of libFiles) {
     assert.doesNotMatch(fs.readFileSync(path.join(plugin, 'lib', n), 'utf8'), /require\(['"]\.\.\/(?:scripts|hooks)\//, `lib/${n} requires no entry point`);
@@ -195,8 +194,7 @@ test('INV-0068: each hook run as a process acts.', () => {
   assert.deepStrictEqual(Object.keys(DIRECT).sort(), [...hookFiles].sort(), 'DIRECT names every hook under plugin/hooks/');
   for (const name of hookFiles) {
     const { input, env, check, nodeArgs = [] } = DIRECT[name];
-    const r = cp.spawnSync(process.execPath, [...nodeArgs, path.join(plugin, 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', timeout: 30000, env: { ...process.env, ...env } });
-    assertSpawnDecided(r, `spawning ${name} directly`);
+    const r = spawnDecided(process.execPath, [...nodeArgs, path.join(plugin, 'hooks', name)], { input: JSON.stringify(input), encoding: 'utf8', env: { ...process.env, ...env } }, `spawning ${name} directly`);
     try { check(r); } catch (e) { e.message = `${name} run directly: ${e.message}\nstderr: ${r.stderr}`; throw e; }
   }
 });

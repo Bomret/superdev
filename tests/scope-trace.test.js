@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { sliceJson, scopePath, call, writeDod } = require('./scope-setup');
 const { appendTrace, readTrace } = require('../plugin/lib/trace-log.js');
 
@@ -29,8 +29,7 @@ const ok = (argv, stdin, cwd = dir) => {
   return r.out;
 };
 const cli = (argv, cwd = dir) => {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: 20000 });
-  assertSpawnDecided(r, argv.join(' '));
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8' }, argv.join(' '));
   return r;
 };
 // A fresh run root under `dir`, at `implementing`.
@@ -301,14 +300,12 @@ test('Each trace record refreshes its run\'s lock (ADR 0220, INV-0186): the lock
     assert.ok(!fs.existsSync(gone), 'and no file or directory is left behind');
 
     const g = writeDod(path.join(base, '.superdev', 'scopes', 'demo'));
-    const out = spawnSync(process.execPath, [scopePath, 'init', 'feat/demo', 'implementing'], { cwd: base, input: sliceJson, encoding: 'utf8', timeout: 20000 });
-    assertSpawnDecided(out, 'scope.js init');
+    const out = spawnDecided(process.execPath, [scopePath, 'init', 'feat/demo', 'implementing'], { cwd: base, input: sliceJson, encoding: 'utf8' }, 'scope.js init');
     assert.strictEqual(out.status, 0, out.stderr);
     const lockG = path.join(g, 'run.lock');
     fs.writeFileSync(lockG, 'implement');
     const beforeG = aged(lockG);
-    const verb = spawnSync(process.execPath, [scopePath, 'step', 'set', 'implement', '--root', g], { cwd: base, encoding: 'utf8', timeout: 20000 });
-    assertSpawnDecided(verb, 'scope.js step set');
+    const verb = spawnDecided(process.execPath, [scopePath, 'step', 'set', 'implement', '--root', g], { cwd: base, encoding: 'utf8' }, 'scope.js step set');
     assert.strictEqual(verb.status, 0, verb.stderr);
     assert.ok(mtime(lockG) > beforeG + 60 * 60 * 1000, 'a step verb\'s record refreshes the lock');
   } finally {

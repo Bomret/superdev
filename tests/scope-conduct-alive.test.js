@@ -13,6 +13,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { scopePath } = require('./scope-setup');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
 const fixture = templateOnce((dir) => {
@@ -36,9 +37,12 @@ const dir = () => fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'd-')));
 function setup(participants) {
   const cwd = repo();
   const config = dir();
-  const cli = (argv, input = '') => cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], {
-    cwd, input, encoding: 'utf8', timeout: 20000, env: { ...process.env, CLAUDE_CONFIG_DIR: config },
-  });
+  const cli = (argv, input = '') => {
+    const r = spawnDecided(process.execPath, [scopePath, 'conduct', ...argv], {
+      cwd, input, encoding: 'utf8', env: { ...process.env, CLAUDE_CONFIG_DIR: config }
+    }, 'scope.js conduct ' + argv.join(' '));
+    return r;
+  };
   assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto']).status, 0);
   for (const [name, fields] of Object.entries(participants)) {
     assert.strictEqual(cli(['add', 'feat/x', '--component', name, '--path', dir()]).status, 0);
@@ -126,18 +130,14 @@ test('--component limits the judgment, and an unnamed participant with live set 
 test('--gone with --component applies the gone verdict reading no stdin, and --gone alone is refused', async () => {
   const s = setup({ alpha: { live: A }, beta: { live: B } });
   s.transcript(A);
-  // stdin stays an open pipe: a run that waits on it never ends within the suite's own spawn bound.
+  // stdin stays an open pipe: a run that waits on it never ends within the shared spawn ceiling and is killed.
   const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'alive', 'feat/x', '--component', 'alpha', '--gone'], {
-    cwd: s.cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, CLAUDE_CONFIG_DIR: s.config },
+    cwd: s.cwd, stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, CLAUDE_CONFIG_DIR: s.config }, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   let out = '';
   child.stdout.on('data', (c) => (out += c));
-  const ended = await Promise.race([
-    new Promise((resolve) => child.on('close', (code) => resolve({ code }))),
-    new Promise((resolve) => setTimeout(() => resolve('blocked'), 20000).unref()),
-  ]);
-  child.kill();
-  assert.notStrictEqual(ended, 'blocked');
+  const ended = await new Promise((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
+  assertSpawnDecided(ended, 'scope.js conduct alive --gone (stdin left open)');
   assert.strictEqual(ended.code, 0);
   assert.strictEqual(out, 'gone alpha\n');
   assert.match(s.get('alpha'), new RegExp(`alpha session ${A}\nalpha last-end failed\n$`));

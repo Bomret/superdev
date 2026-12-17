@@ -53,7 +53,7 @@ test('A commit or a file write in one copy leaves the template and another copy'
 });
 
 test('`templateOnce(build, prefix)`: the template is built on the first call only, every call returns the same real path, and the template is removed when the process exits, also when it exits on an uncaught throw.', () => {
-  const { spawnSync } = require('node:child_process');
+  const { spawnDecided } = require('./spawn-verdict');
   for (const [label, ending] of [['a clean exit', ''], ['an uncaught throw', "throw new Error('after the build');"]]) {
     const script =
       `const fs = require('node:fs'), path = require('node:path');` +
@@ -63,7 +63,7 @@ test('`templateOnce(build, prefix)`: the template is built on the first call onl
       `const a = template(), b = template();` +
       `console.log(JSON.stringify({ a, b, builds, real: fs.realpathSync(a), file: fs.readFileSync(path.join(a, 'a.txt'), 'utf8') }));` +
       ending;
-    const r = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8', timeout: 30000 });
+    const r = spawnDecided(process.execPath, ['-e', script], { encoding: 'utf8' }, `templateOnce child, ${label}`);
     assert.ok(r.stdout, `${label}: the child printed its template (${r.stderr})`);
     const seen = JSON.parse(r.stdout.trim().split('\n')[0]);
     try {

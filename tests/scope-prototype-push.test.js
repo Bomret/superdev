@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { declineWithReason } = require('./proc-receive-hook');
 
 const made = [];
@@ -78,12 +78,11 @@ function fixture({ ledger = LEDGER } = {}) {
 }
 
 function protoPush(f, branches, { extra = [], env = {}, remote = 'origin' } = {}) {
-  const result = spawnSync(
+  const result = spawnDecided(
     process.execPath,
     [scopePath, 'prototype', 'push', '--root', f.root, '--remote', remote, ...extra, ...branches],
-    { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, ...env } }
-  );
-  assertSpawnDecided(result, 'scope.js prototype push');
+    { cwd: f.repo, encoding: 'utf8', env: { ...process.env, ...env } }
+  , 'scope.js prototype push');
   return { status: result.status, out: result.stdout, err: result.stderr };
 }
 
@@ -290,8 +289,7 @@ test('#redacted-url:a remote URL carrying a token appears in the output of neith
   const r = protoPush(f, ['prototype/a']);
   assert.strictEqual(r.status, 3, `the unreachable push exits 3: ${r.out} ${r.err}`);
   assert.match(r.out, /^unreachable /m, `reads unreachable: ${r.out}`);
-  const p = spawnSync(process.execPath, [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'main'], { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(p, 'scope.js push');
+  const p = spawnDecided(process.execPath, [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'main'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js push');
   for (const [label, text] of [['prototype push', r.out + r.err], ['scope.js push', p.stdout + p.stderr]]) {
     assert.doesNotMatch(text, /SECRET-TOKEN|hidden-repo|:\/\//, `${label} prints no URL and no credential: ${text}`);
   }
@@ -314,8 +312,7 @@ test('#re-push: a second push of prototype/a at a new commit replaces its bullet
 });
 
 const scope = (args, cwd, input) => {
-  const r = spawnSync(process.execPath, [scopePath, ...args], { cwd, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, `scope.js ${args[0]}`);
+  const r = spawnDecided(process.execPath, [scopePath, ...args], { cwd, input, encoding: 'utf8' }, `scope.js ${args[0]}`);
   return r;
 };
 const C1 = 'a'.repeat(40);
@@ -370,12 +367,11 @@ test('#adopt-refuses: adopt refuses, naming the bullet, a branch of another scop
 
 // `prototype push --delete` (ADR 0287, INV-0210): wrap-up's teardown of every branch the ledger records.
 const protoDelete = (f, { remote = 'origin', env = {} } = {}) => {
-  const result = spawnSync(
+  const result = spawnDecided(
     process.execPath,
     [scopePath, 'prototype', 'push', '--delete', '--root', f.root, ...(remote ? ['--remote', remote] : [])],
-    { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, ...env } }
-  );
-  assertSpawnDecided(result, 'scope.js prototype push --delete');
+    { cwd: f.repo, encoding: 'utf8', env: { ...process.env, ...env } }
+  , 'scope.js prototype push --delete');
   return { status: result.status, out: result.stdout, err: result.stderr };
 };
 const refAt = (repo, ref) => {
@@ -481,8 +477,7 @@ test('#url-remote: a URL given as the remote appears in the output of neither pr
   const f = fixture({ ledger: LEDGER.replace('**Anchor:**', `**Prototypes:**\n- prototype/${SCOPE}/a ${C1}\n**Anchor:**`) });
   git(['branch', BRANCH, 'main'], f.repo);
   const run = (args) => {
-    const r = spawnSync(process.execPath, [scopePath, ...args], { cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, `scope.js ${args.join(' ')}`);
+    const r = spawnDecided(process.execPath, [scopePath, ...args], { cwd: f.repo, encoding: 'utf8' }, `scope.js ${args.join(' ')}`);
     return r.stdout + r.stderr;
   };
   const outputs = [

@@ -14,6 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawn } = require('node:child_process');
 const { scopePath, verif } = require('./scope-setup');
+const { SPAWN_CEILING_MS, assertSpawnDecided } = require('./spawn-verdict');
 
 after(() => {
   fs.rmSync(dir, { recursive: true, force: true });
@@ -88,13 +89,13 @@ function wait(args, o = {}) {
 }
 // Waits until the pid in a read's child file is gone: resolves `null` once the probe throws ESRCH, else a failure text
 // naming what it read. A child killed by its process group can still await its SIGKILL or its reap by init after the
-// verb exits, and the probe succeeds in both states, so the helper polls. The ceiling is 3000 polls of 10 ms, counted
+// verb exits, and the probe succeeds in both states, so the helper polls. The ceiling is SPAWN_CEILING_MS of 10 ms polls, counted
 // in polls, never a clock deadline (ADR 0086).
 async function waitGone(file) {
   const text = fs.readFileSync(file, 'utf8');
   const pid = /^\d+$/.test(text.trim()) ? Number(text.trim()) : 0;
   if (pid <= 0) return `child file holds no positive integer: ${JSON.stringify(text)}`;
-  for (let i = 0; i < 3000; i++) {
+  for (let i = 0; i < SPAWN_CEILING_MS / 10; i++) {
     try {
       process.kill(pid, 0);
     } catch (e) {
@@ -102,7 +103,7 @@ async function waitGone(file) {
     }
     await new Promise((r) => setTimeout(r, 10));
   }
-  return `child ${pid} survived 3000 polls of 10 ms`;
+  return `child ${pid} survived ${SPAWN_CEILING_MS / 10} polls of 10 ms`;
 }
 const lines = (...pairs) => pairs.map((p) => p.join('\t')).join('\n') + '\n';
 const GREEN = lines(['test', 'success', 'https://ci/1'], ['lint', 'success', 'https://ci/2']);
@@ -304,7 +305,8 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
 
   test('Started with stdin left open, `--wait` still runs and exits.', async () => {
     const s = readScript([{ out: GREEN }]);
-    const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '1'], { stdinOpen: true, killAfterMs: 120000 });
+    const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '1'], { stdinOpen: true, killAfterMs: SPAWN_CEILING_MS });
+    assertSpawnDecided(r, 'scope.js ci --wait (stdin left open)');
     assert.equal(r.code, 0, JSON.stringify(r));
   });
 

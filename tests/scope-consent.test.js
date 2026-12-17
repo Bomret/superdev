@@ -10,9 +10,8 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const cp = require('node:child_process');
 const { call, scopePath } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-consent-')));
 after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -144,8 +143,7 @@ test('Refusals: a missing --root, a non-directory --root, and an extra argument 
 });
 
 test('`scope.js --help` lists the verb.', () => {
-  const help = cp.spawnSync(process.execPath, [scopePath, '--help'], { cwd: dir, encoding: 'utf8', timeout: 30000 });
-  assertSpawnDecided(help, 'scope.js --help');
+  const help = spawnDecided(process.execPath, [scopePath, '--help'], { cwd: dir, encoding: 'utf8' }, 'scope.js --help');
   assert.ok(/^\s+consent --root <run-root>/m.test(help.stdout), 'scope.js --help lists consent: ' + help.stdout);
 });
 

@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -50,12 +50,16 @@ test('citations: a citation of an old number the range added, found by number (A
   fs.rmSync(path.join(repo, 'gone.md'));
   put('bin.dat', Buffer.from([0, 9, 9, 0x31, 0x33, 0x31]));
   save('scope');
-  const cli = (args, cwd = repo) =>
-    require('node:child_process').spawnSync(process.execPath, [scopePath, 'citations', ...args], {
+  const cli = (args, cwd = repo) => {
+    const r = require('node:child_process').spawnSync(process.execPath, [scopePath, 'citations', ...args], {
       cwd,
       encoding: 'utf8',
-      timeout: 30000,
+      timeout: SPAWN_CEILING_MS,
+      killSignal: 'SIGKILL',
     });
+    assertSpawnDecided(r, 'scope.js citations ' + args.join(' '));
+    return r;
+  };
   const lines = (res) => res.stdout.split('\n').filter(Boolean).sort();
   const want = [
     'base.md:3 0131',
@@ -222,7 +226,8 @@ test('collisions: a numbering collision found by number, never by a git conflict
     require('node:child_process').spawnSync(process.execPath, [scopePath, 'collisions', ...args], {
       cwd: repo,
       encoding: 'utf8',
-      timeout: 30000,
+      timeout: SPAWN_CEILING_MS,
+      killSignal: 'SIGKILL',
     });
   let res = cli(['--base', 'main', '--branch', 'scope', '--range-base', fork]);
   assertSpawnDecided(res, 'collisions CLI');
@@ -258,7 +263,8 @@ test('collisions: a numbering collision found by number, never by a git conflict
     require('node:child_process').spawnSync(process.execPath, [scopePath, 'collisions', '--base', 'main', '--branch', 'scope', '--range-base', fork], {
       cwd: dir,
       encoding: 'utf8',
-      timeout: 30000,
+      timeout: SPAWN_CEILING_MS,
+      killSignal: 'SIGKILL',
     });
   fs.mkdirSync(path.join(repo, 'sub'), { recursive: true });
   const top = fromDir(repo);

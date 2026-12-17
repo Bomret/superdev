@@ -10,6 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { SPAWN_CEILING_MS, spawnDecided } = require('./spawn-verdict');
 const { discoverSuites, runAll, selectSuites, parseArgs } = require('../scripts/run-tests');
 
 const repoRoot = path.join(__dirname, '..');
@@ -62,7 +63,7 @@ const PRELUDE =
   `const fs = require('node:fs'), path = require('node:path'), R = path.join(__dirname, '..');\n` +
   `const mark = (n) => fs.writeFileSync(path.join(R, n), String(process.pid));\n` +
   `const has = (n) => fs.existsSync(path.join(R, n));\n` +
-  `const waitFor = (n, then) => { let t = 0; const i = setInterval(() => { if (has(n)) { clearInterval(i); then(); } else if (++t > 3000) process.exit(3); }, 10); };\n` +
+  `const waitFor = (n, then) => { let t = 0; const i = setInterval(() => { if (has(n)) { clearInterval(i); then(); } else if (++t > ${SPAWN_CEILING_MS / 10}) process.exit(3); }, 10); };\n` +
   `const note = (s) => fs.appendFileSync(path.join(R, 'log'), s + '\\n');\n`;
 const step = (body) => PRELUDE + body;
 
@@ -82,11 +83,11 @@ const alive = (file) => {
   }
 };
 const waitFile = async (file) => {
-  for (let i = 0; i < 3000 && !fs.existsSync(file); i++) await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < SPAWN_CEILING_MS / 10 && !fs.existsSync(file); i++) await new Promise((r) => setTimeout(r, 10));
   assert.ok(fs.existsSync(file), `${file} appears`);
 };
 const waitDead = async (file) => {
-  for (let i = 0; i < 3000 && alive(file); i++) await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < SPAWN_CEILING_MS / 10 && alive(file); i++) await new Promise((r) => setTimeout(r, 10));
   return !alive(file);
 };
 
@@ -354,10 +355,10 @@ test('A step whose spawn throws synchronously (a command with a NUL byte is refu
 // ESRCH: b is reaped, so the runner already recorded its exit. That wait gives up with exit 5 when it reaches its ceiling.
 test('A step that ended on its own before another step\'s failure stopped the run is no cancelled step: it prints its own output and result.', async () => {
   const holder = `const g = require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(
-    `const fs = require('node:fs'); const i = setInterval(() => { if (fs.existsSync(process.argv[1])) process.exit(0); }, 10); setTimeout(() => process.exit(3), 30000);`,
+    `const fs = require('node:fs'); const i = setInterval(() => { if (fs.existsSync(process.argv[1])) process.exit(0); }, 10); setTimeout(() => process.exit(3), ${SPAWN_CEILING_MS});`,
   )}, path.join(R, 'release')], { detached: true, stdio: ['ignore', 'inherit', 'inherit'] }); g.unref();`;
   const reaped = `const b = Number(fs.readFileSync(path.join(R, 'b.done'), 'utf8')); let t = 0;` +
-    ` const i = setInterval(() => { try { process.kill(b, 0); } catch (e) { if (e.code === 'ESRCH') process.exit(1); } if (++t > 3000) process.exit(5); }, 10);`;
+    ` const i = setInterval(() => { try { process.kill(b, 0); } catch (e) { if (e.code === 'ESRCH') process.exit(1); } if (++t > ${SPAWN_CEILING_MS / 10}) process.exit(5); }, 10);`;
   const root = tree({
     'tests/a.test.js': step(`waitFor('b.done', () => { ${reaped} });`),
     'tests/b.test.js': step(`${holder} console.log('b-output'); mark('b.done'); process.exit(1);`),
@@ -725,7 +726,6 @@ test('#342 F50: `--related` takes repository-relative file paths.', () => {
 
 // Every step appends its name to <root>/log.
 test('The CLI, driven end to end from a copy of the runner in a fixture tree (its root comes from `__dirname`), so a regression starts the fixture\'s steps, never this repository\'s suites.', () => {
-  const { spawnDecided } = require('./spawn-verdict');
   const note = (name) => `require('node:fs').appendFileSync(require('node:path').join(__dirname, '..', 'log'), '${name}\\n');`;
   const root = tree({
     'scripts/run-tests.js': fs.readFileSync(path.join(repoRoot, 'scripts', 'run-tests.js'), 'utf8'),
