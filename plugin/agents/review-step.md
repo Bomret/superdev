@@ -29,7 +29,7 @@ Run the review in the order below. The shared sections state the review's common
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`'s `## 0. Config (optional)`, `## 2. Review (parallel, read-only)`, and `## 3. Report`, then read `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` whole.
 2. Follow both from the step record on. Start no skill and no step: dispatching your workers and writing the marker are your only starts.
-3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker to end before you report.
+3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker's report before you report, per that file's **Waiting for a child**.
 4. A `question:` and `answer:` pair in your dispatch is the operator's answer to the question an earlier agent asked: continue from the run root's recorded state with that answer, and redo no finished work.
 
 ### A question for the operator
@@ -46,6 +46,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 - `step: next document <range>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the case that ends each is `review-scope-mode.md`'s **The closing message**, and a `<range>` is the concrete range that message names.
 - `step: next ship <scope>`: only where `scope.js consent` prints `carried`, `typed`, or `yes` on an attended run, per the closing message's `submitted` case.
+- A `step: ship-question` ends your turn for good (`step-dispatch.md`'s **The ship question**).
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### No `Agent` tool

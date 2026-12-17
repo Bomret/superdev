@@ -41,7 +41,28 @@ only on disjoint file sets. Its brief tells it to leave every change uncommitted
 child did.
 
 **Verify, then rely.** Applies to every child's result. Check it against the files and the runs before you rely on
-it. Wait for every child to end before you report or commit.
+it.
+
+**Waiting for a child.** Applies to every child's report you wait for, from an `Agent` dispatch or from a
+`SendMessage` resume. Keep your turn open until the report arrives, and report or commit only after it. Each rule
+below holds for the wait:
+
+- **An acknowledgement is no report.** The `Agent` call's launch stub and the `SendMessage` call's `Resuming agent …`
+  result acknowledge the start alone.
+- **Wait in the foreground.** The report reaches you at a later tool round. Wait with foreground Bash calls, one
+  short `sleep` each, every call ending well within 170 s, because a subagent's foreground Bash call moves to the
+  background after about 180 s.
+- **Background work keeps its own rules.** Run a test run, a `scope.js prepare` call, and the CI wait in the
+  background, as `test-selection.md`'s **The background wait** and `agents/ship-step.md`'s `### Waits` state, and
+  run every other wait in the foreground.
+- **Take each reply once.** A raw message, a hand-back, and a task notification can each carry the same reply: act on
+  its first copy alone. A resumed child's next reply is a new report.
+- **A stop with no report.** A task notification that the child stopped, with no report among the copies that arrive
+  with it, ends the wait. It counts as a resume that ended other than `completed`, and on a first dispatch as a
+  dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
+- **A child that stays alive and never reports.** The wait has no bound of its own, so a child that stays alive and never reports keeps your turn open until its report or stop notice arrives, or the operator stops the run.
+- **One hand-back.** End your turn once every child and every background command of your own has ended, because an
+  ended turn is your hand-back.
 
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
 RED runs and the final file run. A child writes none of your report, your progress log, or the

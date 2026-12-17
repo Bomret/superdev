@@ -557,15 +557,31 @@ The main loop dispatches each chain step after implement as a step agent and rel
 `references/step-dispatch.md`). That relies on five claims the documentation leaves partly unstated: a nested subagent's
 transcript lands where `lib/now-line.js` already reads, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` below 3 removes `Agent` from
 the agent at the limit, `SendMessage` continues a subagent that has already returned, a subagent has no `AskUserQuestion`
-the operator sees, and a foreground request is honored.
+the operator sees, and a foreground request is honored under `claude -p`. The desktop app runs a step dispatch in the
+background whatever it asks for, and every report and reply reaches its parent at a later tool round.
 
 **Mitigation (implemented):** a step agent never asks the operator. It ends on `step: question <line>`, and the main loop asks
 and answers through `SendMessage`, or dispatches a fresh step agent with the question and the answer where that fails
 (`references/step-dispatch.md`'s `## The relay`). A step agent with no `Agent` tool stops on a `Blocked:` line naming
 `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`. `lib/now-line.js` reads the one `subagents/` directory of the main session, so the
-Now line names a running step agent and the workers beneath it with no new path.
+Now line names a running step agent and the workers beneath it with no new path. Each observation of the 2026-12-17 update
+below has a shipped rule:
 
-**Fix required at:** none in superdev.
+- **A background dispatch.** `references/step-dispatch.md`'s **The dispatch call** reads a background completion as the
+  same return, and its **One act per return** reads the async-launch result as no return.
+- **A report at a later tool round.** `references/delegation.md`'s **Waiting for a child** keeps a parent's turn open with
+  foreground waits until the report arrives, and reads a launch stub or a `Resuming agent …` result as no report.
+- **A reply that arrives several times.** **Waiting for a child** takes each reply once, and **One act per return** acts on
+  one copy of a step agent's return and on no late return. `step-dispatch.md`'s **The reply** reads `Resuming agent …` as no
+  reply and a stop with no reply as **A resume that fails**.
+- **A wake once background work ends.** **Waiting for a child** ends a parent's turn only once its children and its own
+  background commands have ended, so it hands back once.
+- **A ship question answered after the asking agent ended.** `step-dispatch.md`'s `## The ship question` asks an attended
+  ship question from document or submit-pr itself, maps a conducted one per **The conducted mapping**, and starts `superdev:ship-step` on the yes, and
+  `agents/ship-step.md`'s **The re-read** covers that `chained` start, so a consent recorded up to 30 s after the yes reads
+  `yes`.
+
+**Fix required at:** none in superdev. The platform behaviour stands, and the rules above work within it.
 
 Verified 2026-12-16, on Claude Code 2.1.341, under `claude -p --model haiku --allowedTools "Agent"` in a scratch project
 whose `outer` agent (`tools: Agent, Read`) spawned an `inner` agent:
@@ -579,7 +595,7 @@ whose `outer` agent (`tools: Agent, Read`) spawned an `inner` agent:
   tool and no spawn is refused at call time. The variable's default of 3 and its stated cap were not re-measured.
 - **`SendMessage` resume, observed headless.** A `SendMessage` to an `inner` agent that had returned `hi` delivered the message
   into that agent's own transcript as a user entry (`The coordinator sent a message while you were working: now say bye`),
-  and the same agent id answered `bye`. Resuming a step agent in an interactive session was not observed.
+  and the same agent id answered `bye`. The 2026-12-17 update below observes a resume in an interactive session.
 - **`AskUserQuestion` in a subagent, unverified.** Every subagent of the probes carried `requestNonInteractive` `true`, and an
   agent whose `tools:` listed `AskUserQuestion` reported the tool unavailable. `AskUserQuestion` is absent in `claude -p`
   (above), so the probe shows nothing about an interactive session. An interactive session whose subagent lists
@@ -588,4 +604,17 @@ whose `outer` agent (`tools: Agent, Read`) spawned an `inner` agent:
   `requestShape` `background` in the `SendMessage` probe (`subagent_stats.started_in_background` 2), an `Agent` call that
   asked for the foreground ran `foreground`, and a nested call from a subagent that set none ran `foreground`. Which tools
   Claude Code withholds from a background subagent was not enumerated. An interactive session that lists a background
-  subagent's tools would verify it. A step dispatch asks for the foreground, so it does not depend on the filter.
+  subagent's tools would verify it. A step dispatch asks for the foreground, which `claude -p` honors. The 2026-12-17 update
+  below shows the desktop app running it in the background anyway.
+
+Verified 2026-12-17, on Claude Code 2.1.341, in the desktop app's Code tab, during a chain run:
+
+- **Background dispatch, observed.** A main-session `Agent` call with `run_in_background` `false` returned "Async agent
+  launched successfully" for each step dispatch. The step agent's report arrived later, as a background completion.
+- **Nested report, observed.** A nested `Agent` call from a subagent returned a stub, and the child's report arrived as a
+  separate hand-back message at the parent's next tool round.
+- **Interactive resume, observed.** A `SendMessage` to a finished child returned at once with `Resuming agent …`. The reply
+  arrived at the next tool round three times: as the child's own message, as a hand-back, and as a task notification.
+- **Wake after background work, observed.** A task notification fires when an agent stops with no live background children
+  of its own. A subagent that ended its turn while background `sleep` timers ran was woken that way to a second hand-back,
+  which was refused.

@@ -33,6 +33,12 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `step: stopped`: a stop in force ended the step, and the main loop closes it per **A stop**.
 - `step: done <stage>`: the chain ends here at `<stage>`.
 
+**One act per return.** Applies to every result the main loop receives from a step agent. Act on each return once, through **The marker**. Each result below counts as its bullet states.
+
+- **A launch result is no return.** The `Agent` call's async-launch result is no return and no **A failed return**. Wait for the completion **The dispatch call** calls the same return, and start no second dispatch of the step meanwhile.
+- **A copy or a late return changes nothing.** A further copy of one return (a hand-back or a task notification), and a return that arrives after the main loop acted on that agent's terminal return, are printed in no part and acted on in no part, whatever their marker kind. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
+- **One message.** The main loop sends a step agent a message only through **The relay**.
+
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
 **A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with `start:` `chained`, the marker's `<args>`, a posture token among them taken out, and the posture it was running in, and start no other command. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
@@ -47,21 +53,22 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The relay
 
-**The relay.** Applies to a `step: question` line. The question's options sit above the marker. Ask one `AskUserQuestion` with that question and those options, attended, and send the operator's answer to the same agent through `SendMessage`, the agent id being the one the dispatch call returned.
+**The relay.** Applies to a `step: question` line, and to `ship-step`'s own `step: ship-question` line. The question's options sit above the marker. Ask one `AskUserQuestion` with that question and those options, attended, and send the operator's answer to the same agent through `SendMessage`, the agent id being the one the dispatch call returned.
 
-- **The reply**: the agent's reply to that `SendMessage` is its next return. Wait for it before any other act, read its last line through **The marker**, and wrap it in an after-step pair of its own.
+- **The reply**: the agent's reply to that `SendMessage` is its next return, and it arrives at a later turn. The `SendMessage` result `Resuming agent …` is no reply and no failed resume. Wait for the reply before any other act, read its last line through **The marker**, and wrap it in an after-step pair of its own.
 - **`--unattended`**: the step takes no operator question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: question <line>` per **The conducted mapping**. The step agent ran the relayed stop's closer (`scope.js step block` where it set the step, `scope-mode.md`'s **The relayed stop** step 1) before it ended the question, so the main loop runs none.
 
-**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root, and from the `question:` and `answer:` alone where the dispatch has none (`none` in `run root:`), and redoes no finished work.
+**A resume that fails.** Applies to a `SendMessage` that fails or reaches no agent, and to a resumed agent's stop notice that arrives with no reply. Dispatch a fresh step agent through **The dispatch** with `question:` and `answer:` added. It resumes from the run root, and from the `question:` and `answer:` alone where the dispatch has none (`none` in `run root:`), and redoes no finished work.
 
 **Waits.** Applies to every step agent. No step agent ends waiting: a wait on a sibling repository's blocker or on a gate is `/superdev:implement`'s, which stays in the main loop, so the main loop prints `conducted: waiting` for implement alone.
 
 ## The ship question
 
-**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, review or document at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
+**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
 
-- **Attended**: ask the question through **The relay** after the registration.
+- **Attended, from `ship-step`**: ask the question through **The relay** after the registration.
+- **Attended, from any other step**: after the registration, ask the question with one `AskUserQuestion`, and send the answer to no agent. **The answer** acts on it.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>` after the registration, and start no ship.
 

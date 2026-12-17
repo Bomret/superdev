@@ -29,7 +29,7 @@ Run the pass in the order below. The procedure states the pass, and its `## 8. S
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md` whole.
 2. Follow it from its `## 1. Config` on, with the dispatch's `arguments:` as `$ARGUMENTS`, its posture as the posture tokens, and its `run root:` as the verdict of §2's **Scope mode**. Start no skill and no step: dispatching your workers and writing the marker are your only starts.
-3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker to end before you report.
+3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker's report before you report, per that file's **Waiting for a child**.
 4. A `question:` and `answer:` pair in your dispatch is the operator's answer to the question an earlier agent asked: continue from the run root's recorded state with that answer, and redo no finished work.
 
 ### A question for the operator
@@ -46,6 +46,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 - `step: next <step> <args>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the row that ends each. `<stage>` is the stage the ledger now reads, and `none` on an ad-hoc run. A `next` to any step but `submit-pr` carries a reason line directly above it.
 - `step: next ship <scope>`: only where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` prints `carried`, `typed`, or `yes` on an attended run.
+- A `step: ship-question` ends your turn for good (`step-dispatch.md`'s **The ship question**).
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### No `Agent` tool
