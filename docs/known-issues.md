@@ -577,7 +577,7 @@ below has a shipped rule:
 - **A wake once background work ends.** **Waiting for a child** ends a parent's turn only once its children and its own
   background commands have ended, so it hands back once.
 - **A ship question answered after the asking agent ended.** `step-dispatch.md`'s `## The ship question` asks an attended
-  ship question from document or submit-pr, or a conducted review's, and starts `superdev:ship-step` on the yes, and
+  ship question from document or submit-pr itself, maps a conducted one per **The conducted mapping**, and starts `superdev:ship-step` on the yes, and
   `agents/ship-step.md`'s **The re-read** covers that `chained` start, so a consent recorded up to 30 s after the yes reads
   `yes`.
 

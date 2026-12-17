@@ -60,7 +60,7 @@ below holds for the wait:
 - **A stop with no report.** A task notification that the child stopped, with no report among the copies that arrive
   with it, ends the wait. It counts as a resume that ended other than `completed`, and on a first dispatch as a
   dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
-- **A child that stays alive and never reports.** A wait that passes 30 minutes with no report and no stop notice ends as a stop with no report.
+- **A child that stays alive and never reports.** A wait that passes 30 minutes with no report and no stop notice ends your own step as a blocked stop that names the child still running. Your caller's fresh-dispatch fallback stays unused, so no second child works beside the live one, and the operator decides.
 - **One hand-back.** End your turn once every child and every background command of your own has ended, because an
   ended turn is your hand-back.
 
