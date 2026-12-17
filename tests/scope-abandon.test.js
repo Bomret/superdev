@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { verbAbandon } = require('../plugin/lib/abandon.js');
 
 const made = [];
@@ -82,7 +82,7 @@ function fixture({ stage = 'implementing', ledger } = {}) {
 
 function inv(f, { extra = ['--remote', 'origin'], cwd, root, env } = {}) {
   const result = spawnSync(process.execPath, [scopePath, 'abandon', 'inventory', '--root', root || f.root, '--base', 'main', ...extra], {
-    cwd: cwd || f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: env || process.env,
+    cwd: cwd || f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: env || process.env,
   });
   assertSpawnDecided(result, 'scope.js abandon inventory');
   const lines = result.stdout.split('\n').filter(Boolean);
@@ -555,7 +555,7 @@ function apply(f, token, { extra = ['--remote', 'origin'], cwd, hook, after, env
     env.PATH = `${shim}${path.delimiter}${process.env.PATH}`;
   }
   const result = spawnSync(process.execPath, [scopePath, 'abandon', 'apply', '--root', f.root, '--base', 'main', ...extra, '--token', token], {
-    cwd: cwd || f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env,
+    cwd: cwd || f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env,
   });
   assertSpawnDecided(result, 'scope.js abandon apply');
   return { status: result.status, err: result.stderr, out: result.stdout, lines: result.stdout.split('\n').filter(Boolean) };
@@ -746,7 +746,7 @@ test('a tracking ref that survives the remote delete is removed by the leased tr
   const real = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
   fs.writeFileSync(path.join(shim, 'git'), `#!/bin/sh\n'${real}' "$@"\ns=$?\nif [ "$s" = 0 ] && [ "$1" = push ] && [ ! -e "${shim}/done" ]; then : > "${shim}/done"; '${real}' update-ref ${track} ${tip}; fi\nexit $s\n`, { mode: 0o755 });
   const result = spawnSync(process.execPath, [scopePath, 'abandon', 'apply', '--root', f.root, '--base', 'main', '--remote', 'origin', '--token', token], {
-    cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: { ...process.env, PATH: `${shim}${path.delimiter}${process.env.PATH}` },
+    cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, PATH: `${shim}${path.delimiter}${process.env.PATH}` },
   });
   assertSpawnDecided(result, 'scope.js abandon apply');
   assert.strictEqual(result.status, 0, result.stdout + result.stderr);
@@ -769,7 +769,7 @@ function detour(f) {
 
 function abandonCall(f, sub, args, { env } = {}) {
   const result = spawnSync(process.execPath, [scopePath, 'abandon', sub, ...args], {
-    cwd: f.repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: env || process.env,
+    cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: env || process.env,
   });
   assertSpawnDecided(result, `scope.js abandon ${sub}`);
   const lines = result.stdout.split('\n').filter(Boolean);

@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { scopePath } = require('./scope-setup');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
 const fixture = templateOnce((dir) => {
@@ -38,7 +39,11 @@ function setup(fields, { path: participant = dir() } = {}) {
   const cwd = repo();
   const config = dir();
   const env = { ...process.env, CLAUDE_CONFIG_DIR: config };
-  const cli = (argv) => cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, encoding: 'utf8', timeout: 20000, env });
+  const cli = (argv) => {
+    const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env });
+    assertSpawnDecided(r, 'scope.js conduct ' + argv.join(' '));
+    return r;
+  };
   assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto']).status, 0);
   assert.strictEqual(cli(['add', 'feat/x', '--component', 'alpha', '--path', participant]).status, 0);
   for (const [f, v] of Object.entries(fields)) assert.strictEqual(cli(['set', 'feat/x', '--component', 'alpha', f, v]).status, 0);

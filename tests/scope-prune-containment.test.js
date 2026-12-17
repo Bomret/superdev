@@ -414,8 +414,9 @@ test('#no-verdict-start: a killed mainWorkTree read skips the whole Stop.', () =
   assert.doesNotThrow(() => killed.withPath(() => main(repo)), 'the Stop keeps its quiet fallback');
   assert.equal(fs.existsSync(dirs.a) && fs.existsSync(dirs.b), true, 'no scope is reaped');
   const cp = require('node:child_process');
-  const r = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env: killed.env });
-  require('./spawn-verdict').assertSpawnDecided(r, 'scope-prune');
+  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+  const r = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: killed.env });
+  assertSpawnDecided(r, 'scope-prune');
   assert.equal(r.status, 0, 'the hook exits 0');
   assert.equal(r.stderr, '', 'nothing reaches stderr');
 });

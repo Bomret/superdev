@@ -14,7 +14,7 @@ const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
@@ -48,7 +48,7 @@ const fresh = () => {
   made.push(repo, path.join(repo, '..', path.basename(repo) + '-bin'));
   const root = path.join(repo, '.superdev', 'scopes', 'demo');
   const sc = (argv, env) => {
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL', env: env || process.env });
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: env || process.env });
     assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
     return r;
   };
@@ -312,7 +312,7 @@ test('adopt of a snapshot carrying a covered tip leaves the ledger with none', (
   const other = path.join(f.repo, '..', path.basename(f.repo) + '-bin', 'demo');
   fs.mkdirSync(other, { recursive: true });
   fs.copyFileSync(path.join(f.root, 'dod.md'), path.join(other, 'dod.md'));
-  const r = spawnSync(process.execPath, [scopePath, 'adopt', '--root', other], { cwd: f.repo, input: body, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, [scopePath, 'adopt', '--root', other], { cwd: f.repo, input: body, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js adopt');
   assert.strictEqual(r.status, 0, 'adopt: ' + r.stderr);
   assert.ok(!/\*\*Covered:\*\*/.test(fs.readFileSync(path.join(other, 'ledger.md'), 'utf8')), 'no covered tip adopted');

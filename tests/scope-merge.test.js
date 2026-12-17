@@ -14,6 +14,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { call } = require('./scope-setup');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const SESSION = '123e4567-e89b-42d3-a456-426614174000';
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe', encoding: 'utf8' }).trim();
@@ -277,7 +278,9 @@ function withStub(script, name, body, args = ['7', 'a'.repeat(40), 'title']) {
   const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-bin-'));
   dirs.push(bin);
   fs.writeFileSync(path.join(bin, name), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-  return cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const r = cp.spawnSync('sh', ['-c', script, 'sh', ...args], { cwd: bin, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+  assertSpawnDecided(r, `merge script with a stub ${name}`);
+  return r;
 }
 const reply = (text) => `case "$1" in auth) exit 0 ;; esac\nprintf '%b\\n' ${JSON.stringify(text)}`;
 
@@ -317,7 +320,8 @@ test('the Forgejo script sends the title without its WIP: prefix and pins the he
   dirs.push(bin);
   fs.writeFileSync(path.join(bin, 'tea'), `#!/bin/sh\ncat > "${bin}/body.out"\nprintf 'HTTP/1.1 200 OK\\n\\n{}\\n'\n`, { mode: 0o755 });
   const sha = 'b'.repeat(40);
-  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const r = cp.spawnSync('sh', ['-c', forgejo, 'sh', '7', sha, 'WIP: the title'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+  assertSpawnDecided(r, 'Forgejo merge script');
   assert.strictEqual(r.status, 0);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(bin, 'body.out'), 'utf8')), { Do: 'squash', MergeTitleField: 'the title', head_commit_id: sha });
 });

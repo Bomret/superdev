@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { tmp, call, sliceJson, scopePath, writeDod, scopeRoot } = require('./scope-setup');
 
 test('The run root the bullet cases below write to.', () => {
@@ -27,7 +27,8 @@ test('--help / -h: usage on stdout, exit 0, before any verb reads stdin. stdin i
         cwd: tmp,
         stdio: [endless, 'pipe', 'pipe'],
         encoding: 'utf8',
-        timeout: 30000,
+        timeout: SPAWN_CEILING_MS,
+        killSignal: 'SIGKILL',
       });
       assertSpawnDecided(res, argv.join(' '));
       assert.strictEqual(res.status, 0, argv.join(' ') + ' exits 0: ' + res.stderr);
@@ -55,7 +56,8 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
       cwd: tmp,
       stdio: [endless, 'pipe', 'pipe'],
       encoding: 'utf8',
-      timeout: 30000,
+      timeout: SPAWN_CEILING_MS,
+      killSignal: 'SIGKILL',
     });
     assertSpawnDecided(res, argv.join(' '));
     assert.strictEqual(res.status, 0, argv.join(' ') + ' exits 0: ' + res.stderr);
@@ -100,8 +102,11 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
 });
 
 test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not a request for usage: inside a store\'s gated body-edit chain the usage text would pass `[ -s ]` and replace the anchor body.', () => {
-  const spawnScope = (argv, input) =>
-    cp.spawnSync(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8', timeout: 30000 });
+  const spawnScope = (argv, input) => {
+    const r = cp.spawnSync(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+    assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+    return r;
+  };
   // The note file is named `-h` and holds `-h`, so the flag's value and the note text are both the word.
   fs.writeFileSync(path.join(tmp, '-h'), '-h', 'utf8');
   fs.writeFileSync(path.join(tmp, 'match-x.txt'), 'x', 'utf8');

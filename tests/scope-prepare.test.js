@@ -14,7 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { scopePath } = require('./scope-setup');
 
 after(() => {
@@ -23,7 +23,7 @@ after(() => {
 
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-prepare-')));
 const git = (cwd, argv) => {
-  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'git ' + argv[0]);
   assert.equal(r.status, 0, 'git ' + argv.join(' ') + ': ' + r.stderr);
   return r.stdout.trim();
@@ -39,7 +39,7 @@ const worktree = (repo, name, extra) => {
   return tree;
 };
 const prepare = (tree, o = {}) => {
-  const r = spawnSync(process.execPath, [scopePath, 'prepare', tree], { cwd: repo, encoding: 'utf8', timeout: 30000, ...o });
+  const r = spawnSync(process.execPath, [scopePath, 'prepare', tree], { cwd: repo, encoding: 'utf8', ...o, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js prepare');
   return r;
 };
@@ -267,14 +267,14 @@ test('An interrupt ends every process the command started.', () => {
   const pid = path.join(D, 'pid');
   const mark = path.join(D, 'mark');
   const hang = worktree(repo, 'hang', section(`\`sleep 60 & echo $! > "${pid}"; touch "${mark}"; wait\``));
-  const driver = spawnSync('bash', ['-c', `node "${scopePath}" prepare "${hang}" 2>/dev/null & V=$!; for i in $(seq 300); do [ -e "${mark}" ] && break; sleep 0.05; done; kill -TERM $V; wait $V; echo "status $?"; for i in $(seq 100); do kill -0 $(cat "${pid}") 2>/dev/null || { echo gone; exit 0; }; sleep 0.1; done; kill -9 $(cat "${pid}"); echo alive`], { cwd: repo, encoding: 'utf8', timeout: 60000 });
+  const driver = spawnSync('bash', ['-c', `node "${scopePath}" prepare "${hang}" 2>/dev/null & V=$!; for i in $(seq 300); do [ -e "${mark}" ] && break; sleep 0.05; done; kill -TERM $V; wait $V; echo "status $?"; for i in $(seq 100); do kill -0 $(cat "${pid}") 2>/dev/null || { echo gone; exit 0; }; sleep 0.1; done; kill -9 $(cat "${pid}"); echo alive`], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(driver, 'the interrupt driver');
   assert.match(driver.stdout, /status 143/, 'the verb exits 128 plus the signal: ' + driver.stdout + driver.stderr);
   assert.equal(driver.stdout.trim().split('\n').pop(), 'gone', "the command's background child is ended");
 });
 
 test('`scope.js help` lists the verb.', () => {
-  const help = spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: 20000 });
+  const help = spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(help, 'scope.js --help');
   assert.match(help.stdout, /^ {2}prepare <tree>/m);
 });

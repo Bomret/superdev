@@ -11,7 +11,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const SID = '3f2a9c1e-5b7d-4e8a-9c3b-1d2e3f4a5b6c';
 const OTHER = '0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
@@ -58,7 +58,7 @@ function fixture() {
   f.unreadable = () => fs.writeFileSync(path.join(bin, 'mode'), 'fail');
   f.run = (argv, cwd = wt) => {
     const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env });
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env });
     assertSpawnDecided(r, 'scope.js ' + argv[0]);
     return { status: r.status, out: r.stdout.replace(/\n$/, ''), err: r.stderr.trim() };
   };

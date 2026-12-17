@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawn, spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const traceLogPath = require.resolve('../plugin/lib/trace-log.js');
 const made = [];
@@ -54,7 +54,7 @@ function fixture(stage = 'implementing') {
 }
 
 function sc(f, argv, input = '') {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.repo, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.repo, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js ' + argv[0]);
   return r;
 }
@@ -70,7 +70,7 @@ const records = (f) => traceText(f).split('\n').filter(Boolean).map((l) => JSON.
 const stepAppend = (root, name) => `require(${JSON.stringify(traceLogPath)}).appendTrace(${JSON.stringify(root)}, { kind: 'step', op: 'set', name: ${name} })`;
 const warnings = (r) => r.stderr.split('\n').filter((l) => /was changed outside scope\.js/.test(l));
 const sh = (cwd, script) => {
-  const r = spawnSync('sh', ['-c', script], { cwd, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('sh', ['-c', script], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'sh');
   assert.strictEqual(r.status, 0, script + ': ' + r.stderr);
 };
@@ -290,7 +290,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   const lock = path.join(f.root, 'digest.lock');
   const append = () => {
     const code = `process.exit(${stepAppend(f.root, "'late'")} ? 0 : 3);`;
-    const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+    const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, 'append behind a lock');
     return r;
   };
@@ -311,7 +311,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   const ahead = new Date(Date.now() + 3600 * 1000);
   fs.utimesSync(lock, ahead, ahead);
   const code = `const ok = ${stepAppend(f.root, "'late'")}; console.log(JSON.stringify({ ok }));`;
-  const dead = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 90000, killSignal: 'SIGKILL' });
+  const dead = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(dead, 'append behind a dead holder');
   assert.ok(JSON.parse(dead.stdout).ok, 'an append lands behind the killed holder\'s lock');
   assert.strictEqual(records(f).filter((r) => r.name === 'late').length, 2, 'both appends landed');
@@ -330,7 +330,7 @@ test('#lock-live: a lock a live process holds, younger than the stale age, is wa
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   const code = `const fs = require('fs'); const ok = ${stepAppend(f.root, "'waited'")};` +
     `console.log(ok && fs.existsSync(${JSON.stringify(marker)}) ? 'after' : 'before');`;
-  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'append behind a live holder');
   assert.strictEqual(r.stdout.trim(), 'after', 'the append waited for the live holder and broke nothing');
   await new Promise((resolve) => (holder.exitCode !== null ? resolve() : holder.on('exit', resolve)));
@@ -395,7 +395,7 @@ test('#adopt-race: a hook append that lands while adopt moves the trace into pla
   assert.ok(fs.existsSync(traceFile(f)), 'adopt unpacked the trace');
   if (!exposed) {
     const code = `process.exit(${stepAppend(f.root, "'raced'")} ? 0 : 3);`;
-    const late = spawnSync(process.execPath, ['-e', code], { timeout: 60000, killSignal: 'SIGKILL' });
+    const late = spawnSync(process.execPath, ['-e', code], { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(late, 'append after adopt');
     assert.strictEqual(late.status, 0);
   }

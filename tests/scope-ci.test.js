@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { run, scopePath, verif } = require('./scope-setup');
 const { verificationCommandsOf, namedChecksOf } = require('../plugin/lib/verification.js');
 
@@ -189,7 +189,7 @@ test('The verb leaves a run\'s ledger byte-identical, and through the real CLI r
   const ledger = path.join(root, 'ledger.md');
   fs.writeFileSync(ledger, '# Ledger\n\n**Stage:** implementing\n');
   const before = fs.readFileSync(ledger);
-  const res = spawnSync(process.execPath, [scopePath, 'ci', '--sha', named, '--root', root], { cwd: dir, encoding: 'utf8', timeout: 30000, input: lines(['lint', 'failure'], ['test (ubuntu)', 'success']) });
+  const res = spawnSync(process.execPath, [scopePath, 'ci', '--sha', named, '--root', root], { cwd: dir, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', input: lines(['lint', 'failure'], ['test (ubuntu)', 'success']) });
   assertSpawnDecided(res, 'ci');
   assert.equal(res.status, 4, res.stderr);
   assert.ok(before.equals(fs.readFileSync(ledger)));
@@ -245,7 +245,7 @@ test('`--every --read` without `--wait` is a usage refusal.', () => {
 });
 
 test('`scope.js ci --help` shows `--every` in both forms.', () => {
-  const res = spawnSync(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8', timeout: 30000 });
+  const res = spawnSync(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(res, 'ci --help');
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /ci --sha <sha> \[--every\] \[--root <path>\]/);

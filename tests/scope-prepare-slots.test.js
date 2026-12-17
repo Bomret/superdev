@@ -15,7 +15,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync, spawn } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { scopePath } = require('./scope-setup');
 
 const D = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-prepare-slots-')));
@@ -24,7 +24,7 @@ after(() => {
 });
 
 const git = (cwd, argv) => {
-  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'git ' + argv[0]);
   assert.equal(r.status, 0, 'git ' + argv.join(' ') + ': ' + r.stderr);
   return r.stdout.trim();
@@ -89,7 +89,7 @@ function slowListing(K) {
   return { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
 }
 const prepareSync = (tree) => {
-  const r = spawnSync(process.execPath, [scopePath, 'prepare', tree], { cwd: repo, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync(process.execPath, [scopePath, 'prepare', tree], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js prepare');
   return r;
 };

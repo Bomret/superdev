@@ -16,6 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { procStart } = require('../plugin/lib/test-slots.js');
 const { readTrace } = require('../plugin/lib/trace-log.js');
 
@@ -406,7 +407,8 @@ for (const [label, plant] of [
 
 test('#no-pool: a run outside a git repository, or where the pool cannot be written, runs with no slot and says so once.', () => {
   fs.writeFileSync(path.join(outside, 'f'), '');
-  const r = spawnSync(process.execPath, [scopePath, 'test', 'path', 'f', '--', 'true'], { cwd: outside, encoding: 'utf8', timeout: 20000 });
+  const r = spawnSync(process.execPath, [scopePath, 'test', 'path', 'f', '--', 'true'], { cwd: outside, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+  assertSpawnDecided(r, 'scope.js test path outside a repository');
   assert.equal(r.status, 0, r.stderr);
   assert.equal((r.stderr.match(/test: not in a git repository; the run takes no test slot/g) || []).length, 1, r.stderr);
   const { script } = fresh();

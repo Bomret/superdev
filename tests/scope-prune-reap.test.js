@@ -15,7 +15,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { hookPath, hook, gitTest, makeRepo, makeScope, refExists, makeWorkBranch } = require('./scope-prune-setup');
 const { main } = hook;
 
@@ -39,7 +39,7 @@ test('The branch reap: the run root\'s branch goes with it (ADR 0071)', () => {
   // Spawned rather than called in process, because the delete path is the one that must stay silent:
   // it runs `git branch -D`, which prints to stdout when it succeeds.
   const reapRun = spawnSync(process.execPath, [hookPath], {
-    input: JSON.stringify({ cwd: reapRepo }), encoding: 'utf8', timeout: 15000,
+    input: JSON.stringify({ cwd: reapRepo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
   });
   assertSpawnDecided(reapRun, 'spawning scope-prune.js to reap a merged scope');
   assert.equal(reapRun.status, 0, 'the reap exits 0');

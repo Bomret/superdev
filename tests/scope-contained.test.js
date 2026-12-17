@@ -13,7 +13,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { shq } = require('./spawn-verdict');
 
 after(() => {
@@ -71,7 +71,7 @@ function contained(repo, args, env = {}) {
   const r = spawnSync(process.execPath, [scopePath, 'contained', ...args], {
     cwd: repo,
     encoding: 'utf8',
-    timeout: 120000,
+    timeout: SPAWN_CEILING_MS,
     killSignal: 'SIGKILL',
     env: { ...process.env, ...env },
   });
@@ -108,7 +108,7 @@ test('#remote: `--remote` wins; the default is code-management.md\'s `Remote:` v
   assert.strictEqual(fromDoc.lines[2], 'remote upstream', `the default comes from code-management.md: ${fromDoc.out}`);
   // A call from a subdirectory reads the document at the repository's top level.
   const sub = path.join(repo, 'docs', 'agents');
-  const fromSub = spawnSync(process.execPath, [scopePath, 'contained', 'main', 'fix/open'], { cwd: sub, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
+  const fromSub = spawnSync(process.execPath, [scopePath, 'contained', 'main', 'fix/open'], { cwd: sub, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(fromSub, 'scope.js contained from a subdirectory');
   assert.strictEqual(fromSub.stdout.split('\n')[2], 'remote upstream', `a subdirectory call finds the Remote: value: ${fromSub.stdout}${fromSub.stderr}`);
 

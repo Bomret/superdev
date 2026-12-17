@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const scopePath = require.resolve('../plugin/scripts/scope.js');
 
@@ -68,7 +68,7 @@ test('The command runs under `sh` from PATH, and a run ends through `endRun` (AD
     fs.mkdirSync(path.join(D, 'docs', 'agents'), { recursive: true });
     fs.writeFileSync(path.join(D, 'docs', 'agents', 'verification.md'), '# V\n\n```sh\necho ran\n```\n');
     assertSpawnDecided(spawnSync('git', ['init', '-q'], { cwd: D }), 'git init');
-    const r = spawnSync(process.execPath, [scopePath, 'test', 'full'], { cwd: D, encoding: 'utf8', timeout: 20000, env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+    const r = spawnSync(process.execPath, [scopePath, 'test', 'full'], { cwd: D, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
     assertSpawnDecided(r, 'scope.js test under a stub sh');
     assert.match(r.stdout, /SH-STUB/, 'the command ran under the PATH sh: ' + r.stdout + r.stderr);
   } finally {
@@ -95,7 +95,7 @@ test('On win32 the watcher ends a running command through `taskkill` when its ch
       if (exitFirst==='1') w.on('message',(m)=>{ if (!('started' in m)) w.disconnect(); });
       else { const t=setInterval(()=>{ if (fs.existsSync(cwd+'/pid')) { clearInterval(t); w.disconnect(); } },20); }
       w.send({command:exitFirst==='1'?'sleep 30 & echo $$ > pid.tmp && mv pid.tmp pid':'echo $$ > pid.tmp && mv pid.tmp pid && exec sleep 30',cwd});`;
-    const r = spawnSync(process.execPath, ['-e', driver, src, D, exitFirst ? '1' : '0'], { encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync(process.execPath, ['-e', driver, src, D, exitFirst ? '1' : '0'], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     const pid = fs.existsSync(path.join(D, 'pid')) ? fs.readFileSync(path.join(D, 'pid'), 'utf8').trim() : null;
     if (pid) try { process.kill(-Number(pid), 'SIGKILL'); } catch { /* already gone */ }
     assertSpawnDecided(r, 'the win32 watcher driver');

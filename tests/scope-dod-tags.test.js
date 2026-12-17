@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { call, scopePath } = require('./scope-setup');
 
 after(() => {
@@ -148,18 +148,19 @@ test('--line mode: one Jira text node.', () => {
 });
 
 test('Through the real CLI: --help lists the verb, and stdin reaches it.', () => {
-  let res = cp.spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: 30000 });
+  let res = cp.spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(res, 'scope.js --help');
   assert.ok(res.stdout.includes('dod-tags'), 'usage lists dod-tags');
   res = cp.spawnSync(process.execPath, [scopePath, 'dod-tags', '--map-file', mapFile(['01 #9'])], {
     input: section('- [ ] x — 01'),
     encoding: 'utf8',
-    timeout: 30000,
+    timeout: SPAWN_CEILING_MS,
+    killSignal: 'SIGKILL',
   });
   assertSpawnDecided(res, 'scope.js dod-tags');
   assert.strictEqual(res.status, 0, res.stderr);
   assert.strictEqual(res.stdout, section('- [ ] x — #9'));
-  res = cp.spawnSync(process.execPath, [scopePath, 'dod-tags'], { input: section('- [ ] x'), encoding: 'utf8', timeout: 30000 });
+  res = cp.spawnSync(process.execPath, [scopePath, 'dod-tags'], { input: section('- [ ] x'), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(res, 'scope.js dod-tags refusal');
   assert.notStrictEqual(res.status, 0);
   assert.strictEqual(res.stdout, '');

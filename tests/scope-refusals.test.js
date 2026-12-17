@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { tmp, call, run, sliceJson, scopePath, writeDod, scopeRoot } = require('./scope-setup');
 const { publishText } = require(scopePath);
 
@@ -56,7 +56,7 @@ const refuses = (argv, re, status = 1, stdin = '') => {
 };
 
 const spawn = (argv, input = '') => {
-  const res = spawnSync(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8', timeout: 30000, killSignal: 'SIGKILL' });
+  const res = spawnSync(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(res, `scope.js ${argv.join(' ')}`);
   return res;
 };

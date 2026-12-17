@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 const digestPath = require.resolve('../plugin/lib/run-digest.js');
 const made = [];
@@ -30,7 +30,7 @@ function fixture() {
 }
 
 function sc(f, argv, input = '') {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.cwd, input, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: f.cwd, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'scope.js ' + argv[0]);
   return r;
 }
@@ -157,7 +157,7 @@ test('A nested hold runs inside its outer hold: the lock file stays the outer ho
     `withRunLock(root, () => { seen.push(fs.readFileSync(lock, 'utf8') === token && ino() === i0); });` +
     `seen.push(fs.existsSync(lock) && fs.readFileSync(lock, 'utf8') === token && ino() === i0); });` +
     `seen.push(!fs.existsSync(lock)); console.log(JSON.stringify(seen));`;
-  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: 20000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, ['-e', code], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'nested hold');
   assert.strictEqual(r.status, 0, 'the nested hold returned: ' + r.stderr);
   assert.deepStrictEqual(JSON.parse(r.stdout), [true, true, true], 'inside the inner hold and after it the outer lock stands unmoved; after the outer hold it is gone');
@@ -217,7 +217,7 @@ test('A rename the system refuses removes the temporary file and keeps the targe
   fs.mkdirSync(path.join(target, 'inner'), { recursive: true });
   const atomicPath = require.resolve('../plugin/lib/atomic-write.js');
   const code = `const { writeFileAtomic } = require(${JSON.stringify(atomicPath)}); try { writeFileAtomic(${JSON.stringify(target)}, 'x'); process.exit(3); } catch { process.exit(0); }`;
-  const r = spawnSync(process.execPath, ['-e', code], { timeout: 20000, killSignal: 'SIGKILL' });
+  const r = spawnSync(process.execPath, ['-e', code], { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(r, 'refused rename');
   assert.strictEqual(r.status, 0, 'the refused rename threw');
   assert.deepStrictEqual(fs.readdirSync(dir), ['ledger.md'], 'no temporary file beside the target');

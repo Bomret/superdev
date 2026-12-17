@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, call, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { STALENESS_MS } = require('../plugin/lib/run-lock.js');
 
 after(() => {
@@ -69,7 +69,7 @@ function open(f, extra = [], label = BRANCH) {
   const result = spawnSync(process.execPath, [scopePath, 'open', label, '--base', 'main', ...extra], {
     cwd: f.repo,
     encoding: 'utf8',
-    timeout: 120000,
+    timeout: SPAWN_CEILING_MS,
     killSignal: 'SIGKILL',
   });
   assertSpawnDecided(result, 'scope.js open');
@@ -286,7 +286,7 @@ test('#refusals: a later stage, a branch the planned ledger does not name, and a
   const other = open(f);
   assert.strictEqual(other.status, 1, 'another branch refuses');
   assert.match(other.err, /names the branch fix\/open-me/);
-  const noBase = spawnSync(process.execPath, [scopePath, 'open', BRANCH], { cwd: f.repo, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+  const noBase = spawnSync(process.execPath, [scopePath, 'open', BRANCH], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(noBase, 'scope.js open without --base');
   assert.strictEqual(noBase.status, 1, 'a missing --base refuses');
   assert.match(noBase.stderr, /--base/);

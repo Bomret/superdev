@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { tmp, call, scopePath } = require('./scope-setup');
 const { readLedgerHeader } = require(scopePath);
 
@@ -129,7 +129,7 @@ test('Requiring the module must run no CLI code.', () => {
       "process.stdout.write(typeof m.readLedgerHeader + '|' + m.readLedgerHeader('**Stage:** `shipped`', 'Stage'));\n",
     'utf8'
   );
-  const required = cp.spawnSync(process.execPath, [probe], { cwd: requirer, encoding: 'utf8', timeout: 10000 });
+  const required = cp.spawnSync(process.execPath, [probe], { cwd: requirer, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(required, 'requiring scope.js from a probe process');
   assert.strictEqual(required.status, 0, 'requiring the module exits 0 rather than hanging or erroring');
   assert.strictEqual(required.stdout, 'function|shipped', 'the export works from a requiring process');

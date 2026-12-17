@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { execFileSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { call: rawCall, scopePath } = require('./scope-setup');
 
 const made = [];
@@ -579,7 +579,7 @@ for (const mode of [[], ['--line']]) {
     const res = cp.spawnSync(
       process.execPath,
       [scopePath, ...fileArgs(['dod-line', ...mode, '--match', 'absent criterion', '--verdict', 'met', '--note', 'ok'])],
-      { input: '- [ ] the widget renders — 01', encoding: 'utf8', timeout: 30000 }
+      { input: '- [ ] the widget renders — 01', encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' }
     );
     assertSpawnDecided(res, 'dod-line no-match ' + mode.join(''));
     assert.strictEqual(res.status, 1, 'no match exits 1');

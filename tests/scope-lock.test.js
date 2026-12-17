@@ -121,7 +121,7 @@ test('The verb leaves the lock\'s mtime and content as they were.', () => {
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { readLock } = require('../plugin/lib/run-lock.js');
 
 const SID = '3f2a9c1e-5b7d-4e8a-9c3b-1d2e3f4a5b6c';
@@ -172,7 +172,7 @@ function fixture() {
   f.age = (ms) => { const t = (Date.now() - ms) / 1000; fs.utimesSync(f.lock, t, t); };
   f.run = (argv, { absent = false } = {}) => {
     const env = { ...process.env, PATH: absent ? only : bin + path.delimiter + process.env.PATH };
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env });
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env });
     assertSpawnDecided(r, 'scope.js ' + argv[0]);
     return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim(), word: r.stdout.split('\n')[0] };
   };

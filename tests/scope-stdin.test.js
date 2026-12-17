@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
 
 after(() => {
@@ -26,7 +26,7 @@ process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'claude-config');
 // One CLI spawn. `input` is piped and its end closes stdin; `stdin: 'open'` instead hands a pipe nobody ever
 // writes to or closes, so a verb waiting on it is killed by the loose, qualitative bound.
 const cli = (argv, input) => {
-  const opts = { cwd: tmp, encoding: 'utf8', timeout: 30000 };
+  const opts = { cwd: tmp, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' };
   let res;
   if (input === undefined) {
     const child = cp.spawnSync(process.execPath, ['-e', `
@@ -125,7 +125,7 @@ test('ci reads a commit of a repository of its own, named by --root, and judges 
   fs.mkdirSync(path.join(ciRepo, 'docs', 'agents'), { recursive: true });
   fs.writeFileSync(path.join(ciRepo, 'docs', 'agents', 'verification.md'), '# V\n\n## CI\n\n- `lint`\n');
   for (const argv of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'c']]) {
-    const r = cp.spawnSync('git', argv, { cwd: ciRepo, encoding: 'utf8', timeout: 20000 });
+    const r = cp.spawnSync('git', argv, { cwd: ciRepo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
     assertSpawnDecided(r, 'git ' + argv.join(' '));
     assert.strictEqual(r.status, 0, r.stderr);
   }

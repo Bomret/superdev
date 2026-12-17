@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { call, scopePath } = require('./scope-setup');
+const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
 const { VERSION_RE } = require('../plugin/lib/conduct-record.js');
 
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
@@ -143,7 +144,11 @@ test('a question read from stdin is stored when flags follow the dash', () => {
   const cwd = started();
   const p = other();
   assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
-  const cli = (argv, input) => cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8', timeout: 20000 });
+  const cli = (argv, input) => {
+    const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+    assertSpawnDecided(r, 'scope.js conduct ' + argv.join(' '));
+    return r;
+  };
   assert.strictEqual(cli(['set', 'feat/x', 'question', '-', '--component', 'alpha'], 'which db?\n').status, 0);
   assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha question which db\?/);
 });
@@ -349,7 +354,8 @@ test('auth reads the expiry only for a claude.ai login without an API key', () =
 });
 
 test('auth reads stdin through the shipped entry point', () => {
-  const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8', timeout: 20000 });
+  const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+  assertSpawnDecided(r, 'scope.js conduct auth');
   assert.strictEqual(r.status, 0);
   assert.match(r.stdout, /^refused /);
 });
