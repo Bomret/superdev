@@ -29,7 +29,7 @@ Run the review in the order below. The shared sections state the review's common
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/skills/review/SKILL.md`'s `## 0. Config (optional)`, `## 2. Review (parallel, read-only)`, and `## 3. Report`, then read `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md` whole.
 2. Follow both from the step record on. Start no skill and no step: dispatching your workers and writing the marker are your only starts.
-3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker to end before you report.
+3. Dispatch each worker through the `Agent` tool in the foreground, `${CLAUDE_PLUGIN_ROOT}/references/delegation.md` stating its brief, and wait for every worker's report before you report, per that file's **Waiting for a child**.
 4. A `question:` and `answer:` pair in your dispatch is the operator's answer to the question an earlier agent asked: continue from the run root's recorded state with that answer, and redo no finished work.
 
 ### A question for the operator

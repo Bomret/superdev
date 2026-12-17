@@ -53,7 +53,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 **The warm re-review.** Applies to the re-review after every fix cycle, whatever the severity mix of its fix list, cycle 1 included, and to the re-review of a conflict-resolving base merge (`review-scope-base.md`'s `## The base merge`). Continue the `final-reviewer` whose verdict the cycle fixes through SendMessage; cycle 1 continues the entry review's `final-reviewer`. Name the cycle's range as full commits, per the **Fix-cycle range** above. That range plus its **Reach** is its subject in place of the whole range, as `final-reviewer`'s **Warm re-review subject** and **Reach** state.
 
 - **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `final-reviewer` with the whole range, per **Range**.
-- **The resumed run's own end comes first.** Wait for its end before you read its verdict, as for a fresh dispatch.
+- **The resumed run's own end comes first.** Wait for its reply before you read its verdict, per `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **Waiting for a child**.
 - **The resume message** carries what `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Warm cycles` **The resume message** names for a reviewer, each listed finding's text as quoted data to close or keep.
 
 **The suite result.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### Suite run` owns the result's handling.
