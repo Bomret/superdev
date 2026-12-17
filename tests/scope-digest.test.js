@@ -302,7 +302,7 @@ test('#lock: a lock older than the stale age, or one whose token names a dead pr
   assert.ok(!fs.existsSync(lock), 'the old lock is gone');
   // A holder killed with its lock in place: its token names a dead process. The lock's mtime is set an hour into the future, so
   // the stale-age rule can never break it and only the dead-holder check can. A waiter with no dead-holder check waits forever,
-  // and its 90 s bound kills it, which assertSpawnDecided reports as no verdict (INV-0009).
+  // and the shared spawn ceiling kills it, which assertSpawnDecided reports as no verdict (INV-0009).
   const holder = spawn(process.execPath, ['-e', `require('fs').writeFileSync(${JSON.stringify(lock)}, process.pid + '-tok', { flag: 'wx' }); console.log('held'); setInterval(() => {}, 1000);`], { stdio: ['ignore', 'pipe', 'ignore'] });
   await new Promise((resolve) => holder.stdout.once('data', resolve));
   holder.kill('SIGKILL');
