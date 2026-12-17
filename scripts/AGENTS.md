@@ -588,8 +588,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   reset. The code lives in `plugin/lib/denial.js`, over `tierOf` and `denialCount`.
 - **`consent --conducted --root <run-root>`** prints `yes` where the last `consent` record after the last submit step is a `yes` and no
   ship step has been set since, else `none`: the relayed yes a conducted ship step starts on (INV-0221). `merge` under a run whose lock
-  reads `conducted <session>` accepts only a `yes` read. **`consent --root <run-root> [--session <uuid>]`** prints the merge consent a scope holds as of the start of the current ship step:
-  `typed`, `yes`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334). It reads the `step` and `consent` records of `trace.jsonl` after the
+  reads `conducted <session>` accepts only a `yes` read. **`consent --root <run-root> [--session <uuid>]`** prints the merge consent a scope holds as of the start of the current ship step
+  (ADR 0268, ADR 0334). The verdict is one of `typed`, `yes`, `carried`, `afk`, or `none`. It reads the `step` and `consent` records of `trace.jsonl` after the
   last `step` record setting submit. `typed` and `yes` are a `consent` record of that source written before the current ship step began.
   `carried` means the latest ship step there ended in a `step` record blocking `ship`. A ship step ends at the first `step` record after it,
   and any end but that block withdraws a recorded consent as it withdraws carried consent. A ship step that blocks and is set again is one
@@ -597,20 +597,24 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   from the digest sidecar prints `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
   records nothing. `/superdev:review` and `/superdev:document` ask it before they start `/superdev:ship` on a scope at `submitted`. The code
   lives in `plugin/lib/consent.js`, over `readTrace`, `run-digest.js`'s `readSide` and `stateOf`, and `afk-record.js`'s `coversScope`.
-- **`consent pending --root <run-root> --question-file <path> --yes <label>`** writes a `consent` record of `op` `pending`, naming one ship
-  question's exact text and its yes label. It grants nothing. **`consent record [--wait <seconds>]`** reads the `consent` hook's input on
-  stdin and writes a `consent` record of `op` `record` under the run lock for a PostToolUse `AskUserQuestion` answering the pending question
-  with its exact yes label, a UserPromptSubmit whose first token is `/superdev:ship` and which binds to one run at `submitted`, or, under a
-  conducted run lock, a prompt equal to the pending yes label. It records only what the session's transcript shows, looks again for up to
-  `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009). Both live in `plugin/lib/consent-record.js`. The
-  `consent` record kind is written only by these two verbs.
-- **`merge --root <run-root>`** is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). It reads the scope's
-  merge consent as `consent --root` does, refuses under a conductor's stop and, under a run lock reading `conducted <session>`, without a
-  `yes` read, and runs the pinned-merge script of the base branch's `docs/agents/code-management.md` `## Merge` section under `sh`, with the
-  pull request number, the tested tip, and the title as `$1`, `$2`, and `$3`. It writes no run file. Exit 0 is merged, 3 the host
-  refused (the script's stdout is the host's message), 4 no answer, 1 any other failure, and 2 a refusal before the script ran. The code lives
-  in `plugin/lib/merge.js`, over `consent.js`'s `consentKind` and `conductedBy`. `agents/ship-step.md` is the one agent body that
-  instructs it (the `no-base-branch-commit` drift check).
+- **`consent pending --root <run-root> --question-file <path> --yes <label>`** writes a `consent` record of `op` `pending`. The record
+  names one ship question's exact text and its yes label. It grants nothing.
+- **`consent record [--wait <seconds>]`** reads the `consent` hook's input on stdin. It writes a `consent` record of `op` `record` under
+  the run lock in three cases. The first is a PostToolUse `AskUserQuestion` answering the pending question with its exact yes label.
+  The second is a UserPromptSubmit whose first token is `/superdev:ship` and which binds to one run at `submitted`. The third, under a
+  conducted run lock, is a prompt equal to the pending yes label. The verb records only what the session's transcript shows. It looks
+  again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
+- Both verbs live in `plugin/lib/consent-record.js`. The `consent` record kind is written only by these two verbs.
+- **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`** is the one way a scope's pull request reaches the
+  base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
+  names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
+  merge consent as `consent --root` does and refuses where none is recorded. It refuses under a conductor's stop. Under a run lock
+  reading `conducted <session>`, it accepts only a `yes` read. It then runs the pinned-merge script of the base branch's
+  `docs/agents/code-management.md` `## Merge` section under `sh`. The script takes the pull request number, the tested tip, and the title
+  as `$1`, `$2`, and `$3`. The verb writes no run file. Exit 0 is merged. Exit 3 is a host refusal, with the host's message on stdout.
+  Exit 4 is no answer. Exit 1 is any other failure, and exit 2 a refusal before the script ran. The code lives in `plugin/lib/merge.js`,
+  over `consent.js`'s `consentKind` and `conductedBy`. `agents/ship-step.md` is the one agent body that instructs it (the
+  `no-base-branch-commit` drift check).
 - **`check baseline|after --root <run-root> --dispatch <id>`** is the after-step check (ADR 0334, INV-0256). `baseline` records the main
   checkout's HEAD, status, `.git/config`, `.git/hooks/`, refs, and worktree list, with the run roots live at that moment, under the run
   root's `after-step/<id>.json`. `after` consumes that file and appends one `**Degraded:**` bullet per difference no live run's own work

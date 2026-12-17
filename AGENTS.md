@@ -3,7 +3,7 @@
 A self-contained **Claude Code plugin** that takes a feature from a rough idea to a verified deploy:
 brainstorm, plan, implement, review, document, pull request, ship, verify, and wrap-up. Beside that chain
 it audits tests, sweeps a repository, reports run status, and publishes a knowledge base. It gives you interview-driven
-vertical slicing, an execution tier sized to the plan, deterministic hook guardrails, and a pluggable
+vertical slicing, an execution tier sized to the plan, a merge that only a recorded consent opens, and a pluggable
 slice store plus code host.
 No prerequisite plugins.
 
