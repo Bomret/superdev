@@ -1,6 +1,7 @@
 'use strict';
 
-// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `spawnDecided`, and `shq`, each stated below.
+// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `SPAWN_CEILING_MS`, `spawnDecided`, and `shq`, each stated
+// below.
 
 const { spawnSync } = require('node:child_process');
 
@@ -40,7 +41,9 @@ function boundFromSamples(sample) {
 
 // A spawnSync under a qualitative ceiling, passed through `assertSpawnDecided` before the caller reads its output, so a
 // hung or killed child fails with a decided verdict instead of hanging the suite (AGENTS.md, ADR 0086). A hung child is
-// effectively unbounded, so a loose ceiling still falsifies a hang; a healthy child clears it under any load.
+// effectively unbounded, so a loose ceiling still falsifies a hang; a healthy child clears it under any load. Every hang
+// guard in tests/ takes `SPAWN_CEILING_MS` with `killSignal: 'SIGKILL'`, set after the caller's options so no caller
+// shortens it.
 const SPAWN_CEILING_MS = 120000;
 function spawnDecided(command, args, opts = {}) {
   const result = spawnSync(command, args, { ...opts, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
@@ -55,4 +58,4 @@ function shq(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
-module.exports = { assertSpawnDecided, boundFromSamples, spawnDecided, shq };
+module.exports = { assertSpawnDecided, boundFromSamples, SPAWN_CEILING_MS, spawnDecided, shq };

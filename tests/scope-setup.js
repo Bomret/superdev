@@ -112,7 +112,9 @@ const fixtureRepo = (key, build, prefix = 'scope-repo-') => {
 const verifText = verif;
 const testVerbFixture = () => {
   const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided } = require('./spawn-verdict');
+  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+  // Every helper's spawn runs under the shared hang ceiling, set after the caller's options so no caller shortens it.
+  const ceiling = { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' };
   const D = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-test-verb-'));
   const root = path.join(D, '.superdev', 'scopes', 'demo');
   const S = path.join(root, 'slicetrees', '03');
@@ -124,12 +126,12 @@ const testVerbFixture = () => {
   fs.writeFileSync(path.join(bin, 'bats'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const env = Object.assign({}, process.env, { PATH: bin + path.delimiter + process.env.PATH });
   const sh = (cwd, argv) => {
-    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', ...ceiling });
     assertSpawnDecided(r, 'git ' + argv[0]);
     return r.stdout.trim();
   };
   const cli = (argv) => {
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', timeout: 20000 });
+    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', ...ceiling });
     assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
     return r;
   };
@@ -149,12 +151,12 @@ const testVerbFixture = () => {
   const lines = () => (fs.existsSync(traceFile) ? require('../plugin/lib/trace-log.js').readTrace(fs.readFileSync(traceFile, 'utf8'))
     .filter((r) => r.kind !== 'start').map(require('./trace-record').positional) : []);
   const verb = (argv, o) => {
-    const r = spawnSync(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', timeout: 20000, env }, o));
+    const r = spawnSync(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', env }, o, ceiling));
     assertSpawnDecided(r, 'scope.js test ' + argv.join(' '));
     return r;
   };
   const bash = (script, o) => {
-    const r = spawnSync('bash', ['-c', script], Object.assign({ cwd: S, encoding: 'utf8', timeout: 30000, env }, o));
+    const r = spawnSync('bash', ['-c', script], Object.assign({ cwd: S, encoding: 'utf8', env }, o, ceiling));
     assertSpawnDecided(r, 'bash driver');
     return r;
   };
@@ -207,11 +209,11 @@ let fetchBoundMs;
 const fetchBound = () => {
   if (fetchBoundMs) return fetchBoundMs;
   const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided, boundFromSamples } = require('./spawn-verdict');
+  const { assertSpawnDecided, boundFromSamples, SPAWN_CEILING_MS } = require('./spawn-verdict');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-fetch-bound-'));
   try {
     const git = (args, cwd) => {
-      const r = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
+      const r = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
       assertSpawnDecided(r, `git ${args[0]}`);
       if (r.status !== 0) throw new Error(`git ${args.join(' ')} exited ${r.status}: ${r.stderr}`);
     };
