@@ -40,7 +40,7 @@ const template = templateOnce((dir) => {
   git(dir, 'add', '.');
   git(dir, 'commit', '-q', '-m', 'ignore');
   const bare = dir + '-origin.git';
-  git(dir, 'init', '-q', '--bare', bare);
+  git(dir, 'init', '-q', '--bare', '-b', 'main', bare);
   git(dir, 'remote', 'add', 'origin', bare);
   git(dir, 'push', '-q', 'origin', 'main');
   initRun(dir, 'demo');
