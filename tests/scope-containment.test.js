@@ -21,7 +21,7 @@ const { scopePath, fetchBound } = require('./scope-setup');
 const { testContainment, baseHistoryHasPatch } = require(scopePath);
 const { judgeContainment } = require('../plugin/lib/containment.js');
 // A `$`, a backtick, a quote, or a space in TMPDIR reaches every shell script this suite writes as written (triage #1380).
-const { shq } = require('./spawn-verdict');
+const { VERDICT_WINDOW_MS, shq } = require('./spawn-verdict');
 // The real git a fake git on PATH forwards to.
 const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
 
@@ -191,7 +191,7 @@ test('testContainment: the exported containment test (ADR 0053, ADR 0065)', () =
     // parent's parent changes where the shell stays between git and the script (dash on Linux).
     fs.writeFileSync(
       hungScript,
-      `#!/bin/sh\necho $$ > ${shq(hungPidFile)}\nP=$PPID; G=$(ps -o ppid= -p $P | tr -d ' '); i=0; while [ "$(ps -o ppid= -p $$ | tr -d ' ')" = "$P" ] && [ "$(ps -o ppid= -p $P | tr -d ' ')" = "$G" ] && [ $i -lt ${Math.ceil(fetchBound() / 100) * 4 + 100} ]; do sleep 0.1; i=$((i+1)); done\n`,
+      `#!/bin/sh\necho $$ > ${shq(hungPidFile)}\nP=$PPID; G=$(ps -o ppid= -p $P | tr -d ' '); i=0; while [ "$(ps -o ppid= -p $$ | tr -d ' ')" = "$P" ] && [ "$(ps -o ppid= -p $P | tr -d ' ')" = "$G" ] && [ $i -lt ${Math.ceil((fetchBound() + 2 * VERDICT_WINDOW_MS) / 100)} ]; do sleep 0.1; i=$((i+1)); done\n`,
       { mode: 0o755 }
     );
     gitTest(['config', 'remote.origin.uploadpack', shq(hungScript)], hungRepo);
@@ -214,6 +214,8 @@ test('testContainment: the exported containment test (ADR 0053, ADR 0065)', () =
       capturedStderr.some((line) => line.includes('ended by its own bound')),
       `expected the refetch outcome on stderr, got: ${capturedStderr.join('')}`
     );
+    // The wait is a verdict window (VERDICT_WINDOW_MS) shorter than the script's own life (the fetch bound plus two
+    // windows, above), so an upload-pack that outlives its killed git is still alive when the window closes.
     // The bound can end the fetch before the upload-pack writes its pid, leaving the file absent or empty.
     // Then no upload-pack ran to outlive the case, and a pid of 0 would signal this process group.
     let hungPid = 0;
@@ -229,7 +231,7 @@ test('testContainment: the exported containment test (ADR 0053, ADR 0065)', () =
           return false;
         }
       };
-      for (let i = 0; i < 50 && alive(); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+      for (let i = 0; i < VERDICT_WINDOW_MS / 100 && alive(); i++) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
       const hungLeft = alive();
       if (hungLeft) process.kill(hungPid, 'SIGKILL');
       assert.strictEqual(hungLeft, false, 'no hung upload-pack outlives the case');

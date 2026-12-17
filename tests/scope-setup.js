@@ -166,7 +166,7 @@ const testVerbFixture = () => {
 // its own bash driver, so the driver's bound covers one round's work, never the sum of every round's under machine load.
 const firstMoment = (sig) => {
   const assert = require('node:assert');
-  const { SPAWN_CEILING_MS } = require('./spawn-verdict');
+  const { PROBE_LIFE_S, VERDICT_WINDOW_MS } = require('./spawn-verdict');
   const { D, verif, bash, lines, reset, end } = testVerbFixture();
   try {
     reset();
@@ -175,7 +175,9 @@ const firstMoment = (sig) => {
     // The whole command's output goes to /dev/null, so neither the leader nor a leaked child holds the driver open: a round ends
     // on its `alive` verdict. On the group's SIGTERM the leader forks a late child (`late`) and exits, so the child appears
     // after the group's signal and outlives the leader, and only the watcher's repeated signal on the group ends it.
-    verif(`exec >/dev/null 2>&1; trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; echo $$ > ${k}/pid.$$.tmp; mv ${k}/pid.$$.tmp ${k}/pid; sleep 30 & echo $! > ${k}/spid; wait`, 'true');
+    verif(`exec >/dev/null 2>&1; trap "sleep ${PROBE_LIFE_S} & echo \\$! > ${k}/late; exit 0" TERM; echo $$ > ${k}/pid.$$.tmp; mv ${k}/pid.$$.tmp ${k}/pid; sleep ${PROBE_LIFE_S} & echo $! > ${k}/spid; wait`, 'true');
+    // The `alive` poll is a verdict window (`VERDICT_WINDOW_MS`) shorter than the probe children's life (`PROBE_LIFE_S`), so a
+    // child the cleanup leaks is still alive when the window closes.
     // The last round waits for the child before it signals, so at least one round has the child running whatever the race does.
     // One constant bounds the loop and picks that waiting round.
     const rounds = 8;
@@ -185,7 +187,7 @@ const firstMoment = (sig) => {
       const out = bash(`alive() { for f in pid spid late; do [ -s ${k}/$f ] && kill -0 $(<${k}/$f) 2>/dev/null && return 0; done; return 1; };` +
         ` rm -f ${k}/pid ${k}/spid ${k}/late; node ${scopePath} test full & V=$!;` +
         ` while [ ! -s ${k}/${waitFor} ]; do sleep 0.01; done; [ -s ${k}/spid ] && echo running; kill -${sig} $V; wait $V;` +
-        ` for i in $(seq ${SPAWN_CEILING_MS / 20}); do alive || break; sleep 0.02; done; sleep 0.1; alive && { echo alive; exit 0; }; echo gone`);
+        ` for i in $(seq ${VERDICT_WINDOW_MS / 20}); do alive || break; sleep 0.02; done; sleep 0.1; alive && { echo alive; exit 0; }; echo gone`);
       assert.equal(out.stdout.trim().split('\n').pop(), 'gone', 'SIG' + sig + ' right after the start, round ' + n + ': no child is left running: ' + out.stdout + out.stderr);
       assert.deepEqual(lines(), [], 'SIG' + sig + ' right after the start, round ' + n + ': no line is written');
       if (out.stdout.includes('running')) withChild++;

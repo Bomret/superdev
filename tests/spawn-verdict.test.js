@@ -116,10 +116,11 @@ test('fixture-git.js appends to a pre-existing GIT_CONFIG_* set instead of clobb
 });
 
 // Every hang guard takes `SPAWN_CEILING_MS`, so a fixed bound a spawn runs under (`timeout: <digits>`, `killAfterMs: <digits>`)
-// or a fixed kill window (a `setTimeout` that kills, with a literal of four digits or more) shortens the ceiling again.
+// or a fixed kill window (a `setTimeout` that kills, with a literal of four digits or more), or a fixed poll window (a loop
+// count of three digits or more beside a sleep) shortens the ceiling again.
 // The allowlist holds each bound that is itself the behaviour under test: a caller bound a case configures, or a short bound
 // that proves a kill is named. Each entry is a file, the option, and its literal.
-test('no suite fixes a hang-guard bound outside the named allowlist.', () => {
+test('no suite fixes a hang-guard bound or a poll window outside the named allowlist.', () => {
   const allowed = [
     ['main-work-tree.test.js', 'timeout', '300'],
     ['spawn-verdict.test.js', 'timeout', '100'],
@@ -134,6 +135,12 @@ test('no suite fixes a hang-guard bound outside the named allowlist.', () => {
         if (!allowed.some(([f, opt, n]) => f === file && opt === m[1] && n === m[2])) hits.push(`${file}:${i + 1}: ${m[0]}`);
       }
       if (/setTimeout\([^;]*kill[^;]*\b\d{4,}\b/.test(line)) hits.push(`${file}:${i + 1}: a fixed kill window`);
+      // A fixed wait window: a bash `seq` of three digits or more, or a JS loop counting to three digits or more that waits
+      // within its next two lines. A verdict window a case configures derives from `VERDICT_WINDOW_MS`, so it holds no such literal.
+      if (/\bseq\s+\d{3,}/.test(line)) hits.push(`${file}:${i + 1}: a fixed poll window (seq)`);
+      if (/\bfor\s*\([^;]*;\s*\w+\s*<=?\s*\d{3,}\s*;/.test(line) && /setTimeout|sleep|Atomics\.wait/.test(lines.slice(i, i + 3).join('\n'))) {
+        hits.push(`${file}:${i + 1}: a fixed poll window (loop count)`);
+      }
     });
   }
   assert.deepStrictEqual(hits, [], 'a fixed bound replaces SPAWN_CEILING_MS:\n' + hits.join('\n'));

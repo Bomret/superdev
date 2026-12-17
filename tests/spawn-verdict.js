@@ -1,7 +1,7 @@
 'use strict';
 
-// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `SPAWN_CEILING_MS`, `spawnDecided`, and `shq`, each stated
-// below.
+// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `SPAWN_CEILING_MS`, `VERDICT_WINDOW_MS`, `PROBE_LIFE_S`,
+// `spawnDecided`, and `shq`, each stated below.
 
 const { spawnSync } = require('node:child_process');
 
@@ -46,6 +46,12 @@ function boundFromSamples(sample) {
 // shortens it. The failure message names the call (its command and first two arguments), or the optional `label` where a
 // site needs its own.
 const SPAWN_CEILING_MS = 120000;
+// A verdict window is a wait a case configures to see whether something ends (a leaked child, a hung process), and it is no
+// hang guard. It stays a quarter of the ceiling, so a driver that runs two such waits in turn ends inside its
+// `spawnDecided` bound, and every probe child the window watches lives `PROBE_LIFE_S`, four windows, so a child that leaks
+// is still alive when the window closes and the case fails. A window longer than its probe's life would pass a leak.
+const VERDICT_WINDOW_MS = SPAWN_CEILING_MS / 4;
+const PROBE_LIFE_S = (4 * VERDICT_WINDOW_MS) / 1000;
 function spawnDecided(command, args, opts = {}, label = `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80)) {
   const result = spawnSync(command, args, { ...opts, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   assertSpawnDecided(result, label);
@@ -59,4 +65,4 @@ function shq(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
-module.exports = { assertSpawnDecided, boundFromSamples, SPAWN_CEILING_MS, spawnDecided, shq };
+module.exports = { assertSpawnDecided, boundFromSamples, PROBE_LIFE_S, SPAWN_CEILING_MS, VERDICT_WINDOW_MS, spawnDecided, shq };
