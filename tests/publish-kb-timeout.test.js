@@ -9,13 +9,12 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const {
   publishKbPath,
   shq,
@@ -82,10 +81,9 @@ test('the operator configuration\'s `knowledge-base.timeoutMs` (ADR 0207)', () =
   writeOperatorConfig(repo, { 'knowledge-base': { timeoutMs: 250 } });
   const tree = path.join(repo, 'wt');
   git(['worktree', 'add', '-q', '--detach', tree], repo);
-  const r = spawnSync(process.execPath, ['-e', 'console.log(require(process.argv[1]).timeoutMs(process.cwd()))', publishKbPath], {
-    cwd: tree, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, SUPERDEV_PUBLISH_KB_TIMEOUT_MS: '1' },
-  });
-  assertSpawnDecided(r, 'timeoutMs reader');
+  const r = spawnDecided(process.execPath, ['-e', 'console.log(require(process.argv[1]).timeoutMs(process.cwd()))', publishKbPath], {
+    cwd: tree, encoding: 'utf8', env: { ...process.env, SUPERDEV_PUBLISH_KB_TIMEOUT_MS: '1' }
+  }, 'timeoutMs reader');
   assert.deepEqual({ ms: Number(r.stdout.trim()), err: r.stderr }, { ms: 250, err: '' }, 'the bound read from the linked worktree');
 
   const noConfig = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-timeout-noconfig-'));

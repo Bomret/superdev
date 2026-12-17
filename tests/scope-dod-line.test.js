@@ -10,9 +10,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const cp = require('node:child_process');
 const { execFileSync } = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { call: rawCall, scopePath } = require('./scope-setup');
 
 const made = [];
@@ -576,12 +575,11 @@ test('dod-line: a note already opening with the verdict\'s own label carries tha
 
 for (const mode of [[], ['--line']]) {
   test(`dod-line fails closed: no matching line → nothing on stdout, the criterion on stderr, exit 1 — the empty stdout is what a store's gated body edit refuses to send (ADR 0115). (${mode})`, () => {
-    const res = cp.spawnSync(
+    const res = spawnDecided(
       process.execPath,
       [scopePath, ...fileArgs(['dod-line', ...mode, '--match', 'absent criterion', '--verdict', 'met', '--note', 'ok'])],
-      { input: '- [ ] the widget renders — 01', encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' }
-    );
-    assertSpawnDecided(res, 'dod-line no-match ' + mode.join(''));
+      { input: '- [ ] the widget renders — 01', encoding: 'utf8' }
+    , 'dod-line no-match ' + mode.join(''));
     assert.strictEqual(res.status, 1, 'no match exits 1');
     assert.strictEqual(res.stdout, '', 'no match prints nothing on stdout');
     assert.ok(res.stderr.includes('absent criterion'), 'no match names the criterion on stderr: ' + res.stderr);
@@ -632,7 +630,6 @@ test('Option parsing: a flag with no value, a flag as value, and an unknown argu
     assert.ok(!res.ok && res.out === '', 'dod-line refuses ' + args.join(' '));
   }
 });
-
 
 test('A note holding U+2028 or U+2029 refuses and writes nothing, in body and --line mode (F60).', () => {
   const m = path.join(fileDir, 'sep-m.txt');

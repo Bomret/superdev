@@ -43,11 +43,12 @@ function boundFromSamples(sample) {
 // hung or killed child fails with a decided verdict instead of hanging the suite (AGENTS.md, ADR 0086). A hung child is
 // effectively unbounded, so a loose ceiling still falsifies a hang; a healthy child clears it under any load. Every hang
 // guard in tests/ takes `SPAWN_CEILING_MS` with `killSignal: 'SIGKILL'`, set after the caller's options so no caller
-// shortens it.
+// shortens it. The failure message names the call (its command and first two arguments), or the optional `label` where a
+// site needs its own.
 const SPAWN_CEILING_MS = 120000;
-function spawnDecided(command, args, opts = {}) {
+function spawnDecided(command, args, opts = {}, label = `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80)) {
   const result = spawnSync(command, args, { ...opts, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(result, `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80));
+  assertSpawnDecided(result, label);
   return result;
 }
 

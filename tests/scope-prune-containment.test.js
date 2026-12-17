@@ -380,7 +380,6 @@ test('Containment end to end: the branch is still present locally, and base hold
   fs.rmSync(oldGitDir, { recursive: true, force: true });
 });
 
-
 // The no-verdict reads (ADR 0290, INV-0009, INV-0199): a fake git ends one read with SIGKILL and runs every other call.
 const { fakeGit } = require('./fake-git.js');
 // A repository holding two closed, stale scopes whose branches base took by squash, so both read contained.
@@ -413,10 +412,8 @@ test('#no-verdict-start: a killed mainWorkTree read skips the whole Stop.', () =
   const killed = fakeGit({ match: '^rev-parse --git-common-dir' });
   assert.doesNotThrow(() => killed.withPath(() => main(repo)), 'the Stop keeps its quiet fallback');
   assert.equal(fs.existsSync(dirs.a) && fs.existsSync(dirs.b), true, 'no scope is reaped');
-  const cp = require('node:child_process');
-  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
-  const r = cp.spawnSync(process.execPath, [hookPath], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: killed.env });
-  assertSpawnDecided(r, 'scope-prune');
+  const { spawnDecided } = require('./spawn-verdict');
+  const r = spawnDecided(process.execPath, [hookPath], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', env: killed.env }, 'scope-prune');
   assert.equal(r.status, 0, 'the hook exits 0');
   assert.equal(r.stderr, '', 'nothing reaches stderr');
 });

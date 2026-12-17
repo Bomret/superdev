@@ -13,6 +13,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { testVerbFixture, scopePath } = require('./scope-setup');
+const { SPAWN_CEILING_MS } = require('./spawn-verdict');
 
 after(() => {
   end();
@@ -31,11 +32,11 @@ test('The same late fork on the interrupted path: the verb itself gets SIGTERM, 
   fs.mkdirSync(k);
   verif(`trap "sleep 30 & echo \\$! > ${k}/late; exit 0" TERM; touch ${k}/ready; i=0; while [ $i -lt 300 ]; do sleep 0.1; i=$((i+1)); done`, 'true');
   for (let n = 1; n <= 10; n++) {
-    // Polls step 0.02 s over the same 10 s bounds (500 steps).
+    // Polls step 0.02 s over the shared spawn ceiling (SPAWN_CEILING_MS / 20 steps).
     const out = bash(`rm -f ${k}/ready ${k}/late; node ${scopePath} test full & V=$!; while [ ! -f ${k}/ready ]; do sleep 0.01; done;` +
-      ` kill -TERM $V; wait $V; for i in $(seq 500); do [ -s ${k}/late ] && break; sleep 0.02; done;` +
+      ` kill -TERM $V; wait $V; for i in $(seq ${SPAWN_CEILING_MS / 20}); do [ -s ${k}/late ] && break; sleep 0.02; done;` +
       ` [ -s ${k}/late ] || { echo nolate; exit 0; };` +
-      ` for i in $(seq 500); do kill -0 $(cat ${k}/late) 2>/dev/null || { echo gone; exit 0; }; sleep 0.02; done; echo alive`);
+      ` for i in $(seq ${SPAWN_CEILING_MS / 20}); do kill -0 $(cat ${k}/late) 2>/dev/null || { echo gone; exit 0; }; sleep 0.02; done; echo alive`);
     assert.equal(out.stdout.trim().split('\n').pop(), 'gone', 'interrupted verb, round ' + n + ': a process forked while the command ends is ended too: ' + out.stdout + out.stderr);
   }
 });

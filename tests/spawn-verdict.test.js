@@ -16,7 +16,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided, boundFromSamples, shq, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { assertSpawnDecided, boundFromSamples, shq, spawnDecided } = require('./spawn-verdict');
 
 test('boundFromSamples: a fast sample floors the bound at 1000 ms, and each sample runs once per index 0..2.', () => {
   const seen = [];
@@ -37,8 +37,7 @@ test('boundFromSamples: a slower sample lifts the bound to ten times the slowest
 
 test('shq: a `$`, a backtick, a quote, a backslash, and a space reach `sh -c` as written (triage #1380).', () => {
   const weird = "a$HOME`true`'\"b c\\d";
-  const echoed = spawnSync('sh', ['-c', `printf %s ${shq(weird)}`], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(echoed, 'shq round trip');
+  const echoed = spawnDecided('sh', ['-c', `printf %s ${shq(weird)}`], { encoding: 'utf8' }, 'shq round trip');
   assert.equal(echoed.stdout, weird, 'shq passes the string through the shell as written');
 });
 
@@ -48,8 +47,7 @@ test('shq: a shell script written under a hostile TMPDIR, the shape tests/scope-
     const marker = path.join(hostile, 'marker');
     const script = path.join(hostile, 'payload.sh');
     fs.writeFileSync(script, `#!/bin/sh\ntouch ${shq(marker)}\n`, { mode: 0o755 });
-    const r = spawnSync(script, [], { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'hostile TMPDIR script');
+    const r = spawnDecided(script, [], {}, 'hostile TMPDIR script');
     assert.ok(fs.existsSync(marker), 'the script touched the marker inside the hostile directory');
   } finally {
     fs.rmSync(hostile, { recursive: true, force: true });
@@ -108,14 +106,35 @@ test('fixture-git.js appends to a pre-existing GIT_CONFIG_* set instead of clobb
   const probe = "require('./tests/fixture-git');require('./tests/fixture-git');" +
     "const e=process.env;console.log([e.GIT_CONFIG_COUNT,e.GIT_CONFIG_KEY_0,e.GIT_CONFIG_KEY_1,e.GIT_CONFIG_VALUE_1," +
     "e.GIT_CONFIG_KEY_2,e.GIT_CONFIG_VALUE_2,e.GIT_CONFIG_KEY_3,e.GIT_CONFIG_VALUE_3].join());";
-  const r = spawnSync(process.execPath, ['-e', probe], {
+  const r = spawnDecided(process.execPath, ['-e', probe], {
     cwd: require('node:path').join(__dirname, '..'),
     encoding: 'utf8',
-    timeout: SPAWN_CEILING_MS,
-    killSignal: 'SIGKILL',
-    env: { ...process.env, GIT_FIXTURE_GPGSIGN: '', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*' },
-  });
-  assertSpawnDecided(r, 'fixture-git probe');
+    env: { ...process.env, GIT_FIXTURE_GPGSIGN: '', GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'safe.directory', GIT_CONFIG_VALUE_0: '*' }
+  }, 'fixture-git probe');
   assert.equal(r.stdout.trim(), '4,safe.directory,commit.gpgsign,false,maintenance.auto,false,gc.auto,0',
     'fixture-git keeps KEY_0 and appends gpgsign, maintenance.auto, and gc.auto from index 1');
+});
+
+// Every hang guard takes `SPAWN_CEILING_MS`, so a fixed bound a spawn runs under (`timeout: <digits>`, `killAfterMs: <digits>`)
+// or a fixed kill window (a `setTimeout` that kills, with a literal of four digits or more) shortens the ceiling again.
+// The allowlist holds each bound that is itself the behaviour under test: a caller bound a case configures, or a short bound
+// that proves a kill is named. Each entry is a file, the option, and its literal.
+test('no suite fixes a hang-guard bound outside the named allowlist.', () => {
+  const allowed = [
+    ['main-work-tree.test.js', 'timeout', '300'],
+    ['spawn-verdict.test.js', 'timeout', '100'],
+    ['update-check.test.js', 'timeout', '0'],
+  ];
+  const hits = [];
+  for (const file of fs.readdirSync(__dirname).filter((f) => f.endsWith('.js'))) {
+    const lines = fs.readFileSync(path.join(__dirname, file), 'utf8').split('\n');
+    lines.forEach((line, i) => {
+      if (/^\s*\/\//.test(line)) return;
+      for (const m of line.matchAll(/\b(timeout|killAfterMs):\s*(\d+)(?!\d|\s*page)/g)) {
+        if (!allowed.some(([f, opt, n]) => f === file && opt === m[1] && n === m[2])) hits.push(`${file}:${i + 1}: ${m[0]}`);
+      }
+      if (/setTimeout\([^;]*kill[^;]*\b\d{4,}\b/.test(line)) hits.push(`${file}:${i + 1}: a fixed kill window`);
+    });
+  }
+  assert.deepStrictEqual(hits, [], 'a fixed bound replaces SPAWN_CEILING_MS:\n' + hits.join('\n'));
 });

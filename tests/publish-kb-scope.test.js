@@ -202,12 +202,10 @@ test('no page body a backend returned appears anywhere in the report', () => {
 
 // A spawned `node publish-kb.js` is the only place the exit status and the stderr line show.
 test('the CLI refuses a --read or --scope with no value, and a knowledge-base.md it cannot read', () => {
-  const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+  const { spawnDecided } = require('./spawn-verdict');
   const { publishKbPath } = require('./publish-kb-setup');
   const cli = (repo, ...args) => {
-    const r = spawnSync('node', [publishKbPath, ...args], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, `publish-kb ${args.join(' ')}`);
+    const r = spawnDecided('node', [publishKbPath, ...args], { cwd: repo, encoding: 'utf8' }, `publish-kb ${args.join(' ')}`);
     return r;
   };
   const repo = makeRepo();

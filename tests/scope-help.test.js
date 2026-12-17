@@ -9,8 +9,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const cp = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 const { tmp, call, sliceJson, scopePath, writeDod, scopeRoot } = require('./scope-setup');
 
 test('The run root the bullet cases below write to.', () => {
@@ -23,14 +22,11 @@ test('--help / -h: usage on stdout, exit 0, before any verb reads stdin. stdin i
   const endless = fs.openSync('/dev/zero', 'r');
   try {
     for (const argv of [['--help'], ['-h'], ['dod-line', '--help'], ['dod-check', '--help'], ['dod-check', '-h'], ['init', '--help'], ['adopt', '--help'], ['deferred', 'add', '-', '-h']]) {
-      const res = cp.spawnSync(process.execPath, [scopePath, ...argv], {
+      const res = spawnDecided(process.execPath, [scopePath, ...argv], {
         cwd: tmp,
         stdio: [endless, 'pipe', 'pipe'],
-        encoding: 'utf8',
-        timeout: SPAWN_CEILING_MS,
-        killSignal: 'SIGKILL',
-      });
-      assertSpawnDecided(res, argv.join(' '));
+        encoding: 'utf8'
+      }, argv.join(' '));
       assert.strictEqual(res.status, 0, argv.join(' ') + ' exits 0: ' + res.stderr);
       assert.ok(res.stdout.includes('usage: node scope.js'), argv.join(' ') + ' prints the usage');
       if (argv.join(' ') === '--help') {
@@ -52,14 +48,11 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
   const before = fs.readdirSync(tmp).join(',');
   const endless = fs.openSync('/dev/zero', 'r');
   const help = (argv) => {
-    const res = cp.spawnSync(process.execPath, [scopePath, ...argv], {
+    const res = spawnDecided(process.execPath, [scopePath, ...argv], {
       cwd: tmp,
       stdio: [endless, 'pipe', 'pipe'],
-      encoding: 'utf8',
-      timeout: SPAWN_CEILING_MS,
-      killSignal: 'SIGKILL',
-    });
-    assertSpawnDecided(res, argv.join(' '));
+      encoding: 'utf8'
+    }, argv.join(' '));
     assert.strictEqual(res.status, 0, argv.join(' ') + ' exits 0: ' + res.stderr);
     return res.stdout;
   };
@@ -103,8 +96,7 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
 
 test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not a request for usage: inside a store\'s gated body-edit chain the usage text would pass `[ -s ]` and replace the anchor body.', () => {
   const spawnScope = (argv, input) => {
-    const r = cp.spawnSync(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+    const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: tmp, input, encoding: 'utf8' }, 'scope.js ' + argv.join(' '));
     return r;
   };
   // The note file is named `-h` and holds `-h`, so the flag's value and the note text are both the word.

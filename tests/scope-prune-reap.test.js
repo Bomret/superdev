@@ -8,14 +8,13 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { hookPath, hook, gitTest, makeRepo, makeScope, refExists, makeWorkBranch } = require('./scope-prune-setup');
 const { main } = hook;
 
@@ -38,10 +37,9 @@ test('The branch reap: the run root\'s branch goes with it (ADR 0071)', () => {
   const reapScopeDir = makeScope(reapRepo, 'reaped', '**Stage:** closed\n**Branch:** feat/reaped\n');
   // Spawned rather than called in process, because the delete path is the one that must stay silent:
   // it runs `git branch -D`, which prints to stdout when it succeeds.
-  const reapRun = spawnSync(process.execPath, [hookPath], {
-    input: JSON.stringify({ cwd: reapRepo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(reapRun, 'spawning scope-prune.js to reap a merged scope');
+  const reapRun = spawnDecided(process.execPath, [hookPath], {
+    input: JSON.stringify({ cwd: reapRepo }), encoding: 'utf8'
+  }, 'spawning scope-prune.js to reap a merged scope');
   assert.equal(reapRun.status, 0, 'the reap exits 0');
   assert.equal(reapRun.stdout, '', 'and prints nothing, delete included');
   assert.equal(fs.existsSync(reapScopeDir), false, 'the reaped scope loses its run root');
@@ -111,7 +109,6 @@ test('#reap-ambiguous-shape: `feat/<scope>` and `fix/<scope>` both match one sco
   assert.equal(fs.existsSync(soloDir), false, 'a scope with one match still prunes as before');
   fs.rmSync(ambRepo, { recursive: true, force: true });
 });
-
 
 // A reaped scope's design sketch and source go with its run root, never following a link, and a removal that fails
 // never keeps the run root standing (#871).

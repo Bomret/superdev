@@ -178,10 +178,9 @@ test('A reuse names the latest matching pass, so a chain of reuses points at the
 });
 
 const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const scope = (argv) => {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8' }, 'scope.js ' + argv.join(' '));
   return r;
 };
 // The trace holds exactly the lines `raw`, with no digest beside it (a trace beside a missing digest is read, a digest beside a

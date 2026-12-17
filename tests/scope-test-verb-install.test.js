@@ -12,7 +12,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 
 const scopePath = require.resolve('../plugin/scripts/scope.js');
 
@@ -68,8 +68,7 @@ test('The command runs under `sh` from PATH, and a run ends through `endRun` (AD
     fs.mkdirSync(path.join(D, 'docs', 'agents'), { recursive: true });
     fs.writeFileSync(path.join(D, 'docs', 'agents', 'verification.md'), '# V\n\n```sh\necho ran\n```\n');
     assertSpawnDecided(spawnSync('git', ['init', '-q'], { cwd: D }), 'git init');
-    const r = spawnSync(process.execPath, [scopePath, 'test', 'full'], { cwd: D, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
-    assertSpawnDecided(r, 'scope.js test under a stub sh');
+    const r = spawnDecided(process.execPath, [scopePath, 'test', 'full'], { cwd: D, encoding: 'utf8', env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } }, 'scope.js test under a stub sh');
     assert.match(r.stdout, /SH-STUB/, 'the command ran under the PATH sh: ' + r.stdout + r.stderr);
   } finally {
     fs.rmSync(D, { recursive: true, force: true });

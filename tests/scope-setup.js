@@ -111,10 +111,8 @@ const fixtureRepo = (key, build, prefix = 'scope-repo-') => {
 // run the verb, a bash driver, and read the run trace. `verif` writes `verification.md` and commits it. `end` removes `D`.
 const verifText = verif;
 const testVerbFixture = () => {
-  const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
-  // Every helper's spawn runs under the shared hang ceiling, set after the caller's options so no caller shortens it.
-  const ceiling = { timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' };
+  // Every helper's spawn runs through `spawnDecided`: the shared hang ceiling, set after the caller's options so no caller shortens it.
+  const { spawnDecided } = require('./spawn-verdict');
   const D = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-test-verb-'));
   const root = path.join(D, '.superdev', 'scopes', 'demo');
   const S = path.join(root, 'slicetrees', '03');
@@ -126,13 +124,11 @@ const testVerbFixture = () => {
   fs.writeFileSync(path.join(bin, 'bats'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
   const env = Object.assign({}, process.env, { PATH: bin + path.delimiter + process.env.PATH });
   const sh = (cwd, argv) => {
-    const r = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8', ...ceiling });
-    assertSpawnDecided(r, 'git ' + argv[0]);
+    const r = spawnDecided('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...argv], { cwd, encoding: 'utf8' }, 'git ' + argv[0]);
     return r.stdout.trim();
   };
   const cli = (argv) => {
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8', ...ceiling });
-    assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+    const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: S, encoding: 'utf8' }, 'scope.js ' + argv.join(' '));
     return r;
   };
   sh(S, ['init', '-q']);
@@ -151,13 +147,11 @@ const testVerbFixture = () => {
   const lines = () => (fs.existsSync(traceFile) ? require('../plugin/lib/trace-log.js').readTrace(fs.readFileSync(traceFile, 'utf8'))
     .filter((r) => r.kind !== 'start').map(require('./trace-record').positional) : []);
   const verb = (argv, o) => {
-    const r = spawnSync(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', env }, o, ceiling));
-    assertSpawnDecided(r, 'scope.js test ' + argv.join(' '));
+    const r = spawnDecided(process.execPath, [scopePath, 'test', ...argv], Object.assign({ cwd: S, encoding: 'utf8', env }, o), 'scope.js test ' + argv.join(' '));
     return r;
   };
   const bash = (script, o) => {
-    const r = spawnSync('bash', ['-c', script], Object.assign({ cwd: S, encoding: 'utf8', env }, o, ceiling));
-    assertSpawnDecided(r, 'bash driver');
+    const r = spawnDecided('bash', ['-c', script], Object.assign({ cwd: S, encoding: 'utf8', env }, o), 'bash driver');
     return r;
   };
   // An empty trace starts with no digest too: a trace deleted beside a present digest is an outside edit (ADR 0227).
@@ -172,6 +166,7 @@ const testVerbFixture = () => {
 // its own bash driver, so the driver's bound covers one round's work, never the sum of every round's under machine load.
 const firstMoment = (sig) => {
   const assert = require('node:assert');
+  const { SPAWN_CEILING_MS } = require('./spawn-verdict');
   const { D, verif, bash, lines, reset, end } = testVerbFixture();
   try {
     reset();
@@ -190,7 +185,7 @@ const firstMoment = (sig) => {
       const out = bash(`alive() { for f in pid spid late; do [ -s ${k}/$f ] && kill -0 $(<${k}/$f) 2>/dev/null && return 0; done; return 1; };` +
         ` rm -f ${k}/pid ${k}/spid ${k}/late; node ${scopePath} test full & V=$!;` +
         ` while [ ! -s ${k}/${waitFor} ]; do sleep 0.01; done; [ -s ${k}/spid ] && echo running; kill -${sig} $V; wait $V;` +
-        ` for i in $(seq 500); do alive || break; sleep 0.02; done; sleep 0.1; alive && { echo alive; exit 0; }; echo gone`);
+        ` for i in $(seq ${SPAWN_CEILING_MS / 20}); do alive || break; sleep 0.02; done; sleep 0.1; alive && { echo alive; exit 0; }; echo gone`);
       assert.equal(out.stdout.trim().split('\n').pop(), 'gone', 'SIG' + sig + ' right after the start, round ' + n + ': no child is left running: ' + out.stdout + out.stderr);
       assert.deepEqual(lines(), [], 'SIG' + sig + ' right after the start, round ' + n + ': no line is written');
       if (out.stdout.includes('running')) withChild++;
@@ -208,13 +203,11 @@ const firstMoment = (sig) => {
 let fetchBoundMs;
 const fetchBound = () => {
   if (fetchBoundMs) return fetchBoundMs;
-  const { spawnSync } = require('node:child_process');
-  const { assertSpawnDecided, boundFromSamples, SPAWN_CEILING_MS } = require('./spawn-verdict');
+  const { boundFromSamples, spawnDecided } = require('./spawn-verdict');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-fetch-bound-'));
   try {
     const git = (args, cwd) => {
-      const r = spawnSync('git', args, { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-      assertSpawnDecided(r, `git ${args[0]}`);
+      const r = spawnDecided('git', args, { cwd, encoding: 'utf8' }, `git ${args[0]}`);
       if (r.status !== 0) throw new Error(`git ${args.join(' ')} exited ${r.status}: ${r.stderr}`);
     };
     const origin = path.join(root, 'origin');

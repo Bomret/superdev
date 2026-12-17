@@ -9,8 +9,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const cp = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { call, scopePath } = require('./scope-setup');
 
 after(() => {
@@ -148,20 +147,15 @@ test('--line mode: one Jira text node.', () => {
 });
 
 test('Through the real CLI: --help lists the verb, and stdin reaches it.', () => {
-  let res = cp.spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(res, 'scope.js --help');
+  let res = spawnDecided(process.execPath, [scopePath, '--help'], { encoding: 'utf8' }, 'scope.js --help');
   assert.ok(res.stdout.includes('dod-tags'), 'usage lists dod-tags');
-  res = cp.spawnSync(process.execPath, [scopePath, 'dod-tags', '--map-file', mapFile(['01 #9'])], {
+  res = spawnDecided(process.execPath, [scopePath, 'dod-tags', '--map-file', mapFile(['01 #9'])], {
     input: section('- [ ] x — 01'),
-    encoding: 'utf8',
-    timeout: SPAWN_CEILING_MS,
-    killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(res, 'scope.js dod-tags');
+    encoding: 'utf8'
+  }, 'scope.js dod-tags');
   assert.strictEqual(res.status, 0, res.stderr);
   assert.strictEqual(res.stdout, section('- [ ] x — #9'));
-  res = cp.spawnSync(process.execPath, [scopePath, 'dod-tags'], { input: section('- [ ] x'), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(res, 'scope.js dod-tags refusal');
+  res = spawnDecided(process.execPath, [scopePath, 'dod-tags'], { input: section('- [ ] x'), encoding: 'utf8' }, 'scope.js dod-tags refusal');
   assert.notStrictEqual(res.status, 0);
   assert.strictEqual(res.stdout, '');
 });
@@ -181,7 +175,6 @@ test('A --map-file that cannot be read (a directory where the file belongs) refu
   assert.ok(r.err.includes(`--map-file could not read "${unreadable}"`), 'the refusal names --map-file and its path: ' + r.err);
   assert.strictEqual(r.out, '', 'an unreadable --map-file prints no rewritten section');
 });
-
 
 test('--map-file leaves a qualified tag\'s component text as written while rewriting slice ids on other lines.', () => {
   r = call(['dod-tags', '--map-file', mapFile(['01 #10', '02 #20'])], section('- [ ] a — scope (API-2)', '- [ ] b — docs (01)', '- [ ] c — 01, 02'));

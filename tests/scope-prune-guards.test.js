@@ -9,14 +9,13 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 
 const made = [];
 after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { hookPath, TTL_MS, gitTest, makeRepo, makeScope, makeWorkBranch, makeConflictingSquashRepo } = require('./scope-prune-setup');
 
 // A stub of the hook's `../lib/git-spawn.js` that loads the real module, so a case about another module keeps
@@ -146,10 +145,9 @@ test('#probe-throws: the containment module loads but its probe throws on the co
   // "the whole run aborts" from "only the throwing scope is skipped".
   gitTest(['branch', 'fix/probe-plain'], throwRepo);
   const plainScopeDir = makeScope(throwRepo, 'zz-probe-plain', '**Stage:** closed\n**Branch:** fix/probe-plain\n');
-  const throwProbeRun = spawnSync(process.execPath, [path.join(throwDir, 'hooks', 'scope-prune.js')], {
-    input: JSON.stringify({ cwd: throwRepo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(throwProbeRun, 'spawning scope-prune.js with a throwing probe');
+  const throwProbeRun = spawnDecided(process.execPath, [path.join(throwDir, 'hooks', 'scope-prune.js')], {
+    input: JSON.stringify({ cwd: throwRepo }), encoding: 'utf8'
+  }, 'spawning scope-prune.js with a throwing probe');
   assert.equal(throwProbeRun.status, 0, 'a hook whose probe throws still exits 0');
   assert.equal(throwProbeRun.stdout, '', 'and prints nothing');
   assert.equal(fs.existsSync(throwGitSpawnMarker), true, 'the stub at ../lib/git-spawn.js loaded');
@@ -192,10 +190,9 @@ test('#reader-unavailable: the hook cannot load the shared reader → it prunes 
   const past = new Date(Date.now() - TTL_MS - 1000);
   fs.utimesSync(led, past, past);
 
-  const orphan = cp.spawnSync(process.execPath, [path.join(away, 'scope-prune.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(orphan, 'spawning scope-prune.js with an unavailable reader');
+  const orphan = spawnDecided(process.execPath, [path.join(away, 'scope-prune.js')], {
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8'
+  }, 'spawning scope-prune.js with an unavailable reader');
   assert.equal(orphan.status, 0, 'a hook that cannot load the reader still exits 0');
   assert.equal(orphan.stdout, '', 'and prints nothing');
   assert.equal(
@@ -215,10 +212,9 @@ test('#reader-unavailable: the hook cannot load the shared reader → it prunes 
   fs.writeFileSync(path.join(stubbed, 'lib', 'ledger.js'), `require('fs').writeFileSync(${JSON.stringify(stubMarker)}, 'x'); throw new Error('gone');`);
   const loadedContainmentMarker = path.join(stubbed, 'containment-loaded');
   fs.writeFileSync(path.join(stubbed, 'lib', 'containment.js'), `require('fs').writeFileSync(${JSON.stringify(loadedContainmentMarker)}, 'x'); module.exports = require(${JSON.stringify(require.resolve('../plugin/lib/containment.js'))});`);
-  const stubRun = cp.spawnSync(process.execPath, [path.join(stubbed, 'hooks', 'scope-prune.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(stubRun, 'spawning scope-prune.js with a throwing ledger module');
+  const stubRun = spawnDecided(process.execPath, [path.join(stubbed, 'hooks', 'scope-prune.js')], {
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8'
+  }, 'spawning scope-prune.js with a throwing ledger module');
   assert.equal(fs.existsSync(loadedContainmentMarker), true, 'the containment stub beside the throwing ledger module loaded');
   assert.equal(fs.existsSync(stubbedGitSpawnMarker), true, 'the git-spawn stub beside the throwing ledger module loaded');
   assert.equal(stubRun.status, 0, 'a hook whose ledger module throws on load still exits 0');
@@ -231,10 +227,9 @@ test('#reader-unavailable: the hook cannot load the shared reader → it prunes 
   const containmentMarker = path.join(stubbed, 'containment-reader-loaded');
   fs.writeFileSync(path.join(stubbed, 'lib', 'ledger.js'), `require('fs').writeFileSync(${JSON.stringify(stubMarker)}, 'x'); module.exports = { readLedgerHeader() { throw new Error('boom'); } };`);
   fs.writeFileSync(path.join(stubbed, 'lib', 'containment.js'), `require('fs').writeFileSync(${JSON.stringify(containmentMarker)}, 'x'); module.exports = require(${JSON.stringify(require.resolve('../plugin/lib/containment.js'))});`);
-  const throwRun = cp.spawnSync(process.execPath, [path.join(stubbed, 'hooks', 'scope-prune.js')], {
-    input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(throwRun, 'spawning scope-prune.js with a throwing ledger reader');
+  const throwRun = spawnDecided(process.execPath, [path.join(stubbed, 'hooks', 'scope-prune.js')], {
+    input: JSON.stringify({ cwd: repo }), encoding: 'utf8'
+  }, 'spawning scope-prune.js with a throwing ledger reader');
   assert.equal(throwRun.status, 0, 'a hook whose ledger reader throws still exits 0');
   assert.equal(throwRun.stdout, '', 'and prints nothing');
   assert.equal(fs.existsSync(stubMarker), true, 'the ledger stub with a throwing reader loaded');
@@ -288,14 +283,11 @@ test('#git-spawn-posture: the hook takes `gitSpawn`, `gitThrow`, `parseBranchLis
     makeWorkBranch(repo, 'fix/posture', 'app.txt', 'v2\n');
     gitTest(['merge', '-q', '--ff-only', 'fix/posture'], repo);
     const scopeDir = makeScope(repo, 'posture', '**Stage:** closed\n**Branch:** fix/posture\n');
-    const ran = spawnSync(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], {
+    const ran = spawnDecided(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], {
       input: JSON.stringify({ cwd: repo }),
       encoding: 'utf8',
-      timeout: SPAWN_CEILING_MS,
-      killSignal: 'SIGKILL',
-      env: shimmed ? { ...process.env, PATH: shimDir + path.delimiter + process.env.PATH } : process.env,
-    });
-    assertSpawnDecided(ran, `spawning scope-prune.js (${caseName})`);
+      env: shimmed ? { ...process.env, PATH: shimDir + path.delimiter + process.env.PATH } : process.env
+    }, `spawning scope-prune.js (${caseName})`);
     assert.equal(ran.status, 0, `the hook exits 0 (${caseName})`);
     assert.equal(ran.stdout, '', `and prints nothing (${caseName})`);
     const result = {
@@ -378,10 +370,9 @@ test('#resolver-unavailable: the hook takes the main working tree from `../lib/m
     }
     const repo = makeRepo();
     const scopeDir = makeScope(repo, 'resolver', '**Stage:** closed\n');
-    const ran = spawnSync(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], {
-      input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-    });
-    assertSpawnDecided(ran, `spawning scope-prune.js (${caseName})`);
+    const ran = spawnDecided(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], {
+      input: JSON.stringify({ cwd: repo }), encoding: 'utf8'
+    }, `spawning scope-prune.js (${caseName})`);
     assert.equal(ran.status, 0, `the hook exits 0 (${caseName})`);
     assert.equal(ran.stdout, '', `and prints nothing (${caseName})`);
     const result = { loaded: fs.existsSync(loaded), stands: fs.existsSync(scopeDir) };
@@ -409,10 +400,9 @@ test('#resolver-unavailable: the hook takes the main working tree from `../lib/m
   const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-prune-outside-'));
   made.push(outside);
   const outsideScope = makeScope(outside, 'resolver', '**Stage:** closed\n');
-  const outsideRun = spawnSync(process.execPath, [hookPath], {
-    input: JSON.stringify({ cwd: outside }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(outsideRun, 'spawning scope-prune.js outside a repository');
+  const outsideRun = spawnDecided(process.execPath, [hookPath], {
+    input: JSON.stringify({ cwd: outside }), encoding: 'utf8'
+  }, 'spawning scope-prune.js outside a repository');
   assert.equal(outsideRun.status, 0, 'a session outside any repository exits 0');
   assert.equal(outsideRun.stdout, '', 'and prints nothing');
   assert.equal(fs.existsSync(outsideScope), true, 'and prunes no run root of its own cwd');
@@ -442,8 +432,7 @@ test('#shape-rule-unavailable: the hook takes the shape rule from `../lib/scope-
     makeWorkBranch(repo, 'feat/shaperule', 'app.txt', 'v2\n');
     gitTest(['merge', '-q', '--ff-only', 'feat/shaperule'], repo);
     const scopeDir = makeScope(repo, 'shaperule', '**Stage:** closed\n');
-    const ran = spawnSync(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(ran, `spawning scope-prune.js (${caseName})`);
+    const ran = spawnDecided(process.execPath, [path.join(dir, 'hooks', 'scope-prune.js')], { input: JSON.stringify({ cwd: repo }), encoding: 'utf8' }, `spawning scope-prune.js (${caseName})`);
     assert.equal(ran.status, 0, `the hook exits 0 (${caseName})`);
     assert.equal(ran.stdout, '', `and prints nothing (${caseName})`);
     const result = { loaded: fs.existsSync(loaded), stands: fs.existsSync(scopeDir) };

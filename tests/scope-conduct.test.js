@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { call, scopePath } = require('./scope-setup');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 const { VERSION_RE } = require('../plugin/lib/conduct-record.js');
 
 const git = (cwd, ...args) => cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', ...args], { cwd, stdio: 'pipe' });
@@ -145,8 +145,7 @@ test('a question read from stdin is stored when flags follow the dash', () => {
   const p = other();
   assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
   const cli = (argv, input) => {
-    const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js conduct ' + argv.join(' '));
+    const r = spawnDecided(process.execPath, [scopePath, 'conduct', ...argv], { cwd, input, encoding: 'utf8' }, 'scope.js conduct ' + argv.join(' '));
     return r;
   };
   assert.strictEqual(cli(['set', 'feat/x', 'question', '-', '--component', 'alpha'], 'which db?\n').status, 0);
@@ -155,16 +154,12 @@ test('a question read from stdin is stored when flags follow the dash', () => {
 
 test('a component named question with a command set to a dash reads no stdin', async () => {
   const cwd = started();
-  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'pipe'] });
+  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', '--component', 'question', 'command', '-'], { cwd, stdio: ['pipe', 'ignore', 'pipe'], timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
   let err = '';
   child.stderr.on('data', (c) => (err += c));
-  // The bound is the suite's own spawnSync bound: a run that waits on stdin never ends within it.
-  const ended = await Promise.race([
-    new Promise((resolve) => child.on('close', (code) => resolve({ code }))),
-    new Promise((resolve) => setTimeout(() => resolve('blocked'), 20000).unref()),
-  ]);
-  child.kill();
-  assert.notStrictEqual(ended, 'blocked');
+  // The bound is the shared spawn ceiling: a run that waits on stdin never ends within it and is killed.
+  const ended = await new Promise((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
+  assertSpawnDecided(ended, 'scope.js conduct set (stdin left open)');
   assert.strictEqual(ended.code, 1);
   assert.match(err, /command/);
 });
@@ -354,8 +349,7 @@ test('auth reads the expiry only for a claude.ai login without an API key', () =
 });
 
 test('auth reads stdin through the shipped entry point', () => {
-  const r = cp.spawnSync(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js conduct auth');
+  const r = spawnDecided(process.execPath, [scopePath, 'conduct', 'auth'], { cwd: repo(), input: '{"loggedIn":false}', encoding: 'utf8' }, 'scope.js conduct auth');
   assert.strictEqual(r.status, 0);
   assert.match(r.stdout, /^refused /);
 });

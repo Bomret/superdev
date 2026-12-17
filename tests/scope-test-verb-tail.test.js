@@ -10,9 +10,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
 const { testVerbFixture, scopePath } = require('./scope-setup');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { readTrace } = require('../plugin/lib/trace-log.js');
 
 after(() => {
@@ -85,8 +84,7 @@ test('The newest 20 tails stay, and slicetrees of one run root keep one tail eac
   sh(S2, ['add', '-A']);
   sh(S2, ['commit', '-q', '-m', 'v']);
   verb(['full']);
-  const r2 = spawnSync(process.execPath, [scopePath, 'test', 'full'], { cwd: S2, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: process.env });
-  assertSpawnDecided(r2, 'scope.js test full in slicetree 04');
+  const r2 = spawnDecided(process.execPath, [scopePath, 'test', 'full'], { cwd: S2, encoding: 'utf8', env: process.env }, 'scope.js test full in slicetree 04');
   assert.equal(r2.status, 1);
   assert.equal(fs.readdirSync(tails).length, 2, 'two tails');
   assert.deepEqual(runLines().map((e) => e.slice).sort(), ['03', '04']);
@@ -120,8 +118,7 @@ test('A reused pass writes no tail, and a failing run elsewhere at the same tree
   assert.equal(tailMark(runLines().pop()), '', 'and no mark');
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'tail-outside-'));
   try {
-    const o = spawnSync(process.execPath, [scopePath, 'test', 'path', 'x.js', '--', 'echo hi; exit 2'], { cwd: out, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(o, 'scope.js test path outside every run tree');
+    const o = spawnDecided(process.execPath, [scopePath, 'test', 'path', 'x.js', '--', 'echo hi; exit 2'], { cwd: out, encoding: 'utf8' }, 'scope.js test path outside every run tree');
     assert.equal(o.status, 2);
     assert.match(o.stdout, /hi/);
     assert.deepEqual(fs.readdirSync(out), [], 'nothing is written outside every run tree');
@@ -166,8 +163,7 @@ test('A failing run in a run tree whose slice has a progress log ends its output
     sh(st, ['init', '-q']);
     sh(st, ['add', '-A']);
     sh(st, ['commit', '-q', '-m', 'v']);
-    r = spawnSync(process.execPath, [scopePath, 'test', 'path', 'x.js', '--', 'echo st-out; exit 4'], { cwd: st, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js test path in the scopetree');
+    r = spawnDecided(process.execPath, [scopePath, 'test', 'path', 'x.js', '--', 'echo st-out; exit 4'], { cwd: st, encoding: 'utf8' }, 'scope.js test path in the scopetree');
     assert.equal(r.status, 4);
     assert.match(r.stdout, /st-out/, 'the run happened in the scopetree');
     assert.doesNotMatch(r.stdout, /progress\.md/, 'a scopetree run at slice scope prints no such line');

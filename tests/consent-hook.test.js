@@ -10,8 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const cp = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, spawnDecided } = require('./spawn-verdict');
 
 const plugin = path.join(__dirname, '..', 'plugin');
 const scratch = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'consent-hook-')));
@@ -40,10 +39,9 @@ function runDir() {
   return top;
 }
 const hook = (root, input) => {
-  const r = cp.spawnSync(process.execPath, [path.join(root, 'hooks', 'consent.js')], {
-    input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(r, 'consent hook');
+  const r = spawnDecided(process.execPath, [path.join(root, 'hooks', 'consent.js')], {
+    input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8'
+  }, 'consent hook');
   return r;
 };
 // A `scope.js` that appends one line, its argv and stdin, to `marker`.
@@ -51,7 +49,7 @@ const spy = (marker) => `require('fs').appendFileSync(${JSON.stringify(marker)},
 const prompt = (cwd) => ({ hook_event_name: 'UserPromptSubmit', session_id: SESSION, cwd, prompt: '/superdev:ship alpha', transcript_path: '/x.jsonl' });
 // The hook starts `scope.js` detached and exits, so a case waits for the line the spy writes: up to a bound that only ends a wait for a spy that never runs.
 async function lines(marker, count) {
-  for (let i = 0; i < 600; i++) {
+  for (const until = Date.now() + SPAWN_CEILING_MS; Date.now() < until;) {
     const got = fs.existsSync(marker) ? fs.readFileSync(marker, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
     if (got.length >= count) return got;
     await new Promise((r) => setTimeout(r, 50));
@@ -133,9 +131,9 @@ test('A scope.js that outlives the hook is left running, and the hook exits 0 wi
   const release = path.join(scratch, `release${seq++}`);
   const root = pluginWith(`const fs = require('fs'); fs.writeFileSync(${JSON.stringify(pids)}, String(process.pid));
 const t = setInterval(() => { if (fs.existsSync(${JSON.stringify(release)})) process.exit(0); }, 50);
-setTimeout(() => process.exit(0), 60000).unref(); void t;\n`);
+setTimeout(() => process.exit(0), ${SPAWN_CEILING_MS}).unref(); void t;\n`);
   const elapsed = took(root);
-  for (let i = 0; i < 600 && !fs.existsSync(pids); i++) await new Promise((r) => setTimeout(r, 50));
+  for (const until = Date.now() + SPAWN_CEILING_MS; Date.now() < until && !fs.existsSync(pids);) await new Promise((r) => setTimeout(r, 50));
   assert.ok(fs.existsSync(pids), 'the verb started');
   const spy = Number(fs.readFileSync(pids, 'utf8'));
   try {
@@ -144,7 +142,7 @@ setTimeout(() => process.exit(0), 60000).unref(); void t;\n`);
   } finally {
     fs.writeFileSync(release, '');
   }
-  for (let i = 0; i < 200 && alive(spy); i++) await new Promise((r) => setTimeout(r, 50));
+  for (const until = Date.now() + SPAWN_CEILING_MS; Date.now() < until && alive(spy);) await new Promise((r) => setTimeout(r, 50));
   assert.strictEqual(alive(spy), false, 'the verb ended once released');
 });
 

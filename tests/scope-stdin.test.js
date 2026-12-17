@@ -12,7 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 require('./fixture-git');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 const { scopePath, sliceJson, writeDod } = require('./scope-setup');
 
 after(() => {
@@ -125,8 +125,7 @@ test('ci reads a commit of a repository of its own, named by --root, and judges 
   fs.mkdirSync(path.join(ciRepo, 'docs', 'agents'), { recursive: true });
   fs.writeFileSync(path.join(ciRepo, 'docs', 'agents', 'verification.md'), '# V\n\n## CI\n\n- `lint`\n');
   for (const argv of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'c']]) {
-    const r = cp.spawnSync('git', argv, { cwd: ciRepo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'git ' + argv.join(' '));
+    const r = spawnDecided('git', argv, { cwd: ciRepo, encoding: 'utf8' }, 'git ' + argv.join(' '));
     assert.strictEqual(r.status, 0, r.stderr);
   }
   cases.ci = [[['ci', '--sha', 'HEAD', '--root', ciRepo], 'lint\tsuccess\n', () => assert.match(pipedOut, /^ci: green /, 'ci judged the piped status')]];

@@ -13,7 +13,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { verbPush } = require('../plugin/lib/push.js');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { declineWithReason } = require('./proc-receive-hook');
 
 after(() => {
@@ -73,13 +73,12 @@ function fixture({ ledger = `# Ledger — push-me\n\n**Stage:** planned\n**Branc
 }
 
 function push(f, extra = [], env = {}) {
-  const result = spawnSync(
+  const result = spawnDecided(
     process.execPath,
     [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'main', ...extra],
     // A set `SUPERDEV_PUSH_TIMEOUT_MS` changes nothing: one millisecond would end every healthy call.
-    { cwd: f.cwd || f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, SUPERDEV_PUSH_TIMEOUT_MS: '1', ...env } }
-  );
-  assertSpawnDecided(result, 'scope.js push');
+    { cwd: f.cwd || f.repo, encoding: 'utf8', env: { ...process.env, SUPERDEV_PUSH_TIMEOUT_MS: '1', ...env } }
+  , 'scope.js push');
   return { status: result.status, out: result.stdout, err: result.stderr, word: result.stdout.split(/\s/)[0] };
 }
 
@@ -364,12 +363,11 @@ test('#push-bound: a push its own bound ended reports the bound, never a rejecti
 test('#option-shaped-values: a remote or branch shaped like an option reaches git as a name, never as an option.', () => {
   const f = fixture();
   const marker = path.join(f.root, 'ran');
-  const asRemote = spawnSync(
+  const asRemote = spawnDecided(
     process.execPath,
     [scopePath, 'push', '--root', f.root, '--remote', `--upload-pack=touch ${marker}`, '--base', 'main'],
-    { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' }
-  );
-  assertSpawnDecided(asRemote, 'scope.js push with an option-shaped remote');
+    { cwd: f.repo, encoding: 'utf8' }
+  , 'scope.js push with an option-shaped remote');
   assert.strictEqual(asRemote.status, 3, `an option-shaped remote pushes nothing: ${asRemote.stdout}`);
   assert.strictEqual(fs.existsSync(marker), false, 'the option-shaped remote never ran as --upload-pack');
   fs.writeFileSync(path.join(f.root, 'ledger.md'), `**Stage:** planned\n**Branch:** --upload-pack=touch ${marker}\n`);

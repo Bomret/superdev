@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { pushRunState } = require('../plugin/lib/run-state-ref.js');
 const { declineWithReason } = require('./proc-receive-hook');
 
@@ -67,14 +67,11 @@ function fixture({ scope = SCOPE, files = true, doc = true } = {}) {
 }
 
 function step(f, sub = 'clear', env = {}) {
-  const r = spawnSync(process.execPath, [scopePath, 'step', sub, '--root', f.root], {
+  const r = spawnDecided(process.execPath, [scopePath, 'step', sub, '--root', f.root], {
     cwd: f.repo,
     encoding: 'utf8',
-    timeout: SPAWN_CEILING_MS,
-    killSignal: 'SIGKILL',
-    env: { ...process.env, ...env },
-  });
-  assertSpawnDecided(r, 'scope.js step ' + sub);
+    env: { ...process.env, ...env }
+  }, 'scope.js step ' + sub);
   return r;
 }
 
@@ -122,8 +119,7 @@ test('#stage-ends-step: a stage write that closes the standing step sends the re
   const f = fixture();
   fs.writeFileSync(path.join(f.root, 'dod.md'), '- [x] works — S1 — met: green\n');
   const set = (stage) => {
-    const r = spawnSync(process.execPath, [scopePath, 'stage', 'set', stage, '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js stage set');
+    const r = spawnDecided(process.execPath, [scopePath, 'stage', 'set', stage, '--root', f.root], { cwd: f.repo, encoding: 'utf8' }, 'scope.js stage set');
     return r;
   };
   const r = set('merged');
@@ -142,11 +138,9 @@ test('#closed-sends-nothing: wrap-up deletes the ref before its `stage set close
   fs.writeFileSync(path.join(f.root, 'ledger.md'), '# Ledger — x\n\n**Stage:** shipped\n**Step:** wrap-up\n');
   pushRunState(f.root, f.repo);
   assert.ok(remoteTip(f), 'ref sent');
-  const del = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(del, 'scope.js run-state delete');
+  const del = spawnDecided(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8' }, 'scope.js run-state delete');
   assert.strictEqual(remoteTip(f), null, 'ref deleted');
-  const r = spawnSync(process.execPath, [scopePath, 'stage', 'set', 'closed', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js stage set');
+  const r = spawnDecided(process.execPath, [scopePath, 'stage', 'set', 'closed', '--root', f.root], { cwd: f.repo, encoding: 'utf8' }, 'scope.js stage set');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.doesNotMatch(ledgerOf(f), /\*\*Step:\*\*/, 'the step closed');
   assert.doesNotMatch(r.stdout, /run-state:/, r.stdout);
@@ -237,8 +231,7 @@ test('#delete-remote-text-absent: a failed delete whose `remote:` line reads `re
   made.push(bin);
   const stderr = `remote: error: unable to delete '${refName}': remote ref does not exist\\nTo origin\\n ! [remote failure]   ${refName} (remote failed to report status)\\nerror: failed to push some refs\\n`;
   fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then printf "${stderr}" >&2; exit 1; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
-  const r = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
-  assertSpawnDecided(r, 'scope.js run-state delete');
+  const r = spawnDecided(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } }, 'scope.js run-state delete');
   assert.match(r.stdout, /run-state: not deleted: /, r.stdout);
   assert.strictEqual(seenTips(f), seen, 'the seen tip stays');
 });
@@ -382,8 +375,7 @@ test('#empty-tree: a root with none of the handoff items pushes an empty tree.',
 
 test('#delete: `scope.js run-state delete` removes the remote ref and the local seen ref; no lease.', () => {
   const del = (f, env = {}) => {
-    const r = spawnSync(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL', env: { ...process.env, ...env } });
-    assertSpawnDecided(r, 'scope.js run-state delete');
+    const r = spawnDecided(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8', env: { ...process.env, ...env } }, 'scope.js run-state delete');
     return r;
   };
   const f = fixture();
@@ -436,7 +428,6 @@ test('#delete: `scope.js run-state delete` removes the remote ref and the local 
   assert.strictEqual(u.status, 0, u.stderr);
   assert.match(u.stdout, /run-state: not deleted: /, u.stdout);
 });
-
 
 test('#unreadable-doc (INV-0213): a code-management.md that exists but cannot be read is reported by name on send, fetch, and delete, never read as no remote.', () => {
   const { fetchRunState, deleteRunState } = require('../plugin/lib/run-state-ref.js');

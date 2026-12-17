@@ -7,8 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const root = path.join(__dirname, '..');
 const configPath = path.join(root, 'release.config.cjs');
@@ -17,8 +16,7 @@ const configPath = path.join(root, 'release.config.cjs');
 function load(env) {
   const code = `const c = require(${JSON.stringify(configPath)});
     process.stdout.write(JSON.stringify({ config: c }))`;
-  const r = spawnSync(process.execPath, ['-e', code], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'release.config.cjs load');
+  const r = spawnDecided(process.execPath, ['-e', code], { env: { PATH: process.env.PATH, ...env }, encoding: 'utf8' }, 'release.config.cjs load');
   assert.strictEqual(r.status, 0, 'the config loads');
   return JSON.parse(r.stdout);
 }

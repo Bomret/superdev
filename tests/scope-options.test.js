@@ -11,9 +11,9 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { call, scopePath, sliceJson } = require('./scope-setup');
-const { assertSpawnDecided, SPAWN_CEILING_MS } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -181,8 +181,7 @@ test('#lock: `open` takes the lowercase hexadecimal nonce it prints, and refuses
   git('add', '.');
   git('commit', '-q', '-m', 'init');
   const open = (...extra) => {
-    const r = spawnSync(process.execPath, [scopePath, 'open', 'feat/lock-me', '--base', 'main', '--remote', 'none', ...extra], { cwd: repo, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js open');
+    const r = spawnDecided(process.execPath, [scopePath, 'open', 'feat/lock-me', '--base', 'main', '--remote', 'none', ...extra], { cwd: repo, encoding: 'utf8' }, 'scope.js open');
     return { status: r.status, out: r.stdout, err: r.stderr, word: r.stdout.split('\n')[0], nonce: (r.stdout.split('\n').find((l) => l.startsWith('lock ')) || '').slice(5) };
   };
   const lock = path.join(repo, '.superdev', 'scopes', 'lock-me', 'run.lock');
