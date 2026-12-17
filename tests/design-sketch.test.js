@@ -9,10 +9,10 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -43,8 +43,7 @@ function put(file, body = 'x') {
 }
 
 function scope(cwd, argv) {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd, encoding: 'utf8' }, 'scope.js ' + argv.join(' '));
   return r;
 }
 

@@ -70,7 +70,6 @@ test('A symlink lock is refused', () => {
   assert.ok(!r.ok && /symbolic link/.test(r.err) && !r.err.includes('\n'), 'a symlink lock is refused: ' + r.err);
 });
 
-
 test('The refusal holds at stage planned too, as `open` refuses it.', () => {
   const root = setup({ stage: 'planned' });
   fs.mkdirSync(path.join(root, 'run.lock'));
@@ -85,7 +84,6 @@ test('A symlink lock is refused at stage planned too', () => {
   const r = lock(root);
   assert.ok(!r.ok && /symbolic link/.test(r.err) && !r.err.includes('\n'), 'a symlink lock is refused at planned: ' + r.err);
 });
-
 
 test('An unreadable ledger is one `lock:` refusal line.', () => {
   const root = setup({ stage: null });
@@ -113,15 +111,14 @@ test('The verb leaves the lock\'s mtime and content as they were.', () => {
   assert.ok(!fs.existsSync(path.join(root, 'trace.jsonl')), 'no trace record written');
 });
 
-
 // ---- A lock that names its holder session (INV-0244, INV-0245, ADR 0322) ----
 // A fake `claude` first on PATH answers `claude agents --json` from a mode file beside it. `open` and `abandon` run as child processes
 // under that PATH; the repository is a copy of one template with a bare `origin`.
 
-const { spawnSync, execFileSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { readLock } = require('../plugin/lib/run-lock.js');
 
 const SID = '3f2a9c1e-5b7d-4e8a-9c3b-1d2e3f4a5b6c';
@@ -172,8 +169,7 @@ function fixture() {
   f.age = (ms) => { const t = (Date.now() - ms) / 1000; fs.utimesSync(f.lock, t, t); };
   f.run = (argv, { absent = false } = {}) => {
     const env = { ...process.env, PATH: absent ? only : bin + path.delimiter + process.env.PATH };
-    const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', timeout: 120000, killSignal: 'SIGKILL', env });
-    assertSpawnDecided(r, 'scope.js ' + argv[0]);
+    const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', env }, 'scope.js ' + argv[0]);
     return { status: r.status, out: r.stdout.trim(), err: r.stderr.trim(), word: r.stdout.split('\n')[0] };
   };
   f.open = (extra = [], o) => f.run(['open', 'fix/repro', '--base', 'main', ...extra], o);

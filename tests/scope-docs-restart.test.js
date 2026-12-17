@@ -10,15 +10,14 @@ require('./fixture-git');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson, testVerbFixture } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const spawn = (cwd, argv, input) => {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd, input: input || '', encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, 'scope.js ' + argv.join(' '));
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd, input: input || '', encoding: 'utf8' }, 'scope.js ' + argv.join(' '));
   return r;
 };
 

@@ -9,8 +9,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const cp = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { tmp, call, sliceJson, scopePath, writeDod, scopeRoot } = require('./scope-setup');
 
 const made = [];
@@ -22,8 +21,7 @@ const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', '
 const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
 const spawnState = (args, env) => {
-  const res = cp.spawnSync(process.execPath, [scopePath, 'state', ...args], { cwd: tmp, encoding: 'utf8', timeout: 30000, env });
-  assertSpawnDecided(res, 'state ' + args.join(' '));
+  const res = spawnDecided(process.execPath, [scopePath, 'state', ...args], { cwd: tmp, encoding: 'utf8', env }, 'state ' + args.join(' '));
   return res;
 };
 
@@ -142,8 +140,7 @@ test('Read-only: the run root is byte-identical afterwards, and no git process s
 });
 
 test('help lists state.', () => {
-  const help = cp.spawnSync(process.execPath, [scopePath, '--help'], { encoding: 'utf8', timeout: 30000 });
-  assertSpawnDecided(help, 'help');
+  const help = spawnDecided(process.execPath, [scopePath, '--help'], { encoding: 'utf8' }, 'help');
   assert.match(help.stdout, /^ {2}state \[--json\]/m, 'the usage lists state');
   // state's field set is the field set the usage's get line names, and the set get's refusal names.
   const usageFields = help.stdout.match(/^ {2}get (\S+) --root/m)[1].split('|');

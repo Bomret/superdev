@@ -11,8 +11,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { execFileSync } = require('node:child_process');
+const { spawnDecided } = require('./spawn-verdict');
 const { run, scopePath, verif } = require('./scope-setup');
 const { verificationCommandsOf, namedChecksOf } = require('../plugin/lib/verification.js');
 
@@ -189,8 +189,7 @@ test('The verb leaves a run\'s ledger byte-identical, and through the real CLI r
   const ledger = path.join(root, 'ledger.md');
   fs.writeFileSync(ledger, '# Ledger\n\n**Stage:** implementing\n');
   const before = fs.readFileSync(ledger);
-  const res = spawnSync(process.execPath, [scopePath, 'ci', '--sha', named, '--root', root], { cwd: dir, encoding: 'utf8', timeout: 30000, input: lines(['lint', 'failure'], ['test (ubuntu)', 'success']) });
-  assertSpawnDecided(res, 'ci');
+  const res = spawnDecided(process.execPath, [scopePath, 'ci', '--sha', named, '--root', root], { cwd: dir, encoding: 'utf8', input: lines(['lint', 'failure'], ['test (ubuntu)', 'success']) }, 'ci');
   assert.equal(res.status, 4, res.stderr);
   assert.ok(before.equals(fs.readFileSync(ledger)));
   assert.ok(!fs.existsSync(path.join(root, 'trace.jsonl')));
@@ -200,7 +199,6 @@ test('This repository\'s own `## CI` section names the full-suite workflow\'s on
   const own = fs.readFileSync(path.join(__dirname, '..', 'docs', 'agents', 'verification.md'), 'utf8');
   assert.deepEqual(namedChecksOf(own), { state: 'named', names: ['full-suite'] });
 });
-
 
 // `--every` judges every check a read reports, reading no `## CI` section.
 for (const [label, sha] of [['no file', noFile], ['none', noneSha], ['no section', noSection], ['malformed', both]]) {
@@ -245,8 +243,7 @@ test('`--every --read` without `--wait` is a usage refusal.', () => {
 });
 
 test('`scope.js ci --help` shows `--every` in both forms.', () => {
-  const res = spawnSync(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8', timeout: 30000 });
-  assertSpawnDecided(res, 'ci --help');
+  const res = spawnDecided(process.execPath, [scopePath, 'ci', '--help'], { encoding: 'utf8' }, 'ci --help');
   assert.equal(res.status, 0, res.stderr);
   assert.match(res.stdout, /ci --sha <sha> \[--every\] \[--root <path>\]/);
   assert.match(res.stdout, /ci --sha <sha> \[--every\] --wait --read <script>/);

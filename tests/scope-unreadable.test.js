@@ -12,9 +12,9 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawnSync } = require('node:child_process');
+const { execFileSync } = require('node:child_process');
 const { scopePath, sliceJson } = require('./scope-setup');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const made = [];
 after(() => {
@@ -27,8 +27,7 @@ const repoWith = () => {
   return repo;
 };
 const sc = (repo, argv, input = '') => {
-  const r = spawnSync(process.execPath, [scopePath, ...argv], { cwd: repo, input, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(r, `scope.js ${argv.join(' ')}`);
+  const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: repo, input, encoding: 'utf8' }, `scope.js ${argv.join(' ')}`);
   return r;
 };
 // One line on stderr, a nonzero exit, no stack trace.
@@ -152,8 +151,7 @@ test('the scope-branch header read and `test` refuse on an unreadable ledger', (
     fs.rmSync(path.join(root, 'ledger.md'));
     fs.mkdirSync(path.join(root, 'ledger.md'));
     const marker = path.join(root, 'ran');
-    const r = spawnSync(process.execPath, [scopePath, 'test', 'path', 't.sh', '--', `touch ${JSON.stringify(marker)}`], { cwd: tree, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-    assertSpawnDecided(r, 'scope.js test path');
+    const r = spawnDecided(process.execPath, [scopePath, 'test', 'path', 't.sh', '--', `touch ${JSON.stringify(marker)}`], { cwd: tree, encoding: 'utf8' }, 'scope.js test path');
     refused(r, /ledger\.md/, 'test path with a directory ledger');
     assert.ok(!fs.existsSync(marker), 'the command did not run');
   }

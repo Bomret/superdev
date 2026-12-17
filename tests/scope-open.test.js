@@ -12,7 +12,7 @@ const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, call, fetchBound, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 const { STALENESS_MS } = require('../plugin/lib/run-lock.js');
 
 after(() => {
@@ -66,13 +66,10 @@ function fixture() {
 }
 
 function open(f, extra = [], label = BRANCH) {
-  const result = spawnSync(process.execPath, [scopePath, 'open', label, '--base', 'main', ...extra], {
+  const result = spawnDecided(process.execPath, [scopePath, 'open', label, '--base', 'main', ...extra], {
     cwd: f.repo,
-    encoding: 'utf8',
-    timeout: 120000,
-    killSignal: 'SIGKILL',
-  });
-  assertSpawnDecided(result, 'scope.js open');
+    encoding: 'utf8'
+  }, 'scope.js open');
   const lines = result.stdout.split('\n');
   const nonce = (lines.find((l) => l.startsWith('lock ')) || '').slice('lock '.length);
   return { status: result.status, out: result.stdout, err: result.stderr, word: lines[0], nonce };
@@ -286,8 +283,7 @@ test('#refusals: a later stage, a branch the planned ledger does not name, and a
   const other = open(f);
   assert.strictEqual(other.status, 1, 'another branch refuses');
   assert.match(other.err, /names the branch fix\/open-me/);
-  const noBase = spawnSync(process.execPath, [scopePath, 'open', BRANCH], { cwd: f.repo, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  assertSpawnDecided(noBase, 'scope.js open without --base');
+  const noBase = spawnDecided(process.execPath, [scopePath, 'open', BRANCH], { cwd: f.repo, encoding: 'utf8' }, 'scope.js open without --base');
   assert.strictEqual(noBase.status, 1, 'a missing --base refuses');
   assert.match(noBase.stderr, /--base/);
 });
@@ -394,7 +390,6 @@ test('#lock-write-fails, fresh run: the lock write after cut() fails before any 
     assert.strictEqual(again.word, 'reused', `reuses the branch and scopetree: ${again.out}`);
   }
 });
-
 
 test('#unreadable-doc (INV-0213): a code-management.md that cannot be read stops the cut with no --remote, naming the failure; --remote still wins.', () => {
   const f = fixture();

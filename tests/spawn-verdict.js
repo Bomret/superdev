@@ -1,6 +1,7 @@
 'use strict';
 
-// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `spawnDecided`, and `shq`, each stated below.
+// spawn-verdict.js: `assertSpawnDecided`, `boundFromSamples`, `SPAWN_CEILING_MS`, `VERDICT_WINDOW_MS`, `PROBE_LIFE_S`,
+// `spawnDecided`, and `shq`, each stated below.
 
 const { spawnSync } = require('node:child_process');
 
@@ -40,11 +41,23 @@ function boundFromSamples(sample) {
 
 // A spawnSync under a qualitative ceiling, passed through `assertSpawnDecided` before the caller reads its output, so a
 // hung or killed child fails with a decided verdict instead of hanging the suite (AGENTS.md, ADR 0086). A hung child is
-// effectively unbounded, so a loose ceiling still falsifies a hang; a healthy child clears it under any load.
+// effectively unbounded, so a loose ceiling still falsifies a hang; a healthy child clears it under any load. Every hang
+// guard in tests/ takes `SPAWN_CEILING_MS` with `killSignal: 'SIGKILL'`, set after the caller's options so no caller
+// shortens it. The failure message names the call (its command and first two arguments), or the optional `label` where a
+// site needs its own.
 const SPAWN_CEILING_MS = 120000;
-function spawnDecided(command, args, opts = {}) {
+// A verdict window is a wait a case configures to see whether something ends (a leaked child, a hung process), and it is no
+// hang guard. It stays a quarter of the ceiling, so a driver that runs three such waits in turn (the verb's end, the
+// child's appearance, the child's end) ends inside its `spawnDecided` bound. Every probe child lives `PROBE_LIFE_S`, three
+// ceilings: the probe outlives every wait before the verdict, the window, and the driver's own bound, so a child that
+// leaks is still alive when the window closes and the case fails, whichever timer fires first. A driver waits for the
+// verb through a polled `kill -0` loop of one window, never a bare `wait`, so a leak reaches its own `alive` branch, and
+// that branch kills each leaked probe before it prints.
+const VERDICT_WINDOW_MS = SPAWN_CEILING_MS / 4;
+const PROBE_LIFE_S = (3 * SPAWN_CEILING_MS) / 1000;
+function spawnDecided(command, args, opts = {}, label = `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80)) {
   const result = spawnSync(command, args, { ...opts, timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
-  assertSpawnDecided(result, `${command} ${args.slice(0, 2).join(' ')}`.slice(0, 80));
+  assertSpawnDecided(result, label);
   return result;
 }
 
@@ -55,4 +68,4 @@ function shq(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
-module.exports = { assertSpawnDecided, boundFromSamples, spawnDecided, shq };
+module.exports = { assertSpawnDecided, boundFromSamples, PROBE_LIFE_S, SPAWN_CEILING_MS, VERDICT_WINDOW_MS, spawnDecided, shq };

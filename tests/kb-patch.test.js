@@ -282,11 +282,10 @@ test('an unterminated fence, in either input, refuses rather than masking every 
 
 // A spawned `node kb-patch.js` is the only place the exit status and stderr show.
 test('the CLI: each refusal prints its one-line message, exits 1, and writes nothing to stdout', () => {
-  const { spawnSync } = require('node:child_process');
   const fs = require('node:fs');
   const os = require('node:os');
   const path = require('node:path');
-  const { assertSpawnDecided } = require('./spawn-verdict');
+  const { spawnDecided } = require('./spawn-verdict');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kb-patch-cli-'));
   made.push(dir);
   const livePage = path.join(dir, 'live.md');
@@ -294,8 +293,7 @@ test('the CLI: each refusal prints its one-line message, exits 1, and writes not
   fs.writeFileSync(livePage, '# T\n\n## A\n\nold.\n');
   fs.writeFileSync(stagedPage, staged('## A', 'new.'));
   const cli = (...args) => {
-    const r = spawnSync('node', [kbPatchPath, ...args], { encoding: 'utf8', timeout: 60000 });
-    assertSpawnDecided(r, `kb-patch ${args.length} args`);
+    const r = spawnDecided('node', [kbPatchPath, ...args], { encoding: 'utf8' }, `kb-patch ${args.length} args`);
     return r;
   };
   const refused = (r, message) => {

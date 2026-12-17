@@ -10,8 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { assertSpawnDecided } = require('./spawn-verdict');
+const { spawnDecided } = require('./spawn-verdict');
 
 const CLI = path.join(__dirname, '..', 'scripts', 'invariant-check.js');
 const { check } = require(CLI);
@@ -33,8 +32,7 @@ function repo(files) {
 }
 
 function run(args, label) {
-  const result = spawnSync(process.execPath, [CLI, ...args], { encoding: 'utf8', timeout: 10000 });
-  assertSpawnDecided(result, label);
+  const result = spawnDecided(process.execPath, [CLI, ...args], { encoding: 'utf8' }, label);
   return result;
 }
 
@@ -382,7 +380,6 @@ test('Breaks: silently/loudly match case-insensitively; any other value is repor
   assert.equal(other.status, 1, 'a Breaks value that is neither silently nor loudly fails');
   assert.match(other.out, /^INV-0011: Breaks: /m, 'the failure names the entry and Breaks');
 });
-
 
 test('wiring: `node scripts/run-tests.js` validates this repository\'s own register.', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
