@@ -400,7 +400,8 @@ wherever `--unattended` prints a `block …` verdict, and a reader turns `relay`
 outside the repository. An app instance a verify skill starts for one checkout, with the state that instance alone
 owns, counts as inside; state shared with the main checkout or with a third-party service counts as outside
 (`verify-skill.md`, ADR 0277). A criterion that needs a deploy, a migration, or any other outward-facing change to
-verify stays unticked, with a note naming what it needs, for the operator to verify after merge.
+verify stays in the Definition of Done, unticked, with a note naming what it needs, for `/superdev:verify-ship` to
+observe after the deploy.
 
 ## The stage never moves backwards
 
