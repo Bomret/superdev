@@ -17,6 +17,10 @@ docs to a knowledge base. It needs no other plugin.
   when `docs/architecture.md` is absent or lacks the `superdev: architecture` frontmatter. A new plan there writes the
   target for a structural feature, and offers to write it for any other. Implement builds
   toward that file, and review judges the code against it.
+- A new plan too large for one pull request review can be cut into a **chain** at its breakdown. Plan files the
+  first link as an ordinary feature and hands each later link on as an intent record whose `**Predecessor:**` line
+  names the link before it. A plan seeded from such a record says whether its predecessor is still open, and
+  recommends waiting until it is.
 - Every chain command after plan names a feature by its **scope anchor**'s store reference, such as `#12` on
   GitHub or `PROJ-12` on Jira, and plan's last line prints it: `/superdev:implement #12`. The anchor carries the
   feature's **Scope name**, such as `fix/lite-perf`, on a `**Scope:**` line. The Scope name names the scope branch

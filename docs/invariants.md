@@ -1299,10 +1299,10 @@ Paths: plugin/lib/trace-log.js, plugin/scripts/scope.js
 
 Class: process
 Concepts: Intent, Intent record
-Statement: A handoff of a ready intent (`/superdev:brainstorm`, `/superdev:sweep`, `/superdev:review-tests`) reports the intent handed off only once its intent record exists in the slice store, and then leaves no local intent file. A write that loses the record's intent signal counts as failed. A draft intent never reaches the store. When the record could not be written, the local file stays ready and the report says the intent exists only in this checkout. `/superdev:plan` offers every open intent record and never requires the local file (ADR 0199).
+Statement: A handoff of a ready intent (`/superdev:brainstorm`, `/superdev:sweep`, `/superdev:review-tests`, and `/superdev:plan`'s write of a later **Chain link**) reports the intent handed off only once its intent record exists in the slice store, and then leaves no local intent file. A write that loses the record's intent signal counts as failed. A draft intent never reaches the store. When the record could not be written, the local file stays ready and the report says the intent exists only in this checkout. `/superdev:plan` offers every open intent record and never requires the local file (ADR 0199, ADR 0340).
 Breaks: silently
 Check: none — the handoff is skill prose against a live store; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/brainstorm/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md, plugin/skills/plan/SKILL.md, plugin/references/intent-handoff.md
+Paths: plugin/skills/brainstorm/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md, plugin/skills/plan/SKILL.md, plugin/references/intent-handoff.md, plugin/references/plan-chain.md
 
 ### INV-0179
 
@@ -2018,3 +2018,12 @@ Statement: A store document's own statement of a **Store-generic rule** override
 Breaks: silently
 Check: the moved-rule verb's suite in tests/ — its producer refuses a rule a deviation names
 Paths: plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md, plugin/skills/setup/SKILL.md
+
+### INV-0264
+
+Class: process
+Concepts: Chain, Chain link, Predecessor line, Intent record
+Statement: A plan that cuts a **Chain** writes a scope for the first **Chain link** only: one anchor, one Definition of Done, its slices, one scope branch, and one scopetree. Every later link leaves that plan as an intent record carrying a **Predecessor line**, and no anchor, Definition of Done, slice, or branch of its own. A later link gets a scope only from a plan seeded from its record (ADR 0340).
+Breaks: silently
+Check: none — the cut is prose plan follows at its breakdown; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/plan/SKILL.md, plugin/references/plan-chain.md

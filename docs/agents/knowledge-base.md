@@ -40,7 +40,7 @@ This outline is a living skeleton. `/superdev:document` extends it.
   - `Guide: Sweep a repository`
 - **Topics.** One page per subject an adopter looks up: what superdev does there, where you meet it, and
   how to configure it. Parent: `Home`, section `Topics`:
-  - `Planning a feature`: the plan interview, its criteria, design sketch and visuals, the inline off-ramp,
+  - `Planning a feature`: the plan interview, its criteria, design sketch and visuals, the inline off-ramp, cutting large work into a chain of features,
     intent and triage records, the invariant register, the target architecture, and repairs.
   - `The command chain`: the commands, the order they run in, the chain start of the next one, how a
     command asks its questions, response shapes, the operator configuration, and Windows.
