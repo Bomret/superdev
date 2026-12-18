@@ -55,6 +55,12 @@ const writeDod = (root) => {
   fs.writeFileSync(path.join(root, 'dod.md'), '- [ ] The fixture run is done\n');
   return root;
 };
+// The local date a bullet verb appends to the bullet it adds, ` (YYYY-MM-DD)` (lib/ledger-records.js), and two full commit ids
+// for a slice's `--range`.
+const pad2 = (v) => String(v).padStart(2, '0');
+const today = (() => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; })();
+const dated = (text) => `${text} (${today})`;
+const RANGE = `${'a'.repeat(40)}..${'b'.repeat(40)}`;
 // The fixture's Definition of Done settled as met, as wrap-up leaves it before `stage set closed` (INV-0265).
 const settleDod = (root) => {
   fs.mkdirSync(root, { recursive: true });
@@ -256,6 +262,8 @@ module.exports = {
   sliceJson,
   writeDod,
   settleDod,
+  dated,
+  RANGE,
   scopeRoot,
   verif,
   scopePath,

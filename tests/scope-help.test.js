@@ -160,7 +160,7 @@ test('A `-h` / `--help` that is a flag\'s value or a bullet\'s text is data, not
     assert.strictEqual(res.status, 0, `degraded reset-denials ${flag} exits 0: ` + res.stderr);
     assert.ok(!res.stdout.includes('usage:'), `degraded reset-denials ${flag} prints no usage`);
     res = spawnScope(['get', 'degraded', '--root', root]);
-    assert.ok(res.stdout.split('\n').some((l) => l.endsWith(' ' + flag)), `degraded reset-denials ${flag} records ${flag}: ` + res.stdout);
+    assert.ok(res.stdout.split('\n').some((l) => l.startsWith('denials reset: ' + flag + ' (')), `degraded reset-denials ${flag} records ${flag}: ` + res.stdout);
   }
   res = spawnScope(['degraded', '--help']);
   assertSpawnDecided(res, 'degraded --help');

@@ -330,9 +330,19 @@ function verbStep(root, sub, value) {
   return true;
 }
 
+// A slice's merge range: two full commit ids of one length, lowercase hex, 40 (SHA-1) or 64 (SHA-256), joined by `..`.
+const RANGE_RE = /^([0-9a-f]{40}|[0-9a-f]{64})\.\.([0-9a-f]{40}|[0-9a-f]{64})$/;
+function checkRange(range) {
+  const m = RANGE_RE.exec(range);
+  if (!m || m[1].length !== m[2].length) {
+    fail(`--range takes <base>..<tip>, two full commit ids of one length in lowercase hex — got "${range}"`);
+  }
+}
+
 function verbSlice(root, id, status, range) {
   checkSliceId(id);
   if (!SLICE_STATUSES.includes(status)) fail(`unknown slice status "${status}" (${SLICE_STATUSES.join(', ')})`);
+  if (range !== undefined) checkRange(range);
   const lines = readLines(root);
   const rows = tableRowIndexes(lines);
   for (const i of rows) {

@@ -66,7 +66,7 @@ test('reviewed set --tip records that ancestor\'s full sha', () => {
 test('every refusal names one reason and writes nothing', () => {
   const cases = [
     ['dod.md missing', (f) => fs.rmSync(path.join(f.root, 'dod.md')), [], /dod\.md is missing or unreadable/],
-    ['dod.md unreadable', (f) => { fs.rmSync(path.join(f.root, 'dod.md')); fs.mkdirSync(path.join(f.root, 'dod.md')); }, [], /dod\.md is missing or unreadable/],
+    ['dod.md unreadable', (f) => { fs.rmSync(path.join(f.root, 'dod.md')); fs.mkdirSync(path.join(f.root, 'dod.md')); }, [], /dod\.md cannot be read/],
     ['dod.md with no criterion', (f) => fs.writeFileSync(path.join(f.root, 'dod.md'), '## Definition of Done\n\nnothing yet\n'), [], /holds no criterion/],
     ['an unresolved branch', () => {}, ['--branch', 'feat/nope'], /branch "feat\/nope" does not resolve/],
     ['an unresolved --tip', () => {}, ['--tip', 'deadbeef'], /--tip "deadbeef" does not resolve/],
@@ -175,7 +175,7 @@ test('the run-status pane\'s fixtures hold what scope.js writes (INV-0144) mods/
   try {
     assert.ok(call(['init', 'feat/view', 'planned'], JSON.stringify({ anchor: '#9 — Show the pane', slices: [{ id: '01', issue: '#10', title: 'Draw the tiles', type: 'behavior', 'depends-on': '—' }] }), repo).ok, 'init view');
     fs.writeFileSync(path.join(root, 'dod.md'), '- [ ] The pane draws\n');
-    for (const argv of [['stage', 'set', 'merged'], ['slice', '01', 'merged', '--range', 'a1b2c3d..e4f5a6b'], ['step', 'set', 'review'], ['reviewed', 'set', '--branch', 'feat/demo']]) {
+    for (const argv of [['stage', 'set', 'merged'], ['slice', '01', 'merged', '--range', 'a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000'], ['step', 'set', 'review'], ['reviewed', 'set', '--branch', 'feat/demo']]) {
       assert.ok(call([...argv, '--root', root], '', repo).ok, argv.join(' '));
     }
   } finally {

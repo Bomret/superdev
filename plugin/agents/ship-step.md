@@ -150,16 +150,16 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **`merged` is true** → take **Adopting a hand merge**.
 - **Open** → continue to **The covered-tip gate**.
 
-**Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write.
+**Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write. Each bullet below is written by piping its text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`.
 
-- **Named checks at `head.sha`, or a `## CI` section holding both `none` and a name** → take the CI read for `head.sha`. **Green** → add no `**Degraded:**` bullet. **Not yet green, failed, cannot judge, or a failed read** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, whose named checks read <state>"`, one bullet, `<state>` naming the verdict and each check not green, or the read's error.
+- **Named checks at `head.sha`, or a `## CI` section holding both `none` and a name** → take the CI read for `head.sha`. **Green** → add no `**Degraded:**` bullet. **Not yet green, failed, cannot judge, or a failed read** → add the bullet `the merge landed on <head.sha>, whose named checks read <state>`, `<state>` naming the verdict and each check not green, or the read's error.
 - **No named checks, `suite reusable` with `--branch <head.sha>` exits 0** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a file-run or selector carry the trace backs, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
-- **No named checks, and it exits 1 or finds no record** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, not a commit the green suite record covers"`.
+- **No named checks, and it exits 1 or finds no record** → add the bullet `the merge landed on <head.sha>, not a commit the green suite record covers`.
 
 **The hand merge's coverage.** Applies beside the named-checks bullet above, before the adopt's stage write (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --sha <head.sha> --base <base-ref> --root <run-root>`, `<base-ref>` as **The covered-tip gate** names it. It fetches nothing.
 
 - **`covered <sha>`** → add no bullet.
-- **`uncovered <reason>`** → add exactly one bullet with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add "the merge landed on <head.sha>, which carries commits no review or doc pass covered: <commits>"`, `<commits>` the commit lines the verdict lists, or, where it lists none, the reason it could not read them (a `head.sha` absent locally, as when the commits were pushed on the host, reads `missing-commit`). The adopt still writes `shipped`.
+- **`uncovered <reason>`** → add exactly one bullet, `the merge landed on <head.sha>, which carries commits no review or doc pass covered: <commits>`, through the heredoc form **Adopting a hand merge** names, `<commits>` the commit lines the verdict lists, or, where it lists none, the reason it could not read them (a `head.sha` absent locally, as when the commits were pushed on the host, reads `missing-commit`). The adopt still writes `shipped`.
 
 **The adopt's stage write.** Applies after the adopt's bullet. Set the stage to `shipped` with `scope.js stage set shipped --root <run-root>` unless it already reads that. Go to §5.
 

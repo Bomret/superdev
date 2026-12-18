@@ -72,7 +72,13 @@ test('a file written into the main checkout is one bullet naming the dispatch', 
   const r = f.after();
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)).length, 1);
-  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.* during dispatch d1$/);
+  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.* during dispatch d1 \(\d{4}-\d{2}-\d{2}\)$/);
+  // The same drift reported again is the same bullet, recorded once: a baseline taken before the stray file, then `after`.
+  fs.rmSync(path.join(f.repo, 'stray.txt'));
+  f.baseline();
+  fs.writeFileSync(path.join(f.repo, 'stray.txt'), 'x\n');
+  assert.strictEqual(f.after().status, 0);
+  assert.strictEqual(f.bullets().filter((b) => /after-step/.test(b)).length, 1, 'a repeated report collapses to one bullet');
 });
 
 test('an edit of .git/config, of a hook, a new local branch, and a new outside worktree are one bullet each', () => {
@@ -284,7 +290,7 @@ test('a worktree path holding a newline reaches the bullet as one escaped line',
   f.after('d9');
   const hit = f.bullets().filter((b) => /worktree/.test(b));
   assert.strictEqual(hit.length, 1);
-  assert.match(hit[0], /-odd\\nname added during dispatch d9$/);
+  assert.match(hit[0], /-odd\\nname added during dispatch d9 \(\d{4}-\d{2}-\d{2}\)$/);
 });
 
 test('a dispatch id outside letters, digits, dot, underscore, and hyphen is refused', () => {
