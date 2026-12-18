@@ -1981,4 +1981,4 @@ Concepts: Child deadline, Afk run, Conductor
 Statement: Every headless `claude -p` session the afk driver or the conductor starts or resumes runs under the child-deadline supervisor with the run's recorded **Child deadline**. A child that outlives it is stopped with its whole process tree, and its end is reported as a timeout, so no hung or runaway child holds its driver indefinitely (ADR 0336).
 Breaks: silently
 Check: scripts/drift-check.js `headless-deadline` — every `claude -p --` in the conduct and afk skills is the command `scope.js child --deadline <…> --` runs; tests/scope-child.test.js — the verb's deadline stop
-Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js
+Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js, plugin/lib/child-run.js, plugin/lib/run-supervision.js

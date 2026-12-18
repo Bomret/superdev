@@ -949,6 +949,11 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     ['skills/afk/SKILL.md'],
     'headless-bg-wait: a child-verb start without the variable is caught',
   );
+  assert.deepEqual(
+    bgWait(bothSkills('', "cd '<main>' && X=CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 true; node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline 60 -- claude -p --session-id x\n")).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-bg-wait: a variable set on an earlier command of the line does not cover the start',
+  );
   assert.equal(
     found(scanHeadlessBgWait(fixture({ 'plugin/skills/conduct/SKILL.md': '', 'plugin/skills/afk/SKILL.md': '', 'plugin/skills/plan/SKILL.md': 'claude -p --x\n' }))).length,
     0,

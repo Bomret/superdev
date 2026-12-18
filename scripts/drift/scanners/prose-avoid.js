@@ -541,7 +541,7 @@ function scanConductPermissionModes(root) {
 // `claude -p --` or before the `scope.js child` verb that runs it, so a headless session waits for its own background
 // work. A prose mention of a `claude -p` session carries no flag and is outside the check. It reads those two files.
 const HEADLESS_START = /\bclaude -p --/;
-const BG_WAIT_OFF = /\bCLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\s.*\bclaude -p --/;
+const BG_WAIT_OFF = /\bCLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\s+(?:node\s+"[^"]*scope\.js"\s+child\s+--deadline\s+\S+\s+--\s+)?claude -p --/;
 function scanHeadlessBgWait(root) {
   const gaps = [];
   for (const skill of HEADLESS_DRIVER_SKILLS) {
