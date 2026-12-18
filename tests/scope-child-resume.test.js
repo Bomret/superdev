@@ -15,7 +15,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { testVerbFixture, scopePath } = require('./scope-setup');
-const { spawnDecided, shq } = require('./spawn-verdict');
+const { spawnDecided, boundFromSamples, shq } = require('./spawn-verdict');
 
 const f = testVerbFixture();
 after(() => f.end());
@@ -37,21 +37,35 @@ test('A child stopped at its deadline leaves neither its run lock nor its Test s
     `if kill -0 "$(cat ${shq(K + '/session.pid')} 2>/dev/null)" 2>/dev/null; then printf ',{"sessionId":"${session}"}'; fi\nprintf ']\\n'\n`, { mode: 0o755 });
   fs.writeFileSync(path.join(f.root, 'run.lock'), `plan abc123\nsession=${session}\n`);
 
-  // The command under the slot records the lock verdict and the pool while the child lives, then holds until it is stopped.
-  const hold = path.join(K, 'hold.sh');
-  fs.writeFileSync(hold,
-    `node ${shq(scopePath)} lock --root ${shq(f.root)} > ${shq(K + '/lock.while')}; ls ${shq(pool)} > ${shq(K + '/pool.while')}; ` +
-    `echo $$ > ${shq(K + '/held')}; sleep 300\n`);
-  const verbOut = spawnDecided(process.execPath, [scopePath, 'child', '--deadline', '15', '--', 'sh', '-c',
-    `echo $$ > ${shq(K + '/session.pid')}; exec node ${shq(scopePath)} test path ${FILE} -- sh ${shq(hold)}`],
+  // The command under the slot records the lock verdict and the pool while the child lives, then holds until it is stopped. A
+  // healthy run of the same chain, whose command fails at once, times the start; the deadline is ten times the slowest of three
+  // such runs, whole seconds (AGENTS.md, ADR 0086), so no fixed window decides whether the child reached its slot.
+  const hold = (tail) => {
+    const file = path.join(K, 'hold.sh');
+    fs.writeFileSync(file,
+      `node ${shq(scopePath)} lock --root ${shq(f.root)} > ${shq(K + '/lock.while')}; ls ${shq(pool)} > ${shq(K + '/pool.while')}; ` +
+      `echo $$ > ${shq(K + '/held')}; ${tail}\n`);
+    return file;
+  };
+  const chain = (deadline) => spawnDecided(process.execPath, [scopePath, 'child', '--deadline', String(deadline), '--', 'sh', '-c',
+    `echo $$ > ${shq(K + '/session.pid')}; exec node ${shq(scopePath)} test path ${FILE} -- sh ${shq(path.join(K, 'hold.sh'))}`],
   { cwd: f.S, encoding: 'utf8', env: f.env });
+  const deadline = Math.ceil(boundFromSamples(() => {
+    hold('exit 1');
+    const r = chain(120);
+    assert.equal(r.status, 1, 'a healthy chain ends with its command (a failing run records no pass, so the next run starts): ' + r.stdout + r.stderr);
+  }) / 1000);
+  for (const name of ['held', 'lock.while', 'pool.while', 'session.pid']) fs.rmSync(path.join(K, name), { force: true });
+  hold('sleep 300');
+  const verbOut = chain(deadline);
   assert.equal(verbOut.status, 124, 'the verb reports the timeout: ' + verbOut.stdout + verbOut.stderr);
 
   assert.ok(fs.existsSync(path.join(K, 'held')), 'the child reached its slot-holding command before the deadline: ' + verbOut.stderr);
   assert.match(fs.readFileSync(path.join(K, 'lock.while'), 'utf8'), /^live /, 'the lock reads live while the child runs');
   assert.notEqual(fs.readFileSync(path.join(K, 'pool.while'), 'utf8').trim(), '', 'the child holds a Test slot while it runs');
 
-  const lock = f.cli(['lock', '--root', f.root]);
+  // Under `f.env` the stub `claude` alone decides which sessions are alive, never a `claude` on the host's PATH.
+  const lock = spawnDecided(process.execPath, [scopePath, 'lock', '--root', f.root], { cwd: f.S, encoding: 'utf8', env: f.env });
   assert.match(lock.stdout, /^proceed stale /, 'a restart is not refused by the run lock: ' + lock.stdout + lock.stderr);
 
   const next = f.verb(['path', FILE, '--', 'sh', '-c', 'true']);
