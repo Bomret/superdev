@@ -146,19 +146,20 @@ function watchMain() {
     }
     return stop;
   };
-  // The grace a tree's members get to end on SIGTERM before each remaining one gets SIGKILL.
+  // The grace a tree's members get to end on SIGTERM before each remaining one gets SIGKILL, and the time SIGKILL then gets.
   const GRACE_MS = 5000;
+  const KILL_MS = 5000;
   // Ends the tree of the command whose pid (and group) is `pid`, then calls `done`. On Windows `taskkill /t /f` ends it. On POSIX
   // the tree is the command's group plus every descendant `ps` finds by parent pid now, before any signal, a process in a group or
   // session of its own included: such a descendant's group is ended where it leads one, else the process alone. Each gets
-  // SIGTERM, again on each 50 ms poll once the command's leader is gone, and SIGKILL on every poll once GRACE_MS has passed, until
-  // none is left, so the stop never waits without limit.
+  // SIGTERM, again on each 50 ms poll once the command's leader is gone, and SIGKILL on every poll once GRACE_MS has passed. A pid
+  // or group that no longer exists drops out of the set and is signalled no more, so a reused pid is never hit. The SIGKILL phase
+  // lasts KILL_MS at most (a process in uninterruptible sleep survives SIGKILL): the survivors are named on stderr and `done` is
+  // called, so the stop never waits without limit.
   // simplicity: a process already re-parented to init when the stop begins is no descendant `ps` can find; upgrade: a cgroup or
   // a subreaper if one bites.
   const stopTree = (pid, done) => {
     if (process.platform === 'win32') { endRun(pid); return done(); }
-    const groups = new Set([pid]);
-    const loose = [];
     const ps = cp.spawnSync('ps', ['-A', '-o', 'pid=', '-o', 'ppid=', '-o', 'pgid='], { encoding: 'utf8' });
     const rows = String(ps.stdout || '').trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((r) => r.length === 3);
     const kin = new Set([pid]);
@@ -166,20 +167,32 @@ function watchMain() {
       grew = false;
       for (const [p, pp] of rows) if (kin.has(pp) && !kin.has(p)) { kin.add(p); grew = true; }
     }
+    const groups = new Set([pid]);
+    const loose = new Set();
     for (const [p, , pg] of rows) {
       if (!kin.has(p) || pg === pid) continue;
-      if (kin.has(pg)) groups.add(pg); else loose.push(p);
+      if (kin.has(pg)) groups.add(pg); else loose.add(p);
     }
-    const lives = (target) => { try { process.kill(target, 0); return true; } catch { return false; } };
+    let left = [...[...groups].map((g) => ({ group: true, id: g })), ...[...loose].map((p) => ({ group: false, id: p }))];
+    const lives = (t) => { try { process.kill(t.group ? -t.id : t.id, 0); return true; } catch { return false; } };
     const hit = (sig) => {
-      for (const g of groups) endRun(g, { signal: sig });
-      for (const p of loose) { try { process.kill(p, sig); } catch { /* already gone */ } }
+      for (const t of left) {
+        if (t.group) endRun(t.id, { signal: sig });
+        else { try { process.kill(t.id, sig); } catch { /* already gone */ } }
+      }
     };
-    const until = Date.now() + GRACE_MS;
+    const killAt = Date.now() + GRACE_MS;
+    const giveUp = killAt + KILL_MS;
     hit('SIGTERM');
     const poll = setInterval(() => {
-      if (![...groups].some((g) => lives(-g)) && !loose.some((p) => lives(p))) { clearInterval(poll); return done(); }
-      if (Date.now() > until) hit('SIGKILL');
+      left = left.filter(lives);
+      if (!left.length) { clearInterval(poll); return done(); }
+      if (Date.now() > giveUp) {
+        clearInterval(poll);
+        process.stderr.write(`child: the stop could not end ${left.map((t) => (t.group ? `process group ${t.id}` : `process ${t.id}`)).join(', ')}\n`);
+        return done();
+      }
+      if (Date.now() > killAt) hit('SIGKILL');
       else if (!run || run.pid !== pid) hit('SIGTERM');
     }, 50);
   };

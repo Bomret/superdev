@@ -2,6 +2,7 @@
 
 // child-run.js: the `child` verb, which runs a command under a wall-clock deadline and ends its whole process tree once the deadline passes (ADR 0336, INV-0259).
 
+const { signals } = require('os').constants;
 const { fail } = require('./refusal.js');
 const { superviseRuns } = require('./run-supervision.js');
 
@@ -26,7 +27,7 @@ const shWord = (w) => `'${w.replace(/'/g, "'\\''")}'`;
 // - A command that ends first gives its own exit status, or 128 plus the signal number for a signal; the verb writes nothing to
 //   stdout. A command that exits on its own while the deadline fires reports its own end.
 // - Once the deadline passes, the watcher ends the command's tree (`stopTree` in run-supervision.js: its group, every descendant
-//   `ps` finds by parent pid, SIGTERM, then SIGKILL after a grace; `taskkill /t /f` on Windows). The verb then prints one line naming
+//   `ps` finds by parent pid, SIGTERM, then SIGKILL after a grace for a bounded time, survivors named on stderr; `taskkill /t /f` on Windows). The verb then prints one line naming
 //   the timeout and the deadline on stderr and exits 124.
 // - A verb that dies, by an interrupt or by SIGKILL, closes the watcher's channel, and the watcher ends the tree the same way. An
 //   interrupt exits 128 plus its signal number.
@@ -49,7 +50,7 @@ function verbChild(cwd, args) {
   });
   const stop = (sig) => () => {
     sup.detach();
-    process.exit(128 + require('os').constants.signals[sig]);
+    process.exit(128 + signals[sig]);
   };
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, stop(sig));
   sup.run(words.map(shWord).join(' '), cwd, false, false, undefined, true).then(({ code, signal, error, timedOut }) => {
@@ -63,7 +64,7 @@ function verbChild(cwd, args) {
       process.stderr.write(`child: cannot run sh: ${error}\n`);
       process.exit(127);
     }
-    if (signal) process.exit(128 + require('os').constants.signals[signal]);
+    if (signal) process.exit(128 + signals[signal]);
     process.exit(code);
   });
 }
