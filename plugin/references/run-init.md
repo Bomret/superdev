@@ -154,7 +154,8 @@ and take one case:
 - **The read fails** (the store is unreachable) → report it once and run `init`.
 - **No `## Run state` section, or its `**Stage:**` line reads `closed`** → say which you found, and run `init`.
 - **Its `**Stage:**` line reads `shipped`** → **The shipped stop** (step 2), with an empty `mktemp -d` directory as
-  `--root`. The stop also removes the `dod.md` this run just wrote, and the run root itself when that leaves it empty.
+  `--root`. The stop also removes the `dod.md` this run just wrote, the run's `digest.json`, and any `digest.lock`,
+  and the run root itself when that leaves it empty.
   It leaves any design-doc commit step 5 made on the scope branch, and reports that commit's sha and the moved paths.
 - **Any other stage** → **The adopt**.
 

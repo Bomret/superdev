@@ -1,18 +1,20 @@
 'use strict';
 
-// run-check.js: the digest check every scope.js verb that writes to a run makes before its write (ADR 0227, INV-0117).
+// run-check.js: the digest check every scope.js verb that writes to a run makes before its write (ADR 0328, INV-0117).
 
 const path = require('path');
 const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = require('./run-digest.js');
 const { TRACE_FILE } = require('./trace-log.js');
 const { readPresent } = require('./refusal.js');
 
-const FILES = [['ledger.md', 'ledger'], [TRACE_FILE, 'journal']];
+const FILES = [['ledger.md', 'ledger'], [TRACE_FILE, 'journal'], ['dod.md', 'dod']];
+// The files read as the ledger is: absent is a state the digest records, and a present file that cannot be read refuses.
+const STRICT = new Set(['ledger.md', 'dod.md']);
 
-// Compares `ledger.md` and `trace.jsonl` of `root` with the run's digest. A file that differs, and a file deleted while its digest
+// Compares `ledger.md`, `trace.jsonl`, and `dod.md` of `root` with the run's digest. A file that differs, and a file deleted while its digest
 // is present, each print one warning on stderr naming the file. The digest then seals what is on disk and the verb goes on; no
 // record is written for the edit. A file with no digest, as in a run an older release wrote, is sealed and reported on no stream.
-// A ledger present but unreadable refuses before any report or digest write. The check holds the digest lock, so no reader sees
+// A ledger or `dod.md` present but unreadable refuses before any report or digest write. The check holds the digest lock, so no reader sees
 // a file new under an old digest. A `trace.jsonl` that differed from a digest that was present also sets the sidecar's `traceEdited`
 // flag, which the reseal leaves standing, so a reader of the trace as a record of what happened (`docs restart`) finds the edit
 // whichever verb resealed the trace.
@@ -21,7 +23,7 @@ function checkRun(root) {
     const side = readSide(root);
     let changed = false;
     for (const [name, key] of FILES) {
-      const now = stateOf((name === 'ledger.md' ? readPresent : readBytes)(path.join(root, name)));
+      const now = stateOf((STRICT.has(name) ? readPresent : readBytes)(path.join(root, name)));
       if (sameState(side[key], now)) continue;
       if (side[key]) {
         process.stderr.write(`scope.js: ${name} in ${root} was changed outside scope.js\n`);

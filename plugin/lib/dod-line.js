@@ -3,8 +3,10 @@
 // dod-line.js: the `dod-line` verb, the one-line edit of a Definition-of-Done checklist (references/dod-ticks.md, INV-0014).
 
 const fs = require('fs');
-const { fail } = require('./refusal.js');
-const { takeOption } = require('./options.js');
+const path = require('path');
+const { fail, readPresent } = require('./refusal.js');
+const { takeOption, takeRootOption } = require('./options.js');
+const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 
@@ -233,6 +235,7 @@ function readOptionFile(flag, filePath) {
 }
 
 function verbDodLine(args, stdinRaw) {
+  const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
   const verdict = takeOption(args, '--verdict');
   const noteFile = takeOption(args, '--note-file');
@@ -246,6 +249,7 @@ function verbDodLine(args, stdinRaw) {
   if (args.includes('--note')) fail('dod-line reads the note from a file: give --note-file <path>');
 
   if (args.length) fail(`dod-line takes no argument "${args[0]}"`);
+  if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
   if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
   if (matchFile === undefined) fail('dod-line needs --match-file <path>');
@@ -266,6 +270,17 @@ function verbDodLine(args, stdinRaw) {
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
+  if (root !== undefined) {
+    // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
+    withRunLock(root, () => {
+      const file = path.join(root, 'dod.md');
+      const text = readPresent(file, 'utf8');
+      if (text === null) fail(`no dod.md at ${file}`);
+      const out = transformDodLines(splitLines(text), resolvedMatch, verdict, noteText, tagMatch);
+      writeSealed(root, 'dod.md', 'dod', out.join('\n'));
+    });
+    return;
+  }
   if (lineMode) {
     const line = stdinRaw.replace(/\r?\n$/, '');
     const [out] = transformDodLines([line], resolvedMatch, verdict, noteText, tagMatch);

@@ -1,7 +1,7 @@
 'use strict';
 
-// Suite for the run digest (ADR 0227, INV-0117, INV-0181): scope.js detects an outside edit of a run's ledger or trace after the fact.
-// A sidecar in the run root seals both files; every scope.js verb that writes to a run checks it first, reports a mismatch once
+// Suite for the run digest (ADR 0328, INV-0117, INV-0181): scope.js detects an outside edit of a run's ledger, trace, or dod.md after
+// the fact. A sidecar in the run root seals the three files; every scope.js verb that writes to a run checks it first, reports a mismatch once
 // on stderr, writes no trace record for it, re-seals, and goes on. Real repositories, real processes, and real lock files throughout
 // (INV-0009).
 
@@ -63,6 +63,7 @@ const write = (f) => sc(f, ['degraded', 'add', `note ${++n}`, '--root', f.root])
 
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
 const traceFile = (f) => path.join(f.root, 'trace.jsonl');
+const dodFile = (f) => path.join(f.root, 'dod.md');
 const traceText = (f) => (fs.existsSync(traceFile(f)) ? fs.readFileSync(traceFile(f), 'utf8') : '');
 const records = (f) => traceText(f).split('\n').filter(Boolean).map((l) => JSON.parse(l));
 // A `step` record, as a hook or a parallel appender writes it through `appendTrace`.
@@ -152,6 +153,56 @@ test('#trace: the same four, on `trace.jsonl`.', () => {
   assertReportedOnce(f, 'trace.jsonl', 'trace foreign append');
   fs.rmSync(traceFile(f));
   assertReportedOnce(f, 'trace.jsonl', 'trace deletion');
+});
+
+test('#dod: an Edit-tool rewrite and a deletion of `dod.md`.', () => {
+  const f = fixture();
+  assert.strictEqual(write(f).stderr, '', 'a plain write warns of nothing');
+  fs.writeFileSync(dodFile(f), '- [x] The fixture run is done — met: by hand\n');
+  assertReportedOnce(f, 'dod.md', 'dod rewrite');
+  fs.rmSync(dodFile(f));
+  assertReportedOnce(f, 'dod.md', 'dod deletion');
+});
+
+test('#dod-merge: a `dod-merge` write reseals `dod.md`, so the next verb reports nothing.', () => {
+  const f = fixture();
+  write(f);
+  const r = sc(f, ['dod-merge', '--root', f.root], '## Definition of Done\n\n- [ ] A second criterion\n');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stderr, '', 'dod-merge reports nothing');
+  assert.strictEqual(warnings(write(f)).length, 0, 'the verb after dod-merge reports no outside edit');
+});
+
+test('#dod-line: `dod-line --root` checks the digest first, and its own write reports nothing on the next verb.', () => {
+  const f = fixture();
+  write(f);
+  const files = fs.mkdtempSync(path.join(f.repo, '..', 'dod-line-files-'));
+  const match = path.join(files, 'match');
+  const note = path.join(files, 'note');
+  fs.writeFileSync(match, 'The fixture run is done');
+  fs.writeFileSync(note, 'shown');
+  const tick = () => sc(f, ['dod-line', '--root', f.root, '--match-file', match, '--verdict', 'met', '--note-file', note]);
+  const r = tick();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stderr, '', 'the tick reports nothing');
+  assert.strictEqual(fs.readFileSync(dodFile(f), 'utf8'), '- [x] The fixture run is done — met: shown\n');
+  assert.strictEqual(warnings(write(f)).length, 0, 'the verb after the tick reports no outside edit');
+  fs.writeFileSync(dodFile(f), '- [ ] The fixture run is done\n');
+  const again = tick();
+  assert.strictEqual(again.status, 0, again.stderr);
+  assert.strictEqual(warnings(again).length, 1, 'the tick reports the outside edit before it writes: ' + again.stderr);
+  assert.strictEqual(warnings(write(f)).length, 0, 'reported once');
+});
+
+test('#dod-unreadable: a `dod.md` present but unreadable refuses the writing verb.', () => {
+  const f = fixture();
+  fs.rmSync(dodFile(f));
+  fs.mkdirSync(dodFile(f));
+  const before = fs.readFileSync(ledgerFile(f), 'utf8');
+  const r = write(f);
+  assert.notStrictEqual(r.status, 0, 'the verb refuses');
+  assert.match(r.stderr, /dod\.md cannot be read/, r.stderr);
+  assert.strictEqual(fs.readFileSync(ledgerFile(f), 'utf8'), before, 'the ledger is unchanged');
 });
 
 test('#both: each file is reported on its own.', () => {
@@ -265,6 +316,24 @@ test('push then adopt: the ref carries trace.jsonl and its digest, and an adopte
   assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no outside edit');
   assert.ok(JSON.parse(fs.readFileSync(side, 'utf8')).ledger, 'adopt sealed the ledger it rebuilt');
   assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no outside edit');
+});
+
+test('#dod-adopt: an adopt that merges the ref\'s verdict into `dod.md` reseals it, so the next verb reports nothing.', () => {
+  const f = fixture();
+  const ticked = sc(f, ['dod-merge', '--root', f.root], '- [x] The fixture run is done — met: shown\n');
+  assert.strictEqual(ticked.status, 0, ticked.stderr);
+  sc(f, ['step', 'set', 'implement', '--root', f.root]);
+  const body = sc(f, ['publish', '--root', f.root]).stdout;
+  const cleared = sc(f, ['step', 'clear', '--root', f.root]);
+  assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
+  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
+  writeDod(f.root);
+  const adopted = sc(f, ['adopt', '--root', f.root], body);
+  assert.strictEqual(adopted.status, 0, adopted.stderr);
+  assert.match(adopted.stdout, /1 verdict from the ref/, adopted.stdout);
+  assert.match(fs.readFileSync(dodFile(f), 'utf8'), /met: shown/, 'the ref\'s verdict landed');
+  const next = write(f);
+  assert.strictEqual(warnings(next).length, 0, 'the verb after adopt reports no outside edit: ' + next.stderr);
 });
 
 test('A sidecar an older release wrote, under its `trace` key, seals nothing: the first check reseals the trace and reports nothing.', () => {

@@ -119,7 +119,7 @@ function reusablePass(runRoot, key) {
 // process holding the pipes closes them, after a normal end of the verb as after a dead one, so a process that outlives the verb
 // never meets a broken pipe the watcher chose.
 // `test path <file>… -- <command>` runs the command as given, from the current directory, against the test files its caller names,
-// and classifies nothing (ADR 0227). The record holds the files and the command as typed, which the run state
+// and classifies nothing (ADR 0334). The record holds the files and the command as typed, which the run state
 // carries to the remote, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
 // simplicity: a command that changes its own process group escapes the group kill; upgrade: a cgroup or subreaper if one bites.
 async function verbTest(cwd, args) {
@@ -206,7 +206,7 @@ async function verbTest(cwd, args) {
   const slot = await acquireSlot(cwd, { kind: 'test', tree: at ? at.tree : topOf() });
   // A refusal after the slot is held, such as checkRun's, frees it before it propagates.
   try {
-    // The run's digest is checked before the run record is written (ADR 0227), so an outside edit is reported before the append.
+    // The run's digest is checked before the run record is written (ADR 0328), so an outside edit is reported before the append.
     if (at) checkRun(at.runRoot);
     const [sha, tree0] = at ? treeState(at.tree) : [];
     const hash0 = at ? treeHash(at.tree) : 'unknown';
