@@ -593,6 +593,12 @@ _Avoid: "override", "exception"_
 **Stale deviation**: a `## Seed deviations` bullet that names no rule in the current seed, for example after a plugin release renames the rule. `/superdev:setup check` lists it and never reports it as a gap. A `/superdev:setup` re-run offers to drop it or keep it, and offers a kept one again until it is dropped (ADR 0107).
 _Avoid: "orphaned deviation", "dead deviation"_
 
+**Store-generic rule**: a slice-store rule whose meaning holds on every backend: a verdict, a guard, a read rule, or a failure rule. The generic contract that owns its concept states it once, and a store seed states only its backend's calls, field mapping, and quirks (ADR 0339).
+_Avoid: "shared rule", "common rule"_
+
+**Rule stub**: a one-line rule in a seed, under the bold name a moved **Store-generic rule** carried there, whose whole text cites the contract heading that now states the rule. It keeps the name citable, and a store document that still carries the rule's full text under that name holds a moved rule `/superdev:setup` offers to remove (ADR 0339).
+_Avoid: "pointer", "placeholder", "redirect"_
+
 **Slice store**: the backend where a feature's plan and slices live: an issue tracker. Configured in two documents: `docs/agents/issue-tracker.md`, the **store document**, holds the calls every command makes, and `docs/agents/issue-tracker-plan.md`, the **plan document**, holds the calls only `/superdev:plan` makes (issue creation, the anchor-line writes, the assignee, the tag rewrite, and append mode). Each has its own seed: `issue-tracker-<backend>.md` and `issue-tracker-<backend>-plan.md`.
 _Avoid: "issue tracker" as the concept name (that is one backend), "database"_
 

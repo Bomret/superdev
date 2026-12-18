@@ -1991,3 +1991,30 @@ Statement: superdev asks a **Card** only for a **Required question**. The questi
 Breaks: silently
 Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply outside a conducted run records no yes
 Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plugin/references/step-dispatch.md, plugin/skills/**
+
+### INV-0261
+
+Class: architecture
+Concepts: Store-generic rule, Seed, Slice store
+Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and cites that contract for the rest. A generic contract states no backend's call (ADR 0339).
+Breaks: silently
+Check: none — telling a generic sentence from a backend one is judgment; a review's **No overlap** lens judges it
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md
+
+### INV-0262
+
+Class: compatibility
+Concepts: Rule stub, Seed, Store document
+Statement: A **Store-generic rule** moved out of a seed leaves a **Rule stub** under the bold name it carried in that seed, and the stub cites a contract heading that exists. A name a consumer cites keeps resolving, and `/superdev:setup` tells a moved rule by that name alone, never by concept (ADR 0339).
+Breaks: silently
+Check: scripts/drift-check.js `heading-citation` — every stub's cited heading exists; the moved-rule verb's suite in tests/ — a stub pairs with a full rule under the same name only
+Paths: plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md
+
+### INV-0263
+
+Class: compatibility
+Concepts: Store document, Seed deviation, Rule stub
+Statement: A store document's own statement of a **Store-generic rule** overrides the generic contract that states it, and each receiving contract says so. `/superdev:setup` never removes a moved rule a `## Seed deviations` bullet names: it lists that rule as recorded (ADR 0339, INV-0107).
+Breaks: silently
+Check: the moved-rule verb's suite in tests/ — its producer refuses a rule a deviation names
+Paths: plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md, plugin/skills/setup/SKILL.md
