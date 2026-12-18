@@ -16,10 +16,13 @@ const { statusLines } = require('./conduct-status.js');
 const { AGENT_RE, steerDir, steerFile, appendHint, appendStop, archiveParticipant, archiveAll } = require('./steering.js');
 const { SESSION_ID_RE: UUID_RE, findTranscript } = require('./session-transcript.js');
 const { agentSessions } = require('./agent-sessions.js');
+const { MAX_DEADLINE_S, deadlineSeconds } = require('./child-run.js');
 
 // The record is `<main working tree>/.superdev/conduct/<type>-<slug>.md`: a `# Conduct record: <type>/<slug>` heading, the
-// record-wide `mode: <mode>` line, one `## component: <component>` section per participant, and one `## gate: <key>` section per
-// gate, each holding `<field>: <value>` lines (an empty field has no line). Only this module reads and writes it.
+// record-wide `mode: <mode>` and `deadline: <seconds>` lines, one `## component: <component>` section per participant, and one
+// `## gate: <key>` section per gate, each holding `<field>: <value>` lines (an empty field has no line). Only this module reads and
+// writes it. The deadline is the Child deadline (ADR 0336), kept as text like the mode: only `get` judges it, so a malformed one
+// blocks no other subverb, a steering stop included. A record written before it existed has no `deadline` line.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
 const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'failed'];
@@ -85,6 +88,7 @@ function parseRecord(text, file) {
 
 function serialize(label, rec) {
   const out = [`# Conduct record: ${label}`, '', `mode: ${rec.mode}`];
+  if (rec.deadline) out.push(`deadline: ${rec.deadline}`);
   const sections = [['component', rec.components, COMPONENT_ORDER], ['gate', rec.gates, GATE_ORDER]];
   for (const [kind, map, order] of sections) {
     for (const [name, fields] of map) {
@@ -132,10 +136,12 @@ function need(verb, flag, value) {
 
 function init(cwd, args) {
   const mode = need('init', '--mode', takeOption(args, '--mode', 'conduct init: '));
+  const rawDeadline = takeOption(args, '--deadline', 'conduct init: ');
   const label = args.shift();
   noExtra('init', args);
   const { file } = parseLabel(label);
   if (!MODES.includes(mode)) fail(`conduct init: --mode "${mode}" is none of ${MODES.join('|')}`);
+  const deadline = String(deadlineSeconds(rawDeadline, 'conduct init'));
   const dir = conductDir(cwd);
   const ignored = localRead(['check-ignore', '-q', '--', '.superdev/conduct/x'], path.dirname(path.dirname(dir)));
   refuseKilled('check-ignore', ignored);
@@ -144,7 +150,7 @@ function init(cwd, args) {
   withRunLock(dir, () => {
     const target = path.join(dir, file);
     if (fs.existsSync(target)) fail(`conduct init: a conduct record for ${label} exists`);
-    writeFileAtomic(target, serialize(label, { mode, components: new Map(), gates: new Map() }));
+    writeFileAtomic(target, serialize(label, { mode, deadline, components: new Map(), gates: new Map() }));
   });
 }
 
@@ -192,7 +198,16 @@ function entryOf(rec, t, create) {
   return map.get(t.name);
 }
 
+// `set <L> deadline <seconds>`, with neither `--component` nor `--gate`, is the one record-wide form: it records a valid deadline,
+// a record written before the deadline existed included.
 function set(cwd, args, stdin) {
+  if (!args.includes('--component') && !args.includes('--gate') && args[1] === 'deadline') {
+    const [label, , value, ...extra] = args;
+    noExtra('set', extra);
+    const deadline = String(deadlineSeconds(value, 'conduct set'));
+    update(cwd, label, (rec) => { rec.deadline = deadline; });
+    return;
+  }
   const t = target('set', args);
   const [label, field, value, ...extra] = args;
   noExtra('set', extra);
@@ -225,6 +240,11 @@ function get(cwd, args) {
   if (component !== undefined && !rec.components.has(component)) fail(`conduct: no component "${component}" in the record`);
   const lines = [];
   if (component === undefined && rec.mode) lines.push(`mode ${rec.mode}`);
+  if (component === undefined) {
+    if (rec.deadline === undefined) lines.push('deadline -');
+    else if (/^[1-9]\d*$/.test(rec.deadline) && Number(rec.deadline) <= MAX_DEADLINE_S) lines.push(`deadline ${rec.deadline}`);
+    else fail(`conduct get: the recorded deadline "${rec.deadline}" is no whole number of seconds from 1 to ${MAX_DEADLINE_S}; record one with scope.js conduct set ${label} deadline <seconds>`);
+  }
   for (const [name, fields] of rec.components) {
     if (component !== undefined && name !== component) continue;
     for (const f of COMPONENT_ORDER) if (fields[f]) lines.push(`${name} ${f} ${fields[f]}`);
@@ -357,7 +377,8 @@ function elsewhere(cwd, args) {
   }
 }
 
-// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result.
+// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. An exit of 124
+// is the child deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other reason.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
   noExtra('classify', args);
@@ -365,6 +386,7 @@ function classify(args, stdin) {
   let result = null;
   let verdict = null;
   const bad = (reason) => { verdict = verdict || `failed ${reason}`; };
+  if (exit === '124') bad('timed out');
   if (!stdin.trim()) bad('empty');
   else {
     try { result = JSON.parse(stdin); } catch { bad('malformed'); }

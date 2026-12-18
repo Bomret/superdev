@@ -65,7 +65,7 @@ function runRootOf(checkout, { tail, progress, tailMark = 'tails/r0.log' } = {})
 
 function conductOf(participants) {
   const cwd = repo();
-  assert.ok(conduct(cwd, ['init', LABEL, '--mode', 'auto']).ok);
+  assert.ok(conduct(cwd, ['init', LABEL, '--mode', 'auto', '--deadline', '14400']).ok);
   for (const [name, p] of participants) assert.ok(conduct(cwd, ['add', LABEL, '--component', name, '--path', p]).ok);
   return cwd;
 }

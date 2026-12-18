@@ -43,7 +43,7 @@ function setup(participants) {
     }, 'scope.js conduct ' + argv.join(' '));
     return r;
   };
-  assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto']).status, 0);
+  assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto', '--deadline', '14400']).status, 0);
   for (const [name, fields] of Object.entries(participants)) {
     assert.strictEqual(cli(['add', 'feat/x', '--component', name, '--path', dir()]).status, 0);
     for (const [f, v] of Object.entries(fields)) assert.strictEqual(cli(['set', 'feat/x', '--component', name, f, v]).status, 0);
