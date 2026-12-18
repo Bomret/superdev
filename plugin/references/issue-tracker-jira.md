@@ -93,12 +93,14 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
   node plus its body nodes, a `codeBlock` for a graph.
 - **A checklist line is read across all its text nodes:** Jira splits a line holding inline code into
-  several `text` nodes and moves the backticks into a `code` mark. Every reader of a description line (a
-  checklist line, a gate line, an anchor line) joins each `paragraph` node's text nodes, wrapping each
-  `code`-marked node in backticks:
+  several `text` nodes and moves the backticks into a `code` mark, and it turns an issue reference into an
+  `inlineCard` node. Every reader of a description line (a checklist line, a gate line, an anchor line) joins
+  each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and renders each
+  `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline node
+  type is dropped:
 
   ```jq
-  def joined: [.content[]? | select(.type == "text") | if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end] | join("");
+  def joined: [.content[]? | if .type == "text" then (if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end) elif .type == "inlineCard" then (.attrs.url // "") else empty end] | join("");
   ```
 - **Read an anchor line** (every anchor-line read of *Scope anchor*: Blocked by feature, Deploy, Repairs,
   Absorbs, Intent, Scope, and the read-back of a Structural line write): walk the description's `paragraph` nodes in document order, join each with the
@@ -110,7 +112,9 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   - **An unreadable line.** The first paragraph whose joined text starts with the label and that holds an
     `inlineCard` node or a `link`-marked text node, or the first paragraph whose first text node is
     `strong`-marked and starts with the label's words in place of the literal `**…**`, is reported as an
-    unreadable line naming the anchor and the label, and reads as no line.
+    unreadable line naming the anchor and the label, and reads as no line. This check reads the paragraph's
+    nodes before any value is taken through `joined`, so a card's URL in the joined text never makes the line
+    readable.
 - **Paging** (`plan-contract.md`'s `### Reading every list`). Send `maxResults=100`, and while a response carries `"isLast": false` and a
   `nextPageToken`, repeat the query with `nextPageToken=<that value>`. A listing is every issue across all
   pages, deduplicated on `key`. Every search pages this way.
@@ -440,6 +444,8 @@ a live shape that differs.
 
   The filter is applied with the matched line's file as `--rawfile l <path>`:
   `(.content[] | select(.type == "paragraph" and joined == ($l | rtrimstr("\n")))).content = ($o | nodes)`.
+  A line holding an issue reference matches through the card's URL that `joined` renders, and the
+  rebuild writes that URL back as plain text, so the written line carries no `inlineCard` node.
   Write the amended ADF body to `"$f"`. On no matching line `dod-line` prints nothing and exits 1, so the
   gate stops the edit. Its read-back looks for a paragraph whose joined text is the line `dod-line` wrote.
   A failed write follows `plan-contract.md`'s `### A failed tick write`.
