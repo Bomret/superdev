@@ -474,7 +474,7 @@ _Avoid: "draft issue" (no backend the plugin supports has a draft issue state ou
 boards), "triage slice" (it has no spec, no acceptance, and no place in a DAG)_
 
 **Absorbed triage record**: an open **Triage record** that `/superdev:plan`'s prior-art audit offered
-and the operator chose to build in this scope, or that the plan's argument names, which the plan absorbs without asking (ADR 0337). A Definition-of-Done criterion cites it by its reference,
+and the operator chose to build in this scope. It is also an open Triage record that the plan's argument names. The plan absorbs it without asking (ADR 0337). A Definition-of-Done criterion cites it by its reference,
 written `(triage <reference>)`, and one criterion may cite several records of one class. The scope anchor's **Absorbs line**,
 `**Absorbs:** #<n>[, #<n>]`, names every record the scope absorbed. The backlog survey shows it in its own
 `absorbed` bucket while that anchor is open, and `/superdev:wrap-up` closes it once its citing criterion is

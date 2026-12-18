@@ -9,7 +9,7 @@ from the triage check's offer.
 planning` bucket, and every triage record body carries a copy-pasteable `/superdev:plan "<the finding>"` line.
 `/superdev:plan` read its argument only as intent text. Its triage check then matched every open triage record against
 that intent by domain concept, so the record the plan was started from matched itself and was offered back in the
-absorb question. That question has one valid answer. A no left the record off the Absorbs line and out of every
+absorb question. The only valid answer to that question was to absorb the record. A no left the record off the Absorbs line and out of every
 `(triage <reference>)` citation, so `/superdev:wrap-up` never closed it. On 2026-12-18, 14 of the 19 open triage
 records on `Bomret/superdev` carried a plan-line argument that differs from their title (triage #756 started this
 record).
@@ -35,11 +35,11 @@ argument against them. The triage check reuses that listing.
 
 - *Triage records as a third source of the intent offer.* It also works with no argument. It lost because the offer
   grows by every open triage record, and the argument already covers the paths status and the record body recommend.
-- *Keep the absorb question and mark the named record in it.* It lost because the question still has one valid answer.
+- *Keep the absorb question and mark the named record in it.* It lost because the question still has only one valid answer, to absorb.
 - *Match the argument by domain concept.* It lost because a plan absorbs without asking only what is unambiguous. A
   merely similar record stays an ordinary match in the absorb question.
 
 **Consequences.** A plan started from a triage record's reference, title, or plan line carries that record to
 `/superdev:wrap-up` without a question. An argument that names no record exactly plans as before. A finding a later
-run added to the record as a comment is no key, so an argument copied from a comment matches nothing. Other spellings of a reference (a bare number such
-as `611`, `triage #611`, an issue URL) name no record either: the reference key is compared as the store writes it.
+run added to the record as a comment is no key, so an argument copied from a comment matches nothing. A bare number such
+as `611`, `triage #611`, and an issue URL name no record. The reference key is compared as the store writes it.
