@@ -4,7 +4,9 @@
 // a native grandchild process, which a Windows `taskkill /t /f` must reach, and `endRun` (the supervised test run's own stop,
 // ADR 0150) runs `taskkill /pid <pid> /t /f` on win32. The grandchild is a `node` process whose native pid a
 // `process.kill(pid, 0)` reads on any platform. Acts are ordered by a pid file and the pid's own `ESRCH`; the deadline is ten times
-// the slowest of three healthy starts of the same command, so no fixed window judges how fast it starts.
+// the slowest of three healthy starts of the same command, so no fixed window judges how fast it starts. A second case passes one
+// word holding a space, double quotes, and a single quote through the verb's `sh -c` word list, which a Windows command line and MSYS's
+// parser also read.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -54,6 +56,16 @@ test('The deadline stop ends a native grandchild of the command, on every platfo
   } finally {
     if (pid > 0 && lives(pid)) process.kill(pid, 'SIGKILL');
   }
+});
+
+test('A word holding a space and a double quote reaches the command byte for byte, on every platform.', () => {
+  const echo = path.join(D, 'echo.js');
+  const out = path.join(D, 'echoed');
+  fs.writeFileSync(echo, 'require("fs").writeFileSync(process.argv[2], process.argv[3]);');
+  const word = 'a "b c" d\'e';
+  const r = spawnDecided(process.execPath, [scopePath, 'child', '--deadline', String(MAX_SAMPLE_DEADLINE_S), '--', process.execPath, echo, out, word], { encoding: 'utf8' });
+  assert.equal(r.status, 0, 'the command ends 0: ' + r.stdout + r.stderr);
+  assert.equal(fs.readFileSync(out, 'utf8'), word);
 });
 
 test('On win32 `endRun` ends the process and every child it started through `taskkill /pid <pid> /t /f`.', () => {
