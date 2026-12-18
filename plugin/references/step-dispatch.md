@@ -65,8 +65,9 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from that registered question and its yes (ADR 0334).
+**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from an answer whose question text and yes label equal the registered ones (ADR 0334).
 
+- **Attended, either source**: ask the file's text, character for character, as the question, and `<label>` as the yes option's label.
 - **Attended, from `ship-step`**: ask the question through **The relay** after the registration.
 - **Attended, from any other step**: after the registration, ask the question with one `AskUserQuestion`, and send the answer to no agent. **The answer** acts on it.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
