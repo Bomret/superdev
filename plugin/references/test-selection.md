@@ -48,7 +48,8 @@ runner's own means, and the verb appends nothing to it.
 
 1. **List.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <ref>` in the foreground. It prints
    each changed test-path file that exists, one per line, relative to the current directory, and takes no test slot.
-2. **Check its exit.** A non-zero exit is a refusal: report its stderr, and make no run.
+2. **Check its exit.** A non-zero exit is a refusal (a changed file name holding a newline is one): report its stderr,
+   and make no run.
 3. **An empty list.** Empty stdout runs no test. Report it as the calling site reports no changed test file.
 4. **Run.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --listed <ref> <file>... -- <command>` from the
    same directory, in the background (**The background wait**). Type each listed file as its own quoted argument,

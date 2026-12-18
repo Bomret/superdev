@@ -143,6 +143,8 @@ async function verbTest(cwd, args) {
     const listing = changedSince(ref, top, 'files')
       .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
       .map((p) => path.relative(cwd, path.join(top, p)).split(path.sep).join('/'));
+    // A one-name-per-line listing cannot carry a newline inside a name.
+    if (listing.some((f) => f.includes('\n'))) fail('test files: a changed test file name holds a newline, which the one-name-per-line listing cannot carry; rename it');
     process.stdout.write(listing.map((f) => f + '\n').join(''));
     return;
   }

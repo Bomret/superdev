@@ -67,7 +67,7 @@ function usage() {
     '                                     nothing. A --since among the file arguments is refused, naming `test files` and `--listed`',
     '  test files --since <ref>           prints, one per line and relative to the current directory, every test-path file changed since',
     '                                     <ref> that exists, nothing when none; takes no test slot and writes no record; refuses a',
-    '                                     missing, empty, or dash-led ref, one that names no commit, and any other argument',
+    '                                     missing, empty, or dash-led ref, one that names no commit, a name holding a newline, and any other argument',
     '  test selector --since <ref>        runs the declared `## Complete selector` command from the tree root over every path changed since',
     '                                     <ref>, `{paths}` replaced; recorded as a selector run naming the paths; refuses where no selector',
     '                                     is declared, its command takes no `{paths}`, or no path changed',

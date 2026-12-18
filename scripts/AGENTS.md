@@ -272,7 +272,7 @@ working tree under `diff.relative=false` and `core.quotePath=false`, plus `git l
 path relative to the tree root. It keeps the paths the test-path rule matches that exist, and prints each on its own stdout
 line, spelled as the current directory reaches it, `/`-separated. An empty set prints nothing and exits 0. It branches before
 any run-tree read, so it takes no test slot, reads no ledger, and writes no record. It refuses a missing `--since`, a missing,
-empty, or dash-led ref, a ref that resolves to no commit, any other argument, and a git failure, with empty stdout.
+empty, or dash-led ref, a ref that resolves to no commit, any other argument, a git failure, and a listed path whose name holds a newline, with empty stdout.
 `path --listed <ref> <file>… -- <command>` runs the command as given and appends nothing. Its record names the files as given
 and carries `since: <ref>`, so the carry reads it as naming no file. `--listed` stands first. It refuses a ref as `test files`
 does, a second `--listed`, one after a file, a `--since` beside it, and every refusal of the plain form, before any run or

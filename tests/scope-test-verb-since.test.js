@@ -189,6 +189,21 @@ test('`files --since` refuses each malformed call with empty stdout, and records
   }
 });
 
+test('`files --since` refuses a listed path whose name holds a newline, with empty stdout and nothing recorded.', () => {
+  const name = 'tests/a\nb.test.js';
+  fs.writeFileSync(path.join(S, name), 'x');
+  try {
+    reset();
+    r = verb(['files', '--since', base]);
+    assert.notEqual(r.status, 0);
+    assert.equal(r.stdout, '');
+    assert.match(r.stderr, /^test files: .*newline/);
+    assert.deepEqual(lines(), []);
+  } finally {
+    fs.rmSync(path.join(S, name), { force: true });
+  }
+});
+
 test('`files --since` with no changed test file prints nothing and exits 0.', () => {
   write('lib/src.js', 'x');
   try {

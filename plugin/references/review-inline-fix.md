@@ -51,7 +51,7 @@
 
 ## 5. The file run
 
-**One file run.** Applies once the fix report is accepted. With `<tree>` as the working directory, list the test files changed since `<tip>` that exist at the fix tip with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <tip>` in the foreground from the tree root. A non-zero exit is a refusal: record `not run: <its stderr>`. Otherwise run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --listed <tip> <file>... -- <command>` once from the tree root, each listed file its own quoted argument typed literally, `<command>` running exactly those files (`test-selection.md`'s **A run over the changed test files**).
+**One file run.** Applies once the fix report is accepted. With `<tree>` as the working directory, list the test files changed since `<tip>` that exist at the fix tip with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <tip>` in the foreground from the tree root, and run the listed files once from the tree root as `test-selection.md`'s **A run over the changed test files** states, with `<tip>` as the ref. A refusal is recorded as `not run: <its stderr>`.
 
 - **An empty listing, or no test command configured** → run no test and record `not run: no test file`, or `not run: <reason>` for no command.
 - Every test run runs in the background, its exit status written into its output file, and you wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
