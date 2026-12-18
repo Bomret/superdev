@@ -86,7 +86,15 @@ Applies to every start. You write the per-repo config documents the superdev ski
 **A replaced rule.** Applies to a rule the current seed replaced. Such a rule is a contradicted rule. List it as a seed gap under the seed rule it contradicts, never as a stale deviation or a section only the document carries.
 
 - A knowledge-base outline entry holding a placeholder (`<...>`, such as `How it works: <mechanism>`), or an outline lacking the rule, contradicts the seed's **Every outline entry names a topic page** rule. Explicit entries that differ from the seed's example entries are filled-in values, no gap.
-- A slice-store close that strips no status label contradicts the seed's **Close an issue** rule: a bare `tea issues close <index>` (Forgejo), a bare close `PATCH` (GitHub), or a bare `merged` transition where the ready marker is a label (Jira). An abandoned record's close follows **Close as abandoned**: a plain `completed` close of it (GitHub), a close with no abandoned comment (Forgejo), or a done transition with no **Abandoned resolution** (Jira) contradicts it. The `## Triage record` **Close it** call is no such close.
+- A slice-store close that strips no status label contradicts the seed's **Close an issue** rule: a bare `tea issues close <index>` (Forgejo), a bare close `PATCH` (GitHub), or a bare `merged` transition where the ready marker is a label (Jira). An abandoned record's close follows **Close as abandoned**: a plain `completed` close of it (GitHub), a close with no abandoned comment (Forgejo), or a done transition with no **Abandoned resolution** (Jira) contradicts it. The `## Triage record` **Close it** call is no such close. Both checks judge the backend call, which each seed's rule still carries beside its contract citation.
+
+**A moved rule.** Applies to every present document with a seed, `issue-tracker-plan.md` against its `-plan` seed included. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document>` with the seed's path and the document's. The verb writes nothing, so `check` runs it too.
+
+- **A `moved <key>` line** → a seed gap, listed by the seed's name for the rule with the document section it sits in: the document still carries in full a rule the seed holds as a rule stub (`CONTEXT.md` → *Rule stub*).
+- **A `recorded <key>` line** → listed as recorded, with the reason of the seed-deviation bullet that names it.
+- **`none`** → no moved rule.
+- **A refusal** → report it with the verb's message, naming the document, and compare the rest.
+- **A rule a stub stands for** → compared through this verb alone. The document's full text under the stub's name is no contradicted rule.
 - A Jira store document whose `## Status workflow` table records transition ids, or whose **Perform a transition** posts a recorded id, contradicts the seed's status-name rule: offer the seed's status-name table, filled with the status names the document's table already carries, and its **Perform a transition**.
 - A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks (**List feature slices** by parent, and `## Scope anchor`'s **Resolve a reference**, **Read an anchor's scope name**, **Recognise a legacy anchor**, and **Recognise an orphaned slice**) are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
@@ -107,7 +115,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A bullet never takes a configuration-key shape (`- **Backend:**`, `- **Body format:**`), because `scripts/publish-kb.js` matches those anywhere in `knowledge-base.md`.
 - The section itself is a section only the document carries.
 
-**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is. List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is (a rule the seed holds as a rule stub is one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
 
 **The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
@@ -594,6 +602,12 @@ npx vitest related --passWithNoTests {paths}
 
 - A re-run with no seed gaps asks nothing.
 
+**A moved rule on re-run.** Applies to each `moved` line §0's **A moved rule** lists. Offer it on its own, showing the document's text of the rule beside the contract section the seed's stub cites, read with `scope.js section`, so a rule the operator customised is visible before it goes. The three choices hold:
+
+- **Apply** → set the key from a quoted heredoc (`k=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document> --apply "$k"` with its output redirected to a `mktemp` file, and move that file over the document only when the verb exited 0 and the file is non-empty. Any other outcome writes nothing and reports the rule with the verb's message.
+- **Record as a seed deviation** → the bullet names the rule by the seed's name for it. The document keeps the rule in full, and its own statement overrides the contract's, up to an invariant (INV-0263).
+- **A `recorded` line** → never offered for removal (INV-0107).
+
 **A stale deviation on re-run.** Applies to each stale deviation (§0). Offer **Drop** the bullet or **Keep** it. A kept one is offered again on every later re-run.
 
 **A gap with a repository value.** Applies to a gap whose seed text carries a repository-specific value. Ask the question §2 asks for it, and write the answer, never the seed's placeholder.
@@ -604,7 +618,7 @@ npx vitest related --passWithNoTests {paths}
 
 **The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question.
 
-**An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it.
+**An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it. A carried section keeps the operator's text where the `-plan` seed holds a rule stub, and §0's **A moved rule** offers each such rule on the next comparison.
 
 **A backend switch.** Applies to a re-run that changes a document's backend. Write the new seed fresh and carry no seed deviation over.
 

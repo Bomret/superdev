@@ -6,6 +6,12 @@ vertical slices, where a `fix` feature's reproduction lands, and how an append e
 slices. `/superdev:plan` reads this file. `plan-contract.md` holds the slice schema, the criterion line format, the
 lifecycle, and the scope anchor these rules write into.
 
+**A store document's own statement.** Applies to every rule this file states that a store document states too. The
+store document's statement overrides this file's for that store, so a document written before this file stated the
+rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
+`INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
+fields, and quirks, and cites this file for the rest (INV-0261).
+
 ## Writing a criterion
 
 **Behaviour, not a proxy.** Applies to every `acceptance` criterion and every Definition-of-Done criterion. State
@@ -254,37 +260,64 @@ the full playbook merges every slice into that branch, which keeps the scope bra
 ## Append mode
 
 **Append mode.** Applies to `/superdev:plan` extending a feature that already has slices. Every backend renders each
-invariant of this section. A slice's `id` is the key the backend's server assigns at creation, so append names no
-numbering rule of its own.
+invariant of this section, and its plan document's `## Append mode` states the calls and cites the rule each one
+serves.
 
-**Merged slices are immutable.** Applies to every merged slice's issue. Append never edits, renumbers, closes, or
-deletes it. The anchor lines that migrate when append promotes a single-slice feature, the `repair` label that
-moves with a Repairs line, and the type label that moves with the Scope line, are the exceptions (**Extending a single-slice feature creates the epic first**).
+### Merged slices are immutable
 
-**Ids are never reused or renumbered.** Applies to every new slice. A new slice's `depends-on` may name an
-already-merged slice's `id` as a satisfied root.
+**Merged slices are immutable.** Applies to every merged slice's issue. Append creates records for the new slices
+alone. It never edits, renumbers, closes, or deletes a merged slice's issue, and never rewrites its labels, body, or
+relations. The anchor lines that migrate when append promotes a single-slice feature, the `repair` label that moves
+with a Repairs line, the type label that moves with the Scope line, and the former lone slice's parent link under the
+new epic, are the exceptions (**Extending a single-slice feature creates the epic first**).
+
+### Ids are never reused or renumbered
+
+**Ids are never reused or renumbered.** Applies to every new slice. A slice's `id` is the reference the store's server
+assigns at creation, unique and stable, so append names no numbering rule of its own. A new slice's `depends-on` may name an already-merged slice's `id` as a satisfied root.
+
+### The global Definition of Done is amended in place
 
 **The global Definition of Done is amended in place, never replaced.** Applies to the epic's checklist. Append new
 criteria to it, each tagged with the new slices' ids, which continue the running id sequence, or `scope`
 (`plan-contract.md`'s `### Criterion tags`). A criterion merged slices already satisfy is never removed.
 
-**Extending a single-slice feature creates the epic first.** Applies to an append onto a feature with no epic. Copy
-the lone slice's `acceptance` into a new epic as the global Definition of Done, amend it with the new criteria, and
-leave the lone slice byte-identical.
+### The one sanctioned amend
 
-- **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice.
+**Amend the epic's own body, the one sanctioned edit.** Applies to the epic of a feature that already has one. One
+edit through the store document's **Edit an issue's body** folds the interview's new criteria into the epic's
+Definition of Done in place, and deletes a resolved parked question's line from its Parked questions section. Its
+read-back looks for each folded criterion and for each deleted question's absence.
+
+### Extending a single-slice feature creates the epic first
+
+**Extending a single-slice feature creates the epic first.** Applies to an append onto a feature with no epic. Create
+the epic first, copying the lone slice's `acceptance` into it as the global Definition of Done, amend it with the new
+criteria, and leave the lone slice byte-identical. Every new slice goes under the epic. On a store that groups slices by
+a parent relation, the former lone slice, open or closed, is linked under the epic too, checked as
+`plan-contract.md`'s `### The parent link` checks every link, so the epic stays the feature's one root.
+
+- **The anchor lines** → the exception to byte-identical: each moves to the new epic and leaves the lone slice. The
+  epic's read-back looks for each migrated line, and the lone slice's for each line's absence.
 - The moving lines are the anchor dependency, the deploy line, the Repairs line, the Absorbs line, the Intent line,
-  the Structural line, and the Scope line (`plan-contract.md`'s `## Scope anchor`).
-- **The `repair` label** → the second exception: where a Repairs line moves, the label moves with it. The new epic
-  gains `repair` as the store document's **Record the Repairs line** adds it, read back, and the lone slice loses it.
-  Nothing else about the slice changes, except the parent link the store document's `## Append mode` writes.
-- **The type label** → the third exception, on a store that carries one (`plan-contract.md`'s `## Scope name`): it
-  moves with the Scope line. The new epic gains it, read back, and the lone slice loses it.
+  the Structural line, and the Scope line (`plan-contract.md`'s `## Scope anchor`), each one the lone slice carries.
+- **The `repair` label** → where a Repairs line moves, the label moves with it. The new epic gains `repair` as the
+  store document's **Record the Repairs line** adds it, read back, and the lone slice loses it, read back: a `repair`
+  left on the lone slice is reported.
+- **The type label** → on a store that carries one (`plan-contract.md`'s `## Scope name`), it moves with the Scope
+  line. The new epic carries it from its create, and the lone slice loses it, read back: a type label left on the lone
+  slice is a failed write, and ends `/plan` reporting failure.
+- **The parent link** → on a store that links one, the lone slice gains the epic as its parent. Nothing else about
+  the slice changes.
 - **The copied criteria** → every criterion copied from the lone slice's `acceptance` takes the lone slice's store
   reference as its tag, so each unjudged line reaches the store with a tag `dod-line` reads (INV-0182).
 - Two open roots whose Scope names share a slug are **Ambiguous** per `plan-contract.md`'s `## Scope anchor`.
 
+### An active run refuses
+
 **An active run refuses.** Applies to an append while a run is active. Append refuses and writes nothing.
+
+### A join edits no sibling's line
 
 **A join edits no sibling's line.** Applies to an append that joins a shared anchor (`plan-contract.md` → *A shared
 anchor*). It appends this repository's own slices and lines, and leaves every other repository's line and the
@@ -293,6 +326,8 @@ anchor shared: the qualify step names the first repository's component in its pl
 of its untagged lines takes a tag, the lone slice's store reference on a line a single-slice promotion copies and
 `scope (<first repository's component>)` on any other (`plan-extend.md`'s **Joining a shared anchor**). The active-run
 signal reads this repository's own slices only.
+
+### A shipped or closed feature takes no append
 
 **A shipped or closed feature takes no append.** Applies to every append. `/superdev:plan`'s extend path refuses on
 any one shipped signal alone, and names the remedy. A failed read of the anchor body refuses too.
@@ -306,6 +341,8 @@ any one shipped signal alone, and names the remedy. A failed read of the anchor 
 - **A shipped feature holding a `not met:` line** → `/superdev:plan`'s repair choice is the remedy instead.
 - **Its `not met:` notes all lacking `/superdev:verify-ship`'s repair citation** → name `/superdev:verify-ship
   <scope>` first.
+
+### The run root's stage
 
 **The run root's stage.** Applies to an append onto a feature with a run root. A `planned` run root takes the append,
 which revises the plan before any slice ran. A run root at every stage from `implementing` on refuses, `submitted`,

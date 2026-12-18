@@ -9,9 +9,8 @@ calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) t
 
 - **Parked questions**, **Non-goals**, and **Epic visuals** (all optional) ↔ `## Parked questions`,
   `## Non-goals`, and `## Slice graph`/`## Touch map` sections in the epic issue body, the same body-text
-  pattern as `acceptance`. They are epic-only and advisory: `/implement` never reads them, and a
-  single-slice feature's lone issue has no equivalent. GitHub renders mermaid in issue bodies.
-  `plan-authoring.md` owns their shape and when each is written.
+  pattern as `acceptance` (`plan-contract.md`'s `### The plan-only fields`). GitHub renders mermaid in issue
+  bodies.
 
 ## Creating issues
 
@@ -45,48 +44,36 @@ calls (**Edit an issue's body**, **Read a slice**, **Create a missing label**) t
   resolves to `none`. With `gh`, `gh issue create` prints the issue URL: parse the `number` off it and
   fetch the `id` with **Read a slice**.
 - **Link a slice to its epic (sub-issue):** `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues`
-  with `{ "sub_issue_id": <the slice's global id> }`. Skip it for a single-slice feature. **Not
-  best-effort:** the anchor rule reads the parent relation, so a slice left without a parent reads as a second
-  root (INV-0028). Whatever the link call returned, read the parent back with
-  `GET /repos/<owner>/<repo>/issues/<n>/parent`, and let the read-back alone decide: a `200` whose `number` is
-  the epic's is a linked slice. Anything else, a `404`, another parent, or a failed read, is a failed write.
-  Name every unlinked slice as `#<n>` with the exact link call that repairs it, and end `/plan` reporting
-  failure. Nothing is deleted, rolled back, or created again: the plan is repaired by writing the missing
-  links.
+  with `{ "sub_issue_id": <the slice's global id> }`. Skip it for a single-slice feature. Read the parent
+  back with `GET /repos/<owner>/<repo>/issues/<n>/parent`: a `200` whose `number` is the epic's is a linked
+  slice, and a `404` is a slice without one. Name every unlinked slice as `#<n>` with this link call
+  (`plan-contract.md`'s `### The parent link`).
 - **Record a dependency (`depends-on`):**
   `POST /repos/<owner>/<repo>/issues/<blocked-number>/dependencies/blocked_by` with
-  `{ "issue_id": <the blocker's global id> }` → `201`. **Not best-effort:** `/implement` reads blockers
-  from this API and cannot detect a lost edge. On any non-`201`, name every failed edge as a slice-id pair
-  and end `/plan` reporting failure. Nothing is deleted or rolled back: the plan is repaired by writing the
-  missing edges. A token lacking Issues write fails every edge at once; report that as the single cause.
-- **Parallel-safe creation order:** create the epic first, then all slice creates in parallel, then the
-  sub-issue links and the dependency writes in parallel once every slice's `number` and `id` are known,
-  then the parent read-backs in parallel once every link call has returned.
+  `{ "issue_id": <the blocker's global id> }` → `201`, and any other status is a failed edge
+  (`plan-contract.md`'s `### The dependency write`). A token lacking Issues write fails every edge at once;
+  report that as the single cause.
+- **Parallel-safe creation order:** the epic, then the slices, then the sub-issue links and the dependency
+  writes once every slice's `number` and `id` are known, then the parent read-backs once every link call has
+  returned (`plan-contract.md`'s `### Writing slices`).
 
 ## Anchor lines
 
-Each is a body edit of the **anchor issue's own** body through **Edit an issue's body**, never a native
-relation, so the slice-level and feature-level relations never collide on one issue. Each write's read-back
-looks for the line it appended or revised.
+Each is a body edit of the anchor issue's own body through **Edit an issue's body**, written as
+`plan-contract.md`'s `### Writing anchor lines` states.
 
-- **The Scope line** is no edit: the anchor's create body carries it (**The anchor's identity**), and only
-  append's single-slice promotion moves it afterwards.
+- **The Scope line** `plan-contract.md`'s `### Writing anchor lines`.
 - **Record an anchor dependency:** append `**Blocked by feature:** #<blocker-anchor>`.
-- **Record the deploy line:** append `**Deploy:** <target>[, <target>]` (in the operator's answer order)
-  or `**Deploy:** none`, revising the line in place on an append that re-answers the deploy question.
-- **Record the Repairs line:** append `**Repairs:** #<original-anchor>` when `/superdev:plan` creates a
-  repair, and never edit it afterwards. Then run **Create a missing label** for `repair` (color `d93f0b`)
-  and add it to the repair's anchor with `POST /repos/<owner>/<repo>/issues/<anchor-number>/labels` and
-  `{ "labels": ["repair"] }`, and read the anchor's `labels` back: one that lacks `repair` is reported,
-  because **List the repair anchors** finds a closed repair by that label alone. Nothing is
-  written to the original anchor.
-- **Record the Absorbs line:** append `**Absorbs:** #<n>[, #<n>]` (every absorbed record's reference),
-  revising the line in place on an append that absorbs more.
-- **Record the Intent line:** append `**Intent:** #<n>[, #<n>]` (every seeding intent record's
-  reference), revising the line in place on an append seeded from another one.
-- **Record the Structural line:** append `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`
-  (the plan's structural verdict), revising the line in place on an append, and appending it on an append
-  onto an anchor that carries none.
+- **Record the deploy line:** `**Deploy:** <target>[, <target>]` (in the operator's answer order) or
+  `**Deploy:** none`.
+- **Record the Repairs line:** append `**Repairs:** #<original-anchor>`. Then run **Create a missing label**
+  for `repair` (color `d93f0b`), add it to the repair's anchor with
+  `POST /repos/<owner>/<repo>/issues/<anchor-number>/labels` and `{ "labels": ["repair"] }`, and read the
+  anchor's `labels` back (`plan-contract.md`'s `### The repair label`).
+- **Record the Absorbs line:** `**Absorbs:** #<n>[, #<n>]` (every absorbed record's reference).
+- **Record the Intent line:** `**Intent:** #<n>[, #<n>]` (every seeding intent record's reference).
+- **Record the Structural line:** `**Structural:** yes — <reason>` or `**Structural:** no — <reason>` (the
+  plan's structural verdict).
 
 ## Absorbed records
 
@@ -99,8 +86,7 @@ creates a timeline cross-reference on the record.
 
 Operator configuration, not a slice field (`assignee.md` → *Assignee*). The identifier is a GitHub
 **login**, read from `.superdev/info.json` under `issue-tracker.assignee`, and applied to the **epic and
-every slice** in the create call. The claim `/superdev:implement` writes later is the one follow-up write
-(`assignee.md` → *Claim*).
+every slice** in the create call (`assignee.md`'s `### Applied at creation`).
 
 ```json
 {
@@ -109,72 +95,46 @@ every slice** in the create call. The claim `/superdev:implement` writes later i
 ```
 
 - `assignees` is an **array**: send the login as `["<assignee>"]`. Never the singular `assignee` field.
-- **No file, no `issue-tracker` key, or no `assignee`** → use the login `docs/agents/issue-tracker.md` →
-  *Claim* **Resolve the operator** returns.
-- **`"assignee": "none"`** → omit `assignees` entirely. No warning, no error.
+- **No file, no `issue-tracker` key, or no `assignee`** `assignee.md`'s `### Resolving the assignee`.
+- **`"assignee": "none"`** → omit `assignees` entirely (`assignee.md`'s `### Resolving the assignee`).
 - **A token without push access silently drops the assignment**, and `labels` and `milestone` with it: the
-  create returns `201` with `assignees` empty. Read the response's `assignees`: when it is empty while an
-  assignee was configured, report it once per run. Nothing is retried or rolled back.
+  create returns `201` with `assignees` empty. Read the response's `assignees` back (`assignee.md`'s
+  `### A bad assignee never costs the run its issues`).
 - **A login GitHub cannot assign rejects the whole create** with `422` (`field: assignees`, `code:
-  invalid`), and no issue exists. Retry that one create with `assignees` omitted, and report it once per
-  run.
+  invalid`), and no issue exists. Retry that one create with `assignees` omitted (`assignee.md`'s
+  `### A bad assignee never costs the run its issues`).
 - **Check the returned `labels`.** An empty `labels` array on the response means the labels did not stick.
   Report it once per run, whatever the assignee is set to. On the anchor it is also the failed write
   **The anchor's identity** names.
 
 ## Definition of Done tags
 
-`/superdev:plan` §6 writes each criterion's tag in `plan-contract.md`'s own notation (a slice `id`,
-`scope`, or `docs`) when it creates the epic. Once every slice issue exists, the controller rewrites each
-slice-id tag into `#<number>`, in the same parallel step as **Record a dependency**, each rewrite a body
-edit through **Edit an issue's body** whose producer is
+The controller rewrites each slice-id tag into `#<number>`, in the same parallel step as **Record a
+dependency**, through **Edit an issue's body** with the producer
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one
-`<id> #<number>` pair per slice. A tag naming several slices becomes `#<number>, #<number>`, never
-bracketed. The controller types no store tag itself. `dod-tags` refuses, printing nothing, on any unjudged
-line whose tag `dod-line` cannot read or whose slice id the map lacks, so the gate stops the edit. The
-edit's read-back looks for every rewritten tag, and a body still holding a slice-id tag is a failed write.
+`<id> #<number>` pair per slice (`plan-contract.md`'s `### The tag rewrite`).
 
 ## Append mode
 
 `/superdev:plan` can extend a feature that already has issues (`plan-authoring.md` → *Append mode*).
 
-- **Create only new records; never edit, close, or delete a merged slice.** Append creates issues for the
-  new slices alone. It never `PATCH`es or closes an issue a prior run merged, and never rewrites its
-  labels, sub-issue link, or `blocked_by` dependency. The one link it adds is the former lone slice's
-  parent link under a new epic (next rule). A merged issue's `number` is a satisfied `depends-on` root for a
-  new one.
+- **Create only new records; never edit, close, or delete a merged slice.** `plan-authoring.md`'s
+  `### Merged slices are immutable`.
 - **Create the epic first when none exists.** A feature whose lone issue has no sub-issue parent has no
-  epic yet. Append creates the epic issue first, its body holding the lone slice's `acceptance` checklist
-  as the global DoD, then links every new slice as its sub-issue. It also links the former lone slice, open
-  or closed, under the new epic: `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues` with
-  `{ "sub_issue_id": <the lone slice's global id> }`, so the epic stays the feature's one root. That link is
-  checked like every sub-issue link, by the parent read-back **Link a slice to its epic** states, and a miss
-  ends `/plan` the same way. The lone issue is never edited, with four
-  exceptions: its `**Blocked by feature:**`, `**Deploy:**`, `**Repairs:**`, `**Absorbs:**`, `**Intent:**`,
-  `**Structural:**`, and `**Scope:**` lines **migrate to the new epic's own body** and are removed from the
-  lone issue, it gains the epic as its sub-issue parent, since the epic is the anchor now, its type label
-  moves to the epic, and where a Repairs line migrates, its `repair` label moves too. The epic's read-back
-  looks for each migrated line, and the lone issue's for each line's absence. The new epic is created
-  carrying the type label (**The anchor's identity**), and the lone issue loses it through
-  `DELETE /repos/<owner>/<repo>/issues/<lone-number>/labels/<type-label>` (the name URL-encoded), its
-  `labels` read back: a type label left on the lone issue is a failed write, and ends `/plan` reporting
-  failure. The new epic gains `repair` as **Record the Repairs line** adds it, read back, and the lone issue
-  loses it through `DELETE /repos/<owner>/<repo>/issues/<lone-number>/labels/repair`, its `labels` read
-  back: a `repair` left on the lone issue is reported. Every criterion copied from the lone slice's `acceptance` takes the
-  lone slice's `#<number>` as its tag (`plan-authoring.md` → *Extending a single-slice feature creates the
-  epic first*).
-- **Amend the epic's own body, the one sanctioned edit.** One edit through **Edit an issue's body** folds
-  the interview's new criteria into the epic's Definition of Done in place, and deletes a resolved parked
-  question's line from its `## Parked questions` section. Its read-back looks for each folded criterion and
-  for each deleted question's absence.
+  epic yet. The epic is created carrying the type label (**The anchor's identity**). The former lone slice
+  links under it through `POST /repos/<owner>/<repo>/issues/<epic-number>/sub_issues` with
+  `{ "sub_issue_id": <the lone slice's global id> }`, read back as **Link a slice to its epic** reads a
+  link. The lone issue loses its type label through
+  `DELETE /repos/<owner>/<repo>/issues/<lone-number>/labels/<type-label>` (the name URL-encoded) and its
+  `repair` label through `DELETE /repos/<owner>/<repo>/issues/<lone-number>/labels/repair`, each with its
+  `labels` read back. Each criterion copied from the lone slice's `acceptance` takes its `#<number>` as its tag
+  (`plan-authoring.md`'s `### Extending a single-slice feature creates the epic first`).
+- **Amend the epic's own body, the one sanctioned edit.** `plan-authoring.md`'s `### The one sanctioned amend`.
 
-The `number` is server-assigned, unique, and stable, so append names no continuation rule for `id`.
+The `number` is the slice's `id` (`plan-authoring.md`'s `### Ids are never reused or renumbered`).
 
 ## When a skill says "write slices to the store"
 
-Check the sub-issue cap first. **≥2 slices**: create the epic first (global DoD, type label, Scope line),
-then one issue per slice, then link each slice as a
-sub-issue of the epic and write the `blocked_by` dependencies. **Exactly one slice**: skip the epic, create
-only the slice issue, its anchor's type label and Scope line included, with the global DoD folded into its
-`acceptance` checklist, and skip both relation calls. Either way, when the interview named a prerequisite feature, write the anchor dependency on the
-anchor: the epic, or the lone slice issue.
+Check the sub-issue cap first, then write the slices as `plan-contract.md`'s `### Writing slices` states:
+the parent link is **Link a slice to its epic**, and the dependency is **Record a dependency** with its
+`blocked_by` relation.

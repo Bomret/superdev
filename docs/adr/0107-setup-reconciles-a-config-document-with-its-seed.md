@@ -2,6 +2,8 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0339](0339-generic-contracts-own-store-generic-rules-and-seeds-leave-rule-stubs.md), which lets a verb decide the moved-rule gap.
+
 **Context.** `/superdev:setup` writes `docs/agents/issue-tracker.md` and `docs/agents/code-management.md`
 from a seed only on a backend switch. A re-run reconciles `toolchain.md`, the knowledge base's
 `## Commands`, and `deployment.md`, and no other document. `/superdev:setup check` compares each document's
