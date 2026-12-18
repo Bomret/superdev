@@ -85,8 +85,9 @@ function parse(text, source) {
   return { raw, lines, masked, rules };
 }
 
-// The names a `## Seed deviations` bullet records: the text after `Seed deviation:` up to the first ` — `, its surrounding
-// backticks and quotes ignored.
+// The names a `## Seed deviations` bullet records: the text after `Seed deviation:` up to the first ` — `, its backticks,
+// quotes, and `*`/`_` emphasis ignored. The whole part is one name, and so is each item of it split on commas, parentheses,
+// and semicolons.
 function deviationNames(doc) {
   const names = new Set();
   let inside = false;
@@ -100,25 +101,27 @@ function deviationNames(doc) {
       text += ` ${doc.masked[j].trim()}`;
     }
     const cut = text.indexOf(' — ');
-    const part = (cut === -1 ? text : text.slice(0, cut)).trim().replace(/^[`"'“‘]+|[`"'”’]+$/g, '').trim();
-    if (part) names.add(part);
+    const part = (cut === -1 ? text : text.slice(0, cut)).replace(/[`"'“”‘’*_]/g, '').trim();
+    for (const name of [part, ...part.split(/[,;()]/)]) if (name.trim()) names.add(name.trim());
   });
   return names;
+}
+
+// The rule names of each `##` section of a parsed text.
+function namesBySection(parsed) {
+  const bySection = new Map();
+  for (const r of parsed.rules) {
+    if (!bySection.has(r.section)) bySection.set(r.section, new Set());
+    bySection.get(r.section).add(r.name);
+  }
+  return bySection;
 }
 
 // Pairs each document section with a seed section: the same key, else the seed section sharing the most rule names with it,
 // at least one; a tie pairs nothing.
 function pairSections(seed, doc) {
-  const seedNames = new Map();
-  for (const r of seed.rules) {
-    if (!seedNames.has(r.section)) seedNames.set(r.section, new Set());
-    seedNames.get(r.section).add(r.name);
-  }
-  const docNames = new Map();
-  for (const r of doc.rules) {
-    if (!docNames.has(r.section)) docNames.set(r.section, new Set());
-    docNames.get(r.section).add(r.name);
-  }
+  const seedNames = namesBySection(seed);
+  const docNames = namesBySection(doc);
   const paired = new Map();
   for (const [section, names] of docNames) {
     if (seedNames.has(section)) {
@@ -174,7 +177,7 @@ function readDoc(file) {
 
 // `moved-rules <seed> <document>` prints `moved <key>` or `recorded <key>` per moved rule in document order, or `none`.
 // `moved-rules <seed> <document> --apply <key>…` prints the document with each keyed moved rule's extent replaced by the
-// seed's stub at the rule's indent, every other byte unchanged, and refuses a recorded rule or a key that is no moved rule.
+// seed's stub at the rule's indent, every other byte unchanged, and refuses a recorded rule, a key two rules carry, or a key that is no moved rule.
 function verbMovedRules(cwd, args) {
   const [seedFile, docFile, flag, ...keys] = args;
   if (!seedFile || !docFile) fail('moved-rules needs <seed> <document>');
@@ -190,6 +193,7 @@ function verbMovedRules(cwd, args) {
   for (const key of keys) {
     const hits = found.filter((r) => r.key === key);
     if (hits.length === 0) fail(`moved-rules: "${key}" is no moved rule of ${docFile}`);
+    if (hits.length > 1) fail(`moved-rules: "${key}" names two rules of ${docFile}, so it replaces neither`);
     if (hits.some((r) => r.recorded)) fail(`moved-rules: "${key}" is recorded by a seed deviation, so it stays`);
   }
   const chosen = found.filter((r) => keys.includes(r.key));

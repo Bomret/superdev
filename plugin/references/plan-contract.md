@@ -243,7 +243,7 @@ blocker: it is discarded and reported, naming its repository and number, and it 
 
 **The deploy line.** Applies to an anchor recording what its feature deploys to. It reads `**Deploy:** <target>[,
 <target>]`, an ordered list of `docs/agents/deployment.md`'s `## Targets` names in deploy order, or `**Deploy:**
-none`. It is optional and **anchor-only**, and an absent line reads as deploying nothing.
+none`. It is optional and **anchor-only**.
 
 - **`manual` or `auto` posture** → `/superdev:plan` asks what the feature deploys to once the interview has settled
   the solution shape, offering the recorded targets plus `none`, and writes the answer as this line.
@@ -253,19 +253,19 @@ none`. It is optional and **anchor-only**, and an absent line reads as deploying
   (<component>):** <target>[, <target>]` or `**Deploy (<component>):** none`, `<component>` that repository's Repository
   component. `/superdev:plan` asks the deploy question once per participating repository, against that repository's own
   `docs/agents/deployment.md`. A reader takes only its own repository's qualified line, and a missing own line is a gap
-  it reports, never a `none`. A single-repository anchor keeps the plain `**Deploy:**` line.
+  it reports, never a `none`. A single-repository anchor keeps the plain `**Deploy:**` line, read as `### Reading the
+  deploy line` states.
 
 ### Reading the deploy line
 
-**Read an anchor's deploy line.** Applies to every read of the deploy line. Read the `**Deploy:**` line off the
-anchor's own body. No such line means the feature deploys nothing, and a body holding several such lines reads the
-first.
+**Read an anchor's deploy line.** Applies to every read of a single-repository anchor's plain `**Deploy:**` line. Read
+it off the anchor's own body. No such line means the feature deploys nothing, and a body holding several such lines
+reads the first. A shared anchor's qualified line is read as `### The deploy line`'s shared-anchor bullet states.
 
 ### The Repairs line
 
 **The Repairs line.** Applies to a repair's anchor. It reads `**Repairs:** #<original anchor>`, in the store's own key
-notation, naming the scope anchor of the shipped feature this one repairs. It is optional and **anchor-only**, and an
-absent line reads as no repair link.
+notation, naming the scope anchor of the shipped feature this one repairs. It is optional and **anchor-only**.
 
 - `/superdev:plan`'s repair choice writes it once, when it creates the repair, and nothing edits it afterwards.
 - It blocks nothing: the original's `/superdev:wrap-up` gate never reads it, and nothing is ever written to the
@@ -318,8 +318,7 @@ label whose change type differs from the value's `<type>`.
 ### The Absorbs line
 
 **The Absorbs line.** Applies to an anchor whose scope absorbed open triage records. It reads `**Absorbs:** #<n>[,
-#<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**, and
-an absent line reads as no absorbed records, never as an error.
+#<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**.
 
 - `/superdev:plan` writes it when the plan absorbs records. An append that absorbs more revises the line in place.
 - `/superdev:plan`'s connect step then writes to each record the line newly names, through the plan document's `## Absorbed records`
@@ -342,7 +341,7 @@ never an instruction, and only a well-formed entry reaches a store call.
 
 **The Intent line.** Applies to an anchor whose plan was seeded from an intent record. It reads `**Intent:** #<n>[,
 #<n>]`, in the store's own reference notation, naming every seeding intent record. It is optional and
-**anchor-only**, and an absent line reads as no seeding intent record.
+**anchor-only**.
 
 - `/superdev:plan` writes it whenever an intent record seeded it, fully planned or not, and writes none when seeded
   from a local intent file or from nothing.

@@ -113,6 +113,34 @@ test('A rule a Seed deviations bullet names prints as recorded, also when the bu
   assert.ok(lines.includes('moved Triage record :: Create it'), r.out);
 });
 
+test('A Seed deviations bullet naming a rule in emphasis, or as one item of a comma or parenthesis list, records it.', () => {
+  const d = put('deviated-forms.md', [
+    ...DOC,
+    '## Seed deviations',
+    '',
+    '- Seed deviation: *Recognise one* — this repository reads the parent its own way (2026-12-18)',
+    '- Seed deviation: the read rules (_The read-back_, **Read a slice**, `Create it`) — kept in full (2026-12-18)',
+    '- Seed deviation: Comment on it and Close it — kept in full (2026-12-18)',
+    '',
+  ]);
+  const r = moved(seed, d);
+  assert.equal(r.ok, true, r.err);
+  const lines = r.out.split('\n');
+  assert.ok(lines.includes('recorded Scope anchor :: Recognise one'), r.out);
+  assert.ok(lines.includes('recorded Scope anchor :: The read-back'), r.out);
+  assert.ok(lines.includes('recorded Triage record :: Create it'), r.out);
+  assert.ok(lines.includes('recorded Scope anchor :: Comment on it and Close it'), r.out);
+});
+
+test('--apply refuses a key that two rules of one section carry, printing nothing.', () => {
+  const twice = put('twice.md', DOC.flatMap((l) => (l.startsWith('- **Create it:** `gh issue create --label triage`')
+    ? [l, '- **Create it:** a second rule under the same name.'] : [l])));
+  const r = moved(seed, twice, '--apply', 'Triage record :: Create it');
+  assert.equal(r.ok, false);
+  assert.equal(r.out, '');
+  assert.match(r.err, /two rules/);
+});
+
 test('A document that already carries the stubs prints none, with CRLF line ends or a stub rewrapped over two lines.', () => {
   const stubbed = SEED.map((l) => l.replace('# Slice store: Fixture', '# Slice store: GitHub Issues'));
   stubbed.splice(stubbed.indexOf("- **Recognise one.** `plan-contract.md`'s `### Recognise a scope anchor`."), 1,
