@@ -1,3 +1,11 @@
+## [0.141.1](https://github.com/Bomret/superdev/compare/v0.141.0...v0.141.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **step-agent-single-return:** hand back once from a step agent and act on each return once ([8032045](https://github.com/Bomret/superdev/commit/8032045e6af71a489b99cc791bacdb5a6ca69ae3)), closes [#983](https://github.com/Bomret/superdev/issues/983) [#984](https://github.com/Bomret/superdev/issues/984) [#985](https://github.com/Bomret/superdev/issues/985) [#982](https://github.com/Bomret/superdev/issues/982) [#982](https://github.com/Bomret/superdev/issues/982)
+* **test-spawn-ceiling:** give test spawns one qualitative ceiling instead of fixed bounds ([5cdc9e7](https://github.com/Bomret/superdev/commit/5cdc9e70634543cc489d3c39b59fcf8187d1df0a)), closes [#977](https://github.com/Bomret/superdev/issues/977) [#976](https://github.com/Bomret/superdev/issues/976) [#975](https://github.com/Bomret/superdev/issues/975) [#974](https://github.com/Bomret/superdev/issues/974)
+
 # [0.141.0](https://github.com/Bomret/superdev/compare/v0.140.0...v0.141.0) (2026-12-17)
 
 
