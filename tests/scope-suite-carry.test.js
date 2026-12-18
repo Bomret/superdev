@@ -170,12 +170,15 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
       r = callIn(['suite', 'reusable', '--branch', name, '--root', root(`green @ ${R}`, [...backed, runLine('selector', 'pass', tip, 'clean', file)])], repo);
       assert.ok(r.ok, `${name}: a passing selector run over it carries: ${r.err || ''}`);
     }
-    // A helper an earlier `test path --since` line lists (the form appends every changed test-path file) is named by no file run:
-    // changed again in the delta it takes the selector. The same line without the marker is a file run that named it.
+    // A helper an earlier `test path --listed` or `--since` line lists (a listing holds every changed test-path file) is named by
+    // no file run: changed again in the delta it takes the selector. The same line without the marker is a file run that named it.
     const since = (sha, files) => runRecord(['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`]);
     const again = branchCommit(repo, 'helper-again', R, () => put(repo, 'tests/helper.js', 'h3\n'));
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, since(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
-    assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --since line names refuses the file carry: ' + (r.err || ''));
+    assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a helper only a --listed line names refuses the file carry: ' + (r.err || ''));
+    // A passing clean `--listed` run from the tree root at the tip is the carry run for a test file an earlier plain run named.
+    r = reusable(root(`green @ ${R}`, [...backed, since(T, 'tests/a.test.js')]));
+    assert.ok(r.ok && r.out === 'reusable', 'a --listed run at the tip carries a named test file: ' + (r.err || ''));
     const tailed = (sha, files) => runRecord(['path', 'pass', sha, 'clean', files, '1', 'cmd', '.', '-', `since=${R}`, 'tail=tails/x.log']);
     r = callIn(['suite', 'reusable', '--branch', 'helper-again', '--root', root(`green @ ${R}`, [...backed, tailed(R, 'tests/helper.js'), pathRun('pass', again, 'tests/helper.js')])], repo);
     assert.ok(!r.ok && /tests\/helper\.js changed since and is not Markdown or a test file a file run named/.test(r.err), 'a --since line that also ends in a tail= mark still names no file: ' + (r.err || ''));

@@ -14,8 +14,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, a directory outside the tree as
 //                 `..` or an absolute path), `hash` (`treeHash`'s hash of the working tree at the run's start and end, `-` where the
 //                 two differ or HEAD moved, `unknown` where git could not answer; ADR 0315, INV-0235), and optionally `since` (the
-//                 ref of a `test path --since <ref>` run, whose files are every changed test-path file, helpers included, so the
-//                 record names no file as a file run does, ADR 0313) and `tail` (a failing run's Output tail inside a run tree, the
+//                 ref of a `test path --since <ref>` or `test path --listed <ref>` run, whose files are every changed test-path
+//                 file, helpers included, so the record names no file as a file run does, ADR 0313, ADR 0335) and `tail` (a failing run's Output tail inside a run tree, the
 //                 run-root-relative path `tails/<id>.log`, which `scope.js test` wrote before the record and which may since have
 //                 been deleted: the newest 20 tails of a run root stay). Written only by `scope.js test`. A run that executed its
 //                 command shares its `id` with its `start` record; a reused pass is a `run` record of its own id.
