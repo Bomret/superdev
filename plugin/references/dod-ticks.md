@@ -7,8 +7,7 @@ ticks it. The controller that dispatched it judges the report and writes the tic
 
 **The listed lines.** Applies to every dispatch that asks a worker to report on criteria. Hand the worker the
 `dod.md` path and the exact criterion lines it reports on, the **listed lines**. Tick only a line your own dispatch
-listed. Record a report's claim about any other criterion as a note on the local `dod.md` copy alone, and leave it
-for run handoff's settling pass over every `scope`-tagged and cross-slice criterion.
+listed. Run handoff's settling pass judges every `scope`-tagged and cross-slice criterion from its own check.
 
 **Matching a tag to a slice.** Applies to every tagged criterion. A tag (`plan-contract.md`'s `### Criterion tags`)
 reads a slice `id` before any issue exists, and the active store's own notation (`#<n>` on Forgejo/GitHub,
@@ -121,7 +120,8 @@ note, whatever box each shows.
 - **Not observable** → ask the attended operator, per `question-form.md`. *verified* writes `met:` with the answer as the evidence, *false*
   writes `not met: <the answer>` ending in the repair citation, *accept as unverifiable* writes `accepted: <the
   operator's reason>`, and *later* leaves the line unchanged.
-- Each verdict goes through `scope.js dod-line`, which redraws the line's box from the verdict. A settled line is
+- Each verdict goes through `scope.js dod-line --root <run-root>` and the store's `## Definition of Done ticks` call,
+  with the same note text, and `dod-line` redraws the line's box from the verdict. A settled line is
   never a listed line and is never rewritten.
 - A `not met:` note written before merge carries no repair citation, so the shipped-run routing rule sends a run whose
   `not met:` notes were all written before merge to verify-ship before any repair is planned.
@@ -187,6 +187,13 @@ as that operator's own attended decision, and a conducted run with no such answe
 - Review still challenges the line's facts through a holds tick (`### A holds tick`). Review never turns an unmet
   criterion into `accepted:` on its own.
 
+**An operator `met:` is written only from an attended operator's own observation.** Applies to review's criterion
+question (`review-scope-mode.md`'s **The criterion question**). Its *holds, I checked* answer writes `met: <the
+operator's observation> (operator, <date>)`, and an answer carrying no observation is asked again. The rule for
+`accepted:` above decides who may write it: an attended operator's own answer, or one a conducted session received
+verbatim through a relayed stop. No report and no unattended run writes one. Every later pass that judges `met:` lines
+judges a line noted `(operator, <date>)` as holding unless the branch shows the criterion failing.
+
 **A listed line the report never touches is a report defect, not an unjudged line.** Applies to every report on
 listed lines. Every listed criterion gets exactly one line in one of the note shapes. Never tick an omitted listed
 line: send the report back for it before merging or ticking anything else from that report, the same re-ask a
@@ -198,11 +205,13 @@ note from the report.
 **The writer.** Applies to every tick and untick. Writing one is the controller's own act, or that of the step agent
 that runs the controller's step (`step-dispatch.md`), never another subagent's, and never `/superdev:submit-pr`'s or `/superdev:ship`'s. Judge one criterion at a time, from one report or from one direct
 check on a pass with no dispatched worker, never batched from an assumption about what several reports covered. Each
-write lands in `<run-root>/dod.md`, the run's own working copy.
+write lands in `<run-root>/dod.md`, the run's own working copy, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
+dod-line --root <run-root>`, which rewrites the one matched line and refuses no match or several.
 
 - **Implement's case and run handoff's pass write `dod.md` alone.** The scope review copies their ticks onto the
   scope anchor through the anchor sync (`## Pairing dod.md with the anchor`).
-- **Every other write also lands on the scope anchor**: review's, the doc pass's, and verify-ship's.
+- **Every other write also lands on the scope anchor**, with the same note text: review's, the doc pass's, and
+  verify-ship's.
 - **The anchor write** goes through the active slice store's own `## Definition of Done ticks` section, which runs
   `scope.js dod-line` (`plan-contract.md` → *Definition of Done ticks*) through that store's gated **Edit an issue's
   body** rule. It is best-effort. With a Repository component configured it matches the anchor line by criterion
@@ -244,4 +253,3 @@ verdict disagreement and never retried by the anchor sync. It needs a hand-sync 
 - **Met** → tick the listed line, with that evidence as the note.
 - **Not met or ceiling** → leave the listed line unticked, with that reason or partial evidence as the note.
 - **A listed line omitted** → send the report back for it (`## The note rule`).
-- **Any other claim** → apply the mapping gate (`## The mapping gate`).

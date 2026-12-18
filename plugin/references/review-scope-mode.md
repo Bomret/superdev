@@ -190,18 +190,18 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The anchor sync.** Applies before any tick or untick below. §4.1's `**The anchor sync.**` ran at review entry, so the anchor's checklist already agrees with `dod.md`.
 
-- Every tick and untick here writes `dod.md` and the anchor's checklist, as the concepts below state.
+- Every tick and untick here writes `<run-root>/dod.md` through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <run-root>`, and the anchor's checklist through the active store's `## Definition of Done ticks` section (`docs/agents/issue-tracker.md`, controller-only), both with the same note text, as the concepts below state.
 
 **A broken line.** Applies to a line `final-reviewer`'s `### Criteria` calls broken, whatever its checkbox or note (`### Judge every criterion` owns the verdicts). It is a Critical finding. Untick it first. Fold it into the findings list beside `final-reviewer`'s `### Issues` after the untick.
 
 - The untick carries a one-line note naming why.
-- Untick `<run-root>/dod.md` and the anchor's checklist through the active store's `## Definition of Done ticks` section (`docs/agents/issue-tracker.md`, controller-only).
+- Untick `<run-root>/dod.md` and the anchor's checklist, each through its call above.
 
 **A `ceiling` verdict.** Applies to a line `final-reviewer` calls `ceiling`. §4.8's verification-ceiling case covers it.
 
 - **Noted `ceiling:`** → leave it exactly as it stood.
 - **Noted `accepted:`** → leave it exactly as it stood. Only an attended operator writes or removes `accepted:`.
-- **Any other line**: no note, a bare `[x]`, `met:`, or `not met:` → untick it with the note `ceiling: <the verdict's partial evidence>`, through the active store's `## Definition of Done ticks` section (`scope.js dod-line --verdict ceiling`), on `<run-root>/dod.md` and the anchor's checklist. The note makes it a line noted `ceiling:`, which **The stage hold** below exempts.
+- **Any other line**: no note, a bare `[x]`, `met:`, or `not met:` → untick it with the note `ceiling: <the verdict's partial evidence>` (`--verdict ceiling`) on `<run-root>/dod.md` and the anchor's checklist, each through its call above. The note makes it a line noted `ceiling:`, which **The stage hold** below exempts.
 - Add no fix-cycle listing and no `**Unresolved:**` entry, and raise no finding for it.
 
 **A line left as it stood.** Applies to a line `final-reviewer` calls `accepted` or `doc pass`, unless the **holds** concept below turns it over. Leave such a line exactly as it stood.
@@ -242,13 +242,14 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A warranted cut is a Minor here**, and joins the fix list. A declined cut never joins it: the report names it with the rule it would break.
 - **A Minor-only fix list**, warranted cuts included, runs a fix cycle, a warm cycle by §4.7's **A warm cycle**, under the 3-cycle cap.
 
-**The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one question per such criterion, as a `step: question` line: fix it, or accept it as unmet with the operator's own reason. Wait for the answer the main loop sends back, and ask the next criterion after it. This is the one decision point where a fresh `accepted:` note gets written.
+**The criterion question.** Applies to an attended review whose fix list holds an unmet criterion (a broken line, or one a cycle leaves unticked), before the first fix dispatch that would list it. Ask one question per such criterion, as a `step: question` line: fix it, accept it as unmet with the operator's own reason, or confirm it holds with the operator's own observation. Wait for the answer the main loop sends back, and ask the next criterion after it. This is the one decision point where a fresh `accepted:` note or operator `met:` note gets written (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`).
 
 - **Fix it** → the criterion stays in the fix list.
-- **Accepted** (the criterion's own reason) → write `accepted: <reason> (operator, <date>)` as that line's note, through `scope.js dod-line --match-file <path> --verdict accepted --note-file <path>` on `<run-root>/dod.md` and the anchor's checklist, through the store's `## Definition of Done ticks` section (controller-only). That criterion drops out of the fix list. Every other finding stays in it.
+- **Accepted** (the criterion's own reason) → write `accepted: <reason> (operator, <date>)` as that line's note (`--verdict accepted`) on `<run-root>/dod.md` and the anchor's checklist, each through its call in §4.5's **The anchor sync**. That criterion drops out of the fix list. Every other finding stays in it.
+- **Holds, I checked** (the operator's own observation) → write `met: <observation> (operator, <date>)` as that line's note (`--verdict met`) the same way. That criterion drops out of the fix list. An answer carrying no observation is asked again.
 - **A fix list the answers leave empty** → take the clean-verdict path of §4.10.
-- **`--unattended`** → never ask it and never write `accepted:`. An unmet criterion there follows the ordinary fix-or-block path.
-- **`--conducted`** → never ask it either. An unmet criterion follows the fix-or-relayed-stop path, and an answer the operator relays verbatim counts as the operator's own decision (`dod-ticks.md`'s `## The mapping gate`).
+- **`--unattended`** → never ask it, and never write `accepted:` or an operator `met:`. An unmet criterion there follows the ordinary fix-or-block path.
+- **`--conducted`** → never ask it either. An unmet criterion follows the fix-or-relayed-stop path, and an answer the operator relays verbatim counts as the operator's own decision: a verbatim "holds" carrying an observation writes the operator `met:` (`dod-ticks.md`'s `## The note rule`).
 
 ### 4.7 Fix cycles
 
@@ -303,7 +304,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The re-tick.** Applies after a fix cycle's re-review comes back clean. Re-tick only the criteria met in that cycle's fix report. The report's evidence is the note.
 
-- Tick `<run-root>/dod.md` and the anchor's checklist through the store's `## Definition of Done ticks` section (controller-only), per `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Reading the report`.
+- Tick `<run-root>/dod.md` and the anchor's checklist, each through its call in §4.5's **The anchor sync**, per `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Reading the report`.
 - A listed line the report calls not met or ceiling stays unticked, with that reason or partial evidence as the note.
 - Every other `dod.md` line keeps whatever state and note it already carried.
 
@@ -354,7 +355,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The `docs` untick.** Applies to every `docs` line noted `met:` when a fix cycle landed commits: the rows of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root>` with label `met` and tag `docs`. A refused `dod.md`, or `no criteria`, names no row: untick nothing and name the refusal in your report. Untick each such line with the note `not met: a fix cycle landed after the doc pass` (`dod-ticks.md`). The untick runs after the `unresolved clear` above. The stage read before the stage write decides the untick's writes. The untick makes no suite-record write at any stage.
 
-- Untick `<run-root>/dod.md` and the anchor's checklist through the store's `## Definition of Done ticks` section.
+- Untick `<run-root>/dod.md` and the anchor's checklist, each through its call in §4.5's **The anchor sync**.
 - **A stage before `documented`** (`documented-unreviewed` included) → no `**Unresolved:**` entry and no stage hold.
 - **`documented` or `submitted`** → write one `**Unresolved:**` entry per unticked `docs` line, worded exactly `docs criterion unmet after the doc pass: <criterion>`, through a quoted heredoc piped to `scope.js unresolved add - --root <run-root>`.
 - **`shipped` or `closed`** → write no `**Unresolved:**` entry and change no route. Name each unticked `docs` line in your report instead. The `/superdev:document` this reply prints at that stage judges no `docs` line.

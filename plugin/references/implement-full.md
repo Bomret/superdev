@@ -263,7 +263,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
    **Tick after the merge.** Applies once the merge lands, never before. Tick from the implementer's report, or a tiny
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and
-   write every tick it earns on `<run-root>/dod.md` alone.
+   write every tick it earns on `<run-root>/dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
+   dod-line --root <run-root>`.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge

@@ -381,7 +381,7 @@ lock creates none.
    reopen the step the stop blocked and continue from the ledger's state.
 4. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
    run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
-   operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).
+   operator's own attended decision (`dod-ticks.md`'s `## The note rule`).
 
 **An interview command.** Applies to a conducted command that would start `/superdev:setup` or `/superdev:plan`, ship's
 repair route included. Make a relayed stop whose question names the command to run in that checkout, and start
