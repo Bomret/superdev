@@ -13,3 +13,11 @@
 - Maintainer Node version: `.node-version` pins the major, `26`, for a version manager such as fnm (`fnm install` in the repository root).
 - No linter or formatter configs. There is no `.editorconfig`, `.prettierrc`, or `.eslintrc`. The plugin ships as prose plus CommonJS hooks, with no build step.
 - Style prose: `AGENTS.md` "Working rules". Hooks are CommonJS, every shipped executable has a suite in `tests/` named for it, the version lives only in `plugin.json`, and backends stay pluggable.
+
+## `mods/superdev-view`: TypeScript Claude Code mod
+
+- Package manager: none. `tsconfig.json` extends the engine's `.claude-plugin/types/tsconfig.json`.
+- Commands:
+  - Tests: `claude plugin test mods/superdev-view`, also run by `node scripts/run-tests.js`.
+  - Type check: `npx -y -p typescript@5.6.3 tsc --noEmit -p mods/superdev-view/tsconfig.json`, after the types copy `mods/superdev-view/AGENTS.md` describes. No CI job or run-tests step runs it.
+- Style prose: `mods/superdev-view/AGENTS.md`.
