@@ -41,4 +41,5 @@ argument against them. The triage check reuses that listing.
 
 **Consequences.** A plan started from a triage record's reference, title, or plan line carries that record to
 `/superdev:wrap-up` without a question. An argument that names no record exactly plans as before. A finding a later
-run added to the record as a comment is no key, so an argument copied from a comment matches nothing.
+run added to the record as a comment is no key, so an argument copied from a comment matches nothing. Other spellings of a reference (a bare number such
+as `611`, `triage #611`, an issue URL) name no record either: the reference key is compared as the store writes it.

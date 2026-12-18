@@ -107,7 +107,7 @@ A new-feature plan loads neither reference.
 
 - **Absorbed records.** List the open scope anchors with the store document's `## Scope anchor` **List the candidates** call, keeping the open anchors its **Recognise one** rule yields. Read each one's Absorbs line with its `## Scope anchor` **Read an anchor's Absorbs line** call. A record such a line names is absorbed: say which anchor absorbs it and offer it no more.
 - **No Absorbs line described.** A store document that describes no Absorbs line → list the matches without asking, absorb none, and name `/superdev:setup`, which offers the store document its missing section.
-- **The named record.** A record **The named triage record** names joins the matches, and the two rules above apply to it first. A named record they leave open is absorbed without the offer, as an absorbed pick, and the offer carries every other remaining match.
+- **The named record.** A record **The named triage record** names joins the matches, and the two rules above apply to it first. A named record they leave open is absorbed without the offer, as an absorbed pick.
 - **The offer.** Ask one `AskUserQuestion`, multi-select, offering every remaining match, with the question text naming any match the option list cannot hold. No match asks no question. The operator picks which records to absorb.
 - **An absorbed pick.** Cite its reference in exactly one Definition-of-Done criterion as `(triage <reference>)`, such as `(triage #611)`. One criterion may cite several records of one class, one parenthesis each. That form marks an absorbed pick only, so name any other record without it, and absorb no record the operator did not pick and the argument did not name. §6's anchor check holds this rule through `scope.js dod-check`.
 
