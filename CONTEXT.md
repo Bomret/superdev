@@ -593,14 +593,20 @@ superdev is tool-agnostic: its backends are pluggable, each chosen by `/setup` a
 **Seed** (seed template): a backend-config template file under `references/` (for example `issue-tracker-jira.md` or `code-management-github.md`) that `/setup` reads and fills in with repo-specific specifics to produce the matching `docs/agents/*.md`. Adding a backend means a new seed plus the setup step that consumes it.
 _Avoid: "template" alone (too generic), "backend file" (that names the `docs/agents/*.md` output, not the `references/` input)_
 
-**Seed gap**: a seed section with no matching section in the configured `docs/agents/*.md` document, or a seed rule that a matching section lacks or contradicts. Sections match by concept, not by exact heading. A fill-in value, setup-facing instruction text, and a section only the document carries are not gaps. `/superdev:setup check` reports seed gaps, and a `/superdev:setup` re-run offers each one (ADR 0107).
+**Seed gap**: a seed section with no matching section in the configured `docs/agents/*.md` document, or a seed rule that a matching section lacks or contradicts. Sections match by concept, not by exact heading. A fill-in value, setup-facing instruction text, and a section only the document carries are not gaps. A **Store-generic rule** can be a gap too. Setup finds it with `scope.js moved-rules`. The document still carries the rule in full where its seed holds a **Rule stub**. Applying the gap replaces the rule with the stub. `/superdev:setup check` reports seed gaps, and a `/superdev:setup` re-run offers each one (ADR 0107, ADR 0339).
 _Avoid: "seed drift" (drift names a fact the repository no longer supports), "missing section" (a gap can be a stale rule inside a present section)_
 
-**Seed deviation**: a seed gap the operator declined on purpose, recorded with its reason in the document's own `## Seed deviations` section. `/superdev:setup` lists it as recorded and never offers or reports it as a gap again. A backend switch drops it (ADR 0107, INV-0107).
+**Seed deviation**: a seed gap the operator declined on purpose, recorded with its reason in the document's own `## Seed deviations` section. `/superdev:setup` lists it as recorded and never offers or reports it as a gap again. A deviation naming a moved rule keeps that rule in full in the document, whose own statement then overrides the contract's. A bullet naming a rule the seed holds as a rule stub is not stale, because the seed still has a rule under that name. A backend switch drops it (ADR 0107, INV-0107).
 _Avoid: "override", "exception"_
 
 **Stale deviation**: a `## Seed deviations` bullet that names no rule in the current seed, for example after a plugin release renames the rule. `/superdev:setup check` lists it and never reports it as a gap. A `/superdev:setup` re-run offers to drop it or keep it, and offers a kept one again until it is dropped (ADR 0107).
 _Avoid: "orphaned deviation", "dead deviation"_
+
+**Store-generic rule**: a slice-store rule whose meaning holds on every backend: a verdict, a guard, a read rule, or a failure rule. The generic contract that owns its concept states it once, and a store seed states only its backend's calls, field mapping, and quirks (ADR 0339).
+_Avoid: "shared rule", "common rule"_
+
+**Rule stub**: a one-line rule in a seed, under the bold name a moved **Store-generic rule** carried there, whose whole text cites the contract heading that now states the rule. It keeps the name citable, and a store document that still carries the rule's full text under that name holds a moved rule `/superdev:setup` offers to remove (ADR 0339).
+_Avoid: "pointer", "placeholder", "redirect"_
 
 **Slice store**: the backend where a feature's plan and slices live: an issue tracker. Configured in two documents: `docs/agents/issue-tracker.md`, the **store document**, holds the calls every command makes, and `docs/agents/issue-tracker-plan.md`, the **plan document**, holds the calls only `/superdev:plan` makes (issue creation, the anchor-line writes, the assignee, the tag rewrite, and append mode). Each has its own seed: `issue-tracker-<backend>.md` and `issue-tracker-<backend>-plan.md`.
 _Avoid: "issue tracker" as the concept name (that is one backend), "database"_

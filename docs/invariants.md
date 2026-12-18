@@ -248,7 +248,7 @@ Concepts: Scope anchor, Slice store, Epic, Depends-on
 Statement: On the GitHub and Jira stores, a feature's slices are listed by parent: every child of the scope anchor, or the anchor alone when it is itself a slice. Dependency relations never decide which issues are slices.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/plan-contract.md
 
 ### INV-0028
 
@@ -257,7 +257,7 @@ Concepts: Depends-on, Slice store
 Statement: A failed dependency write stops the run, because it would corrupt the execution order. A failed sub-issue link stops the plan too, because the anchor rule reads the parent relation: a slice with no parent is a second root.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github-plan.md
+Paths: plugin/references/issue-tracker-github-plan.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md, plugin/references/issue-tracker-jira-plan.md
 
 ### INV-0029
 
@@ -527,7 +527,7 @@ Concepts: Triage record, Scope anchor
 Statement: A triage record's provenance names the scope branch and the scope anchor's reference, and never a pull-request URL.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
+Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/store-records.md
 
 ### INV-0063
 
@@ -923,7 +923,7 @@ Concepts: Scope anchor
 Statement: An edit to a scope anchor's body runs only when the read of the current body and the command that built the new body both succeeded and the new body is non-empty, and the edit reads that body from a file. A failed read, producer, or payload build leaves the anchor body as it was (ADR 0115).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/issue-tracker-*.md, docs/agents/issue-tracker.md, docs/agents/issue-tracker-plan.md, plugin/references/scope-mode.md, plugin/references/run-state.md
+Paths: plugin/references/issue-tracker-*.md, docs/agents/issue-tracker.md, docs/agents/issue-tracker-plan.md, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/plan-contract.md
 
 ### INV-0116
 
@@ -1338,7 +1338,7 @@ Concepts: Definition of Done (DoD), Criterion tag, Scope anchor
 Statement: Every unjudged checklist line of a multi-slice epic's Definition of Done reaches the store with a tag `dod-line` reads: slice ids, store references joined by `, ` with no brackets, `scope`, `docs`, or on a shared anchor the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component is non-empty and holds no `,`, `(`, `)`, or ` — `. The `scope.js dod-check` malformed-tag check reads only a line's rightmost ` — ` segment, so a malformed qualified tag whose component holds ` — ` escapes it. A person also reads a ` — ` inside a tag like the line's other separators. `/superdev:setup` therefore refuses a component name holding ` — ` before a tag holds it. `/superdev:plan` writes store-notation tags only through `scope.js dod-tags`, which refuses a body holding an untagged unjudged line or a slice id its map lacks (ADR 0209).
 Breaks: silently
 Check: the `scope.js dod-tags` suite
-Paths: plugin/scripts/scope.js, plugin/lib/dod-line.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md, plugin/references/issue-tracker-forgejo-plan.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md
+Paths: plugin/scripts/scope.js, plugin/lib/dod-line.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md, plugin/references/issue-tracker-forgejo-plan.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-authoring.md
 
 ### INV-0184
 
@@ -1826,7 +1826,7 @@ Concepts: Slice store, Slice, Depends-on
 Statement: A slice store identifies each native blocker it reads by its repository and number, or by an identifier that already names its project (a Jira key), never by a bare number, so an issue of another repository never reads as a slice of this feature that shares its number.
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
-Paths: plugin/references/issue-tracker-*.md
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md
 
 ### INV-0243
 
@@ -1835,7 +1835,7 @@ Concepts: Feature label, Scope anchor, Run root
 Statement: No store listing, routing decision, or label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each listing, route, and delete
-Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md
 
 ### INV-0244
 
@@ -1927,7 +1927,7 @@ Concepts: Type label, Slice store
 Statement: A type label, once created, is never deleted from the store, and no wrap-up, abandon, or close strips it from its issue. Append mode's promotion of a single slice to an epic is the one move: it takes the label from the former lone slice and gives it to the new epic.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md
 
 ### INV-0254
 
@@ -1991,6 +1991,33 @@ Statement: superdev asks a **Card** only for a **Required question**. The questi
 Breaks: silently
 Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply outside a conducted run records no yes
 Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plugin/references/step-dispatch.md, plugin/skills/**
+
+### INV-0261
+
+Class: architecture
+Concepts: Store-generic rule, Seed, Slice store
+Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and cites that contract for the rest. A generic contract states no backend's call (ADR 0339).
+Breaks: silently
+Check: none — telling a generic sentence from a backend one is judgment; a review's **No overlap** lens judges it
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md
+
+### INV-0262
+
+Class: compatibility
+Concepts: Rule stub, Seed, Slice store
+Statement: A **Store-generic rule** moved out of a seed leaves a **Rule stub** under the bold name it carried in that seed, and the stub cites a contract heading that exists. A name a consumer cites keeps resolving, and `/superdev:setup` tells a moved rule by that name alone, never by concept (ADR 0339).
+Breaks: silently
+Check: scripts/drift-check.js `heading-citation` — every stub's cited heading exists; the moved-rule verb's suite in tests/ — a stub pairs with a full rule under the same name only
+Paths: plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md
+
+### INV-0263
+
+Class: compatibility
+Concepts: Slice store, Seed deviation, Rule stub
+Statement: A store document's own statement of a **Store-generic rule** overrides the generic contract that states it, and each receiving contract says so. `/superdev:setup` never removes a moved rule a `## Seed deviations` bullet names: it lists that rule as recorded (ADR 0339, INV-0107).
+Breaks: silently
+Check: the moved-rule verb's suite in tests/ — its producer refuses a rule a deviation names
+Paths: plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md, plugin/skills/setup/SKILL.md
 
 ### INV-0264
 

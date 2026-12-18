@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -58,6 +58,7 @@ const libDiscard = () => require('../lib/discard.js');
 const libAbandon = () => require('../lib/abandon.js');
 const libCi = () => require('../lib/ci.js');
 const libSection = () => require('../lib/section.js');
+const libMovedRules = () => require('../lib/moved-rules.js');
 const libTier = () => require('../lib/tier.js');
 const libDodOpen = () => require('../lib/dod-open.js');
 const libContained = () => require('../lib/contained.js');
@@ -498,6 +499,10 @@ function run(argv, cwd, stdinJson) {
     // Reads one file and writes nothing: the heading line of the section to print arrives on stdin (INV-0196).
     case 'section':
       libSection().verbSection(cwd, args, stdinJson);
+      break;
+    // Reads a seed and a store document and writes nothing: the moved rules listed, or the document with stubs on stdout (ADR 0339).
+    case 'moved-rules':
+      libMovedRules().verbMovedRules(cwd, args);
       break;
     // Reads the ledger's slice rows and writes nothing: the tier is never stored (INV-0056).
     case 'tier':
