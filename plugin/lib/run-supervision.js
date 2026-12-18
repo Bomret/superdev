@@ -27,6 +27,9 @@ function endRun(pid, { signal = 'SIGKILL' } = {}) {
 // only once its last pipe closed, after a dead verb and after the verb's `{release}` message alike, so a process that outlives the
 // verb never meets a broken pipe the watcher chose. A command message that names a steering file (`steer`) has the watcher poll it
 // about once a second while that command runs, and a stop entry there ends the command's group with the same signal, repeated on the group once the leader is gone until it is empty (at most 5 s) before the watcher reports `stopped`.
+// A command message that carries `escalate` (the `child` verb's) has that command's tree ended by `stopTree` below, on a
+// `{deadline}` message from the verb and on a dead verb alike; on a deadline the watcher reports `timedOut` once the tree is
+// empty. `test` and `prepare` send no `escalate`, so their stop is the one above.
 function watchMain() {
   const cp = require('child_process');
   // The Output tail of a teed command (INV-0240's file is written by the verb, never here): the last TAIL_LINES lines, at most
@@ -143,7 +146,45 @@ function watchMain() {
     }
     return stop;
   };
+  // The grace a tree's members get to end on SIGTERM before each remaining one gets SIGKILL.
+  const GRACE_MS = 5000;
+  // Ends the tree of the command whose pid (and group) is `pid`, then calls `done`. On Windows `taskkill /t /f` ends it. On POSIX
+  // the tree is the command's group plus every descendant `ps` finds by parent pid now, before any signal, a process in a group or
+  // session of its own included: such a descendant's group is ended where it leads one, else the process alone. Each gets
+  // SIGTERM, again on each 50 ms poll once the command's leader is gone, and SIGKILL on every poll once GRACE_MS has passed, until
+  // none is left, so the stop never waits without limit.
+  // simplicity: a process already re-parented to init when the stop begins is no descendant `ps` can find; upgrade: a cgroup or
+  // a subreaper if one bites.
+  const stopTree = (pid, done) => {
+    if (process.platform === 'win32') { endRun(pid); return done(); }
+    const groups = new Set([pid]);
+    const loose = [];
+    const ps = cp.spawnSync('ps', ['-A', '-o', 'pid=', '-o', 'ppid=', '-o', 'pgid='], { encoding: 'utf8' });
+    const rows = String(ps.stdout || '').trim().split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter((r) => r.length === 3);
+    const kin = new Set([pid]);
+    for (let grew = true; grew; ) {
+      grew = false;
+      for (const [p, pp] of rows) if (kin.has(pp) && !kin.has(p)) { kin.add(p); grew = true; }
+    }
+    for (const [p, , pg] of rows) {
+      if (!kin.has(p) || pg === pid) continue;
+      if (kin.has(pg)) groups.add(pg); else loose.push(p);
+    }
+    const lives = (target) => { try { process.kill(target, 0); return true; } catch { return false; } };
+    const hit = (sig) => {
+      for (const g of groups) endRun(g, { signal: sig });
+      for (const p of loose) { try { process.kill(p, sig); } catch { /* already gone */ } }
+    };
+    const until = Date.now() + GRACE_MS;
+    hit('SIGTERM');
+    const poll = setInterval(() => {
+      if (![...groups].some((g) => lives(-g)) && !loose.some((p) => lives(p))) { clearInterval(poll); return done(); }
+      if (Date.now() > until) hit('SIGKILL');
+      else if (!run || run.pid !== pid) hit('SIGTERM');
+    }, 50);
+  };
   const [signal] = process.argv.slice(1);
+  let escalate = false; // the last command message asked for `stopTree`
   let run = null;
   let last = null; // the pid (and group) of the last command started, kept after it exits while its group has members
   let dead = false;
@@ -157,6 +198,7 @@ function watchMain() {
   process.on('disconnect', () => {
     dead = true;
     if (released || !last) return finish();
+    if (escalate) return stopTree(last, finish);
     if (process.platform === 'win32') { if (run) endRun(last, { signal }); return finish(); }
     // A process the command forks while the signal goes out can join the group after the signal passed it, and a leader
     // that ends on the signal leaves it behind holding the caller's output. The leader may already be gone when the channel
@@ -176,6 +218,10 @@ function watchMain() {
     if (dead) return;
     if (m.release) { released = true; return; }
     if (m.end) { if (run) endRun(run.pid); return; }
+    // The deadline passed: a command still running has its tree ended, and its exit reports `timedOut` once the tree is empty.
+    // A command that already exited reports its own end.
+    if (m.deadline) { if (run && !run.timedOut) { run.timedOut = { done: false, then: null }; const t = run.timedOut; stopTree(run.pid, () => { t.done = true; if (t.then) t.then(); }); } return; }
+    escalate = Boolean(m.escalate);
     let child;
     try {
       child = cp.spawn('sh', ['-c', m.command], { cwd: m.cwd, stdio: m.tee ? ['inherit', 'pipe', 'pipe'] : 'inherit', detached: true, windowsHide: true });
@@ -200,9 +246,16 @@ function watchMain() {
       clearInterval(poll);
       // A sweep ends what the command left behind in its group, so nothing outlives a run whose worktree goes next.
       if (m.sweep) endRun(child.pid);
+      const timedOut = child.timedOut;
       run = null;
       // An empty group takes no late fork, and its id may name an unrelated group once the pid is reused, so nothing signals it later.
       try { process.kill(-child.pid, 0); } catch { if (last === child.pid) last = null; }
+      if (timedOut) {
+        const told = () => { if (last === child.pid) last = null; send({ code, signal, stopped, timedOut: true }); };
+        if (timedOut.done) return told();
+        timedOut.then = told;
+        return;
+      }
       const report = () => { if (tails) tails.settle((tail) => send({ code, signal, tail, stopped })); else send({ code, signal, stopped }); };
       if (!stopped || process.platform === 'win32' || last !== child.pid) return report();
       // A stop ends the group as an interrupt does: with the leader gone the group gets the signal again until it is empty
@@ -224,7 +277,9 @@ function watchMain() {
 
 // Starts the watcher. `stdio` is the command's own three descriptors; `signal` is what the watcher sends the command's group when the verb dies; `onStart(pid)`, where given, is called as the watcher
 // starts each command, with the command's pid, which is its process group on POSIX.
-// `run(command, cwd, sweep, tee, steer)` resolves `{code, signal, stopped}` or `{error}`; `steer`, where given, is the path of a steering
+// `run(command, cwd, sweep, tee, steer, escalate)` resolves `{code, signal, stopped}` or `{error}`, plus `timedOut` after a `deadline()`;
+// `escalate` has the watcher end the command's whole tree (`stopTree`) on a `deadline()` and on a dead verb; `deadline()` asks for that
+// stop of the running command, which then resolves with `timedOut` once its tree is empty. `steer`, where given, is the path of a steering
 // file the watcher polls while the command runs: a stop entry in it ends the command's group with the watcher's signal and sets `stopped`. A `tee` run pipes the command's output through the watcher, which
 // writes it to the stdio descriptors live (asynchronously, with backpressure) and adds `tail`, the Output tail (the last 200 lines, at most 64 KiB, as base64), to `{code, signal}`. `detach()` closes the channel, which hands the running
 // command to the watcher as a dead verb does; no run settles after it, and the promise it returns resolves once the watcher
@@ -238,6 +293,7 @@ function superviseRuns(stdio, signal, { onStart } = {}) {
   let detached = false;
   const sup = {
     end: () => { try { watcher.send({ end: true }); } catch { /* the channel is closed */ } },
+    deadline: () => { try { watcher.send({ deadline: true }); } catch { /* the channel is closed */ } },
     // The verb ends with its command done: the watcher ends the run's bookkeeping and exits once the pipes a surviving process
     // holds are closed. It signals nothing, so a survivor keeps running as it did before the watcher relayed its output.
     stop: () => {
@@ -249,12 +305,12 @@ function superviseRuns(stdio, signal, { onStart } = {}) {
       watcher.once('exit', () => resolve());
       if (watcher.connected) watcher.disconnect();
     }),
-    run: (command, cwd, sweep, tee, steer) => new Promise((resolve) => {
+    run: (command, cwd, sweep, tee, steer, escalate) => new Promise((resolve) => {
       const settle = (m) => { if ('started' in m) return; watcher.off('message', settle); watcher.off('exit', onExit); if (!detached) resolve(m); };
       const onExit = () => settle({ error: 'watcher-exited' });
       watcher.on('message', settle);
       watcher.on('exit', onExit);
-      try { watcher.send({ command, cwd, sweep, tee, steer }); } catch { settle({ error: 'watcher-exited' }); }
+      try { watcher.send({ command, cwd, sweep, tee, steer, escalate }); } catch { settle({ error: 'watcher-exited' }); }
     }),
   };
   return sup;

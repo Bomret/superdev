@@ -934,6 +934,21 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     'headless-bg-wait: starts setting the variable to 0 and a prose mention pass',
   );
   assert.equal(
+    bgWait(
+      bothSkills(
+        "cd '<path>' && SUPERDEV_STEER_FILE='<f>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline <deadline> -- claude -p --resume '<s>'\n",
+        "cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline <deadline> -- claude -p --session-id x\n",
+      ),
+    ).length,
+    0,
+    'headless-bg-wait: a start that sets the variable to 0 earlier on the line, before the child verb, passes',
+  );
+  assert.deepEqual(
+    bgWait(bothSkills('', "cd '<main>' && node scope.js child --deadline 60 -- claude -p --session-id x\n")).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-bg-wait: a child-verb start without the variable is caught',
+  );
+  assert.equal(
     found(scanHeadlessBgWait(fixture({ 'plugin/skills/conduct/SKILL.md': '', 'plugin/skills/afk/SKILL.md': '', 'plugin/skills/plan/SKILL.md': 'claude -p --x\n' }))).length,
     0,
     'headless-bg-wait: another skill is outside the check',
