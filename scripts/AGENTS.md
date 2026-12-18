@@ -533,9 +533,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
     dropped. A document section pairs with the seed section of that heading, else with the seed section sharing the most
     rule names with it, at least one, and a tie pairs nothing.
   - **The output.** A document rule paired with a stub whose normalized text differs from the stub prints `moved <key>`,
-    or `recorded <key>` when a `## Seed deviations` bullet's name part, up to its first ` — `, once its backticks, quotes,
-    and `*`/`_` emphasis are dropped, equals the rule's name or has it as one item of the part split on commas,
-    parentheses, and semicolons (INV-0263). A key two document rules of one section carry prints once per rule. No such
+    or `recorded <key>` when a `## Seed deviations` bullet's name part, up to its first ` — `, equals the rule's name or has it
+    as one item of the part split on commas, parentheses, and semicolons, both sides compared with backticks and
+    `*`/`_` emphasis dropped and surrounding quotes trimmed, inner apostrophes kept (INV-0263). A key two document rules of one section carry prints once per rule. No such
     rule prints `none`.
   - **`--apply <key>…`** prints the document with each keyed rule's extent replaced by the stub at the rule's indent,
     every other byte unchanged. It refuses, printing nothing, a recorded key, a key that two rules carry, a key that is no moved rule, and an unreadable

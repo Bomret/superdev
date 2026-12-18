@@ -115,7 +115,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A bullet never takes a configuration-key shape (`- **Backend:**`, `- **Body format:**`), because `scripts/publish-kb.js` matches those anywhere in `knowledge-base.md`.
 - The section itself is a section only the document carries.
 
-**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is, a rule the seed holds as a rule stub included. List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is (a rule the seed holds as a rule stub is one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
 
 **The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 

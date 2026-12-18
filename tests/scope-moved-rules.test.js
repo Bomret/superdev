@@ -132,6 +132,45 @@ test('A Seed deviations bullet naming a rule in emphasis, or as one item of a co
   assert.ok(lines.includes('recorded Scope anchor :: Comment on it and Close it'), r.out);
 });
 
+test('A Seed deviations bullet records a rule whose name holds an apostrophe, backticks, or a comma.', () => {
+  const s = put('seed-names.md', [
+    '# Slice store: Fixture',
+    '',
+    '## Scope anchor',
+    '',
+    "- **Read an anchor's deploy line:** `plan-contract.md`'s `### Read the deploy line`.",
+    "- **No file, no `issue-tracker` key, or no `assignee`:** `assignee.md`'s `### No assignee`.",
+    "- **Name one, name two:** `assignee.md`'s `### Two names`.",
+    '',
+  ]);
+  const d = put('doc-names.md', [
+    '# Slice store: GitHub Issues',
+    '',
+    '## Scope anchor',
+    '',
+    "- **Read an anchor's deploy line:** the `Deploy:` line of the body.",
+    '- **No file, no `issue-tracker` key, or no `assignee`:** the claim is skipped.',
+    '- **Name one, name two:** both are read.',
+    '',
+    '## Seed deviations',
+    '',
+    "- Seed deviation: Read an anchor's deploy line — kept in full (2026-12-18)",
+    '- Seed deviation: No file, no `issue-tracker` key, or no `assignee` — kept in full (2026-12-18)',
+    '- Seed deviation: Name one, name two — kept in full (2026-12-18)',
+    '',
+  ]);
+  const r = moved(s, d);
+  assert.equal(r.ok, true, r.err);
+  assert.equal(
+    r.out,
+    [
+      "recorded Scope anchor :: Read an anchor's deploy line",
+      'recorded Scope anchor :: No file, no `issue-tracker` key, or no `assignee`',
+      'recorded Scope anchor :: Name one, name two',
+    ].join('\n'),
+  );
+});
+
 test('--apply refuses a key that two rules of one section carry, printing nothing.', () => {
   const twice = put('twice.md', DOC.flatMap((l) => (l.startsWith('- **Create it:** `gh issue create --label triage`')
     ? [l, '- **Create it:** a second rule under the same name.'] : [l])));

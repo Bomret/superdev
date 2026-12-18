@@ -85,9 +85,12 @@ function parse(text, source) {
   return { raw, lines, masked, rules };
 }
 
-// The names a `## Seed deviations` bullet records: the text after `Seed deviation:` up to the first ` — `, its backticks,
-// quotes, and `*`/`_` emphasis ignored. The whole part is one name, and so is each item of it split on commas, parentheses,
-// and semicolons.
+// A name compared with its backticks and `*`/`_` emphasis markers dropped and its surrounding quotes trimmed, inner
+// apostrophes kept. A deviation bullet's names and a rule's name both pass through it.
+const normName = (s) => s.replace(/[`*_]/g, '').trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, '').trim();
+
+// The names a `## Seed deviations` bullet records, normalised: the text after `Seed deviation:` up to the first ` — `. The
+// whole part is one name, and so is each item of it split on commas, parentheses, and semicolons.
 function deviationNames(doc) {
   const names = new Set();
   let inside = false;
@@ -101,8 +104,8 @@ function deviationNames(doc) {
       text += ` ${doc.masked[j].trim()}`;
     }
     const cut = text.indexOf(' — ');
-    const part = (cut === -1 ? text : text.slice(0, cut)).replace(/[`"'“”‘’*_]/g, '').trim();
-    for (const name of [part, ...part.split(/[,;()]/)]) if (name.trim()) names.add(name.trim());
+    const part = (cut === -1 ? text : text.slice(0, cut));
+    for (const item of [part, ...part.split(/[,;()]/)]) if (normName(item)) names.add(normName(item));
   });
   return names;
 }
@@ -159,7 +162,7 @@ function findMoved(seed, doc) {
     const key = `${seedSection} :: ${r.name}`;
     const stub = stubs.get(key);
     if (!stub || stub.text === r.text) continue;
-    out.push({ ...r, key, stub, recorded: recorded.has(r.name) });
+    out.push({ ...r, key, stub, recorded: recorded.has(normName(r.name)) });
   }
   return out;
 }
