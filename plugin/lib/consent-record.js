@@ -112,7 +112,7 @@ function transcriptShowsAnswer(file, toolUseId, question, yes, since) {
     const at = Date.parse(o.timestamp);
     if (!(at >= Date.parse(since))) return false;
     const answers = o.toolUseResult && o.toolUseResult.answers;
-    return Boolean(answers) && typeof answers === 'object' && Object.prototype.hasOwnProperty.call(answers, question) && answers[question] === yes;
+    return Boolean(answers) && typeof answers === 'object' && Object.prototype.hasOwnProperty.call(answers, question) && typeof answers[question] === 'string' && answers[question].trim() === yes.trim();
   });
 }
 
@@ -124,7 +124,7 @@ function transcriptShowsPrompt(file, prompt) {
   const newest = recentUserEntries(file).filter((o) => o.isMeta !== true).pop();
   const text = newest ? promptText(newest) : null;
   if (text === null) return false;
-  if (text === prompt) return true;
+  if (text.trim() === prompt.trim()) return true;
   if (!m) return false;
   const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text);
   return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim();
@@ -178,7 +178,7 @@ function decide(input, runs) {
     const answers = isPlain(input.tool_response) ? input.tool_response.answers : null;
     if (!isPlain(answers)) return null;
     const hits = runs.map((r) => ({ r, p: activePending(readRunTrace(r.root)) }))
-      .filter(({ p }) => p && Object.prototype.hasOwnProperty.call(answers, p.question) && answers[p.question] === p.yes);
+      .filter(({ p }) => p && Object.prototype.hasOwnProperty.call(answers, p.question) && typeof answers[p.question] === 'string' && answers[p.question].trim() === p.yes.trim());
     if (hits.length !== 1) return null;
     const { r, p } = hits[0];
     return { root: r.root, source: 'yes', show: () => transcriptShowsAnswer(input.transcript_path, input.tool_use_id, p.question, p.yes, p.ts) };
@@ -190,7 +190,7 @@ function decide(input, runs) {
     if (typed.length > 1) return null;
     const hits = conductedRuns(input.session_id, runs).filter((r) => {
       const p = activePending(readRunTrace(r.root));
-      return p && prompt === p.yes;
+      return p && prompt.trim() === p.yes.trim();
     });
     if (hits.length === 1) return { root: hits[0].root, source: 'yes', show: () => transcriptShowsPrompt(input.transcript_path, prompt) };
   }
