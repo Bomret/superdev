@@ -39,9 +39,9 @@
 
 ## 5. The closing checks
 
-**Prepare, then run the changed test files.** Applies once the inline work is done. In `<tree>`, by `## 4. The work`'s subshell form, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` when `<tree>`'s `docs/agents/verification.md` sets a `## Prepare command`. Then run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --since <cut> -- <command>` from `<tree>`'s root, `<command>` being the repository's test runner limited to the files appended to it (`test-selection.md`'s `## The two commands`). The run takes committed, uncommitted, and untracked test files alike. Run each in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
+**Prepare, then run the changed test files.** Applies once the inline work is done. In `<tree>`, by `## 4. The work`'s subshell form, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` when `<tree>`'s `docs/agents/verification.md` sets a `## Prepare command`. Then, from `<tree>`'s root, list the changed test files with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <cut>` in the foreground. The listing takes committed, uncommitted, and untracked test files alike. Run the listed files as `test-selection.md`'s **A run over the changed test files** states, with `<cut>` as the ref. A refusal is recorded as `not run: <its stderr>`. Run each test run and the preparation in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
 
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` run in `<tree>` printing `absent` or `none`, or no test file changed since `<cut>`** → run no test and record `not run: <reason>`.
+- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` run in `<tree>` printing `absent` or `none`, or an empty listing** → run no test and record `not run: <reason>`, `not run: no test file` for the empty listing.
 - **A failed preparation** → record `not run: <the command and its reason>`.
 
 ## 6. The exit report

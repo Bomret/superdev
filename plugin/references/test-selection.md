@@ -40,8 +40,22 @@ suite, an affected form included. A repository with no suite carries no such fil
   character at least as long as the opener. A fence that never closes holds no block.
 
 **The file run.** Applies to every run of named test files. `scope.js test path <file>... -- <command>` runs the
-command as given from the current directory against the files it names, and `scope.js test path --since <ref> --
-<command>` appends the test files changed since `<ref>`. The command filters to those files by the runner's own means.
+command as given from the current directory against the files it names. The command filters to those files by the
+runner's own means, and the verb appends nothing to it.
+
+**A run over the changed test files.** Applies to every file run over the test files changed since a ref `<ref>` (ADR
+0335). Take these steps in order, from the one directory the run uses.
+
+1. **List.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <ref>` in the foreground. It prints
+   each changed test-path file that exists, one per line, relative to the current directory, and takes no test slot.
+2. **Check its exit.** A non-zero exit is a refusal (a changed file name holding a newline is one): report its stderr,
+   and make no run.
+3. **An empty list.** Empty stdout runs no test. Report it as the calling site reports no changed test file.
+4. **Run.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test path --listed <ref> <file>... -- <command>` from the
+   same directory, in the background (**The background wait**). Type each listed file as its own quoted argument,
+   literally, with no command substitution (ADR 0259). `<command>` filters to exactly those files by the runner's own
+   means. The `--listed` mark records the run as naming no file for the carry ladder, so a helper on the list never
+   counts as a file a file run named.
 
 **The runner.** Applies to every full and file test run. Run it through `scope.js test` from the tree the work lives
 in: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, or the file run above. The runner runs the configured
@@ -138,8 +152,8 @@ prints its output. No gate counts a `timing` run record as a full run.
 
 **The section.** Applies to an optional `## Test paths` section of `docs/agents/verification.md`. It lists the glob
 patterns that name the repository's test files, as an unfenced list, one pattern per list item, optionally in a
-backtick span. `scope.js` reads it to tell a test file from any other path: `test path --since` runs the changed test
-files it names, and `suite reusable` carries a green record across a test-file delta by it.
+backtick span. `scope.js` reads it to tell a test file from any other path: `test files --since` lists the changed
+test files it names, and `suite reusable` carries a green record across a test-file delta by it.
 
 - **Pattern syntax.** `*` matches within one path segment, `**` across segments, and a trailing `/` marks a
   directory. A pattern holding a `/` matches from the repository root. A pattern without one matches a file name at
@@ -212,9 +226,10 @@ whatever the working directory and `diff.relative`.
    a passing run on a dirty tree refuses nothing.
 2. **Markdown and named test files.** Every changed path is a `.md` file that is no test path, or a test-path file that
    exists at T and that a `path` run record of the run trace names from an earlier commit: a file run ran it by name,
-   which a helper is not. A `test path --since` record lists every changed test-path file, helpers included, so it
-   holds a `since` field and counts as naming no file. The carry needs a passing clean file run of the changed test files at T from
-   the tree root, which `scope.js test path --since A -- <command>` makes.
+   which a helper is not. A `test path --listed` record runs a listing of every changed test-path file, helpers
+   included, so it holds a `since` field and counts as naming no file; a `since` record an older release wrote reads the
+   same way. The carry needs a passing clean file run of the changed test files at T from the tree root, which a
+   `--listed A` run over the changed test files makes (`## The two commands`' **A run over the changed test files**).
 3. **Any other delta.** A code path, a deleted or renamed-away test file, a test helper, and a test file no run record
    names take this rung. The carry needs the declared selector: a passing clean `scope.js test selector --since A` run
    at T whose recorded path set covers every changed path, under a `## Complete selector` at T whose command carries
@@ -264,14 +279,15 @@ the gate runs the full command or refuses. Ship's CI path takes no carry, and im
    - **Markdown only** → make no run and go to step 4's second bullet.
    - **Markdown and test files a file run named** → every changed test-path file exists at the tip and appears in a
      `path` run record of the run trace (`scope.js trace --kind run --root <run-root>`) from an earlier commit, a
-     `--since` record (it holds a `since` field) excepted. Step 3
+     `--listed` record (it holds a `since` field) excepted. Step 3
      makes the file run.
    - **Any other delta** → the tip's own `docs/agents/verification.md` (`git show <tip>:docs/agents/verification.md`)
      must hold a `## Complete selector` section whose command carries `{paths}`, and none of the delta's paths is a
      listed selector file; otherwise go to step 5. Step 3 makes the selector run.
-3. **Run the carry.** From the tree the gate works in, at the tip on a clean tree, run `scope.js test path --since A
-   -- <command running only those files>` for the file rung, or `scope.js test selector --since A` for the selector
-   rung, in the background (`## The two commands`). A path set too large for the command to start leaves no passing
+3. **Run the carry.** From the tree the gate works in, at the tip on a clean tree, take the file rung's run as
+   `## The two commands`' **A run over the changed test files** states, with `A` as the ref, both calls from the tree
+   root. The file rung only arises over changed test files, so its listing is never empty. Take the selector rung's
+   run as `scope.js test selector --since A`, in the background (`## The two commands`). A path set too large for the command to start leaves no passing
    run: go to step 5.
 4. **Judge it.**
    - **It fails** → the gate's red result. Record it with `scope.js suite set red <tip> --root <run-root>`, and the
@@ -344,10 +360,10 @@ cycle. No actor in a loop runs `test focused`, `test full`, or `test whole`, and
    allowed, after it writes the new test and before it writes the code that passes it. That run shows the new test
    failing and the file's earlier tests passing. No separate passing run per increment
    follows.
-2. **The final run.** Once the last increment is committed, one `scope.js test path --since <ref> -- <command>` runs
-   from the tree root over every test file the work changed, as the last passing run and the final check, `<ref>`
-   being the slice base, or `<cycle-base>` on a fix cycle. The command runs those files only. A work unit that
-   changes no test file makes no run.
+2. **The final run.** Once the last increment is committed, one run over every test file the work changed runs from
+   the tree root, as `## The two commands`' **A run over the changed test files** states, as the last passing run and
+   the final check, `<ref>` being the slice base, or `<cycle-base>` on a fix cycle. The command runs those files only.
+   A work unit whose listing is empty makes no run.
 3. **A failing final run** is a RED step: fix, commit, and run it again.
 
 **Red evidence in a fix cycle.** Applies to a review fix cycle whose list holds a red-evidence finding.

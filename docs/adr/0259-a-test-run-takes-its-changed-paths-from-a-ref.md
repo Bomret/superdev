@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0335](0335-a-file-run-lists-its-changed-test-files-and-the-caller-names-them.md), which lists the
+changed test files for the caller to name instead of appending them to its command.
+
 **Amends:** [ADR 0217](0217-test-focused-refuses-a-joined-path-list.md): a caller can name a ref instead of a path
 list.
 
