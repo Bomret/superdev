@@ -212,7 +212,7 @@ test('each script exit maps to its own verb exit status', () => {
 test('afk consent read with the main session\'s --session lets the verb merge', () => {
   const s = setup({ events: [] });
   const afk = (...argv) => call(['afk', ...argv], '', s.cwd);
-  assert.ok(afk('init', '--mode', 'auto', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
+  assert.ok(afk('init', '--mode', 'auto', '--deadline', '3600', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
   const run = /^run (\S+)$/m.exec(afk('get').out)[1];
   assert.ok(afk('anchor', '#1', '--state', 'running', '--session', SESSION, '--run', run).ok);
   assert.ok(merge(s).ok);

@@ -102,6 +102,12 @@ with your answer. A conducted submit-pr relays its ship question the same way, a
 repository's ship. Ask the conductor how the participants stand, and it shows each repository's stage and a Now line:
 the tool call its session or one of its agents runs now, read from the session's transcript.
 
+When it creates its record, the conductor asks for the permission mode and the child deadline, with 4 hours offered
+first. Each session start and each resume gets the whole deadline. A session that is still running at its deadline is
+stopped, together with every process it started. The conductor reports it as failed, and a rerun offers to resume it
+or to start it fresh. The deadline is the only way the conductor ends a session's process: a stop you ask for still
+reaches the session through its steering file.
+
 A **gate** is a cross-repository blocker that `/superdev:plan` marks as `base` or `release`. A `base` gate clears when
 the producer's pull request merges into its base. A `release` gate clears when the producer's deploy target prints a
 new version from its optional `Version` command. The conductor then writes a `Gate cleared:` line on the gated slice,
@@ -166,14 +172,17 @@ The afk run leaves out every anchor in a dependency cycle. Two anchors that bloc
 Before the first session starts, `/superdev:afk` prints the set in run order: by dependency, then oldest first.
 Typing the command is your merge consent for exactly that set. An anchor outside the printed set never joins the run.
 A set member whose dependency closes during the run starts later in the same run. At the start, `/superdev:afk` asks
-one question: the permission mode, `auto`, `acceptEdits`, or `default`. Every session it starts runs under that mode.
+for two settings: the permission mode, `auto`, `acceptEdits`, or `default`, and the child deadline, with 4 hours
+offered first. Every session it starts runs under that mode. A session that is still running at its deadline is
+stopped, together with every process it started, and its anchor ends as failed.
 
 Each anchor the run starts ends as closed, blocked, failed, or waiting:
 
 - **Closed.** The chain merged the pull request and closed the anchor.
 - **Blocked.** The chain stopped and blocked the anchor. It tries to add a comment that names the reason.
 - **Failed.** The session ended before the anchor reached one of the other states. The afk run tries to block the anchor
-  in the slice store, with a comment that names the failure and the session.
+  in the slice store, with a comment that names the failure and the session. A session that the deadline stopped is
+  failed, and its reason names the timeout and the deadline.
 - **Waiting.** The anchor merged but stays open for you. An example is an `auto` deploy posture without the
   unattended-deploy opt-in in `docs/agents/deployment.md`: ship merges, runs no deploy target, and leaves the anchor
   open.
@@ -200,9 +209,10 @@ so only a discard lets a fresh run start under the new version.
 When you type `/superdev:afk` while an earlier run is still recorded as running, it offers to resume or discard that
 run. The question asks you to stop first any afk run still live in another session. Either answer makes that run's
 next write refuse. A resume also settles that run's running anchor by the stage it reached, and that anchor's session may
-still work.
+still work until its deadline. A run recorded by a superdev release without the child deadline resumes and settles its
+interrupted anchors, and starts no child: discard it and start a fresh run.
 
-A resume keeps the set and the permission mode, and restarts no anchor. It settles each anchor that was running by the
+A resume keeps the set, the permission mode, and the deadline, and restarts no anchor. It settles each anchor that was running by the
 stage it reached. A closed anchor stays closed, and an anchor blocked in the store becomes blocked. An anchor that
 shipped but stays open becomes waiting. An anchor at any earlier stage was mid-chain, so the resume marks it failed
 and blocks it.

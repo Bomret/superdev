@@ -27,6 +27,7 @@ const {
   scanObservationCausation,
   scanConductPermissionModes,
   scanHeadlessBgWait,
+  scanHeadlessDeadline,
 } = require('../scanners');
 
 module.exports = ({ assert, path, fixture, found, realRoot }) => {
@@ -934,9 +935,70 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
     'headless-bg-wait: starts setting the variable to 0 and a prose mention pass',
   );
   assert.equal(
+    bgWait(
+      bothSkills(
+        "cd '<path>' && SUPERDEV_STEER_FILE='<f>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline <deadline> -- claude -p --resume '<s>'\n",
+        "cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline <deadline> -- claude -p --session-id x\n",
+      ),
+    ).length,
+    0,
+    'headless-bg-wait: a start that sets the variable to 0 earlier on the line, before the child verb, passes',
+  );
+  assert.deepEqual(
+    bgWait(bothSkills('', "cd '<main>' && node scope.js child --deadline 60 -- claude -p --session-id x\n")).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-bg-wait: a child-verb start without the variable is caught',
+  );
+  assert.deepEqual(
+    bgWait(bothSkills('', "cd '<main>' && X=CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 true; node \"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js\" child --deadline 60 -- claude -p --session-id x\n")).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-bg-wait: a variable set on an earlier command of the line does not cover the start',
+  );
+  assert.equal(
     found(scanHeadlessBgWait(fixture({ 'plugin/skills/conduct/SKILL.md': '', 'plugin/skills/afk/SKILL.md': '', 'plugin/skills/plan/SKILL.md': 'claude -p --x\n' }))).length,
     0,
     'headless-bg-wait: another skill is outside the check',
   );
   assert.equal(found(scanHeadlessBgWait(realRoot)).length, 0, 'headless-bg-wait: the shipped conduct skill and afk skill pass');
+
+  // --- headless-deadline (INV-0259): every `claude -p --` line in the conduct and afk skills runs it under `scope.js child --deadline` ---
+
+  const deadline = (files) => found(scanHeadlessDeadline(fixture(files)));
+  const verb = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" child --deadline <deadline> --';
+  assert.deepEqual(
+    deadline(bothSkills("Start it.\ncd '<path>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p --session-id x\n", '')).map((g) => [g.source, g.line]),
+    [['skills/conduct/SKILL.md', 2]],
+    'headless-deadline: a start without the verb is caught, by file and line',
+  );
+  assert.deepEqual(
+    deadline(bothSkills('', `cd '<main>' && ${verb} true && claude -p --session-id x\n`)).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-deadline: a claude -p after && outside the verb is caught',
+  );
+  assert.deepEqual(
+    deadline(bothSkills(`cd '<path>' && node "\${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" child -- claude -p --resume '<s>'\n`, '')).map((g) => g.source),
+    ['skills/conduct/SKILL.md'],
+    'headless-deadline: a verb without --deadline is caught',
+  );
+  assert.deepEqual(
+    deadline(bothSkills('', `cd '<main>' && ${verb} claude -p --session-id x; claude -p --resume y\n`)).map((g) => g.source),
+    ['skills/afk/SKILL.md'],
+    'headless-deadline: a second claude -p after ; on a line whose first runs under the verb is caught',
+  );
+  assert.equal(
+    deadline(
+      bothSkills(
+        `cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ${verb} claude -p --resume '<s>' < '<dir>/prompt' > '<dir>/out'; echo $? > '<dir>/exit'\nEach headless \`claude -p\` session relays.\n`,
+        `cd '<main>' && CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 ${verb} claude -p --session-id x\n`,
+      ),
+    ).length,
+    0,
+    'headless-deadline: starts under the verb and a prose mention pass',
+  );
+  assert.equal(
+    found(scanHeadlessDeadline(fixture({ 'plugin/skills/conduct/SKILL.md': '', 'plugin/skills/afk/SKILL.md': '', 'plugin/skills/plan/SKILL.md': 'claude -p --x\n' }))).length,
+    0,
+    'headless-deadline: another skill is outside the check',
+  );
+  assert.equal(found(scanHeadlessDeadline(realRoot)).length, 0, 'headless-deadline: the shipped conduct skill and afk skill pass');
 };

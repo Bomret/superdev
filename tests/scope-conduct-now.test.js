@@ -43,7 +43,7 @@ function setup(fields, { path: participant = dir() } = {}) {
     const r = spawnDecided(process.execPath, [scopePath, 'conduct', ...argv], { cwd, encoding: 'utf8', env }, 'scope.js conduct ' + argv.join(' '));
     return r;
   };
-  assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto']).status, 0);
+  assert.strictEqual(cli(['init', 'feat/x', '--mode', 'auto', '--deadline', '14400']).status, 0);
   assert.strictEqual(cli(['add', 'feat/x', '--component', 'alpha', '--path', participant]).status, 0);
   for (const [f, v] of Object.entries(fields)) assert.strictEqual(cli(['set', 'feat/x', '--component', 'alpha', f, v]).status, 0);
   const project = path.join(config, 'projects', '-some-project');

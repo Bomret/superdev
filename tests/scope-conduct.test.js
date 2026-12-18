@@ -33,7 +33,7 @@ const conduct = (cwd, argv, stdin) => call(['conduct', ...argv], stdin, cwd);
 const recordOf = (cwd, label = 'feat/x') => path.join(cwd, '.superdev', 'conduct', label.replace('/', '-') + '.md');
 const started = (label = 'feat/x') => {
   const cwd = repo();
-  assert.ok(conduct(cwd, ['init', label, '--mode', 'auto']).ok);
+  assert.ok(conduct(cwd, ['init', label, '--mode', 'auto', '--deadline', '14400']).ok);
   return cwd;
 };
 const other = () => fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p-')));
@@ -44,24 +44,68 @@ const refused = (r, word) => {
 
 test('a fix/x and a feat/x record are distinct files', () => {
   const cwd = repo();
-  assert.ok(conduct(cwd, ['init', 'fix/x', '--mode', 'auto']).ok);
-  assert.ok(conduct(cwd, ['init', 'feat/x', '--mode', 'default']).ok);
+  assert.ok(conduct(cwd, ['init', 'fix/x', '--mode', 'auto', '--deadline', '14400']).ok);
+  assert.ok(conduct(cwd, ['init', 'feat/x', '--mode', 'default', '--deadline', '28800']).ok);
   assert.ok(fs.existsSync(recordOf(cwd, 'fix/x')) && fs.existsSync(recordOf(cwd, 'feat/x')));
-  assert.strictEqual(conduct(cwd, ['get', 'fix/x']).out, 'mode auto');
-  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode default');
+  assert.strictEqual(conduct(cwd, ['get', 'fix/x']).out, 'mode auto\ndeadline 14400');
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode default\ndeadline 28800');
 });
 
 test('init refuses where .superdev/ is not ignored and writes nothing', () => {
   const cwd = repo();
   fs.writeFileSync(path.join(cwd, '.gitignore'), '');
-  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto']), /\.superdev\/ is not git-ignored/);
+  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto', '--deadline', '14400']), /\.superdev\/ is not git-ignored/);
   assert.ok(!fs.existsSync(path.join(cwd, '.superdev')));
 });
 
 test('init refuses an existing record and a mode outside its set', () => {
   const cwd = started();
-  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto']), /exists/);
-  refused(conduct(repo(), ['init', 'feat/y', '--mode', 'yolo']), /--mode/);
+  refused(conduct(cwd, ['init', 'feat/x', '--mode', 'auto', '--deadline', '14400']), /exists/);
+  refused(conduct(repo(), ['init', 'feat/y', '--mode', 'yolo', '--deadline', '14400']), /--mode/);
+});
+
+test('init refuses a deadline of 0, a malformed one, or none, writes nothing, and never reads as a timeout', () => {
+  for (const extra of [['--deadline', '0'], ['--deadline', '-5'], ['--deadline', 'abc'], ['--deadline', '2073601'], []]) {
+    const cwd = repo();
+    const r = conduct(cwd, ['init', 'feat/x', '--mode', 'auto', ...extra]);
+    refused(r, /--deadline/);
+    assert.doesNotMatch(r.err, /timed out/);
+    assert.ok(!fs.existsSync(recordOf(cwd)));
+  }
+});
+
+test('the recorded deadline survives every set, clear, add, and alive write', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'version', '1.2.3']).ok);
+  assert.ok(conduct(cwd, ['clear', 'feat/x', '--gate', 'PROJ-1', 'version']).ok);
+  assert.ok(conduct(cwd, ['alive', 'feat/x', '--component', 'alpha', '--gone']).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha last-end failed/, 'the alive write landed');
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /^mode auto\ndeadline 14400\n/);
+});
+
+test('a record without a deadline reads as deadline -, and set <L> deadline adds it with neither --component nor --gate', () => {
+  const cwd = started();
+  fs.writeFileSync(recordOf(cwd), '# Conduct record: feat/x\n\nmode: auto\n');
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode auto\ndeadline -');
+  assert.ok(conduct(cwd, ['set', 'feat/x', 'deadline', '14400']).ok);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode auto\ndeadline 14400');
+  for (const bad of ['0', '1.5', 'x']) refused(conduct(cwd, ['set', 'feat/x', 'deadline', bad]), /--deadline|deadline/);
+  refused(conduct(cwd, ['set', 'feat/x', 'mode', 'default']), /exactly one of --component <c> or --gate <key>/);
+  refused(conduct(cwd, ['clear', 'feat/x', 'deadline']), /exactly one of --component <c> or --gate <key>/);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode auto\ndeadline 14400');
+});
+
+test('a malformed stored deadline makes get refuse naming set <L> deadline, and a steering stop still lands', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  fs.writeFileSync(recordOf(cwd), fs.readFileSync(recordOf(cwd), 'utf8').replace('deadline: 14400', 'deadline: soon'));
+  refused(conduct(cwd, ['get', 'feat/x']), /conduct set feat\/x deadline/);
+  assert.ok(conduct(cwd, ['steer', 'feat/x', '--component', 'alpha', 'stop']).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', 'deadline', '600']).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /^mode auto\ndeadline 600\n/);
 });
 
 test('two set calls started together on one record both persist', async () => {
@@ -94,7 +138,7 @@ test('live takes the session id form lowercased, prints in get, and refuses any 
   const p = other();
   assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', p]).ok);
   assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID.toUpperCase()]).ok);
-  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}\nalpha live ${UUID}`);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\ndeadline 14400\nalpha path ${p}\nalpha live ${UUID}`);
   const before = fs.readFileSync(recordOf(cwd), 'utf8');
   refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', '../../x']), /"live"/);
   assert.strictEqual(fs.readFileSync(recordOf(cwd), 'utf8'), before);
@@ -119,7 +163,7 @@ test('a record written with no live line loads, prints, and takes every verb', (
   const cwd = started();
   const p = other();
   fs.writeFileSync(recordOf(cwd), `# Conduct record: feat/x\n\nmode: auto\n\n## component: alpha\npath: ${p}\ncommand: implement\nsession: ${UUID}\nlast-end: failed\n`);
-  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}\nalpha command implement\nalpha session ${UUID}\nalpha last-end failed`);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\ndeadline -\nalpha path ${p}\nalpha command implement\nalpha session ${UUID}\nalpha last-end failed`);
   assert.ok(conduct(cwd, ['clear', 'feat/x', '--component', 'alpha', 'session']).ok);
   assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID]).ok);
   assert.match(conduct(cwd, ['get', 'feat/x']).out, new RegExp(`alpha last-end failed\nalpha live ${UUID}$`));
@@ -137,7 +181,7 @@ test('a question argument, a command outside its set, a non-UUID session, a bad 
   refused(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'version-before', '1.2\n3']), /version-before/);
   refused(conduct(cwd, ['set', 'feat/x', '--gate', 'PROJ-1', 'wait-start', 'yesterday']), /wait-start/);
   refused(conduct(cwd, ['add', 'feat/x', '--component', 'beta', '--path', 'relative/dir']), /--path/);
-  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\nalpha path ${p}`);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, `mode auto\ndeadline 14400\nalpha path ${p}`);
 });
 
 test('a question read from stdin is stored when flags follow the dash', () => {
@@ -251,6 +295,13 @@ test('classify prints failed with a reason for every malformed end', () => {
     [classify(result('conducted: completed nowhere')), ['failed bad-stage', `session ${UUID}`]],
   ];
   for (const [got, want] of cases) assert.deepStrictEqual(got, want);
+});
+
+test('classify --exit 124 prints failed timed out, ahead of an empty, a malformed, or a partial result', () => {
+  assert.deepStrictEqual(classify('', '124'), ['failed timed out']);
+  assert.deepStrictEqual(classify('{"type":"result","sess', '124'), ['failed timed out']);
+  assert.deepStrictEqual(classify(result('conducted: waiting'), '124'), ['failed timed out', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result('conducted: waiting'), '0'), ['waiting', `session ${UUID}`]);
 });
 
 test('classify refuses a missing or non-numeric --exit', () => {
