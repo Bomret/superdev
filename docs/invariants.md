@@ -2027,3 +2027,12 @@ Statement: A plan that cuts a **Chain** writes a scope for the first **Chain lin
 Breaks: silently
 Check: none — the cut is prose plan follows at its breakdown; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/SKILL.md, plugin/references/plan-chain.md
+
+### INV-0265
+
+Class: process
+Concepts: Definition of Done (DoD), Run root, Stage
+Statement: A run reaches stage `closed` only while its `dod.md` holds no open line, as `scope.js dod-open` lists them. A run root without a `dod.md` closes on the anchor wrap-up already checked. The refusal names each open line and `/superdev:verify-ship`, and no option overrides it.
+Breaks: loudly
+Check: the stage verb's suite in tests/ — `stage set closed` refuses over an open `dod.md` line and passes over a settled or absent `dod.md`
+Paths: plugin/lib/ledger-lifecycle.js, plugin/lib/dod-open.js, plugin/scripts/scope.js, plugin/agents/wrap-up-step.md
