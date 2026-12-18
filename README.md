@@ -34,7 +34,7 @@ docs to a knowledge base. It needs no other plugin.
   submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
   verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green. Where
   `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them.
-  Without that script, ship refuses while a check is pending, and you run `/superdev:ship <scope>` again once
+  Without that script, ship refuses while a check is pending, and you run `/superdev:ship <slug>` again once
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
@@ -142,7 +142,7 @@ Put the rule in `~/.claude/settings.json` for every project, or in a project's `
 project alone. The rule removes the card from all of Claude Code: from superdev, from every other plugin, and from
 Claude Code's own questions.
 
-In prose, the ship question names `/superdev:ship <scope>` as its yes. Type that command to merge. A typed "yes"
+In prose, the ship question names `/superdev:ship <slug>` as its yes. Type that command to merge. A typed "yes"
 merges nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
 option exactly as the question shows it.
 
