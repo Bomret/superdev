@@ -185,8 +185,8 @@ so only a discard lets a fresh run start under the new version.
 When you type `/superdev:afk` while an earlier run is still recorded as running, it offers to resume or discard that
 run. The question asks you to stop first any afk run still live in another session. Either answer makes that run's
 next write refuse. A resume also settles that run's running anchor by the stage it reached, and that anchor's session may
-still work until its deadline. A run recorded by a superdev release without the child deadline cannot be resumed:
-discard it and start a fresh run.
+still work until its deadline. A run recorded by a superdev release without the child deadline resumes and settles its
+interrupted anchors, and starts no child: discard it and start a fresh run.
 
 A resume keeps the set, the permission mode, and the deadline, and restarts no anchor. It settles each anchor that was running by the
 stage it reached. A closed anchor stays closed, and an anchor blocked in the store becomes blocked. An anchor that

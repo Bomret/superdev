@@ -37,7 +37,7 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 **The record.** Run `scope.js afk get`.
 
 - **`absent`, or `status ended`** → no run is recorded: go to §2.
-- **`status running`** → ask once through `AskUserQuestion`: `Resume the recorded run` or `Discard it`. The question names the `started` time `afk get` printed, and says that a driver still live in another session should be stopped first: either answer makes that driver's next write refuse, and a resume settles its running anchor as interrupted while that anchor's child may still work, until its deadline at the latest. Discard runs `scope.js afk end --run '<id>'` with the id of the `run` line, starts nothing, and ends with one line saying so. Resume first reads the `deadline` line `afk get` printed: `deadline -` marks a record written before the Child deadline existed, so the resume ends the run there, naming Discard as the remedy, before §5 settles anything. Otherwise resume runs `scope.js afk resume --run '<id>'` with the same id, takes `<run>` from the `run <id>` line it prints, and goes to §5. A refusal of either call ends the run, naming it.
+- **`status running`** → ask once through `AskUserQuestion`: `Resume the recorded run` or `Discard it`. The question names the `started` time `afk get` printed, and says that a driver still live in another session should be stopped first: either answer makes that driver's next write refuse, and a resume settles its running anchor as interrupted while that anchor's child may still work, until its deadline at the latest. Discard runs `scope.js afk end --run '<id>'` with the id of the `run` line, starts nothing, and ends with one line saying so. Resume runs `scope.js afk resume --run '<id>'` with the same id, takes `<run>` from the `run <id>` line it prints, and goes to §5. A refusal of either call ends the run, naming it.
 - **A refusal naming a damaged record** → print it and stop. A damaged record reads as no run on no path.
 
 ## 2. The survey
@@ -76,7 +76,7 @@ Applies to a recorded run, from §3 or from §5. The loop is serial: one child r
 **The start.** Applies to each pick.
 
 1. Generate a UUID, `<uuid>`, and make one directory with `mktemp -d`. Name its absolute path `<dir>` in every later call for this anchor, since shell variables do not persist across Bash calls.
-2. Run `scope.js afk anchor '<key>' --state running --session '<uuid>' --run '<run>'`.
+2. Run `scope.js afk anchor '<key>' --state running --session '<uuid>' --run '<run>'`. A refusal ends the loop, naming it, and goes to §6. A record written before the Child deadline existed holds no deadline, and this call refuses it, so no child starts from it: the report names Discard, at the next `/superdev:afk`, as the remedy.
 3. Write the prompt `/superdev:implement <key> --unattended`, `<key>` being the anchor's reference in the store's short form, through the Write tool to `<dir>/prompt`.
 4. Start the session as a background Bash call:
 
