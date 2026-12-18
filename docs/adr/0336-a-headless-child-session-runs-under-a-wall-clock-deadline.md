@@ -14,8 +14,9 @@ conductor waits on a participant that never ends.
 
 Every start and resume of a headless child runs under a `scope.js` supervisor verb built on `lib/run-supervision.js`.
 The verb starts the command in a process group of its own and, once the run's **Child deadline** passes, ends that group
-the way a supervised test run ends (SIGTERM, repeated until the group is empty; `taskkill /t /f` on Windows). It then
-exits with status 124, the status GNU `timeout` uses. A driver that dies closes the supervisor's channel, and the
+and every descendant of the command, including one that left the group (SIGTERM, then SIGKILL after a grace for a bounded
+time, with any survivor named on stderr; `taskkill /t /f` on Windows). It then exits with status 124, the status GNU
+`timeout` uses. A driver that dies closes the supervisor's channel, and the
 watcher ends the child too.
 
 The operator sets the deadline once, beside the permission mode, when the afk record or the conduct record is created;
