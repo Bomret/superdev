@@ -116,6 +116,30 @@ Work that would carry no `behavior` slice, such as a rename or a prose fix, can 
 hand-off and plan on a new plan offer to do it inline, in its own worktree on an `inline/<slug>` branch, with no
 slice store record, scope branch, or pull request.
 
+### Questions in prose
+
+superdev asks its interview questions in prose. Each one states the recommended answer and its reason, and you
+answer in your own words. superdev keeps the click card for short questions with fixed options, such as the release
+question or the permission mode. A question whose options are findings, drafts, or records goes in prose.
+
+To have superdev ask every question in prose, add a deny rule that names `AskUserQuestion` alone:
+
+```json
+{
+  "permissions": {
+    "deny": ["AskUserQuestion"]
+  }
+}
+```
+
+Put the rule in `~/.claude/settings.json` for every project, or in a project's `.claude/settings.local.json` for that
+project alone. The rule removes the card from all of Claude Code: from superdev, from every other plugin, and from
+Claude Code's own questions.
+
+In prose, the ship question names `/superdev:ship <scope>` as its yes. Type that command to merge. A typed "yes"
+merges nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
+option exactly as the question shows it.
+
 ### Running afk
 
 `/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while
