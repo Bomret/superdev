@@ -1,3 +1,15 @@
+# [0.142.0](https://github.com/Bomret/superdev/compare/v0.141.1...v0.142.0) (2026-12-18)
+
+
+### Bug Fixes
+
+* **ship-question-verbatim:** ask the registered ship question and yes label verbatim ([#993](https://github.com/Bomret/superdev/issues/993)) ([ccf318f](https://github.com/Bomret/superdev/commit/ccf318f657b5fb5952fb7c9107bb099bc12bb8b5))
+
+
+### Features
+
+* **test-files-list:** list changed test files and let the caller name them in its runner's form [#989](https://github.com/Bomret/superdev/issues/989) ([ed37b50](https://github.com/Bomret/superdev/commit/ed37b5079bf5839a807b638ff416e03bdb9403ad)), closes [#990](https://github.com/Bomret/superdev/issues/990) [#991](https://github.com/Bomret/superdev/issues/991)
+
 ## [0.141.1](https://github.com/Bomret/superdev/compare/v0.141.0...v0.141.1) (2026-12-18)
 
 
