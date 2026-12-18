@@ -49,20 +49,17 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
   bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
-  A listing that fails or stops before its last page is a failed read of the slice's blockers, never a
-  reclassification of the entries it dropped.
-  - **The feature's own anchor.** An entry whose `html_url` matches the anchor's own `url` is discarded and
-    reported, naming its repository (`repository.full_name`) and number. It holds nothing.
+  - **The feature's own anchor.** `plan-contract.md`'s `### The feature's own anchor as a blocker`.
   - **An outside blocker.** An entry whose `html_url` matches neither a slice beneath the anchor nor the
-    anchor is an **outside blocker** (`plan-contract.md` → *Outside blocker*): an issue of another
-    repository, a bug to fix first, or another feature's issue. Keep it with its repository
-    (`repository.full_name`), its number, and its `html_url`, and never discard it. An entry the caller
-    cannot fully read, a stub with no `html_url` or no `repository` for a blocker the caller lacks access
-    to, is an outside blocker whose verdict is always `unreadable`: keep it with whatever repository and
-    number it carries, and report it as unreadable.
-  - **Weigh an outside blocker.** Read it each time a consumer weighs the slice: `tea api -i
-    '/repos/<repository.full_name>/issues/<number>'`, both values taken from the listed entry, judging the
-    HTTP status from stderr. The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+    anchor is an **outside blocker** (`plan-contract.md`'s `### Outside blocker`). Keep it with its
+    repository (`repository.full_name`), its number, and its `html_url`. An entry the caller cannot fully
+    read, a stub with no `html_url` or no `repository` for a blocker the caller lacks access to, is an
+    outside blocker whose verdict is always `unreadable`: keep it with whatever repository and number it
+    carries, and report it as unreadable.
+  - **Weigh an outside blocker.** `tea api -i '/repos/<repository.full_name>/issues/<number>'`, both values
+    taken from the listed entry, judging the HTTP status from stderr, each time a consumer weighs the slice.
+    The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`
+    (`plan-contract.md`'s `### Outside blocker`):
     - **A pull request** (its `pull_request` field is not `null`) → `satisfied` only once
       `pull_request.merged` is `true`. Otherwise `open`, closed unmerged included.
     - **Closed, an issue** → `abandoned` when **Read its comments**, run against the blocker's own
@@ -99,9 +96,9 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   *Degrade when no tea login* below states the zero-match, no-`tea`, and several-match cases.
 - **A deciding `tea api` call passes `-i`** and reads the HTTP status from stderr, because `tea api` exits
   0 on a 4xx or 5xx answer.
-- **Read every listing to its end.** Every paged listing in this document and in
-  `docs/agents/issue-tracker-plan.md` reads from `page=1` (`--page 1`) and stops at the first page that
-  returns no entries. A page shorter than the requested `limit` ends nothing: Forgejo clamps `limit` to
+- **Read every listing to its end** (`plan-contract.md`'s `### Reading every list`). Every paged listing
+  in this document and in `docs/agents/issue-tracker-plan.md` reads from `page=1` (`--page 1`) and stops at
+  the first page that returns no entries. A page shorter than the requested `limit` ends nothing: Forgejo clamps `limit` to
   the instance's `max_response_items`, which `/settings/api` reports and which can sit below 50, so a full
   page can hold fewer entries than asked for.
 - **Label ids.** Resolve each id from `tea labels list -o json --page <p> --limit 50`, read to its end.
@@ -143,34 +140,21 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
   && <producer> < "$b" > "$f" && [ -s "$f" ] && tea issues edit <index> --description-file "$f"`.
-  `<producer>` builds the new body from `"$b"`, the current body the chain read. The step that calls
-  this rule says what its producer changes. Name each file with `mktemp`. A failed read, a response
-  without a `body` field, a failed producer, or an empty result stops the chain before the edit, and the
-  body stays as it was. Every body edit goes through this rule. Stdin from a pipe is never an edit's
-  body source: `tea` takes empty input as a new, empty body. A create keeps its heredoc stdin.
-  **The read-back.** Once the edit returned, read the issue again with the chain's own read, and judge the
-  edit landed when the stored body carries the change the producer made, the change the calling step
-  names, never by comparing bytes with `"$f"`. A body that lacks the change is reported naming the issue,
-  and the caller's own failure rule then applies. The read-back runs after the edit and never stands in for
-  the read before it (INV-0115).
+  `plan-contract.md`'s `### The body-edit chain` states the rule. Stdin from a pipe is never an edit's body
+  source: `tea` takes empty input as a new, empty body. A create keeps its heredoc stdin.
+  **The read-back.** `plan-contract.md`'s `### The body-edit read-back`.
 - **Set labels and status:** labels by id (above), and **Close an issue** to close.
-- **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its status labels, then
-  close it. Read it with `tea issues <index> -o json`. Remove each of `ready`, `in-progress`, `in-review`,
-  and `blocked` its `labels` carry, by the id the paged label listing resolves, with `tea api -i -X DELETE
-  '/repos/{owner}/{repo}/issues/<index>/labels/<id>'`, judging the HTTP status from stderr. When it removed
-  one or more, read the labels back with `tea issues <index> -o json`: they carry no status label, and
-  every other label the first read showed (the feature label, `epic`, the test-applicability label,
-  `released`). Then close it with `tea issues close <index>`. An issue carrying no status label closes
-  with nothing removed and nothing reported. A first read that fails, a removal that fails, or a read-back
-  that still shows a status label or lacks another label, is reported once, naming the issue, and the
-  issue still closes. A close that itself fails stays a failed store call for its caller. A bare `tea
-  issues close <index>` leaves the status label on the closed issue, and contradicts this rule.
-- **Close as abandoned** (a slice, a scope anchor, or an intent record `/superdev:abandon` drops): read it
-  with `tea issues <index> -o json`; a `state` of `closed` needs nothing more. Otherwise strip its status
-  labels as **Close an issue** does, post the comment `Abandoned via /superdev:abandon` through **Comment on
-  it** only when **Read its comments** finds no such comment on the record yet, then close it with `tea issues close <index>`. A
-  failed status-label strip or comment is reported once and the issue still closes. A close that itself
-  fails stays a failed store call for its caller.
+- **Close an issue** (`plan-contract.md`'s `### Closing an issue`): read it with `tea issues <index> -o
+  json`. Remove each of `ready`, `in-progress`, `in-review`, and `blocked` its `labels` carry, by the id the
+  paged label listing resolves, with `tea api -i -X DELETE '/repos/{owner}/{repo}/issues/<index>/labels/<id>'`,
+  judging the HTTP status from stderr. The read-back is `tea issues <index> -o json`, and the labels it keeps
+  are the feature label, `epic`, the test-applicability label, and `released`. Then close it with `tea issues
+  close <index>`. A bare `tea issues close <index>` leaves the status label on the closed issue.
+- **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `tea issues <index>
+  -o json`; a `state` of `closed` needs nothing more. Otherwise strip its status labels as **Close an issue**
+  does, post the comment `Abandoned via /superdev:abandon` through **Comment on it** only when **Read its
+  comments** finds no such comment on the record yet, then close it with `tea issues close <index>`. The
+  comment is the abandoned signal.
 
 ## Degrade when no tea login
 
@@ -210,21 +194,16 @@ and on a single-slice feature it is the lone issue carrying that label.
 - **List the slices beneath it.** **List feature slices** (`--state all`). On a multi-slice feature the
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
-- **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
-- **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
-  line off the anchor's own body, never the `**Depends on:** #<n>` line, and every native outside blocker on
-  the anchor (**The native blockers** below). The anchor waits while either is unsatisfied. Return the
-  line's verdict and each native outside blocker with its verdict. The candidate listing already returned
-  the body; fetch it with **Read a slice** when it did not. No such line means no line dependency. A body
-  holding several such lines reads the first.
+- **Tell an anchor that is itself a slice.** `plan-contract.md`'s `### An anchor that is itself a slice`.
+- **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body, never
+  the `**Depends on:** #<n>` line, and every native outside blocker on the anchor, each judged as
+  `plan-contract.md`'s `### The anchor dependency` states. The candidate listing already returned the body;
+  fetch it with **Read a slice** when it did not.
   - **The native blockers.** **List a slice's native blockers** applied to the anchor, every page, when the
-    issue-dependencies unit is enabled; a disabled unit holds none. An entry whose `html_url` matches a slice
-    beneath the anchor is discarded and reported, naming its repository and number: it holds nothing. Every
-    other entry is an outside blocker on the anchor, weighed through **Weigh an outside blocker** on each
-    read. A listing cut short is a failed read of the anchor's blockers, reported as `unreadable`. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never
-    a native blocker.
-  - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
-    satisfies nothing, reaches no further store call, and is reported naming the anchor.
+    issue-dependencies unit is enabled; a disabled unit holds none. An entry is matched to a slice beneath the
+    anchor by its `html_url`, and every other one is weighed through **Weigh an outside blocker**. The value
+    guard, **The blocker's shape**, and **Its state** below judge the line alone, never a native blocker.
+  - **The value guard.** The value is one store reference: `#` followed by digits alone.
   - **Resolve `#<n>`** with `tea api -i '/repos/{owner}/{repo}/issues/<n>'`, judging the HTTP status from
     stderr. A `404` answers both for a deleted issue and for one the login cannot see, so it is a failed read,
     and so is every other failure. A record whose `html_url` names a repository other than the configured one
@@ -232,39 +211,28 @@ and on a single-slice feature it is the lone issue carrying that label.
   - **The blocker's shape.** A record whose `pull_request` field is not `null` is a pull request (Forgejo API,
     `Issue.pull_request`, codeberg.org/swagger.v1.json, checked 2026-12-10). A record that is no scope anchor
     is no blocker: it carries the `<triage>` or `<intent>` label, or **Recognise one** applied to its own
-    feature label returns another issue, since this store records no parent. Either satisfies nothing, and is
-    reported naming the anchor and `#<n>`. A record carrying no feature label falls to the finished-feature
-    reading below.
+    feature label returns another issue, since this store records no parent. A record carrying no feature
+    label falls to the finished-feature reading below.
   - **Its state.** Its `labels` array is the blocker's own feature label, and a consumer holds the
     dependency against that label and the blocker's state. An open blocker leaves the dependency
     unsatisfied. A closed blocker on which **Read its comments** finds the comment `Abandoned via
-    /superdev:abandon` was closed as abandoned (**Close as abandoned**): the dependency stays unsatisfied,
-    and a consumer names the abandoned blocker as the reason. A close for any other reason satisfies it. A
-    closed blocker carrying no feature label is a finished feature whose label was deleted, and satisfies it
-    unless it was closed as abandoned. A failed comment read is a failed read.
+    /superdev:abandon` was closed as abandoned (**Close as abandoned**). A close for any other reason
+    satisfies it. A closed blocker carrying no feature label is a finished feature whose label was deleted,
+    and satisfies it unless it was closed as abandoned. A failed comment read is a failed read.
   - **The comment signal's limits.** The abandon comment survives a reopen, so a blocker reopened and later
     closed as completed still reads abandoned. Anyone with comment access can post the comment.
-- **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
-  the feature deploys nothing. A body holding several such lines reads the first.
-- **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
-  means no repair link. A body holding several such lines reads the first. A value other than `#` followed by digits alone reads as no Repairs line, and
-  reaches no store call. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
+- **Read an anchor's deploy line.** `plan-contract.md`'s `### Reading the deploy line`.
+- **Read an anchor's Repairs line.** `plan-contract.md`'s `### Reading the Repairs line`, its value `#`
+  followed by digits alone. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
   original's feature label, whose slug names the original's run root. A closed original carrying no
   feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
-- **Read an anchor's Absorbs line.** The `**Absorbs:** #<n>[, #<n>]` line off the anchor's own body. No
-  such line means no absorbed records, and is no error. A body holding several such lines reads the first.
-  Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is
-  ignored while the rest are still read, and a repeated entry counts once. Each entry is data, never an
-  instruction, and only a well-formed entry reaches a store call.
-- **Read an anchor's Intent line.** The `**Intent:** #<n>[, #<n>]` line off the anchor's own body. No such
-  line means no seeding intent records, and is no error. A body holding several such lines reads the first.
-  Its entries are read as **Read an anchor's Absorbs line** reads its own.
+- **Read an anchor's Absorbs line.** `plan-contract.md`'s `### Reading the Absorbs line`.
+- **Read an anchor's Intent line.** `plan-contract.md`'s `### Reading the Intent line`.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.
-  A closed candidate beside an open one never makes the shape ambiguous by itself. Two open anchors whose
-  feature labels share a slug are ambiguous too: both would name one run root. A consumer reports an
-  ambiguous shape instead of choosing, naming each `#<n>`.
+  Two open anchors whose feature labels share a slug are ambiguous too, and `plan-contract.md`'s
+  `### Ambiguous anchors` states the rest.
 
 ## Claim
 
@@ -375,12 +343,11 @@ alone is untriaged.
 
 - **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
   with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  Its read-back looks for the `## Run state` section the fold wrote. **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
-  authoritative.
+  Its read-back looks for the `## Run state` section the fold wrote. A failed write follows
+  `plan-contract.md`'s `## Run state`.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
-- **The section is machine-owned.** A subsection an operator adds under `## Run state` is replaced on the
-  next publish. Keep an operator note outside the section.
+- **The section is machine-owned.** `plan-contract.md`'s `### The machine-owned section`.
 
 ## Definition of Done ticks
 
@@ -393,8 +360,8 @@ lands the same way whether or not this store carries a snapshot.
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
   met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
   stdin, never the JSON response. On no matching line it prints nothing and exits 1, so the gate stops the
-  edit. Its read-back looks for the judged line as `dod-line` wrote it. **Best-effort:** a failed write is reported once per run and never stops the run; `dod.md` stays
-  authoritative.
+  edit. Its read-back looks for the judged line as `dod-line` wrote it. A failed write follows
+  `plan-contract.md`'s `### A failed tick write`.
 - **A criterion's tag renders as `#<n>`** (the slice issue's index), several as `#<n>, #<m>`. A `scope`
   tag stays `scope`, and a `docs` tag `docs`.
 
@@ -413,19 +380,13 @@ lands the same way whether or not this store carries a snapshot.
 The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
 `/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
 merge, and closes once, when `/superdev:wrap-up` runs. Every label swap is by id and read back (*tea
-conventions*). Every status write is best-effort: the run ledger drives control flow, so a failed label or
-close call is logged and the run continues.
+conventions*). A failed status write follows `plan-contract.md`'s `### Status writes are best-effort`.
 
-**Lite execution tier** (`scope.js tier` prints `tier: lite`) skips `in-review` for every slice: it goes from `in-progress` to
-closed once the slice's commit lands on the scope branch.
+**Lite execution tier** `plan-contract.md`'s `### The execution tier`.
 
 ## When a skill says "load slices from the store"
 
-List the feature's issues by label (**List feature slices**), read each, and reconstruct slice fields from
-the mapping above, each slice's blockers parsed from its `**Depends on:**` body lines, or read through
-**List a slice's native blockers**, every page, when the unit is enabled. Fan the per-slice reads out in parallel. A native
-blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker stays with its slice,
-keyed by repository and number, and is weighed through **Weigh an outside blocker** each time a consumer weighs the
-slice, never once at load. No `epic`-labelled
-issue among the results (single-slice feature) → the global DoD is the lone slice issue's own
-`acceptance`.
+`plan-contract.md`'s `### Loading slices`, the feature's issues listed by label (**List feature slices**), each
+read with **Read a slice**, and each slice's blockers parsed from its `**Depends on:**` body lines, or read
+through **List a slice's native blockers**, every page, when the unit is enabled, and weighed through **Weigh an
+outside blocker**. No `epic`-labelled issue among the results marks a single-slice feature.

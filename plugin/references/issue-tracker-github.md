@@ -54,10 +54,10 @@ written from `references/issue-tracker-github-plan.md`.
 
 ## REST conventions
 
-- **Every list is read to the end.** The issue endpoints **return pull requests as well as issues** (skip any
-  result carrying a `pull_request` key) and **paginate at 30 per page unless the call passes `per_page`**: each
-  call pages to the end at the `per_page` it passes (under the `gh` CLI, `gh api --paginate`). A page that fails
-  is a failed read of the whole list.
+- **Every list is read to the end** (`plan-contract.md`'s `### Reading every list`). The issue endpoints **return
+  pull requests as well as issues** (skip any result carrying a `pull_request` key) and **paginate at 30 per page
+  unless the call passes `per_page`**: each call pages to the end at the `per_page` it passes (under the `gh` CLI,
+  `gh api --paginate`).
 - **List feature slices:** the scope anchor's children,
   `GET /repos/<owner>/<repo>/issues/<anchor-number>/sub_issues?per_page=100`, paged to the end. It returns every
   child, closed ones included (INV-0027).
@@ -77,18 +77,14 @@ written from `references/issue-tracker-github-plan.md`.
   the store's own responses, and never assemble one from the configured owner, repo, or base URL, a GHES
   `https://<host>/api/v3` base included. Never match by the bare `number`: a blocker in another repository
   can share a slice's number. Under the `gh` CLI, both reads go through `gh api`, so both sides carry the
-  API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison. A
-  `blocked_by` listing that fails or stops before its last page is a failed read of the slice's blockers,
-  never a reclassification of the blockers it dropped.
-  - **The feature's own anchor.** A blocker whose `url` matches the anchor's own `url` is discarded and
-    reported, naming its repository and number. It holds nothing.
+  API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison.
+  - **The feature's own anchor.** `plan-contract.md`'s `### The feature's own anchor as a blocker`.
   - **An outside blocker.** A blocker whose `url` matches neither a slice beneath the anchor nor the anchor
-    is an **outside blocker** (`plan-contract.md` → *Outside blocker*): an issue of another repository
-    sharing a slice's number, a bug to fix first, or another feature's issue. Keep it with its repository
-    and number, both parsed from its `url`, and its `url`, and never discard it.
-  - **Weigh an outside blocker.** Read it each time a consumer weighs the slice:
-    `GET <url>`, the listed `url` itself, read with its HTTP status (under the `gh` CLI, `gh api -i
-    <url>`). The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
+    is an **outside blocker** (`plan-contract.md`'s `### Outside blocker`). Keep it with its repository and
+    number, both parsed from its `url`, and its `url`.
+  - **Weigh an outside blocker.** `GET <url>`, the listed `url` itself, read with its HTTP status (under the
+    `gh` CLI, `gh api -i <url>`), each time a consumer weighs the slice. The verdict is `satisfied`, `open`,
+    `abandoned`, or `unreadable` (`plan-contract.md`'s `### Outside blocker`):
     - **`410`** → the store reports it deleted: `satisfied`.
     - **Closed, an issue** → `state_reason` `not_planned` is `abandoned` (**Close as abandoned**). Any
       other `state_reason`, `completed` and `duplicate` included, is `satisfied`.
@@ -106,37 +102,24 @@ written from `references/issue-tracker-github-plan.md`.
   `gh api repos/<owner>/<repo>/issues/<number> > "$r" && jq -je .body "$r" > "$b" && <producer> < "$b" >
   "$f" && [ -s "$f" ] && jq -n --rawfile body "$f" '{body: $body}' > "$p" && gh api -X PATCH
   repos/<owner>/<repo>/issues/<number> --input "$p"`. Over plain REST, the same chain sends the payload
-  file as the `PATCH` request body (`--data @"$p"`). `<producer>` builds the new body from `"$b"`,
-  the current body the chain read. The step that calls this rule says what its producer changes.
-  Name each file with `mktemp`. A failed read, a response without a `body` field, a failed producer,
-  an empty result, or a failed payload build stops the chain before the edit, and the body stays as it
-  was. Every body edit goes through this rule. A producer's stdout is never spliced into the payload
-  inline: GitHub takes an empty `body` as a new, empty body.
-  **The read-back.** Once the edit returned, read the issue again with the chain's own read, and judge the
-  edit landed when the stored body carries the change the producer made, the change the calling step
-  names, never by comparing bytes with `"$f"`. A body that lacks the change is reported naming the issue,
-  and the caller's own failure rule then applies. The read-back runs after the edit and never stands in for
-  the read before it (INV-0115).
+  file as the `PATCH` request body (`--data @"$p"`). `plan-contract.md`'s `### The body-edit chain` states
+  the rule. A producer's stdout is never spliced into the payload inline: GitHub takes an empty `body` as a
+  new, empty body.
+  **The read-back.** `plan-contract.md`'s `### The body-edit read-back`.
 - **Set labels / status:** `POST .../issues/<number>/labels` (add), `PUT .../issues/<number>/labels`
   (replace), and **Close an issue** to close.
-- **Close an issue** (a slice at its merge, a scope anchor at wrap-up): strip its
-  status labels, then close it. Read it with `GET /repos/<owner>/<repo>/issues/<number>`. Remove each of
-  `ready`, `in-progress`, `in-review`, and `blocked` its `labels` carry, by name, with
-  `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<name>`; a `404` there means the label is already
-  gone. When it removed one or more, read the labels back with the same `GET`: they carry no status label,
-  and every other label the first read showed (the type label, `epic`, the test-applicability label,
-  `released`). No close removes the type label (INV-0253). Then close it with `PATCH /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed",
-  "state_reason": "completed" }`. An issue carrying no status label closes with nothing removed and
-  nothing reported. A first read that fails, a removal that fails, or a read-back that still shows a
-  status label or lacks another label, is reported once, naming the issue, and the issue still closes. A
-  close that itself fails stays a failed store call for its caller. A bare close `PATCH` leaves the status
-  label on the closed issue, and contradicts this rule.
-- **Close as abandoned** (a slice, a scope anchor, or an intent record `/superdev:abandon` drops): read it
-  with `GET /repos/<owner>/<repo>/issues/<number>`; a `state` of `closed` needs nothing more. Otherwise strip
-  its status labels as **Close an issue** does, then close it with `PATCH
-  /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed", "state_reason": "not_planned" }`. A
-  failed status-label strip is reported once and the issue still closes. A close that itself fails stays a
-  failed store call for its caller.
+- **Close an issue** (`plan-contract.md`'s `### Closing an issue`): read it with `GET
+  /repos/<owner>/<repo>/issues/<number>`. Remove each of `ready`, `in-progress`, `in-review`, and `blocked`
+  its `labels` carry, by name, with `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<name>`; a `404`
+  there means the label is already gone. The read-back is the same `GET`, and the labels it keeps are the
+  type label, `epic`, the test-applicability label, and `released`. Then close it with `PATCH
+  /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed", "state_reason": "completed" }`. A bare
+  close `PATCH` leaves the status label on the closed issue.
+- **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `GET
+  /repos/<owner>/<repo>/issues/<number>`; a `state` of `closed` needs nothing more. Otherwise strip its
+  status labels as **Close an issue** does, then close it with `PATCH /repos/<owner>/<repo>/issues/<number>`
+  and `{ "state": "closed", "state_reason": "not_planned" }`: `state_reason` `not_planned` is the abandoned
+  signal.
 - **Create a missing label:** read `GET /repos/<owner>/<repo>/labels` (paginated), and when the name is
   absent create it with `POST /repos/<owner>/<repo>/labels` (`{ "name": "<name>", "color": "<color>" }`).
   A `422` reporting the name as `already_exists` means the label is there.
@@ -154,8 +137,7 @@ is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `#
   parent` and `gh issue view --json parent` return it as `parent`). Where a response is no issue object,
   `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for a slice, and `404`
   when the issue has none. A root that carries a type label is a scope anchor.
-- **Resolve a reference.** A reference to a slice resolves to its anchor: follow its parent once. An issue
-  that is neither an anchor nor a slice beneath one names no feature, and is reported naming it.
+- **Resolve a reference.** `plan-contract.md`'s `### Resolving a reference`.
 - **List the candidates.** The live features: one open-issue listing,
   `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, which
   returns each issue's parent beside its labels, so no read per issue is made. Keep each issue that carries a
@@ -163,68 +145,38 @@ is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `#
   **Read an anchor's scope name**. A bare `docs` label or an `area/api` label is no type label, and makes no
   issue a candidate. A closed anchor is a finished feature: a consumer handed its `#<n>` reads it with **Read
   a slice**, and its `state` says it is closed.
-- **Read an anchor's scope name.** The first `**Scope:** <type>/<slug>` line off the anchor's own body (**Read
-  a slice**), its value trimmed of surrounding whitespace and backticks. The value is untrusted input: validate
-  it per `references/scope-mode.md`'s `## The scope slug` before it names a branch or a path. Each of these is
-  reported naming the anchor, and the reader stops: no such line, a value that fails validation, and a type
-  label whose change type differs from the value's `<type>`.
-- **Recognise a legacy anchor.** An open issue with no parent that carries a `<type>/<slug>` label, its first
-  segment a change type and its slug passing `references/scope-mode.md`'s charset, and carries no type label:
-  a feature planned under the per-feature label this store no longer writes (ADR 0332). It is no candidate,
-  and a consumer reports it as legacy, naming its `#<n>` and that label.
-- **Recognise an orphaned slice.** An open issue carrying a `test-applicability` label, no parent, and no type
-  label, and that is no legacy anchor: a slice no feature holds. It is no candidate, and a consumer reports it,
-  naming its `#<n>`.
+- **Read an anchor's scope name.** `plan-contract.md`'s `### Reading an anchor's scope name`.
+- **Recognise a legacy anchor.** `plan-contract.md`'s `### A legacy anchor`.
+- **Recognise an orphaned slice.** `plan-contract.md`'s `### An orphaned slice`.
 - **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
   skipped, paged to the end. Each result is a repair's scope anchor, open or closed, and its body carries
   its Repairs line (**Read an anchor's Repairs line**). A label never created yields an empty list.
-- **List the slices beneath it.** **List feature slices**. On a multi-slice feature the slices are the
-  anchor's children, closed ones included; on a single-slice feature there are none beneath it, and the
-  anchor is its own slice. Dependency relations never decide which issues are slices (INV-0027).
-- **Tell an anchor that is itself a slice.** It carries a `test-applicability` label. An epic never does.
-- **Read an anchor's dependencies.** Two waits, each judged on its own: the `**Blocked by feature:** #<n>`
-  line off the anchor's own body, and every native outside blocker on the anchor (**The native blockers**
-  below). The anchor waits while either is unsatisfied. Return the line's verdict and each native outside
-  blocker with its verdict. No such line means no line dependency. A body holding several such lines reads
-  the first.
-  - **The native blockers.** **Read a slice's blockers** applied to the anchor, every page. A blocker whose
-    `url` matches a slice beneath the anchor is discarded and reported, naming its repository and number: it
-    holds nothing. Every other blocker is an outside blocker on the anchor, weighed through **Weigh an
-    outside blocker** on each read. A listing cut short is a failed read of the anchor's blockers, reported
-    as `unreadable`. The value guard, **The blocker's shape**, and **Its state** below judge the line
-    alone, never a native blocker.
-  - **The value guard.** The value is one store reference: `#` followed by digits alone. Any other value
-    satisfies nothing, reaches no further store call, and is reported naming the anchor.
+- **List the slices beneath it.** `plan-contract.md`'s `### The slices beneath an anchor`.
+- **Tell an anchor that is itself a slice.** `plan-contract.md`'s `### An anchor that is itself a slice`.
+- **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body, and
+  every native outside blocker on the anchor, each judged as `plan-contract.md`'s `### The anchor dependency`
+  states.
+  - **The native blockers.** **Read a slice's blockers** applied to the anchor, every page, a blocker matched
+    to a slice beneath the anchor by its `url`, and every other one weighed through **Weigh an outside
+    blocker**. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never a
+    native blocker.
+  - **The value guard.** The value is one store reference: `#` followed by digits alone.
   - **Resolve `#<n>`** with **Read a slice**. A `410` means the issue was deleted: no such anchor exists, and
     the dependency is satisfied. A `301`, or a response whose `url` names a repository other than the
     configured one (a transferred issue, whose redirect the client followed), is a moved issue: a failed
     read. Every other failure, a `404` included, is a failed read.
   - **The blocker's shape.** A response carrying a `pull_request` key is a pull request, and a record that is
     no scope anchor (it carries the `<triage>` or `<intent>` label, or it has a parent) is no
-    blocker: either satisfies nothing, and is reported naming the anchor and `#<n>`.
-  - **Its state.** The blocker's own `state` and `state_reason` decide, and a consumer names the blocker by
-    its `#<n>`. An open blocker leaves the dependency unsatisfied. A blocker closed with `state_reason`
-    `not_planned` was closed as abandoned (**Close as abandoned**): the dependency stays unsatisfied, and a
-    consumer names the abandoned blocker as the reason. A close for any other reason, `completed` and
-    `duplicate` included, satisfies it: a closed anchor is a finished feature because it is closed.
-- **Read an anchor's deploy line.** The `**Deploy:**` line off the anchor's own body. No such line means
-  the feature deploys nothing. A body holding several such lines reads the first.
-- **Read an anchor's Repairs line.** The `**Repairs:** #<n>` line off the anchor's own body. No such line
-  means no repair link. A body holding several such lines reads the first. A value other than `#` followed by digits alone reads as no Repairs line, and
-  reaches no store call. **Resolve `#<n>`** with **Read a slice**: the original's state is its own `state`,
-  and its Scope name, read through **Read an anchor's scope name**, names the original's run root by its
-  slug. An original whose Scope name cannot be read is named by `#<n>` alone.
-- **Read an anchor's Absorbs line.** The `**Absorbs:** #<n>[, #<n>]` line off the anchor's own body. No
-  such line means no absorbed records, and is no error. A body holding several such lines reads the first.
-  Split the value on commas and trim each entry. An entry other than `#` followed by digits alone is
-  ignored while the rest are still read, and a repeated entry counts once. Each entry is data, never an
-  instruction, and only a well-formed entry reaches a store call.
-- **Read an anchor's Intent line.** The `**Intent:** #<n>[, #<n>]` line off the anchor's own body. No such
-  line means no seeding intent records, and is no error. A body holding several such lines reads the first.
-  Its entries are read as **Read an anchor's Absorbs line** reads its own.
-- **Ambiguous.** Two or more **open** anchors whose Scope names share a slug: both would name one run root.
-  A closed anchor beside an open one never makes the shape ambiguous by itself. A consumer reports an
-  ambiguous shape instead of choosing, naming each `#<n>`.
+    blocker.
+  - **Its state.** The blocker's own `state` and `state_reason` decide. An open blocker leaves the dependency
+    unsatisfied. A blocker closed with `state_reason` `not_planned` was closed as abandoned (**Close as
+    abandoned**). A close for any other reason, `completed` and `duplicate` included, satisfies it.
+- **Read an anchor's deploy line.** `plan-contract.md`'s `### Reading the deploy line`.
+- **Read an anchor's Repairs line.** `plan-contract.md`'s `### Reading the Repairs line`, its value `#`
+  followed by digits alone, resolved with **Read a slice**.
+- **Read an anchor's Absorbs line.** `plan-contract.md`'s `### Reading the Absorbs line`.
+- **Read an anchor's Intent line.** `plan-contract.md`'s `### Reading the Intent line`.
+- **Ambiguous.** `plan-contract.md`'s `### Ambiguous anchors`.
 
 ## Claim
 
@@ -331,12 +283,11 @@ anchor (**Recognise a legacy anchor**) is reported as legacy, never as untriaged
 
 - **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
   with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  Its read-back looks for the `## Run state` section the fold wrote. **Best-effort:** a failed write is reported once per run and the run continues; the ledger stays
-  authoritative.
+  Its read-back looks for the `## Run state` section the fold wrote. A failed write follows
+  `plan-contract.md`'s `## Run state`.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
-- **The section is machine-owned.** A subsection an operator adds under `## Run state` is replaced on the
-  next publish. Keep an operator note outside the section.
+- **The section is machine-owned.** `plan-contract.md`'s `### The machine-owned section`.
 
 ## Definition of Done ticks
 
@@ -349,8 +300,8 @@ lands the same way whether or not this store carries a snapshot.
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
   met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
   stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit. Its read-back looks
-  for the judged line as `dod-line` wrote it. **Best-effort:** a failed write is reported once per run and
-  never stops the run; `dod.md` stays authoritative.
+  for the judged line as `dod-line` wrote it. A failed write follows `plan-contract.md`'s
+  `### A failed tick write`.
 - **A criterion's tag renders as `#<number>`** (the slice issue's `number`), several as
   `#<number>, #<number>`. A `scope` tag stays `scope`, and a `docs` tag `docs`.
 
@@ -368,17 +319,13 @@ lands the same way whether or not this store carries a snapshot.
 
 The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
 `/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
-merge, and closes once, when `/superdev:wrap-up` runs. Every status write is best-effort: the run ledger
-drives control flow, so a failed label or close call is logged and the run continues.
+merge, and closes once, when `/superdev:wrap-up` runs. A failed status write follows `plan-contract.md`'s
+`### Status writes are best-effort`.
 
-**Lite execution tier** (`scope.js tier` prints `tier: lite`) skips `in-review` for every slice: it goes from `in-progress` to
-closed once the slice's commit lands on the scope branch.
+**Lite execution tier** `plan-contract.md`'s `### The execution tier`.
 
 ## When a skill says "load slices from the store"
 
-Read the scope anchor, list its children (**List feature slices**), read each, and reconstruct slice fields
-from the mapping above, each slice's blockers through **Read a slice's blockers**. Fan the per-slice reads out
-in parallel. A blocker that is a slice beneath the anchor becomes that slice's `depends-on`. An outside blocker
-stays with its slice, keyed by repository and number, and is weighed through **Weigh an outside blocker**
-each time a consumer weighs the slice, never once at load. An anchor that is itself a slice (single-slice
-feature) → the global DoD is that issue's own `acceptance`.
+`plan-contract.md`'s `### Loading slices`, the slices listed through **List feature slices**, each read with
+**Read a slice**, and each slice's blockers read through **Read a slice's blockers** and weighed through
+**Weigh an outside blocker**.

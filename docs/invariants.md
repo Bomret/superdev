@@ -248,7 +248,7 @@ Concepts: Scope anchor, Slice store, Epic, Depends-on
 Statement: On the GitHub and Jira stores, a feature's slices are listed by parent: every child of the scope anchor, or the anchor alone when it is itself a slice. Dependency relations never decide which issues are slices.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/plan-contract.md
 
 ### INV-0028
 
@@ -923,7 +923,7 @@ Concepts: Scope anchor
 Statement: An edit to a scope anchor's body runs only when the read of the current body and the command that built the new body both succeeded and the new body is non-empty, and the edit reads that body from a file. A failed read, producer, or payload build leaves the anchor body as it was (ADR 0115).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/issue-tracker-*.md, docs/agents/issue-tracker.md, docs/agents/issue-tracker-plan.md, plugin/references/scope-mode.md, plugin/references/run-state.md
+Paths: plugin/references/issue-tracker-*.md, docs/agents/issue-tracker.md, docs/agents/issue-tracker-plan.md, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/plan-contract.md
 
 ### INV-0116
 
@@ -1826,7 +1826,7 @@ Concepts: Slice store, Slice, Depends-on
 Statement: A slice store identifies each native blocker it reads by its repository and number, or by an identifier that already names its project (a Jira key), never by a bare number, so an issue of another repository never reads as a slice of this feature that shares its number.
 Breaks: silently
 Check: none — the store seeds are prose an agent follows at runtime, with no executable surface; final-reviewer's invariant compliance judges each seed's blocker read
-Paths: plugin/references/issue-tracker-*.md
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md
 
 ### INV-0243
 
@@ -1835,7 +1835,7 @@ Concepts: Feature label, Scope anchor, Run root
 Statement: No store listing, routing decision, or label deletion about a feature's issues reads local run state; each reads the issue tracker only, so a teammate with no run roots sees the same live features.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each listing, route, and delete
-Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+Paths: plugin/references/issue-tracker-*.md, plugin/skills/status/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md
 
 ### INV-0244
 
@@ -1927,7 +1927,7 @@ Concepts: Type label, Slice store
 Statement: A type label, once created, is never deleted from the store, and no wrap-up, abandon, or close strips it from its issue. Append mode's promotion of a single slice to an epic is the one move: it takes the label from the former lone slice and gives it to the new epic.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md
 
 ### INV-0254
 
@@ -2004,7 +2004,7 @@ Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md,
 ### INV-0262
 
 Class: compatibility
-Concepts: Rule stub, Seed, Store document
+Concepts: Rule stub, Seed, Slice store
 Statement: A **Store-generic rule** moved out of a seed leaves a **Rule stub** under the bold name it carried in that seed, and the stub cites a contract heading that exists. A name a consumer cites keeps resolving, and `/superdev:setup` tells a moved rule by that name alone, never by concept (ADR 0339).
 Breaks: silently
 Check: scripts/drift-check.js `heading-citation` — every stub's cited heading exists; the moved-rule verb's suite in tests/ — a stub pairs with a full rule under the same name only
@@ -2013,7 +2013,7 @@ Paths: plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md
 ### INV-0263
 
 Class: compatibility
-Concepts: Store document, Seed deviation, Rule stub
+Concepts: Slice store, Seed deviation, Rule stub
 Statement: A store document's own statement of a **Store-generic rule** overrides the generic contract that states it, and each receiving contract says so. `/superdev:setup` never removes a moved rule a `## Seed deviations` bullet names: it lists that rule as recorded (ADR 0339, INV-0107).
 Breaks: silently
 Check: the moved-rule verb's suite in tests/ — its producer refuses a rule a deviation names
