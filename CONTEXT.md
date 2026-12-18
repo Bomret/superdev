@@ -685,6 +685,15 @@ _Avoid: "conducted marker" (the `conducted:` line a conducted session prints, on
 **Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Carried consent**, or **Afk consent** (ADR 0334).
 _Avoid: "ship yes" (one source of it), "merge permission" (a platform permission prompt)_
 
+**Card**: a question asked through Claude Code's `AskUserQuestion` tool, answered with a click. It carries only a **Required question** whose question fits one line and whose labels are one to five words (ADR 0338).
+_Avoid: "popup", "dialog", "click question"_
+
+**Required question**: a question a skill requires by name, with a fixed option set it keeps every time: the ship question, a release question, a setup choice. It goes on a **Card** where it fits one and the tool is present, and in prose otherwise (ADR 0338).
+_Avoid: "fixed ask", "mandatory question"_
+
+**Composed question**: a question the agent words itself during an interview, stating its recommended answer and why. It is always asked in prose (ADR 0122, ADR 0338).
+_Avoid: "interview card", "option question"_
+
 **After-step check**: the `scope.js` comparison, after each superdev agent dispatch the main loop makes, of the main checkout's HEAD and status, its git configuration and hooks, its refs, and its worktree list against a baseline taken before it, outside every live run's own. A finding becomes a `**Degraded:**` bullet, and the chain continues (ADR 0334).
 _Avoid: "tree guard", "fence" (both prevent a call; this check reports)_
 

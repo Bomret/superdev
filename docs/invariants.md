@@ -1973,3 +1973,12 @@ Statement: Any agent may merge, rebase, or pull on its own slice branch in its o
 Breaks: silently
 Check: none — prose assigns it; the after-step check and ship's covered-tip gate report a move it misses
 Paths: plugin/agents/**, plugin/references/implement-full.md
+
+### INV-0260
+
+Class: process
+Concepts: Card, Required question, Composed question, Step agent
+Statement: superdev asks a **Card** only for a **Required question** whose question fits one line and whose labels are one to five words, with its context in prose above it. Every **Composed question**, every required question that does not fit, and every question asked where `AskUserQuestion` is absent or denied goes in prose, its options listed and its answer taken in the operator's words. A conducted run keeps its relayed stop. Asked in prose, the ship question names a typed `/superdev:ship <scope>` as its yes, and no other typed reply opens the merge (ADR 0338).
+Breaks: silently
+Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply outside a conducted run records no yes
+Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plugin/references/step-dispatch.md, plugin/skills/**
