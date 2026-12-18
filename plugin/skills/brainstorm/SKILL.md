@@ -59,7 +59,7 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 
 **The ask.** Applies when any draft exists. Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: a **resume** option per draft, its description carrying the draft's problem-statement line, then **start fresh**. Select none yourself, `$ARGUMENTS` matching a draft included.
 
-- **More drafts than one card holds** → a card holds 2–4 options. Ask in prose with every draft listed, or name the drafts beyond the options in the card's question text, where the operator reaches them through the free-text "Other".
+- **More drafts than one card holds** → a card holds 2–4 options. Ask in prose with every draft listed.
 - **Resume** → re-read the file, summarize where it stands, skip §1, and continue at the first still-open decision. Ask no point the file records as settled.
 - **A resumed draft with a page line** → read design-sketch.md and keep that page through this session. The question of §1's **The design sketch question** stays asked.
 - **Start fresh** → continue at §1, and leave every existing draft in place.

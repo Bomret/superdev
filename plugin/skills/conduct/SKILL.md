@@ -131,7 +131,7 @@ cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_M
 - **A ship question in prose** → name the participant's yes option, exactly as the question names it, as the reply to type. Never name `/superdev:ship`: a ship typed in this session binds to this conductor's own checkout (INV-0221).
 
 - **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §7.
-- **Any other answer** → resume the session with the answer exactly as the operator gave it, with no edit, no summary, and no default of your own, then run `scope.js conduct clear <L> --component <component> question`.
+- **Any other answer** → resume the session with the answer exactly as the operator gave it, with no edit, no summary, and no default of your own. In prose, map an option's number or a sentence that picks an option to that option's verbatim label first, and resume with the label (a ship question's yes is its exact yes label), then run `scope.js conduct clear <L> --component <component> question`.
 
 ## 4. Gates
 

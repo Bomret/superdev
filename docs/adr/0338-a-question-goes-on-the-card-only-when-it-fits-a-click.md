@@ -49,5 +49,3 @@ the operator could not reach the merge from the chain.
   plugin and from Claude Code itself.
 - A prose operator ships by typing `/superdev:ship <scope>`; a typed "yes" records nothing and the main loop names
   the command.
-- Whether a parent session's bare-name deny reaches its subagents is unstated in the docs. No step agent has the tool
-  either way, so the relays are unaffected.

@@ -12,13 +12,11 @@
 
 **The card limit.** Applies to a required question while `AskUserQuestion` is available. Ask it on a card only when all of these hold. Otherwise ask it wholly in prose per `## Prose`.
 
-- The question is one sentence on one line.
+- The question is one sentence on one line: text with no line break. A required question whose options name findings, drafts, or records by name rarely fits, so it goes in prose.
 - Each option label is one to five words.
 - Each option description is one sentence.
 
 **Context above the card.** Applies to every card. Put the context and the evidence in prose above the card, in the same message. The card carries the question and its options alone.
-
-**Options that cannot be short.** Applies to a required question whose options name findings, drafts, records, or other items by name. Such options rarely fit the card limit. Judge them by it, and ask them in prose when they do not fit.
 
 **A registered question.** Applies to a question whose text a verb recorded before it is asked, such as the ship question `scope.js consent pending` registers. Ask that text unchanged, and use the recorded yes label unchanged. It goes wholly in prose when that text or its labels do not fit the card limit. The citing file states what the prose yes is.
 
