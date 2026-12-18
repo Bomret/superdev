@@ -16,10 +16,9 @@ Never batch questions.
 options**. State your best answer and its reasoning, so the user reacts to a concrete position: "I'd do X because Y —
 agree?", never "how should we do X?".
 
-- **A question that resolves to discrete options** → ask it through `AskUserQuestion`, never as options listed inline
-  in prose. Mark the lean option `(Recommended)`, put the reasoning in that option's description, and never present a
-  bare neutral list.
-- **A genuinely open question with no option set** → ask it in prose.
+- **Its form** → `question-form.md` owns it: a composed question goes in prose, the recommended answer and its
+  reasoning first. Never present a bare neutral list.
+- **A genuinely open question with no option set** → ask it in prose, your recommended answer first.
 - **A genuine toss-up** (two readings truly equal) → say so explicitly, and fabricate no preference.
 
 **Offer only live options.** Applies to every question you compose. Before you ask it, vet every option by checking
@@ -37,9 +36,9 @@ check it). **Offer at most two options.**
 - **The saving** → every option beside the recommended one states, in its description, what choosing it saves: time,
   scope size, risk, reversibility, a human check. An option that can name no saving is dropped. In a toss-up, each
   option states what it saves over the other.
-- **Show the vetting before the question.** A short prose paragraph ahead of the `AskUserQuestion` call cites the
-  evidence for each load-bearing claim (`file:line`, or a doc URL), carries every assumption label, and names every
-  dropped option with its reason. The option descriptions stay short.
+- **Show the vetting before the question.** A short prose paragraph ahead of the question cites the evidence for
+  each load-bearing claim (`file:line`, or a doc URL), carries every assumption label, and names every dropped option
+  with its reason. Each option's own line stays short.
 - **Exactly one survivor** → state it in one line with its reason ("fixing X in slice 2, because Y") and continue with
   the next question. The user can object in any later turn.
 - **No survivor** → ask no option question: name each failed option with its reason, and put the decision to the user
@@ -52,6 +51,7 @@ feature to extend, the deploy target, where a found defect goes, a brainstorm dr
 a ship question (submit-pr's, or a review, document, or ship step's). It keeps its fixed option set, outside the two-option cap, and is asked every time.
 
 - **An option in that set that can name no saving** → states why, and stays.
+- **Its form** → a card or prose, per `question-form.md`.
 
 **Walk the design tree, branch by branch.** Applies to the order of your questions. Ask a decision that constrains
 others first, and never ask a downstream question whose answer a still-open upstream decision would change. Finish a

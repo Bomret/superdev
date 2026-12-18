@@ -46,7 +46,8 @@ per `assignee.md`'s `## Claim`, through `docs/agents/issue-tracker.md`'s `## Cla
 step 8 writes the claim once the ledger stands, as step 7's **Read the claim again** decides.
 
 - **Claimed by someone else** → stop before this run creates a run root or a branch, name the assignees, and ask
-  whether to implement the feature anyway. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`, naming
+  whether to implement the feature anyway, per `question-form.md`: only an unambiguous yes takes it over (its **An
+  acting question**). **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`, naming
   them; **`--conducted` → relayed stop**, per its `## Conducted`, naming them. An empty argument whose one candidate is claimed reaches the same stop.
 - **The operator among the assignees** → step 8 writes nothing. Continue.
 - **Unassigned, or a yes to take it over** → carry it to step 8, subject to step 7's **Read the claim again**, and

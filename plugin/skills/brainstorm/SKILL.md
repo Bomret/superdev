@@ -37,6 +37,8 @@ Applies to every start. Write only these: the session's pre-run lock (**The pre-
 
 **Closing.** Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
+**Asking.** Applies to every question this command asks the operator. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
+
 ## The mode
 
 Applies to the whole conversation. Offer options rather than closed questions, and explore tradeoffs out loud. Ground every option and claim in the actual repo.
@@ -55,9 +57,9 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 
 **The scan.** Applies to every start. Glob `.superdev/brainstorm/*.md` and read each file's YAML frontmatter. No draft, or no directory → start at §1.
 
-**The ask.** Applies when any draft exists. Ask one `AskUserQuestion`: a **resume** option per draft, its description carrying the draft's problem-statement line, then **start fresh**. Select none yourself, `$ARGUMENTS` matching a draft included.
+**The ask.** Applies when any draft exists. Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: a **resume** option per draft, its description carrying the draft's problem-statement line, then **start fresh**. Select none yourself, `$ARGUMENTS` matching a draft included.
 
-- `AskUserQuestion` holds 2–4 options. Drafts beyond the options → name them in the question text, and the operator reaches them through the tool's free-text "Other".
+- **More drafts than one card holds** → a card holds 2–4 options. Ask in prose with every draft listed.
 - **Resume** → re-read the file, summarize where it stands, skip §1, and continue at the first still-open decision. Ask no point the file records as settled.
 - **A resumed draft with a page line** → read design-sketch.md and keep that page through this session. The question of §1's **The design sketch question** stays asked.
 - **Start fresh** → continue at §1, and leave every existing draft in place.

@@ -32,6 +32,8 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
+**Asking.** Applies to every question this command asks the operator. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
+
 ## 0. Check mode (`check`)
 
 **The mode.** Applies to every start. `$ARGUMENTS` carrying the literal word `check` runs this read-only drift check and skips §1–§4. Any other `$ARGUMENTS`, including none, runs the full interview.
@@ -129,7 +131,7 @@ Applies to the full interview. Scan these before any decision:
 
 **Each decision.** Applies to every decision below. Give a one-line explainer, every choice, and a proposed default inferred from the remote, per `${CLAUDE_PLUGIN_ROOT}/references/cross-exam.md`'s recommended-answer and live-options rules. Each alternative's description states what choosing it saves, or why it does not fit this repository.
 
-- With `AskUserQuestion`, mark the default `(Recommended)`.
+- **The default** → mark it `(Recommended)` and list it first, on a card or in prose.
 
 ### A — Slice store
 
@@ -615,7 +617,7 @@ npx vitest related --passWithNoTests {paths}
 - A re-run switches backends or picks up what a newer release added, by reconciling each document with its seed (§3).
 - The operator file is theirs alone and travels with no clone, so a fresh checkout configures it again or falls back to the API token's own identity.
 
-**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask with `AskUserQuestion`, listing each offer path, and offer the choices below. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
+**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
 
 - **Push to a new branch** `(Recommended)`. Run `git fetch <remote> <base>`, then cut `superdev-setup` from `<remote>/<base>` in a temporary worktree outside the checkout: `git worktree add "$(mktemp -d)/wt" -b superdev-setup <remote>/<base>`, with a numeric suffix on the branch when that name exists locally or on `<remote>`. Copy each offer path into the worktree, commit there, push with `-u <remote> <branch>`, then `git worktree remove` it once the commit stands. The invoking checkout is never switched, and the files stay in its working tree. Say that `/superdev:implement` reads the configuration from the remote base, so the branch lands there through the operator's usual route, such as a pull request, before the first run.
 - **Push to the current branch.** Offered only when `HEAD` is a branch. Commit in the invoking checkout and push with `-u <remote> <branch>`, the base branch included (INV-0001, ADR 0282). When that branch is not the base branch decision B confirmed, say the same as for a new branch.

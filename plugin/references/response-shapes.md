@@ -43,8 +43,8 @@ next, and the block carries that answer.
   `## Conducted`) stays the session's last line.
 - **The chained posture** prints no block. A command run as a `/superdev:sweep` leg returns its findings to
   `/superdev:sweep`, which is its reader.
-- **A turn that stops on an `AskUserQuestion` call** has not ended the command. The block closes the message the
-  command ends on, never a turn that asks.
+- **A turn that stops on a question**, on a card or in prose (`question-form.md`), has not ended the command. The
+  block closes the message the command ends on, never a turn that asks.
 - **A chain started by a step that ends the starting command** ends on the block once, at the started command's last
   message. The starting command prints no block of its own on that exit.
 

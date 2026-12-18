@@ -29,5 +29,5 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **The dispatch.** Applies once one run root is resolved. Capture `<run-root>`, and dispatch `superdev:submit-pr-step` per `step-dispatch.md`'s `## The dispatch`, with the scope reference as `arguments:` and the posture.
 
-- **The ship question.** The agent ends `step: ship-question <line>` on an attended or conducted run that opened a pull request. `step-dispatch.md`'s `## The ship question` registers it and starts `superdev:ship-step` on the operator's yes (INV-0221).
+- **The ship question.** The agent ends `step: ship-question <line>` on an attended or conducted run that opened a pull request. `step-dispatch.md`'s `## The ship question` registers it, and **The answer** there states how the operator's yes starts `superdev:ship-step` (INV-0221).
 - **The afk ship start.** The agent ends `step: next ship <scope> --unattended` where `scope.js afk consent` covered the scope. `step-dispatch.md`'s **A next** dispatches the ship step unattended (INV-0225).

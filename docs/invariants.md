@@ -1982,3 +1982,12 @@ Statement: Every headless `claude -p` session the afk driver or the conductor st
 Breaks: silently
 Check: scripts/drift-check.js `headless-deadline` — every `claude -p --` in the conduct and afk skills is the command `scope.js child --deadline <…> --` runs; tests/scope-child.test.js — the verb's deadline stop
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js, plugin/lib/child-run.js, plugin/lib/run-supervision.js
+
+### INV-0260
+
+Class: process
+Concepts: Card, Required question, Composed question, Step agent
+Statement: superdev asks a **Card** only for a **Required question**. The question must fit one line and its labels must be one to five words. Its context goes in prose above the card. Every **Composed question** goes in prose. So does every required question that does not fit and every question asked where `AskUserQuestion` is absent or denied. Its options are listed and its answer is taken in the operator's words. A conducted run keeps its relayed stop. Asked in prose outside a conductor session, the ship question names a typed `/superdev:ship <slug>` as its yes. The `<slug>` is the run's slug. No other typed reply opens the merge (ADR 0338).
+Breaks: silently
+Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply outside a conducted run records no yes
+Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plugin/references/step-dispatch.md, plugin/skills/**

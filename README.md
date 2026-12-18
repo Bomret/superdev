@@ -34,7 +34,7 @@ docs to a knowledge base. It needs no other plugin.
   submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
   verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green. Where
   `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them.
-  Without that script, ship refuses while a check is pending, and you run `/superdev:ship <scope>` again once
+  Without that script, ship refuses while a check is pending, and you run `/superdev:ship <slug>` again once
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
@@ -121,6 +121,30 @@ through `submitted`, and a merged pull request goes to `/superdev:wrap-up` inste
 Work that would carry no `behavior` slice, such as a rename or a prose fix, can leave the chain: brainstorm at its
 hand-off and plan on a new plan offer to do it inline, in its own worktree on an `inline/<slug>` branch, with no
 slice store record, scope branch, or pull request.
+
+### Questions in prose
+
+superdev asks its interview questions in prose. Each one states the recommended answer and its reason, and you
+answer in your own words. superdev keeps the click card for short questions with fixed options, such as the release
+question or the permission mode. A question whose options are findings, drafts, or records goes in prose.
+
+To have superdev ask every question in prose, add a deny rule that names `AskUserQuestion` alone:
+
+```json
+{
+  "permissions": {
+    "deny": ["AskUserQuestion"]
+  }
+}
+```
+
+Put the rule in `~/.claude/settings.json` for every project, or in a project's `.claude/settings.local.json` for that
+project alone. The rule removes the card from all of Claude Code: from superdev, from every other plugin, and from
+Claude Code's own questions.
+
+In prose, the ship question names `/superdev:ship <slug>` as its yes. Type that command to merge. A typed "yes"
+merges nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
+option exactly as the question shows it.
 
 ### Running afk
 

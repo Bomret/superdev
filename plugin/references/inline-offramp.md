@@ -18,7 +18,7 @@
 
 ## 2. The question
 
-**One question.** Applies once the criterion holds. Ask one `AskUserQuestion` with two options, "inline here" and "continue superdev". Its text names the expected kind of change, mechanical, docs, or no code change, and the concrete reason the scope carries no `behavior` slice.
+**One question.** Applies once the criterion holds. Ask one question per `question-form.md` with two options, "inline here" and "continue superdev". Its text names the expected kind of change, mechanical, docs, or no code change, and the concrete reason the scope carries no `behavior` slice.
 
 - **No concrete reason** → ask no question. The calling skill goes on as without the off-ramp.
 - **"continue superdev"** → the calling skill goes on as without the off-ramp.

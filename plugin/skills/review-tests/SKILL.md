@@ -71,7 +71,7 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **The chained skip.** Applies under `--chained` when a timing command exists. Ask nothing and run no timing run: the run is `unmeasured`. Say so.
 
-**The ask.** Applies without `--chained` when a timing command exists. Say that a timing run is a full suite run and costs that suite's wall clock. Ask once with `AskUserQuestion`: proceed with the timing run (the default), or skip to `unmeasured`. This command has no `--unattended` mode.
+**The ask.** Applies without `--chained` when a timing command exists. Say that a timing run is a full suite run and costs that suite's wall clock. Ask once per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: proceed with the timing run (the default), or skip to `unmeasured`. The timing run is a costly run, so its **An acting question** rule holds, and any other reply skips to `unmeasured`. This command has no `--unattended` mode.
 
 **The timing run.** Applies once the operator proceeds. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test timing` in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`). The verb runs the section's command under a test slot; the section's command itself runs only through it. Build a duration table keyed by test, from per-test durations where the runner prints them, and otherwise from the total wall clock the verb's `test: timing ran <ms> ms` line reports, never from a clock measured around the background call. Give no duration the timing run did not print.
 
@@ -121,14 +121,14 @@ It reads `Unread: none` only when every part does.
 
 ## 5. Put the judgments to the operator
 
-**The chained labels.** Applies under `--chained`. Run no `AskUserQuestion`. Label every dead-or-ignored-test finding `fact` and every other cost finding `judgment`, in §4's order. Label every gap finding `judgment`, in §4's order and marked as a gap finding, and carry both rankings into §6.
+**The chained labels.** Applies under `--chained`. Ask no question. Label every dead-or-ignored-test finding `fact` and every other cost finding `judgment`, in §4's order. Label every gap finding `judgment`, in §4's order and marked as a gap finding, and carry both rankings into §6.
 
 **The round.** Applies without `--chained`.
 
 - **A dead or ignored test** → a fact. It reaches the intent with no question asked.
-- **Every other finding** → one `AskUserQuestion` call, with one multi-select question per audit that has judgments: cost findings ranked highest cost first, gap findings ranked by risk. Each question offers the highest-ranked findings it can hold and says in its text that a ticked box means the operator disagrees. No judgments in either audit → ask nothing.
-- **A ticked cost finding** → ask on its own what the test is there for. The operator names what it proves that nothing else does → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
-- **A ticked gap finding** → ask on its own where the case is covered, or why it needs no test. The operator names either → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
+- **Every other finding** → one question per audit that has judgments, per `question-form.md`, each taking several, one, or no picks: cost findings ranked highest cost first, gap findings ranked by risk. Each question offers the highest-ranked findings it can hold and says in its text that a picked finding means the operator disagrees. On a card, both questions go in one call, each multi-select. No judgments in either audit → ask nothing.
+- **A picked cost finding** → ask on its own what the test is there for. The operator names what it proves that nothing else does → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
+- **A picked gap finding** → ask on its own where the case is covered, or why it needs no test. The operator names either → drop it. Otherwise it survives, labelled `disputed`, carrying what they said.
 - **Findings past either question's capacity** → they reach the intent labelled `unconfirmed`.
 
 ## 6. Hand off to plan
