@@ -242,8 +242,13 @@ function get(cwd, args) {
   if (component === undefined && rec.mode) lines.push(`mode ${rec.mode}`);
   if (component === undefined) {
     if (rec.deadline === undefined) lines.push('deadline -');
-    else if (/^[1-9]\d*$/.test(rec.deadline) && Number(rec.deadline) <= MAX_DEADLINE_S) lines.push(`deadline ${rec.deadline}`);
-    else fail(`conduct get: the recorded deadline "${rec.deadline}" is no whole number of seconds from 1 to ${MAX_DEADLINE_S}; record one with scope.js conduct set ${label} deadline <seconds>`);
+    else {
+      try { deadlineSeconds(rec.deadline, 'conduct get'); } catch (e) {
+        if (!e.isRefusal) throw e;
+        fail(`conduct get: the recorded deadline "${rec.deadline}" is no whole number of seconds from 1 to ${MAX_DEADLINE_S}; record one with scope.js conduct set ${label} deadline <seconds>`);
+      }
+      lines.push(`deadline ${rec.deadline}`);
+    }
   }
   for (const [name, fields] of rec.components) {
     if (component !== undefined && name !== component) continue;
