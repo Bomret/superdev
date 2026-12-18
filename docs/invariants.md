@@ -1745,7 +1745,7 @@ Class: safety
 Concepts: Conductor, Conducted run, Afk run
 Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
 Breaks: silently
-Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
+Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off directly before `claude -p --`, or directly before the `scope.js child --deadline <x> --` verb that runs it
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
 
 ### INV-0233
@@ -1797,7 +1797,7 @@ Check: none — that a hint is never read as consent is a model behaviour; final
 
 Class: architecture
 Concepts: Steering entry, Conductor, Conducted run, Run lock
-Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process. A stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
+Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process, with one exception: the child-deadline supervisor that started the session's process ends it once the **Child deadline** passes (ADR 0336). An operator's stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
@@ -1973,3 +1973,12 @@ Statement: Any agent may merge, rebase, or pull on its own slice branch in its o
 Breaks: silently
 Check: none — prose assigns it; the after-step check and ship's covered-tip gate report a move it misses
 Paths: plugin/agents/**, plugin/references/implement-full.md
+
+### INV-0259
+
+Class: safety
+Concepts: Child deadline, Afk run, Conductor
+Statement: Every headless `claude -p` session the afk driver or the conductor starts or resumes runs under the child-deadline supervisor with the run's recorded **Child deadline**. A child that outlives it is stopped with its whole process tree, and its end is reported as a timeout, so no hung or runaway child holds its driver indefinitely (ADR 0336).
+Breaks: silently
+Check: scripts/drift-check.js `headless-deadline` — every `claude -p --` in the conduct and afk skills is the command `scope.js child --deadline <…> --` runs; tests/scope-child.test.js — the verb's deadline stop
+Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js, plugin/lib/child-run.js, plugin/lib/run-supervision.js

@@ -1,7 +1,8 @@
 name: cross-platform
 
-# Runs the knowledge-base template suite (`tests/publish-kb-templates.test.js`, ADR 0212) on each operating system for every pull
-# request to `main`. The full suite runs on Linux alone, in full-suite.yml.
+# Runs the knowledge-base template suite (`tests/publish-kb-templates.test.js`, ADR 0212) and the `child` verb's process-tree
+# suite (`tests/scope-child-tree.test.js`, ADR 0336) on each operating system for every pull request to `main`. The full suite
+# runs on Linux alone, in full-suite.yml.
 
 on:
   pull_request:
@@ -33,3 +34,4 @@ jobs:
       - if: runner.os == 'Windows'
         run: cygpath -w /usr/bin >> "$GITHUB_PATH"
       - run: node tests/publish-kb-templates.test.js
+      - run: node tests/scope-child-tree.test.js

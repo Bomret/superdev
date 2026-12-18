@@ -32,7 +32,7 @@ const steer = (cwd, component, action, extra = [], stdin = '') => conduct(cwd, [
 const participant = () => fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p-')));
 const started = (...components) => {
   const cwd = repo();
-  assert.ok(conduct(cwd, ['init', LABEL, '--mode', 'auto']).ok);
+  assert.ok(conduct(cwd, ['init', LABEL, '--mode', 'auto', '--deadline', '14400']).ok);
   for (const c of components) assert.ok(conduct(cwd, ['add', LABEL, '--component', c, '--path', participant()]).ok);
   return cwd;
 };
@@ -151,7 +151,7 @@ test('the conduct skill\'s every start and resume line carries SUPERDEV_STEER_FI
   const skill = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'skills', 'conduct', 'SKILL.md'), 'utf8');
   const lines = skill.split('\n').filter((l) => /claude -p --/.test(l) && /^cd '/.test(l));
   assert.strictEqual(lines.length, 2);
-  for (const l of lines) assert.match(l, /SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 claude -p /);
+  for (const l of lines) assert.match(l, /SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 node "\$\{CLAUDE_PLUGIN_ROOT\}\/scripts\/scope\.js" child --deadline <deadline> -- claude -p /);
   assert.match(skill, /\*\*The steering file\.\*\* Applies before every start and every resume[^\n]*`scope\.js conduct steer <L> --component <component> archive`/);
   assert.match(skill, /`scope\.js conduct steer <L> --component <component> hint[^\n]*operator's own typed words/);
   assert.match(skill, /never a relayed question's text/);

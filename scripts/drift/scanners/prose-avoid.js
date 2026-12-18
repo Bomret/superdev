@@ -537,10 +537,11 @@ function scanConductPermissionModes(root) {
 }
 
 // scanHeadlessBgWait(): the `headless-bg-wait` check (INV-0232). Every line of the conduct skill and the afk skill that
-// runs `claude -p --` sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so a headless session waits for its own background
+// runs `claude -p --` sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` directly before
+// `claude -p --` or directly before the `scope.js child --deadline <x> --` verb that runs it, so a headless session waits for its own background
 // work. A prose mention of a `claude -p` session carries no flag and is outside the check. It reads those two files.
 const HEADLESS_START = /\bclaude -p --/;
-const BG_WAIT_OFF = /\bCLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\s+claude -p --/;
+const BG_WAIT_OFF = /\bCLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\s+(?:node\s+"[^"]*scope\.js"\s+child\s+--deadline\s+\S+\s+--\s+)?claude -p --/;
 function scanHeadlessBgWait(root) {
   const gaps = [];
   for (const skill of HEADLESS_DRIVER_SKILLS) {
@@ -556,8 +557,30 @@ function scanHeadlessBgWait(root) {
   return gaps;
 }
 
+// scanHeadlessDeadline(): the `headless-deadline` check (INV-0259). Every `claude -p --` on a line of the conduct skill and
+// the afk skill is the command `scope.js child --deadline <…> --` runs: the verb's `--` stands directly before it. A
+// `claude -p --` after `;`, `&&`, or `|` outside the verb, and a verb without `--deadline`, fail. A prose mention of a
+// `claude -p` session carries no flag and is outside the check. It reads those two files.
+const UNDER_DEADLINE = /\bscope\.js"?\s+child\s+--deadline\s+\S+\s+--\s+$/;
+function scanHeadlessDeadline(root) {
+  const gaps = [];
+  for (const skill of HEADLESS_DRIVER_SKILLS) {
+    const text = readDoc(root, skill);
+    if (text === null) {
+      gaps.push(missingDoc(skill));
+      continue;
+    }
+    text.split('\n').forEach((line, i) => {
+      const starts = [...line.matchAll(/\bclaude -p --/g)];
+      if (starts.some((m) => !UNDER_DEADLINE.test(line.slice(0, m.index)))) gaps.push({ source: skill, line: i + 1 });
+    });
+  }
+  return gaps;
+}
+
 module.exports = {
   scanHeadlessBgWait,
+  scanHeadlessDeadline,
   scanConductPermissionModes,
   scanRetiredScopeTerms,
   scanObservationCausation,
