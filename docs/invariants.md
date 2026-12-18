@@ -1797,7 +1797,7 @@ Check: none — that a hint is never read as consent is a model behaviour; final
 
 Class: architecture
 Concepts: Steering entry, Conductor, Conducted run, Run lock
-Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process. A stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
+Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process, with one exception: the child-deadline supervisor that started the session's process ends it once the **Child deadline** passes (ADR 0336). An operator's stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
@@ -1973,3 +1973,12 @@ Statement: Any agent may merge, rebase, or pull on its own slice branch in its o
 Breaks: silently
 Check: none — prose assigns it; the after-step check and ship's covered-tip gate report a move it misses
 Paths: plugin/agents/**, plugin/references/implement-full.md
+
+### INV-0259
+
+Class: safety
+Concepts: Child deadline, Afk run, Conductor
+Statement: Every headless `claude -p` session the afk driver or the conductor starts or resumes runs under the child-deadline supervisor with the run's recorded **Child deadline**. A child that outlives it is stopped with its whole process tree, and its end is reported as a timeout, so no hung or runaway child holds its driver indefinitely (ADR 0336).
+Breaks: silently
+Check: scripts/drift-check.js — every `claude -p` command line in the conduct and afk skills runs under the supervisor verb with a deadline
+Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js
