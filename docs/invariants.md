@@ -527,7 +527,7 @@ Concepts: Triage record, Scope anchor
 Statement: A triage record's provenance names the scope branch and the scope anchor's reference, and never a pull-request URL.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
+Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/store-records.md
 
 ### INV-0063
 
