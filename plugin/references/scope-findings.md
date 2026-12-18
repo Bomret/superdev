@@ -137,7 +137,7 @@ capability the Definition of Done never named is a **deferred finding** (INV-025
    (`plan-contract.md` → *A shared anchor*), a finding whose fix belongs in a sibling repository gets its record under
    that sibling's Repository component, the component its slices on the anchor carry (the store document's **List an
    anchor's slices in every repository**), passed to the create in place of the configured one. That repository's
-   status and plan then offer it. When the run cannot tell which sibling the fix belongs in, ask the operator.
+   status and plan then offer it. When the run cannot tell which sibling the fix belongs in, ask the operator, per `question-form.md`.
    **`--unattended` and `--conducted`** → keep the record under this repository's own component, and name the finding
    and the open question in the run's report (INV-0038).
 4. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node

@@ -34,13 +34,13 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 
 **Flags follow a refusal.** Applies to every invocation of the script. Add a `--scope` that `$ARGUMENTS` did not name, `--allow-unmerged`, or `--allow-stale`, only after the script has refused for that flag's reason and the operator has answered. The first call never carries `--allow-unmerged` or `--allow-stale`.
 
-**More than one pending scope.** Applies when no `--scope` was given and the script exits nonzero listing every pending scope with its page count on stderr. Relay that list and ask which one to publish, without guessing. Once the operator answers, re-invoke the script with `--scope <the chosen slug>`.
+**More than one pending scope.** Applies when no `--scope` was given and the script exits nonzero listing every pending scope with its page count on stderr. Relay that list and ask which one to publish, per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`, without guessing. Once the operator answers, re-invoke the script with `--scope <the chosen slug>`.
 
-**An unmerged scope.** Applies when the refusal ends with `— nothing published (pass --allow-unmerged to publish anyway)`. The script publishes a scope whose run root is gone or whose ledger reads `shipped` or `closed`, and refuses this way for a run root whose ledger stands at a stage below `shipped`, is missing, carries no `**Stage:**` line, or reads a stage outside the stage vocabulary. Ask once, naming exactly what the script read.
+**An unmerged scope.** Applies when the refusal ends with `— nothing published (pass --allow-unmerged to publish anyway)`. The script publishes a scope whose run root is gone or whose ledger reads `shipped` or `closed`, and refuses this way for a run root whose ledger stands at a stage below `shipped`, is missing, carries no `**Stage:**` line, or reads a stage outside the stage vocabulary. Ask once per `question-form.md`, naming exactly what the script read.
 
 - **A stage below `shipped`** → offer `/superdev:ship <scope>` first, the step that records the merge, and `--allow-unmerged` as the alternative.
-- **`--allow-unmerged` confirmed** → re-invoke the same command with `--allow-unmerged` added.
-- **Declined** → publish nothing, delete nothing, and report that.
+- **`--allow-unmerged` confirmed** by an unambiguous yes (`question-form.md`'s **An acting question**) → re-invoke the same command with `--allow-unmerged` added.
+- **Declined**, or any other reply → publish nothing, delete nothing, and report that.
 
 **A stale scope.** Applies when the refusal ends with `nothing published, every page kept (pass --allow-stale to publish anyway)` and opens with `<ref> holds <n> commits past the merge stamp` (`1 commit past` for one commit) or with `could not check`. The script keeps every page staged. Dispatch `superdev:doc-reader` as a **publish-time dispatch**, handing it:
 
@@ -48,10 +48,10 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 - the base ref, `<remote>/<base>` where a remote is configured and `<base>` otherwise, as §1 read them
 - the commit list the refusal printed, or the `could not check` reason it printed
 
-The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line. A reader with no finding says so, and you relay that. Then ask the operator once:
+The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line. A reader with no finding says so, and you relay that. Then ask the operator once, per `question-form.md`:
 
-- **Publish anyway** → re-invoke the same command with `--allow-stale` added.
-- **Keep the pages staged** → publish nothing, delete nothing, and report that the operator corrects the staged pages by hand and re-runs `/superdev:publish-kb`. A re-run reaches the same stop, because the base is still past the stamp: dispatch the reader again over the corrected pages and ask once more.
+- **Publish anyway**, picked by an unambiguous yes (its **An acting question**) → re-invoke the same command with `--allow-stale` added.
+- **Keep the pages staged**, or any other reply → publish nothing, delete nothing, and report that the operator corrects the staged pages by hand and re-runs `/superdev:publish-kb`. A re-run reaches the same stop, because the base is still past the stamp: dispatch the reader again over the corrected pages and ask once more.
 - **A denied `doc-reader`** → relay the refusal's reason, say the pages went unread, and ask the same question.
 
 ## 3. Every other refusal

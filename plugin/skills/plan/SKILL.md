@@ -42,6 +42,8 @@ Applies to every start. You turn an intent into **independently-green vertical s
 
 **Closing.** Applies to every message this command ends on: the last act, every refusal and stop before or after `open`, the inline off-ramp, and any other end with a Next block. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. After a successful worktree cut on §1's inline off-ramp, close it per that file's `## The inline exit` instead. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
+**Asking.** Applies to every question this command asks the operator, the interview's and the plan kind's included. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
+
 ## 0. Config
 
 **The slice store.** Applies to every start. Read the store document and the plan document. Either missing → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Either still missing once setup returns, as when the operator declined its seed-gap offer → stop before the interview: name the missing document, and end on the Next block with a `Blocked:` line naming it and `/superdev:setup` in the fence.
@@ -108,7 +110,7 @@ A new-feature plan loads neither reference.
 - **Absorbed records.** List the open scope anchors with the store document's `## Scope anchor` **List the candidates** call, keeping the open anchors its **Recognise one** rule yields. Read each one's Absorbs line with its `## Scope anchor` **Read an anchor's Absorbs line** call. A record such a line names is absorbed: say which anchor absorbs it and offer it no more.
 - **No Absorbs line described.** A store document that describes no Absorbs line → list the matches without asking, absorb none, and name `/superdev:setup`, which offers the store document its missing section.
 - **The named record.** A record **The named triage record** names joins the matches, and the two rules above apply to it first. A named record they leave open is absorbed without the offer, as an absorbed pick.
-- **The offer.** Ask one `AskUserQuestion`, multi-select, offering every remaining match, with the question text naming any match the option list cannot hold. No match asks no question. The operator picks which records to absorb.
+- **The offer.** Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`, offering every remaining match as a pick, several, one, or none. On a card it is multi-select, and its question text names any match the option list cannot hold. No match asks no question. The operator picks which records to absorb.
 - **An absorbed pick.** Cite its reference in exactly one Definition-of-Done criterion as `(triage <reference>)`, such as `(triage #611)`. One criterion may cite several records of one class, one parenthesis each. That form marks an absorbed pick only, so name any other record without it, and absorb no record the operator did not pick and the argument did not name. §6's anchor check holds this rule through `scope.js dod-check`.
 
 **The interview.** Applies to every plan, as the **main event**. Read `${CLAUDE_PLUGIN_ROOT}/references/cross-exam.md` and run the interview by it. Walk the whole design tree, one recommended-answer question at a time, exploring the code instead of asking wherever you can, until the tree is exhausted and the picture is shared, and reach slicing only with a fully pinned design.
@@ -344,7 +346,7 @@ A triage record already written is amended instead, through the store's own `## 
 - **The map.** One `<key> <component>` line per slice: every drafted slice id with its `repository` component, and on an append every existing slice's store reference with its component.
 - **The edges.** One `<from> <to>` line per `depends-on` (`<from>` blocked by `<to>`), each pair once, with ` gate` appended to each edge a `**Gate:**` line marks (§4's **A cross-repository gate**). On an append, an existing slice's `depends-on` links and `**Gate:**` lines come from the store document's **Read a slice** and **Read a slice's gates** calls (`${CLAUDE_PLUGIN_ROOT}/references/plan-extend.md` → *The ownership check*).
 - **A named owner.** A refusal reading `owner <component>: tag it with <keys>` → retag that line to those keys, changing only its tag, and run the check again.
-- **`ask the operator`.** One `AskUserQuestion` for that line, the recommended answer first: mark a gate (§4's **A cross-repository gate**), or name the owner. Then retag the line, or rebuild the edges with the new gate, and run the check again.
+- **`ask the operator`.** One question for that line per `question-form.md`, the recommended answer first: mark a gate (§4's **A cross-repository gate**), or name the owner. Then retag the line, or rebuild the edges with the new gate, and run the check again.
 
 **Epic visuals.** Applies to an epic. Apply plan-authoring.md's *Epic visuals* → *When to write them* and write `## Slice graph` and/or `## Touch map` into the epic body, the touch map from §4's file list. Say which you wrote and why, in one line, in the verdict format that section shows. Fix a genuine dependency error the drawing exposes, and re-cut nothing for looks.
 

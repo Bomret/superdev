@@ -80,7 +80,7 @@ artifact by that absolute path: `<run-root>/ledger.md`, `<run-root>/dod.md`, `<r
 **candidate set** (CONTEXT.md), and this cascade resolves it.
 
 - **Exactly one candidate** → use it.
-- **Several candidates** → list each one with its stage, and ask the operator which one to use. **`--unattended`** →
+- **Several candidates** → list each one with its stage, and ask the operator which one to use, per `question-form.md`. **`--unattended`** →
   block instead of asking, per `## Unattended`, naming the candidates found. **`--conducted`** → a relayed stop
   instead, per `## Conducted`.
 - **No candidate** → report that none exists, with every run root the repository holds and its stage, and stop. Never
@@ -97,7 +97,7 @@ names `merged` and `documented-unreviewed`. Run `node "${CLAUDE_PLUGIN_ROOT}/scr
 verdict:
 
 - **`one <slug> <stage>`** → exactly one candidate. Use it.
-- **`several`** → one `<slug> <stage>` line per candidate follows. List them and ask the operator, or block under
+- **`several`** → one `<slug> <stage>` line per candidate follows. List them and ask the operator per `question-form.md`, or block under
   `--unattended` or relay under `--conducted`, per the cascade.
 - **`none`** → one `<slug> <stage>` line per run root the repository holds follows, the stage reading `absent` where
   the ledger names none and `unreadable` where it cannot be read or names a stage outside the ledger's stages. Report
@@ -216,7 +216,7 @@ nearest and written `<n>m`:
   Proceed.
 - **`live <age> <stage> <lock content>`** → a lock under an hour old at any other stage, a lock dated in the future
   included, or a lock whose holder session `claude agents --json` lists: a live implement run (`CONTEXT.md`). Attended: name the lock's age and content and the ledger's stage, and
-  ask whether to continue. Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
+  ask whether to continue, per `question-form.md`: only an unambiguous yes continues (its **An acting question**). Unattended: block, per `## Unattended`. Conducted: a relayed stop, per `## Conducted`.
 - **A lock that is no regular file, or cannot be read**, at any stage, `planned` included → the verb refuses with one
   line naming it. Surface that line and stop.
 

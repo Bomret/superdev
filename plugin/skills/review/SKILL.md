@@ -230,7 +230,7 @@ Unread: [none | <path>, … | not reported | not run — <reason>]
 - The subject has a reviewed tip (§1's reviewed-tip concept).
 - No branch `review-fix/<git rev-parse --short=12 <tip>>` exists yet. An existing one is named in the report, and no second fix is offered. Where it still points at the tip, the report names the `git branch -D review-fix/<short>` that brings the offer back. Where `git worktree list` shows that branch checked out, the report first names `git worktree remove --force <path>`, with the worktree's path as that list shows it, because git deletes no branch a worktree has checked out. Where it carries commits beyond the tip, the report names those commits and leaves the choice of keeping or deleting them to the operator.
 
-**The inline-fix question.** Applies when the gate holds. Ask one `AskUserQuestion`: fix the Minors inline, or leave them. On yes, read `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md` and follow it to its report.
+**The inline-fix question.** Applies when the gate holds. Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: fix the Minors inline, or leave them. On yes, read `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md` and follow it to its report.
 
 **Apply nothing otherwise.** Applies to an ad-hoc review outside the inline fix. Apply no change to the reviewed tree. Never edit, commit, or merge yourself, however small the fix looks.
 

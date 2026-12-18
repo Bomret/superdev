@@ -36,7 +36,7 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 **The record.** Run `scope.js afk get`.
 
 - **`absent`, or `status ended`** → no run is recorded: go to §2.
-- **`status running`** → ask once through `AskUserQuestion`: `Resume the recorded run` or `Discard it`. The question names the `started` time `afk get` printed, and says that a driver still live in another session should be stopped first: either answer makes that driver's next write refuse, and a resume settles its running anchor as interrupted while that anchor's child may still work. Discard runs `scope.js afk end --run '<id>'` with the id of the `run` line, starts nothing, and ends with one line saying so. Resume runs `scope.js afk resume --run '<id>'` with the same id, takes `<run>` from the `run <id>` line it prints, and goes to §5. A refusal of either call ends the run, naming it.
+- **`status running`** → ask once per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: `Resume the recorded run` or `Discard it`. Both options act, so its **Every option acts** and **An acting question** rules hold. The question names the `started` time `afk get` printed, and says that a driver still live in another session should be stopped first: either answer makes that driver's next write refuse, and a resume settles its running anchor as interrupted while that anchor's child may still work. Discard runs `scope.js afk end --run '<id>'` with the id of the `run` line, starts nothing, and ends with one line saying so. Resume runs `scope.js afk resume --run '<id>'` with the same id, takes `<run>` from the `run <id>` line it prints, and goes to §5. A refusal of either call ends the run, naming it.
 - **A refusal naming a damaged record** → print it and stop. A damaged record reads as no run on no path.
 
 ## 2. The survey
@@ -60,7 +60,7 @@ The afk set is the anchors that remain. Order them by dependency, then oldest fi
 Applies once §2 froze a set. An empty set ends with the names §2 collected and no record.
 
 1. Print the set in order, one line per anchor with its key, Scope name, and title (as quoted text), then each left-out anchor with its reason.
-2. Ask the permission mode once through `AskUserQuestion`: `auto` first and marked recommended, then `acceptEdits`, then `default`. Offer no other mode.
+2. Ask the permission mode once per `question-form.md`: `auto` first and marked recommended, then `acceptEdits`, then `default`. Offer no other mode.
 3. Read the installed version.
 4. Run `scope.js afk init --mode <mode> --version '<version>'`, with `--filter '<filter>'` where one was given (a bare change type as given, a reference as its anchor's Scope name), and one `--anchor '<key>:<scope name>'` per set anchor in the printed order. Take `<run>` from the `run <id>` line it prints. A refusal, such as a second running record, ends the run, naming it. Init refuses a set in which two anchors share a slug, under two change types or under one Scope name, because one slug names one run root, and the refusal names both anchors.
 

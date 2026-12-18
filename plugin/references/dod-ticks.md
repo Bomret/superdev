@@ -118,7 +118,7 @@ note, whatever box each shows.
 - **Observed true** → `met: <evidence>`.
 - **Observed false** → `not met: <the observation>`, ending in the repair citation (`shipped-run.md`'s `## Routing a
   shipped run`).
-- **Not observable** → ask the attended operator. *verified* writes `met:` with the answer as the evidence, *false*
+- **Not observable** → ask the attended operator, per `question-form.md`. *verified* writes `met:` with the answer as the evidence, *false*
   writes `not met: <the answer>` ending in the repair citation, *accept as unverifiable* writes `accepted: <the
   operator's reason>`, and *later* leaves the line unchanged.
 - Each verdict goes through `scope.js dod-line`, which redraws the line's box from the verdict. A settled line is

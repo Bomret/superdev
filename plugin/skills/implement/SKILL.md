@@ -82,6 +82,8 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **`--conducted`.** Applies before anything else, beside `--unattended`. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with `--unattended` before any write, naming both. Read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it: every `--unattended` rule applies, and each point where this command or its playbook says "Under `--unattended`, block" or "**`--unattended` → block**" is a relayed stop. The session id is `${CLAUDE_SESSION_ID}`. A denial carrying the operator's stop reason ends the run as **A stop** states, on `conducted: stopped`, and a later `conducted: continue` resumes it per **Resuming**.
 
+**Asking.** Applies to every question this command or its playbook asks the operator. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives. Each "implement anyway" ask overrides a release signal, an anchor wait, or a claim, so its **An acting question** rule holds.
+
 **The config.** Applies to every start. Read `docs/agents/issue-tracker.md` (slice store), `docs/agents/code-management.md` (code host), `docs/agents/documentation.md` (documentation convention), `docs/agents/knowledge-base.md` (optional KB), and `docs/agents/verification.md` (test command).
 
 - **Slice store or code host missing** → call the Skill tool with `superdev:setup` (no argument: the full setup), then continue. Under `--unattended`, block.
