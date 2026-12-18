@@ -167,6 +167,37 @@ test('Under a conducted lock the exact yes label records yes while a ship questi
   assert.strictEqual(verdict(roots.alpha), 'yes');
 });
 
+test('A conducted yes label with surrounding whitespace records yes, and a prompt holding more or less than the label records nothing.', () => {
+  for (const padded of [YES + '\n', '  ' + YES, ' ' + YES + ' \n']) {
+    const { top, roots } = repo([['alpha', 'submitted']]);
+    fs.writeFileSync(path.join(roots.alpha, 'run.lock'), `conducted ${SESSION}\n`);
+    pending(roots.alpha);
+    prompted(top, padded, [entry({ content: padded })], { session_id: SESSION });
+    assert.strictEqual(verdict(roots.alpha), 'yes', JSON.stringify(padded));
+  }
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  fs.writeFileSync(path.join(roots.alpha, 'run.lock'), `conducted ${SESSION}\n`);
+  pending(roots.alpha);
+  for (const text of [YES + '\nplease', 'ok ' + YES, YES.slice(0, -1) + '\n', YES.slice(0, 5)]) prompted(top, text, [entry({ content: text })], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
+test('A label registered with trailing whitespace matches its trimmed prompt, and the answer path accepts a padded label.', () => {
+  const a = repo([['alpha', 'submitted']]);
+  fs.writeFileSync(path.join(a.roots.alpha, 'run.lock'), `conducted ${SESSION}\n`);
+  pending(a.roots.alpha, QUESTION, YES + ' \n');
+  prompted(a.top, YES, [entry({ content: YES })], { session_id: SESSION });
+  assert.strictEqual(verdict(a.roots.alpha), 'yes');
+  const b = repo([['beta', 'submitted']]);
+  pending(b.roots.beta);
+  answered(b.top, { [QUESTION]: YES + '\n' });
+  assert.strictEqual(verdict(b.roots.beta), 'yes');
+  const c = repo([['gamma', 'submitted']]);
+  pending(c.roots.gamma);
+  answered(c.top, { [QUESTION]: YES + ' extra' });
+  assert.strictEqual(verdict(c.roots.gamma), 'none');
+});
+
 test('The exact yes label typed outside a conducted run records nothing.', () => {
   const { top, roots } = repo([['alpha', 'submitted']]);
   fs.writeFileSync(path.join(roots.alpha, 'run.lock'), 'implement abcdef\n');
@@ -320,7 +351,7 @@ test('consent pending refuses a missing flag, a missing or empty question file, 
   assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', file, '--yes', YES, 'extra']).ok);
   const q = path.join(dir, 'q-label.txt');
   fs.writeFileSync(q, QUESTION + '\n');
-  for (const label of ['conducted: continue', 'conducted: resync']) assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', label]).ok, label);
+  for (const label of ['conducted: continue', ' conducted: resync\n']) assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', label]).ok, label);
 });
 
 test('The consent record kind is a trace kind `trace --kind consent` filters.', () => {
