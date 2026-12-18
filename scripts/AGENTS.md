@@ -111,8 +111,9 @@ The test paths come from the tip commit's `verification.md`. `isTestPath` of `li
    selector run there, and when the latest run there reads `unknown`.
 2. The **file carry** holds when every changed path is Markdown or a test-path file that exists at the tip and that an earlier
    `path` run record names. A passing clean file run of each such test file from the tree root, at the tip, is the evidence, and no
-   run there failed or reads `unknown`. A helper never takes this rung: a `test path --since` line ends in a `since=<ref>` field
-   and names no file, so neither an earlier `--since` line nor the carry run's own qualifies a helper.
+   run there failed or reads `unknown`. A helper never takes this rung: a `test path --listed` line ends in a `since=<ref>` field
+   and names no file, as does a `test path --since` line an older release wrote, so no such earlier line qualifies a helper,
+   and neither does the carry run's own.
 3. The **selector carry** (ADR 0175) judges any other range. The tip's `docs/agents/verification.md` declares the selector in a
    `## Complete selector` section: its first fence is the selector's command, each list item names one selector file in
    backticks, and a listed directory covers every path under it. `completeSelector` of `lib/verification.js` reads the section.
@@ -260,18 +261,24 @@ git repository included. `--count` prints the number of Staged pages in that dir
 working tree.
 
 `test full|timing`, `test path <file>… -- <command>`, and
-`test path --since <ref> -- <command>` run a test command through `sh -c`, `sh` resolved from PATH (ADR 0150), and append one
+`test path --listed <ref> <file>… -- <command>` run a test command through `sh -c`, `sh` resolved from PATH (ADR 0150), and append one
 `run` record carrying the command's own exit status, an **Observed run** (CONTEXT.md, ADR 0127, INV-0117). `lib/trace-log.js`'s
 header comment states the record's fields: among them the run's duration in whole milliseconds (ADR 0182), the raw command as
 typed, and the **directory field**: the directory the command ran in, relative to the run tree's root, `/`-separated, `.` at the root, and `..` or an absolute path outside the tree (ADR 0232). `scope.js` records the command verbatim, and the run-state ref publishes the trace. Pass a secret through the environment, never through an argument. The verb
 streams the command's output and exits with its status. `full` runs the command
-`docs/agents/verification.md` configures, as written. `focused` and `whole` are refused with a message naming `test path` and `test full`, run nothing, and write no line (ADR 0313). `timing` runs the **Timing command** (CONTEXT.md) from the tree root. The command is the first backtick span under `## Timing command` outside every fence. The kind takes no further argument, `--since` included. It refuses, naming `## Timing command`, where `verification.md`, the section, or the span is missing. It records the kind `timing`, which no gate reader's kind list holds (INV-0017). The run configuration leaves the span out (ADR 0230). Once its command ends, it prints `test: timing ran <ms> ms` on stderr. The slot wait is in neither the printed value nor the run record. Where a run record is written, its duration equals the printed `<ms>`. A timing run outside a run tree prints the line and records none. A signal-ended run and a command that could not start print none. `/superdev:review-tests` runs its timing run through this kind (ADR 0291). `path --since <ref>` takes
-the set from git at the tree root (ADR 0259): `git diff --name-only --no-renames -z <ref>` against the working tree under
-`diff.relative=false` and `core.quotePath=false`, plus `git ls-files --others --exclude-standard -z`, each path relative to the
-tree root. `path --since` keeps the paths the test-path rule matches that
-exist, each spelled as the current directory reaches it, appends them to the command, and records them. It refuses paths
-beside the ref, a missing ref, a ref starting with `-`, a ref that resolves to no commit, and an empty set, and runs and records
-nothing. An empty set never runs the full command. `path <file>… -- <command>` runs the
+`docs/agents/verification.md` configures, as written. `focused` and `whole` are refused with a message naming `test path` and `test full`, run nothing, and write no line (ADR 0313). `timing` runs the **Timing command** (CONTEXT.md) from the tree root. The command is the first backtick span under `## Timing command` outside every fence. The kind takes no further argument, `--since` included. It refuses, naming `## Timing command`, where `verification.md`, the section, or the span is missing. It records the kind `timing`, which no gate reader's kind list holds (INV-0017). The run configuration leaves the span out (ADR 0230). Once its command ends, it prints `test: timing ran <ms> ms` on stderr. The slot wait is in neither the printed value nor the run record. Where a run record is written, its duration equals the printed `<ms>`. A timing run outside a run tree prints the line and records none. A signal-ended run and a command that could not start print none. `/superdev:review-tests` runs its timing run through this kind (ADR 0291). `test files --since <ref>` lists the changed test files
+(ADR 0259, ADR 0335). It takes the set from git at the tree root: `git diff --name-only --no-renames -z <ref>` against the
+working tree under `diff.relative=false` and `core.quotePath=false`, plus `git ls-files --others --exclude-standard -z`, each
+path relative to the tree root. It keeps the paths the test-path rule matches that exist, and prints each on its own stdout
+line, spelled as the current directory reaches it, `/`-separated. An empty set prints nothing and exits 0. It branches before
+any run-tree read, so it takes no test slot, reads no ledger, and writes no record. It refuses a missing `--since`, a missing,
+empty, or dash-led ref, a ref that resolves to no commit, any other argument, and a git failure, with empty stdout.
+`path --listed <ref> <file>… -- <command>` runs the command as given and appends nothing. Its record names the files as given
+and carries `since: <ref>`, so the carry reads it as naming no file. `--listed` stands first. It refuses a ref as `test files`
+does, a second `--listed`, one after a file, a `--since` beside it, and every refusal of the plain form, before any run or
+record. `--listed` is a value flag of `scope.js`, so `--listed -h` reaches the dash-led-ref refusal. A `--since` among
+`test path`'s file arguments, at any position, is refused with a message naming `test files --since` and
+`test path --listed`, before any slot, run, or record. `path <file>… -- <command>` runs the
 command as given, from the current directory, against the test files its caller names, and classifies nothing (ADR 0227). It
 records the kind `path`, the files, and the command as typed. A status the command shape hides from the test, such as a pipe without
 `pipefail`, records `unknown`. `test --` without files, a missing file, a missing command, and a kind with no configured command
