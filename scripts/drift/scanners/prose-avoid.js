@@ -557,8 +557,30 @@ function scanHeadlessBgWait(root) {
   return gaps;
 }
 
+// scanHeadlessDeadline(): the `headless-deadline` check (INV-0259). Every `claude -p --` on a line of the conduct skill and
+// the afk skill is the command `scope.js child --deadline <…> --` runs: the verb's `--` stands directly before it. A
+// `claude -p --` after `;`, `&&`, or `|` outside the verb, and a verb without `--deadline`, fail. A prose mention of a
+// `claude -p` session carries no flag and is outside the check. It reads those two files.
+const UNDER_DEADLINE = /\bscope\.js"?\s+child\s+--deadline\s+\S+\s+--\s+$/;
+function scanHeadlessDeadline(root) {
+  const gaps = [];
+  for (const skill of HEADLESS_DRIVER_SKILLS) {
+    const text = readDoc(root, skill);
+    if (text === null) {
+      gaps.push(missingDoc(skill));
+      continue;
+    }
+    text.split('\n').forEach((line, i) => {
+      const starts = [...line.matchAll(/\bclaude -p --/g)];
+      if (starts.some((m) => !UNDER_DEADLINE.test(line.slice(0, m.index)))) gaps.push({ source: skill, line: i + 1 });
+    });
+  }
+  return gaps;
+}
+
 module.exports = {
   scanHeadlessBgWait,
+  scanHeadlessDeadline,
   scanConductPermissionModes,
   scanRetiredScopeTerms,
   scanObservationCausation,

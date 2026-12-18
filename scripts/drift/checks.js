@@ -53,6 +53,7 @@ const {
   scanNoCiWait,
   scanConductPermissionModes,
   scanHeadlessBgWait,
+  scanHeadlessDeadline,
   scanDeriveNoDod,
   scanInvariantRegisterJoin,
   scanRootNoInventory,
@@ -237,6 +238,12 @@ module.exports = [
     ok: 'every `claude -p --` command line in the conduct skill and the afk skill sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` (INV-0232)',
     run: scanHeadlessBgWait,
     format: (g) => `plugin/${g.source}:${g.line} starts \`claude -p\` without \`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0\` — the session would stop its background subagents ten minutes after its last turn (INV-0232)`,
+  },
+  {
+    id: 'headless-deadline',
+    ok: 'every `claude -p --` in the conduct skill and the afk skill is the command `scope.js child --deadline <…> --` runs (INV-0259)',
+    run: scanHeadlessDeadline,
+    format: (g) => `plugin/${g.source}:${g.line} starts \`claude -p\` outside \`scope.js child --deadline <…> --\` — a hung child would hold its driver without limit (INV-0259)`,
   },
   {
     id: 'no-base-branch-commit',

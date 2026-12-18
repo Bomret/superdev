@@ -1745,7 +1745,7 @@ Class: safety
 Concepts: Conductor, Conducted run, Afk run
 Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
 Breaks: silently
-Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off
+Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off earlier on that line
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
 
 ### INV-0233
@@ -1980,5 +1980,5 @@ Class: safety
 Concepts: Child deadline, Afk run, Conductor
 Statement: Every headless `claude -p` session the afk driver or the conductor starts or resumes runs under the child-deadline supervisor with the run's recorded **Child deadline**. A child that outlives it is stopped with its whole process tree, and its end is reported as a timeout, so no hung or runaway child holds its driver indefinitely (ADR 0336).
 Breaks: silently
-Check: scripts/drift-check.js — every `claude -p` command line in the conduct and afk skills runs under the supervisor verb with a deadline
+Check: scripts/drift-check.js `headless-deadline` — every `claude -p --` in the conduct and afk skills is the command `scope.js child --deadline <…> --` runs; tests/scope-child.test.js — the verb's deadline stop
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/afk-record.js, plugin/lib/conduct-record.js
