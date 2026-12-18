@@ -21,7 +21,7 @@ by an **Anchor dependency**, costs one plan interview per feature and splits the
   anchor-state rules, and recommends waiting while it is open. A predecessor that is an intent record resolves through
   the fixed `Planned: <anchor reference> (<scope name>)` line that settling a seeded record posts. Every reference is written in the store's own form.
 - **Abandon names the waiting links.** Abandoning an anchor lists the open link records whose Predecessor line names
-  it, and closes none.
+  it or an intent record its Intent line names, and closes none.
 
 **Considered options.**
 

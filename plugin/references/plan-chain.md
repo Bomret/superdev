@@ -3,9 +3,8 @@
 The **chain** procedure of `/superdev:plan`: cut a large plan into a **Chain** of features at the breakdown, plan the
 first **Chain link** as an ordinary scope, and hand every later link on as an intent record carrying a **Predecessor
 line** (`CONTEXT.md`, ADR 0340). `skills/plan/SKILL.md` §5 reads this only when it proposes a cut, and §1 reads its last section only for a picked link.
+No later command reads a chain: each link is an ordinary feature once a plan files its scope.
 
-- **The chain** → several features, each reaching `<base>` through its own pull request. No later command reads a
-  chain: each link is an ordinary feature once a plan files its scope.
 ## The cut
 
 **When a cut is proposed.** Applies at §5's breakdown of a new plan with two or more slices on one repository, whose
@@ -84,7 +83,8 @@ link in chain order through `references/intent-handoff.md`'s `## Write, confirm,
   any `(triage <reference>)` citation kept.
 - **Rough scope + non-goals** → the cut slices' titles, one line each, marked as a starting cut for the link's own
   plan, and every prototype branch a cut slice's `spec` named, as plain text. Then the non-goals that bound this link.
-- **A finding id** → one from a seeded sweep or review-tests record is cited `#<original record> F<n>`.
+- **A finding id** → one from a seeded sweep or review-tests record is cited `#<original record> F<n>`. A plan seeded
+  from the link treats it as `references/intent-handoff.md`'s `## Finding ids` states.
 
 Leave out every `Design sketch:` line and every `Prototype:` line. Leave out every dropped direction and every
 commitment this plan already gave a durable home (INV-0002).
@@ -126,17 +126,18 @@ document's `## Intent record` **Read its comments** call, oldest first. A commen
 `Planned: <anchor reference> (<scope name>)` names an anchor the record was planned into, and one opening with
 `Abandoned: <anchor reference> (<scope name>)` names an anchor abandoned since.
 
-- **The planned anchors** → every anchor a `Planned:` comment names that no later `Abandoned:` comment names. Judge
-  each as an anchor predecessor above. The predecessor is `open` while any of them is open, and takes the open branch's
-  question once, naming each open anchor. Otherwise each abandoned one is named as the abandoned branch names it, and
-  every other one gets its one line.
-- **No planned anchor, the record open** → name it as not yet planned, and go on.
-- **No planned anchor, the record closed** → unresolvable. An inline off-ramp's settle, a close by hand, an abandon,
-  and a comment in an older free-form wording each leave a closed record with no qualifying `Planned:` line.
+- **The planned anchors** → every anchor a `Planned:` comment names. An anchor a later `Abandoned:` comment also names
+  reads as abandoned, and every other one is judged as an anchor predecessor above. The predecessor is `open` while any
+  non-abandoned one is open, and takes the open branch's question once, naming each open anchor. Otherwise each
+  abandoned one is named as the abandoned branch names it, and every other one gets its one line.
+- **No `Planned:` comment, the record open** → name it as not yet planned, and go on.
+- **No `Planned:` comment, the record closed** → unresolvable. An inline off-ramp's settle, a close by hand, and a
+  comment in an older free-form wording each leave a closed record with no qualifying `Planned:` line.
 
 **A file predecessor.** Applies to a predecessor that is a local intent file's slug. A file
-`.superdev/brainstorm/<slug>.md` present in the invoking checkout → name it as not yet planned, and go on. No such file
-→ unresolvable.
+`.superdev/brainstorm/<slug>.md` present in the invoking checkout → name it as not yet planned, and go on (a scope may
+already be filed from it: a seeded file stays only while its intent is not fully planned). No such file → unresolvable,
+with the reason that the file is gone from this checkout and may have been planned or never existed here.
 
 **Unresolvable.** Applies to every case above that reads unresolvable, and to a read that fails, and to a store
 document without the call a case needs, **Read a slice** or **Read its comments**. Say in one line that the predecessor

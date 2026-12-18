@@ -40,6 +40,9 @@ number.
   the anchor as the store reference, its Scope name, and the word abandoned. A
   part that anchor planned reads as unplanned again.
 - A brainstorm intent carries no ids: it has no findings list.
+- A **Chain link** record numbers no findings of its own. A finding id it carries, cited `#<original record> F<n>`
+  (`references/plan-chain.md`'s `## The link records`), is an id cited against another record, so a plan seeded from
+  the link lists none as unplanned.
 
 ## Write, confirm, then delete
 
