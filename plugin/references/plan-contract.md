@@ -253,7 +253,7 @@ name** (`## Scope name`). It is **anchor-only**, and sits outside the Definition
 #<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**, and
 an absent line reads as no absorbed records, never as an error.
 
-- `/superdev:plan` writes it when the operator absorbs records. An append that absorbs more revises the line in place.
+- `/superdev:plan` writes it when the plan absorbs records. An append that absorbs more revises the line in place.
 - `/superdev:plan`'s connect step then writes to each record the line newly names, through the plan document's `## Absorbed records`
   **Connect an absorbed record** call. Append mode's single-slice promotion connects every record the moved line names
   to the new epic.
