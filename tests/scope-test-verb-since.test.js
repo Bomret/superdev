@@ -5,9 +5,9 @@
 const { test, after } = require('node:test');
 require('./fixture-git');
 
-// Suite for plugin/scripts/scope.js's ref-taking test forms, `test path --since <ref> -- <command>`, `test selector --since <ref>`,
-// `test files --since <ref>`, and `test path --listed <ref> <file>… -- <command>`: the changed-path set taken from a ref, what each
-// records, and what each refuses (ADR 0259, ADR 0335, INV-0017).
+// Suite for plugin/scripts/scope.js's ref-taking test forms, `test selector --since <ref>`, `test files --since <ref>`, and
+// `test path --listed <ref> <file>… -- <command>`, and the refused `test path --since`: the changed-path set taken from a ref, what
+// each records, and what each refuses (ADR 0259, ADR 0335, INV-0017).
 
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -19,7 +19,7 @@ after(() => {
   end();
 });
 
-const { S, verif, sh, verb, lines, reset, traceFile, end } = testVerbFixture();
+const { S, root, verif, sh, verb, lines, reset, traceFile, end } = testVerbFixture();
 const write = (rel, text = 'x') => {
   fs.mkdirSync(path.dirname(path.join(S, rel)), { recursive: true });
   fs.writeFileSync(path.join(S, rel), text);
@@ -45,82 +45,32 @@ write('lib/ünï.js');
 write('ignored.txt');
 
 let r, e;
-test('From a subdirectory, and with `diff.relative=true`, `path --since` finds the same tree-root-relative test file.', () => {
-  sh(S, ['config', 'diff.relative', 'true']);
-  sh(S, ['config', 'core.quotePath', 'true']);
-  reset();
-  r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
-  assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<../tests/new.test.js>'], 'a subdirectory caller under diff.relative gets the same root-relative set');
-  assert.deepEqual(lastRun().files, ['../tests/new.test.js'], 'and records it as the cwd reaches it');
-  sh(S, ['config', '--unset', 'diff.relative']);
-  sh(S, ['config', '--unset', 'core.quotePath']);
-});
-
-test('`path --since` runs over the changed test-path files that exist, appended to the command, and records them.', () => {
-  reset();
-  r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n']);
-  assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<tests/new.test.js>'], 'only the existing changed test file reaches the command');
-  e = lastRun();
-  assert.equal(e.run, 'path');
-  assert.deepEqual(e.files, ['tests/new.test.js'], 'the path run names the test file, not the deleted one');
-  assert.equal(e.dir, '.', 'from the tree root');
-  assert.equal(e.since, base, 'the record holds since, so the carry counts it as naming no file');
+test('`path --since` is refused at any position, naming `test files --since` and `test path --listed`, with no record or tail.', () => {
+  for (const argv of [
+    ['path', '--since', base, '--', 'echo', 'RAN'],
+    ['path', 'tests/new.test.js', '--since', base, '--', 'echo', 'RAN'],
+    ['path', '--since', '--', 'echo', 'RAN'],
+  ]) {
+    reset();
+    fs.rmSync(path.join(root, 'tails'), { recursive: true, force: true });
+    r = verb(argv);
+    assert.notEqual(r.status, 0, argv.join(' ') + ' is refused');
+    assert.match(r.stderr, /--since is refused; list the files with `test files --since <ref>` and run `test path --listed <ref> <file>… -- <command>`/, argv.join(' ') + ': ' + r.stderr);
+    assert.ok(!r.stdout.includes('RAN'), argv.join(' ') + ': nothing runs');
+    assert.deepEqual(lines(), [], argv.join(' ') + ': nothing is recorded');
+    assert.ok(!fs.existsSync(path.join(root, 'tails')), argv.join(' ') + ': no tail');
+  }
+  // A plain file run still holds no since.
   reset();
   assert.equal(verb(['path', 'tests/new.test.js', '--', 'true']).status, 0);
   assert.equal(lastRun().since, undefined, 'an explicit file run holds no since');
-  // From a subdirectory the command gets the file as the cwd reaches it, and the run records that spelling and the directory.
-  reset();
-  r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n'], { cwd: path.join(S, 'lib') });
-  assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<../tests/new.test.js>'], 'the path is reachable from the cwd');
-  assert.equal(lastRun().dir, 'lib');
 });
 
-test('`path --since` leaves a lock file under a test path off the command: only the test file is appended.', () => {
-  reset();
-  write('tests/yarn.lock');
-  r = verb(['path', '--since', base, '--', 'printf', 'P<%s>\\n']);
-  fs.rmSync(path.join(S, 'tests', 'yarn.lock'));
-  assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(r.stdout.split('\n').filter(Boolean), ['P<tests/new.test.js>']);
-});
-
-test('Each refusal exits nonzero with its own message, runs nothing, and records nothing.', () => {
-  const refusals = [
-    [['path', '--since', base, 'tests/new.test.js', '--', 'echo', 'RAN'], /--since takes no paths/],
-    [['path', 'tests/new.test.js', '--since', base, '--', 'echo', 'RAN'], /--since takes no paths/],
-    [['path', '--since', '--', 'echo', 'RAN'], /--since needs a ref/],
-    [['path', '--since', '-x', '--', 'echo', 'RAN'], /starts with a dash/],
-    [['path', '--since', 'no-such-ref', '--', 'echo', 'RAN'], /cannot resolve/],
-    [['path', '--since', 'HEAD~5000', '--', 'echo', 'RAN'], /cannot resolve/],
-  ];
-  for (const [argv, msg] of refusals) {
-    reset();
-    r = verb(argv);
-    assert.notEqual(r.status, 0, argv.join(' ') + ' is refused');
-    assert.match(r.stderr, msg, argv.join(' ') + ': ' + r.stderr);
-    assert.ok(!/FULLRAN|F<|RAN/.test(r.stdout), argv.join(' ') + ': nothing runs');
-    assert.deepEqual(lines(), [], argv.join(' ') + ': nothing is recorded');
-  }
-  // A set with no test file is refused, never run as the full command.
-  sh(S, ['add', '-A']);
-  sh(S, ['commit', '-q', '-m', 'all']);
-  const tip = sh(S, ['rev-parse', 'HEAD']);
-  write('lib/only-code.js');
-  reset();
-  r = verb(['path', '--since', tip, '--', 'echo', 'RAN']);
-  assert.notEqual(r.status, 0, 'a path set with no test file is refused');
-  assert.match(r.stderr, /no test file changed since/);
-  assert.ok(!r.stdout.includes('RAN'));
-  assert.deepEqual(lines(), []);
-});
-
-test('The usage lists the path forms and no focused form.', () => {
+test('The usage lists the path forms, no `path --since` form, and no focused form.', () => {
   const usage = require('../plugin/lib/usage.js').usage();
   assert.doesNotMatch(usage, /test focused/);
-  assert.match(usage, /test path --since <ref> -- <command>/);
+  assert.doesNotMatch(usage, /test path --since/);
+  assert.match(usage, /test path --listed <ref> <file>… -- <command>/);
 });
 
 // `test selector --since <ref>` (ADR 0313): the declared complete selector's own command over every changed path.
@@ -179,16 +129,17 @@ test('The usage lists the selector form.', () => {
 });
 
 // `test files --since <ref>` (ADR 0335): the changed test-path files that exist, one per line, cwd-relative, with no slot or record.
-// Run after every case above, which commits the fixture's changes: the ref `base` still sees them all.
+// A lock file under a test path is no test file, and stays off the listing.
 const filesOut = (r) => r.stdout.split('\n').filter(Boolean).sort();
 const withListing = (fn) => {
   write('tests/old.test.js', 'changed');
   write('tests/un tracked.test.js');
   write('tests/helper.js');
+  write('tests/yarn.lock');
   write('lib/src.js', 'changed');
   try { fn(); } finally {
     sh(S, ['checkout', '--', 'tests/old.test.js']);
-    for (const f of ['tests/un tracked.test.js', 'tests/helper.js', 'lib/src.js']) fs.rmSync(path.join(S, f), { force: true });
+    for (const f of ['tests/un tracked.test.js', 'tests/helper.js', 'tests/yarn.lock', 'lib/src.js']) fs.rmSync(path.join(S, f), { force: true });
   }
 };
 
@@ -201,12 +152,14 @@ test('`files --since` prints every existing changed test-path file, a helper inc
     assert.deepEqual(filesOut(r), want, 'committed, uncommitted, untracked, and a helper; no deleted test file and no source file');
     assert.deepEqual(lines(), [], 'a listing writes no record');
     sh(S, ['config', 'diff.relative', 'true']);
+    sh(S, ['config', 'core.quotePath', 'true']);
     try {
       r = verb(['files', '--since', base], { cwd: path.join(S, 'lib') });
       assert.equal(r.status, 0, r.stderr);
       assert.deepEqual(filesOut(r), want.map((f) => '../' + f), 'cwd-relative from a subdirectory, whatever diff.relative says');
     } finally {
       sh(S, ['config', '--unset', 'diff.relative']);
+      sh(S, ['config', '--unset', 'core.quotePath']);
     }
     // A ledger the run tree cannot read refuses every run, and leaves a listing alone.
     const ledger = path.join(path.dirname(path.dirname(S)), 'ledger.md');

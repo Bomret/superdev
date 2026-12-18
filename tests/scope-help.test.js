@@ -69,9 +69,9 @@ test('`<verb> [<sub>] --help` prints the header and a cut of the usage: the verb
     const heads = (argv) => entries(help(argv)).map((l) => l.split(/ {2,}/)[0]);
     assert.deepStrictEqual(heads(['reviewed', 'check', '--help']), ['reviewed check --branch <b> --base <base-ref>'], 'reviewed check --help');
     out = help(['test', 'path', '--help']);
-    assert.deepStrictEqual(entries(out).map((l) => l.split(/ {2,}/)[0]), ['test path <file>… -- <command>', 'test path --since <ref> -- <command>', 'test path --listed <ref> <file>… -- <command>'], 'test path --help: ' + out);
+    assert.deepStrictEqual(entries(out).map((l) => l.split(/ {2,}/)[0]), ['test path <file>… -- <command>', 'test path --listed <ref> <file>… -- <command>'], 'test path --help: ' + out);
     assert.deepStrictEqual(heads(['test', 'files', '--help']), ['test files --since <ref>'], 'test files --help');
-    assert.match(out, /^ {37}current directory reaches it/m, 'test path --help keeps the continuation lines');
+    assert.match(out, /^ {37}printed, appending nothing/m, 'test path --help keeps the continuation lines');
     assert.deepStrictEqual(heads(['unresolved', 'clear', '--help']), ['unresolved add <text>|clear'], 'unresolved clear --help');
     assert.deepStrictEqual(heads(['reviewed', 'bogus', '--help']).length, 3, 'a subcommand naming no entry prints every entry of the verb');
     assert.deepStrictEqual(heads(['test', 'full', '--help']), ['test full|timing'], 'test full --help prints no test path entry');

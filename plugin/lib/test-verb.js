@@ -46,7 +46,7 @@ const withPaths = (template, paths) => template.replace(/\{paths\}/g, () => path
 
 // The `--since <ref>` operand of `rest`, or undefined where `rest` holds none. Paths beside it, at any position, a missing operand,
 // a ref starting with a dash, and a ref git cannot resolve to a commit are refused (ADR 0259). `verb` names the refusing verb.
-function sinceRef(rest, top, verb = 'path') {
+function sinceRef(rest, top, verb) {
   const at = rest.indexOf('--since');
   if (at < 0) return undefined;
   if (at > 0) fail(`test ${verb}: --since takes no paths beside its ref`);
@@ -68,14 +68,9 @@ function refCommit(ref, top, verb) {
   return ref;
 }
 
-// The changed test-path files since `ref` that exist, each as `cwd` reaches it, `/`-separated.
-const changedTestFiles = (ref, top, cwd, verb, isTestPath) => changedSince(ref, top, verb)
-  .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
-  .map((p) => path.relative(cwd, path.join(top, p)).split(path.sep).join('/'));
-
 // Every path changed since `ref`, relative to the tree root `top`: committed and uncommitted changes against the working tree,
 // plus untracked files git does not ignore, each read NUL-separated so any file name survives.
-function changedSince(ref, top, verb = 'path') {
+function changedSince(ref, top, verb) {
   const diff = gitSpawn(['-c', 'diff.relative=false', '-c', 'core.quotePath=false', 'diff', '--name-only', '--no-renames', '-z', ref, '--'], top);
   const others = gitSpawn(['ls-files', '--others', '--exclude-standard', '-z'], top);
   if (diff.status !== 0 || others.status !== 0) fail(`test ${verb}: git could not list the paths changed since ${JSON.stringify(ref)}`);
@@ -144,13 +139,17 @@ async function verbTest(cwd, args) {
     const top = topOf();
     const ref = sinceRef(args.slice(1), top, 'files');
     if (ref === undefined) fail('test files: needs --since <ref>');
-    process.stdout.write(changedTestFiles(ref, top, cwd, 'files', isTestPath).map((f) => f + '\n').join(''));
+    // The changed test-path files that exist, each as the cwd reaches it.
+    const listing = changedSince(ref, top, 'files')
+      .filter((p) => isTestPath(top, p) && fs.existsSync(path.join(top, p)))
+      .map((p) => path.relative(cwd, path.join(top, p)).split(path.sep).join('/'));
+    process.stdout.write(listing.map((f) => f + '\n').join(''));
     return;
   }
   let command;
   let files = [];
-  // `since` names the ref of `test path --since` or `test path --listed`, whose files are every changed test-path file, helpers
-  // included: no file run named them.
+  // `since` names the ref of `test path --listed`, whose files are a listing of every changed test-path file, helpers included: no
+  // file run named them.
   const marks = {};
   const at = locateStrict(path.join(cwd, 'x'));
   let runCwd = cwd;
@@ -170,19 +169,13 @@ async function verbTest(cwd, args) {
       if (files.includes('--since')) fail('test path: --listed takes no --since');
     }
     if (files.includes('--listed')) fail('test path: --listed stands first, once, before the files');
+    // The caller lists the files and names them in its runner's form, so the verb appends none (ADR 0335).
+    if (files.includes('--since')) fail('test path: --since is refused; list the files with `test files --since <ref>` and run `test path --listed <ref> <file>… -- <command>`');
     if (listed !== undefined) marks.since = refCommit(listed, top, 'path');
-    const ref = sinceRef(files, top);
     if (!files.length) fail(`test path: needs at least one test file (${form})`);
     if (files.includes('')) fail('test path: an empty file argument names no file');
     if (!words.length || (words.length === 1 && !words[0].trim())) fail(`test path: needs a command after \`--\` (${form})`);
     command = words.length === 1 ? words[0] : words.map(shellWord).join(' ');
-    if (ref !== undefined) {
-      marks.since = ref;
-      // The changed test-path files that exist at the tip, as the cwd reaches them, appended to the command.
-      files = changedTestFiles(ref, top, cwd, 'path', isTestPath);
-      if (!files.length) fail(`test path: no test file changed since ${JSON.stringify(ref)}`);
-      command += ' ' + files.map(shellWord).join(' ');
-    }
   } else if (kind === 'selector') {
     // The declared complete selector's own command over every path changed since the ref (ADR 0313): the one run kind a code delta
     // carries a green record by. The command is read from the tree root and runs there.

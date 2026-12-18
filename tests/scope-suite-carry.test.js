@@ -157,7 +157,7 @@ test('suite reusable: a delta of Markdown and test files carries on a passing fi
     const fresh = branchCommit(repo, 'fresh', R, () => put(repo, 'tests/fresh.test.js', 'n\n'));
     r = callIn(['suite', 'reusable', '--branch', 'fresh', '--root', root(`green @ ${R}`, [...backed, pathRun('fail', R, 'tests/fresh.test.js'), pathRun('pass', fresh, 'tests/fresh.test.js')])], repo);
     assert.ok(r.ok && r.out === 'reusable', 'a new test file an earlier RED run named carries on its passing file run: ' + (r.err || ''));
-    // A test file no earlier run line names (a helper, which `test path --since` also appends to its own run) takes the selector,
+    // A test file no earlier run line names (a helper, which `test files --since` also lists) takes the selector,
     // never the file carry, whatever the carry run names.
     for (const [name, edit] of [
       ['new-test', () => put(repo, 'tests/new.test.js', 'n\n')],

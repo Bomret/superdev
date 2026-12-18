@@ -383,7 +383,7 @@ function pathRunFiles(g, e) {
 // ADR 0128, ADR 0189, ADR 0313: the carry ladder. A green record at `from` covers `to` when `from` is an ancestor of `to`, the run
 // configuration agrees at both (ADR 0230), and the paths changed between them take one rung. Every path Markdown and none a test
 // path: `markdownRefusal` (no run needed). Every path Markdown or a test-path file that exists at `to` and that a `path` run record of the
-// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--since` or `--listed` record names no file): a passing clean file run of those test files at `to`. Any
+// trace names at an earlier commit (a file run ran it by name, which a helper is not, and a `--listed` record or an older release's `--since` record names no file): a passing clean file run of those test files at `to`. Any
 // other path (code, a deleted or renamed-away test file, a helper): a passing clean selector run over the paths at `to` under the
 // declared complete selector (`selectorRefusal`). Returns the reason the carry fails, or null when it holds.
 function carryRefusal(g, from, to, events) {
@@ -397,8 +397,8 @@ function carryRefusal(g, from, to, events) {
     const changed = configRefusal(g, from, to, config);
     if (changed) return changed;
   }
-  // The files a file run ran by name before the carry run: a record at the tip is the carry run itself, and a `--since` or
-  // `--listed` record (it holds `since`) lists every changed test-path file, a helper included, so neither names a file.
+  // The files a file run ran by name before the carry run: a record at the tip is the carry run itself, and a `--listed`
+  // record, or an older release's `--since` record (each holds `since`), lists every changed test-path file, a helper included, so neither names a file.
   const named = new Set(events.filter((e) => e.run === 'path' && e.sha !== to && e.since === undefined).flatMap((e) => pathRunFiles(g, e)));
   const isFile = (p) => isTestPath(config, p) && g.exists(to, p) === true && named.has(p);
   const left = paths.find((p) => !(p.endsWith('.md') && !isTestPath(config, p)) && !isFile(p));
