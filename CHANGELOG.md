@@ -1,3 +1,12 @@
+# [0.143.0](https://github.com/Bomret/superdev/compare/v0.142.0...v0.143.0) (2026-12-18)
+
+
+### Features
+
+* **child-deadline:** bound every headless afk and conduct child session by a wall-clock deadline [#995](https://github.com/Bomret/superdev/issues/995) ([05f53d3](https://github.com/Bomret/superdev/commit/05f53d319f755900a47a6e19bc0b3afa3cf7b7d8)), closes [#996](https://github.com/Bomret/superdev/issues/996) [#997](https://github.com/Bomret/superdev/issues/997) [#999](https://github.com/Bomret/superdev/issues/999) [#998](https://github.com/Bomret/superdev/issues/998)
+* **plan-absorbs-named-triage-record:** absorb the triage record the plan's argument names ([4e5ce32](https://github.com/Bomret/superdev/commit/4e5ce32a6f0e3d9cca8f8b0832c1db21af6ee51c)), closes [#1000](https://github.com/Bomret/superdev/issues/1000)
+* **prose-questions:** ask questions in prose where a click does not fit [#1005](https://github.com/Bomret/superdev/issues/1005) ([169386d](https://github.com/Bomret/superdev/commit/169386dd71666019c93fb1c069272e853814c7e3)), closes [#1009](https://github.com/Bomret/superdev/issues/1009) [#1007](https://github.com/Bomret/superdev/issues/1007) [#1008](https://github.com/Bomret/superdev/issues/1008) [#1010](https://github.com/Bomret/superdev/issues/1010) [#1006](https://github.com/Bomret/superdev/issues/1006)
+
 # [0.142.0](https://github.com/Bomret/superdev/compare/v0.141.1...v0.142.0) (2026-12-18)
 
 
