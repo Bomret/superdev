@@ -26,7 +26,7 @@ const S1 = '123e4567-e89b-42d3-a456-426614174000';
 const S2 = '223e4567-e89b-42d3-a456-426614174000';
 const afk = (cwd, argv) => call(['afk', ...argv], '', cwd);
 const recordFile = (cwd) => path.join(cwd, '.superdev', 'afk', 'record.json');
-const INIT = ['init', '--mode', 'auto', '--version', '0.132.0', '--anchor', '#1:feat/alpha', '--anchor', '#2:fix/beta'];
+const INIT = ['init', '--mode', 'auto', '--deadline', '14400', '--version', '0.132.0', '--anchor', '#1:feat/alpha', '--anchor', '#2:fix/beta'];
 const started = () => {
   const cwd = repo();
   assert.ok(afk(cwd, INIT).ok);
@@ -49,6 +49,54 @@ test('init writes a running record that get prints, each anchor pending', () => 
   assert.match(out, /mode auto/);
   assert.match(out, /anchor #1 feat\/alpha pending - -/);
   assert.match(out, /anchor #2 fix\/beta pending - -/);
+});
+
+test('init records the deadline, and get prints it', () => {
+  assert.match(afk(started(), ['get']).out, /^deadline 14400$/m);
+});
+
+test('init refuses a deadline of 0, a malformed one, or none, and writes no record', () => {
+  const without = INIT.filter((_, i) => i !== INIT.indexOf('--deadline') && i !== INIT.indexOf('--deadline') + 1);
+  for (const argv of [[...without, '--deadline', '0'], [...without, '--deadline', '1.5'], [...without, '--deadline', '2073601'], without]) {
+    const cwd = repo();
+    const r = afk(cwd, argv);
+    refused(r, /--deadline/);
+    assert.doesNotMatch(r.err, /timed out/);
+    assert.ok(!fs.existsSync(recordFile(cwd)));
+  }
+});
+
+test('a record written before the deadline existed reads, resumes, and ends, and get prints deadline -; a running anchor write refuses naming discard', () => {
+  const cwd = started();
+  const rec = JSON.parse(fs.readFileSync(recordFile(cwd), 'utf8'));
+  delete rec.deadline;
+  fs.writeFileSync(recordFile(cwd), JSON.stringify(rec));
+  assert.match(afk(cwd, ['get']).out, /^deadline -$/m);
+  const r = write(cwd, ['anchor', '#1', '--state', 'running', '--session', S1]);
+  refused(r, /deadline/);
+  assert.match(r.err, /[Dd]iscard/);
+  assert.match(afk(cwd, ['get']).out, /anchor #1 feat\/alpha pending - -/);
+  assert.ok(write(cwd, ['anchor', '#1', '--state', 'failed', '--reason', 'r']).ok, 'a write that starts no child still lands');
+  assert.ok(write(cwd, ['resume']).ok);
+  assert.ok(write(cwd, ['end']).ok);
+  assert.match(afk(cwd, ['get']).out, /status ended/);
+});
+
+test('every anchor and end write keeps the recorded deadline', () => {
+  const cwd = started();
+  running(cwd);
+  assert.ok(write(cwd, ['anchor', '#1', '--state', 'closed', '--session', S1]).ok);
+  assert.match(afk(cwd, ['get']).out, /^deadline 14400$/m);
+  assert.ok(write(cwd, ['end']).ok);
+  assert.match(afk(cwd, ['get']).out, /^deadline 14400$/m);
+});
+
+test('a damaged deadline makes get refuse naming the file', () => {
+  const cwd = started();
+  const rec = JSON.parse(fs.readFileSync(recordFile(cwd), 'utf8'));
+  rec.deadline = '14400';
+  fs.writeFileSync(recordFile(cwd), JSON.stringify(rec));
+  refused(afk(cwd, ['get']), /damaged \(deadline\)/);
 });
 
 test('get prints absent with no record', () => {
@@ -133,8 +181,8 @@ test('init accepts a change-type filter and a label filter, and refuses malforme
 });
 
 test('init refuses an empty list, a repeated key, and a malformed anchor or label', () => {
-  const base = ['init', '--mode', 'auto', '--version', '1'];
-  const cases = [[], ['--anchor', '#1:feat/a', '--anchor', '#1:feat/b'], ['--anchor', 'feat/a'], ['--anchor', 'a:b:feat/a'], ['--anchor', '#1:nope/a'], ['--anchor', ':feat/a']];
+  const base = ['init', '--mode', 'auto', '--deadline', '14400', '--version', '1'];
+  const cases =[[], ['--anchor', '#1:feat/a', '--anchor', '#1:feat/b'], ['--anchor', 'feat/a'], ['--anchor', 'a:b:feat/a'], ['--anchor', '#1:nope/a'], ['--anchor', ':feat/a']];
   for (const extra of cases) {
     const cwd = repo();
     assert.strictEqual(afk(cwd, [...base, ...extra]).ok, false);
@@ -143,7 +191,7 @@ test('init refuses an empty list, a repeated key, and a malformed anchor or labe
 });
 
 test('init refuses one slug under two change types or twice under one label, naming both keys, and writes nothing', () => {
-  const base = ['init', '--mode', 'auto', '--version', '1'];
+  const base = ['init', '--mode', 'auto', '--deadline', '14400', '--version', '1'];
   for (const [a, b] of [['#1:feat/x', '#2:fix/x'], ['#1:feat/x', '#2:feat/x']]) {
     const cwd = repo();
     const r = afk(cwd, [...base, '--anchor', a, '--anchor', b]);

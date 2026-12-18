@@ -13,9 +13,12 @@ const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { CHANGE_TYPES, SLUG_RE } = require('./ledger.js');
 const { VERSION_RE } = require('./conduct-record.js');
+const { MAX_DEADLINE_S, deadlineSeconds } = require('./child-run.js');
 
-// The record is `<main working tree>/.superdev/afk/record.json`: `{ run, started, status, mode, version, filter?, anchors: [{ key, label, state, session?, reason? }] }`.
+// The record is `<main working tree>/.superdev/afk/record.json`: `{ run, started, status, mode, deadline?, version, filter?, anchors: [{ key, label, state, session?, reason? }] }`.
 // `run` is the UUID init generates and prints, and resume replaces; every anchor, end, and resume write passes it, so a driver whose run was discarded, replaced, or resumed elsewhere writes nothing.
+// `deadline` is the Child deadline in seconds (ADR 0336). Init always writes it; a record written before it existed has none, which every
+// subverb reads, and only a write that starts a child (`anchor --state running`) refuses, naming discard.
 // Only this module reads and writes it. A file that does not parse, or holds a field outside this form, refuses every subverb.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const STATES = ['pending', 'running', 'closed', 'blocked', 'failed', 'waiting'];
@@ -46,11 +49,12 @@ function parseRecord(text, file) {
   const bad = (why) => fail(`afk: ${file} is damaged (${why}); inspect it, or delete it only after checking no afk run is live`);
   let rec;
   try { rec = JSON.parse(text); } catch { return bad('not JSON'); }
-  if (!isPlain(rec) || !onlyKeys(rec, ['run', 'started', 'status', 'mode', 'version', 'filter', 'anchors'])) return bad('not a record');
+  if (!isPlain(rec) || !onlyKeys(rec, ['run', 'started', 'status', 'mode', 'deadline', 'version', 'filter', 'anchors'])) return bad('not a record');
   if (typeof rec.run !== 'string' || !UUID_RE.test(rec.run)) bad('run');
   if (typeof rec.started !== 'string' || Number.isNaN(Date.parse(rec.started))) bad('started');
   if (!STATUSES.includes(rec.status)) bad('status');
   if (!MODES.includes(rec.mode)) bad('mode');
+  if (rec.deadline !== undefined && !(Number.isInteger(rec.deadline) && rec.deadline >= 1 && rec.deadline <= MAX_DEADLINE_S)) bad('deadline');
   if (typeof rec.version !== 'string' || !VERSION_RE.test(rec.version)) bad('version');
   if (rec.filter !== undefined && !isFilter(rec.filter)) bad('filter');
   if (!Array.isArray(rec.anchors) || rec.anchors.length === 0) bad('anchors');
@@ -107,11 +111,13 @@ function takeAnchors(args) {
 
 function init(cwd, args) {
   const mode = need('init', '--mode', takeOption(args, '--mode', 'afk init: '));
+  const rawDeadline = takeOption(args, '--deadline', 'afk init: ');
   const version = need('init', '--version', takeOption(args, '--version', 'afk init: '));
   const filter = takeOption(args, '--filter', 'afk init: ');
   const given = takeAnchors(args);
   noExtra('init', args);
   if (!MODES.includes(mode)) fail(`afk init: --mode "${mode}" is none of ${MODES.join('|')}`);
+  const deadline = deadlineSeconds(rawDeadline, 'afk init');
   if (!VERSION_RE.test(version)) fail(`afk init: --version "${version}" is not a version`);
   if (filter !== undefined && !isFilter(filter)) fail(`afk init: --filter "${filter}" is neither a change type (${CHANGE_TYPES.join('|')}) nor a <type>/<slug> Scope name`);
   if (given.length === 0) fail('afk init needs at least one --anchor <key>:<type>/<slug>');
@@ -137,7 +143,7 @@ function init(cwd, args) {
   withRunLock(dir, () => {
     const { target, rec } = load(dir);
     if (rec && rec.status === 'running') fail('afk init: an afk run is recorded as running; resume or discard it first');
-    const next = { run: crypto.randomUUID(), started: new Date().toISOString(), status: 'running', mode, version, anchors };
+    const next = { run: crypto.randomUUID(), started: new Date().toISOString(), status: 'running', mode, deadline, version, anchors };
     if (filter !== undefined) next.filter = filter;
     write(target, next);
     console.log(`run ${next.run}`);
@@ -159,7 +165,7 @@ function get(cwd, args) {
     console.log('absent');
     return;
   }
-  const lines = [`run ${rec.run}`, `started ${rec.started}`, `status ${rec.status}`, `mode ${rec.mode}`, `version ${rec.version}`];
+  const lines = [`run ${rec.run}`, `started ${rec.started}`, `status ${rec.status}`, `mode ${rec.mode}`, `deadline ${rec.deadline === undefined ? '-' : rec.deadline}`, `version ${rec.version}`];
   if (rec.filter !== undefined) lines.push(`filter ${rec.filter}`);
   for (const a of rec.anchors) lines.push(`anchor ${a.key} ${a.label} ${a.state} ${a.session || '-'} ${a.reason || '-'}`);
   console.log(lines.join('\n'));
@@ -188,6 +194,7 @@ function anchor(cwd, args) {
     const a = rec.anchors.find((x) => x.key === key);
     if (!a) fail(`afk anchor: "${key}" is outside the afk set`);
     if (state === 'running' && rec.anchors.some((x) => x !== a && x.state === 'running')) fail('afk anchor: another anchor is already running');
+    if (state === 'running' && rec.deadline === undefined) fail('afk anchor: the afk record holds no child deadline, so no child can start from it; discard the run (/superdev:afk\'s Discard answer) and start a fresh one');
     a.state = state;
     delete a.session;
     delete a.reason;
