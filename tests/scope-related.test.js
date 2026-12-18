@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { tmp, call, sliceJson, writeDod, scopeRoot } = require('./scope-setup');
+const { tmp, call, sliceJson, writeDod, settleDod, scopeRoot } = require('./scope-setup');
 
 // A fresh run at `implementing` under its own slug, returning the `--root` arguments.
 const freshRun = (slug) => {
@@ -89,6 +89,7 @@ test('stage set shipped and closed pass while a bullet stands: a merged pull req
   assert.ok(call(['related', 'add', '-', ...R], 'defect met after submission — #3\n').ok);
   assert.ok(call(['stage', 'set', 'submitted', ...R]).ok, 'a same-stage write at submitted passes');
   assert.ok(call(['stage', 'set', 'shipped', ...R]).ok, 'shipped passes');
+  settleDod(R[1]);
   assert.ok(call(['stage', 'set', 'closed', ...R]).ok, 'closed passes');
 });
 

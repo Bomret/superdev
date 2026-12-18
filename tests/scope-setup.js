@@ -55,6 +55,12 @@ const writeDod = (root) => {
   fs.writeFileSync(path.join(root, 'dod.md'), '- [ ] The fixture run is done\n');
   return root;
 };
+// The fixture's Definition of Done settled as met, as wrap-up leaves it before `stage set closed` (INV-0265).
+const settleDod = (root) => {
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'dod.md'), '- [x] The fixture run is done — met: shown\n');
+  return root;
+};
 // The run root `init feat/<slug>` resolves to under `cwd` (the suite's temporary directory by default).
 const scopeRoot = (slug, cwd) => path.join(cwd || tmpDir(), '.superdev', 'scopes', slug);
 
@@ -249,6 +255,7 @@ module.exports = {
   call,
   sliceJson,
   writeDod,
+  settleDod,
   scopeRoot,
   verif,
   scopePath,

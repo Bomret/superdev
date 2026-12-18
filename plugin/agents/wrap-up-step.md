@@ -171,6 +171,8 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **The stage write.** Applies after §6. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set closed --root <run-root>`. Then publish the snapshot per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section.
 
+- **The write refuses over an open `dod.md` line** (INV-0265) → §3 judged with the same reading, so a line changed since. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`, name each open line the refusal lists, print `/superdev:verify-ship <scope>` as the next command, and end `step: done shipped`.
+
 **The staged pages.** Applies after the stage write. Name the scope's staged pages with the line `scope.js staging <scope> --line` prints, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Staged pages at close`. Print that line, the publish-kb line, in your reply.
 
 - **A line beginning with a count** → print `/superdev:publish-kb <scope>` as the next command.

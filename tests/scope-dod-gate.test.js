@@ -2,7 +2,8 @@
 
 // Suite for the Definition-of-Done gate: every entry to the `implementing` stage (`init … implementing`,
 // `stage set implementing` on a `planned` run, `adopt` of an `implementing`-or-later snapshot) refuses while
-// `<run-root>/dod.md` is missing, empty, not a regular file, or holds no criterion line, and writes nothing.
+// `<run-root>/dod.md` is missing, empty, not a regular file, or holds no criterion line, and writes nothing. The close gate
+// (INV-0265): `stage set closed` refuses while dod.md holds a line not settled as met or accepted, and writes nothing.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
@@ -36,11 +37,13 @@ const BAD = {
 };
 const GOOD = '- [ ] The gate refuses — 07\n';
 
+// The digest sidecar is sealed by the run check before the gate (it digests dod.md), so it stays out of every comparison.
 const snapshot = (dir) => {
   const out = {};
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
+      if (e.name === 'digest.json') continue;
       if (e.isDirectory()) { out[p + '/'] = ''; walk(p); } else out[p] = fs.readFileSync(p, 'utf8');
     }
   };
@@ -71,12 +74,10 @@ for (const [state, setup] of Object.entries(BAD)) {
       fs.mkdirSync(root, { recursive: true });
       fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger — gate\n\n**Stage:** closed\n**Branch:** feat/gate\n');
       setup(root);
-      // The digest sidecar is sealed by the run check before the gate, so it stays out of the comparison.
-      const snap = () => Object.fromEntries(Object.entries(snapshot(cwd)).filter(([k]) => !k.endsWith('digest.json')));
-      const before = snap();
+      const before = snapshot(cwd);
       const r = call(['init', 'feat/gate', 'implementing'], sliceJson, cwd);
       assert.ok(!r.ok && /dod\.md/.test(r.err), `rotation case refuses (${state})`);
-      assert.deepStrictEqual(snap(), before, `no rotation on dod.md ${state}`);
+      assert.deepStrictEqual(snapshot(cwd), before, `no rotation on dod.md ${state}`);
     }
     // stage set implementing on a planned run
     {
@@ -194,3 +195,79 @@ function ADOPT(stage) {
     '<!-- /superdev:run-state -->\n'
   );
 }
+
+// The close gate (INV-0265): `stage set closed` refuses while dod.md holds a line not settled as `met:` or `accepted:`, whatever
+// its tag, and passes over a settled or absent dod.md. A refusal writes nothing.
+
+// A run at `shipped`, its dod.md holding `dod` (null: no dod.md once the run stands).
+const shippedRun = (dod) => {
+  const cwd = fresh();
+  const root = rootOf(cwd, 'gate');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'dod.md'), GOOD);
+  assert.ok(call(['init', 'feat/gate', 'implementing'], sliceJson, cwd).ok);
+  for (const s of ['merged', 'reviewed', 'documented', 'submitted', 'shipped']) {
+    const r = call(['stage', 'set', s, '--root', root], '', cwd);
+    assert.ok(r.ok, `stage ${s}: ${r.err}`);
+  }
+  if (dod === null) fs.rmSync(path.join(root, 'dod.md'));
+  else fs.writeFileSync(path.join(root, 'dod.md'), dod);
+  return { cwd, root };
+};
+const ledgerOf = (root) => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
+const close = ({ cwd, root }) => call(['stage', 'set', 'closed', '--root', root], '', cwd);
+
+const OPEN_LINES = {
+  'a ceiling line': '- [ ] It holds live — scope — ceiling: needs the deploy',
+  'a line with no note': '- [ ] It holds — 01',
+  'a not met line': '- [ ] It holds — 01 — not met: one gap',
+  'an unsettled docs line': '- [ ] The guide says so — docs',
+  'a bare ticked line': '- [x] It holds — 01',
+};
+for (const [label, line] of Object.entries(OPEN_LINES)) {
+  test(`#close-open: stage set closed refuses over ${label}, naming it and /superdev:verify-ship, and leaves the ledger as it was`, () => {
+    const run = shippedRun(`## Definition of Done\n\n- [x] Settled — 01 — met: shown\n${line}\n`);
+    const before = ledgerOf(run.root);
+    const r = close(run);
+    assert.ok(!r.ok, `closed refuses over ${label}`);
+    const [criterion] = line.replace(/^- \[[ x]\] /, '').split(' — ');
+    assert.ok(r.err.includes(criterion), `the refusal names the open line: ${r.err}`);
+    assert.ok(!r.err.includes('Settled'), `the refusal names no settled line: ${r.err}`);
+    assert.match(r.err, /\/superdev:verify-ship/, 'the refusal names /superdev:verify-ship');
+    assert.strictEqual(ledgerOf(run.root), before, 'the ledger is unchanged, its Stage and Step lines included');
+  });
+}
+
+test('#close-settled: every line noted met: or accepted:, a docs line included, closes', () => {
+  const run = shippedRun('## Definition of Done\n\n- [x] It holds — 01 — met: shown\n- [ ] It stays unmet — 02 — accepted: operator, 2026-12-19\n- [x] The guide says so — docs — met: written\n');
+  const r = close(run);
+  assert.ok(r.ok, 'a settled dod.md closes: ' + r.err);
+  assert.match(ledgerOf(run.root), /\*\*Stage:\*\* closed/);
+});
+
+test('#close-absent: a run with no dod.md closes', () => {
+  const run = shippedRun(null);
+  const r = close(run);
+  assert.ok(r.ok, 'no dod.md closes: ' + r.err);
+  assert.match(ledgerOf(run.root), /\*\*Stage:\*\* closed/);
+});
+
+for (const [label, make] of [['unreadable', (root) => fs.mkdirSync(path.join(root, 'dod.md'))], ['criterion-less', (root) => fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\nProse.\n')]]) {
+  test(`#close-bad: an ${label} dod.md refuses closed and writes nothing`, () => {
+    const run = shippedRun(null);
+    make(run.root);
+    const before = ledgerOf(run.root);
+    const r = close(run);
+    assert.ok(!r.ok, `closed refuses over an ${label} dod.md`);
+    assert.match(r.err, /dod\.md|no criteria/, r.err);
+    assert.strictEqual(ledgerOf(run.root), before, 'the ledger is unchanged');
+  });
+}
+
+test('#close-again: a closed → closed write passes whatever dod.md holds', () => {
+  const run = shippedRun('- [x] It holds — 01 — met: shown\n');
+  assert.ok(close(run).ok);
+  fs.writeFileSync(path.join(run.root, 'dod.md'), '- [ ] It holds — 01\n');
+  const r = close(run);
+  assert.ok(r.ok, 'closed → closed passes: ' + r.err);
+});

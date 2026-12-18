@@ -11,7 +11,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawn, execFileSync } = require('node:child_process');
-const { scopePath, sliceJson, writeDod } = require('./scope-setup');
+const { scopePath, sliceJson, writeDod, settleDod } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { SPAWN_CEILING_MS, assertSpawnDecided, spawnDecided } = require('./spawn-verdict');
 
@@ -261,6 +261,7 @@ test('#sanctioned: no outside edit across ledger verbs, hook appends, parallel a
 test('init\'s rotation: a closed run\'s trace moves aside, and the new run starts a fresh digest.', () => {
   const f = fixture();
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
+  settleDod(f.root);
   for (const s of ['merged', 'reviewed', 'documented', 'submitted', 'shipped', 'closed']) {
     const r = sc(f, ['stage', 'set', s, '--root', f.root]);
     assert.strictEqual(r.status, 0, `stage ${s}: ${r.stderr}`);

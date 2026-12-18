@@ -17,7 +17,7 @@ const { appendTrace, TRACE_FILE } = require('./trace-log.js');
 const { readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
-const { checkDodWritten } = require('./dod-gate.js');
+const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
@@ -281,6 +281,7 @@ function verbStage(root, sub, value) {
   }
   // A `planned` run enters `implementing` only with its Definition of Done written (triage #4).
   if (cur === 'planned' && value === 'implementing') checkDodWritten(root);
+  if (cur !== value && value === 'closed') checkDodSettled(root);
   // A new stage completes whatever step was open (ADR 0140); a same-stage write leaves it.
   let closed = false;
   if (cur !== value) {

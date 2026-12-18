@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { tmp, call, sliceJson, scopePath, run, writeDod, scopeRoot } = require('./scope-setup');
+const { tmp, call, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot } = require('./scope-setup');
 const { publishText, SLUG_RE, readLedgerHeader } = require(scopePath);
 
 const made = [];
@@ -344,7 +344,7 @@ test('`closed` is the terminal stage (ADR 0106): reached from `shipped`, left by
   const slug = 'rotate-closed';
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok);
   const cRoot = path.join(tmp, '.superdev', 'scopes', slug);
-  writeDod(cRoot);
+  settleDod(cRoot);
   const early = call(['stage', 'set', 'closed', '--root', cRoot]);
   assert.ok(!early.ok && /does not move to "closed"/.test(early.err), 'planned → closed refused: ' + early.err);
   assert.ok(call(['stage', 'set', 'submitted', '--root', cRoot]).ok);
@@ -376,6 +376,7 @@ test('init over a closed ledger moves the run\'s trace.jsonl aside with it, unde
   const closeRun = () => {
     assert.ok(call(['step', 'set', 'ship', '--root', tRoot]).ok);
     assert.ok(call(['stage', 'set', 'shipped', '--root', tRoot]).ok);
+    settleDod(tRoot);
     assert.ok(call(['stage', 'set', 'closed', '--root', tRoot]).ok);
   };
   const traceLines = () => (fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean) : []);
@@ -436,7 +437,7 @@ test('init over a closed ledger moves the run\'s trace.jsonl aside with it, unde
   assert.strictEqual(pairs().traces.length, after.traces.length, 'nothing rotated over planned');
 
   // A refused init leaves both files byte-identical.
-  writeDod(tRoot);
+  settleDod(tRoot);
   assert.ok(call(['stage', 'set', 'implementing', '--root', tRoot]).ok);
   const ledgerText = fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8');
   const traceText = fs.readFileSync(traceFile, 'utf8');

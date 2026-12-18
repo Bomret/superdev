@@ -17,7 +17,7 @@ function usage() {
     '                                     the claude agents list names adds holder lines to run.lock, and any other --session leaves the first line alone',
     '  init <type>/<slug> <stage>          stage is planned|implementing (ADR 0079, no default) —',
     '                                      stdin: {"anchor":"…","slices":[{id,issue,title,type,…}]}',
-    '  stage set <value> --root <run-root>',
+    '  stage set <value> --root <run-root>   closed refuses while dod.md holds a line not settled as met or accepted',
     '  step set plan|implement|review|document|submit|ship|verify-ship|wrap-up   --root <run-root> [--session <id>]   the step a command has started, recorded on every call; a stage set clears it;',
     '                                     a --session the claude agents list names becomes run.lock\'s holder lines, and any other set strips them',
     '  step clear   --root <run-root>',

@@ -2034,5 +2034,5 @@ Class: process
 Concepts: Definition of Done (DoD), Run root, Stage
 Statement: A run reaches stage `closed` only while its `dod.md` holds no open line, as `scope.js dod-open` lists them. A run root without a `dod.md` closes on the anchor wrap-up already checked. The refusal names each open line and `/superdev:verify-ship`, and no option overrides it.
 Breaks: loudly
-Check: the stage verb's suite in tests/ — `stage set closed` refuses over an open `dod.md` line and passes over a settled or absent `dod.md`
-Paths: plugin/lib/ledger-lifecycle.js, plugin/lib/dod-open.js, plugin/scripts/scope.js, plugin/agents/wrap-up-step.md
+Check: tests/scope-dod-gate.test.js — `#close-open` refuses `stage set closed` over a `ceiling:` line, a line with no note, a `not met:` line, an unsettled `docs` line, and a bare ticked line, naming the line and `/superdev:verify-ship` and leaving the ledger unchanged; `#close-settled` closes over lines noted `met:` or `accepted:`, a `docs` line included; `#close-absent` closes with no `dod.md`; `#close-bad` refuses over an unreadable or criterion-less `dod.md`; `#close-again` passes a `closed` → `closed` write
+Paths: plugin/lib/ledger-lifecycle.js, plugin/lib/dod-gate.js, plugin/lib/dod-open.js, plugin/scripts/scope.js, plugin/agents/wrap-up-step.md
