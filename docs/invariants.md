@@ -257,7 +257,7 @@ Concepts: Depends-on, Slice store
 Statement: A failed dependency write stops the run, because it would corrupt the execution order. A failed sub-issue link stops the plan too, because the anchor rule reads the parent relation: a slice with no parent is a second root.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/references/issue-tracker-github-plan.md
+Paths: plugin/references/issue-tracker-github-plan.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md, plugin/references/issue-tracker-jira-plan.md
 
 ### INV-0029
 
@@ -1338,7 +1338,7 @@ Concepts: Definition of Done (DoD), Criterion tag, Scope anchor
 Statement: Every unjudged checklist line of a multi-slice epic's Definition of Done reaches the store with a tag `dod-line` reads: slice ids, store references joined by `, ` with no brackets, `scope`, `docs`, or on a shared anchor the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component is non-empty and holds no `,`, `(`, `)`, or ` — `. The `scope.js dod-check` malformed-tag check reads only a line's rightmost ` — ` segment, so a malformed qualified tag whose component holds ` — ` escapes it. A person also reads a ` — ` inside a tag like the line's other separators. `/superdev:setup` therefore refuses a component name holding ` — ` before a tag holds it. `/superdev:plan` writes store-notation tags only through `scope.js dod-tags`, which refuses a body holding an untagged unjudged line or a slice id its map lacks (ADR 0209).
 Breaks: silently
 Check: the `scope.js dod-tags` suite
-Paths: plugin/scripts/scope.js, plugin/lib/dod-line.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md, plugin/references/issue-tracker-forgejo-plan.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md
+Paths: plugin/scripts/scope.js, plugin/lib/dod-line.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md, plugin/references/issue-tracker-forgejo-plan.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-authoring.md
 
 ### INV-0184
 
@@ -1927,7 +1927,7 @@ Concepts: Type label, Slice store
 Statement: A type label, once created, is never deleted from the store, and no wrap-up, abandon, or close strips it from its issue. Append mode's promotion of a single slice to an epic is the one move: it takes the label from the former lone slice and gives it to the new epic.
 Breaks: silently
 Check: none — the store seeds and skills are prose an agent follows at runtime; final-reviewer's invariant compliance judges each close and delete
-Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md
+Paths: plugin/references/issue-tracker-github.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-github-plan.md, plugin/references/issue-tracker-jira-plan.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/abandon/SKILL.md, plugin/references/plan-contract.md, plugin/references/plan-authoring.md
 
 ### INV-0254
 

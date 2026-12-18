@@ -13,6 +13,8 @@ fields, and quirks, and cites this file for the rest (INV-0261).
 
 ## Assignee
 
+### The assignee
+
 **The assignee.** Applies to every issue a run creates, the epic and each slice. Assign it to the account
 `.superdev/info.json` names, the **operator configuration** file. The identifier is one store-native value (a login
 on Forgejo/GitHub, an `accountId` on Jira) under the `issue-tracker` role key, beside the name the store holds for
@@ -24,13 +26,19 @@ that account.
 }
 ```
 
+### Not a slice field
+
 **Not a slice field.** Applies to the slice schema. The assignee gains **no row in `plan-contract.md`'s `## Fields`
 table**. It is operator configuration, a property of the store and the run.
+
+### The display name
 
 **`displayName`.** Applies to the `displayName` key. It is display-only. `/superdev:setup` writes it for a reader of
 the file, and no issue-tracker call reads it.
 
 - **A missing or wrong name** → never changes who is assigned.
+
+### The file's keys
 
 **The file's keys.** Applies to every read and write of the file. The file holds one object per role. Every key is
 optional, and a missing file, role, or key takes its default.
@@ -49,15 +57,21 @@ optional, and a missing file, role, or key takes its default.
 - **A time bound or the test-slot count outside its range** → it reads as absent and is named once on stderr.
 - **A knowledge-base backend command** reads the whole `knowledge-base` section as `operator` in its `$1` values file.
 
+### The file is untracked
+
 **The file is untracked.** Applies to the file itself. `.superdev/` is git-ignored, so the file never reaches the
 repository. It holds identifiers, display names, time bounds, and the test-slot count, never credentials.
 
 - **A token** → stays in the environment variable the active `docs/agents/issue-tracker.md` names.
 
+### Read it from the main checkout
+
 **Read it from the main checkout.** Applies to every read of the file. Read it at `<main checkout>/.superdev/info.json`
 from every checkout, a linked worktree included, never from a path relative to the working directory. The main
 checkout is the parent of `git rev-parse --git-common-dir`, or the checkout that directory's `core.worktree` names
 inside a submodule. `scope.js root <slug>` prints a run root and resolves no main checkout.
+
+### Resolving the assignee
 
 **Resolving the assignee.** Applies to every issue create.
 
@@ -67,8 +81,12 @@ inside a submodule. `scope.js root <slug>` prints a run root and resolves no mai
 - **Malformed JSON, or an `assignee` present but empty** → fall through to the token's own identity, and report it
   **once** for the whole run, naming the file. The run keeps its issues.
 
+### Applied at creation
+
 **Applied at creation.** Applies to the epic and every slice. Set the assignee when the issue is created. The one
 follow-up write over issues that already exist is the claim, which `/superdev:implement` alone makes (`## Claim`).
+
+### A bad assignee never costs the run its issues
 
 **A bad assignee never costs the run its issues.** Applies to a store that rejects the configured assignee. Every
 issue is still created, and nothing is retried more than once or rolled back.
@@ -78,6 +96,8 @@ issue is still created, and nothing is retried more than once or rolled back.
 - **The create succeeds but the assignee comes back empty** (the token lacks the permission to assign and drops it
   silently) → read the assignee back from the created issue, however the store returns it. Empty while one was
   configured → report it **once** for the whole run.
+
+### The assignee backend specifics
 
 **The backend specifics.** Applies to each store. The active store document's own `## Assignee` section owns the
 field name, the identifier format, and which rejection shape the backend fails with. Its `## Claim` section owns the

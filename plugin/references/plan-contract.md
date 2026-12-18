@@ -290,6 +290,9 @@ cannot be read is named by its reference alone.
 by the same plan call. Nothing deletes it, so a closed repair stays listable by that label alone, whatever grouping its
 store keeps for an open feature (ADR 0321, ADR 0332).
 
+- **The write's read-back** → the plan reads the anchor's labels back, and one that lacks `repair` is reported,
+  because the store document's **List the repair anchors** finds a closed repair by that label alone.
+
 ### The Scope line
 
 **The Scope line.** Applies to every anchor a plan writes. It reads `**Scope:** <type>/<slug>`, the feature's **Scope
@@ -578,9 +581,9 @@ commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and t
   issue — the lone slice's `acceptance` checklist is the DoD.
 - **Parked questions** (optional) ↔ a `## Parked questions` section in the epic issue body. Epic-only.
 - **Non-goals** (optional) ↔ a `## Non-goals` section in the epic issue body, each line led by its horizon word,
-  `**Deferred:**` or `**Rejected:**`. Epic-only and advisory: `/implement` never reads it.
-- **Epic visuals** (optional) ↔ `## Slice graph` and `## Touch map` sections in the epic issue body. Epic-only,
-  advisory, and written only when `plan-authoring.md`'s `### When to write them` says so.
+  `**Deferred:**` or `**Rejected:**` (`### The plan-only fields`).
+- **Epic visuals** (optional) ↔ `## Slice graph` and `## Touch map` sections in the epic issue body, written only when
+  `plan-authoring.md`'s `### When to write them` says so (`### The plan-only fields`).
 
 ## Store calls
 
@@ -635,3 +638,83 @@ out in parallel. A blocker that is a slice beneath the anchor becomes that slice
 stays with its slice, keyed by repository and number, and is weighed each time a consumer weighs the slice, never once
 at load (`### Outside blocker`). A feature with no slice beneath its anchor (a single-slice feature) takes the lone
 slice issue's own `acceptance` as its global Definition of Done.
+
+## Plan writes
+
+**The store-generic rules of a plan's writes.** Applies to every issue-tracker plan document, the
+`docs/agents/issue-tracker-plan.md` its `-plan` seed writes. Each plan call states its backend's commands, fields, and
+quirks, and cites the section below for the rest.
+
+### Writing slices
+
+**Write slices to the store.** Applies to every plan `/superdev:plan` writes to the store.
+
+- **Two or more slices** → create the epic first, holding the global Definition of Done and the anchor's identity the
+  store carries (a type label and the Scope line, `### The Scope line`). Then create one issue per slice, in parallel,
+  and once every slice's reference is known, link each slice under the epic (`### The parent link`) and write the
+  dependencies (`### The dependency write`), in parallel.
+- **Exactly one slice** → skip the epic. Create only the slice issue, carrying the anchor's identity and the global
+  Definition of Done folded into its `acceptance` checklist, and write no parent link and no dependency.
+- **A prerequisite feature the interview named** → either way, write the anchor dependency on the anchor: the epic, or
+  the lone slice issue (`### The anchor dependency`).
+- **The read-backs** → each write's read-back runs once the write it checks has returned.
+
+### Writing anchor lines
+
+**Write an anchor line.** Applies to every anchor line `/superdev:plan` writes. Each is an edit of the **anchor issue's
+own** body through the store document's **Edit an issue's body**, never a native relation, so the slice-level and
+feature-level relations never collide on one issue. Each write's read-back looks for the line it appended or revised.
+
+- **The Scope line** → no edit: the anchor's create carries it, and only append's single-slice promotion moves it
+  afterwards (`plan-authoring.md`'s `### Extending a single-slice feature creates the epic first`).
+- **The anchor dependency** → appended.
+- **The deploy line** → appended, and revised in place on an append that re-answers the deploy question.
+- **The Repairs line** → appended once, when the plan creates the repair (`### The Repairs line`), followed by the
+  repair label (`### The repair label`).
+- **The Absorbs line and the Intent line** → appended, and revised in place on an append that absorbs more records or
+  is seeded from another intent record.
+- **The Structural line** → appended, and revised in place on an append, which appends it to an anchor that carries
+  none.
+
+### The tag rewrite
+
+**Rewrite the Definition-of-Done tags.** Applies once every slice issue exists. `/superdev:plan` §6 writes each
+criterion's tag in this file's own notation (a slice `id`, `scope`, or `docs`) when it creates the epic. The
+controller then rewrites each slice-id tag into the store reference (`### Criterion tags`), in the same parallel step
+as the dependency writes, each rewrite a body edit through **Edit an issue's body** whose producer is
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one `<id> <reference>`
+pair per slice (INV-0182).
+
+- **The controller** types no store tag itself.
+- **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
+  slice id the map lacks, so the edit stops and the body stays as it was.
+- **The read-back** → looks for every rewritten tag, and a body still holding a slice-id tag is a failed write.
+
+### The plan-only fields
+
+**The plan-only fields.** Applies to the **Parked questions**, **Non-goals**, and **Epic visuals** a plan writes, all
+optional, each in its own section of the epic's body (`## Issue-backend mapping (general)`). They are epic-only and
+advisory: `/implement` never reads them, and a single-slice feature's lone issue has no equivalent.
+`plan-authoring.md` owns their shape and when each is written.
+
+### The dependency write
+
+**The dependency write is not best-effort.** Applies to every `depends-on` edge a plan writes. `/implement` reads
+blockers from the store's native relation and cannot detect a lost edge (INV-0028). Read each edge back where the
+store's call answers no status that proves it.
+
+- **A failed edge** → name every failed edge as a slice-id pair, and end `/plan` reporting failure.
+- **The repair** → nothing is deleted or rolled back: the plan is repaired by writing the missing edges.
+
+### The parent link
+
+**The parent link is not best-effort.** Applies to every slice a plan links under its epic, on a store that groups
+slices by a parent relation. The anchor rule reads the parent relation, so a slice left without a parent reads as a
+second root (INV-0028). Read the parent back after the link call, whatever that call returned, and let the read-back
+alone decide.
+
+- **A read-back naming the epic** → a linked slice.
+- **Anything else** (no parent, another parent, a failed read) → a failed write. Name every unlinked slice with the
+  exact call that repairs it, and end `/plan` reporting failure.
+- **The repair** → nothing is deleted, rolled back, or created again: the plan is repaired by writing the missing
+  links.
