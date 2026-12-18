@@ -84,6 +84,9 @@ compare a configured document with it, listing and offering its seed gaps (ADR 0
 A slice-store backend has two seeds: `issue-tracker-<backend>.md` becomes `docs/agents/issue-tracker.md`, the store
 document every command reads, and `issue-tracker-<backend>-plan.md` becomes `docs/agents/issue-tracker-plan.md`, the
 calls only `/superdev:plan` makes (issue creation, the anchor-line writes, the absorbed-record connect, the assignee, the tag rewrite, append mode).
+Both state their backend's calls, fields, and quirks, cite the generic contract for every store-generic rule, and
+leave a rule stub under each name whose rule moved whole; `scope.js moved-rules` lists the moved rules a configured
+document still carries in full, which `/superdev:setup` offers as seed gaps (ADR 0339).
 A slice-store seed's `## Triage record` **List the records**, **Comment on it**, and **Close it** calls, its **Read an anchor's Absorbs line** read, and a code-host seed's `## Edit the pull request body`
 section become the configured document's calls that `scope-findings.md`'s `## Deferred findings` resolve
 procedure runs (ADR 0121).
