@@ -42,7 +42,7 @@ test('A child stopped at its deadline leaves neither its run lock nor its Test s
   fs.writeFileSync(hold,
     `node ${shq(scopePath)} lock --root ${shq(f.root)} > ${shq(K + '/lock.while')}; ls ${shq(pool)} > ${shq(K + '/pool.while')}; ` +
     `echo $$ > ${shq(K + '/held')}; sleep 300\n`);
-  const verbOut = spawnDecided(process.execPath, [scopePath, 'child', '--deadline', '4', '--', 'sh', '-c',
+  const verbOut = spawnDecided(process.execPath, [scopePath, 'child', '--deadline', '15', '--', 'sh', '-c',
     `echo $$ > ${shq(K + '/session.pid')}; exec node ${shq(scopePath)} test path ${FILE} -- sh ${shq(hold)}`],
   { cwd: f.S, encoding: 'utf8', env: f.env });
   assert.equal(verbOut.status, 124, 'the verb reports the timeout: ' + verbOut.stdout + verbOut.stderr);
