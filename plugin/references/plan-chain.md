@@ -130,7 +130,8 @@ document's `## Intent record` **Read its comments** call, oldest first. A commen
   reads as abandoned, and every other one is judged as an anchor predecessor above. The predecessor is `open` while any
   non-abandoned one is open, and takes the open branch's question once, naming each open anchor. Otherwise each
   abandoned one is named as the abandoned branch names it, and every other one gets its one line.
-- **No `Planned:` comment, the record open** → name it as not yet planned, and go on.
+- **The record open, with no `Planned:` comment or every planned anchor abandoned** → name it as not yet planned, and
+  go on. It overrides the abandoned reading above, because a reopened record's part is pending again.
 - **No `Planned:` comment, the record closed** → unresolvable. An inline off-ramp's settle, a close by hand, and a
   comment in an older free-form wording each leave a closed record with no qualifying `Planned:` line.
 
