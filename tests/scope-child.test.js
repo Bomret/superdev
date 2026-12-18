@@ -29,10 +29,11 @@ const sh = (script, opts = {}) => spawnDecided('sh', ['-c', script], { cwd: D, e
 // The verb as a shell command: `scope.js child --deadline <s> -- sh -c <script>`.
 const child = (deadline, script) => `${shq(process.execPath)} ${shq(scopePath)} child --deadline ${deadline} -- sh -c ${shq(script)}`;
 
-// A shell snippet that waits, one verdict window at most, until the pid in file `f` answers ESRCH, then prints `gone` or,
-// killing the leak first, `alive`.
+// A shell snippet that prints `nokid` where file `f` holds no pid (the child never reached its handshake, so the case judges
+// nothing), else waits, one verdict window at most, until that pid answers ESRCH, then prints `gone` or, killing the leak
+// first, `alive`.
 const goneOrAlive = (f) =>
-  `for i in $(seq ${VERDICT_WINDOW_MS / 20}); do kill -0 $(cat ${shq(f)}) 2>/dev/null || { echo gone; exit 0; }; sleep 0.02; done; kill -9 $(cat ${shq(f)}); echo alive`;
+  `[ -s ${shq(f)} ] || { echo nokid; exit 0; }; for i in $(seq ${VERDICT_WINDOW_MS / 20}); do kill -0 $(cat ${shq(f)}) 2>/dev/null || { echo gone; exit 0; }; sleep 0.02; done; kill -9 $(cat ${shq(f)}); echo alive`;
 
 test('A child that outlives its deadline is ended with its whole group, and the verb exits 124 naming the deadline on stderr.', () => {
   const k = caseDir();
@@ -77,7 +78,7 @@ test('A SIGKILL of the verb ends its running child\'s group.', () => {
 test('A descendant the child started in a process group of its own is ended by the deadline stop too.', { skip: process.platform === 'win32' }, () => {
   const k = caseDir();
   const spawnDetached = `require('child_process').spawn('sleep', ['${PROBE_LIFE_S}'], { detached: true, stdio: 'ignore' }).pid`;
-  const r = sh(`${child(1, `${shq(process.execPath)} -e ${shq(`require('fs').writeFileSync(${JSON.stringify(k + '/kid')}, String(${spawnDetached})); setTimeout(() => {}, ${PROBE_LIFE_S * 1000})`)}`)}; echo "exit $?"; ${goneOrAlive(k + '/kid')}`);
+  const r = sh(`${child(3, `${shq(process.execPath)} -e ${shq(`require('fs').writeFileSync(${JSON.stringify(k + '/kid')}, String(${spawnDetached})); setTimeout(() => {}, ${PROBE_LIFE_S * 1000})`)}`)}; echo "exit $?"; ${goneOrAlive(k + '/kid')}`);
   const out = r.stdout.trim().split('\n');
   assert.equal(out[0], 'exit 124', 'the verb exits 124: ' + r.stdout + r.stderr);
   assert.equal(out.pop(), 'gone', 'the detached descendant is ended: ' + r.stdout + r.stderr);
