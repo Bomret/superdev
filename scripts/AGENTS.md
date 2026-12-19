@@ -154,9 +154,9 @@ an unattended run caps at two (ADR 0041). `degraded reset-denials` appends a bul
 returns the whole budget while every recorded denial stays on the line (ADR 0044). Both prefixes are
 structural, so plain `degraded add` refuses a text beginning with either and names the subcommand that
 owns it. `get degraded` prints every bullet whatever its prefix, prefixes intact.
-Every bullet add (`ledger-records.js`'s `addBullet`) writes the `- ` marker itself and refuses text that opens with
-a list marker (`-`, `*`, or `+` after optional indentation, then whitespace). It appends the local date, ` (YYYY-MM-DD)`, unless the text already ends in a date, so a bullet carries its date
-once; `minors add` writes a bare slice id. `degraded add`, `unresolved add`, `deferred add`, and `related add` record a
+Every bullet add writes the `- ` marker itself (`ledger-records.js`'s `addBullet`). It refuses text that opens with
+a list marker: `-`, `*`, or `+` after optional indentation, then whitespace. It appends the local date, ` (YYYY-MM-DD)`,
+unless the text already ends in a date, so a bullet carries its date once. `minors add` writes a bare slice id. `degraded add`, `unresolved add`, `deferred add`, and `related add` record a
 bullet already on the line, its date set aside, once. A `resolve` matches the bullet text as `get` prints it, date
 included. `slice <id> <status> --range` takes `<base>..<tip>`, two full lowercase hex commit ids of one length, and
 refuses any other value (`ledger-lifecycle.js`'s `checkRange`). `tests/scope-bullets.test.js` holds these cases.
@@ -489,17 +489,17 @@ printing one outcome line per item. A run lock younger than its bound refuses bo
 token names is dead. A waiter also breaks `digest.lock` when the lock is older than `LOCK_STALE_MS` (30 s). A waiter waits for a live holder without a budget. A process that
 holds a root's lock and takes it again runs inside its own hold. Neither the sidecar nor its lock is pushed with the run
 state. `run-check.js`'s `checkRun(root)` compares each of the three files with the digest before a verb writes to the
-run: `scope.js` calls it once from `writtenRoot` for every verb that names `--root` and writes
-(`stage`, `step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `dod-line`, `deploy set`,
-`base set`, every `suite` subcommand), and `init`, `open`, and `test` call it in their own verbs. A `ledger.md` or
+run. `scope.js` calls it once from `writtenRoot` for every verb that names `--root` and writes. Those verbs are `stage`,
+`step`, `slice`, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, `adopt`, `dod-merge`, `dod-line`,
+`deploy set`, `base set`, and every `suite` subcommand. `init`, `open`, and `test` call it in their own verbs. A `ledger.md` or
 `dod.md` that is present but cannot be read refuses the verb before any report or digest write. A file that
 differs, or that was deleted while its digest was present, prints one stderr warning naming the file and writes no record. A `trace.jsonl` that differs also sets the sidecar's `traceEdited` flag, which `docs restart` reads as the claim spent.
 The digest then seals what is on disk and the verb goes on. A file with no digest is sealed and reported on no stream.
-`dod-merge` and `dod-line --root` write `dod.md` and reseal it inside one hold of the lock (`writeSealed`), so their own
-write is never reported. No hook refuses an edit of any of the three files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
+`dod-merge` and `dod-line --root` write `dod.md` and reseal it inside one hold of the lock. `writeSealed` does this, so
+their own write is never reported. No hook refuses an edit of any of the three files. The code lives in `plugin/lib/run-digest.js` and `plugin/lib/run-check.js`, and
 `tests/scope-digest.test.js` holds its cases.
 
-`trace` only reads (ADR 0328, ADR 0261): it writes no record, no ledger change, and no digest, and runs no test (INV-0196).
+`trace` only reads, per ADR 0328 and ADR 0261. It writes no record, no ledger change, and no digest, and runs no test (INV-0196).
 It prints every record that passes the filters given as one JSON line (`jsonLine`), in file order, and skips every line
 `readTrace` skips. `--slice` and `--kind` (a comma list of `run`, `start`, `step`, or `docs-restart`) combine as AND, and
 `--last <n>` keeps the last n they pass. An empty trace prints `no trace: this run has recorded no events`, and a filter that
@@ -719,9 +719,9 @@ cannot be resolved — a line offering two readings counts once), on a `--verdic
 values, on a missing `--match-file` or `--note-file`, on an inline `--match` or `--note`, on an unknown
 argument, on a flag with no value or a value that starts with `--`, on `--component` without `--tag-file`, or on a note
 holding a U+2028 or U+2029 separator.
-`--root <run-root>` is the run's own write of `<run-root>/dod.md`, the one way a step writes a verdict there besides
-`dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin, applies the same match and
-verdict to the file in body mode, and writes it back and reseals the run digest inside one hold of the run's digest
+`--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
+`dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
+verdict to the file in body mode. It then writes the file back and reseals the run digest inside one hold of the run's digest
 lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above, on a missing `dod.md`, and on `--root` beside `--line`.
 A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope.js` makes first may reseal a pending outside edit.
 
@@ -884,8 +884,8 @@ entries refuse and write nothing while `<run-root>/dod.md` is unwritten:
 `adopt --shipped` is excepted, because it writes `dod.md` after the adopt. A `dod.md` is unwritten when it is missing, empty, not a
 regular file, holds an unterminated fence, or holds no criterion line, read as `dod-line` reads a body (`plugin/lib/dod-gate.js`,
 `tests/scope-dod-gate.test.js`). `stage set closed` from any other stage refuses and writes nothing while `dod.md`
-holds an open line (`references/dod-ticks.md`'s `## The note rule`) or cannot be read, naming each open line and
-`/superdev:verify-ship` (`checkDodSettled`, INV-0265). A run with no `dod.md` closes. A header-writing verb (`step`, `docs`, `pr`, `deploy`,
+holds an open line (`references/dod-ticks.md`'s `## The note rule`) or cannot be read. The refusal names each open line
+and `/superdev:verify-ship` (`checkDodSettled`, INV-0265). A run with no `dod.md` closes. A header-writing verb (`step`, `docs`, `pr`, `deploy`,
 `suite`, `base`) that finds its header absent inserts it after the last present header line, the same rule for every
 verb; a header already present keeps its line and position.
 
