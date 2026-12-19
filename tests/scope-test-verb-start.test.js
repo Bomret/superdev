@@ -66,16 +66,22 @@ test('While the command runs the start reads running with its start time; after 
   fs.rmSync(go, { force: true });
   verif(waitCommand, 'true');
   const { done } = spawnVerb();
-  await until('the start record', () => ofKind('start').length === 1);
-  const [s] = runStarts(events());
-  assert.equal(s.state, 'running');
-  assert.equal(s.id, ofKind('start')[0].id);
-  assert.equal(s.kind, 'full');
-  assert.equal(s.at, ofKind('start')[0].ts, 'the start time is the record\'s timestamp');
-  fs.writeFileSync(go, '');
-  assert.equal(await done, 0);
-  assert.equal(runStarts(events())[0].state, 'ended');
-  fs.rmSync(go, { force: true });
+  try {
+    await until('the start record', () => ofKind('start').length === 1);
+    const [s] = runStarts(events());
+    assert.equal(s.state, 'running');
+    assert.equal(s.id, ofKind('start')[0].id);
+    assert.equal(s.kind, 'full');
+    assert.equal(s.at, ofKind('start')[0].ts, 'the start time is the record\'s timestamp');
+    fs.writeFileSync(go, '');
+    assert.equal(await done, 0);
+    assert.equal(runStarts(events())[0].state, 'ended');
+  } finally {
+    // The command runs in its own process group, so only the marker ends it on a failed path.
+    fs.writeFileSync(go, '');
+    await done;
+    fs.rmSync(go, { force: true });
+  }
 });
 
 test('A verb killed mid-run leaves its start ended unrecorded even while the command\'s group lingers.', async () => {
@@ -151,13 +157,22 @@ test('A run waiting for a slot writes no start record, and a reused pass writes 
   fs.rmSync(go, { force: true });
   verif(waitCommand, 'true');
   const first = spawnVerb();
-  await until('the first start', () => ofKind('start').length === 1);
-  const second = spawnVerb();
-  await until('the second verb to wait for the slot', () => /waiting for a test slot/.test(second.out.err));
-  assert.equal(ofKind('start').length, 1, 'the waiting run wrote no start');
-  fs.writeFileSync(go, '');
-  assert.equal(await first.done, 0);
-  assert.equal(await second.done, 0);
+  let second;
+  try {
+    await until('the first start', () => ofKind('start').length === 1);
+    second = spawnVerb();
+    await until('the second verb to wait for the slot', () => /waiting for a test slot/.test(second.out.err));
+    assert.equal(ofKind('start').length, 1, 'the waiting run wrote no start');
+    fs.writeFileSync(go, '');
+    assert.equal(await first.done, 0);
+    assert.equal(await second.done, 0);
+  } finally {
+    // The command runs in its own process group, so only the marker ends it on a failed path.
+    fs.writeFileSync(go, '');
+    await first.done;
+    if (second) await second.done;
+    fs.rmSync(go, { force: true });
+  }
   assert.equal(ofKind('start').length, 1, 'the second run found the first one\'s pass and was reused, so it wrote no start');
   reset();
   verif('true', 'true');
