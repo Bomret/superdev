@@ -324,6 +324,15 @@ test('classify reads a valid marker first, whatever the error flag or exit statu
   assert.deepStrictEqual(classify(result('x\nconducted: completed submitted'), '124'), ['completed submitted', `session ${UUID}`]);
 });
 
+test('classify needs a session id for a relayed, ship-question, or waiting marker, and a completed or stopped one stands without it', () => {
+  const bare = (text) => JSON.stringify({ subtype: 'success', is_error: false, result: text });
+  for (const text of ['conducted: question which one?', 'conducted: ship-question merge?', 'conducted: waiting']) {
+    assert.deepStrictEqual(classify(bare(text)), ['failed no-session'], text);
+  }
+  assert.deepStrictEqual(classify(bare('conducted: completed submitted')), ['completed submitted']);
+  assert.deepStrictEqual(classify(bare('conducted: stopped')), ['stopped']);
+});
+
 test('classify prints limited for each observed limit wording, with the reset clause where present', () => {
   const cases = [
     ["You've hit your 5-hour limit · resets 3pm (Europe/Berlin)", ['limited', `session ${UUID}`, 'reset resets 3pm (Europe/Berlin)']],

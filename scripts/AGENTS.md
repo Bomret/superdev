@@ -823,7 +823,7 @@ with `<run-root>/dod.md`, in `plugin/lib/dod-compare.js`. It reads the anchor bo
 its criterion text is normalized on both sides: code marks and backticks, `--`, `–`, and `—` inside the text, `**`, `*`, and `_`
 emphasis, and whitespace runs. The ` — ` tag and note separators stay. Lines pair by normalized text and tag, a `scope (<component>)`
 or `docs (<component>)` tag of the run's own `--component` reading as its plain form (a foreign qualifier stays as written), and compare by note verdict (`met`, `not met`, `ceiling`, `accepted`, none),
-never by box. It prints one `<verdict><TAB><tag|-><TAB><criterion>` line per owned anchor line (`agree`, `differs`,
+never by box and never by note text: `met: A` and `met: B` read `agree`. It prints one `<verdict><TAB><tag|-><TAB><criterion>` line per owned anchor line (`agree`, `differs`,
 `unpaired anchor`, or `ambiguous` where two lines normalize alike), then per `dod.md` line no anchor line pairs an
 `unpaired dod.md` line, or `ambiguous` where two such lines normalize alike, and exits 0. A `dod.md` that is missing, unreadable, or without criterion lines refuses with `no dod.md` and exit 2,
 printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.

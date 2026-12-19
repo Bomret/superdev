@@ -98,14 +98,15 @@ test('dir refuses a path holding a single quote or a newline', () => {
   assert.match(r.err, /single quote or a newline/);
 });
 
-test('dir refuses a component whose encoded name exceeds the file-name limit and creates nothing', () => {
-  const long = 'c'.repeat(200);
-  const cwd = started(long);
-  const r = dir(cwd, long);
+test('add refuses a component whose encoded steering or session name exceeds the file-name limit, and 188 bytes still work', () => {
+  const cwd = started('c'.repeat(188));
+  assert.ok(dir(cwd, 'c'.repeat(188)).ok);
+  assert.ok(conduct(cwd, ['steer', LABEL, '--component', 'c'.repeat(188), 'archive']).ok);
+  const long = 'c'.repeat(189);
+  const r = conduct(cwd, ['add', LABEL, '--component', long, '--path', fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p-')))]);
   assert.ok(!r.ok);
   assert.match(r.err, /too long/);
   assert.doesNotMatch(r.err, /ENAMETOOLONG/);
-  assert.ok(!fs.existsSync(path.join(cwd, '.superdev', 'conduct', 'feat-x')));
 });
 
 test('dir refuses a checkout path holding a newline and creates no directory', (t) => {

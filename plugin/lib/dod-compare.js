@@ -15,12 +15,10 @@ const { trimAnchor } = require('./dod-own.js');
 // `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare.
 function readCriterionLine(line, component) {
   const [r] = parseDodLineReadings(line);
-  const text = r.criterion
+  const text = collapseWhitespace(r.criterion
     .replace(/`/g, '')
     .replace(/--|[\u2013\u2014]/g, '-')
-    .replace(/\*\*|[*_]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/\*\*|[*_]/g, ''));
   const tag = plainTag(collapseWhitespace(r.tag), component);
   return { key: `${text}\u0000${tag}`, label: r.criterion.trim(), tag: tag || '-', verdict: r.verdict || 'none' };
 }

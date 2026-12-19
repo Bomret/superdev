@@ -156,3 +156,11 @@ test('the conduct skill\'s every start and resume line carries SUPERDEV_STEER_FI
   assert.match(skill, /`scope\.js conduct steer <L> --component <component> hint[^\n]*operator's own typed words/);
   assert.match(skill, /never a relayed question's text/);
 });
+
+test('steer names an over-long component as unrecorded and never reaches the file system with it', () => {
+  const cwd = started('api');
+  const r = steer(cwd, 'c'.repeat(200), 'archive');
+  assert.ok(!r.ok);
+  assert.doesNotMatch(r.err, /ENAMETOOLONG/);
+  assert.match(r.err, /no component/);
+});

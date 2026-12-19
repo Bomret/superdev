@@ -49,11 +49,18 @@ const GATE_FIELDS = {
 const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end', 'live'];
 const GATE_ORDER = ['version-before', 'version', 'wait-start'];
 
-// references/issue-tracker-jira.md `The name rule`, and one line without surrounding space.
+// The longest file name the common file systems take, in bytes.
+const MAX_NAME = 255;
+
+// references/issue-tracker-jira.md `The name rule`, one line without surrounding space, and short enough that the component's
+// base64url name, with the steering file's `.log` suffix, fits MAX_NAME: so neither the steering file nor the session directory
+// named for it can exceed the file-name limit.
 function checkComponent(c) {
   if (!c || !ONE_LINE_RE.test(c) || c !== c.trim() || /[,()]| — /.test(c)) {
     fail(`conduct: component "${c}" is not a valid component name (a line with no ",", "(", ")" or " — ")`);
   }
+  const name = Buffer.from(c).toString('base64url').length + '.log'.length;
+  if (name > MAX_NAME) fail(`conduct: the component "${c}" is too long: its steering file name takes ${name} bytes, over ${MAX_NAME}`);
 }
 
 function parseLabel(label) {
@@ -340,12 +347,9 @@ function alive(cwd, args, stdin) {
 // The directory holding a record's session directories, beside the record (INV-0220).
 const sessionRoot = (dir, label) => path.join(dir, label.replace('/', '-'));
 
-// The longest file name the common file systems take, in bytes.
-const MAX_NAME = 255;
-
 // Creates the participant's session directory (its name the component encoded as steering.js encodes it, so no name leaves the
 // record's directory or collides by case), clears out, exit, err, and question there, and prints its absolute path. Refuses, removing
-// nothing, where the record holds a live session for the component, the encoded name exceeds MAX_NAME, or the path holds a single quote or a newline.
+// nothing, where the record holds a live session for the component or the path holds a single quote or a newline.
 function sessionDir(cwd, args) {
   const component = takeOption(args, '--component', 'conduct dir: ');
   need('dir', '--component', component);
@@ -354,9 +358,7 @@ function sessionDir(cwd, args) {
   parseLabel(label);
   checkComponent(component);
   const dir = conductDir(cwd);
-  const name = Buffer.from(component).toString('base64url');
-  if (name.length > MAX_NAME) fail(`conduct dir: the component "${component}" is too long: its encoded directory name takes ${name.length} bytes, over ${MAX_NAME}`);
-  const target = path.join(sessionRoot(dir, label), name);
+  const target = path.join(sessionRoot(dir, label), Buffer.from(component).toString('base64url'));
   if (/['\r\n]/.test(target)) fail(`conduct dir: the path ${JSON.stringify(target)} holds a single quote or a newline`);
   withRunLock(dir, () => {
     const { rec } = load(dir, label);
@@ -416,7 +418,8 @@ function elsewhere(cwd, args) {
 }
 
 // The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. The order is
-// fixed: a valid `conducted:` marker on the result's last line, whatever the error flag or exit status; then a usage limit
+// fixed: a valid `conducted:` marker on the result's last line, whatever the error flag or exit status (a relayed, ship-question, or
+// waiting marker needs the result's session id to count, since nothing else resumes it); then a usage limit
 // (`limited`, then `reset <clause>` where the message has one); then the exit, error, and session reasons. An exit of 124 is the child
 // deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other failed reason. `--stderr <file>` adds the session's stderr
 // as a limit source; a file that cannot be read reads as empty.
@@ -438,7 +441,9 @@ function classify(args, stdin) {
   const session = result && typeof result.session_id === 'string' && /^\S+$/.test(result.session_id) ? result.session_id : null;
   const printSession = () => { if (session) console.log(`session ${session}`); };
   const marker = result ? markerVerdict(result.result) : 'failed no-marker';
-  if (!marker.startsWith('failed')) { console.log(marker); printSession(); return; }
+  // A verdict that asks for a resume needs the session to resume; without one it reads on as failed no-session.
+  const resumable = /^(relayed|ship-question|waiting)\b/.test(marker);
+  if (!marker.startsWith('failed') && (session || !resumable)) { console.log(marker); printSession(); return; }
   const limit = [result ? result.result : parsed ? '' : stdin, stderrText].map(limitClause).find((l) => l !== null);
   if (limit !== undefined) {
     console.log('limited');
