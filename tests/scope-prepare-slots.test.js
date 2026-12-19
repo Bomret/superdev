@@ -74,7 +74,13 @@ async function hold(K) {
     fs.writeFileSync(path.join(K, 'go'), '');
     await h.done;
   };
-  await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
+  try {
+    await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
+  } catch (e) {
+    // No caller holds `h` yet to release it, so a failed wait releases it here.
+    await h.release();
+    throw e;
+  }
   return h;
 }
 const prepare = (tree, env = process.env) => gather(spawn(process.execPath, [scopePath, 'prepare', tree], { cwd: repo, env, stdio: ['ignore', 'ignore', 'pipe'] }));

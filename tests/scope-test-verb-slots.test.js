@@ -147,16 +147,27 @@ test('#waiting-line: a waiter says once which run holds the slot and where its r
   const s = script('h.sh', `touch ${K}/ready; while [ ! -e ${K}/go ]; do sleep 0.05; done; exit $(cat ${K}/code)`);
   fs.writeFileSync(path.join(K, 'code'), '0');
   const a = start(W, s);
-  await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
-  const bStarted = performance.now();
-  const b = start(one.S, s);
-  await waitFor(() => waits(b.err()) === 1, 'the waiting line');
-  const seen = performance.now();
-  await sleep(2000);
-  fs.writeFileSync(path.join(K, 'code'), '3');
-  fs.writeFileSync(path.join(K, 'go'), '');
-  const held = performance.now() - seen;
-  const [ra, rb] = await Promise.all([a.done, b.done.then((r) => ({ ...r, total: performance.now() - bStarted }))]);
+  let b;
+  let held;
+  let ra;
+  let rb;
+  try {
+    await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
+    const bStarted = performance.now();
+    b = start(one.S, s);
+    await waitFor(() => waits(b.err()) === 1, 'the waiting line');
+    const seen = performance.now();
+    await sleep(2000);
+    fs.writeFileSync(path.join(K, 'code'), '3');
+    fs.writeFileSync(path.join(K, 'go'), '');
+    held = performance.now() - seen;
+    [ra, rb] = await Promise.all([a.done, b.done.then((r) => ({ ...r, total: performance.now() - bStarted }))]);
+  } finally {
+    // The holder and the waiter behind it end on every exit, a failed wait included.
+    fs.writeFileSync(path.join(K, 'go'), '');
+    await a.done;
+    if (b) await b.done;
+  }
   assert.equal(waits(a.err()), 0, 'a run that gets a slot at once says nothing: ' + a.err());
   assert.equal(waits(b.err()), 1, 'said once: ' + b.err());
   assert.ok(b.err().includes(`test: waiting for a test slot; held by test in ${fs.realpathSync(W)} (pid ${a.child.pid}), record ${path.join(fs.realpathSync(pool), '1', 'record.json')}`), b.err());
@@ -354,25 +365,31 @@ for (const [label, sig, body] of [
 test('#waiter-interrupt: a waiter sent SIGINT ends at once, leaves no slot record, and writes no run line.', async () => {
   const { K, script } = fresh();
   const a = start(W, script('h.sh', `touch ${K}/ready; while [ ! -e ${K}/go ]; do sleep 0.05; done`));
-  await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
-  const b = start(one.S, script('t.sh', `touch ${K}/ran`));
-  await waitFor(() => waits(b.err()) === 1, 'the waiting line');
-  b.child.kill('SIGINT');
-  const rb = await b.done;
-  assert.notEqual(rb.code, 0);
-  const recs = records().map((r) => JSON.parse(r).pid);
-  assert.deepStrictEqual(recs, [a.child.pid], 'only the holder\'s record stands');
-  assert.deepStrictEqual(one.lines(), [], 'no run line');
-  assert.equal(fs.existsSync(path.join(K, 'ran')), false);
-  fs.writeFileSync(path.join(K, 'go'), '');
-  await a.done;
+  let b;
+  try {
+    await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
+    b = start(one.S, script('t.sh', `touch ${K}/ran`));
+    await waitFor(() => waits(b.err()) === 1, 'the waiting line');
+    b.child.kill('SIGINT');
+    const rb = await b.done;
+    assert.notEqual(rb.code, 0);
+    const recs = records().map((r) => JSON.parse(r).pid);
+    assert.deepStrictEqual(recs, [a.child.pid], 'only the holder\'s record stands');
+    assert.deepStrictEqual(one.lines(), [], 'no run line');
+    assert.equal(fs.existsSync(path.join(K, 'ran')), false);
+  } finally {
+    // The holder ends on every exit, a failed wait included; a waiter left waiting then runs and ends.
+    fs.writeFileSync(path.join(K, 'go'), '');
+    await a.done;
+    if (b) await b.done;
+  }
 });
 
 test('#refusals: a malformed call refuses with no wait while another run holds the only slot.', async () => {
   const { K, script } = fresh();
   const a = start(W, script('h.sh', `touch ${K}/ready; while [ ! -e ${K}/go ]; do sleep 0.05; done`));
-  await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
   try {
+    await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
     for (const argv of [['path', '--', 'true'], ['path', '--since', 'nope', '--', 'true'], ['whole'], ['timing'], ['timing', 'extra'], ['timing', '--since', 'HEAD']]) {
       const r = one.verb(argv);
       assert.notEqual(r.status, 0, argv.join(' '));
