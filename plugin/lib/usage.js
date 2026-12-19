@@ -211,6 +211,8 @@ function usage() {
     '                                     a caller reads "still pending" from a pending line, never from exit 3 or 4 alone',
     '  section <file>                     stdin: one markdown heading line; prints that section of <file>: the heading line through',
     '                                     the line before the next heading of the same or a higher level, outside fences;',
+    '                                     with no exact heading, inside a fence or outside, it takes that heading followed by',
+    '                                     a space and one parenthesised suffix, such as "## Configuration (fill in at setup)";',
     '                                     <file> is a ${CLAUDE_PLUGIN_ROOT} path, a bare <name>.md under references/ then agents/,',
     '                                     or a path under the plugin root then the current directory; a bare AGENTS.md reads the',
     '                                     current directory only; refuses, printing nothing,',

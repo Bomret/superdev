@@ -514,7 +514,10 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 
 - **`section <file>`**, the heading line on stdin, prints that heading line through the line before the next heading of the same
   or a higher level outside fences, or through the end of the file, with trailing blank lines dropped. A heading matches by level
-  and whole text through `md-sections.js`'s `headingKeyOf`, the key the `heading-citation` drift check uses. `<file>` is a
+  and whole text through `md-sections.js`'s `headingKeyOf`, the key the `heading-citation` drift check uses. Only when no such
+  heading stands, inside a fence or outside, a heading of the same level matches whose text is the wanted text, one space, and
+  one parenthesised suffix holding no `)` that ends the text, such as `## Configuration (fill in at setup)`. The compare is
+  a string compare, and the drift check keeps the exact match alone. `<file>` is a
   `${CLAUDE_PLUGIN_ROOT}` path or an absolute path as given, a bare `<name>.md` under the plugin's `references/` then `agents/`,
   or any other relative path under the plugin root then the current directory. A bare `AGENTS.md` names the repository's own
   hierarchy root and reads the current directory only. It refuses and prints nothing in these cases:
