@@ -36,6 +36,7 @@ const libDodLine = () => require('../lib/dod-line.js');
 const libDodTags = () => require('../lib/dod-tags.js');
 const libDodCheck = () => require('../lib/dod-check.js');
 const libDodOwn = () => require('../lib/dod-own.js');
+const libDodCompare = () => require('../lib/dod-compare.js');
 const libConduct = () => require('../lib/conduct-record.js');
 const libAfk = () => require('../lib/afk-record.js');
 const libGate = () => require('../lib/gate.js');
@@ -615,6 +616,11 @@ function run(argv, cwd, stdinJson) {
     case 'dod-own':
       libDodOwn().verbDodOwn(args, stdinJson);
       break;
+    // Reads the anchor's Definition of Done on stdin and `<run-root>/dod.md`, and writes nothing: `dod compare` prints one verdict per owned line.
+    case 'dod':
+      if (args[0] !== 'compare') throw Object.assign(new Error(`dod takes the subcommand compare, not "${args[0] || ''}"`), { isRefusal: true });
+      libDodCompare().verbDodCompare(args.slice(1), stdinJson);
+      break;
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
       libPreRunLock().verbPrerun(cwd, args);
@@ -700,7 +706,7 @@ const isConductStdinInvocation = (argv) => {
 };
 
 // The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-`.
-const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod-merge', 'ci', 'section', 'route'];
+const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route'];
 
 function main() {
   const argv = process.argv.slice(2);
