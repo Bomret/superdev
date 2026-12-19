@@ -337,6 +337,38 @@ function alive(cwd, args, stdin) {
   if (lines.length) console.log(lines.join('\n'));
 }
 
+// The directory holding a record's session directories, beside the record (INV-0220).
+const sessionRoot = (dir, label) => path.join(dir, label.replace('/', '-'));
+
+// The longest file name the common file systems take, in bytes.
+const MAX_NAME = 255;
+
+// Creates the participant's session directory (its name the component encoded as steering.js encodes it, so no name leaves the
+// record's directory or collides by case), clears out, exit, err, and question there, and prints its absolute path. Refuses, removing
+// nothing, where the record holds a live session for the component, the encoded name exceeds MAX_NAME, or the path holds a single quote or a newline.
+function sessionDir(cwd, args) {
+  const component = takeOption(args, '--component', 'conduct dir: ');
+  need('dir', '--component', component);
+  const [label, ...extra] = args;
+  noExtra('dir', extra);
+  parseLabel(label);
+  checkComponent(component);
+  const dir = conductDir(cwd);
+  const name = Buffer.from(component).toString('base64url');
+  if (name.length > MAX_NAME) fail(`conduct dir: the component "${component}" is too long: its encoded directory name takes ${name.length} bytes, over ${MAX_NAME}`);
+  const target = path.join(sessionRoot(dir, label), name);
+  if (/['\r\n]/.test(target)) fail(`conduct dir: the path ${JSON.stringify(target)} holds a single quote or a newline`);
+  withRunLock(dir, () => {
+    const { rec } = load(dir, label);
+    const entry = rec.components.get(component);
+    if (!entry) fail(`conduct: no component "${component}" in the record`);
+    if (entry.live) fail(`conduct dir: the record holds a live session for "${component}" (${entry.live}); its files stay`);
+    fs.mkdirSync(target, { recursive: true });
+    for (const f of ['out', 'exit', 'err', 'question']) fs.rmSync(path.join(target, f), { force: true });
+  });
+  console.log(target);
+}
+
 // Removes the record, and archives every participant's steering entries and taken markers with it.
 function remove(cwd, args) {
   const [label, ...extra] = args;
@@ -346,6 +378,7 @@ function remove(cwd, args) {
   withRunLock(dir, () => {
     archiveAll(steerDir(dir, label));
     fs.rmSync(path.join(dir, file), { force: true });
+    fs.rmSync(sessionRoot(dir, label), { recursive: true, force: true });
   });
 }
 
@@ -466,14 +499,14 @@ function auth(args, stdin) {
   console.log('usable');
 }
 
-const SUBS = { init, add, set, clear, get, status, steer, alive, remove, elsewhere };
+const SUBS = { init, add, set, clear, get, status, steer, alive, dir: sessionDir, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
   if (sub === 'auth') return auth(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|alive|remove|elsewhere|classify|auth`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|alive|dir|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 
