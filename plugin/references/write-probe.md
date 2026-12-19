@@ -22,11 +22,13 @@ invocation, so probe at most once.
   `git rev-parse --path-format=absolute --git-common-dir`, or the `core.worktree` that git directory's own config
   names. Normalize an MSYS path (`/c/Users/…`) to its native form before it reaches the `Write` tool.
 - `<command>`: the citing command's name, such as `implement`.
-- `<probe>`: `<main>/.superdev/write-probe-${CLAUDE_SESSION_ID}-<command>`. It sits directly under `.superdev/`, so no
+- `<probe>`: `<main>/.superdev/write-probe-<command>`. It sits directly under `.superdev/`, so no
   superdev enumeration of `scopes/`, `locks/`, `design/`, `kb-pending/`, `brainstorm/`, `review-fixes/`, `prototypes/`,
   or `inline/` reads it.
 
 ## The steps
+
+**The steps.** Applies to every probe. Follow them in order.
 
 1. **Clear a leftover.** Run `rm -f "<probe>"` with Bash. A file a crashed earlier run left behind then never trips the
    `Write` tool's read-before-overwrite rule.
@@ -64,4 +66,4 @@ the refusal and that the branch runs from a session on `<main>`. The rest of the
 rule states. The passed probe changes no later refusal handling.
 
 **The permission prompt.** Applies to the default permission mode. The probe's `Write` may ask the operator one
-permission prompt. A no is a refused probe.
+permission prompt.

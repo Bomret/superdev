@@ -18,7 +18,7 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **`<run-root>`**: the run root that §2's `open` prints on its `root` line.
 - **The scopetree**: `<run-root>/scopetree`, the checkout of the scope branch.
 - **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default.
-- **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
+- **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
 - **The draft**: `<main>/.superdev/dod-draft-<slug>.md`, `<slug>` being the Scope name's slug.
 - **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
