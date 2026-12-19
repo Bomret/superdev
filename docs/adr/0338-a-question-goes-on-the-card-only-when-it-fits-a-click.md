@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0341](0341-the-step-agent-registers-its-ship-question.md), which makes the ship question's
+registered yes label `Yes, ship it` count when typed, qualifying decision 5.
+
 **Amends:** [ADR 0122](0122-interview-options-are-vetted-before-they-are-offered.md), whose vetting stands and whose
 composed questions are asked in prose.
 

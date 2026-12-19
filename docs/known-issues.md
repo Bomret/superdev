@@ -203,6 +203,26 @@ carried the guidance that one piece of work acting on what the session just foun
 is asked through `wrap_up`. Operator reports of attended sessions ending on a Next block after a `wrap_up`
 call, with the next command not started, are the evidence ADR 0213 records.
 
+## The desktop app's next-step box can carry the ship question
+
+In the Claude desktop app, the main loop may ask the ship question in the wrap-up box
+(`mcp__ccd_turn__wrap_up`) instead of on an `AskUserQuestion` card. A button there reaches Claude Code as a
+typed prompt holding its label, not as a card answer. When the main loop registered the question, a typed
+prompt equal to the yes label recorded nothing on an attended run, so the operator was asked again.
+
+**Mitigation (implemented, ADR 0341):** the step agent that ends `step: ship-question` registers the
+question itself with `scope.js consent pending`, before its marker, with the fixed yes label `Yes, ship
+it` and the main session's id. The consent hook records `Yes, ship it` typed in that session as the yes,
+so a card answer, a reply button, and a typed reply all count once. The main loop registers nothing.
+
+**Fix required at:** none in superdev. The app's surfaces are the app's own.
+
+Verified 2026-12-19, on Claude Code 2.1.353 in the Claude desktop app: the local session transcripts
+`ab14b950-1890-48b2-b055-edf9f556d37f` (scope conduct-closes-unaided, PR #1046) and
+`771edb44-2a03-4c9d-9394-f05c56353322` (scope run-state-write-checks, PR #1044) each show a
+`mcp__ccd_turn__wrap_up` ship ask with no `consent pending` before it, the button's label arriving as a
+typed prompt, `scope.js consent` reading `none`, and the question asked again on a card.
+
 ## Code Mode refuses a tool call whose PreToolUse hook gives no decision
 
 Code Mode is an experimental Claude Code setting (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`, interactive

@@ -1,9 +1,10 @@
 'use strict';
 
-// consent-record.js: the two verbs that write the `consent` trace records `consent --root` reads (ADR 0334, INV-0254). `consent pending` registers one
-// ship question as pending for a run. `consent record` takes the `consent` hook's input on stdin and records a typed `/superdev:ship` or a yes to the
-// pending ship question, only where the session's transcript, which Claude Code writes, shows the answer or the typed command. It fails silent: every
-// failure exits 0 and records nothing (INV-0009), so a failing hook fails closed at the merge.
+// consent-record.js: the two verbs that write the `consent` trace records `consent --root` reads (ADR 0334, ADR 0341, INV-0254, INV-0266). `consent
+// pending` registers one ship question as pending for a run, bound to the session it is asked in. `consent record` takes the `consent` hook's input on
+// stdin and records a typed `/superdev:ship`, a yes to the pending ship question on its card, a conducted run's typed yes label, or an attended run's
+// typed yes label from the session the newest pending question names, only where the session's transcript, which Claude Code writes, shows the
+// answer or the typed prompt. It fails silent: every failure exits 0 and records nothing (INV-0009), so a failing hook fails closed at the merge.
 
 const fs = require('fs');
 const path = require('path');
@@ -27,20 +28,23 @@ const RECENT_ENTRIES = 30;
 // The prompts a conducted run's resume sends; no yes label is one of them.
 const CONDUCTED_PROMPTS = ['conducted: continue', 'conducted: resync'];
 
-// `consent pending --root <run-root> --question-file <path> --yes <label>`: writes one `pending` record naming the ship question's exact text (the file's
-// text without its one trailing line break) and its yes label. It grants nothing.
+// `consent pending --root <run-root> --question-file <path> --yes <label> --session <uuid>`: writes one `pending` record naming the ship question's exact
+// text (the file's text without its one trailing line break), its yes label, and the session it was asked in, lowercased. It grants nothing.
 function verbConsentPending(root, args) {
   const file = takeOption(args, '--question-file', 'consent pending: ');
   const yes = takeOption(args, '--yes', 'consent pending: ');
+  const session = takeOption(args, '--session', 'consent pending: ');
   if (file === undefined) fail('consent pending needs --question-file <path>');
   if (yes === undefined) fail('consent pending needs --yes <label>');
+  if (session === undefined) fail('consent pending needs --session <uuid>, the session the ship question is asked in');
   if (args.length) fail(`consent pending: unrecognized argument "${args[0]}"`);
+  if (!SESSION_ID_RE.test(session)) fail(`consent pending: --session "${session}" is no session id; a typed yes from that session could never count`);
   const text = readPresent(file, 'utf8');
   if (text === null) fail(`consent pending: --question-file "${file}" does not exist`);
   const question = text.replace(/\r?\n$/, '');
   if (question === '') fail('consent pending: the question file is empty');
   if (CONDUCTED_PROMPTS.includes(yes.trim())) fail(`consent pending: --yes "${yes}" is a conducted resume prompt, which is no yes`);
-  appendTrace(root, { kind: 'consent', op: 'pending', question, yes });
+  appendTrace(root, { kind: 'consent', op: 'pending', question, yes, session: session.toLowerCase() });
 }
 
 // The pending record standing in `records`: the last `pending` after the last submit step, with no `record` after it. Null where there is none.
@@ -130,6 +134,16 @@ function transcriptShowsPrompt(file, prompt) {
   return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim();
 }
 
+// Whether the transcript holds a typed user entry (no `isMeta`) whose text, trimmed, is `prompt` trimmed, written at or after `since` (the pending
+// record's `ts`). An entry written after it, such as a notification, leaves it standing; an entry with no readable timestamp shows nothing.
+function transcriptShowsTypedSince(file, prompt, since) {
+  return recentUserEntries(file).some((o) => {
+    if (o.isMeta === true) return false;
+    const text = promptText(o);
+    return text !== null && text.trim() === prompt.trim() && Date.parse(o.timestamp) >= Date.parse(since);
+  });
+}
+
 // The session's own transcript path, or null: `<config dir>/projects/<project slug>/<session id>.jsonl`, the slug being the cwd, or an ancestor of it,
 // with every character outside `[A-Za-z0-9]` written as `-`. A hook input names the path, so a file anywhere else, or one named for another session,
 // is no transcript Claude Code wrote. A path long enough that Claude Code shortens its slug matches no plain slug and records nothing (fails closed).
@@ -156,17 +170,35 @@ function typedRuns(prompt, runs) {
     || r.slug === argument || getHeader(r.lines, 'Branch') === argument || (getHeader(r.lines, 'Anchor') || '').split(/\s+/)[0] === argument));
 }
 
+// The first line of a run's lock, lowercased, or null where there is none or it cannot be read.
+function lockFirst(r) {
+  try {
+    const held = readLock(path.join(r.root, 'run.lock'), 'consent');
+    return held === null ? null : held.first.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
 // The runs whose run lock reads conducted for `session`.
 function conductedRuns(session, runs) {
   if (typeof session !== 'string' || !SESSION_ID_RE.test(session)) return [];
-  return runs.filter((r) => {
-    try {
-      const held = readLock(path.join(r.root, 'run.lock'), 'consent');
-      return held !== null && held.first.toLowerCase() === `conducted ${session.toLowerCase()}`;
-    } catch {
-      return false;
-    }
-  });
+  return runs.filter((r) => lockFirst(r) === `conducted ${session.toLowerCase()}`);
+}
+
+// The attended run a typed yes from `session` answers, with its pending record, or null: among the runs whose lock reads no conducted session, the one
+// whose active pending record names `session` and is the newest such record. A pending record with no session, one an earlier release wrote, names none.
+function attendedPending(session, runs) {
+  if (typeof session !== 'string' || !SESSION_ID_RE.test(session)) return null;
+  let newest = null;
+  for (const r of runs) {
+    const first = lockFirst(r);
+    if (first !== null && first.startsWith('conducted ')) continue;
+    const p = activePending(readRunTrace(r.root));
+    if (!p || p.session !== session.toLowerCase()) continue;
+    if (newest === null || Date.parse(p.ts) > Date.parse(newest.p.ts)) newest = { r, p };
+  }
+  return newest;
 }
 
 const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -193,6 +225,8 @@ function decide(input, runs) {
       return p && prompt.trim() === p.yes.trim();
     });
     if (hits.length === 1) return { root: hits[0].root, source: 'yes', show: () => transcriptShowsPrompt(input.transcript_path, prompt) };
+    const att = attendedPending(input.session_id, runs);
+    if (att && prompt.trim() === att.p.yes.trim()) return { root: att.r.root, source: 'yes', show: () => transcriptShowsTypedSince(input.transcript_path, prompt, att.p.ts) };
   }
   return null;
 }

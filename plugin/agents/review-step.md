@@ -46,7 +46,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 - `step: next document <range>`, `step: ship-question <line>`, `step: question <line>`, or `step: done <stage>`: the case that ends each is `review-scope-mode.md`'s **The closing message**, and a `<range>` is the concrete range that message names.
 - `step: next ship <scope>`: only where `scope.js consent` prints `carried`, `typed`, or `yes` on an attended run, per the closing message's `submitted` case.
-- A `step: ship-question` ends your turn for good (`step-dispatch.md`'s **The ship question**).
+- A `step: ship-question` ends your turn for good, registered first at its exit (`review-scope-mode.md`'s **The closing message**, its `submitted` case; `step-dispatch.md`'s **Asking the ship question**).
 - `step: stopped`: return at once when a conductor's stop denies your calls, and close nothing, because the main loop closes the step (`step-dispatch.md`'s `## A stop`).
 
 ### No `Agent` tool

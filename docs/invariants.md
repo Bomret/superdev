@@ -1987,9 +1987,9 @@ Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md, plugin/lib/af
 
 Class: process
 Concepts: Card, Required question, Composed question, Step agent
-Statement: superdev asks a **Card** only for a **Required question**. The question must fit one line and its labels must be one to five words. Its context goes in prose above the card. Every **Composed question** goes in prose. So does every required question that does not fit and every question asked where `AskUserQuestion` is absent or denied. Its options are listed and its answer is taken in the operator's words. A conducted run keeps its relayed stop. Asked in prose outside a conductor session, the ship question names a typed `/superdev:ship <slug>` as its yes. The `<slug>` is the run's slug. No other typed reply opens the merge (ADR 0338).
+Statement: superdev asks a **Card** only for a **Required question**. The question must fit one line and its labels must be one to five words. Its context goes in prose above the card. Every **Composed question** goes in prose. So does every required question that does not fit and every question asked where `AskUserQuestion` is absent or denied. Its options are listed and its answer is taken in the operator's words. A conducted run keeps its relayed stop. Asked in prose outside a conductor session, the ship question names `Yes, ship it` as the reply to type, and a typed `/superdev:ship <slug>` stays a typed start. The `<slug>` is the run's slug. No other typed reply opens the merge (ADR 0338, ADR 0341).
 Breaks: silently
-Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply outside a conducted run records no yes
+Check: none — the form is prose an agent follows when it asks; final-reviewer's invariant compliance judges it, and tests/scope-consent-record.test.js pins that a typed reply other than the registered yes label, or from another session than the one that registered it, records no yes
 Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plugin/references/step-dispatch.md, plugin/skills/**
 
 ### INV-0261
@@ -2036,3 +2036,12 @@ Statement: A run reaches stage `closed` only while its `dod.md` holds no open li
 Breaks: loudly
 Check: tests/scope-dod-gate.test.js — `#close-open` refuses `stage set closed` over a `ceiling:` line, a line with no note, a `not met:` line, an unsettled `docs` line, and a bare ticked line, naming the line and `/superdev:verify-ship` and leaving the ledger unchanged; `#close-settled` closes over lines noted `met:` or `accepted:`, a `docs` line included; `#close-absent` closes with no `dod.md`; `#close-bad` refuses over an unreadable or criterion-less `dod.md`; `#close-again` passes a `closed` → `closed` write
 Paths: plugin/lib/ledger-lifecycle.js, plugin/lib/dod-gate.js, plugin/lib/dod-open.js, plugin/scripts/scope.js, plugin/agents/wrap-up-step.md
+
+### INV-0266
+
+Class: safety
+Concepts: Recorded consent, Step marker, Step agent
+Statement: A typed prompt records a yes to a scope's ship question only when it comes from the session that scope's pending ship question names, equals the pending yes label once trimmed, is a typed entry of that session's transcript written since the question was registered, and that question is the newest pending one the session holds. A prompt from any other session, a prompt that differs from the label, a yes typed before the question was registered, and a yes to an older run's question while a newer one is pending record nothing (ADR 0334, ADR 0341).
+Breaks: silently
+Check: tests/scope-consent-record.test.js — the consent record verb's suite: an attended typed yes from the registering session, from another session, untrimmed, with no pending question, typed before the question, followed by a notification, across two pending runs in one session, on a pending record with no session, and the conducted cases
+Paths: plugin/lib/consent-record.js, plugin/hooks/consent.js
