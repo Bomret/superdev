@@ -33,7 +33,6 @@ Applies to every ask this body names: the missing-step ask, the entries-standing
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`, or `step: ship-question <the question in one line>` for the ship question, and stop. The explicit yes option comes first and a no option second.
 - The main loop asks the operator and sends the answer to you through `SendMessage` for a `question`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer for a fresh agent: continue from the run root's recorded state and redo no finished work.
 - **A ship question is registered before its marker** (ADR 0341). Register it as `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md`'s **The ship-question registration** states, in an attended and a conducted run alike, with `--session <main session>` and `<stage>` read as `submitted`. The main loop starts the ship step itself on the operator's yes, so a ship question ends your turn for good.
-- **A failed registration** writes no `ship-question` marker. Attended, end `step: done submitted` with the failure named and the Next block naming `/superdev:ship <scope>`. Conducted, end `step: done submitted` with the failure named and name no `/superdev:ship`: a ship typed in the conductor's session binds to the conductor's own checkout (INV-0221).
 
 ### The marker
 
