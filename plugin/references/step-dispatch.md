@@ -65,24 +65,24 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Registering the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. Before the main loop asks it attended or prints `conducted: ship-question`, write the question to a file and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent pending --root <run-root> --question-file <path> --yes <label>`, `<label>` being the option that answers yes. The hook records a consent only from an answer whose question text and yes label equal the registered ones (ADR 0334).
+**Asking the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. The step agent registered the question with `scope.js consent pending` before it wrote the marker, with the yes label `Yes, ship it` and the main session's id, so the main loop asks it and registers nothing. The hook records a consent only from an answer to the registered question (ADR 0334, ADR 0341).
 
-- **Attended, either source**: ask the file's text, character for character, as the question. Its form follows `question-form.md`'s **A registered question**.
-- **On a card**: `<label>` is the yes option's label.
-- **In prose**: name `/superdev:ship <slug>` as the yes to type, `<slug>` the run's slug, one argument and no flag. Typing it is a typed start: the ship skill dispatches `superdev:ship-step` with `start:` `typed`, and the typed-ship consent the hook records is the consent.
-- **Attended, from `ship-step`**: ask the question through **The relay** after the registration.
-- **Attended, from any other step**: after the registration, ask the question, and send the answer to no agent. **The answer** acts on it.
+- **Attended, either source**: ask the marker's question line, character for character, as the question. Its form follows `question-form.md`'s **A registered question**.
+- **On a card**: the yes option's label is `Yes, ship it`, first, and the no option second.
+- **In prose**: name `Yes, ship it` as the reply to type. A typed `/superdev:ship <slug>` stays a typed start: the ship skill dispatches `superdev:ship-step` with `start:` `typed`, and the typed-ship consent the hook records is the consent.
+- **Attended, from `ship-step`**: ask the question through **The relay**.
+- **Attended, from any other step**: ask the question, and send the answer to no agent. **The answer** acts on it.
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
-- **`--conducted`**: print `conducted: ship-question <line>` after the registration, and start no ship.
+- **`--conducted`**: print `conducted: ship-question <line>`, and start no ship.
 
-**The answer.** Applies to the operator's answer to a registered ship question. Only the exact yes option of a card, or a typed `/superdev:ship <slug>` in prose, merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334).
+**The answer.** Applies to the operator's answer to a registered ship question. Only the card's `Yes, ship it`, `Yes, ship it` typed in this session, or a typed `/superdev:ship <slug>` merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334, ADR 0341).
 
-- **The card's yes, from `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
-- **The card's yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
+- **The card's yes or a typed `Yes, ship it`, to `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
+- **The card's yes or a typed `Yes, ship it`, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
 - **A conducted resume** → a prompt equal to the registered yes option, surrounding whitespace trimmed from both ends, is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
 - **A typed `/superdev:ship <slug>`**, to a question in prose → a typed start of its own (**In prose** above). Send a waiting `ship-step` nothing, so exactly one ship step merges.
 - **Any other answer, to `ship-step`'s own question** → **The relay** sends it to that agent, which re-reads the consent, finds none, and names the command.
-- **Any other answer, from any other step** → start nothing. Say that no consent was recorded, and name `/superdev:ship <slug>` as the command to type.
+- **Any other answer, from any other step** → start nothing. Say that no consent was recorded, and name `Yes, ship it` once as the reply that ships.
 
 ## A stop
 
