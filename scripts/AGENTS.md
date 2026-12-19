@@ -662,10 +662,11 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `baseline` records the main checkout's HEAD, status, `.git/config`, `.git/hooks/`, refs, and worktree list, with the run roots live at
   that moment, under the run root's `after-step/<id>.json`. `after` consumes that file and appends one `**Degraded:**` bullet per
   difference no live run's own work explains, and a tag added since the baseline is no difference. Each bullet reads `after-step check:
-  <change> observed during dispatch <id>; <session clause>`. Both verbs read `claude agents --json` once (`plugin/lib/agent-sessions.js`),
-  and the clause names every other live session whose `cwd` lies in a worktree of the repository at either moment, in code spans sorted
-  by session id, or `no other session live in this repository`, or the moment whose listing was not read and why. A listing that fails, is
-  empty, or lacks the `--session` row counts as not read. `--session` must match the session id form. A missing baseline, or a git call
+  <change>, observed during dispatch <id>; <session clause>`. `baseline` reads `claude agents --json` once (`plugin/lib/agent-sessions.js`)
+  and `after` at most once, only when it found a change. The clause names every other live session whose `cwd` lies in a worktree of the repository at either moment, in code spans sorted
+  by session id, or `no other session live in this repository`, or the moment whose listing was not read and why, beside `no other session live at the
+  baseline` or `at the check` for the readable moment that named nobody. A listing that fails or lacks the `--session` row (an empty listing
+  included) counts as not read. `--session` must match the session id form. A missing baseline, or a git call
   that fails or outlasts its bound, reads `not checked <reason>`, never clean (INV-0009), and its bullet carries no session clause. The
   code lives in `plugin/lib/after-step-check.js`.
 - **`route --root <run-root> [--merge <sha>] [--target <name>]… [--repair open|closed <key>]… [--repairs-failed|--repairs-none]`**

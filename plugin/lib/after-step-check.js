@@ -149,12 +149,11 @@ function checkedSession(session) {
 const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
 
 // The other live sessions working in one of `worktrees` (canonical paths), read once: `{ named: [{ id, name, cwd }] }`, `cwd` null
-// where the row gives none, or `{ error }` where the listing is unreadable, empty, or names no row for `session` (INV-0009).
+// where the row gives none, or `{ error }` where the listing is unreadable or names no row for `session` (INV-0009).
 function readSessions(session, worktrees) {
   const list = listAgentSessions();
   if (list.error) return { error: `claude agents --json ${list.error}` };
   const own = session.toLowerCase();
-  if (!list.ids.size) return { error: 'claude agents --json listed no session' };
   if (!list.ids.has(own)) return { error: `claude agents --json does not list session ${own}` };
   const named = [];
   for (const id of list.ids) {
@@ -176,10 +175,11 @@ function sessionClause(atBase, atCheck) {
   for (const read of [atBase, atCheck]) for (const s of read.named || []) byId.set(s.id, s);
   const parts = [];
   if (byId.size) {
-    const list = [...byId.values()].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    const list = [...byId.keys()].sort().map((id) => byId.get(id))
       .map((s) => `${span(s.name)} in ${s.cwd === null ? 'an unknown directory' : span(s.cwd)}`);
     parts.push(`other sessions live in this repository: ${list.join(', ')}`);
   }
+  else if (!atBase.error !== !atCheck.error) parts.push(`no other session live at the ${atBase.error ? 'check' : 'baseline'}`);
   if (atBase.error) parts.push(`other sessions not read at the baseline: ${oneLine(atBase.error)}`);
   if (atCheck.error) parts.push(`other sessions not read at the check: ${oneLine(atCheck.error)}`);
   return parts.length ? parts.join('; ') : 'no other session live in this repository';
@@ -303,7 +303,7 @@ function verbAfter(root, dispatch, session) {
     if (found.length) {
       const atBase = base.sessions || { error: 'the baseline record holds no session read' };
       const clause = sessionClause(atBase, readSessions(session, now.worktrees));
-      for (const f of found) bullets.push(`after-step check: ${oneLine(f)} observed during dispatch ${dispatch}; ${clause}`);
+      for (const f of found) bullets.push(`after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`);
     }
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;

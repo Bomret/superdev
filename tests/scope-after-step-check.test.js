@@ -99,7 +99,7 @@ test('a branch switched while another session works in the main checkout reads a
   const b = f.bullets().filter((x) => /after-step/.test(x));
   assert.ok(b.length > 0);
   for (const x of b) {
-    assert.match(x, / observed during dispatch ship-step; other sessions live in this repository: `Issue #9` in `[^`]+` \(\d{4}-\d{2}-\d{2}\)$/);
+    assert.match(x, /, observed during dispatch ship-step; other sessions live in this repository: `Issue #9` in `[^`]+` \(\d{4}-\d{2}-\d{2}\)$/);
   }
 });
 
@@ -110,7 +110,7 @@ test('a file written into the main checkout is one bullet naming the dispatch', 
   const r = f.after();
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)).length, 1);
-  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.* observed during dispatch d1; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
+  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.*, observed during dispatch d1; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
   // The same drift reported again is the same bullet, recorded once: a baseline taken before the stray file, then `after`.
   fs.rmSync(path.join(f.repo, 'stray.txt'));
   f.baseline();
@@ -131,10 +131,10 @@ test('an edit of .git/config, of a hook, a new local branch, and a new outside w
   git(f.repo, 'worktree', 'add', '-q', '-b', 'wt-branch', outside);
   assert.strictEqual(f.after('d2').status, 0);
   const b = f.bullets().join('\n');
-  assert.match(b, /\.git\/config section \[user\] added observed during dispatch d2/);
-  assert.match(b, /\.git\/hooks\/pre-commit added observed during dispatch d2/);
+  assert.match(b, /\.git\/config section \[user\] added, observed during dispatch d2/);
+  assert.match(b, /\.git\/hooks\/pre-commit added, observed during dispatch d2/);
   assert.match(b, /ref refs\/heads\/stray added/);
-  assert.match(b, /worktree .*-outside added observed during dispatch d2/);
+  assert.match(b, /worktree .*-outside added, observed during dispatch d2/);
   assert.match(b, /ref refs\/heads\/wt-branch added/);
 });
 
@@ -329,7 +329,7 @@ test('a worktree path holding a newline reaches the bullet as one escaped line',
   f.after('d9');
   const hit = f.bullets().filter((b) => /worktree/.test(b));
   assert.strictEqual(hit.length, 1);
-  assert.match(hit[0], /-odd\\nname added observed during dispatch d9; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
+  assert.match(hit[0], /-odd\\nname added, observed during dispatch d9; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
 });
 
 test('a dispatch id outside letters, digits, dot, underscore, and hyphen is refused', () => {
@@ -403,14 +403,14 @@ test('a listing that fails, is empty, or lacks the --session row reads as not re
   f.sessions([{ sessionId: MAIN, cwd: f.repo }]);
   stray(f);
   f.after('n1');
-  assert.strictEqual(clauseOf(f), 'other sessions not read at the baseline: claude agents --json unreadable the call failed');
+  assert.strictEqual(clauseOf(f), 'no other session live at the check; other sessions not read at the baseline: claude agents --json unreadable the call failed');
   const g = fresh();
   g.sessions([{ sessionId: MAIN, cwd: g.repo }, other(S1, g.repo, 'seen')]);
   g.baseline('n2');
   g.sessions([]);
   stray(g);
   g.after('n2');
-  assert.match(clauseOf(g), /^other sessions live in this repository: `seen` in `[^`]+`; other sessions not read at the check: claude agents --json listed no session$/);
+  assert.match(clauseOf(g), /^other sessions live in this repository: `seen` in `[^`]+`; other sessions not read at the check: claude agents --json does not list session [^;]+$/);
   const h = fresh();
   h.sessions([other(S1, path.join(h.repo, '..'))]);
   h.baseline('n3');
@@ -418,6 +418,24 @@ test('a listing that fails, is empty, or lacks the --session row reads as not re
   stray(h);
   h.after('n3');
   assert.strictEqual(clauseOf(h), `other sessions not read at the baseline: claude agents --json does not list session ${MAIN}; other sessions not read at the check: claude agents --json unreadable the call failed`);
+});
+
+test('a check that fails at the check with no baseline session named states that none was live at the baseline', () => {
+  const f = fresh();
+  f.baseline('n4');
+  f.mode('fail');
+  stray(f);
+  f.after('n4');
+  assert.strictEqual(clauseOf(f), 'no other session live at the baseline; other sessions not read at the check: claude agents --json unreadable the call failed');
+});
+
+test('a clean check reads no listing: a failing session list at the check leaves it clean', () => {
+  const f = fresh();
+  f.baseline('n5');
+  f.mode('fail');
+  const r = f.after('n5');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^clean n5$/m);
 });
 
 test('a baseline record with no session field reads as not read at the baseline', () => {
