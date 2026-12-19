@@ -433,6 +433,23 @@ every start and resume.
 Verified 2026-12-07, on Claude Code 2.1.334: `claude auth status --json` printed `loggedIn` `true`, `authMethod`
 `claude.ai`, no `apiKeySource` key, and `loginExpiresAt` `2027-01-05T22:08:42.016Z`.
 
+## A headless `claude -p` session that hits a usage limit ends with the limit message as its result text
+
+`/superdev:conduct` runs headless `claude -p` sessions for hours (ADR 0310). A session that reaches a usage, session, weekly,
+or spend limit ends with a message whose own line opens `You've hit your` followed by `5-hour limit`, `session limit`,
+`weekly limit`, or `org's monthly spend limit`, with a ` · resets <time>` clause for the time-based limits. The message arrives
+as the `result` text of the JSON result, or as plain text on stdout or stderr where no JSON result is written. The same
+wording can be quoted inside a question or a report.
+
+**Mitigation (implemented):** `scope.js conduct classify` reads a valid `conducted:` marker first, then a line that opens with
+the limit wording (from the result text, non-JSON stdout, or the `--stderr` file), and prints `limited` with the `reset`
+clause, ahead of the exit and error reasons. A limit phrase quoted mid-line or inside a marker line never matches.
+
+**Fix required at:** none.
+
+Observed 2026-12-19 on Claude Code 2.1.341 transcripts: the wording above, in the result text. Whether such an end sets
+`is_error` was not exercised, since forcing a limit would spend the account's allowance, so classification ignores the flag.
+
 ## A hook inherits the session's environment, fires inside subagents, and adds context to a PreToolUse call
 
 `/superdev:conduct` steers a headless participant through the `steer` hook (ADR 0316). Three Claude Code behaviours carry it.

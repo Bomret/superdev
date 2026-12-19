@@ -25,7 +25,7 @@ const { MAX_DEADLINE_S, deadlineSeconds } = require('./child-run.js');
 // blocks no other subverb, a steering stop included. A record written before it existed has no `deadline` line.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
-const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'failed'];
+const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'limited', 'failed'];
 // The form of a released version, owned here: the gate's `version-before` and `version` hold it.
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
 const GATE_KEY_RE = /^[#0-9A-Za-z][0-9A-Za-z._#-]{0,63}$/;
@@ -382,29 +382,60 @@ function elsewhere(cwd, args) {
   }
 }
 
-// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. An exit of 124
-// is the child deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other reason.
+// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. The order is
+// fixed: a valid `conducted:` marker on the result's last line, whatever the error flag or exit status; then a usage limit
+// (`limited`, then `reset <clause>` where the message has one); then the exit, error, and session reasons. An exit of 124 is the child
+// deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other reason. `--stderr <file>` adds the session's stderr
+// as a limit source; a file that cannot be read reads as empty.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
+  const stderrFile = takeOption(args, '--stderr', 'conduct classify: ');
   noExtra('classify', args);
   if (exit === undefined || !/^-?\d+$/.test(exit)) fail('conduct classify needs --exit <code>');
+  let stderrText = '';
+  if (stderrFile !== undefined) { try { stderrText = fs.readFileSync(drivePath(stderrFile), 'utf8'); } catch { /* reads as empty */ } }
   let result = null;
   let verdict = null;
   const bad = (reason) => { verdict = verdict || `failed ${reason}`; };
-  if (exit === '124') bad('timed out');
-  if (!stdin.trim()) bad('empty');
-  else {
-    try { result = JSON.parse(stdin); } catch { bad('malformed'); }
-    if (result !== null && (typeof result !== 'object' || Array.isArray(result))) { result = null; bad('malformed'); }
+  let parsed = false;
+  if (stdin.trim()) {
+    try { result = JSON.parse(stdin); parsed = true; } catch { /* malformed, judged below */ }
+    if (result !== null && (typeof result !== 'object' || Array.isArray(result))) { result = null; parsed = false; }
   }
   const session = result && typeof result.session_id === 'string' && /^\S+$/.test(result.session_id) ? result.session_id : null;
+  const printSession = () => { if (session) console.log(`session ${session}`); };
+  const marker = result ? markerVerdict(result.result) : 'failed no-marker';
+  if (!marker.startsWith('failed')) { console.log(marker); printSession(); return; }
+  const limit = [result ? result.result : parsed ? '' : stdin, stderrText].map(limitClause).find((l) => l !== null);
+  if (limit !== undefined) {
+    console.log('limited');
+    printSession();
+    if (limit) console.log(`reset ${limit}`);
+    return;
+  }
+  if (exit === '124') bad('timed out');
+  if (!stdin.trim()) bad('empty');
+  else if (!parsed) bad('malformed');
   if (exit !== '0') bad('exit');
   if (result && result.is_error === true) bad('error');
   if (result && result.subtype !== 'success') bad(result.subtype === 'error_max_turns' ? 'turn-limit' : 'subtype');
   if (result && !session) bad('no-session');
-  if (!verdict) verdict = markerVerdict(result.result);
+  if (!verdict) verdict = marker;
   console.log(verdict);
-  if (session) console.log(`session ${session}`);
+  printSession();
+}
+
+// The `resets …` clause of the first line of `text` that opens with a Claude Code limit message ('' where the message has none), or null
+// where no line opens with one. A limit phrase quoted mid-line, or inside a `conducted:` line, never opens a line.
+function limitClause(text) {
+  if (typeof text !== 'string') return null;
+  for (const line of text.split('\n')) {
+    const t = line.trim();
+    if (!/^You've hit your (5-hour limit|session limit|weekly limit|org's monthly spend limit)/.test(t)) continue;
+    const m = /\bresets\b.*$/.exec(t);
+    return m ? m[0].trim() : '';
+  }
+  return null;
 }
 
 function markerVerdict(text) {
