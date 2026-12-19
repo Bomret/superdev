@@ -211,18 +211,16 @@ function entryOf(rec, t, create) {
 // `set <L> deadline <seconds>` and `set <L> mode <mode>`, with neither `--component` nor `--gate`, are the record-wide forms: the
 // first records a valid deadline, a record written before the deadline existed included; the second records a mode of `MODES`.
 function set(cwd, args, stdin) {
-  if (!args.includes('--component') && !args.includes('--gate') && args[1] === 'deadline') {
-    const [label, , value, ...extra] = args;
+  if (!args.includes('--component') && !args.includes('--gate') && (args[1] === 'deadline' || args[1] === 'mode')) {
+    const [label, field, value, ...extra] = args;
     noExtra('set', extra);
-    const deadline = String(deadlineSeconds(value, 'conduct set'));
-    update(cwd, label, (rec) => { rec.deadline = deadline; });
-    return;
-  }
-  if (!args.includes('--component') && !args.includes('--gate') && args[1] === 'mode') {
-    const [label, , value, ...extra] = args;
-    noExtra('set', extra);
-    if (!MODES.includes(value)) fail(`conduct set: mode "${value === undefined ? '' : value}" is none of ${MODES.join('|')}`);
-    update(cwd, label, (rec) => { rec.mode = value; });
+    if (field === 'deadline') {
+      const deadline = String(deadlineSeconds(value, 'conduct set'));
+      update(cwd, label, (rec) => { rec.deadline = deadline; });
+    } else {
+      if (!MODES.includes(value)) fail(`conduct set: mode "${value === undefined ? '' : value}" is none of ${MODES.join('|')}`);
+      update(cwd, label, (rec) => { rec.mode = value; });
+    }
     return;
   }
   const t = target('set', args);

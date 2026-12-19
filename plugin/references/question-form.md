@@ -47,4 +47,4 @@ window (**The conductor's prose window**).
 
 **A conducted run.** Applies to a run under `--conducted`. A point that would ask makes a relayed stop per `scope-mode.md`'s `## Conducted`. The conductor asks the relayed question by this file.
 
-**The conductor's prose window.** Applies to the conductor (`skills/conduct/SKILL.md`). While any participant session runs or a wait or a poll is pending, it asks every question in prose, and it asks every relayed question and every ship question in prose whatever runs, per that skill's **The prose window**. This file's card rules hold for it only while no session runs and nothing is pending. Inside the window it asks an unclear reply again without bound, so **Every option acts**' end of the command holds for it only outside the window.
+**The conductor's prose window.** Applies to the conductor (`skills/conduct/SKILL.md`). Its window and the unbounded re-ask of an unclear reply are that skill's **The prose window**. **Every option acts**' end of the command holds for the conductor only outside the window.
