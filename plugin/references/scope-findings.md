@@ -11,7 +11,7 @@ is never a stage value and never a failure of the code. Two shapes occur:
 - **A dispatch the permission classifier denies**: a permission refusal naming the classifier. Record the entry first
   (**Recording a denial**), then **The verdict** decides, attended, unattended, and conducted alike. A timeout, a network error,
   or any other tool failure is an ordinary error to retry or report. A denial whose reason says "a hook changed this
-  call's input" follows `delegation.md`'s **A hook-changed call**, and enters neither step before its second denial.
+  call's input" follows `delegation.md`'s **A hook-changed call**.
 - **A pass that cannot complete its own work**, such as a knowledge-base pass whose writer could not stage → write the
   entry and continue, attended, unattended, or conducted.
 
