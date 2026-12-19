@@ -2,6 +2,12 @@
 
 **Status:** Accepted
 
+**Amends:** [ADR 0338](0338-a-question-goes-on-the-card-only-when-it-fits-a-click.md), whose decision 5 has the ship
+question name a typed `/superdev:ship <slug>` as the yes and records no typed reply equal to a yes label: the ship
+question's registered yes label `Yes, ship it` now counts typed. [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md),
+whose main loop registers the ship question and whose typed yes label counts on conducted runs only: the step agent
+registers it, and the typed label counts on an attended run too.
+
 **Context.** ADR 0334 records a yes to the ship question only after `scope.js consent pending` registered that
 question. The main loop ran the registration, after a step agent ended `step: ship-question`. Late in long attended
 runs it skipped the registration and asked the question in the Claude desktop app's next-step box, whose button

@@ -65,7 +65,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The ship question
 
-**Asking the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. The step agent registered the question with `scope.js consent pending` before it wrote the marker, with the yes label `Yes, ship it` and the main session's id, so the main loop asks it and registers nothing. The hook records a consent only from an answer to the registered question (ADR 0334, ADR 0341).
+**Asking the ship question.** Applies to every `step: ship-question` line, from any step: submit-pr, document at `submitted`, a conducted review at `submitted`, and ship's own question on an `asked` start or a conducted start. The step agent registered the question before it wrote the marker (`document-procedure.md`'s **The ship-question registration**), so the main loop asks it and registers nothing. The hook records a consent only from an answer to the registered question (ADR 0334, ADR 0341).
 
 - **Attended, either source**: ask the marker's question line, character for character, as the question. Its form follows `question-form.md`'s **A registered question**.
 - **On a card**: the yes option's label is `Yes, ship it`, first, and the no option second.
