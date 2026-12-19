@@ -2045,3 +2045,12 @@ Statement: A typed prompt records a yes to a scope's ship question only when it 
 Breaks: silently
 Check: tests/scope-consent-record.test.js — the consent record verb's suite: an attended typed yes from the registering session, from another session, untrimmed, with no pending question, typed before the question, followed by a notification, across two pending runs in one session, on a pending record with no session, and the conducted cases
 Paths: plugin/lib/consent-record.js, plugin/hooks/consent.js
+
+### INV-0267
+
+Class: architecture
+Concepts: Slice store, Scope anchor, Triage record, Intent record
+Statement: Text superdev writes to the slice store (a record's title, body, or comment) or to a pull request (its title or body) names neither superdev nor any of its commands, unless superdev itself is the subject of the work the text describes. The fixed texts it writes there carry no tool name: the run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`, Forgejo's abandoned signal is the comment `Closed as abandoned.`, a shared anchor's abandoned note is `accepted: abandoned in <component>`, and a triage record carries no plan command line (ADR 0343).
+Breaks: silently
+Check: a forbidden-form drift check this scope adds keeps the removed fixed forms out of plugin/; tests/scope-publish-adopt.test.js pins the markers; composed text is judged by final-reviewer's invariant compliance
+Paths: plugin/references/neutral-text.md, plugin/lib/run-state.js, plugin/references/**, plugin/skills/**, plugin/agents/**
