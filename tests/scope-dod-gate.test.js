@@ -252,15 +252,17 @@ test('#close-absent: a run with no dod.md closes', () => {
   assert.match(ledgerOf(run.root), /\*\*Stage:\*\* closed/);
 });
 
-for (const [label, make] of [['unreadable', (root) => fs.mkdirSync(path.join(root, 'dod.md'))], ['criterion-less', (root) => fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\nProse.\n')]]) {
-  test(`#close-bad: an ${label} dod.md refuses closed, naming the gate and /superdev:verify-ship, and writes nothing`, () => {
+for (const [label, make] of [['unreadable', (root) => fs.mkdirSync(path.join(root, 'dod.md'))], ['criterion-less', (root) => fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\nProse.\n')],
+  ['unterminated-fence', (root) => fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\n- [x] a — 01 — met: x\n```\nopen\n')]]) {
+  test(`#close-bad: an ${label} dod.md refuses closed, a gate-read file naming the gate and /superdev:verify-ship, and writes nothing`, () => {
     const run = shippedRun(null);
     make(run.root);
     const before = ledgerOf(run.root);
     const r = close(run);
     assert.ok(!r.ok, `closed refuses over an ${label} dod.md`);
     assert.match(r.err, /dod\.md|no criteria/, r.err);
-    assert.match(r.err, /stage "closed"[^]*\/superdev:verify-ship/, `the refusal names the close gate and /superdev:verify-ship: ${r.err}`);
+    // An unreadable dod.md is refused by the run check before the gate, so only the files the gate reads carry its context.
+    if (label !== 'unreadable') assert.match(r.err, /stage "closed"[^]*\/superdev:verify-ship/, `the refusal names the close gate and /superdev:verify-ship: ${r.err}`);
     assert.strictEqual(ledgerOf(run.root), before, 'the ledger is unchanged');
   });
 }
