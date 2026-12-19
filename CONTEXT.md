@@ -152,6 +152,8 @@ _Avoid: "express path", "quick mode", "skip superdev", "inline tier" (the lite t
 
 **Fix worktree**: the worktree an **Inline fix** works in, `.superdev/review-fixes/<short SHA>/` under the main working tree. Review removes it at its end when it is clean, keeps and names it when it is dirty, and keeps the branch either way. It is no run root: no ledger, no run lock, and no run trace (ADR 0228).
 
+**Write probe**: one `Write` of a probe file under the main working tree's `.superdev/`, removed again with Bash, that a command whose run edits under the main working tree makes at its start, before any write there or to the slice store. A refused probe means the session cannot write there, as in a Claude desktop session isolated in its own worktree: the command stops before writing, and a command that writes there only on a branch, such as an ad-hoc review's **Inline fix**, drops that branch (ADR 0341).
+
 **Intent**: a rough idea sharpened into something plan-ready: the problem, the **Run goal**, a few candidate directions, the smallest version that reaches the goal, the open questions, the dropped directions, and the load-bearing commitments. Output of `/brainstorm`, input to `/plan`. A brainstorm intent is a draft (`status: draft`) while its interview runs and ready (`status: ready`) after the handoff; `/plan` never seeds from a draft (ADR 0112). A ready intent lives in the slice store as an **Intent record**, and stays a local file only when the store write fails (ADR 0199).
 _Avoid: "idea", "requirements", "specification"_
 
