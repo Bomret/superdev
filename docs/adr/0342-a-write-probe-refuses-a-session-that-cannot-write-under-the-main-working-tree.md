@@ -1,4 +1,4 @@
-# 0341: A write probe refuses a session that cannot write under the main working tree
+# 0342: A write probe refuses a session that cannot write under the main working tree
 
 **Status:** Accepted
 

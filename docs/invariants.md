@@ -281,7 +281,7 @@ Paths: plugin/references/documentation.md
 
 Class: process
 Concepts: Scope mode, Final-reviewer
-Statement: `/superdev:review` writes nothing to the operator's checkout on an ad-hoc range. Its one ad-hoc write is the inline fix, which runs only after an attended yes and lands on a fresh `review-fix/` branch in a worktree under the main working tree's `.superdev/`; review merges, pushes, and opens nothing there. Its one transient ad-hoc write before the yes is the write probe, a file directly under the main working tree's `.superdev/` that it removes again (ADR 0341). `--chained` and `--unattended` write nothing (ADR 0228). It writes elsewhere only when it reviews a live scope.
+Statement: `/superdev:review` writes nothing to the operator's checkout on an ad-hoc range. Its one ad-hoc write is the inline fix, which runs only after an attended yes and lands on a fresh `review-fix/` branch in a worktree under the main working tree's `.superdev/`; review merges, pushes, and opens nothing there. Its one transient ad-hoc write before the yes is the write probe, a file directly under the main working tree's `.superdev/` that it removes again (ADR 0342). `--chained` and `--unattended` write nothing (ADR 0228). It writes elsewhere only when it reviews a live scope.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/review-inline-fix.md, plugin/references/write-probe.md

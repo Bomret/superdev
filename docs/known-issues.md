@@ -650,7 +650,7 @@ knowledge-base staging under the main working tree are all refused. Bash and `gh
 run from such a session fails late, at its first edit, after it may already have claimed an anchor or cut a worktree
 (triage record #1045).
 
-**Mitigation (implemented):** the **Write probe** (ADR 0341, `references/write-probe.md`). Each command that edits
+**Mitigation (implemented):** the **Write probe** (ADR 0342, `references/write-probe.md`). Each command that edits
 under the main working tree makes one `Write` of a probe file under `<main>/.superdev/` at its start, before any other
 write there or to the slice store. A refused probe stops the command, or drops a branch that writes, and names a
 session on the main working tree as where to run it.

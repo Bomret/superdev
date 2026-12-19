@@ -1,7 +1,7 @@
 # Write probe
 
 **The write probe.** Applies to a command whose run edits under the main working tree, at the point its skill or
-reference names. The **Write probe** (CONTEXT.md, ADR 0341) tells up front whether this session can write there. Follow
+reference names. The **Write probe** (CONTEXT.md, ADR 0342) tells up front whether this session can write there. Follow
 the steps in order, and act on the outcome as the sections below state.
 
 ## When it runs
