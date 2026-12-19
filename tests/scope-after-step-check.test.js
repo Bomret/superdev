@@ -447,7 +447,7 @@ test('a baseline record with no session field reads as not read at the baseline'
   fs.writeFileSync(file, JSON.stringify(rec) + '\n');
   stray(f);
   f.after('r1');
-  assert.strictEqual(clauseOf(f), 'other sessions not read at the baseline: the baseline record holds no session read');
+  assert.strictEqual(clauseOf(f), 'no other session live at the check; other sessions not read at the baseline: the baseline record holds no session read');
 });
 
 test('a row without cwd is named in an unknown directory, and a name with a backtick, @, and a trailing date stays inside its span', () => {
