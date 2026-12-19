@@ -112,6 +112,13 @@ stopped, together with every process it started. The conductor reports it as fai
 or to start it fresh. The deadline is the only way the conductor ends a session's process: a stop you ask for still
 reaches the session through its steering file.
 
+A session that Claude Code stops at a usage, session, weekly, or spend limit ends as a limited end, no failure. The
+conductor starts nothing further, because every participant shares one quota, and it closes the run naming the reset
+time the limit message states. A rerun after the reset offers to resume the session. The conductor starts each
+repository's command by the run's stage: `/superdev:implement` short of `submitted`, `/superdev:ship` at `submitted` or
+`shipped`. A conducted wrap-up closes the run unaided and stops at `/superdev:verify-ship` while a Definition-of-Done
+line is open.
+
 A **gate** is a cross-repository blocker that `/superdev:plan` marks as `base` or `release`. A `base` gate clears when
 the producer's pull request merges into its base. A `release` gate clears when the producer's deploy target prints a
 new version from its optional `Version` command. The conductor then writes a `Gate cleared:` line on the gated slice,
