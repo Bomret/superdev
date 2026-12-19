@@ -35,5 +35,5 @@ The model still never writes the consent record: the hook does, from what Claude
   the model would still have to follow.
 - **A typed yes label from any session, where exactly one run's pending label matches.** Lost: a matching message in
   an unrelated session would grant the merge.
-- **A yes label each step words itself.** Lost: the next-step box clips a long label, and each step agent would have
-  to word it within both limits.
+- **A yes label each step words itself.** Lost: each step agent would word the label itself, and the consent hook
+  would match a label that varies per step.

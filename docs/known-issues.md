@@ -217,7 +217,8 @@ so a card answer, a reply button, and a typed reply all count once. The main loo
 
 **Fix required at:** none in superdev. The app's surfaces are the app's own.
 
-Verified 2026-12-19, on Claude Code 2.1.353 in the Claude desktop app: the transcripts
+Observed 2026-12-19, on Claude Code 2.1.353 in the Claude desktop app, with no official documentation of how a
+next-step box button reaches Claude Code. The operator's local session transcripts (not in this repository)
 `ab14b950-1890-48b2-b055-edf9f556d37f` (scope conduct-closes-unaided, PR #1046) and
 `771edb44-2a03-4c9d-9394-f05c56353322` (scope run-state-write-checks, PR #1044) each show a
 `mcp__ccd_turn__wrap_up` ship ask with no `consent pending` before it, the button's label arriving as a
