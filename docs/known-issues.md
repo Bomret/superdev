@@ -526,7 +526,7 @@ a session's id stays the same across `/clear`. A lock holder whose id changed wo
 changing on `/clear` as a deferred non-goal.
 
 The after-step check names the other sessions working in the repository by this listing's `cwd` (INV-0256): `check baseline`
-reads it once and `check after` at most once, only when it found a change, and a row counts where its `cwd` lies in a worktree of the repository. Verified
+reads it once and `check after` at most once, only when it found a change, and a row counts where its `cwd` lies in a worktree of the repository or where it has no `cwd`. Verified
 2026-12-19, on Claude Code 2.1.341: `claude agents --json`, run during an implement session, printed four rows, each with `pid`,
 `cwd`, `kind`, `startedAt`, `sessionId`, `name`, and `status`. The implement session's own row gave its `cwd` as the
 repository root, the directory it started in, while its shell worked in a scopetree under `.superdev/scopes/`. `cwd` is
