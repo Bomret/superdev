@@ -722,8 +722,8 @@ holding a U+2028 or U+2029 separator.
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`, the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin, applies the same match and
 verdict to the file in body mode, and writes it back and reseals the run digest inside one hold of the run's digest
-lock (`run-digest.js`'s `writeSealed`). It refuses, `dod-line` itself writing neither `dod.md` nor `digest.json` (the run check `scope.js` makes first may reseal a pending outside edit), on every refusal
-above, on a missing `dod.md`, and on `--root` beside `--line`.
+lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above, on a missing `dod.md`, and on `--root` beside `--line`.
+A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope.js` makes first may reseal a pending outside edit.
 
 `dod-tags [--map-file <path>] [--line]` is the criterion-tag rewrite (ADR 0209, INV-0182), in
 `plugin/lib/dod-tags.js`. It touches no ledger and makes no store call. It reads an anchor body on stdin and
