@@ -13,13 +13,8 @@ const { readSlices, ownerOf, missingOwnLines } = require('./dod-owner.js');
 // The fix for a line naming several repositories' slices: `dod-check` derives the integrating repository (ADR 0311).
 const SEVERAL_FIX = "tag it with the integrating repository's slices (scope.js dod-check names it)";
 
-function verbDodOwn(args, stdinRaw) {
-  const component = takeOption(args, '--component');
-  const slicesFile = takeOption(args, '--slices-file');
-  if (args.length) fail(`dod-own takes no argument "${args[0]}"`);
-  if (component === undefined || !component.trim()) fail('dod-own needs --component <name>');
-  if (slicesFile === undefined) fail('dod-own needs --slices-file <path>');
-  const slices = readSlices('dod-own', slicesFile);
+// The anchor's Definition-of-Done section as `dod-own` prints it for `component`: an array of lines. Refuses as `dod-own` does.
+function trimAnchor(stdinRaw, component, slices) {
   const lines = splitLines(stdinRaw || '');
   const masked = maskFencedLines(lines, 'dod-own input', 'trimmed');
   const range = dodSectionRange(masked);
@@ -29,8 +24,7 @@ function verbDodOwn(args, stdinRaw) {
   // A shared anchor: the slices file holds a slice of another component.
   const shared = [...components].some((c) => c !== component);
   if (!shared) {
-    process.stdout.write(section.join('\n') + '\n');
-    return;
+    return section;
   }
   const out = [];
   const problems = [];
@@ -50,7 +44,17 @@ function verbDodOwn(args, stdinRaw) {
   }
   if (!problems.length) problems.push(...missingOwnLines(component, ownCriteria));
   if (problems.length) fail('dod-own refused:\n' + problems.join('\n'));
-  process.stdout.write(out.join('\n') + '\n');
+  return out;
 }
 
-module.exports = { verbDodOwn };
+function verbDodOwn(args, stdinRaw) {
+  const component = takeOption(args, '--component');
+  const slicesFile = takeOption(args, '--slices-file');
+  if (args.length) fail(`dod-own takes no argument "${args[0]}"`);
+  if (component === undefined || !component.trim()) fail('dod-own needs --component <name>');
+  if (slicesFile === undefined) fail('dod-own needs --slices-file <path>');
+  const slices = readSlices('dod-own', slicesFile);
+  process.stdout.write(trimAnchor(stdinRaw, component, slices).join('\n') + '\n');
+}
+
+module.exports = { verbDodOwn, trimAnchor };

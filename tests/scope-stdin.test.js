@@ -120,6 +120,13 @@ cases['dod-own'].push([
   () => assert.match(pipedOut, /a piped criterion — #7/, 'dod-own printed the piped section'),
 ]);
 
+// dod compare reads the piped anchor and the run's dod.md: a piped line the dod.md lacks is `unpaired anchor`.
+cases.dod = [[
+  ['dod', 'compare', '--root', root, '--component', 'API', '--slices-file', slicesFile],
+  '## Definition of Done\n\n- [ ] a piped criterion the dod.md lacks — #7\n',
+  () => assert.match(pipedOut, /^unpaired anchor\t#7\ta piped criterion the dod.md lacks/, 'dod compare read the piped anchor'),
+]];
+
 test('ci reads a commit of a repository of its own, named by --root, and judges the piped check status green.', () => {
   const ciRepo = path.join(tmp, 'ci-repo');
   fs.mkdirSync(path.join(ciRepo, 'docs', 'agents'), { recursive: true });
