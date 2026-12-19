@@ -132,7 +132,7 @@ no per-slice progress log. The ledger is the durable trace.
 **Tick from your own report.** Applies as each slice goes green. You dispatch nobody, so write the report to yourself
 and tick from it as `dod-ticks.md` states for a controller: judge the lines `## The mapping gate` matches to the slice
 met with evidence, not met with a reason, or ceiling with partial evidence. Tick what earns it on `<run-root>/dod.md`
-alone, once the slice is committed. A line the gate gives no slice is left for run handoff's handoff pass.
+alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <run-root>`, once the slice is committed. A line the gate gives no slice is left for run handoff's handoff pass.
 
 **No dispatch degrades here.** Applies to slice execution. A denied dispatch cannot happen, so the `**Degraded:**` line
 of `scope-findings.md`'s `## Degraded passes` stays absent through slice execution. The doc step can still write one,

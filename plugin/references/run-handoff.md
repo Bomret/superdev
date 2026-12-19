@@ -33,7 +33,8 @@ Observations`.
 
 **The handoff pass.** Applies to `<run-root>/dod.md`, inline, at both tiers, with no dispatch and no wait on a suite
 record. Judge the lines below against the integrated scope branch, one at a time, by `dod-ticks.md`'s note rule and its
-controller-only discipline. Write `dod.md` alone; the scope review copies it onto the anchor.
+controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root
+<run-root>`; the scope review copies it onto the anchor.
 
 - **`docs`-tagged lines** → leave unjudged, with no tick and no note. The doc pass settles them.
 - **The lines this pass settles** → every `scope`-tagged line, every line `dod-ticks.md`'s `## The mapping gate`
@@ -42,8 +43,8 @@ controller-only discipline. Write `dod.md` alone; the scope review copies it ont
   leave it unticked with a `not met:` or `ceiling:` note, or leave it as it stands where you cannot yet judge it.
 - **A line noted `accepted:`** → leave it exactly as it stands. Never write `accepted:` yourself.
 - **Every earlier tick** → re-check it against the integrated branch. A tick that no longer holds comes back off, with a
-  `not met:` note naming what broke.
-- **A claim an implementer noted on an unmapped criterion** → judge it the same way.
+  `not met:` note naming what broke. A line noted `met: … (operator, <date>)` holds unless the branch shows the
+  criterion failing.
 - **An unmet result** → leave the line unticked with its reason. It never blocks this handoff.
 
 **Set the stage to `merged`.** Applies once the handoff pass is done. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"

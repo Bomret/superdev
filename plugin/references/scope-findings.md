@@ -59,8 +59,10 @@ every slice it marked, per the status map in `docs/agents/issue-tracker.md`. The
 marker, and every bullet stays.
 
 **The entry.** Applies to every degraded pass on a live run. Write a bullet to the `**Degraded:**` line of
-`<run-root>/ledger.md` with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add '<text>' --root <run-root>`, which
-creates the line or appends to it. Each bullet names the pass, why it degraded, and the date:
+`<run-root>/ledger.md`: pipe the text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`, which creates the line or appends to
+it. The text names the pass and why it degraded. The verb writes the bullet marker and appends the date, and a bullet
+already on the line is recorded once:
 
 ```markdown
 **Stage:** reviewed

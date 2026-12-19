@@ -239,8 +239,9 @@ exists. Read it: `node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" --read <tit
   you to do.
 - **`exists: false`** → the page is new: stage it with no `live-hash`.
 - **The call exits non-zero** → stage nothing for that page, and record it as a degraded pass
-  (`references/scope-findings.md`'s `## Degraded passes`, "a pass that cannot complete its own work"): `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add '<line>' --root <run-root>` on a live scope run, the same line in
+  (`references/scope-findings.md`'s `## Degraded passes`, "a pass that cannot complete its own work"): `<line>` piped
+  through a quoted heredoc to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>` on a live
+  scope run, the same line in
   your report on an ad-hoc pass with no run root. The exit status picks the line.
   - **Exit status 3** (a configuration cause: no `### read` subsection, no `## Commands` section, a command naming
     retired environment variables, an unrecognized setting value, or an open fenced block) → `<line>` is

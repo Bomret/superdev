@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { scopePath, sliceJson, testVerbFixture } = require('./scope-setup');
+const { scopePath, sliceJson, testVerbFixture, settleDod } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
@@ -139,6 +139,7 @@ test('A re-initialized run root moves the edited trace aside and grants the rest
   assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
   deleteClaim(root);
   assert.strictEqual(sc(['step', 'set', 'review', '--root', root]).status, 0);
+  settleDod(root);
   for (const s of ['documented', 'submitted', 'shipped', 'closed']) {
     const r = sc(['stage', 'set', s, '--root', root]);
     assert.strictEqual(r.status, 0, `${s}: ${r.stderr}`);

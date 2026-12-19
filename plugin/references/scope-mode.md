@@ -381,7 +381,7 @@ lock creates none.
    reopen the step the stop blocked and continue from the ledger's state.
 4. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
    run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
-   operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).
+   operator's own attended decision (`dod-ticks.md`'s `## The note rule`).
 
 **An interview command.** Applies to a conducted command that would start `/superdev:setup` or `/superdev:plan`, ship's
 repair route included. Make a relayed stop whose question names the command to run in that checkout, and start
@@ -400,7 +400,8 @@ wherever `--unattended` prints a `block …` verdict, and a reader turns `relay`
 outside the repository. An app instance a verify skill starts for one checkout, with the state that instance alone
 owns, counts as inside; state shared with the main checkout or with a third-party service counts as outside
 (`verify-skill.md`, ADR 0277). A criterion that needs a deploy, a migration, or any other outward-facing change to
-verify stays unticked, with a note naming what it needs, for the operator to verify after merge.
+verify stays in the Definition of Done, unticked, with a note naming what it needs, for `/superdev:verify-ship` to
+observe after the deploy.
 
 ## The stage never moves backwards
 

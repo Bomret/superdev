@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnDecided } = require('./spawn-verdict');
-const { tmp, call, scopePath } = require('./scope-setup');
+const { tmp, call, scopePath, dated, RANGE } = require('./scope-setup');
 const { readLedgerHeader } = require(scopePath);
 
 const made = [];
@@ -207,7 +207,7 @@ test('A shipped scope collapses and carries no tally, so the criterion "its stag
 });
 
 test('A write leaves the file readable, and normalises it to LF.', () => {
-  assert.ok(call(['slice', '01', 'merged', '--range', 'c..d', ...CR]).ok, 'a verb writes to a CRLF ledger');
+  assert.ok(call(['slice', '01', 'merged', '--range', RANGE, ...CR]).ok, 'a verb writes to a CRLF ledger');
   const rewritten = fs.readFileSync(path.join(crlfRoot, 'ledger.md'), 'utf8');
   assert.ok(!rewritten.includes('\r'), 'a ledger scope.js wrote carries LF endings only');
   assert.strictEqual(call(['get', 'stage', ...CR]).out, 'shipped', 'and it still reads afterwards');
@@ -229,7 +229,7 @@ test('A bullet holding commas reads back whole', () => {
   assert.ok(call(['unresolved', 'add', 'suite red: a, b, and c all fail', ...CB]).ok);
   assert.strictEqual(
     call(['get', 'unresolved', ...CB]).out,
-    'suite red: a, b, and c all fail',
+    dated('suite red: a, b, and c all fail'),
     'a comma inside a bullet survives intact'
   );
 });

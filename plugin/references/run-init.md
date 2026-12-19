@@ -139,7 +139,8 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
 - **The operator among the assignees** → step 8 writes nothing. Continue.
 - **Someone else, in a set step 3 did not judge** → step 3's **Claimed by someone else** question, or its
   `--unattended` block or `--conducted` relayed stop. A yes carries to step 8 with no third read. A no or a block stops before this step touches the
-  ledger, and names what steps 4 to 6 left: the run root, `dod.md`, and any design-doc commit step 5 made. A later
+  ledger, removes the `dod.md` this run wrote, its `digest.json`, any `digest.lock`, and the run root when that leaves it
+  empty, as **The shipped stop** does, and names what steps 4 to 6 left: any design-doc commit step 5 made. A later
   implement on the feature reaches step 3 again.
 - **A failed read** → `assignee.md`'s **A gap means no check**: step 8 writes nothing. Continue.
 
@@ -154,7 +155,8 @@ and take one case:
 - **The read fails** (the store is unreachable) → report it once and run `init`.
 - **No `## Run state` section, or its `**Stage:**` line reads `closed`** → say which you found, and run `init`.
 - **Its `**Stage:**` line reads `shipped`** → **The shipped stop** (step 2), with an empty `mktemp -d` directory as
-  `--root`. The stop also removes the `dod.md` this run just wrote, and the run root itself when that leaves it empty.
+  `--root`. The stop also removes the `dod.md` this run just wrote, the run's `digest.json`, and any `digest.lock`,
+  and the run root itself when that leaves it empty.
   It leaves any design-doc commit step 5 made on the scope branch, and reports that commit's sha and the moved paths.
 - **Any other stage** → **The adopt**.
 

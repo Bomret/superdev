@@ -1,7 +1,7 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `dod-line` verb: the Definition-of-Done checklist line editor, body and
-// --line modes, tagged and untagged criteria, the four verdicts, and the fail-closed refusals, an unreadable --match-file or
+// Suite for plugin/scripts/scope.js's `dod-line` verb: the Definition-of-Done checklist line editor, body,
+// --line, and --root modes, tagged and untagged criteria, the four verdicts, and the fail-closed refusals, an unreadable --match-file or
 // --note-file among them. The shared
 // directory and `call` come from tests/scope-setup.js.
 
@@ -688,4 +688,53 @@ test('dod-line --component: a plain tag file matches its own qualified line, nev
   assert.ok(!r.ok && /no checklist line matches/.test(r.err), 'another component matches neither line: ' + r.err);
   r = call(['dod-line', '--match', 'it holds', '--component', 'Billing API', '--verdict', 'met', '--note', 'ok'], body);
   assert.ok(!r.ok && /--component needs --tag-file/.test(r.err), '--component without --tag-file refuses: ' + r.err);
+});
+
+// A run root holding `dod.md` with `body`, for `--root` mode.
+const runRoot = (body) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-root-'));
+  made.push(root);
+  if (body !== null) fs.writeFileSync(path.join(root, 'dod.md'), body);
+  return root;
+};
+const bytesOf = (root) => Object.fromEntries(['dod.md', 'digest.json'].map((n) => {
+  const p = path.join(root, n);
+  return [n, fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null];
+}));
+
+test('dod-line --root: rewrites the one matched line of the run\'s dod.md in place, reading no stdin.', () => {
+  const body = ['## Definition of Done', '', '- [ ] the widget renders — 01', '- [ ] the gadget spins — 02', ''].join('\n');
+  const root = runRoot(body);
+  r = call(['dod-line', '--root', root, '--match', 'the widget renders', '--verdict', 'met', '--note', 'seen'], 'ignored stdin');
+  assert.ok(r.ok, 'dod-line --root passes: ' + (r.err || ''));
+  assert.strictEqual(r.out, '', 'prints nothing');
+  assert.strictEqual(
+    fs.readFileSync(path.join(root, 'dod.md'), 'utf8'),
+    ['## Definition of Done', '', '- [x] the widget renders — 01 — met: seen', '- [ ] the gadget spins — 02', ''].join('\n'),
+  );
+});
+
+test('dod-line --root: no match and two matches each refuse, leaving dod.md and digest.json byte for byte.', () => {
+  const body = ['## Definition of Done', '', '- [ ] it holds — 01', '- [ ] it holds — 02', '- [ ] other — 03', ''].join('\n');
+  const root = runRoot(body);
+  r = call(['dod-line', '--root', root, '--match', 'other', '--verdict', 'met', '--note', 'ok']);
+  assert.ok(r.ok, r.err);
+  const before = bytesOf(root);
+  r = call(['dod-line', '--root', root, '--match', 'absent', '--verdict', 'met', '--note', 'ok']);
+  assert.ok(!r.ok && /no checklist line matches/.test(r.err), 'no match refuses: ' + r.err);
+  assert.deepStrictEqual(bytesOf(root), before, 'no match changes nothing');
+  r = call(['dod-line', '--root', root, '--match', 'it holds', '--verdict', 'met', '--note', 'ok']);
+  assert.ok(!r.ok && /2 checklist lines match/.test(r.err), 'two matches refuse: ' + r.err);
+  assert.deepStrictEqual(bytesOf(root), before, 'two matches change nothing');
+});
+
+test('dod-line --root: a missing dod.md refuses and creates no file; --root with --line refuses.', () => {
+  const root = runRoot(null);
+  r = call(['dod-line', '--root', root, '--match', 'x', '--verdict', 'met', '--note', 'ok']);
+  assert.ok(!r.ok && /no dod\.md at/.test(r.err), 'a missing dod.md refuses: ' + r.err);
+  assert.ok(!fs.existsSync(path.join(root, 'dod.md')), 'no dod.md created');
+  const full = runRoot('- [ ] x\n');
+  r = call(['dod-line', '--root', full, '--line', '--match', 'x', '--verdict', 'met', '--note', 'ok'], '[ ] x');
+  assert.ok(!r.ok && /--root and --line/.test(r.err), '--root with --line refuses: ' + r.err);
+  assert.strictEqual(fs.readFileSync(path.join(full, 'dod.md'), 'utf8'), '- [ ] x\n', 'dod.md unchanged');
 });

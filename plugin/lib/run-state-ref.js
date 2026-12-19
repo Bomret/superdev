@@ -89,7 +89,7 @@ function entryFor(full, name, repo) {
 function buildCommit(root, repo, scope) {
   const lines = HANDOFF_ITEMS.filter((n) => n !== TRACE_FILE && n !== TRACE_DIGEST).map((n) => entryFor(path.join(root, n), n, repo)).filter(Boolean);
   // The trace's digest rides beside it, taken from the very bytes the commit holds, so the two match whatever an appender
-  // writes meanwhile (ADR 0227). The run's own sidecar stays local.
+  // writes meanwhile (ADR 0328). The run's own sidecar stays local.
   const trace = readBytes(path.join(root, TRACE_FILE));
   if (trace !== null) {
     const state = stateOf(trace);
@@ -146,15 +146,17 @@ function entryRefusal({ mode, type, name }) {
 }
 
 // Moves the unpacked `trace.jsonl.digest` into the run's sidecar as the digest of the unpacked `trace.jsonl`, so the first check of
-// an adopted run reports no outside edit (ADR 0227). A ref with no `trace.jsonl.digest` clears the trace's digest, and the first
-// check seals the trace. The caller holds the digest lock.
-function sealUnpackedTrace(root) {
+// an adopted run reports no outside edit (ADR 0328). A ref with no `trace.jsonl.digest` clears the trace's digest, and the first
+// check seals the trace. The unpacked `dod.md` is sealed as written. The caller holds the digest lock.
+function sealUnpacked(root) {
   const file = path.join(root, TRACE_DIGEST);
   const text = readBytes(file);
   const m = text && /^(\d+) ([0-9a-f]{64})\n?$/.exec(text.toString('utf8'));
   const side = readSide(root);
   if (m) side.journal = { size: Number(m[1]), sha256: m[2] };
   else delete side.journal;
+  const dod = readBytes(path.join(root, 'dod.md'));
+  if (dod !== null) side.dod = stateOf(dod);
   writeSide(root, side);
   fs.rmSync(file, { force: true });
 }
@@ -227,7 +229,7 @@ function fetchRunState(root, cwd) {
       // The renames and the trace's digest go under the digest lock, so no append lands between the trace's arrival and its seal.
       withRunLock(root, () => {
         for (const n of fs.readdirSync(stage)) fs.renameSync(path.join(stage, n), path.join(root, n));
-        sealUnpackedTrace(root);
+        sealUnpacked(root);
       });
     } finally {
       fs.rmSync(stage, { recursive: true, force: true });
