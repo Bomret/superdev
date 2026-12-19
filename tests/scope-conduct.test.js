@@ -334,6 +334,14 @@ test('classify prints limited for each observed limit wording, with the reset cl
   for (const [text, want] of cases) assert.deepStrictEqual(classify(result(text, { is_error: true }), '1'), want);
 });
 
+test('classify reads a limit message written with a typographic apostrophe', () => {
+  assert.deepStrictEqual(classify(result('You’ve hit your weekly limit · resets Mon 9am', { is_error: true }), '1'), ['limited', `session ${UUID}`, 'reset resets Mon 9am']);
+});
+
+test('classify prints failed malformed for valid JSON that is no result object', () => {
+  for (const stdin of ['null', '[]', '42', '"text"']) assert.deepStrictEqual(classify(stdin), ['failed malformed'], stdin);
+});
+
 test('classify never reads a quoted limit phrase as limited', () => {
   const q = "You've hit your 5-hour limit";
   assert.deepStrictEqual(classify(result(`conducted: question did the child say ${q}?`)), [`relayed did the child say ${q}?`, `session ${UUID}`]);

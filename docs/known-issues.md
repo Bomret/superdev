@@ -447,7 +447,7 @@ clause, ahead of the exit and error reasons. A limit phrase quoted mid-line or i
 
 **Fix required at:** none.
 
-Observed 2026-12-19 on Claude Code 2.1.341 transcripts: the wording above, in the result text. Whether such an end sets
+Observed 2026-12-19 on Claude Code 2.1.341 transcripts: the wording above, in the result text. The stdout and stderr channel is assumed and unobserved, since no transcript held a limit message outside the result text. Whether such an end sets
 `is_error` was not exercised, since forcing a limit would spend the account's allowance, so classification ignores the flag.
 
 ## A hook inherits the session's environment, fires inside subagents, and adds context to a PreToolUse call

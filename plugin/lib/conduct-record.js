@@ -385,7 +385,7 @@ function elsewhere(cwd, args) {
 // The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. The order is
 // fixed: a valid `conducted:` marker on the result's last line, whatever the error flag or exit status; then a usage limit
 // (`limited`, then `reset <clause>` where the message has one); then the exit, error, and session reasons. An exit of 124 is the child
-// deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other reason. `--stderr <file>` adds the session's stderr
+// deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other failed reason. `--stderr <file>` adds the session's stderr
 // as a limit source; a file that cannot be read reads as empty.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
@@ -400,7 +400,7 @@ function classify(args, stdin) {
   let parsed = false;
   if (stdin.trim()) {
     try { result = JSON.parse(stdin); parsed = true; } catch { /* malformed, judged below */ }
-    if (result !== null && (typeof result !== 'object' || Array.isArray(result))) { result = null; parsed = false; }
+    if (parsed && (result === null || typeof result !== 'object' || Array.isArray(result))) { result = null; parsed = false; }
   }
   const session = result && typeof result.session_id === 'string' && /^\S+$/.test(result.session_id) ? result.session_id : null;
   const printSession = () => { if (session) console.log(`session ${session}`); };
@@ -431,7 +431,7 @@ function limitClause(text) {
   if (typeof text !== 'string') return null;
   for (const line of text.split('\n')) {
     const t = line.trim();
-    if (!/^You've hit your (5-hour limit|session limit|weekly limit|org's monthly spend limit)/.test(t)) continue;
+    if (!/^You['’]ve hit your (5-hour limit|session limit|weekly limit|org's monthly spend limit)/.test(t)) continue;
     const m = /\bresets\b.*$/.exec(t);
     return m ? m[0].trim() : '';
   }
