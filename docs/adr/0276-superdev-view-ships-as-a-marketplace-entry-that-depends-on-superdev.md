@@ -15,7 +15,10 @@ dependency it names, and a bare name resolves in the same marketplace. Claude Co
 to install an optional companion
 ([plugin dependencies](https://code.claude.com/docs/en/plugins/dependencies.md), checked 2026-11-23, on Claude
 Code 2.1.327). A mod needs Claude Code 2.1.287 or later and no build step
-([create a mod](https://code.claude.com/docs/en/plugins/mods/create.md), checked 2026-11-23).
+([create a mod](https://code.claude.com/docs/en/plugins/mods/create.md), checked 2026-11-23). Verified
+2026-12-19, on Claude Code 2.1.341: create.md still reads "Use Claude Code v2.1.287 or later", and the mod API pages
+state no later version for any API the mod calls. The `resolve` option of `$.fs.stat` is on no page, and the mod
+falls back to the unresolved path where the result carries no `realPath`.
 
 **Decision.** The root `.claude-plugin/marketplace.json` lists `superdev-view` as a second entry. Its source is
 `{"source": "git-subdir", "url": "https://github.com/Bomret/superdev.git", "path": "mods/superdev-view", "ref": "v<version>"}`,
