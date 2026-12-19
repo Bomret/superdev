@@ -2,7 +2,8 @@
 
 **Delegation.** Applies to every reader of this file. A dispatched superdev agent, the **parent**, may spawn **child
 agents** (CONTEXT.md) of its own through the `Agent` tool (ADR 0307, INV-0231). This file owns when a child
-pays, what a parent spawns, what it hands a child, and what stays the parent's own work.
+pays, what a parent spawns, what it hands a child, what stays the parent's own work, and the one call a denial lets
+you reissue.
 
 ## When to spawn
 
@@ -20,6 +21,22 @@ agent's default.
 
 **A refused spawn.** Applies to a spawn the platform refuses, and to one at its nesting limit. Do the work
 yourself, or report `BLOCKED` with the reason.
+
+## A denied call
+
+**A hook-changed call.** Applies to every call of yours Claude Code denies, a denied `Agent` dispatch included. A denial
+whose reason says "a hook changed this call's input" is auto mode refusing a call a PreToolUse hook rewrote after its
+review. Reissue that call once, verbatim: auto mode drops the hook's rewrite of a repeated call, so what runs is the
+input it reviewed.
+
+- **Every other denial is never reissued.** That covers a classifier denial, a permission-rule denial, a `scope.js
+  denial` verdict, and a steering stop (`scope-mode.md`'s **A stop**, INV-0239).
+- **A second denial of the same call.** End it the way your posture ends a stop it cannot pass, naming the hook. A
+  worker reports it in its hand-back. A conducted controller makes a relayed stop (`scope-mode.md`'s `## Conducted`).
+  An unattended or chained controller blocks, per `scope-mode.md`'s `## Unattended`. An attended controller tells the
+  operator.
+- **A denied `Agent` dispatch.** One whose reason names the hook is reissued once before any `scope.js degraded
+  add-denial` record or `scope.js denial` call. Only its second denial enters that flow.
 
 ## The brief
 

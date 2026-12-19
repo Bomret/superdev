@@ -343,6 +343,16 @@ standing answer that section's stops write, and it makes a relayed stop at each 
 **An outside wait.** Applies to a conducted command that waits on anything outside the run: a lock, another session, or a
 test bed. It makes a relayed stop whose question names what it waits on.
 
+**Every question relays.** Applies to every question or confirmation a conducted command would put to the operator, in
+prose, through a card, or in any other form, an `**Unresolved:**` item that needs the operator's decision included. Put
+it as a relayed stop, its `conducted: question …` line naming it, and end a `conducted: completed <stage>` session with no
+question in its result (INV-0268).
+
+**A hook-changed call.** Applies to a conducted command's call that auto mode denies with a reason saying "a hook
+changed this call's input". Reissue it once, verbatim, per `delegation.md`'s **A hook-changed call**. A second denial of
+the same call is a relayed stop whose question names the hook. Every other denial, a stop's (**A stop**) included, is
+never reissued.
+
 **The marker lines.** Applies to the last line a conducted session prints, which the conductor's `scope.js conduct
 classify` reads:
 

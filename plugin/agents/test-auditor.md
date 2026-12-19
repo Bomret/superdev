@@ -98,7 +98,7 @@ You change no part of the working tree, index, HEAD, or branches. Read the files
 
 ## Child agents
 
-Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+Applies when you weigh spawning a child agent through the `Agent` tool, to every child you spawn, and to every call of yours Claude Code denies.
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 
