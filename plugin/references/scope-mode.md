@@ -340,6 +340,9 @@ standing answer that section's stops write, and it makes a relayed stop at each 
 3. Print `conducted: question <one-line question>` as the session's last line, naming what the operator must decide,
    and stop. The scope branch stays standing and unshipped.
 
+**An outside wait.** Applies to a conducted command that waits on anything outside the run: a lock, another session, or a
+test bed. It makes a relayed stop whose question names what it waits on.
+
 **The marker lines.** Applies to the last line a conducted session prints, which the conductor's `scope.js conduct
 classify` reads:
 
@@ -375,10 +378,11 @@ lock creates none.
    means the run was taken over: make a relayed stop without its step 1 saying so, and write nothing.
 2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
    the anchor`, then print `conducted: completed <stage>`.
-3. The prompt `conducted: continue` follows a `conducted: waiting` end, or a `conducted: stopped` end the operator
-   chose to resume. It is no operator answer and never counts as an attended operator decision: after a wait, re-weigh
-   what the command waited on, continue where it can, and otherwise end `conducted: waiting` again. After a stop,
-   reopen the step the stop blocked and continue from the ledger's state.
+3. The prompt `conducted: continue` follows a `conducted: waiting` end, a `conducted: stopped` end the operator
+   chose to resume, or a `failed` or `limited` end of the session. It is no operator answer and never counts as an
+   attended operator decision: after a wait, re-weigh what the command waited on, continue where it can, and otherwise
+   end `conducted: waiting` again. After a stop, a `failed` end, or a `limited` end, reopen the step the ledger records
+   and continue from the ledger's state.
 4. Any other prompt is the operator's answer: continue from it, taken verbatim, reopen the step the stop blocked, and
    run no run-lock entry check (`## The run lock`'s **Implement's liveness check**). The answer counts as the
    operator's own attended decision (`dod-ticks.md`'s `## The mapping gate`).

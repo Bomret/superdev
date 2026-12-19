@@ -39,9 +39,17 @@ Applies to an `--unattended` dispatch (INV-0093, INV-0225, ADR 0306). Every gate
 - **An absorbed record whose citing criterion reads `accepted:`** (§5) → keep it open: run the `## Triage record` **Comment on it** call with the comment naming the scope anchor, and close nothing.
 - **The branch question** (§6) → on a first line of `contained`, delete the scope branch now, locally and on the remote the `remote <name>` line names: run **The answer**'s yes call. Every other verdict keeps the branch, as an attended run does.
 
+### The conducted close
+
+Applies to a `--conducted` dispatch (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Conducted`). Every gate of this file holds under it.
+
+- **The branch question** (§6) → answer it as **The afk start** does: on a first line of `contained`, run **The answer**'s yes call, and every other verdict keeps the branch.
+- **Unresolved entries** (§4) and **an absorbed record whose citing criterion reads `accepted:`** (§5) → each is a question under `### A question for the operator`, one per reply, relayed to the operator.
+- **The staged pages** (§7) → print the staged-pages line in the report, ask no publish question, and start no `/superdev:publish-kb`. The closing Next block names no publish command for the conductor to start. End `step: done closed`.
+
 ### No extra question
 
-Applies to every dispatch. Ask no extra question. §6's branch question is the one exception: it holds on every dispatch except **The afk start**, which answers it, and no carried consent answers it.
+Applies to every dispatch. Ask no extra question. §6's branch question is the one exception: it holds on every dispatch except **The afk start** and **The conducted close**, which answer it, and no carried consent answers it.
 
 ### The closing message
 
