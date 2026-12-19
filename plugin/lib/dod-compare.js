@@ -13,7 +13,7 @@ const { trimAnchor } = require('./dod-own.js');
 
 // A criterion line (domain shape): its normalised text and plain tag pair it with its counterpart, its verdict (`met`,
 // `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare.
-function readCriterionLine(line) {
+function readCriterionLine(line, component) {
   const [r] = parseDodLineReadings(line);
   const text = r.criterion
     .replace(/`/g, '')
@@ -21,12 +21,12 @@ function readCriterionLine(line) {
     .replace(/\*\*|[*_]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-  const tag = plainTag(collapseWhitespace(r.tag));
+  const tag = plainTag(collapseWhitespace(r.tag), component);
   return { key: `${text}\u0000${tag}`, label: r.criterion.trim(), tag: tag || '-', verdict: r.verdict || 'none' };
 }
 
 // The criteria of `<root>/dod.md`. A file that is missing, unreadable, or holds no criterion line refuses with exit 2.
-function readDodMd(root) {
+function readDodMd(root, component) {
   const file = path.join(root, 'dod.md');
   let text;
   try {
@@ -36,7 +36,7 @@ function readDodMd(root) {
   }
   const lines = dodCriterionLines(text, file, 'compared');
   if (!lines.length) fail('no dod.md', { exitCode: 2 });
-  return lines.map(readCriterionLine);
+  return lines.map((l) => readCriterionLine(l, component));
 }
 
 const group = (items) => {
@@ -56,11 +56,11 @@ function verbDodCompare(args, stdinRaw) {
   if (!root) fail('dod compare needs --root <run-root>');
   if (component === undefined || !component.trim()) fail('dod compare needs --component <name>');
   if (slicesFile === undefined) fail('dod compare needs --slices-file <path>');
-  const slices = readSlices('dod-own', slicesFile);
+  const slices = readSlices('dod compare', slicesFile);
   const trimmed = trimAnchor(stdinRaw, component, slices);
   const masked = maskFencedLines(trimmed, 'dod-own input', 'trimmed');
-  const anchor = trimmed.filter((_, i) => DOD_LINE_RE.test(masked[i])).map(readCriterionLine);
-  const dod = readDodMd(root);
+  const anchor = trimmed.filter((_, i) => DOD_LINE_RE.test(masked[i])).map((l) => readCriterionLine(l, component));
+  const dod = readDodMd(root, component);
   const anchorBy = group(anchor);
   const dodBy = group(dod);
   const out = [];
@@ -72,7 +72,10 @@ function verbDodCompare(args, stdinRaw) {
     else verdict = mine[0].verdict === a.verdict ? 'agree' : 'differs';
     out.push(`${verdict}\t${a.tag}\t${a.label}`);
   }
-  for (const d of dod) if (!anchorBy.has(d.key)) out.push(`unpaired dod.md\t${d.tag}\t${d.label}`);
+  for (const d of dod) {
+    if (anchorBy.has(d.key)) continue;
+    out.push(`${dodBy.get(d.key).length > 1 ? 'ambiguous' : 'unpaired dod.md'}\t${d.tag}\t${d.label}`);
+  }
   if (out.length) console.log(out.join('\n'));
 }
 

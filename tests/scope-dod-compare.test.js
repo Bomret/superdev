@@ -75,7 +75,37 @@ test('A missing, unreadable, or criterion-less dod.md refuses with exit 2 and no
   const dirRoot = runRoot(null);
   fs.mkdirSync(path.join(dirRoot, 'dod.md'));
   const r = call(['dod', 'compare', '--root', dirRoot, '--component', 'web', '--slices-file', SINGLE], anchor);
+  assert.strictEqual(r.err, 'no dod.md');
   assert.strictEqual(r.exitCode, 2);
+  assert.strictEqual(r.out, '');
+});
+
+test('A foreign scope or docs qualifier stays as written, so it pairs with no plain line; the run\'s own qualifier reads plain.', () => {
+  let r = compare(body('- [ ] it holds — scope (web)'), ['- [ ] it holds — scope (api)']);
+  assert.deepStrictEqual(verdicts(r), ['unpaired anchor', 'unpaired dod.md']);
+  assert.match(r.out, /unpaired dod\.md\tscope \(api\)\t/);
+  r = compare(body('- [ ] it holds — docs (web)'), ['- [ ] it holds — docs']);
+  assert.deepStrictEqual(verdicts(r), ['agree']);
+});
+
+test('Two dod.md lines that normalise alike are ambiguous even when no anchor line pairs them.', () => {
+  const r = compare(body('- [ ] other — API-1'), ['- [ ] a x — API-1', '- [ ] a `x` — API-1']);
+  assert.deepStrictEqual(verdicts(r), ['unpaired anchor', 'ambiguous', 'ambiguous']);
+});
+
+test('A bad slices file refuses in dod compare\'s wording.', () => {
+  const bad = slices('not a pair');
+  const r = compare(body('- [ ] a — API-1'), ['- [ ] a — API-1'], { file: bad });
+  assert.ok(!r.ok);
+  assert.match(r.err, /^dod compare refused the slices file:/);
+});
+
+test('A missing or wrong dod subcommand refuses with exit 1 and names the subcommand.', () => {
+  for (const args of [['dod'], ['dod', 'nope']]) {
+    const r = call(args, '');
+    assert.ok(!r.ok);
+    assert.match(r.err, /^dod takes the subcommand compare, not "/);
+  }
 });
 
 test('An anchor refusal dod-own would make exits 1 with dod-own\'s lines and prints no verdict.', () => {

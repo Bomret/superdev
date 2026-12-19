@@ -630,9 +630,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 - **`consent pending --root <run-root> --question-file <path> --yes <label>`** writes a `consent` record of `op` `pending`. The record
   names one ship question's exact text and its yes label. It grants nothing.
 - **`consent record [--wait <seconds>]`** reads the `consent` hook's input on stdin. It writes a `consent` record of `op` `record` under
-  the run lock in three cases. The first is a PostToolUse `AskUserQuestion` answering the pending question with its exact yes label.
+  the run lock in three cases. The first is a PostToolUse `AskUserQuestion` answering the pending question with its yes label, surrounding whitespace trimmed from both ends.
   The second is a UserPromptSubmit whose first token is `/superdev:ship` and which binds to one run at `submitted`. The third, under a
-  conducted run lock, is a prompt equal to the pending yes label. The verb records only what the session's transcript shows. It looks
+  conducted run lock, is a prompt equal to the pending yes label after the same trim. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
   again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
 - Both verbs live in `plugin/lib/consent-record.js`. The `consent` record kind is written only by these two verbs.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`** is the one way a scope's pull request reaches the
@@ -808,11 +808,11 @@ before `dod-merge` (`references/run-init.md`). `tests/scope-dod-own.test.js` hol
 with `<run-root>/dod.md`, in `plugin/lib/dod-compare.js`. It reads the anchor body on stdin, trims it through `dod-own`'s own
 `trimAnchor` (its refusals exit 1 with `dod-own`'s lines), and writes nothing. Each line is read by `dod-line`'s reader, then
 its criterion text is normalized on both sides: code marks and backticks, `--`, `–`, and `—` inside the text, `**`, `*`, and `_`
-emphasis, and whitespace runs. The ` — ` tag and note separators stay. Lines pair by normalized text and tag, a `scope (<name>)`
-or `docs (<name>)` tag reading as its plain form, and compare by note verdict (`met`, `not met`, `ceiling`, `accepted`, none),
+emphasis, and whitespace runs. The ` — ` tag and note separators stay. Lines pair by normalized text and tag, a `scope (<component>)`
+or `docs (<component>)` tag of the run's own `--component` reading as its plain form (a foreign qualifier stays as written), and compare by note verdict (`met`, `not met`, `ceiling`, `accepted`, none),
 never by box. It prints one `<verdict><TAB><tag|-><TAB><criterion>` line per owned anchor line (`agree`, `differs`,
-`unpaired anchor`, or `ambiguous` where two lines normalize alike), then `unpaired dod.md` per `dod.md` line no anchor line
-pairs, and exits 0. A `dod.md` that is missing, unreadable, or without criterion lines refuses with `no dod.md` and exit 2,
+`unpaired anchor`, or `ambiguous` where two lines normalize alike), then per `dod.md` line no anchor line pairs an
+`unpaired dod.md` line, or `ambiguous` where two such lines normalize alike, and exits 0. A `dod.md` that is missing, unreadable, or without criterion lines refuses with `no dod.md` and exit 2,
 printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.
 
 `ci` judges a commit's check status against its **Named check**s (ADR 0255, INV-0191), in `plugin/lib/ci.js`.

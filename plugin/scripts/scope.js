@@ -618,7 +618,7 @@ function run(argv, cwd, stdinJson) {
       break;
     // Reads the anchor's Definition of Done on stdin and `<run-root>/dod.md`, and writes nothing: `dod compare` prints one verdict per owned line.
     case 'dod':
-      if (args[0] !== 'compare') throw Object.assign(new Error(`dod takes the subcommand compare, not "${args[0] || ''}"`), { isRefusal: true });
+      if (args[0] !== 'compare') fail(`dod takes the subcommand compare, not "${args[0] || ''}"`);
       libDodCompare().verbDodCompare(args.slice(1), stdinJson);
       break;
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).

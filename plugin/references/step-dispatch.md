@@ -79,7 +79,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 - **The card's yes, from `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
 - **The card's yes, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
-- **A conducted resume** → a prompt equal to the registered yes option is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
+- **A conducted resume** → a prompt equal to the registered yes option, surrounding whitespace trimmed from both ends, is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
 - **A typed `/superdev:ship <slug>`**, to a question in prose → a typed start of its own (**In prose** above). Send a waiting `ship-step` nothing, so exactly one ship step merges.
 - **Any other answer, to `ship-step`'s own question** → **The relay** sends it to that agent, which re-reads the consent, finds none, and names the command.
 - **Any other answer, from any other step** → start nothing. Say that no consent was recorded, and name `/superdev:ship <slug>` as the command to type.

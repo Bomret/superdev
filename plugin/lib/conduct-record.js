@@ -464,7 +464,7 @@ function limitClause(text) {
   if (typeof text !== 'string') return null;
   for (const line of text.split('\n')) {
     const t = line.trim();
-    if (!/^You['’]ve hit your (5-hour limit|session limit|weekly limit|org's monthly spend limit)/.test(t)) continue;
+    if (!/^You['’]ve hit your (5-hour limit|session limit|weekly limit|org['’]s monthly spend limit)/.test(t)) continue;
     const m = /\bresets\b.*$/.exec(t);
     return m ? m[0].trim() : '';
   }

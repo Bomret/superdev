@@ -51,9 +51,10 @@ const DOD_QUALIFIED_TAG = '(?:scope|docs) \\([^,()\\n\\r]+\\)';
 const DOD_TAG_PATTERN = `(?:${DOD_QUALIFIED_TAG}|scope|docs|${DOD_TAG_TOKEN}(?:,\\s*${DOD_TAG_TOKEN})*)`;
 const QUALIFIED_TAG_RE = /^(scope|docs) \(([^,()\n\r]+)\)$/;
 
-function plainTag(tag) {
+// `component`, given, strips only that component's qualifier and leaves a foreign one as written.
+function plainTag(tag, component) {
   const m = QUALIFIED_TAG_RE.exec(tag);
-  return m ? m[1] : tag;
+  return m && (component === undefined || m[2] === component) ? m[1] : tag;
 }
 const DOD_VERDICTS = {
   met: { marker: 'x', label: 'met' },

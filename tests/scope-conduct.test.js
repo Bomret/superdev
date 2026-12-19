@@ -338,6 +338,10 @@ test('classify reads a limit message written with a typographic apostrophe', () 
   assert.deepStrictEqual(classify(result('You’ve hit your weekly limit · resets Mon 9am', { is_error: true }), '1'), ['limited', `session ${UUID}`, 'reset resets Mon 9am']);
 });
 
+test('classify reads the org limit message written with a typographic apostrophe in org’s', () => {
+  assert.deepStrictEqual(classify(result('You’ve hit your org’s monthly spend limit', { is_error: true }), '1'), ['limited', `session ${UUID}`]);
+});
+
 test('classify prints failed malformed for valid JSON that is no result object', () => {
   for (const stdin of ['null', '[]', '42', '"text"']) assert.deepStrictEqual(classify(stdin), ['failed malformed'], stdin);
 });
