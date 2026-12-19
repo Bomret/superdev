@@ -153,8 +153,9 @@ Put the rule in `~/.claude/settings.json` for every project, or in a project's `
 project alone. The rule removes the card from all of Claude Code: from superdev, from every other plugin, and from
 Claude Code's own questions.
 
-In prose, the ship question names `/superdev:ship <slug>` as its yes. Type that command to merge. A typed "yes"
-merges nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
+In prose, the ship question names `/superdev:ship <slug>` and its yes option `Yes, ship it`. Type either to merge:
+the typed yes option counts in the session that asked the question. A typed "yes" or any other wording merges
+nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
 option exactly as the question shows it.
 
 ### Running afk
