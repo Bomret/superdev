@@ -659,3 +659,24 @@ Verified 2026-12-17, on Claude Code 2.1.341, in the desktop app's Code tab, duri
 - **Wake after background work, observed.** A task notification fires when an agent stops with no live background children
   of its own. A subagent that ended its turn while background `sleep` timers ran was woken that way to a second hand-back,
   which was refused.
+
+## The desktop app's worktree guard refuses edits under the main working tree
+
+A Claude desktop session isolated in its own git worktree carries a worktree guard: an in-process PreToolUse hook of
+the app on `Edit`, `Write`, `MultiEdit`, and `NotebookEdit`. It refuses each such call on a path in the base checkout
+outside the session's own worktree. It refuses the same calls for the session's subagents. It treats a plain file and
+a nested git worktree under the base checkout alike, so a run root, a scopetree, a slicetree, a fix worktree, and
+knowledge-base staging under the main working tree are all refused. Bash and `gh` calls pass it. A superdev command
+run from such a session fails late, at its first edit, after it may already have claimed an anchor or cut a worktree
+(triage record #1045).
+
+**Mitigation (implemented):** the **Write probe** (ADR 0342, `references/write-probe.md`). Each command that edits
+under the main working tree makes one `Write` of a probe file under `<main>/.superdev/` at its start, before any other
+write there or to the slice store. A refused probe stops the command, or drops a branch that writes, and names a
+session on the main working tree as where to run it.
+
+**Fix required at:** none in superdev. The guard is the desktop app's isolation, and the probe works within it.
+
+Verified 2026-12-19, on desktop app 19.39161.4 with its bundled Claude Code 2.1.353: the guard's hook reads in the app
+bundle's `app.asar`, matcher `Edit|Write|MultiEdit|NotebookEdit`, and classifies a refused path as `base_checkout` or
+`sibling_worktree`. Triage record #1045 records the observed refusal of an inline fix's implementer.

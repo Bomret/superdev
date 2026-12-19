@@ -172,7 +172,7 @@ scope branch tip after the doc commit, or the unchanged tip when the pass commit
 nothing still writes its list and records. `run-state.md`'s **The docs record's writers** states who reads the
 record.
 
-- **A knowledge-base pass you cannot stage** is a degraded pass, the second shape in `scope-findings.md`'s `##
+- **A knowledge-base pass you cannot stage**, after implement's passed write probe, is a degraded pass, the second shape in `scope-findings.md`'s `##
   Degraded passes`: record it with `scope.js degraded add` and continue, attended, unattended, or conducted alike. Write the list
   and record the doc pass as well.
 - Nothing in this step asks a question, so `--unattended` and `--conducted` change nothing here.

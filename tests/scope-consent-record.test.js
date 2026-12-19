@@ -249,6 +249,8 @@ test('An attended typed yes followed by a notification entry in the transcript r
 test('With two runs pending in one session, a typed yes answers only the newer run.', () => {
   const { top, roots } = attended(['alpha', 'beta']);
   pending(roots.alpha);
+  // The trace stamps milliseconds and the in-process `call` can write both records within one, which leaves no newer run; wait for the clock to tick.
+  for (const t = Date.now(); Date.now() === t;);
   pending(roots.beta);
   prompted(top, YES, [typedText(YES)], { session_id: SESSION });
   assert.strictEqual(verdict(roots.beta), 'yes');

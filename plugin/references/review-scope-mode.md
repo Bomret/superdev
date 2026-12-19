@@ -23,6 +23,8 @@ Rare branches live in files of their own, each read only when its branch fires: 
 - Take `<run-root>/dod.md` as the `acceptance` for `final-reviewer`, as a path and never as pasted text. The scope review takes no trailing description and runs no issue-ref discovery.
 - **No `dod.md` in the run root** → say so in one line, hand `final-reviewer` the acceptance "no formal specification — general correctness, security, and quality", and follow this reference as well.
 
+**The write probe.** Applies once the acceptance is taken, before the step record. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `review`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent, and the main loop relays the marker as it relays any other.
+
 **The step record.** Applies after the review states the range, before any other ledger or store write. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step set review --root <run-root> --session <main session>`, `<main session>` being the dispatch's `main session:` field and never the agent's own id.
 
 - It replaces any standing step.

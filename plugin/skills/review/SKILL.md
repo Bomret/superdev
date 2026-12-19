@@ -229,6 +229,7 @@ Unread: [none | <path>, … | not reported | not run — <reason>]
 - At least one Minor finding or warranted cut stands (§2's warranted-cut concept).
 - The subject has a reviewed tip (§1's reviewed-tip concept).
 - No branch `review-fix/<git rev-parse --short=12 <tip>>` exists yet. An existing one is named in the report, and no second fix is offered. Where it still points at the tip, the report names the `git branch -D review-fix/<short>` that brings the offer back. Where `git worktree list` shows that branch checked out, the report first names `git worktree remove --force <path>`, with the worktree's path as that list shows it, because git deletes no branch a worktree has checked out. Where it carries commits beyond the tip, the report names those commits and leaves the choice of keeping or deleting them to the operator.
+- The write probe passes (`${CLAUDE_PLUGIN_ROOT}/references/write-probe.md`, command `review`), taken last, once every condition above holds. A refused probe drops the question as that file's **A dropped branch** states: the report stands as delivered, and one line names the refusal and that an inline fix runs from a session on `<main>`.
 
 **The inline-fix question.** Applies when the gate holds. Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: fix the Minors inline, or leave them. On yes, read `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md` and follow it to its report.
 

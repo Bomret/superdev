@@ -18,8 +18,9 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **`<run-root>`**: the run root that §2's `open` prints on its `root` line.
 - **The scopetree**: `<run-root>/scopetree`, the checkout of the scope branch.
 - **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default.
-- **The draft**: `.superdev/dod-draft-<slug>.md` in the invoking checkout, `<slug>` being the Scope name's slug.
-- **The slice draft**: `.superdev/slice-draft-<slug>.md` in the invoking checkout, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
+- **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
+- **The draft**: `<main>/.superdev/dod-draft-<slug>.md`, `<slug>` being the Scope name's slug.
+- **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
 - **The scope anchor**: the epic on a multi-slice feature, the lone slice on a single-slice one.
@@ -31,6 +32,8 @@ Applies to every start. You turn an intent into **independently-green vertical s
 ## The pre-run lock
 
 **Writing it.** Applies to every start, before §0. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun write --session ${CLAUDE_SESSION_ID} --command plan`. Keep the lock through the whole plan, `open` included.
+
+**The write probe.** Applies to every start, right after **Writing it**, before §0's first question and before any store, capture, draft, design-sketch, prototype, or off-ramp write. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `plan`. A refused probe stops as that file's **The stop** states, and the closing message removes the pre-run lock as on every exit.
 
 **Recording.** Applies whenever the operator picks or absorbs an intent record or a triage record, at the moment of the pick, and at the moment §1's triage check absorbs the record the argument names. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun record --session ${CLAUDE_SESSION_ID} '<reference>'...` with each such reference as the store document writes it, each one single-quoted so a leading `#` stays part of the argument.
 
@@ -234,14 +237,14 @@ A kept design sketch still under its draft name → after `cut`, `reused`, or `e
 **A Scope name revised before §6.** Applies to a Scope name revised before §6 writes to the store; an append never revises a picked Scope name. The captures already written carry over as one saved diff: save them, undo the old Scope name's setup, run `open` under the revised Scope name, and apply the diff there. Run the steps in this order, and stop at the first step that fails:
 
 1. **Stage.** `git -C <run-root>/scopetree add -A`, so a new file such as an ADR counts.
-2. **Save.** `git -C <run-root>/scopetree diff --cached --binary > .superdev/captures-<old-slug>.patch`, in the main working tree beside the drafts, outside both the scopetree and the old run root.
+2. **Save.** `git -C <run-root>/scopetree diff --cached --binary > <main>/.superdev/captures-<old-slug>.patch`, beside the drafts, outside both the scopetree and the old run root.
 3. **Check the save.** The save exited 0, and the file is non-empty whenever `git -C <run-root>/scopetree diff --cached --quiet` exits 1. A save that fails the check removes nothing: name the file and stop.
 4. `git worktree remove --force <run-root>/scopetree`.
 5. `git branch -D <old-type>/<old-slug>`.
 6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
-7. Delete `.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
+7. Delete `<main>/.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `<main>/.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
 8. Run `open` under the revised Scope name, with §2's `--session ${CLAUDE_SESSION_ID}`.
-9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index .superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
+9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index <main>/.superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.
 10. **The page.** A kept design sketch moves to the revised slug by design-sketch.md's **The Scope name renames the page**. No kept page skips this step.
 
 A triage record already written is amended instead, through the store's own `## Triage record` section (best-effort), so its provenance names the revised scope branch.

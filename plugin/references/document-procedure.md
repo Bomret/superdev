@@ -28,6 +28,8 @@ Applies to every path of this command: the pass, its fix round, an audit, a boot
 
 Applies to every start. Read `docs/agents/documentation.md` (the in-repo documentation convention) and `docs/agents/knowledge-base.md` (KB backend, audience, language, outline; it may read "none"). Neither present → suggest `/superdev:setup` and stop.
 
+**The write probe.** Applies to a start that is a live run by §2's **Scope mode** verdict, or whose `docs/agents/knowledge-base.md` names a remote backend (§3's **The knowledge-base pass** stages every page), before §2's run-lock refresh and any other write. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `document`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent. An ad-hoc start with no remote backend, and an `audit --chained` start, make no probe.
+
 ## 2. Range
 
 The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postures together, so a step agent reads its arguments and posture from its dispatch. The paragraphs below govern the posture on every path, the agent's `posture:` included.
@@ -100,7 +102,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - **A denied `doc-writer`** → reconcile inline, and name the docs you changed and every doc you judged current, or your reason when you judged no doc relevant, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s `## Pass 1 — in-repo docs` directs. On a live run, write the entry with `scope.js degraded add`. Under `--unattended`, block instead; under `--conducted`, make a relayed stop.
 - **A denied `doc-reader`** → the docs went unread by fresh eyes. Off a live run, read the docs yourself and say so in §5's report: no run root exists, no denial is recorded, and no verdict is asked. On a live run, write the entry with `scope.js degraded add-denial -`, the refusal piped through a quoted heredoc. Then ask `scope.js denial doc-reader [--unattended | --conducted] --root <run-root>` for the verdict, per that section's **The verdict**: `inline` → read the docs yourself, a `block …` verdict blocks, and `relay` makes a relayed stop.
 
-**A pass the writer could not stage.** Applies to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
+**A pass the writer could not stage.** Applies, after a passed write probe (§1), to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
 
 **An observation.** Applies to a defect a writer or reader report surfaces that no slice of this scope covers and that `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test finds unrelated to the scope. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. File the triage record yourself, at once.
 
