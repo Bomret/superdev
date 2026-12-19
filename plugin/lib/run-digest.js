@@ -1,14 +1,14 @@
 'use strict';
 
-// run-digest.js: the digest sidecar of a run root and the lock that keeps it in step with the files it seals (ADR 0227).
+// run-digest.js: the digest sidecar of a run root and the lock that keeps it in step with the files it seals (ADR 0328).
 
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { writeFileAtomic } = require('./atomic-write.js');
 
-// `<run-root>/digest.json` is one JSON object: `ledger` and `journal` are each `{ size, sha256 }` of `ledger.md` and `trace.jsonl`
-// as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
+// `<run-root>/digest.json` is one JSON object: `ledger`, `journal`, and `dod` are each `{ size, sha256 }` of `ledger.md`,
+// `trace.jsonl`, and `dod.md` as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
 // `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
 // that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
 // Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.
@@ -52,7 +52,7 @@ function readSide(root) {
   }
   if (!side || typeof side !== 'object') return {};
   const out = {};
-  for (const k of ['ledger', 'journal']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
+  for (const k of ['ledger', 'journal', 'dod']) if (validState(side[k])) out[k] = { size: side[k].size, sha256: side[k].sha256 };
   if (side.traceEdited === true) out.traceEdited = true;
   return out;
 }
@@ -152,4 +152,16 @@ function withRunLock(root, fn) {
 // `fn` over `(root, ...args)`, each call inside one hold of the root's lock: a verb's read of the ledger and its write back.
 const underRunLock = (fn) => (root, ...args) => withRunLock(root, () => fn(root, ...args));
 
-module.exports = { SIDECAR, LOCK, underRunLock, readBytes, stateOf, sameState, readSide, writeSide, withRunLock };
+// Writes `<root>/<name>` atomically and seals it under `key`, inside one hold of the root's lock, so the file and its digest
+// change together. A caller that read the file first holds the lock across both, and this hold nests inside it.
+function writeSealed(root, name, key, content) {
+  const buf = Buffer.from(content, 'utf8');
+  withRunLock(root, () => {
+    writeFileAtomic(path.join(root, name), buf);
+    const side = readSide(root);
+    side[key] = stateOf(buf);
+    writeSide(root, side);
+  });
+}
+
+module.exports = { SIDECAR, LOCK, underRunLock, readBytes, stateOf, sameState, readSide, writeSide, withRunLock, writeSealed };

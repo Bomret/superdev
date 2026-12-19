@@ -15,8 +15,8 @@ edits or parses the file directly.
   `base set` move it.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
-**A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger
-and of the run trace, `<run-root>/trace.jsonl`, in `<run-root>/digest.json`. The next verb that writes to the run
+**A write made any other way.** Applies to every verb that writes to the run. `scope.js` keeps a digest of the ledger,
+of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run-root>/digest.json`. The next verb that writes to the run
 reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
 then goes on.
 

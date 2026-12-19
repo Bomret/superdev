@@ -112,18 +112,20 @@ const rootUser = typeof process.getuid === 'function' && process.getuid() === 0;
 
 test('Concurrent writers of different slice rows and of different headers each land.', async () => {
   const f = fixture();
+  // A full range per round and row: `--range` takes two full commit ids.
+  const range = (c, i) => `${c.repeat(39)}${i}..${'f'.repeat(40)}`;
   for (let i = 0; i < 8; i++) {
     const rs = await together(f, [
-      ['slice', '01', 'in-review', '--range', `a${i}`, '--root', f.root],
-      ['slice', '02', 'blocked', '--range', `b${i}`, '--root', f.root],
+      ['slice', '01', 'in-review', '--range', range('a', i), '--root', f.root],
+      ['slice', '02', 'blocked', '--range', range('b', i), '--root', f.root],
       ['pr', 'set', `#${100 + i}`, '--root', f.root],
       ['docs', 'set', `pass${i}`, '--root', f.root],
     ]);
     for (const r of rs) assert.strictEqual(r.status, 0, `round ${i}: ${r.stderr}`);
     for (const r of rs) assert.ok(!/changed outside scope\.js/.test(r.stderr), `round ${i} reports no tamper: ${r.stderr}`);
     const text = ledgerText(f);
-    assert.ok(/\| 01 .*in-review \| a\d+ \|/.test(text) && text.includes(`| a${i} |`), `round ${i}: row 01 landed`);
-    assert.ok(text.includes(`| b${i} |`), `round ${i}: row 02 landed`);
+    assert.ok(/\| 01 .*in-review \| a+\d\.\.f+ \|/.test(text) && text.includes(`| ${range('a', i)} |`), `round ${i}: row 01 landed`);
+    assert.ok(text.includes(`| ${range('b', i)} |`), `round ${i}: row 02 landed`);
     assert.ok(text.includes(`**PR:** #${100 + i}`), `round ${i}: PR header landed`);
     assert.ok(text.includes(`**Docs:** pass${i}`), `round ${i}: Docs header landed`);
   }

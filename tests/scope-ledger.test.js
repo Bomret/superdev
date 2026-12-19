@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { tmp, call, sliceJson, scopePath, run, writeDod, scopeRoot } = require('./scope-setup');
+const { tmp, call, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot, dated, RANGE } = require('./scope-setup');
 const { publishText, SLUG_RE, readLedgerHeader } = require(scopePath);
 
 const made = [];
@@ -79,7 +79,7 @@ test('The ledger layout superdev-view\'s parse.ts reads: scope.js writes exactly
     run(['init', 'feat/view', 'planned'], viewTmp, viewJson);
     writeDod(viewRoot);
     run(['stage', '--root', viewRoot, 'set', 'implementing'], viewTmp);
-    run(['slice', '--root', viewRoot, '01', 'merged', '--range', 'a1b2c3d..e4f5a6b'], viewTmp);
+    run(['slice', '--root', viewRoot, '01', 'merged', '--range', 'a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000'], viewTmp);
     run(['slice', '--root', viewRoot, '02', 'in-progress'], viewTmp);
     console.log = origView;
     assert.deepEqual(fs.readFileSync(path.join(viewRoot, 'ledger.md'), 'utf8').split('\n'), lines, 'scope.js writes the ledger superdev-view parses');
@@ -229,7 +229,7 @@ test('The **Step** line (ADR 0140): `step set|clear`, `get step`, the `stage set
   try {
     run(['init', 'feat/view', 'planned'], viewTmp, JSON.stringify({ anchor: '#9 — Show the pane', slices: [{ id: '01', issue: '#10', title: 'Draw the tiles', type: 'behavior', 'depends-on': '—' }] }));
     run(['stage', '--root', viewRoot, 'set', 'merged'], viewTmp);
-    run(['slice', '--root', viewRoot, '01', 'merged', '--range', 'a1b2c3d..e4f5a6b'], viewTmp);
+    run(['slice', '--root', viewRoot, '01', 'merged', '--range', 'a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000'], viewTmp);
     run(['step', '--root', viewRoot, 'set', 'review'], viewTmp);
     console.log = origStep;
     assert.deepEqual(fs.readFileSync(path.join(viewRoot, 'ledger.md'), 'utf8').split('\n'), stepLines, 'scope.js writes the ledger with a step that superdev-view parses');
@@ -344,7 +344,7 @@ test('`closed` is the terminal stage (ADR 0106): reached from `shipped`, left by
   const slug = 'rotate-closed';
   assert.ok(call(['init', 'feat/' + slug, 'planned'], sliceJson).ok);
   const cRoot = path.join(tmp, '.superdev', 'scopes', slug);
-  writeDod(cRoot);
+  settleDod(cRoot);
   const early = call(['stage', 'set', 'closed', '--root', cRoot]);
   assert.ok(!early.ok && /does not move to "closed"/.test(early.err), 'planned → closed refused: ' + early.err);
   assert.ok(call(['stage', 'set', 'submitted', '--root', cRoot]).ok);
@@ -376,6 +376,7 @@ test('init over a closed ledger moves the run\'s trace.jsonl aside with it, unde
   const closeRun = () => {
     assert.ok(call(['step', 'set', 'ship', '--root', tRoot]).ok);
     assert.ok(call(['stage', 'set', 'shipped', '--root', tRoot]).ok);
+    settleDod(tRoot);
     assert.ok(call(['stage', 'set', 'closed', '--root', tRoot]).ok);
   };
   const traceLines = () => (fs.existsSync(traceFile) ? fs.readFileSync(traceFile, 'utf8').split('\n').filter(Boolean) : []);
@@ -436,7 +437,7 @@ test('init over a closed ledger moves the run\'s trace.jsonl aside with it, unde
   assert.strictEqual(pairs().traces.length, after.traces.length, 'nothing rotated over planned');
 
   // A refused init leaves both files byte-identical.
-  writeDod(tRoot);
+  settleDod(tRoot);
   assert.ok(call(['stage', 'set', 'implementing', '--root', tRoot]).ok);
   const ledgerText = fs.readFileSync(path.join(tRoot, 'ledger.md'), 'utf8');
   const traceText = fs.readFileSync(traceFile, 'utf8');
@@ -767,9 +768,9 @@ test('slice: unknown id/status refused; a valid call updates exactly that row.',
 });
 
 test('slice --range: writes the range cell when given, leaves it alone (— above) without it.', () => {
-  assert.ok(call(['slice', '02', 'merged', '--range', 'abc123..def456', ...R]).ok, 'slice with --range');
+  assert.ok(call(['slice', '02', 'merged', '--range', RANGE, ...R]).ok, 'slice with --range');
   const withRange = fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
-  assert.ok(withRange.includes('| 02 | #189 | ledger-guard hook | behavior | 01 | merged | abc123..def456 |'), 'range cell written');
+  assert.ok(withRange.includes(`| 02 | #189 | ledger-guard hook | behavior | 01 | merged | ${RANGE} |`), 'range cell written');
 });
 
 test('writeLines writes atomically (temp file + rename) — no leftover temp file survives a write.', () => {
@@ -933,7 +934,7 @@ test('The ledger the mod\'s fixture holds for a run with a queued slice.', () =>
     run(['init', 'feat/view', 'planned'], qTmp, JSON.stringify({ anchor: '#9 — Show the pane', slices: [{ id: '01', issue: '#10', title: 'Draw the tiles', type: 'behavior', 'depends-on': '—' }] }));
     writeDod(qRoot);
     run(['stage', '--root', qRoot, 'set', 'implementing'], qTmp);
-    run(['slice', '--root', qRoot, '01', 'merged', '--range', 'a1b2c3d..e4f5a6b'], qTmp);
+    run(['slice', '--root', qRoot, '01', 'merged', '--range', 'a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000'], qTmp);
     run(['minors', 'add', '01', '--root', qRoot], qTmp);
     console.log = origQ;
     assert.deepEqual(fs.readFileSync(path.join(qRoot, 'ledger.md'), 'utf8').split('\n'), queueLines, 'scope.js writes the ledger with a queue that superdev-view parses');
@@ -1078,7 +1079,7 @@ test('degraded add-denial / get denials: a denied verification dispatch is recor
     'reset-denials appends'
   );
   assert.ok(
-    /\n- denials reset: added final-reviewer to permissions\.allow\n?$/.test(fs.readFileSync(path.join(dRoot, 'ledger.md'), 'utf8')),
+    /\n- denials reset: added final-reviewer to permissions\.allow \(\d{4}-\d{2}-\d{2}\)\n?$/.test(fs.readFileSync(path.join(dRoot, 'ledger.md'), 'utf8')),
     'the marker carries its own prefix, under the same **Degraded:** line'
   );
   assert.strictEqual(call(['get', 'denials', ...D]).out, '0', 'a marker returns the whole budget');
@@ -1097,9 +1098,9 @@ test('degraded add-denial / get denials: a denied verification dispatch is recor
       'knowledge-base pass could not stage (2026-08-25)',
       'denied: final-reviewer denied (2026-08-25)',
       'denied: doc-reader denied (2026-08-25)',
-      'denials reset: added final-reviewer to permissions.allow',
+      dated('denials reset: added final-reviewer to permissions.allow'),
       'denied: doc-reader denied (2026-08-27)',
-      'denials reset: second reason',
+      dated('denials reset: second reason'),
       'denied: slice-reviewer denied (2026-08-27)',
     ].join('\n'),
     'get degraded prints the full history, both prefixes intact'

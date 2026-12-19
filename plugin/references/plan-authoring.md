@@ -30,6 +30,13 @@ slice's `spec` and `acceptance`, never to the epic.
 
 - The epic states what an invariant protects, never the id of the entry that requires it.
 
+**A live-system criterion.** Applies to a criterion true only after a deploy, a migration, or another outward-facing
+change (`references/scope-mode.md`'s `## Verification ceiling`). It stays in the Definition of Done and names the
+deploy it needs. The scope review notes it `ceiling:`, and `/superdev:verify-ship` observes it after the deploy.
+
+- **A post-merge runbook's outcome** is written as a live-system criterion. The runbook's steps go in the delivering
+  slice's `spec`, never in the criterion.
+
 ### The reachability criterion
 
 **The `Reachable:` line.** Applies to every feature's Definition of Done, on every change type. It carries at least
@@ -106,8 +113,7 @@ that reason.
 name no command superdev runs to verify it. A rollback criterion states what an undo requires and never asks
 `/superdev:ship` or `/superdev:verify-ship` to run one.
 
-- **A criterion only a deployed system can show** stays in the Definition of Done, unticked, until
-  `/superdev:verify-ship` observes it after the deploy (`references/scope-mode.md`'s `## Verification ceiling`).
+- **A criterion only a deployed system can show** follows **A live-system criterion** (`## Writing a criterion`).
 
 ## Parked questions and non-goals
 

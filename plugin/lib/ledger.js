@@ -81,7 +81,7 @@ function writeLines(root, lines) {
   // written ledger.md — write to a temp file in the same directory, then rename over it.
   // The digest is updated with the write, under the digest lock, so the file and its digest change together. A verb that reads the
   // ledger and writes it back holds that lock across both (INV-0202), and this hold nests inside it. The verb that
-  // calls this has already checked the run's digest (scope.js `run()`, `verbInit`, `verbOpen`), so an outside edit was reported before this write replaces it (ADR 0227).
+  // calls this has already checked the run's digest (scope.js `run()`, `verbInit`, `verbOpen`), so an outside edit was reported before this write replaces it (ADR 0328).
   const target = ledgerPath(root);
   const content = Buffer.from(lines.join('\n'), 'utf8');
   withRunLock(root, () => {

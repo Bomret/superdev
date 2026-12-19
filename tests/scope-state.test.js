@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnDecided } = require('./spawn-verdict');
-const { tmp, call, sliceJson, scopePath, writeDod, scopeRoot } = require('./scope-setup');
+const { tmp, call, sliceJson, scopePath, writeDod, scopeRoot, dated } = require('./scope-setup');
 
 const made = [];
 after(() => {
@@ -78,7 +78,7 @@ test('--json: one object, one key per field, list fields arrays, each value what
       assert.strictEqual(json[f], get(f).out, `json ${f} equals get ${f}`);
     }
   }
-  assert.deepStrictEqual(json.unresolved, ['first, with a comma', 'second'], 'a bullet with a comma stays whole');
+  assert.deepStrictEqual(json.unresolved, [dated('first, with a comma'), dated('second')], 'a bullet with a comma stays whole');
 });
 
 test('text: each field labelled, scalars inline, lists as indented lines under their label.', () => {
@@ -116,7 +116,7 @@ test('A malformed slice row is named; every other field and row still prints.', 
   assert.deepStrictEqual(broken.malformed, ['| 02 | #189 | broken row |'], 'the bad row is named');
   assert.strictEqual(broken.slices.length, 1, 'the good row still prints');
   assert.strictEqual(broken.pr, '#42', 'other fields still print');
-  assert.deepStrictEqual(broken.unresolved, ['first, with a comma', 'second']);
+  assert.deepStrictEqual(broken.unresolved, [dated('first, with a comma'), dated('second')]);
   assert.match(call(['state', ...R]).out, /malformed slice row: \| 02 \| #189 \| broken row \|/, 'text names the bad row');
   assert.ok(!get('slices').ok, 'get slices still refuses the same ledger');
   fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n' + text.slice(at));

@@ -10,7 +10,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { tmp, call, sliceJson, writeDod, scopeRoot } = require('./scope-setup');
+const { tmp, call, sliceJson, writeDod, settleDod, scopeRoot, dated } = require('./scope-setup');
 
 // A fresh run at `implementing` under its own slug, returning the `--root` arguments.
 const freshRun = (slug) => {
@@ -26,7 +26,7 @@ test('related add - writes one bullet under **Related:**, beside **Stage:**, and
   assert.ok(call(['related', 'add', '-', ...R], 'a `$(x)` "quoted" defect — #859\n').ok, 'related add - writes');
   assert.ok(call(['related', 'add', '-', ...R], 'a second defect — #884\n').ok, 'related add - appends');
   const text = ledgerText(R);
-  assert.match(text, /\*\*Stage:\*\* implementing\n\*\*Related:\*\*\n- a `\$\(x\)` "quoted" defect — #859\n- a second defect — #884\n/);
+  assert.match(text, /\*\*Stage:\*\* implementing\n\*\*Related:\*\*\n- a `\$\(x\)` "quoted" defect — #859 \(\d{4}-\d{2}-\d{2}\)\n- a second defect — #884 \(\d{4}-\d{2}-\d{2}\)\n/);
 });
 
 test('related add: text holding a newline is refused, and the ledger is unchanged.', () => {
@@ -39,16 +39,19 @@ test('related add: text holding a newline is refused, and the ledger is unchange
 
 test('related resolve removes every identical bullet, and the line once none remain; text no bullet matches is refused.', () => {
   const R = freshRun('rel-resolve');
-  for (const t of ['defect A — #1', 'defect B — #2', 'defect A — #1']) assert.ok(call(['related', 'add', '-', ...R], t + '\n').ok);
+  for (const t of ['defect A — #1', 'defect B — #2']) assert.ok(call(['related', 'add', '-', ...R], t + '\n').ok);
+  // A twin of an existing bullet reaches the ledger only from outside the add verb, which records a text once.
+  const ledger = path.join(R[1], 'ledger.md');
+  fs.writeFileSync(ledger, ledgerText(R).replace(`- ${dated('defect B — #2')}`, `- ${dated('defect B — #2')}\n- ${dated('defect A — #1')}`));
   const before = ledgerText(R);
-  const miss = call(['related', 'resolve', '-', ...R], 'defect A\n');
-  assert.ok(!miss.ok && /no related bullet reads exactly "defect A"/.test(miss.err), 'a partial match is refused: ' + miss.err);
+  const miss = call(['related', 'resolve', '-', ...R], 'defect A — #1\n');
+  assert.ok(!miss.ok && /no related bullet reads exactly "defect A — #1"/.test(miss.err), 'the text without its date is refused: ' + miss.err);
   assert.strictEqual(ledgerText(R), before, 'a refused resolve writes nothing');
-  assert.ok(call(['related', 'resolve', '-', ...R], 'defect A — #1\n').ok, 'resolve by exact text');
-  assert.match(ledgerText(R), /\*\*Related:\*\*\n- defect B — #2\n/, 'both identical bullets removed, the other stays');
-  assert.ok(call(['related', 'resolve', 'defect B — #2', ...R]).ok, 'resolve takes positional text too');
+  assert.ok(call(['related', 'resolve', '-', ...R], dated('defect A — #1') + '\n').ok, 'resolve by exact text');
+  assert.ok(ledgerText(R).includes(`**Related:**\n- ${dated('defect B — #2')}\n`), 'both identical bullets removed, the other stays');
+  assert.ok(call(['related', 'resolve', dated('defect B — #2'), ...R]).ok, 'resolve takes positional text too');
   assert.ok(!ledgerText(R).includes('**Related:**'), 'the line goes once empty');
-  const gone = call(['related', 'resolve', 'defect B — #2', ...R]);
+  const gone = call(['related', 'resolve', dated('defect B — #2'), ...R]);
   assert.ok(!gone.ok && /no related bullet/.test(gone.err), 'resolve with no line is refused');
 });
 
@@ -59,11 +62,13 @@ test('get related, state, and status print the standing bullets; a ledger with n
   assert.match(call(['state', ...R]).out, /\nrelated:\n/, 'state text: an empty related list');
   assert.ok(!/related/.test(call(['status'], undefined, tmp).out.split('\n').filter((l) => l.includes('rel-read')).join('\n')), 'status: no related line');
   for (const t of ['defect, with a comma — #1', 'defect B — #2']) assert.ok(call(['related', 'add', '-', ...R], t + '\n').ok);
-  assert.strictEqual(call(['get', 'related', ...R]).out, 'defect, with a comma — #1\ndefect B — #2', 'get related: one per line');
-  assert.deepStrictEqual(JSON.parse(call(['state', '--json', ...R]).out).related, ['defect, with a comma — #1', 'defect B — #2']);
-  assert.match(call(['state', ...R]).out, /\nrelated:\n {2}defect, with a comma — #1\n {2}defect B — #2\n/);
+  const comma = dated('defect, with a comma — #1');
+  const second = dated('defect B — #2');
+  assert.strictEqual(call(['get', 'related', ...R]).out, `${comma}\n${second}`, 'get related: one per line');
+  assert.deepStrictEqual(JSON.parse(call(['state', '--json', ...R]).out).related, [comma, second]);
+  assert.ok(call(['state', ...R]).out.includes(`\nrelated:\n  ${comma}\n  ${second}\n`));
   const status = call(['status'], undefined, tmp).out;
-  assert.match(status, /rel-read.*related.*defect, with a comma — #1, defect B — #2/, 'status shows the bullets: ' + status);
+  assert.ok(status.split('\n').some((l) => l.includes('rel-read') && l.includes(`${comma}, ${second}`)), 'status shows the bullets: ' + status);
 });
 
 test('stage set refuses reviewed, documented-unreviewed, documented, and submitted while a bullet stands, naming /superdev:review; it passes once the line is empty.', () => {
@@ -79,7 +84,7 @@ test('stage set refuses reviewed, documented-unreviewed, documented, and submitt
     assert.match(r.err, /defect A — #1/, `${stage}: names the standing bullet`);
     assert.strictEqual(ledgerText(R), before, `${stage}: no write`);
   }
-  assert.ok(call(['related', 'resolve', '-', ...R], 'defect A — #1\n').ok);
+  assert.ok(call(['related', 'resolve', '-', ...R], dated('defect A — #1') + '\n').ok);
   assert.ok(call(['stage', 'set', 'reviewed', ...R]).ok, 'reviewed passes once no bullet stands');
 });
 
@@ -89,6 +94,7 @@ test('stage set shipped and closed pass while a bullet stands: a merged pull req
   assert.ok(call(['related', 'add', '-', ...R], 'defect met after submission — #3\n').ok);
   assert.ok(call(['stage', 'set', 'submitted', ...R]).ok, 'a same-stage write at submitted passes');
   assert.ok(call(['stage', 'set', 'shipped', ...R]).ok, 'shipped passes');
+  settleDod(R[1]);
   assert.ok(call(['stage', 'set', 'closed', ...R]).ok, 'closed passes');
 });
 
@@ -100,7 +106,7 @@ test('publish and adopt carry the **Related:** bullets to another checkout; a pa
   writeDod(other);
   const a = call(['adopt', '--root', other], published);
   assert.ok(a.ok, 'adopt passes: ' + a.err);
-  assert.strictEqual(call(['get', 'related', '--root', other]).out, 'defect A — #1\ndefect B — no triage record — create denied');
+  assert.strictEqual(call(['get', 'related', '--root', other]).out, `${dated('defect A — #1')}\n${dated('defect B — no triage record — create denied')}`);
   const doubled = published.replace('**Related:**', '**Related:**\n- smuggled\n**Related:**');
   const twin = path.join(tmp, 'twin-checkout', 'rel-adopt');
   writeDod(twin);
@@ -128,8 +134,8 @@ test('related: `-h` as text is data through the CLI, never a help request.', () 
   assert.ok(!r.stdout.includes('usage:'), 'no usage printed');
   r = runCli(['related', 'add', '-h', ...R]);
   assert.strictEqual(r.status, 0, 'add -h writes: ' + r.stderr);
-  assert.match(ledgerText(R), /\*\*Related:\*\*\n- -h\n/, 'the bullet is `-h`');
-  r = runCli(['related', 'resolve', '-h', ...R]);
+  assert.ok(ledgerText(R).includes(`**Related:**\n- ${dated('-h')}\n`), 'the bullet is `-h`');
+  r = runCli(['related', 'resolve', dated('-h'), ...R]);
   assert.strictEqual(r.status, 0, 'resolve -h matches the bullet: ' + r.stderr);
   assert.ok(!ledgerText(R).includes('**Related:**'));
 });

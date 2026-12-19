@@ -12,7 +12,7 @@ export const LEDGER_LINES: string[] = /* ledger:start */ [
   "",
   "| id | issue | title | type | depends-on | status | range |",
   "|---|---|---|---|---|---|---|",
-  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d..e4f5a6b |",
+  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000 |",
   "| 02 | #11 | Draw the scope map | behavior | 01 | in-progress | — |",
   "| 03 | #12 | Document the mod | docs | 02 | todo | — |",
   "| 04 | #13 | Split \\| merge the panes | behavior | 03 | todo | — |",
@@ -31,7 +31,7 @@ export const LEDGER_STEP_LINES: string[] = /* ledger-step:start */ [
   "",
   "| id | issue | title | type | depends-on | status | range |",
   "|---|---|---|---|---|---|---|",
-  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d..e4f5a6b |",
+  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000 |",
   ""
 ] /* ledger-step:end */
 
@@ -48,7 +48,7 @@ export const LEDGER_QUEUE_LINES: string[] = /* ledger-queue:start */ [
   "",
   "| id | issue | title | type | depends-on | status | range |",
   "|---|---|---|---|---|---|---|",
-  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d..e4f5a6b |",
+  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000 |",
   ""
 ] /* ledger-queue:end */
 
@@ -66,6 +66,6 @@ export const LEDGER_REVIEWED_LINES: string[] = /* ledger-reviewed:start */ [
   "",
   "| id | issue | title | type | depends-on | status | range |",
   "|---|---|---|---|---|---|---|",
-  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d..e4f5a6b |",
+  "| 01 | #10 | Draw the tiles | behavior | — | merged | a1b2c3d000000000000000000000000000000000..e4f5a6b000000000000000000000000000000000 |",
   ""
 ] /* ledger-reviewed:end */

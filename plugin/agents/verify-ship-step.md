@@ -104,7 +104,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 
 ## 5. Write each verdict
 
-Applies to each verdict. Write it at once, before the next line, into `<run-root>/dod.md` and onto the scope anchor. Follow `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case* and `docs/agents/issue-tracker.md`'s `## Definition of Done ticks` section, through `scope.js dod-line`. Report a failed anchor write once.
+Applies to each verdict. Write it at once, before the next line, into `<run-root>/dod.md` through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root <run-root>`, and onto the scope anchor through `docs/agents/issue-tracker.md`'s `## Definition of Done ticks` section, with the same note text. Follow `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case*. Report a failed anchor write once.
 
 ## 6. End
 

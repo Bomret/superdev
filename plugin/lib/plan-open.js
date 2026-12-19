@@ -130,7 +130,7 @@ function verbOpen(cwd, args) {
   const root = path.join(workTree, '.superdev', 'scopes', slug);
   const scopetree = path.join(root, 'scopetree');
   const lockPath = path.join(root, 'run.lock');
-  // `open` names no `--root`, so it checks the run's digest itself, once, before it reads or writes a file of the run (ADR 0227).
+  // `open` names no `--root`, so it checks the run's digest itself, once, before it reads or writes a file of the run (ADR 0328).
   // The check runs once, before any path that writes. A refusal, the `locked` stop, and a cut or attach stop write no file of the run.
   // A run that passes them writes `run.lock`, writes the ledger through `verbInit` and `verbStep`, and appends a `step` record
   // beside `verbStep`; a repeat call with the same nonce at step `plan` writes `run.lock` alone.

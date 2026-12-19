@@ -17,7 +17,7 @@ const { appendTrace, TRACE_FILE } = require('./trace-log.js');
 const { readSide, writeSide, withRunLock, underRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
-const { checkDodWritten } = require('./dod-gate.js');
+const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
@@ -117,7 +117,7 @@ function verbInit(cwd, label, stage, stdinJson, log = console.log, checked = fal
   const { slug } = validateLabel(label);
   const workTree = mainWorkTree(cwd) || cwd;
   const root = path.join(workTree, '.superdev', 'scopes', slug);
-  // `init` names no `--root`, so it checks the run's digest itself, once, before it reads or writes a file of the run (ADR 0227).
+  // `init` names no `--root`, so it checks the run's digest itself, once, before it reads or writes a file of the run (ADR 0328).
   if (!checked) checkRun(root);
   // The read of a standing ledger and the write of the new one share one hold (INV-0202), so a `step set` lands before the
   // read or after the write. A run root that does not exist yet takes no lock, and holds no ledger another verb could change.
@@ -281,6 +281,7 @@ function verbStage(root, sub, value) {
   }
   // A `planned` run enters `implementing` only with its Definition of Done written (triage #4).
   if (cur === 'planned' && value === 'implementing') checkDodWritten(root);
+  if (cur !== value && value === 'closed') checkDodSettled(root);
   // A new stage completes whatever step was open (ADR 0140); a same-stage write leaves it.
   let closed = false;
   if (cur !== value) {
@@ -329,9 +330,18 @@ function verbStep(root, sub, value) {
   return true;
 }
 
+// A slice's merge range: two full commit ids of one length, lowercase hex, 40 (SHA-1) or 64 (SHA-256), joined by `..`.
+const RANGE_RE = /^(?:[0-9a-f]{40}\.\.[0-9a-f]{40}|[0-9a-f]{64}\.\.[0-9a-f]{64})$/;
+function checkRange(range) {
+  if (!RANGE_RE.test(range)) {
+    fail(`--range takes <base>..<tip>, two full commit ids of one length in lowercase hex — got "${range}"`);
+  }
+}
+
 function verbSlice(root, id, status, range) {
   checkSliceId(id);
   if (!SLICE_STATUSES.includes(status)) fail(`unknown slice status "${status}" (${SLICE_STATUSES.join(', ')})`);
+  if (range !== undefined) checkRange(range);
   const lines = readLines(root);
   const rows = tableRowIndexes(lines);
   for (const i of rows) {

@@ -136,6 +136,8 @@ test('#stage-ends-step: a stage write that closes the standing step sends the re
 test('#closed-sends-nothing: wrap-up deletes the ref before its `stage set closed`, which closes the standing step; that write sends nothing, so a closed run leaves no ref on the remote.', () => {
   const f = fixture();
   fs.writeFileSync(path.join(f.root, 'ledger.md'), '# Ledger — x\n\n**Stage:** shipped\n**Step:** wrap-up\n');
+  // Wrap-up closes a run only once its Definition of Done is settled (INV-0265).
+  fs.writeFileSync(path.join(f.root, 'dod.md'), '- [x] works — S1 — met: green\n');
   pushRunState(f.root, f.repo);
   assert.ok(remoteTip(f), 'ref sent');
   const del = spawnDecided(process.execPath, [scopePath, 'run-state', 'delete', '--root', f.root], { cwd: f.repo, encoding: 'utf8' }, 'scope.js run-state delete');

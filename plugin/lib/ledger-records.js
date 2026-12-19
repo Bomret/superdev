@@ -25,10 +25,26 @@ function resolveBulletText(sub, rest, stdinJson) {
   return rest.join(' ');
 }
 
-function addBullet(root, name, verb, text, noun = 'bullet text') {
-  if (!text) fail(`${verb} needs the ${noun}`);
-  if (text.includes('\n')) fail(`${verb} text must not contain a newline`);
+// The caller's own `text` never starts with a bullet marker (`-`, `*`, or `+` after optional indentation, then whitespace), checked before `prefix` (a denial's or a reset's) goes in
+// front. A `dated` bullet ends in the date it was added, ` (YYYY-MM-DD)` in local time, appended unless the text already ends in
+// one. A `dedupe` bullet whose text equals one already under the line, one trailing date stripped from both, is a no-op: the
+// free-text records state a fact once. Denials and resets keep one bullet per call, because `get denials` counts them (ADR 0044).
+const TRAILING_DATE_RE = / \(\d{4}-\d{2}-\d{2}\)$/;
+const withoutDate = (s) => s.replace(TRAILING_DATE_RE, '');
+function today() {
+  const d = new Date();
+  const pad = (v) => String(v).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', dated = true, dedupe = false } = {}) {
+  if (!raw) fail(`${verb} needs the ${noun}`);
+  if (raw.includes('\n')) fail(`${verb} text must not contain a newline`);
+  if (/^\s*[-*+]\s/.test(raw)) fail(`${verb} text must not start with a bullet marker ("- ", "* ", "+ ") — the verb writes the marker itself`);
+  let text = prefix + raw;
+  if (dated && !TRAILING_DATE_RE.test(text)) text += ` (${today()})`;
   const lines = readLines(root);
+  if (dedupe && readBullets(lines, name).some((b) => withoutDate(b) === withoutDate(text))) return;
   let at = lines.findIndex((l) => headerRe(name).test(l));
   if (at < 0) {
     const stageAt = lines.findIndex((l) => headerRe('Stage').test(l));
@@ -61,11 +77,11 @@ function denialCount(root) {
 function verbDegraded(root, sub, text) {
   if (sub === 'add-denial') {
     // The refusals are `addBullet`'s, named as `add-denial`'s: one bullet record, one set of rules.
-    addBullet(root, 'Degraded', 'degraded add-denial', text && `${DENIAL_PREFIX}${text}`);
+    addBullet(root, 'Degraded', 'degraded add-denial', text, { prefix: DENIAL_PREFIX });
     return;
   }
   if (sub === 'reset-denials') {
-    addBullet(root, 'Degraded', 'degraded reset-denials', text && `${RESET_PREFIX}${text}`, 'reason');
+    addBullet(root, 'Degraded', 'degraded reset-denials', text, { prefix: RESET_PREFIX, noun: 'reason' });
     return;
   }
   if (sub !== 'add') fail(`unknown degraded subcommand "${sub}" — use add|add-denial|reset-denials`);
@@ -82,7 +98,7 @@ function verbDegraded(root, sub, text) {
     );
   }
   if (text.startsWith(RESET_PREFIX)) fail(`degraded add text must not begin "${RESET_PREFIX}" — use degraded reset-denials`);
-  addBullet(root, 'Degraded', 'degraded add', text);
+  addBullet(root, 'Degraded', 'degraded add', text, { dedupe: true });
 }
 
 // Removes the `**<name>:**` line and its bullets. Returns whether the ledger changed: an absent line succeeds and
@@ -101,7 +117,7 @@ function clearBullets(root, name) {
 function verbUnresolved(root, sub, text) {
   if (sub === 'clear') return clearBullets(root, 'Unresolved');
   if (sub !== 'add') fail(`unknown unresolved subcommand "${sub}" — use add|clear`);
-  addBullet(root, 'Unresolved', 'unresolved add', text);
+  addBullet(root, 'Unresolved', 'unresolved add', text, { dedupe: true });
   return true;
 }
 
@@ -118,7 +134,7 @@ function verbDeferred(root, sub, text) {
     return;
   }
   if (sub !== 'add') fail(`unknown deferred subcommand "${sub}" — use add|resolve`);
-  addBullet(root, 'Deferred', 'deferred add', text);
+  addBullet(root, 'Deferred', 'deferred add', text, { dedupe: true });
 }
 
 // The `resolve` half of a bullet record: removes every bullet under `**<name>:**` that reads exactly `text`, and the line
@@ -147,7 +163,7 @@ function verbRelated(root, sub, text) {
     return;
   }
   if (sub !== 'add') fail(`unknown related subcommand "${sub}" — use add|resolve`);
-  addBullet(root, 'Related', 'related add', text);
+  addBullet(root, 'Related', 'related add', text, { dedupe: true });
 }
 
 // `**Minors:**` is the Minor queue (ADR 0174, INV-0171): one bullet per full-tier slice that merged with open Minor
@@ -167,7 +183,7 @@ function verbMinors(root, sub, id, argc) {
     fail(`minors add: no slice "${id}" in the slice table of ${ledgerPath(root)}`);
   }
   if (readBullets(lines, 'Minors').includes(id)) return false;
-  addBullet(root, 'Minors', 'minors add', id);
+  addBullet(root, 'Minors', 'minors add', id, { dated: false });
   return true;
 }
 

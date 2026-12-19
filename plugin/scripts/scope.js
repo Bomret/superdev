@@ -5,11 +5,11 @@
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
 // publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
-// digest sidecar and reports an outside edit of its ledger or trace once (lib/run-check.js, ADR 0227).
+// digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
 // path, anchored to the repository's main working tree regardless of which checkout invoked it (ADR
 // 0080); `dod-line` edits one Definition-of-Done checklist line handed to it on stdin, on behalf of a
-// store seed's own fetch/write pair (references/dod-ticks.md, INV-0014).
+// store seed's own fetch/write pair, or with `--root` the run's own dod.md (references/dod-ticks.md, INV-0014).
 
 const fs = require('fs');
 const path = require('path');
@@ -156,7 +156,7 @@ function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
-  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge'].includes(verb)
+  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && rest[0] === 'pending')
@@ -171,7 +171,7 @@ function writtenRoot(verb, args) {
 function run(argv, cwd, stdinJson) {
   const args = argv.slice();
   const verb = args.shift();
-  // The run's digest is checked before the verb reads or writes a file of the run (ADR 0227).
+  // The run's digest is checked before the verb reads or writes a file of the run (ADR 0328).
   const writtenTo = writtenRoot(verb, args);
   if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
   // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
@@ -485,7 +485,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
       break;
-    // No --root: dod-line touches no ledger, and makes no store call (references/dod-ticks.md).
+    // dod-line touches no ledger and makes no store call: it edits one line on stdin, or with --root the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
       libDodLine().verbDodLine(args, stdinJson);
       break;
@@ -717,7 +717,9 @@ function main() {
   }
   // `ci --wait` reads its check status through its read script, never stdin, so it runs with stdin left open.
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'consent' && argv[1] === 'record');
+  // `dod-line --root` reads the run's dod.md, never stdin.
+  const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'consent' && argv[1] === 'record');
   const go = (stdinJson) => {
     // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
     const settle = (e) => {
