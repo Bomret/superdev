@@ -133,6 +133,20 @@ test('set accepts last-end stopped and get reads it back', () => {
   assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha last-end stopped/);
 });
 
+test('set accepts last-end limited and get reads it back', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'last-end', 'limited']).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /alpha last-end limited/);
+});
+
+test('scope.js --help conduct lists every last-end value and the classify order', () => {
+  const r = require('node:child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'plugin', 'scripts', 'scope.js'), '--help', 'conduct'], { encoding: 'utf8' });
+  const help = r.stdout + r.stderr;
+  assert.match(help, /last-end \(completed\|relayed\|ship-question\|waiting\|stopped\|limited\|failed\)/);
+  assert.match(help, /in this order: a valid conducted: marker[^]*then a usage limit[^]*then failed <reason>/);
+});
+
 test('live takes the session id form lowercased, prints in get, and refuses any other value naming the field', () => {
   const cwd = started();
   const p = other();
@@ -283,12 +297,12 @@ test('classify prints each verdict then the session id for a well-formed result'
 });
 
 test('classify prints failed with a reason for every malformed end', () => {
-  const noSession = JSON.stringify({ subtype: 'success', is_error: false, result: 'conducted: waiting' });
+  const noSession = JSON.stringify({ subtype: 'success', is_error: false, result: 'all done' });
   const cases = [
     [classify(''), ['failed empty']],
     [classify('{not json'), ['failed malformed']],
-    [classify(result('conducted: waiting'), '1'), ['failed exit', `session ${UUID}`]],
-    [classify(result('conducted: waiting', { is_error: true })), ['failed error', `session ${UUID}`]],
+    [classify(result('all done'), '1'), ['failed exit', `session ${UUID}`]],
+    [classify(result('all done', { is_error: true })), ['failed error', `session ${UUID}`]],
     [classify(result('', { subtype: 'error_max_turns' })), ['failed turn-limit', `session ${UUID}`]],
     [classify(noSession), ['failed no-session']],
     [classify(result('Which database should I use?')), ['failed no-marker', `session ${UUID}`]],
@@ -300,8 +314,55 @@ test('classify prints failed with a reason for every malformed end', () => {
 test('classify --exit 124 prints failed timed out, ahead of an empty, a malformed, or a partial result', () => {
   assert.deepStrictEqual(classify('', '124'), ['failed timed out']);
   assert.deepStrictEqual(classify('{"type":"result","sess', '124'), ['failed timed out']);
-  assert.deepStrictEqual(classify(result('conducted: waiting'), '124'), ['failed timed out', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result('no marker here'), '124'), ['failed timed out', `session ${UUID}`]);
   assert.deepStrictEqual(classify(result('conducted: waiting'), '0'), ['waiting', `session ${UUID}`]);
+});
+
+test('classify reads a valid marker first, whatever the error flag or exit status', () => {
+  assert.deepStrictEqual(classify(result('conducted: question which one?', { is_error: true })), ['relayed which one?', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result('conducted: waiting', { subtype: 'error_during_execution' }), '1'), ['waiting', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result('x\nconducted: completed submitted'), '124'), ['completed submitted', `session ${UUID}`]);
+});
+
+test('classify prints limited for each observed limit wording, with the reset clause where present', () => {
+  const cases = [
+    ["You've hit your 5-hour limit · resets 3pm (Europe/Berlin)", ['limited', `session ${UUID}`, 'reset resets 3pm (Europe/Berlin)']],
+    ["You've hit your session limit · resets 11:40pm (Europe/Berlin)", ['limited', `session ${UUID}`, 'reset resets 11:40pm (Europe/Berlin)']],
+    ["You've hit your weekly limit · resets Dec 22, 9am", ['limited', `session ${UUID}`, 'reset resets Dec 22, 9am']],
+    ["You've hit your org's monthly spend limit", ['limited', `session ${UUID}`]],
+  ];
+  for (const [text, want] of cases) assert.deepStrictEqual(classify(result(text, { is_error: true }), '1'), want);
+});
+
+test('classify reads a limit message written with a typographic apostrophe', () => {
+  assert.deepStrictEqual(classify(result('You’ve hit your weekly limit · resets Mon 9am', { is_error: true }), '1'), ['limited', `session ${UUID}`, 'reset resets Mon 9am']);
+});
+
+test('classify prints failed malformed for valid JSON that is no result object', () => {
+  for (const stdin of ['null', '[]', '42', '"text"']) assert.deepStrictEqual(classify(stdin), ['failed malformed'], stdin);
+});
+
+test('classify never reads a quoted limit phrase as limited', () => {
+  const q = "You've hit your 5-hour limit";
+  assert.deepStrictEqual(classify(result(`conducted: question did the child say ${q}?`)), [`relayed did the child say ${q}?`, `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result(`${q} is quoted here\nconducted: completed submitted`)), ['completed submitted', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result(`The child printed: ${q}`)), ['failed no-marker', `session ${UUID}`]);
+  assert.deepStrictEqual(classify(result(`conducted: question ${q}`), '1'), [`relayed ${q}`, `session ${UUID}`]);
+});
+
+test('classify reads a limit from non-JSON stdout or the stderr file, and an empty stdout stays failed empty', () => {
+  const err = path.join(scratch, 'child.err');
+  fs.writeFileSync(err, "noise\nYou've hit your weekly limit · resets Mon 9am\n");
+  const run = (stdin, file, exit = '1') => {
+    const r = conduct(scratch, ['classify', '--exit', exit, '--stderr', file], stdin);
+    assert.ok(r.ok, r.err);
+    return r.out.split('\n');
+  };
+  assert.deepStrictEqual(run('', err), ['limited', 'reset resets Mon 9am']);
+  assert.deepStrictEqual(run("You've hit your session limit\n", path.join(scratch, 'none.err')), ['limited']);
+  assert.deepStrictEqual(run('', path.join(scratch, 'none.err')), ['failed empty']);
+  fs.writeFileSync(err, 'plain noise\n');
+  assert.deepStrictEqual(run('', err), ['failed empty']);
 });
 
 test('classify refuses a missing or non-numeric --exit', () => {
