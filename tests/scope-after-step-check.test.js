@@ -64,7 +64,7 @@ const fresh = () => {
   made.push(repo, bin);
   fs.mkdirSync(bin, { recursive: true });
   fs.writeFileSync(path.join(bin, 'claude'), [
-    '#!/bin/sh', 'd=$(dirname "$0")', '[ "$1 $2" = "agents --json" ] || exit 9',
+    '#!/bin/sh', 'd=$(dirname "$0")', '[ "$1 $2" = "agents --json" ] || exit 9', 'echo call >> "$d/calls"',
     'case "$(cat "$d/mode")" in', ' fail) exit 3;;', ' *) cat "$d/list.json";; esac', ''].join('\n'), { mode: 0o755 });
   const sessions = (rows) => {
     fs.writeFileSync(path.join(bin, 'mode'), 'list');
@@ -429,13 +429,15 @@ test('a check that fails at the check with no baseline session named states that
   assert.strictEqual(clauseOf(f), 'no other session live at the baseline; other sessions not read at the check: claude agents --json unreadable the call failed');
 });
 
-test('a clean check reads no listing: a failing session list at the check leaves it clean', () => {
+test('a clean check reads no listing: the session list is read once at the baseline and not again by a clean check', () => {
   const f = fresh();
+  const calls = () => fs.readFileSync(path.join(f.bin, 'calls'), 'utf8').split('\n').filter(Boolean).length;
   f.baseline('n5');
-  f.mode('fail');
+  assert.strictEqual(calls(), 1);
   const r = f.after('n5');
   assert.strictEqual(r.status, 0, r.stderr);
   assert.match(r.stdout, /^clean n5$/m);
+  assert.strictEqual(calls(), 1);
 });
 
 test('a baseline record with no session field reads as not read at the baseline', () => {
