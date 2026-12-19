@@ -24,9 +24,13 @@ Verified 2026-10-06, on Claude Code 2.1.289, from inside a dispatched subagent: 
 a hook-injected block, labeled "SubagentStart hook additional context", that opened with the banner
 "PONYTAIL MODE ACTIVE — level: full" and held a full mode-instruction text, so hook-injected mode
 instructions do reach a subagent's prompt. No block labeled SessionStart, and no context-window-protection
-or tool-bootstrap preamble, appeared in the prompt or in its system reminders. The observation shows that
-hook output reaches the subagent through the SubagentStart event, and it does not show the SessionStart
-route the entry describes. The entry and its mitigation stay.
+or tool-bootstrap preamble, appeared in the prompt or in its system reminders.
+
+- **Confirmed:** hook output reaches a subagent's prompt through the SubagentStart event.
+- **Unconfirmed:** the SessionStart route this entry describes. That observation does not show it, and no
+  other observation does.
+
+The mitigation stays, because it holds for any injected block whatever its route.
 
 ## A denied dispatch comes from the delegation handoff classifier
 
@@ -432,6 +436,23 @@ every start and resume.
 
 Verified 2026-12-07, on Claude Code 2.1.334: `claude auth status --json` printed `loggedIn` `true`, `authMethod`
 `claude.ai`, no `apiKeySource` key, and `loginExpiresAt` `2027-01-05T22:08:42.016Z`.
+
+## A headless `claude -p` session that hits a usage limit ends with the limit message as its result text
+
+`/superdev:conduct` runs headless `claude -p` sessions for hours (ADR 0310). A session that reaches a usage, session, weekly,
+or spend limit ends with a message whose own line opens `You've hit your` followed by `5-hour limit`, `session limit`,
+`weekly limit`, or `org's monthly spend limit`, with a ` · resets <time>` clause for the time-based limits. The message arrives
+as the `result` text of the JSON result, or as plain text on stdout or stderr where no JSON result is written. The same
+wording can be quoted inside a question or a report.
+
+**Mitigation (implemented):** `scope.js conduct classify` reads a valid `conducted:` marker first, then a line that opens with
+the limit wording, with a straight or typographic apostrophe (from the result text, non-JSON stdout, or the `--stderr` file), and prints `limited` with the `reset`
+clause, ahead of the exit and error reasons. A limit phrase quoted mid-line or inside a marker line never matches.
+
+**Fix required at:** none.
+
+Observed 2026-12-19 on Claude Code 2.1.341 transcripts: the wording above, in the result text. The stdout and stderr channel is assumed and unobserved, since no transcript held a limit message outside the result text. Whether such an end sets
+`is_error` was not exercised, since forcing a limit would spend the account's allowance, so classification ignores the flag.
 
 ## A hook inherits the session's environment, fires inside subagents, and adds context to a PreToolUse call
 

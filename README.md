@@ -42,9 +42,9 @@ docs to a knowledge base. It needs no other plugin.
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
-  Where the host refuses the merge while a reported check is still pending, and `docs/agents/code-management.md`
-  carries the check-status read script, ship waits up to 60 minutes for the reported checks.
-  It then retries the same merge once.
+  A second wait covers a merge the host refuses while a reported check is still pending. With the same read
+  script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
+  and retries the same merge once.
   Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base
@@ -111,6 +111,13 @@ first. Each session start and each resume gets the whole deadline. A session tha
 stopped, together with every process it started. The conductor reports it as failed, and a rerun offers to resume it
 or to start it fresh. The deadline is the only way the conductor ends a session's process: a stop you ask for still
 reaches the session through its steering file.
+
+A session that Claude Code stops at a usage, session, weekly, or spend limit ends as a limited end, no failure. The
+conductor starts nothing further, because every participant shares one quota, and it closes the run naming the reset
+time the limit message states. A rerun after the reset offers to resume the session. The conductor starts each
+repository's command by the run's stage: `/superdev:implement` short of `submitted`, `/superdev:ship` at `submitted` or
+`shipped`. A conducted wrap-up closes the run unaided and stops at `/superdev:verify-ship` while a Definition-of-Done
+line is open.
 
 A **gate** is a cross-repository blocker that `/superdev:plan` marks as `base` or `release`. A `base` gate clears when
 the producer's pull request merges into its base. A `release` gate clears when the producer's deploy target prints a

@@ -16,7 +16,7 @@ vocabulary.
 | Worker agents | `plugin/agents/` (implementer, the reviewers, the doc agents, the auditors) | Build, review, document, and audit one unit of work | dispatch values, the report |
 | Runtime references | `plugin/references/` (the contracts `plugin/references/AGENTS.md` routes) | Shared contracts, each stated once | headed sections, cited by heading |
 | Backend seeds | `plugin/references/` (the seeds `plugin/references/AGENTS.md` routes) | Templates `/superdev:setup` turns into a consumer's `docs/agents/*.md` | a fixed set of `##` headings per backend kind |
-| Hooks | `plugin/hooks/**` | Session housekeeping, steering, and the consent hook; no hook reads command text | Claude Code hook events |
+| Hooks | `plugin/hooks/**` | Session housekeeping, steering, and the consent hook; no hook reads a Bash call's command text | Claude Code hook events |
 | scope.js CLI | `plugin/scripts/scope.js` | The one run-state CLI, dispatching each verb to `lib/` | verbs, exit status, one-line refusals |
 | lib: foundation | `plugin/lib/` refusal, atomic-write, drive-path, options, printable, usage, release-version, md-sections, session-transcript, agent-sessions | Leaf utilities | `fail`, atomic write, `drivePath`, option parsing, section rules |
 | lib: repo access and config | `plugin/lib/` git-spawn, main-work-tree, config-doc, config, remote, operator-config, verification, siblings, section, moved-rules | git calls and readers of `docs/agents/*.md` and `.superdev/info.json` | `gitCall`, `mainWorkTree`, config readers |

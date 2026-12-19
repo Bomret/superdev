@@ -70,6 +70,9 @@ tests/                 — one suite per shipped executable, named for it, plus 
                          end in `.test.js` is a shared helper, and its header comment states what it provides
 docs/adr/              — architecture decision records (why the plugin is built this way)
 docs/agents/           — superdev's own backend config (dogfooded: this repo's slice store, code host, documentation, KB, toolchain, verification, deployment)
+docs/architecture.md   — the target architecture `/plan` authors: the modules and dependency rules the code
+                         and prose follow; `plugin/references/target-architecture.md` owns its form
+docs/research/         — maintainer research notes, each answering one decision question with dated sources
 docs/invariants.md     — the invariant register
 docs/known-issues.md   — Claude Code platform behaviour superdev works around, each entry with its
                          shipped mitigation and dated verification

@@ -47,15 +47,17 @@ const { maskFencedLines } = require('./md-sections.js');
 // excludes the first three only. The name rule excludes ` — ` because `dod-check`'s malformed-tag check reads only a
 // line's rightmost ` — ` segment, so a malformed qualified tag whose component holds one (`scope (A — B, C)`) escapes
 // it, and a person reads a ` — ` inside a tag like the line's other separators. `plainTag` reads either form as its
-// plain `scope` or `docs`.
+// plain `scope` or `docs` where no component is given, and with a `component` given reads only that component's
+// qualifier as plain.
 const DOD_TAG_TOKEN = '(?:#?\\d+|[A-Z][A-Z0-9_]*-\\d+)';
 const DOD_QUALIFIED_TAG = '(?:scope|docs) \\([^,()\\n\\r]+\\)';
 const DOD_TAG_PATTERN = `(?:${DOD_QUALIFIED_TAG}|scope|docs|${DOD_TAG_TOKEN}(?:,\\s*${DOD_TAG_TOKEN})*)`;
 const QUALIFIED_TAG_RE = /^(scope|docs) \(([^,()\n\r]+)\)$/;
 
-function plainTag(tag) {
+// `component`, given, strips only that component's qualifier and leaves a foreign one as written.
+function plainTag(tag, component) {
   const m = QUALIFIED_TAG_RE.exec(tag);
-  return m ? m[1] : tag;
+  return m && (component === undefined || m[2] === component) ? m[1] : tag;
 }
 const DOD_VERDICTS = {
   met: { marker: 'x', label: 'met' },

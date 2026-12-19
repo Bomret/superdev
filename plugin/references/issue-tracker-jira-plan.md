@@ -80,7 +80,8 @@ read-back reading the line as **Read an anchor line** reads it.
 - **Record an anchor dependency:** append `**Blocked by feature:** <blocker-anchor-key>`.
 - **Record the deploy line:** `**Deploy:** <target>[, <target>]` (in the operator's answer order) or
   `**Deploy:** none`. On a shared anchor (`plan-contract.md` → *A shared anchor*) `**Deploy (<component>):**
-  <target>[, <target>]` or `**Deploy (<component>):** none` instead, one line per participating repository,
+  <target>[, <target>]` or `**Deploy (<component>):** none` instead, one line per participating repository
+  (`none` included),
   `<component>` that repository's Repository component, each revised in place on its own answer.
 - **Record the Repairs line:** append `**Repairs:** <original-anchor-key>`. Then add the `repair` label to the
   repair's anchor with `PUT <base>/rest/api/3/issue/<anchor-key>` and `{ "update": { "labels": [{ "add":

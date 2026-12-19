@@ -1645,7 +1645,7 @@ Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-m
 
 Class: architecture
 Concepts: Conductor, Conduct record, Run root
-Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record and the steering files beside it (ADR 0316), through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
+Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, the steering files beside it (ADR 0316), and the session directories beside it under `.superdev/conduct/<type>-<slug>/`, through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
