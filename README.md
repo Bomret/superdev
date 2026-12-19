@@ -42,9 +42,9 @@ docs to a knowledge base. It needs no other plugin.
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
-  Where the host refuses the merge while a reported check is still pending, and `docs/agents/code-management.md`
-  carries the check-status read script, ship waits up to 60 minutes for the reported checks.
-  It then retries the same merge once.
+  A second wait covers a merge the host refuses while a reported check is still pending. With the same read
+  script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
+  and retries the same merge once.
   Document also starts the review again, once, when its pass breaks a criterion the review had met.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base

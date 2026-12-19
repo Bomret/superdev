@@ -24,9 +24,13 @@ Verified 2026-10-06, on Claude Code 2.1.289, from inside a dispatched subagent: 
 a hook-injected block, labeled "SubagentStart hook additional context", that opened with the banner
 "PONYTAIL MODE ACTIVE — level: full" and held a full mode-instruction text, so hook-injected mode
 instructions do reach a subagent's prompt. No block labeled SessionStart, and no context-window-protection
-or tool-bootstrap preamble, appeared in the prompt or in its system reminders. The observation shows that
-hook output reaches the subagent through the SubagentStart event, and it does not show the SessionStart
-route the entry describes. The entry and its mitigation stay.
+or tool-bootstrap preamble, appeared in the prompt or in its system reminders.
+
+- **Confirmed:** hook output reaches a subagent's prompt through the SubagentStart event.
+- **Unconfirmed:** the SessionStart route this entry describes. That observation does not show it, and no
+  other observation does.
+
+The mitigation stays, because it holds for any injected block whatever its route.
 
 ## A denied dispatch comes from the delegation handoff classifier
 
