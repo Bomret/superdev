@@ -423,6 +423,59 @@ arrived. With `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=15000` stderr read `Backgrou
 turn …; stopping them.`, `killed` `system` was 1, and `conduct classify` printed `failed no-marker`. With
 `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0` the subagent completed and `conduct classify` printed `waiting`.
 
+**The nested case.** The setting governs the background work the headless session itself started. It does not reach a
+nested subagent's own background work: a subagent that dispatches a child in the background and ends its turn leaves
+that child to its own wait, and the session's result can arrive with no marker line while the nested work still runs.
+The mitigation is `references/delegation.md`'s **One hand-back**: every superdev agent ends its turn only once every
+child and every background command of its own has ended.
+
+Verified 2026-12-19, on Claude Code 2.1.341: the headless documentation's "Background tasks at exit" section names
+`CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS` for the run's own background subagents and workflows and says nothing of a
+nested agent's background work. Field evidence, intent #1026: a conducted child ended `failed no-marker` after 3 h 22 min
+while a nested agent's background work still ran, its start carrying `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`.
+
+## Auto mode denies a call a PreToolUse hook changed after its review
+
+In auto mode the server reviews a tool call before it runs. A PreToolUse hook that returns `updatedInput` changes the
+call after that review, and Claude Code can deny the changed call with the reason `a hook changed this call's input
+after auto mode reviewed it`. A command-rewriting hook in the operator's own setup then gets a conducted child's call
+denied, and the child would read it as any other denial. When the model repeats the
+call verbatim in its next response, the hook still runs, and any `updatedInput` it returns is dropped, so what runs is
+what the server reviewed. The hook can still deny that call or send it to the permission prompt.
+
+**Mitigation (implemented):** `references/delegation.md`'s **A hook-changed call** reissues such a call once, verbatim,
+and never reissues any other denial. A second denial of the same call ends as the caller's posture ends a stop it cannot
+pass. `references/scope-mode.md`'s `## Conducted` and every agent body reach the rule. The operator can also change a
+conduct run's permission mode with `scope.js conduct set <L> mode <mode>`, which takes effect at the next start or
+resume.
+
+**Fix required at:** Claude Code, which could pass a hook's rewrite to the review instead of denying the changed call.
+
+Verified 2026-12-19, on Claude Code 2.1.341, from the documentation alone, with no probe: the hooks reference's
+"PreToolUse `updatedInput` in auto mode" section states the denial reason above, that it shows in interactive terminal
+and VS Code sessions on a direct Anthropic API connection, and that a verbatim repeat drops the hook's `updatedInput`.
+The permission-modes page's "Server-side classifier review" section states that Claude Code can deny an action a hook
+changed after review with no verdict.
+
+## A resumed `claude -p` session runs under the mode its resume passes
+
+The conductor reads the conduct record's permission mode at every start and resume, so a mode the operator changes
+mid-run reaches a participant at its next resume. That holds only while `claude -p --resume <id> --permission-mode <m>`
+runs the resumed session under `<m>`, and not under the mode the session started in.
+
+**Mitigation (implemented):** none needed. Every resume the conductor runs passes `--permission-mode <mode>` from the
+record (`skills/conduct/SKILL.md`'s **The resume**).
+
+**Fix required at:** none. The behaviour is what the conductor needs.
+
+Verified 2026-12-19, on Claude Code 2.1.341: `claude -p --session-id eff89f0e-f551-4290-bede-b1034eeff0dc
+--permission-mode default --output-format json "Reply with the single word: one"`, then `claude -p --resume
+eff89f0e-f551-4290-bede-b1034eeff0dc --permission-mode acceptEdits --output-format json "Reply with the single word:
+two"`, both exited 0 with the results `one` and `two`. The session's transcript records `"permissionMode":"default"` on
+its first turn and `"permissionMode":"acceptEdits"` on the resumed one. The sessions documentation's "Permission mode on
+resume" section says a resumed `claude -p` starts in the mode a new `claude -p` run would start in, and the
+permission-modes page states that `--permission-mode` sets that mode and works with `-p`.
+
 ## The afk driver reads the plugin version from the installed-plugins listing, not from `${CLAUDE_PLUGIN_ROOT}`
 
 `/superdev:afk` records the plugin version a chain would run (ADR 0306) and a child session started later must match it.

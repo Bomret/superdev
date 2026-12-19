@@ -79,7 +79,9 @@ below holds for the wait:
   dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
 - **A child that stays alive and never reports.** The wait has no bound of its own, so a child that stays alive and never reports keeps your turn open until its report or stop notice arrives, or the operator stops the run.
 - **One hand-back.** End your turn once every child and every background command of your own has ended, because an
-  ended turn is your hand-back.
+  ended turn is your hand-back. A headless session's background wait does not reach a child's own background work
+  (`docs/known-issues.md`, `claude -p` stops background work ten minutes after its last turn), so this wait is the
+  only one that holds it.
 
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
 RED runs and the final file run. A child writes none of your report, your progress log, or the
