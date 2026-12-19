@@ -25,7 +25,6 @@ function resolveBulletText(sub, rest, stdinJson) {
   return rest.join(' ');
 }
 
-//
 // The caller's own `text` never starts with the bullet marker `- `, checked before `prefix` (a denial's or a reset's) goes in
 // front. A `dated` bullet ends in the date it was added, ` (YYYY-MM-DD)` in local time, appended unless the text already ends in
 // one. A `dedupe` bullet whose text equals one already under the line, one trailing date stripped from both, is a no-op: the

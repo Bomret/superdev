@@ -52,7 +52,7 @@ docs to a knowledge base. It needs no other plugin.
   your yes to the ship question, carried consent, or afk consent. A hook on your answers and typed commands
   hands them to `scope.js consent record`. The main loop compares your main checkout's HEAD, status, git
   configuration, refs, and worktree list before and after each step agent, and the pull request lists every
-  difference as degraded. `scope.js` warns when a run's ledger or trace was edited outside it. An agent that
+  difference as degraded. `scope.js` warns when a run's ledger, trace, or Definition-of-Done checklist was edited outside it. An agent that
   calls the code host's merge directly is not stopped, so branch protection on the host is the backstop.
 - Backends are pluggable. Slices live in GitHub Issues, Jira, Forgejo or Codeberg Issues, or a tracker you
   describe. Docs can go to a knowledge base such as a GitHub Wiki or Confluence.
