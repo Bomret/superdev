@@ -247,12 +247,16 @@ none`. It is optional and **anchor-only**.
 
 - **`manual` or `auto` posture** → `/superdev:plan` asks what the feature deploys to once the interview has settled
   the solution shape, offering the recorded targets plus `none`, and writes the answer as this line.
-- **`none` posture, or no deploy target recorded** → it asks nothing and writes no line.
+- **`none` posture, or no deploy target recorded** → on a single-repository anchor it asks nothing and writes no
+  line. A shared anchor follows the last bullet.
 - `/superdev:ship` reads the line from the anchor after the merge.
-- **On a shared anchor** (*A shared anchor* below) the line is qualified, one per participating repository: `**Deploy
-  (<component>):** <target>[, <target>]` or `**Deploy (<component>):** none`, `<component>` that repository's Repository
-  component. `/superdev:plan` asks the deploy question once per participating repository, against that repository's own
-  `docs/agents/deployment.md`. A reader takes only its own repository's qualified line, and a missing own line is a gap
+- **On a shared anchor** (*A shared anchor* below) the line is qualified, one per participating repository on every plan
+  kind, a new plan and an extension alike: `**Deploy (<component>):** <target>[, <target>]` or `**Deploy
+  (<component>):** none`, `<component>` that repository's Repository component. `/superdev:plan` reads each
+  repository's posture with `scope.js config posture` run from that repository's checkout and asks the deploy question
+  against that repository's own `docs/agents/deployment.md`. A repository whose posture is `none` or `absent`, or whose
+  `## Targets` table is empty, gets `**Deploy (<component>):** none` without a question. A `config posture` read that
+  fails stops the plan, naming the repository and the read, and writes no `none` for it. A reader takes only its own repository's qualified line, and a missing own line is a gap
   it reports, never a `none`. A single-repository anchor keeps the plain `**Deploy:**` line, read as `### Reading the
   deploy line` states.
 

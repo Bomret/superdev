@@ -25,7 +25,7 @@ const { MAX_DEADLINE_S, deadlineSeconds } = require('./child-run.js');
 // blocks no other subverb, a steering stop included. A record written before it existed has no `deadline` line.
 const MODES = ['auto', 'acceptEdits', 'default'];
 const COMMANDS = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'];
-const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'failed'];
+const LAST_ENDS = ['completed', 'relayed', 'ship-question', 'waiting', 'stopped', 'limited', 'failed'];
 // The form of a released version, owned here: the gate's `version-before` and `version` hold it.
 const VERSION_RE = /^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$/;
 const GATE_KEY_RE = /^[#0-9A-Za-z][0-9A-Za-z._#-]{0,63}$/;
@@ -49,11 +49,21 @@ const GATE_FIELDS = {
 const COMPONENT_ORDER = ['path', 'command', 'session', 'question', 'last-end', 'live'];
 const GATE_ORDER = ['version-before', 'version', 'wait-start'];
 
-// references/issue-tracker-jira.md `The name rule`, and one line without surrounding space.
+// The longest file name the common file systems take, in bytes.
+const MAX_NAME = 255;
+// The longest name derived from a component's base64url name is its steering file's taken marker, `<name>.log.taken.<n>`, with the
+// entry number `<n>` taken as at most ten digits (one entry per hint, so no run reaches more).
+const DERIVED_SUFFIX = '.log.taken.'.length + 10;
+
+// references/issue-tracker-jira.md `The name rule`, one line without surrounding space, and short enough that the component's
+// base64url name, with the longest suffix the steering file's taken markers add (DERIVED_SUFFIX), fits MAX_NAME: so neither the
+// steering file, its markers, nor the session directory named for it can exceed the file-name limit.
 function checkComponent(c) {
   if (!c || !ONE_LINE_RE.test(c) || c !== c.trim() || /[,()]| — /.test(c)) {
     fail(`conduct: component "${c}" is not a valid component name (a line with no ",", "(", ")" or " — ")`);
   }
+  const name = Buffer.from(c).toString('base64url').length + DERIVED_SUFFIX;
+  if (name > MAX_NAME) fail(`conduct: the component "${c}" is too long: its longest derived file name takes ${name} bytes, over ${MAX_NAME}`);
 }
 
 function parseLabel(label) {
@@ -337,6 +347,33 @@ function alive(cwd, args, stdin) {
   if (lines.length) console.log(lines.join('\n'));
 }
 
+// The directory holding a record's session directories, beside the record (INV-0220).
+const sessionRoot = (dir, label) => path.join(dir, label.replace('/', '-'));
+
+// Creates the participant's session directory (its name the component encoded as steering.js encodes it, so no name leaves the
+// record's directory or collides by case), clears out, exit, err, and question there, and prints its absolute path. Refuses, removing
+// nothing, where the record holds a live session for the component or the path holds a single quote or a newline.
+function sessionDir(cwd, args) {
+  const component = takeOption(args, '--component', 'conduct dir: ');
+  need('dir', '--component', component);
+  const [label, ...extra] = args;
+  noExtra('dir', extra);
+  parseLabel(label);
+  checkComponent(component);
+  const dir = conductDir(cwd);
+  const target = path.join(sessionRoot(dir, label), Buffer.from(component).toString('base64url'));
+  if (/['\r\n]/.test(target)) fail(`conduct dir: the path ${JSON.stringify(target)} holds a single quote or a newline`);
+  withRunLock(dir, () => {
+    const { rec } = load(dir, label);
+    const entry = rec.components.get(component);
+    if (!entry) fail(`conduct: no component "${component}" in the record`);
+    if (entry.live) fail(`conduct dir: the record holds a live session for "${component}" (${entry.live}); its files stay`);
+    fs.mkdirSync(target, { recursive: true });
+    for (const f of ['out', 'exit', 'err', 'question']) fs.rmSync(path.join(target, f), { force: true });
+  });
+  console.log(target);
+}
+
 // Removes the record, and archives every participant's steering entries and taken markers with it.
 function remove(cwd, args) {
   const [label, ...extra] = args;
@@ -346,6 +383,7 @@ function remove(cwd, args) {
   withRunLock(dir, () => {
     archiveAll(steerDir(dir, label));
     fs.rmSync(path.join(dir, file), { force: true });
+    fs.rmSync(sessionRoot(dir, label), { recursive: true, force: true });
   });
 }
 
@@ -382,29 +420,63 @@ function elsewhere(cwd, args) {
   }
 }
 
-// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. An exit of 124
-// is the child deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other reason.
+// The verdict line, then `session <id>` where the result carries one, for one `claude -p --output-format json` result. The order is
+// fixed: a valid `conducted:` marker on the result's last line, whatever the error flag or exit status (a relayed, ship-question, or
+// waiting marker needs the result's session id to count, since nothing else resumes it); then a usage limit
+// (`limited`, then `reset <clause>` where the message has one); then the exit, error, and session reasons. An exit of 124 is the child
+// deadline's (`scope.js child`, ADR 0336): `failed timed out`, ahead of every other failed reason. `--stderr <file>` adds the session's stderr
+// as a limit source; a file that cannot be read reads as empty.
 function classify(args, stdin) {
   const exit = takeOption(args, '--exit', 'conduct classify: ');
+  const stderrFile = takeOption(args, '--stderr', 'conduct classify: ');
   noExtra('classify', args);
   if (exit === undefined || !/^-?\d+$/.test(exit)) fail('conduct classify needs --exit <code>');
+  let stderrText = '';
+  if (stderrFile !== undefined) { try { stderrText = fs.readFileSync(drivePath(stderrFile), 'utf8'); } catch { /* reads as empty */ } }
   let result = null;
   let verdict = null;
   const bad = (reason) => { verdict = verdict || `failed ${reason}`; };
-  if (exit === '124') bad('timed out');
-  if (!stdin.trim()) bad('empty');
-  else {
-    try { result = JSON.parse(stdin); } catch { bad('malformed'); }
-    if (result !== null && (typeof result !== 'object' || Array.isArray(result))) { result = null; bad('malformed'); }
+  let parsed = false;
+  if (stdin.trim()) {
+    try { result = JSON.parse(stdin); parsed = true; } catch { /* malformed, judged below */ }
+    if (parsed && (result === null || typeof result !== 'object' || Array.isArray(result))) { result = null; parsed = false; }
   }
   const session = result && typeof result.session_id === 'string' && /^\S+$/.test(result.session_id) ? result.session_id : null;
+  const printSession = () => { if (session) console.log(`session ${session}`); };
+  const marker = result ? markerVerdict(result.result) : 'failed no-marker';
+  // A verdict that asks for a resume needs the session to resume; without one it reads on as failed no-session.
+  const resumable = /^(relayed|ship-question|waiting)\b/.test(marker);
+  if (!marker.startsWith('failed') && (session || !resumable)) { console.log(marker); printSession(); return; }
+  const limit = [result ? result.result : parsed ? '' : stdin, stderrText].map(limitClause).find((l) => l !== null);
+  if (limit !== undefined) {
+    console.log('limited');
+    printSession();
+    if (limit) console.log(`reset ${limit}`);
+    return;
+  }
+  if (exit === '124') bad('timed out');
+  if (!stdin.trim()) bad('empty');
+  else if (!parsed) bad('malformed');
   if (exit !== '0') bad('exit');
   if (result && result.is_error === true) bad('error');
   if (result && result.subtype !== 'success') bad(result.subtype === 'error_max_turns' ? 'turn-limit' : 'subtype');
   if (result && !session) bad('no-session');
-  if (!verdict) verdict = markerVerdict(result.result);
+  if (!verdict) verdict = marker;
   console.log(verdict);
-  if (session) console.log(`session ${session}`);
+  printSession();
+}
+
+// The `resets …` clause of the first line of `text` that opens with a Claude Code limit message ('' where the message has none), or null
+// where no line opens with one. A limit phrase quoted mid-line, or inside a `conducted:` line, never opens a line.
+function limitClause(text) {
+  if (typeof text !== 'string') return null;
+  for (const line of text.split('\n')) {
+    const t = line.trim();
+    if (!/^You['’]ve hit your (5-hour limit|session limit|weekly limit|org['’]s monthly spend limit)/.test(t)) continue;
+    const m = /\bresets\b.*$/.exec(t);
+    return m ? m[0].trim() : '';
+  }
+  return null;
 }
 
 function markerVerdict(text) {
@@ -435,14 +507,14 @@ function auth(args, stdin) {
   console.log('usable');
 }
 
-const SUBS = { init, add, set, clear, get, status, steer, alive, remove, elsewhere };
+const SUBS = { init, add, set, clear, get, status, steer, alive, dir: sessionDir, remove, elsewhere };
 
 function verbConduct(cwd, args, stdin) {
   const argv = args.slice();
   const sub = argv.shift();
   if (sub === 'classify') return classify(argv, stdin || '');
   if (sub === 'auth') return auth(argv, stdin || '');
-  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|alive|remove|elsewhere|classify|auth`);
+  if (!SUBS[sub]) fail(`unknown conduct subcommand "${sub || ''}" — use init|add|set|clear|get|status|steer|alive|dir|remove|elsewhere|classify|auth`);
   return SUBS[sub](cwd, argv, stdin || '');
 }
 
