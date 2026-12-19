@@ -51,16 +51,19 @@ const GATE_ORDER = ['version-before', 'version', 'wait-start'];
 
 // The longest file name the common file systems take, in bytes.
 const MAX_NAME = 255;
+// The longest name derived from a component's base64url name is its steering file's taken marker, `<name>.log.taken.<n>`, with the
+// entry number `<n>` taken as at most ten digits (one entry per hint, so no run reaches more).
+const DERIVED_SUFFIX = '.log.taken.'.length + 10;
 
 // references/issue-tracker-jira.md `The name rule`, one line without surrounding space, and short enough that the component's
-// base64url name, with the steering file's `.log` suffix, fits MAX_NAME: so neither the steering file nor the session directory
-// named for it can exceed the file-name limit.
+// base64url name, with the longest suffix the steering file's taken markers add (DERIVED_SUFFIX), fits MAX_NAME: so neither the
+// steering file, its markers, nor the session directory named for it can exceed the file-name limit.
 function checkComponent(c) {
   if (!c || !ONE_LINE_RE.test(c) || c !== c.trim() || /[,()]| — /.test(c)) {
     fail(`conduct: component "${c}" is not a valid component name (a line with no ",", "(", ")" or " — ")`);
   }
-  const name = Buffer.from(c).toString('base64url').length + '.log'.length;
-  if (name > MAX_NAME) fail(`conduct: the component "${c}" is too long: its steering file name takes ${name} bytes, over ${MAX_NAME}`);
+  const name = Buffer.from(c).toString('base64url').length + DERIVED_SUFFIX;
+  if (name > MAX_NAME) fail(`conduct: the component "${c}" is too long: its longest derived file name takes ${name} bytes, over ${MAX_NAME}`);
 }
 
 function parseLabel(label) {

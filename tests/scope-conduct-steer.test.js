@@ -144,7 +144,7 @@ test('remove archives every participant\'s entries and markers', () => {
   assert.ok(steer(cwd, 'web', 'hint', [], 'w').ok);
   fs.writeFileSync(`${web}.taken.1`, 'x\n');
   assert.ok(conduct(cwd, ['remove', LABEL]).ok);
-  for (const f of [api, web]) assert.ok(!fs.existsSync(f) && !fs.existsSync(`${f}.taken.1`));
+  for (const f of [api, web]) assert.ok(!fs.existsSync(f) && !fs.existsSync(`${f}.taken.9999999999`));
 });
 
 test('the conduct skill\'s every start and resume line carries SUPERDEV_STEER_FILE, archives before it, and states the operator-words rule', () => {
@@ -163,4 +163,18 @@ test('steer names an over-long component as unrecorded and never reaches the fil
   assert.ok(!r.ok);
   assert.doesNotMatch(r.err, /ENAMETOOLONG/);
   assert.match(r.err, /no component/);
+});
+
+test('a hint for the longest accepted component is delivered at the largest entry number and its taken marker is written', () => {
+  const name = 'c'.repeat(175);
+  const cwd = started(name);
+  const file = fileOf(cwd, name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, '9999999999 2026-01-01T00:00:00.000Z hint * "longest"\n');
+  const hook = path.join(__dirname, '..', 'plugin', 'hooks', 'steer.js');
+  const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: {} });
+  const r = cp.spawnSync('node', [hook], { input, env: { ...process.env, SUPERDEV_STEER_FILE: file }, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /longest/);
+  assert.ok(fs.existsSync(`${file}.taken.9999999999`));
 });
