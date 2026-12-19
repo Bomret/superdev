@@ -21,7 +21,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
 
-**The after-step pair.** Applies to every dispatch call on a live run. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
+**The after-step pair.** Applies to every dispatch call on a live run. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with `--session <main session>` and the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
 
 ## The marker
 

@@ -5,6 +5,9 @@
 // root keyed to a dispatch id. The check consumes it and reports each difference no live run's own work explains as one
 // `**Degraded:**` bullet, and the chain goes on. A tag added since the baseline is no difference: a fetch auto-follows tags. A baseline that is missing, or a git call that fails or outlasts its bound,
 // reads `not checked <reason>`, never clean (INV-0009).
+// Each difference reads as observed during the dispatch, never as the dispatched step's act, and carries one session clause per
+// check: the other live Claude Code sessions whose working directory lies in a worktree of the repository, read through
+// `claude agents --json` at the baseline and at the check, or the moment whose listing could not be read.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,6 +20,9 @@ const { scanRunRoots } = require('./run-roots.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { verbDegraded } = require('./ledger-records.js');
+const { listAgentSessions } = require('./agent-sessions.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
+const { drivePath } = require('./drive-path.js');
 
 const BASELINE_DIR = 'after-step';
 const SCOPE_JS = path.join(__dirname, '..', 'scripts', 'scope.js');
@@ -135,6 +141,50 @@ function checkedDispatch(dispatch) {
   return dispatch;
 }
 
+function checkedSession(session) {
+  if (!session || !SESSION_ID_RE.test(session)) fail(`check: --session needs the main session's id, not "${session === undefined ? '' : oneLine(session)}"`);
+  return session;
+}
+
+const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
+
+// The other live sessions working in one of `worktrees` (canonical paths), read once: `{ named: [{ id, name, cwd }] }`, `cwd` null
+// where the row gives none, or `{ error }` where the listing is unreadable or names no row for `session` (INV-0009).
+function readSessions(session, worktrees) {
+  const list = listAgentSessions();
+  if (list.error) return { error: `claude agents --json ${list.error}` };
+  const own = session.toLowerCase();
+  if (!list.ids.has(own)) return { error: `claude agents --json does not list session ${own}` };
+  const named = [];
+  for (const id of list.ids) {
+    if (id === own) continue;
+    const raw = list.cwds.get(id);
+    const cwd = raw === undefined ? null : canon(drivePath(raw));
+    if (cwd !== null && !worktrees.some((t) => underRoot(cwd, t.path))) continue;
+    named.push({ id, name: list.names.get(id) || id, cwd });
+  }
+  return { named };
+}
+
+// A value inside a code span: one line, with no backtick to close the span early.
+const span = (v) => '`' + oneLine(v).replace(/`/g, "'") + '`';
+
+// The session clause of one check, from the baseline's read and the check's.
+function sessionClause(atBase, atCheck) {
+  const byId = new Map();
+  for (const read of [atBase, atCheck]) for (const s of read.named || []) byId.set(s.id, s);
+  const parts = [];
+  if (byId.size) {
+    const list = [...byId.keys()].sort().map((id) => byId.get(id))
+      .map((s) => `${span(s.name)} in ${s.cwd === null ? 'an unknown directory' : span(s.cwd)}`);
+    parts.push(`other sessions live in this repository: ${list.join(', ')}`);
+  }
+  else if (!atBase.error !== !atCheck.error) parts.push(`no other session live at the ${atBase.error ? 'check' : 'baseline'}`);
+  if (atBase.error) parts.push(`other sessions not read at the baseline: ${oneLine(atBase.error)}`);
+  if (atCheck.error) parts.push(`other sessions not read at the check: ${oneLine(atCheck.error)}`);
+  return parts.length ? parts.join('; ') : 'no other session live in this repository';
+}
+
 function mainOf(root) {
   const main = mainWorkTree(root);
   if (main === null) throw new NotChecked(`the run root ${oneLine(root)} is inside no git repository`);
@@ -143,12 +193,14 @@ function mainOf(root) {
 
 // `check baseline`: records the state keyed to the dispatch id. Always exits 0 once its arguments are valid: a state that could
 // not be read is recorded as such, and the check then reads `not checked`.
-function verbBaseline(root, dispatch) {
+function verbBaseline(root, dispatch, session) {
   checkedDispatch(dispatch);
+  checkedSession(session);
   let record;
   try {
     const main = mainOf(root);
-    record = { v: 1, dispatch, main: canon(main), ...collect(main), runs: liveRuns(main) };
+    const state = collect(main);
+    record = { v: 1, dispatch, main: canon(main), ...state, runs: liveRuns(main), sessions: readSessions(session, state.worktrees) };
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;
     record = { v: 1, dispatch, failed: e.message };
@@ -167,8 +219,6 @@ function baseBranchOf(main) {
   const v = r.stdout.trim();
   return v === 'absent' || v === '' ? 'main' : v;
 }
-
-const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
 
 // The differences between the baseline and the state now, one string each.
 function differences(base, now, runs, ownBranch, main, baseBranch) {
@@ -227,8 +277,9 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
 }
 
 // `check after`: consumes the baseline, prints each finding (or `not checked <reason>`, or `clean`), and records one bullet each. Exits 0.
-function verbAfter(root, dispatch) {
+function verbAfter(root, dispatch, session) {
   checkedDispatch(dispatch);
+  checkedSession(session);
   const file = baselinePath(root, dispatch);
   const bullets = [];
   let notChecked = null;
@@ -248,7 +299,12 @@ function verbAfter(root, dispatch) {
     for (const r of liveRuns(main)) if (!runs.some((x) => x.slug === r.slug)) runs.push(r);
     let ownBranch = '';
     try { ownBranch = getHeader(readLines(root), 'Branch') || ''; } catch { /* no ledger branch: no own merge */ }
-    for (const f of differences(base, now, runs, ownBranch, main, baseBranchOf(main))) bullets.push(`after-step check: ${oneLine(f)} during dispatch ${dispatch}`);
+    const found = differences(base, now, runs, ownBranch, main, baseBranchOf(main));
+    if (found.length) {
+      const atBase = base.sessions || { error: 'the baseline record holds no session read' };
+      const clause = sessionClause(atBase, readSessions(session, now.worktrees));
+      for (const f of found) bullets.push(`after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`);
+    }
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;
     notChecked = oneLine(e.message);
