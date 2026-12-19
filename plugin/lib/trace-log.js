@@ -24,7 +24,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts; no field is
 //                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
 //   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs.
-//   consent       `op` (pending|record) and, for `pending`, `question` (the ship question's exact text) and `yes` (its yes label);
+//   consent       `op` (pending|record) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
+//                 `session` (the lowercased id of the session the question is asked in; a record an earlier release wrote has none);
 //                 for `record`, `source` (typed|yes). Written only by `scope.js consent pending` and `scope.js consent record`
 //                 (lib/consent-record.js); `consent record` writes it only from what the `consent` hook handed it (ADR 0334).
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.

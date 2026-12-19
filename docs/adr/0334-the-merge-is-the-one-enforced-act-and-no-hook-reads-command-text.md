@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0341](0341-the-step-agent-registers-its-ship-question.md), which has the step agent register the
+ship question and counts a typed yes label on an attended run too.
+
 **Supersedes:** [ADR 0148](0148-a-dispatched-implementers-file-tool-writes-are-fenced-at-pretooluse.md),
 [ADR 0227](0227-guardrails-read-no-shell-words.md), [ADR 0300](0300-merge-guard-passes-a-whole-command-progress-log-append.md),
 and [ADR 0312](0312-a-raw-text-guard-routes-test-runs-in-a-run-tree-through-scope-js.md).

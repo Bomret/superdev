@@ -135,10 +135,10 @@ cd '<path>' && SUPERDEV_STEER_FILE='<steer>' CLAUDE_CODE_PRINT_BG_WAIT_CEILING_M
 
 - **On a card**, which takes at most four options → offer up to three of the options the question itself names verbatim, and `Leave this repository stopped`. Where the question names more than three, show all of them in the text and let the operator type any other through the card's `Other` entry. Where it names none, offer `Leave this repository stopped` beside `Answer in my own words`, and ask the answer as plain text.
 - **In prose** → list every option the question names verbatim, then `Leave this repository stopped`, and take the answer in the operator's own words.
-- **A ship question in prose** → name the participant's yes option, exactly as the question names it, as the reply to type. Never name `/superdev:ship`: a ship typed in this session binds to this conductor's own checkout (INV-0221).
+- **A ship question in prose** → name the participant's yes option, `Yes, ship it`, as the reply to type. Never name `/superdev:ship`: a ship typed in this session binds to this conductor's own checkout (INV-0221).
 
 - **`Leave this repository stopped`** → resume nothing, keep the question recorded so a rerun asks it again (§2), and report the repository as stopped in §7.
-- **Any other answer** → resume the session with the answer exactly as the operator gave it, with no summary and no default of your own. One exception, for an ordinary question in prose: map an option's number or a sentence that picks an option to that option's verbatim label, and resume with the label. A ship question takes no mapping: only a reply equal to its yes label, surrounding whitespace trimmed from both ends, resumes with that label, and every other reply resumes unchanged, so it records no consent. Then run `scope.js conduct clear <L> --component <component> question`.
+- **Any other answer** → resume the session with the answer exactly as the operator gave it, with no summary and no default of your own. One exception, for an ordinary question in prose: map an option's number or a sentence that picks an option to that option's verbatim label, and resume with the label. A ship question takes no mapping: only a reply equal to its yes label `Yes, ship it`, surrounding whitespace trimmed from both ends, resumes with that label, and every other reply resumes unchanged, so it records no consent. Then run `scope.js conduct clear <L> --component <component> question`.
 
 ## 4. Gates
 
