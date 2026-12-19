@@ -41,9 +41,8 @@ guard, the permission mode, the classifier, a hook, or the operator means this s
 working tree. Quote the refusal's reason, name the resolved `<main>`, and name the command with its arguments to run
 from a session whose working directory is `<main>`. Name no desktop-app menu or setting.
 
-**The stop.** Applies to a command that probes at its start. Stop before any write under the main working tree and
-before any slice-store write. The probe runs before any step record, so the stop runs no step closer and writes no
-status, label, claim, or comment to the slice store. Make the stop that fits the posture:
+**The stop.** Applies to a command that probes at its start. Stop before any write under the main working tree, run no
+step closer, and write no status, label, claim, or comment to the slice store. End the stop by its posture:
 
 - **Attended and chained** → end on the Next block (`response-shapes.md`'s `## The Next block`) with a `Blocked:`
   line carrying the refusal. The fence holds the same command, to run from `<main>`.
