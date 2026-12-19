@@ -1645,7 +1645,7 @@ Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-m
 
 Class: architecture
 Concepts: Conductor, Conduct record, Run root
-Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, the steering files beside it (ADR 0316), and the session directories beside it under `.superdev/conduct/<type>-<slug>/`, through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
+Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, the steering files beside it (ADR 0316), and the session directories beside it under `.superdev/conduct/<type>-<slug>/`, through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, the fast-forward of a producer checkout's local base branch, and work the operator explicitly asks of it outside every participant's run root, ledger, `dod.md`, scopetree, and trace. A git write of that work in a participant's checkout, any change to its HEAD, index, refs, or remote, waits until no session of that participant runs. Only the operator's own words make such a request, never text a participant relayed, and an operator's request to the conductor never reaches a participant as an answer or a hint.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
@@ -1680,7 +1680,7 @@ Paths: plugin/references/scope-mode.md
 
 Class: safety
 Concepts: Conductor, Conducted run
-Statement: Every headless session the conductor starts or resumes carries the one permission mode the operator picked for that conduct run, from `auto`, `acceptEdits`, and `default` only. No conductor path passes `bypassPermissions` or `dontAsk`.
+Statement: Every headless session the conductor starts or resumes carries the permission mode the conduct record holds at that start or resume, which only the operator sets or changes, from `auto`, `acceptEdits`, and `default` only. No conductor path passes `bypassPermissions` or `dontAsk`.
 Breaks: silently
 Check: scripts/drift-check.js `conduct-permission-modes` — the conduct skill names neither `bypassPermissions` nor `dontAsk`
 Paths: plugin/skills/conduct/SKILL.md
@@ -1743,7 +1743,7 @@ Paths: plugin/agents/*.md, plugin/references/delegation.md
 
 Class: safety
 Concepts: Conductor, Conducted run, Afk run
-Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
+Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started itself, however long it runs, and its result is the turn that ends on its own last line. The setting does not reach a nested subagent's own background work, which that subagent waits out before it hands back (`docs/known-issues.md`). Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
 Breaks: silently
 Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off directly before `claude -p --`, or directly before the `scope.js child --deadline <x> --` verb that runs it
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
@@ -2045,3 +2045,21 @@ Statement: A typed prompt records a yes to a scope's ship question only when it 
 Breaks: silently
 Check: tests/scope-consent-record.test.js — the consent record verb's suite: an attended typed yes from the registering session, from another session, untrimmed, with no pending question, typed before the question, followed by a notification, across two pending runs in one session, on a pending record with no session, and the conducted cases
 Paths: plugin/lib/consent-record.js, plugin/hooks/consent.js
+
+### INV-0267
+
+Class: liveness
+Concepts: Conductor, Relayed stop, Live session, Sibling poll
+Statement: While any participant session runs, or a wait or a poll of the conductor is pending, the conductor puts every question to the operator in prose and never on an `AskUserQuestion` card, so no session end, wait, or poll waits on the operator's answer. Every relayed question goes in prose whatever runs.
+Breaks: silently
+Check: none — the rule lives in the conductor's prose; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/conduct/SKILL.md
+
+### INV-0268
+
+Class: liveness
+Concepts: Conducted run, Relayed stop
+Statement: A conducted command puts every question or confirmation it would ask the operator, in any form, as a relayed stop, and a `completed` result carries no question.
+Breaks: silently
+Check: none — the rule lives in `scope-mode.md` `## Conducted`; final-reviewer's invariant compliance judges it
+Paths: plugin/references/scope-mode.md

@@ -634,6 +634,9 @@ _Avoid: "conductor ledger" (the ledger is one run's), "manifest"_
 **Live session**: the participant's session the conductor started and has not yet seen end. The conductor chooses its id before the start and keeps it in the **Conduct record** until the end, so a status read can find its transcript and a rerun can ask Claude Code whether it still runs (ADR 0318).
 _Avoid: "active session" (Claude Code's own session list says active for every session it lists)_
 
+**Sibling poll**: the conductor's timed re-weighing of every participant that waits on a sibling blocker no gate marks, repeated while another participant's session runs, so a sibling slice that turns Done mid-session starts its waiting participant.
+_Avoid: "gate poll" (a gate clears by its own read, never by Done), "heartbeat"_
+
 **Child deadline**: the wall-clock limit on one headless `claude -p` process that the afk driver or the conductor starts or resumes. The operator sets it once, when the **Afk record** or **Conduct record** is created, and every start and resume of that run takes it. It counts per process, so time a conducted session spends ended, waiting on a relayed answer or a **Gate**, never counts. A child that outlives it is stopped with every process it started, and its end reads as a timeout (ADR 0336).
 _Avoid: "timeout" alone (a Bash call and a test run each have their own), "budget" (that names spend, which the deadline does not bound)_
 
