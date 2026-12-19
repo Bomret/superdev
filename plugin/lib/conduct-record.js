@@ -340,9 +340,12 @@ function alive(cwd, args, stdin) {
 // The directory holding a record's session directories, beside the record (INV-0220).
 const sessionRoot = (dir, label) => path.join(dir, label.replace('/', '-'));
 
+// The longest file name the common file systems take, in bytes.
+const MAX_NAME = 255;
+
 // Creates the participant's session directory (its name the component encoded as steering.js encodes it, so no name leaves the
 // record's directory or collides by case), clears out, exit, err, and question there, and prints its absolute path. Refuses, removing
-// nothing, where the record holds a live session for the component or the path holds a single quote or a newline.
+// nothing, where the record holds a live session for the component, the encoded name exceeds MAX_NAME, or the path holds a single quote or a newline.
 function sessionDir(cwd, args) {
   const component = takeOption(args, '--component', 'conduct dir: ');
   need('dir', '--component', component);
@@ -351,7 +354,9 @@ function sessionDir(cwd, args) {
   parseLabel(label);
   checkComponent(component);
   const dir = conductDir(cwd);
-  const target = path.join(sessionRoot(dir, label), Buffer.from(component).toString('base64url'));
+  const name = Buffer.from(component).toString('base64url');
+  if (name.length > MAX_NAME) fail(`conduct dir: the component "${component}" is too long: its encoded directory name takes ${name.length} bytes, over ${MAX_NAME}`);
+  const target = path.join(sessionRoot(dir, label), name);
   if (/['\r\n]/.test(target)) fail(`conduct dir: the path ${JSON.stringify(target)} holds a single quote or a newline`);
   withRunLock(dir, () => {
     const { rec } = load(dir, label);

@@ -98,6 +98,30 @@ test('dir refuses a path holding a single quote or a newline', () => {
   assert.match(r.err, /single quote or a newline/);
 });
 
+test('dir refuses a component whose encoded name exceeds the file-name limit and creates nothing', () => {
+  const long = 'c'.repeat(200);
+  const cwd = started(long);
+  const r = dir(cwd, long);
+  assert.ok(!r.ok);
+  assert.match(r.err, /too long/);
+  assert.doesNotMatch(r.err, /ENAMETOOLONG/);
+  assert.ok(!fs.existsSync(path.join(cwd, '.superdev', 'conduct', 'feat-x')));
+});
+
+test('dir refuses a checkout path holding a newline and creates no directory', (t) => {
+  const holder = fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'n-')));
+  const cwd = path.join(holder, 're\npo');
+  try { fs.mkdirSync(cwd); } catch { t.skip('the platform refuses a newline in a path'); return; }
+  fs.cpSync(fixture(), cwd, { recursive: true });
+  assert.ok(conduct(cwd, ['init', LABEL, '--mode', 'auto', '--deadline', '14400']).ok);
+  const p = fs.realpathSync(fs.mkdtempSync(path.join(scratch, 'p-')));
+  assert.ok(conduct(cwd, ['add', LABEL, '--component', 'api', '--path', p]).ok);
+  const r = dir(cwd, 'api');
+  assert.ok(!r.ok);
+  assert.match(r.err, /single quote or a newline/);
+  assert.ok(!fs.existsSync(path.join(cwd, '.superdev', 'conduct', 'feat-x')));
+});
+
 test('remove deletes the session directories and succeeds when run again', () => {
   const cwd = started('api');
   const p = dir(cwd, 'api').out.trim();
