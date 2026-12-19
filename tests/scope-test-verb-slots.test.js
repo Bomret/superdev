@@ -84,6 +84,12 @@ function orphanSleep(s) {
 }
 const waits = (s) => (s.match(/waiting for a test slot/g) || []).length;
 const records = () => (fs.existsSync(pool) ? fs.readdirSync(pool).map((d) => fs.readFileSync(path.join(pool, d, 'record.json'), 'utf8')) : []);
+// Ends a holder waiting on `<K>/go`, and every run queued behind it, on every exit of a case: writes the marker, then awaits each
+// given exit promise that exists.
+const release = async (K, ...dones) => {
+  fs.writeFileSync(path.join(K, 'go'), '');
+  for (const done of dones) if (done) await done;
+};
 
 // A script that marks itself running, waits up to 2 s for a second run to be marked, and records whether it saw one.
 const overlapScript = (K) => `touch ${K}/run.$$; i=0; while [ $(ls ${K} | grep -c '^run\\.') -lt 2 ] && [ $i -lt 40 ]; do sleep 0.05; i=$((i+1)); done;` +
@@ -163,10 +169,7 @@ test('#waiting-line: a waiter says once which run holds the slot and where its r
     held = performance.now() - seen;
     [ra, rb] = await Promise.all([a.done, b.done.then((r) => ({ ...r, total: performance.now() - bStarted }))]);
   } finally {
-    // The holder and the waiter behind it end on every exit, a failed wait included.
-    fs.writeFileSync(path.join(K, 'go'), '');
-    await a.done;
-    if (b) await b.done;
+    await release(K, a.done, b && b.done);
   }
   assert.equal(waits(a.err()), 0, 'a run that gets a slot at once says nothing: ' + a.err());
   assert.equal(waits(b.err()), 1, 'said once: ' + b.err());
@@ -185,6 +188,7 @@ test('#timing-wait: a queued `timing` run\'s printed run time excludes its wait 
   const { K, script } = fresh();
   fs.writeFileSync(path.join(one.S, 'docs', 'agents', 'verification.md'), '# V\n\n```sh\ntrue\n```\n\n## Timing command\n\n`true`\n');
   let a;
+  let b;
   try {
     a = start(W, script('h.sh', `touch ${K}/ready; while [ ! -e ${K}/go ]; do sleep 0.05; done`));
     await waitFor(() => fs.existsSync(path.join(K, 'ready')), 'the holder\'s command');
@@ -192,7 +196,7 @@ test('#timing-wait: a queued `timing` run\'s printed run time excludes its wait 
     const child = spawn(process.execPath, [scopePath, 'test', 'timing'], { cwd: one.S, env: one.env, stdio: ['ignore', 'ignore', 'pipe'] });
     let err = '';
     child.stderr.on('data', (d) => { err += d; });
-    const b = new Promise((resolve) => child.on('close', (code) => resolve({ code, total: performance.now() - bStarted })));
+    b = new Promise((resolve) => child.on('close', (code) => resolve({ code, total: performance.now() - bStarted })));
     await waitFor(() => waits(err) === 1, 'the waiting line');
     const seen = performance.now();
     await sleep(2000);
@@ -204,9 +208,7 @@ test('#timing-wait: a queued `timing` run\'s printed run time excludes its wait 
     assert.ok(m, 'the run time is printed: ' + err);
     assert.ok(Number(m[1]) + held <= rb.total, `the run time ${m[1]} ms excludes the wait of at least ${Math.round(held)} ms (total ${Math.round(rb.total)} ms)`);
   } finally {
-    // The holder ends on every exit, a failed wait included, so a failing case never leaves it running.
-    fs.writeFileSync(path.join(K, 'go'), '');
-    if (a) await a.done;
+    await release(K, a && a.done, b);
     one.sh(one.S, ['checkout', '-q', '--', 'docs']);
   }
 });
@@ -337,12 +339,18 @@ test('#live-holder: a record of this boot, its stamp within the margin, naming a
   fs.mkdirSync(path.join(pool, '1'), { recursive: true });
   fs.writeFileSync(path.join(pool, '1', 'record.json'), JSON.stringify({ pid: holder.pid, group: holder.pid, boot: bootStamp() + 60000, kind: 'test', tree: '/x' }));
   const b = start(one.S, script('t.sh', `touch ${K}/ran`));
-  await waitFor(() => waits(b.err()) === 1, 'the waiting line');
-  await sleep(600);
-  assert.equal(fs.existsSync(path.join(K, 'ran')), false, 'a live holder keeps the slot');
-  process.kill(-holder.pid, 'SIGKILL');
-  assert.equal((await b.done).code, 0, b.err());
-  assert.ok(fs.existsSync(path.join(K, 'ran')));
+  try {
+    await waitFor(() => waits(b.err()) === 1, 'the waiting line');
+    await sleep(600);
+    assert.equal(fs.existsSync(path.join(K, 'ran')), false, 'a live holder keeps the slot');
+    process.kill(-holder.pid, 'SIGKILL');
+    assert.equal((await b.done).code, 0, b.err());
+    assert.ok(fs.existsSync(path.join(K, 'ran')));
+  } finally {
+    // The holder's group ends on every exit, so the waiter behind it runs and ends too.
+    try { process.kill(-holder.pid, 'SIGKILL'); } catch { /* gone */ }
+    await b.done;
+  }
 });
 
 for (const [label, sig, body] of [
@@ -378,10 +386,8 @@ test('#waiter-interrupt: a waiter sent SIGINT ends at once, leaves no slot recor
     assert.deepStrictEqual(one.lines(), [], 'no run line');
     assert.equal(fs.existsSync(path.join(K, 'ran')), false);
   } finally {
-    // The holder ends on every exit, a failed wait included; a waiter left waiting then runs and ends.
-    fs.writeFileSync(path.join(K, 'go'), '');
-    await a.done;
-    if (b) await b.done;
+    // A waiter left waiting runs once the holder ends, and ends too.
+    await release(K, a.done, b && b.done);
   }
 });
 
@@ -396,8 +402,7 @@ test('#refusals: a malformed call refuses with no wait while another run holds t
       assert.equal(waits(r.stderr), 0, argv.join(' ') + ': ' + r.stderr);
     }
   } finally {
-    fs.writeFileSync(path.join(K, 'go'), '');
-    await a.done;
+    await release(K, a.done);
   }
 });
 

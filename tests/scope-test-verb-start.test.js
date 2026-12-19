@@ -171,6 +171,7 @@ test('A run waiting for a slot writes no start record, and a reused pass writes 
     fs.writeFileSync(go, '');
     await first.done;
     if (second) await second.done;
+    fs.rmSync(go, { force: true });
   }
   assert.equal(ofKind('start').length, 1, 'the second run found the first one\'s pass and was reused, so it wrote no start');
   reset();
