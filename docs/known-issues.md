@@ -525,6 +525,16 @@ from a headless `claude -p` session (2026-12-09, above), and no interactive sess
 a session's id stays the same across `/clear`. A lock holder whose id changed would read as gone, and epic #885 lists a session id
 changing on `/clear` as a deferred non-goal.
 
+The after-step check names the other sessions working in the repository by this listing's `cwd` (INV-0256): `check baseline`
+reads it once and `check after` at most once, only when it found a change, and a row counts where its `cwd` lies in a worktree of the repository or where it has no `cwd`. Verified
+2026-12-19, on Claude Code 2.1.341: `claude agents --json`, run during an implement session, printed four rows, each with `pid`,
+`cwd`, `kind`, `startedAt`, `sessionId`, `name`, and `status`. The implement session's own row gave its `cwd` as the
+repository root, the directory it started in, while its shell worked in a scopetree under `.superdev/scopes/`. `cwd` is
+therefore the session's start directory, not its current one: a session started outside the repository that then works in it
+is not named. Two snapshots also cannot see a session that starts and ends between the two reads. Where the native-Windows
+`ENOENT` fallback above applies, every read counts as not read, so each finding names the session list as not read at both
+moments. This is untested on Windows.
+
 ## A running `claude -p` session's transcript shows its tool calls and its subagents' calls
 
 `conduct status` prints each participant's Now line from its session's transcript (ADR 0318). It relies on four facts the

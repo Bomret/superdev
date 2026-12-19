@@ -2,8 +2,9 @@
 
 // Suite for plugin/scripts/scope.js's `check baseline` and `check after` verbs (INV-0256, ADR 0334). Each case runs the real
 // CLI in a child process from a copy of one fixture repository: main (c1), a feature branch `feat/demo` that is the run
-// `demo`'s scope branch, and a bare remote `origin`. A case that needs git to be ended by a signal runs the CLI with a
-// `git` wrapper first on PATH that kills itself on `for-each-ref` and hands every other call to the real git.
+// `demo`'s scope branch, and a bare remote `origin`. Every call runs with a fake `claude` first on PATH (`fresh()`), so no case
+// reads the real session list. A case that needs git to be ended by a signal runs the CLI with a `git` wrapper ahead of it
+// that kills itself on `for-each-ref` and hands every other call to the real git.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -51,19 +52,56 @@ after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
 });
 
+// The main loop's session id every case passes as --session.
+const MAIN = '11111111-2222-4333-8444-555555555555';
+
+// A case's repository and its `bin` directory, first on PATH for every CLI call, holding a fake `claude` that answers
+// `agents --json` from `bin/mode`: `list` prints `bin/list.json`, `fail` exits 3. `f.sessions(rows)` sets the listing, and every
+// case starts on a listing naming only MAIN in the main checkout.
 const fresh = () => {
   const repo = copyFixture(template(), 'scope-after-step-case-');
-  made.push(repo, repo + '-bin');
+  const bin = repo + '-bin';
+  made.push(repo, bin);
+  fs.mkdirSync(bin, { recursive: true });
+  fs.writeFileSync(path.join(bin, 'claude'), [
+    '#!/bin/sh', 'd=$(dirname "$0")', '[ "$1 $2" = "agents --json" ] || exit 9', 'echo call >> "$d/calls"',
+    'case "$(cat "$d/mode")" in', ' fail) exit 3;;', ' *) cat "$d/list.json";; esac', ''].join('\n'), { mode: 0o755 });
+  const sessions = (rows) => {
+    fs.writeFileSync(path.join(bin, 'mode'), 'list');
+    fs.writeFileSync(path.join(bin, 'list.json'), JSON.stringify(rows.map((r) => ({ pid: 1, kind: 'interactive', status: 'busy', ...r }))));
+  };
+  const mode = (m) => fs.writeFileSync(path.join(bin, 'mode'), m);
+  sessions([{ sessionId: MAIN, cwd: repo, name: 'main loop' }]);
   const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  const pathEnv = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
   const sc = (argv, env) => {
-    const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', env: env || process.env }, 'scope.js ' + argv.join(' '));
+    const r = spawnDecided(process.execPath, [scopePath, ...argv], { cwd: repo, encoding: 'utf8', env: env || pathEnv }, 'scope.js ' + argv.join(' '));
     return r;
   };
-  const baseline = (id = 'd1', env) => sc(['check', 'baseline', '--dispatch', id, '--root', root], env);
-  const after = (id = 'd1', env) => sc(['check', 'after', '--dispatch', id, '--root', root], env);
+  const baseline = (id = 'd1', env, session = MAIN) => sc(['check', 'baseline', '--dispatch', id, '--session', session, '--root', root], env);
+  const after = (id = 'd1', env, session = MAIN) => sc(['check', 'after', '--dispatch', id, '--session', session, '--root', root], env);
   const bullets = () => sc(['get', 'degraded', '--root', root]).stdout.split('\n').filter(Boolean);
-  return { repo, root, sc, baseline, after, bullets };
+  return { repo, bin, root, sc, baseline, after, bullets, sessions, mode, pathEnv };
 };
+
+// A row of the listing: another live session `id` in `cwd`, with `name` where given.
+const other = (id, cwd, name) => ({ sessionId: id, ...(cwd === undefined ? {} : { cwd }), ...(name === undefined ? {} : { name }) });
+const S1 = 'aaaaaaaa-0000-4000-8000-000000000001';
+const S2 = 'bbbbbbbb-0000-4000-8000-000000000002';
+
+test('a branch switched while another session works in the main checkout reads as observed during the dispatch, naming that session', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'Issue #9')]);
+  assert.match(f.baseline('ship-step').stdout, /baseline recorded ship-step/);
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  const r = f.after('ship-step');
+  assert.strictEqual(r.status, 0, r.stderr);
+  const b = f.bullets().filter((x) => /after-step/.test(x));
+  assert.ok(b.length > 0);
+  for (const x of b) {
+    assert.match(x, /, observed during dispatch ship-step; other sessions live in this repository: `Issue #9` in `[^`]+` \(\d{4}-\d{2}-\d{2}\)$/);
+  }
+});
 
 test('a file written into the main checkout is one bullet naming the dispatch', () => {
   const f = fresh();
@@ -72,7 +110,7 @@ test('a file written into the main checkout is one bullet naming the dispatch', 
   const r = f.after();
   assert.strictEqual(r.status, 0, r.stderr);
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)).length, 1);
-  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.* during dispatch d1 \(\d{4}-\d{2}-\d{2}\)$/);
+  assert.match(f.bullets()[0], /^after-step check: main checkout status changed.*, observed during dispatch d1; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
   // The same drift reported again is the same bullet, recorded once: a baseline taken before the stray file, then `after`.
   fs.rmSync(path.join(f.repo, 'stray.txt'));
   f.baseline();
@@ -93,10 +131,10 @@ test('an edit of .git/config, of a hook, a new local branch, and a new outside w
   git(f.repo, 'worktree', 'add', '-q', '-b', 'wt-branch', outside);
   assert.strictEqual(f.after('d2').status, 0);
   const b = f.bullets().join('\n');
-  assert.match(b, /\.git\/config section \[user\] added during dispatch d2/);
-  assert.match(b, /\.git\/hooks\/pre-commit added during dispatch d2/);
+  assert.match(b, /\.git\/config section \[user\] added, observed during dispatch d2/);
+  assert.match(b, /\.git\/hooks\/pre-commit added, observed during dispatch d2/);
   assert.match(b, /ref refs\/heads\/stray added/);
-  assert.match(b, /worktree .*-outside added during dispatch d2/);
+  assert.match(b, /worktree .*-outside added, observed during dispatch d2/);
   assert.match(b, /ref refs\/heads\/wt-branch added/);
 });
 
@@ -266,11 +304,12 @@ test('a missing or consumed baseline reads not checked and adds a bullet', () =>
 
 test('a git call ended by a signal reads not checked, never clean', () => {
   const f = fresh();
-  const bin = f.repo + '-bin';
+  const bin = f.repo + '-gitbin';
+  made.push(bin);
   fs.mkdirSync(bin, { recursive: true });
   const wrapper = path.join(bin, 'git');
   fs.writeFileSync(wrapper, `#!/bin/sh\nfor a in "$@"; do if [ "$a" = for-each-ref ]; then kill -9 $$; fi; done\nexec "${realGit}" "$@"\n`, { mode: 0o755 });
-  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+  const env = { ...f.pathEnv, PATH: bin + path.delimiter + f.pathEnv.PATH };
   const base = f.baseline('d7', env);
   assert.match(base.stdout, /^not checked git for-each-ref was ended by signal/);
   const r = f.after('d7');
@@ -290,10 +329,190 @@ test('a worktree path holding a newline reaches the bullet as one escaped line',
   f.after('d9');
   const hit = f.bullets().filter((b) => /worktree/.test(b));
   assert.strictEqual(hit.length, 1);
-  assert.match(hit[0], /-odd\\nname added during dispatch d9 \(\d{4}-\d{2}-\d{2}\)$/);
+  assert.match(hit[0], /-odd\\nname added, observed during dispatch d9; no other session live in this repository \(\d{4}-\d{2}-\d{2}\)$/);
 });
 
 test('a dispatch id outside letters, digits, dot, underscore, and hyphen is refused', () => {
   const f = fresh();
   assert.notStrictEqual(f.baseline('../x').status, 0);
+});
+
+// The session clause of the one after-step bullet a stray file in the main checkout raises; every bullet of a check carries the same one.
+const clauseOf = (f) => {
+  const b = f.bullets().filter((x) => /after-step check: main checkout status changed/.test(x));
+  assert.strictEqual(b.length, 1, b.join('\n'));
+  return /observed during dispatch [^;]+; (.*) \(\d{4}-\d{2}-\d{2}\)$/.exec(b[0])[1];
+};
+const stray = (f) => fs.writeFileSync(path.join(f.repo, 'stray.txt'), 'x\n');
+
+test('a session in an outside worktree is named, two sessions in id order on every bullet of the check', () => {
+  const f = fresh();
+  const outside = f.repo + '-wt';
+  made.push(outside);
+  git(f.repo, 'worktree', 'add', '-q', '--detach', outside);
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S2, path.join(outside, 'sub'), 'second'), other(S1, f.repo, 'first')]);
+  f.baseline('o1');
+  stray(f);
+  git(f.repo, 'branch', 'stray-b');
+  f.after('o1');
+  const b = f.bullets().filter((x) => /after-step/.test(x));
+  assert.strictEqual(b.length, 2);
+  for (const x of b) assert.match(x, /; other sessions live in this repository: `first` in `[^`]+`, `second` in `[^`]+-wt\/sub` \(/);
+});
+
+test('a session in a sibling directory sharing the repository\'s name prefix is not named', () => {
+  const f = fresh();
+  const sib = f.repo + '-sib';
+  made.push(sib);
+  fs.mkdirSync(sib);
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, sib, 'sib')]);
+  f.baseline('p1');
+  stray(f);
+  f.after('p1');
+  assert.strictEqual(clauseOf(f), 'no other session live in this repository');
+});
+
+test('the --session row is never named, its id given in another letter case', () => {
+  const f = fresh();
+  f.baseline('c1', undefined, MAIN.toUpperCase());
+  stray(f);
+  f.after('c1', undefined, MAIN.toUpperCase());
+  assert.strictEqual(clauseOf(f), 'no other session live in this repository');
+});
+
+test('a session live only at the baseline, or only at the check, is named', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'gone')]);
+  f.baseline('l1');
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }]);
+  stray(f);
+  f.after('l1');
+  assert.match(clauseOf(f), /^other sessions live in this repository: `gone` in `[^`]+`$/);
+  const g = fresh();
+  g.baseline('l2');
+  g.sessions([{ sessionId: MAIN, cwd: g.repo }, other(S1, g.repo, 'late')]);
+  stray(g);
+  g.after('l2');
+  assert.match(clauseOf(g), /^other sessions live in this repository: `late` in `[^`]+`$/);
+});
+
+test('a listing that fails, is empty, or lacks the --session row reads as not read at that moment, never as no other session', () => {
+  const f = fresh();
+  f.mode('fail');
+  f.baseline('n1');
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }]);
+  stray(f);
+  f.after('n1');
+  assert.strictEqual(clauseOf(f), 'no other session live at the check; other sessions not read at the baseline: claude agents --json unreadable the call failed');
+  const g = fresh();
+  g.sessions([{ sessionId: MAIN, cwd: g.repo }, other(S1, g.repo, 'seen')]);
+  g.baseline('n2');
+  g.sessions([]);
+  stray(g);
+  g.after('n2');
+  assert.match(clauseOf(g), /^other sessions live in this repository: `seen` in `[^`]+`; other sessions not read at the check: claude agents --json does not list session [^;]+$/);
+  const h = fresh();
+  h.sessions([other(S1, path.join(h.repo, '..'))]);
+  h.baseline('n3');
+  h.mode('fail');
+  stray(h);
+  h.after('n3');
+  assert.strictEqual(clauseOf(h), `other sessions not read at the baseline: claude agents --json does not list session ${MAIN}; other sessions not read at the check: claude agents --json unreadable the call failed`);
+});
+
+test('a check that fails at the check with no baseline session named states that none was live at the baseline', () => {
+  const f = fresh();
+  f.baseline('n4');
+  f.mode('fail');
+  stray(f);
+  f.after('n4');
+  assert.strictEqual(clauseOf(f), 'no other session live at the baseline; other sessions not read at the check: claude agents --json unreadable the call failed');
+});
+
+test('a clean check reads no listing: the session list is read once at the baseline and not again by a clean check', () => {
+  const f = fresh();
+  const calls = () => fs.readFileSync(path.join(f.bin, 'calls'), 'utf8').split('\n').filter(Boolean).length;
+  f.baseline('n5');
+  assert.strictEqual(calls(), 1);
+  const r = f.after('n5');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.match(r.stdout, /^clean n5$/m);
+  assert.strictEqual(calls(), 1);
+});
+
+test('a baseline record with no session field reads as not read at the baseline', () => {
+  const f = fresh();
+  f.baseline('r1');
+  const file = path.join(f.root, 'after-step', 'r1.json');
+  const rec = JSON.parse(fs.readFileSync(file, 'utf8'));
+  delete rec.sessions;
+  fs.writeFileSync(file, JSON.stringify(rec) + '\n');
+  stray(f);
+  f.after('r1');
+  assert.strictEqual(clauseOf(f), 'no other session live at the check; other sessions not read at the baseline: the baseline record holds no session read');
+});
+
+test('a row without cwd is named in an unknown directory, and a name with a backtick, @, and a trailing date stays inside its span', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, undefined), other(S2, f.repo, 'a`b @team (2026-01-01)')]);
+  f.baseline('u1');
+  stray(f);
+  f.after('u1');
+  assert.match(clauseOf(f), new RegExp(`^other sessions live in this repository: \`${S1}\` in an unknown directory, \`a'b @team \\(2026-01-01\\)\` in \`[^\`]+\`$`));
+  assert.match(f.bullets()[0], /\(2026-01-01\)` in `[^`]+` \(\d{4}-\d{2}-\d{2}\)$/);
+});
+
+test('a symlinked spelling of the main checkout matches it', () => {
+  const f = fresh();
+  const link = f.repo + '-link';
+  made.push(link);
+  fs.symlinkSync(f.repo, link, 'junction');
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, link, 'linked')]);
+  f.baseline('s1');
+  stray(f);
+  f.after('s1');
+  assert.match(clauseOf(f), /^other sessions live in this repository: `linked` in `[^`]+`$/);
+});
+
+test('a missing or malformed --session is refused', () => {
+  const f = fresh();
+  for (const sub of ['baseline', 'after']) {
+    const missing = f.sc(['check', sub, '--dispatch', 'm1', '--root', f.root]);
+    assert.notStrictEqual(missing.status, 0);
+    assert.match(missing.stderr, /--session/);
+    const bad = f.sc(['check', sub, '--dispatch', 'm1', '--session', '${CLAUDE_SESSION_ID}', '--root', f.root]);
+    assert.notStrictEqual(bad.status, 0);
+    assert.match(bad.stderr, /--session/);
+  }
+});
+
+test('a report whose session clause differs records a second bullet; a not checked bullet carries no clause', () => {
+  const f = fresh();
+  f.baseline('k1');
+  stray(f);
+  f.after('k1');
+  fs.rmSync(path.join(f.repo, 'stray.txt'));
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'new')]);
+  f.baseline('k1');
+  stray(f);
+  f.after('k1');
+  assert.strictEqual(f.bullets().filter((x) => /after-step check: main checkout status changed/.test(x)).length, 2);
+  f.after('k1');
+  const nc = f.bullets().filter((x) => /not checked/.test(x));
+  assert.strictEqual(nc.length, 1);
+  assert.doesNotMatch(nc[0], /session/);
+});
+
+// On win32 the fake `claude` is a copy of node, which runs the `agents` script from the case's working directory.
+test('an MSYS-spelled cwd matches its worktree on win32', { skip: process.platform !== 'win32' }, () => {
+  const f = fresh();
+  fs.copyFileSync(process.execPath, path.join(f.bin, 'claude.exe'));
+  fs.writeFileSync(path.join(f.repo, 'agents'), `process.stdout.write(require('fs').readFileSync(${JSON.stringify(path.join(f.bin, 'list.json'))}, 'utf8'));\n`);
+  fs.appendFileSync(path.join(f.repo, '.git', 'info', 'exclude'), 'agents\n');
+  const msys = '/' + f.repo[0].toLowerCase() + f.repo.slice(2).split(path.sep).join('/');
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, msys, 'msys')]);
+  f.baseline('w1');
+  stray(f);
+  f.after('w1');
+  assert.match(clauseOf(f), /^other sessions live in this repository: `msys` in `[^`]+`$/);
 });
