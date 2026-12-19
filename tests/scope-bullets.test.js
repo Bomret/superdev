@@ -46,6 +46,17 @@ test('#marker: every bullet verb refuses caller text that starts with "- ", befo
   }
 });
 
+test('#marker-forms: every bullet verb also refuses caller text opening with "* ", "+ ", or an indented "- ", and writes nothing.', () => {
+  const R = freshRun();
+  for (const text of ['* x', '+ x', '  - x']) {
+    const before = ledgerText(R);
+    const r = call(['unresolved', 'add', text, ...R]);
+    assert.ok(!r.ok, `unresolved add refuses "${text}"`);
+    assert.match(r.err, /bullet marker/, `"${text}": ${r.err}`);
+    assert.strictEqual(ledgerText(R), before, `"${text}" writes nothing`);
+  }
+});
+
 test('#date: every bullet but a Minors slice id carries today\'s date once; a text already ending in a date keeps that one.', () => {
   const R = freshRun();
   assert.ok(call(['degraded', 'add', 'a pass could not reach the KB', ...R]).ok);

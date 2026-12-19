@@ -25,7 +25,7 @@ function resolveBulletText(sub, rest, stdinJson) {
   return rest.join(' ');
 }
 
-// The caller's own `text` never starts with the bullet marker `- `, checked before `prefix` (a denial's or a reset's) goes in
+// The caller's own `text` never starts with a bullet marker (`-`, `*`, or `+` after optional indentation, then whitespace), checked before `prefix` (a denial's or a reset's) goes in
 // front. A `dated` bullet ends in the date it was added, ` (YYYY-MM-DD)` in local time, appended unless the text already ends in
 // one. A `dedupe` bullet whose text equals one already under the line, one trailing date stripped from both, is a no-op: the
 // free-text records state a fact once. Denials and resets keep one bullet per call, because `get denials` counts them (ADR 0044).
@@ -40,7 +40,7 @@ function today() {
 function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', dated = true, dedupe = false } = {}) {
   if (!raw) fail(`${verb} needs the ${noun}`);
   if (raw.includes('\n')) fail(`${verb} text must not contain a newline`);
-  if (raw.startsWith('- ')) fail(`${verb} text must not start with the bullet marker "- " — the verb writes the marker itself`);
+  if (/^\s*[-*+]\s/.test(raw)) fail(`${verb} text must not start with a bullet marker ("- ", "* ", "+ ") — the verb writes the marker itself`);
   let text = prefix + raw;
   if (dated && !TRAILING_DATE_RE.test(text)) text += ` (${today()})`;
   const lines = readLines(root);

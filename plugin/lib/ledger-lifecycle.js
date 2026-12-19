@@ -331,10 +331,9 @@ function verbStep(root, sub, value) {
 }
 
 // A slice's merge range: two full commit ids of one length, lowercase hex, 40 (SHA-1) or 64 (SHA-256), joined by `..`.
-const RANGE_RE = /^([0-9a-f]{40}|[0-9a-f]{64})\.\.([0-9a-f]{40}|[0-9a-f]{64})$/;
+const RANGE_RE = /^(?:[0-9a-f]{40}\.\.[0-9a-f]{40}|[0-9a-f]{64}\.\.[0-9a-f]{64})$/;
 function checkRange(range) {
-  const m = RANGE_RE.exec(range);
-  if (!m || m[1].length !== m[2].length) {
+  if (!RANGE_RE.test(range)) {
     fail(`--range takes <base>..<tip>, two full commit ids of one length in lowercase hex — got "${range}"`);
   }
 }

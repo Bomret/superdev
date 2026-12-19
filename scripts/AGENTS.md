@@ -155,7 +155,7 @@ returns the whole budget while every recorded denial stays on the line (ADR 0044
 structural, so plain `degraded add` refuses a text beginning with either and names the subcommand that
 owns it. `get degraded` prints every bullet whatever its prefix, prefixes intact.
 Every bullet add (`ledger-records.js`'s `addBullet`) writes the `- ` marker itself and refuses text that opens with
-one. It appends the local date, ` (YYYY-MM-DD)`, unless the text already ends in a date, so a bullet carries its date
+a list marker (`-`, `*`, or `+` after optional indentation, then whitespace). It appends the local date, ` (YYYY-MM-DD)`, unless the text already ends in a date, so a bullet carries its date
 once; `minors add` writes a bare slice id. `degraded add`, `unresolved add`, `deferred add`, and `related add` record a
 bullet already on the line, its date set aside, once. A `resolve` matches the bullet text as `get` prints it, date
 included. `slice <id> <status> --range` takes `<base>..<tip>`, two full lowercase hex commit ids of one length, and
@@ -722,7 +722,7 @@ holding a U+2028 or U+2029 separator.
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`, the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin, applies the same match and
 verdict to the file in body mode, and writes it back and reseals the run digest inside one hold of the run's digest
-lock (`run-digest.js`'s `writeSealed`). It refuses, changing neither `dod.md` nor `digest.json`, on every refusal
+lock (`run-digest.js`'s `writeSealed`). It refuses, `dod-line` itself writing neither `dod.md` nor `digest.json` (the run check `scope.js` makes first may reseal a pending outside edit), on every refusal
 above, on a missing `dod.md`, and on `--root` beside `--line`.
 
 `dod-tags [--map-file <path>] [--line]` is the criterion-tag rewrite (ADR 0209, INV-0182), in

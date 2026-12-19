@@ -253,13 +253,14 @@ test('#close-absent: a run with no dod.md closes', () => {
 });
 
 for (const [label, make] of [['unreadable', (root) => fs.mkdirSync(path.join(root, 'dod.md'))], ['criterion-less', (root) => fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\nProse.\n')]]) {
-  test(`#close-bad: an ${label} dod.md refuses closed and writes nothing`, () => {
+  test(`#close-bad: an ${label} dod.md refuses closed, naming the gate and /superdev:verify-ship, and writes nothing`, () => {
     const run = shippedRun(null);
     make(run.root);
     const before = ledgerOf(run.root);
     const r = close(run);
     assert.ok(!r.ok, `closed refuses over an ${label} dod.md`);
     assert.match(r.err, /dod\.md|no criteria/, r.err);
+    assert.match(r.err, /stage "closed"[^]*\/superdev:verify-ship/, `the refusal names the close gate and /superdev:verify-ship: ${r.err}`);
     assert.strictEqual(ledgerOf(run.root), before, 'the ledger is unchanged');
   });
 }

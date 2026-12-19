@@ -40,7 +40,14 @@ function checkDodWritten(root) {
 // whatever its tag, or while `dod-open` refuses the file (unreadable, a broken fence, no criterion line). A run root with no dod.md passes.
 function checkDodSettled(root) {
   if (readPresent(path.join(root, 'dod.md'), 'utf8') === null) return;
-  const open = listCriteria(root).filter((c) => !c.settled);
+  let criteria;
+  try {
+    criteria = listCriteria(root);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    fail(`stage "closed" is held while dod.md cannot be judged — run /superdev:verify-ship first. ${e.message}`);
+  }
+  const open = criteria.filter((c) => !c.settled);
   if (open.length) {
     fail(`stage "closed" is held while dod.md holds a line not settled as met or accepted — run /superdev:verify-ship first. Open: ${open.map((c) => c.criterion).join('; ')}`);
   }
