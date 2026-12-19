@@ -442,7 +442,7 @@ as the `result` text of the JSON result, or as plain text on stdout or stderr wh
 wording can be quoted inside a question or a report.
 
 **Mitigation (implemented):** `scope.js conduct classify` reads a valid `conducted:` marker first, then a line that opens with
-the limit wording (from the result text, non-JSON stdout, or the `--stderr` file), and prints `limited` with the `reset`
+the limit wording, with a straight or typographic apostrophe (from the result text, non-JSON stdout, or the `--stderr` file), and prints `limited` with the `reset`
 clause, ahead of the exit and error reasons. A limit phrase quoted mid-line or inside a marker line never matches.
 
 **Fix required at:** none.
