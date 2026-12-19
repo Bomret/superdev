@@ -39,9 +39,9 @@ function checkDodWritten(root) {
 // The close gate (INV-0265): refuses, writing nothing, while the run root's dod.md holds a criterion `dod-open` reads as not settled,
 // whatever its tag, or while `dod-open` refuses the file (unreadable, a broken fence, no criterion line). A run root with no dod.md passes.
 function checkDodSettled(root) {
-  if (readPresent(path.join(root, 'dod.md'), 'utf8') === null) return;
   let criteria;
   try {
+    if (readPresent(path.join(root, 'dod.md'), 'utf8') === null) return;
     criteria = listCriteria(root);
   } catch (e) {
     if (!e.isRefusal) throw e;
