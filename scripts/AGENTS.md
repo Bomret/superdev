@@ -635,12 +635,17 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   from the digest sidecar prints `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
   records nothing. `/superdev:review` and `/superdev:document` ask it before they start `/superdev:ship` on a scope at `submitted`. The code
   lives in `plugin/lib/consent.js`, over `readTrace`, `run-digest.js`'s `readSide` and `stateOf`, and `afk-record.js`'s `coversScope`.
-- **`consent pending --root <run-root> --question-file <path> --yes <label>`** writes a `consent` record of `op` `pending`. The record
-  names one ship question's exact text and its yes label. It grants nothing.
+- **`consent pending --root <run-root> --question-file <path> --yes <label> --session <uuid>`** writes a `consent` record of `op`
+  `pending`. The record names one ship question's exact text, its yes label, and the session the question is asked in, lowercased. It
+  grants nothing. A missing `--session`, an empty value, and any value that is no session id are refused with a message naming the
+  session, and nothing is written (ADR 0341).
 - **`consent record [--wait <seconds>]`** reads the `consent` hook's input on stdin. It writes a `consent` record of `op` `record` under
-  the run lock in three cases. The first is a PostToolUse `AskUserQuestion` answering the pending question with its yes label, surrounding whitespace trimmed from both ends.
+  the run lock in four cases. The first is a PostToolUse `AskUserQuestion` answering the pending question with its yes label, surrounding whitespace trimmed from both ends.
   The second is a UserPromptSubmit whose first token is `/superdev:ship` and which binds to one run at `submitted`. The third, under a
-  conducted run lock, is a prompt equal to the pending yes label after the same trim. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
+  conducted run lock, is a prompt equal to the pending yes label after the same trim. The fourth, on a run whose lock names no conducted
+  session, is a prompt equal to the pending yes label after the same trim, from the session that pending record names, where that record
+  is the newest active one naming the session and the transcript shows the prompt as a typed entry written since it (INV-0266). A pending
+  record with no session names none. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
   again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
 - Both verbs live in `plugin/lib/consent-record.js`. The `consent` record kind is written only by these two verbs.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`** is the one way a scope's pull request reaches the
