@@ -36,7 +36,8 @@
 
 **An acting question.** Applies to a prose question whose yes deletes, pushes, discards, resumes, overrides a wait, or starts a costly run. Act only on an unambiguous yes to that option. Read every other reply as no.
 
-**Every option acts.** Applies to a prose question each of whose options changes something, so no option means no. Ask an unclear reply once more, listing the labels to type. A reply still unclear ends the command changing nothing, as a refusal ends it.
+**Every option acts.** Applies to a prose question each of whose options changes something, so no option means no. Ask an unclear reply once more, listing the labels to type. A reply still unclear ends the command changing nothing, as a refusal ends it, except inside the conductor's prose
+window (**The conductor's prose window**).
 
 **The turn waits.** Applies to a turn that ends on a prose question. The command has not ended. `response-shapes.md`'s `## The Next block` owns what that turn prints.
 
@@ -45,3 +46,5 @@
 **No operator to ask.** Applies to a run under `--unattended` or `--chained`, and to a headless `claude -p` session. Ask no question in either form. A point that would ask blocks or ends as the asking file states for that posture, and no session ends on a prose question waiting for a reply.
 
 **A conducted run.** Applies to a run under `--conducted`. A point that would ask makes a relayed stop per `scope-mode.md`'s `## Conducted`. The conductor asks the relayed question by this file.
+
+**The conductor's prose window.** Applies to the conductor (`skills/conduct/SKILL.md`). While any participant session runs or a wait or a poll is pending, it asks every question in prose, and it asks every relayed question and every ship question in prose whatever runs, per that skill's **The prose window**. This file's card rules hold for it only while no session runs and nothing is pending. Inside the window it asks an unclear reply again without bound, so **Every option acts**' end of the command holds for it only outside the window.
