@@ -104,6 +104,8 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
   `adopt` of an `implementing`-or-later snapshot) refuses until `<run-root>/dod.md` is a regular file holding a
   criterion line, so write it first.
 
+#### A shared anchor
+
 **A shared anchor.** Applies to every `dod.md` write, a first run's, a resume's, an adopt's, and a re-init's alike,
 when `docs/agents/issue-tracker.md` configures a Repository component. A shared anchor holds slices of several
 repositories, and a run owns only its own repository's lines (`plan-contract.md` → *A shared anchor*, ADR 0285).

@@ -21,6 +21,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:review` in scope mode: you
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
 
+**A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.
+
 ### The review
 
 Applies to every dispatch.

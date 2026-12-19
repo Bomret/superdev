@@ -83,6 +83,48 @@ test('Closing #s, extra whitespace, and CRLF match the heading.', () => {
   assert.equal(section(g, '## A').out, '## A ##\na1');
 });
 
+test('With no exact hit, a heading of the same level whose text is the wanted text, a space, and one closed parenthesised suffix matches, through the end level 2 gives.', () => {
+  const f = put('suffixed.md', '# T\n## Configuration (fill in at setup)\nc1\n### Deeper\nc2\n## Next\nn1\n');
+  assert.equal(section(f, '## Configuration').out, '## Configuration (fill in at setup)\nc1\n### Deeper\nc2');
+  const closed = put('suffixed-closed.md', '## Configuration (x) ##\nc1\n');
+  assert.equal(section(closed, '## Configuration').out, '## Configuration (x) ##\nc1', 'a closed-ATX suffixed heading matches');
+});
+
+test('An exact heading wins over a suffixed one in the same file.', () => {
+  const f = put('both.md', '## Configuration (fill in at setup)\ns1\n## Configuration\ne1\n');
+  assert.equal(section(f, '## Configuration').out, '## Configuration\ne1');
+});
+
+test('Another level, a longer word, an unclosed suffix, text after the suffix, or a second suffix never matches.', () => {
+  for (const h of ['### Configuration (x)', '## Configuration options', '## Configurations (x)', '## Configuration (x', '## Configuration (x) y', '## Configuration (x) (y)']) {
+    const f = put('near.md', `${h}\nbody\n`);
+    const r = section(f, '## Configuration');
+    assert.equal(r.ok, false, `${h} never matches ## Configuration`);
+    assert.match(r.err, /has no heading/);
+  }
+});
+
+test('The suffix fallback refuses several hits, keeps the fenced refusal of an exact hit, and ignores a fenced suffixed hit beside one outside.', () => {
+  const two = section(put('two-suffixed.md', '## Configuration (a)\na\n## Configuration (b)\nb\n'), '## Configuration');
+  assert.equal(two.ok, false);
+  assert.match(two.err, /"## Configuration" 2 times outside fences/);
+  const exactFenced = section(put('exact-fenced.md', '## Configuration (a)\na\n```\n## Configuration\n```\n'), '## Configuration');
+  assert.equal(exactFenced.ok, false, 'an exact hit inside a fence stops the second pass');
+  assert.match(exactFenced.err, /only inside a fenced code block/);
+  const beside = put('suffixed-beside.md', '```\n## Configuration (f)\n```\n## Configuration (o)\no1\n');
+  assert.equal(section(beside, '## Configuration').out, '## Configuration (o)\no1');
+  const onlyFenced = section(put('suffixed-fenced.md', '## B\n```\n## Configuration (f)\n```\n'), '## Configuration');
+  assert.equal(onlyFenced.ok, false);
+  assert.match(onlyFenced.err, /only inside a fenced code block/);
+});
+
+test('The suffix fallback compares strings, never a pattern built from the wanted text.', () => {
+  const f = put('dot.md', '## Axb (x)\nwrong\n## A.b (x)\nright\n');
+  assert.equal(section(f, '## A.b').out, '## A.b (x)\nright');
+  const g = put('nodot.md', '## Axb (x)\nwrong\n');
+  assert.equal(section(g, '## A.b').ok, false);
+});
+
 test('Each refusal names the file and prints nothing on stdout.', () => {
   const refused = (r, file) => {
     assert.equal(r.ok, false);

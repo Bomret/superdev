@@ -92,9 +92,44 @@ test('a record without a deadline reads as deadline -, and set <L> deadline adds
   assert.ok(conduct(cwd, ['set', 'feat/x', 'deadline', '14400']).ok);
   assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode auto\ndeadline 14400');
   for (const bad of ['0', '1.5', 'x']) refused(conduct(cwd, ['set', 'feat/x', 'deadline', bad]), /--deadline|deadline/);
-  refused(conduct(cwd, ['set', 'feat/x', 'mode', 'default']), /exactly one of --component <c> or --gate <key>/);
   refused(conduct(cwd, ['clear', 'feat/x', 'deadline']), /exactly one of --component <c> or --gate <key>/);
   assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, 'mode auto\ndeadline 14400');
+});
+
+test('set <L> mode changes the record-wide mode with neither --component nor --gate, every other field unchanged', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  assert.ok(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'live', UUID]).ok);
+  const before = conduct(cwd, ['get', 'feat/x']).out;
+  assert.ok(conduct(cwd, ['set', 'feat/x', 'mode', 'acceptEdits']).ok);
+  assert.strictEqual(conduct(cwd, ['get', 'feat/x']).out, before.replace('mode auto', 'mode acceptEdits'));
+});
+
+test('set <L> mode refuses bypassPermissions, dontAsk, an empty value, any other text, and no value, writing nothing', () => {
+  const cwd = started();
+  const before = fs.readFileSync(recordOf(cwd), 'utf8');
+  for (const bad of [['bypassPermissions'], ['dontAsk'], [''], ['yolo'], []]) {
+    refused(conduct(cwd, ['set', 'feat/x', 'mode', ...bad]), /mode/);
+  }
+  assert.strictEqual(fs.readFileSync(recordOf(cwd), 'utf8'), before);
+});
+
+test('set <L> --component <c> mode refuses as no component field and writes nothing', () => {
+  const cwd = started();
+  assert.ok(conduct(cwd, ['add', 'feat/x', '--component', 'alpha', '--path', other()]).ok);
+  const before = fs.readFileSync(recordOf(cwd), 'utf8');
+  refused(conduct(cwd, ['set', 'feat/x', '--component', 'alpha', 'mode', 'auto']), /"mode" is no component field/);
+  assert.strictEqual(fs.readFileSync(recordOf(cwd), 'utf8'), before);
+});
+
+test('get refuses a recorded mode outside auto, acceptEdits, and default, naming set <L> mode', () => {
+  const cwd = started();
+  fs.writeFileSync(recordOf(cwd), fs.readFileSync(recordOf(cwd), 'utf8').replace('mode: auto', 'mode: bypassPermissions'));
+  const r = conduct(cwd, ['get', 'feat/x']);
+  refused(r, /conduct set feat\/x mode/);
+  assert.match(r.err, /bypassPermissions/);
+  assert.ok(conduct(cwd, ['set', 'feat/x', 'mode', 'default']).ok);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /^mode default\n/);
 });
 
 test('a malformed stored deadline makes get refuse naming set <L> deadline, and a steering stop still lands', () => {
@@ -220,6 +255,16 @@ test('a component named question with a command set to a dash reads no stdin', a
   assertSpawnDecided(ended, 'scope.js conduct set (stdin left open)');
   assert.strictEqual(ended.code, 1);
   assert.match(err, /command/);
+});
+
+test('set <L> mode reads no stdin', async () => {
+  const cwd = started();
+  const child = cp.spawn(process.execPath, [scopePath, 'conduct', 'set', 'feat/x', 'mode', 'default'], { cwd, stdio: ['pipe', 'ignore', 'pipe'], timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' });
+  // The bound is the shared spawn ceiling: a run that waits on stdin never ends within it and is killed.
+  const ended = await new Promise((resolve) => child.on('close', (code, signal) => resolve({ code, signal })));
+  assertSpawnDecided(ended, 'scope.js conduct set mode (stdin left open)');
+  assert.strictEqual(ended.code, 0);
+  assert.match(conduct(cwd, ['get', 'feat/x']).out, /^mode default\n/);
 });
 
 test('a question read from stdin, a gate field, and clear round-trip through get', () => {
