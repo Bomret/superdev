@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `consent pending` and `consent record` verbs and the recorded kinds `consent --root` reads (ADR 0334,
-// INV-0254). Each case builds run roots in a temporary git repository, hands `consent record` a hook input as Claude Code gives it, and reads
+// ADR 0341, INV-0254, INV-0266). Each case builds run roots in a temporary git repository, hands `consent record` a hook input as Claude Code gives it, and reads
 // the verdict back through `consent --root`, the interface a merge reads. The transcript is a file the case writes in Claude Code's own form.
 
 require('./fixture-git');
@@ -59,10 +59,11 @@ const verdict = (root, extra = []) => {
   assert.ok(r.ok, r.err);
   return r.out;
 };
-const pending = (root, question = QUESTION, yes = YES) => {
+// Registers the ship question for `session`, by default SESSION, the session the typed prompts below come from.
+const pending = (root, question = QUESTION, yes = YES, session = SESSION) => {
   const file = path.join(dir, `q${n++}.txt`);
   fs.writeFileSync(file, question + '\n');
-  const r = call(['consent', 'pending', '--root', root, '--question-file', file, '--yes', yes]);
+  const r = call(['consent', 'pending', '--root', root, '--question-file', file, '--yes', yes, '--session', session]);
   assert.ok(r.ok, r.err);
 };
 const record = (top, input) => {
@@ -198,11 +199,91 @@ test('A label registered with trailing whitespace matches its trimmed prompt, an
   assert.strictEqual(verdict(c.roots.gamma), 'none');
 });
 
-test('The exact yes label typed outside a conducted run records nothing.', () => {
-  const { top, roots } = repo([['alpha', 'submitted']]);
-  fs.writeFileSync(path.join(roots.alpha, 'run.lock'), 'implement abcdef\n');
+// A typed user entry as Claude Code writes it, stamped `timestamp`.
+const typedText = (text, timestamp = new Date().toISOString()) => entry({ content: text }, { timestamp });
+const OTHER = '99999999-2222-4333-8444-555555555555';
+// An attended run: the lock an implement run writes.
+const attended = (slugs) => {
+  const r = repo(slugs.map((s) => [s, 'submitted']));
+  for (const s of slugs) fs.writeFileSync(path.join(r.roots[s], 'run.lock'), 'implement abcdef\n');
+  return r;
+};
+
+test('The exact yes label typed outside a conducted run, in the session that registered the question, records yes.', () => {
+  const { top, roots } = attended(['alpha']);
   pending(roots.alpha);
-  prompted(top, YES, [entry({ content: YES })], { session_id: SESSION });
+  prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'yes');
+});
+
+test('An attended yes label typed with a trailing newline or surrounding spaces records yes; with no pending question, or as a different reply, nothing.', () => {
+  for (const padded of [YES + '\n', '  ' + YES + '  ']) {
+    const { top, roots } = attended(['alpha']);
+    pending(roots.alpha);
+    prompted(top, padded, [typedText(padded)], { session_id: SESSION });
+    assert.strictEqual(verdict(roots.alpha), 'yes', JSON.stringify(padded));
+  }
+  const none = attended(['alpha']);
+  prompted(none.top, YES, [typedText(YES)], { session_id: SESSION });
+  assert.strictEqual(verdict(none.roots.alpha), 'none', 'no pending question');
+  const other = attended(['alpha']);
+  pending(other.roots.alpha);
+  for (const text of ['yes', 'Yes, ship it now', 'go ahead']) prompted(other.top, text, [typedText(text)], { session_id: SESSION });
+  assert.strictEqual(verdict(other.roots.alpha), 'none', 'a different reply');
+});
+
+test('An attended yes label the transcript shows typed before the question was registered records nothing.', () => {
+  const { top, roots } = attended(['alpha']);
+  pending(roots.alpha);
+  prompted(top, YES, [typedText(YES, '2000-01-01T00:00:00.000Z')], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
+test('An attended typed yes followed by a notification entry in the transcript records yes.', () => {
+  const { top, roots } = attended(['alpha']);
+  pending(roots.alpha);
+  prompted(top, YES, [typedText(YES), typedText('<task-notification>\n<status>completed</status>\n</task-notification>')], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'yes');
+});
+
+test('With two runs pending in one session, a typed yes answers only the newer run.', () => {
+  const { top, roots } = attended(['alpha', 'beta']);
+  pending(roots.alpha);
+  pending(roots.beta);
+  prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.beta), 'yes');
+  assert.strictEqual(verdict(roots.alpha), 'none');
+});
+
+test('A newer pending record on a conducted run never outranks an attended run for a typed yes.', () => {
+  const { top, roots } = attended(['alpha', 'beta']);
+  pending(roots.alpha);
+  fs.writeFileSync(path.join(roots.beta, 'run.lock'), `conducted ${OTHER}\n`);
+  pending(roots.beta);
+  prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'yes');
+  assert.strictEqual(verdict(roots.beta), 'none');
+});
+
+// A pending record as an earlier release's `consent pending` wrote it, with no session, through the trace writer that verb used.
+const legacyPending = (root) => {
+  const { appendTrace } = require('../plugin/lib/trace-log.js');
+  appendTrace(root, { kind: 'consent', op: 'pending', question: QUESTION, yes: YES });
+};
+
+test('A pending record with no session records nothing for a typed yes and yes for its card answer.', () => {
+  const { top, roots } = attended(['alpha']);
+  legacyPending(roots.alpha);
+  prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'none', 'a typed yes');
+  answered(top, { [QUESTION]: YES });
+  assert.strictEqual(verdict(roots.alpha), 'yes', 'its card answer');
+});
+
+test('The exact yes label typed outside a conducted run from another session records nothing.', () => {
+  const { top, roots } = attended(['alpha']);
+  pending(roots.alpha);
+  prompted(top, YES, [typedText(YES)], { session_id: OTHER });
   assert.strictEqual(verdict(roots.alpha), 'none');
 });
 
@@ -351,7 +432,20 @@ test('consent pending refuses a missing flag, a missing or empty question file, 
   assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', file, '--yes', YES, 'extra']).ok);
   const q = path.join(dir, 'q-label.txt');
   fs.writeFileSync(q, QUESTION + '\n');
-  for (const label of ['conducted: continue', ' conducted: resync\n']) assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', label]).ok, label);
+  for (const label of ['conducted: continue', ' conducted: resync\n']) assert.ok(!call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', label, '--session', SESSION]).ok, label);
+});
+
+test('consent pending refuses a missing, empty, unexpanded, or malformed --session, names the session, and writes no trace record.', () => {
+  const { roots } = repo([['alpha', 'submitted']]);
+  const q = path.join(dir, 'q-session.txt');
+  fs.writeFileSync(q, QUESTION + '\n');
+  const before = fs.readFileSync(path.join(roots.alpha, 'trace.jsonl'), 'utf8');
+  for (const extra of [[], ['--session', ''], ['--session', '${CLAUDE_SESSION_ID}'], ['--session', 'not-a-session']]) {
+    const r = call(['consent', 'pending', '--root', roots.alpha, '--question-file', q, '--yes', YES, ...extra]);
+    assert.ok(!r.ok, JSON.stringify(extra));
+    assert.match(r.err, /session/, JSON.stringify(extra));
+  }
+  assert.strictEqual(fs.readFileSync(path.join(roots.alpha, 'trace.jsonl'), 'utf8'), before);
 });
 
 test('The consent record kind is a trace kind `trace --kind consent` filters.', () => {
