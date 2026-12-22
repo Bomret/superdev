@@ -2068,7 +2068,7 @@ Paths: plugin/references/scope-mode.md
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record
-Statement: Text superdev writes to the slice store (a record's title, body, or comment) or to a pull request (its title or body) names neither superdev nor any of its commands, unless superdev itself is the subject of the work the text describes. The fixed texts it writes there carry no tool name: the run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`, Forgejo's abandoned signal is the comment `Closed as abandoned.`, a shared anchor's abandoned note is `accepted: abandoned in <component>`, and a triage record carries no plan command line (ADR 0343).
+Statement: Text superdev writes to the slice store (a record's title, body, or comment) or to a pull request (its title, body, or a comment on it) names neither superdev nor any of its commands, scripts, or paths, unless superdev itself is the subject of the work the text describes. The fixed texts it writes there carry no tool name: the run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`, Forgejo's abandoned signal is the comment `Closed as abandoned.`, a shared anchor's abandoned note is `accepted: abandoned in <component>`, and a triage record carries no plan command line (ADR 0343).
 Breaks: silently
 Check: `scripts/drift-check.js` `no-tool-named-store-text` — the removed fixed forms stay out of plugin/; tests/scope-publish-adopt.test.js pins the markers; composed text is judged by final-reviewer's invariant compliance
 Paths: plugin/references/neutral-text.md, plugin/lib/run-state.js, plugin/references/**, plugin/skills/**, plugin/agents/**

@@ -473,7 +473,7 @@ so it carries no severity, holds no stage, and enters no fix loop (ADR 0088, INV
 an observation was never in range to judge.
 _Avoid: "out-of-range finding" (it is not a finding — nothing judged it)_
 
-**Tool-neutral text**: text superdev writes to the **Slice store** (a record's title, body, or comment) or to a pull request (its title or body). It describes the behaviour and the step, and names neither superdev nor any of its commands, unless superdev itself is the subject of the work. `references/neutral-text.md` states the rule (ADR 0343, INV-0269).
+**Tool-neutral text**: text superdev writes to the **Slice store** (a record's title, body, or comment, the published run state included) or to a pull request (its title, body, or a comment on it). It describes the behaviour and the step, and names neither superdev nor any of its commands, scripts, or paths, unless superdev itself is the subject of the work. `references/neutral-text.md` states the rule (ADR 0343, INV-0269).
 
 **Triage record**: the slice-store record a **Deferred finding**, a **Related defect**, or an **Observation**
 gets — created by the scope review's fix loop or the full tier's per-slice loop at the moment it defers, by the
