@@ -45,6 +45,7 @@ Applies to every dispatch.
 Applies to every dispatch.
 
 - Work only in the checkout the dispatch names. Address every file by its path under that checkout. The after-step check reports a change to the main checkout's HEAD or status, its `.git/config` or `.git/hooks`, its refs, or its worktree list that no live run made (`references/scope-findings.md`'s `## The after-step check`).
+- **A release tool.** Before you run a tool that computes or publishes a version, a dry run included, also through a script or task runner, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope checkout` and follow its **A release tool**, which names where it runs in place of your checkout.
 - **Slice dispatch.** Build only that slice. Its `spec` and `acceptance` bound the diff: every hunk traces to one of them. Prefactoring the plan asked for is part of the slice, and an unrequested cleanup is not.
 - **Fix dispatch.** Change only what the findings name, plus the sibling surfaces `### Sibling surfaces` brings into agreement. Every hunk traces to a finding or to such a sibling surface.
 - Where the dispatch hands the `dod.md` path, read the whole `dod.md` to inform the report. It widens nothing you build.

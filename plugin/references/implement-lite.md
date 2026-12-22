@@ -22,6 +22,10 @@ never derive the kind yourself. Call the branch it leaves you on `<branch>` for 
 - Prepare the scopetree, fresh or resumed, per `scope-branch.md`'s `## Preparing a worktree`.
 - Move the **scope anchor** → `in-progress` (per `issue-tracker.md`; best-effort).
 
+**A release tool.** Applies before you run a tool that computes or publishes a version, a dry run included, also
+through a script or task runner. Follow `scope-mode.md`'s `## The scope checkout` **A release tool**, which names where
+it runs in place of the scopetree.
+
 ## Run lock
 
 **The lock.** Applies right after the branch model. Write `<run-root>/run.lock` per `scope-mode.md`'s `## The run

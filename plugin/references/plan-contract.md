@@ -382,12 +382,21 @@ repository's Repository component (ADR 0285). Only a repository with a Repositor
 document's `## Scope anchor` section lists the anchor's slices in every repository and tells a shared anchor.
 
 - **Ownership by tag.** A line tagged with slices belongs to the repository whose slices it names. A `scope` or `docs`
-  line carries the qualified tag (`### Criterion tags`) naming its owner. A criterion naming slices of several
-  repositories belongs to its **integrating repository**, the one whose tagged slice waits, over its own
-  repository's blockers and gates, on the criterion's slices in every other repository: it stays whole and
-  carries only that repository's slices (ADR 0311).
-  `scope.js dod-check --slices-file` names that repository at plan time. A run's `dod.md` holds only its own lines,
-  trimmed by `scope.js dod-own`, and run init stops on a line whose owner it cannot tell.
+  line carries the qualified tag (`### Criterion tags`) naming its owner. A run's `dod.md` holds only its own lines,
+  trimmed by `scope.js dod-own`, and run init stops on a line whose owner it cannot tell. For a criterion that covers
+  several repositories, whatever its tag, ask the **split test**: can each repository's run verify its part from its
+  own checkout, with no other repository's work present?
+  - **Yes**, such as "the suites of all four repositories are green" → write one line per repository the criterion
+    applies to, worded about that repository alone and owned by it (ADR 0344). A repository it does not apply to gets
+    no line. A repository with no slice on the anchor gets no line either, and `/superdev:plan` names that repository
+    to the operator as uncovered.
+  - **No** → the criterion belongs to its **integrating repository**, the one whose tagged slice waits, over its own
+    repository's blockers and gates, on the criterion's slices in every other repository: it stays whole and carries
+    only that repository's slices (ADR 0311). `scope.js dod-check --slices-file` names that repository at plan time for
+    a line tagged with slices of several repositories.
+  - **Both kinds in one criterion** → split it into its joint line and its per-repository lines.
+  - **A split criterion citing `(triage <reference>)`** → keep the citation on exactly one of its lines, the whole
+    joint line where there is one.
 - **The route.** For every anchor's next command, shared or not: slices under two or more components route to `/superdev:conduct <anchor reference>`. Slices of exactly one other
   repository route to `/superdev:implement <anchor reference>`, run in that repository's checkout. An anchor whose slices sit
   under this repository's component alone keeps its own route. This component count decides routing only: **Tell a
