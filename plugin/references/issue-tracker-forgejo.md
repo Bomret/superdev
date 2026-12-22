@@ -63,16 +63,17 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
     - **A pull request** (its `pull_request` field is not `null`) → `satisfied` only once
       `pull_request.merged` is `true`. Otherwise `open`, closed unmerged included.
     - **Closed, an issue** → `abandoned` when **Read its comments**, run against the blocker's own
-      `/repos/<repository.full_name>/issues/<number>/comments` path, finds the comment `Abandoned via
-      /superdev:abandon` (**Close as abandoned**). Otherwise `satisfied`.
+      `/repos/<repository.full_name>/issues/<number>/comments` path, finds a comment whose whole
+      body, trimmed, is `Closed as abandoned.` (**Close as abandoned**). Otherwise `satisfied`.
     - **Open** → `open`.
     - **Unreadable** → a `404`, which answers both for a deleted issue and for one the login cannot see,
       any other failure, a response whose `html_url` differs from the listed `html_url` (a moved issue; a
       blocker in another repository is no moved issue), a stub with no `html_url` or no `repository`, or
       a failed comment read: `unreadable`, reported naming the blocker and the read that failed. This store
       reports no deletion apart from that `404`, so no deleted blocker satisfies the wait.
-  - **The close-reason limit.** The abandon comment is superdev's own marker, so an issue closed as won't-fix
-    without it satisfies the wait. The comment survives a reopen, so a blocker reopened and later closed as
+  - **The close-reason limit.** Only a comment whose whole body, trimmed, is `Closed as abandoned.` reads as
+    abandoned, so an issue closed as won't-fix without it satisfies the wait, and a person's comment with exactly
+    that body reads as abandoned too. The comment survives a reopen, so a blocker reopened and later closed as
     completed still reads abandoned.
 - **Anchor lines** (each optional) ↔ body lines in the **anchor's own** body, the epic on a multi-slice
   feature, the lone slice on a single-slice one. Each names one relation, never confused with another
@@ -152,9 +153,9 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   close <index>`. A bare `tea issues close <index>` leaves the status label on the closed issue.
 - **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `tea issues <index>
   -o json`; a `state` of `closed` needs nothing more. Otherwise strip its status labels as **Close an issue**
-  does, post the comment `Abandoned via /superdev:abandon` through **Comment on it** only when **Read its
-  comments** finds no such comment on the record yet, then close it with `tea issues close <index>`. The
-  comment is the abandoned signal.
+  does, post a comment whose whole body is `Closed as abandoned.` through **Comment on it** only when **Read
+  its comments** finds no comment on the record whose whole body, trimmed, is that text, then close it with
+  `tea issues close <index>`. The comment is the abandoned signal.
 
 ## Degrade when no tea login
 
@@ -215,9 +216,9 @@ and on a single-slice feature it is the lone issue carrying that label.
     label falls to the finished-feature reading below.
   - **Its state.** Its `labels` array is the blocker's own feature label, and a consumer holds the
     dependency against that label and the blocker's state. An open blocker leaves the dependency
-    unsatisfied. A closed blocker on which **Read its comments** finds the comment `Abandoned via
-    /superdev:abandon` was closed as abandoned (**Close as abandoned**). A close for any other reason
-    satisfies it. A closed blocker carrying no feature label is a finished feature whose label was deleted,
+    unsatisfied. A closed blocker on which **Read its comments** finds a comment whose whole body,
+    trimmed, is `Closed as abandoned.` was closed as abandoned (**Close as abandoned**). A close for any other
+    reason satisfies it. A closed blocker carrying no feature label is a finished feature whose label was deleted,
     and satisfies it unless it was closed as abandoned. A failed comment read is a failed read.
   - **The comment signal's limits.** The abandon comment survives a reopen, so a blocker reopened and later
     closed as completed still reads abandoned. Anyone with comment access can post the comment.
