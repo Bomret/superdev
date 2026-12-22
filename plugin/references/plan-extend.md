@@ -25,7 +25,7 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   `scope` and `docs` tag qualified with this repository's component, its own `Reachable:` and `Release risk:` lines
   included. Leave every other repository's line as it is.
 - **The split.** Before the ownership check, apply the split test per `skills/plan/SKILL.md` §6's **The split**. A
-  sibling repository's existing line that fails the test stays as it stands, because a live run there pairs its
+  sibling repository's existing line that the test would split stays as it stands, because a live run there pairs its
   `dod.md` with the anchor by text and tag. Name each unsettled one to the operator.
 - **The qualify step.** When the join makes the anchor shared (every slice before it carried one component), qualify
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
