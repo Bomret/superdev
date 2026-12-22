@@ -40,7 +40,7 @@ Applies to an `--unattended` dispatch (INV-0093, INV-0225, ADR 0306). Every gate
 
 - **A `manual` target nobody confirmed** → *later*. §3's ask answers no: the target stays `pending`, `deploy set` runs for none, and §3's refusal applies.
 - **A line it cannot observe** → *later*. §4's ask answers *later*: the line stays open, and *verified*, *false*, and *accept as unverifiable* are never chosen.
-- **`scope.js route` answers repair** at §6 → block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the line, its observation, and `/superdev:plan` as the repair that plans a `fix` feature. Start nothing, and end on §6's `repair` exit.
+- **`scope.js route` answers repair** at §6 → block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming the line, its observation, and planning a fix for it as the operator's next step, worded as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. Start nothing, and end on §6's `repair` exit.
 - **Every other exit** (re-verify, an unpaired line, an unreadable anchor, a refusal of §3, an open line) → end with the scope anchor open and unblocked, and name the reason in the report. Start nothing.
 - **The settled exit** → **The wrap-up start**, with the posture unchanged.
 

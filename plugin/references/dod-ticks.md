@@ -142,7 +142,8 @@ repository.
 
 A ticked line's note names the evidence. An unticked line's note names why the criterion is not met, that only a
 deploy can verify it (`ceiling:`), or that an attended operator accepted it as unmet (`accepted:`), with any partial
-evidence the report gathered. A bare tick with no note is invalid, and a writer never writes one.
+evidence the report gathered. The anchor's checklist carries the same note, so word it as `neutral-text.md`'s `## The
+rule` states. A bare tick with no note is invalid, and a writer never writes one.
 
 **A line's state is read from its note, never from its checkbox** (ADR 0247, INV-0190). Applies to every command that
 judges a line open or settled, from `dod.md` or from the scope anchor's lines. The note's label is the text right

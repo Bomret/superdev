@@ -55,6 +55,8 @@ number.
 2. **Create the record.** Make the `## Intent record` section's **Create it** call with the whole intent file as the body, every section,
    **Dropped directions** and **Load-bearing commitments** included, and the intent's heading as the title. The
    frontmatter stays out of the body.
+   - **The wording** → the title and the body read as `references/neutral-text.md`'s `## The rule` states. Reword a
+     line that does not in the intent file first, so the record and the file carry the same text.
    - **The body** → pass it as a file or a quoted heredoc, as the store document's call states, so no intent text
      reaches a shell unquoted.
 3. **Confirm it.** The create's read-back carries the store's intent signal. Anything else → `## The fallback`, naming

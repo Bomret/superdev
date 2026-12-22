@@ -161,7 +161,7 @@ A new-feature plan loads neither reference.
 
 1. Ignore the result of any running derive dispatch, and skip the draft write.
 2. Delete this run's draft and slice draft where they exist.
-3. For a seeded intent record or a ready local intent file, run **Settling the seeded intent** of §6 with these changes: every dropped direction, with its horizon, and every `Load-bearing commitment` it carried is resolved out loud first, no scope is filed, its question asks whether the intent is fully handled, its comment says the intent is handled inline outside superdev, carries no `Planned:` line, and names no anchor and no Scope name, and a failed settle is reported once.
+3. For a seeded intent record or a ready local intent file, run **Settling the seeded intent** of §6 with these changes: every dropped direction, with its horizon, and every `Load-bearing commitment` it carried is resolved out loud first, no scope is filed, its question asks whether the intent is fully handled, its comment says the intent is handled directly, without a planned feature, carries no `Planned:` line, and names no anchor and no Scope name, and a failed settle is reported once.
 4. Remove a kept design sketch's `<page>` and `<src>`.
 
 **The deploy question.** Applies once the Scope name is picked. Read the posture with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture`, which prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md`; `absent` asks no target question here and takes the no-recorded-posture row of the release-risk table below. Under `manual` or `auto` with a non-empty `## Targets` table, ask which recorded targets this feature deploys to, offering only those targets plus `none`, and the answer order becomes the deploy order. Under `none`, or with the `## Targets` table empty, ask nothing.
@@ -394,7 +394,7 @@ A triage record already written is amended instead, through the store's own `## 
 
 **The chain links.** Applies to a plan whose approval accepted a chain cut, once the first link's scope is filed. Write every later link per plan-chain.md's `## The link records` before **Settling the seeded intent** runs.
 
-**Settling the seeded intent.** Applies to a plan started from an intent record or a local intent file, once the scope is filed (a new plan or an append), every later chain link is written, and every dropped direction and every `Load-bearing commitment` it carried has a durable home (§2) or was resolved out loud. Ask once: is the intent fully planned? Settle only the intent the user picked, and leave every other intent untouched.
+**Settling the seeded intent.** Applies to a plan started from an intent record or a local intent file, once the scope is filed (a new plan or an append), every later chain link is written, and every dropped direction and every `Load-bearing commitment` it carried has a durable home (§2) or was resolved out loud. Ask once: is the intent fully planned? Settle only the intent the user picked, and leave every other intent untouched. Word each comment below as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
 
 - **The `Planned:` line** → every comment below opens with the fixed line `Planned: <anchor reference> (<scope name>)`, the scope anchor's reference in the store's own form and its Scope name, under both answers.
 - **The `Links:` line** → a plan that cut a chain adds the line `Links: <reference>[, <reference>]`, naming every link written in chain order, a fallback's local slug included.

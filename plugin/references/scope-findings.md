@@ -62,7 +62,7 @@ marker, and every bullet stays.
 **The entry.** Applies to every degraded pass on a live run. Write a bullet to the `**Degraded:**` line of
 `<run-root>/ledger.md`: pipe the text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`, which creates the line or appends to
-it. The text names the pass and why it degraded. The verb writes the bullet marker and appends the date, and a bullet
+it. The text names the pass and why it degraded, worded as `neutral-text.md`'s `## The rule` states. The verb writes the bullet marker and appends the date, and a bullet
 already on the line is recorded once:
 
 ```markdown
@@ -96,7 +96,7 @@ block or a conducted relayed stop reached at that cap, a Definition-of-Done crit
 run gives up on it, never where the defect first appears. Pipe each bullet through a quoted heredoc
 (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved add - --root <run-root>`, which
 creates the `**Unresolved:**` line when absent and appends when present. Each bullet names the defect, where it stands,
-and the date:
+and the date, worded as `neutral-text.md`'s `## The rule` states:
 
 ```markdown
 **Stage:** merged
@@ -146,7 +146,7 @@ capability the Definition of Done never named is a **deferred finding** (INV-025
 4. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deferred add - --root <run-root>`, which creates the `**Deferred:**` line in
    `<run-root>/ledger.md` or appends to it. The bullet names the finding, why no criterion covers it, the triage
-   record's reference, and the date:
+   record's reference, and the date, worded as `neutral-text.md`'s `## The rule` states:
 
 ```markdown
 **Stage:** reviewed
@@ -266,7 +266,8 @@ both steps the moment you meet it, never at a handoff.
    create body names it a related defect the run fixes (`store-records.md`'s `## Triage record`).
 2. **The ledger bullet.** Pipe one line through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related add - --root <run-root>`. It names the defect, the clause of the
-   relation test it meets, where it stands, the record's reference, and the date. Write the bullet whatever step 1
+   relation test it meets, where it stands, the record's reference, and the date, worded as `neutral-text.md`'s
+   `## The rule` states. Write the bullet whatever step 1
    gave:
    - a created record → its reference;
    - a matched older record → that record's reference;
