@@ -61,6 +61,7 @@ const {
   scanCallCitations,
   scanNoFailToPass,
   scanNoRetiredTrace,
+  scanNoToolNamedStoreText,
 } = require('./scanners');
 const {
   ADR_STATUSES,
@@ -407,5 +408,11 @@ module.exports = [
     ok: 'neither a file under plugin/ nor docs/known-issues.md names a retired run-trace hook, module, reference, verb, flag, record kind, or finding (ADR 0328)',
     run: scanNoRetiredTrace,
     format: (g) => `${g.source}:${g.line} names a retired run-trace hook, module, reference, verb, flag, record kind, or finding — the hook-written half of the run trace is gone (ADR 0328)`,
+  },
+  {
+    id: 'no-tool-named-store-text',
+    ok: 'no file under plugin/ holds a removed store text that names superdev (INV-0269)',
+    run: scanNoToolNamedStoreText,
+    format: (g) => `${g.source}:${g.line} holds a removed store text that names superdev — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`,
   },
 ];
