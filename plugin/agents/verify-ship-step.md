@@ -24,6 +24,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle t
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
+**A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.
+
 ### A question for the operator
 
 Applies to every point where this step asks: §3's per-target question and §4's per-line question. You have no `AskUserQuestion` tool.

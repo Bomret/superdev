@@ -10,7 +10,8 @@ is never a stage value and never a failure of the code. Two shapes occur:
 
 - **A dispatch the permission classifier denies**: a permission refusal naming the classifier. Record the entry first
   (**Recording a denial**), then **The verdict** decides, attended, unattended, and conducted alike. A timeout, a network error,
-  or any other tool failure is an ordinary error to retry or report.
+  or any other tool failure is an ordinary error to retry or report. A denial whose reason says "a hook changed this
+  call's input" follows `delegation.md`'s **A hook-changed call**.
 - **A pass that cannot complete its own work**, such as a knowledge-base pass whose writer could not stage → write the
   entry and continue, attended, unattended, or conducted.
 
@@ -75,9 +76,9 @@ already on the line is recorded once:
 
 ## The after-step check
 
-**The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on the full tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, a sweep fix dispatch, and a scope review's fix dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --root <run-root>` once the agent has returned. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `sweep-<n>`, `review-fix-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
+**The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on the full tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, a sweep fix dispatch, and a scope review's fix dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --session <main session> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --session <main session> --root <run-root>` once the agent has returned. `<main session>` is the term `step-dispatch.md` defines, and a step agent passes the one its dispatch carries. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `sweep-<n>`, `review-fix-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
 
-- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet naming the dispatch. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on.
+- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on.
 - A `not checked <reason>` line also becomes a bullet. It is no clean verdict.
 
 ## Unresolved defects

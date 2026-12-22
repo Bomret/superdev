@@ -102,7 +102,7 @@ function scanGovernedSkillFiles(root) {
 // from the plugin root, then the repository root. A file that resolves nowhere is a finding here (`unresolved`, naming the cited
 // file and the citing document), except a
 // `references/<name>.md` path, which the `reference` check already reports. A section map entry,
-// "- **`<file>.md`** — `## A`, `## B`.", is a citation of each heading it lists. A heading matches by `md-sections.js`'s `headingKeyOf`, the key `scope.js section` matches by, and a heading inside a fenced block is no heading, so the check and the verb agree.
+// "- **`<file>.md`** — `## A`, `## B`.", is a citation of each heading it lists. A heading matches exactly, by `md-sections.js`'s `headingKeyOf`, the key `scope.js section` matches by first, and a heading inside a fenced block is no heading. A shipped citation names the exact heading, so the check keeps the exact match; the verb alone adds a parenthesised-suffix fallback, for adopter documents.
 function scanHeadingCitations(root) {
   const gaps = [];
   const headingsOf = new Map();

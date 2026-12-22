@@ -222,13 +222,15 @@ function run(argv, cwd, stdinJson) {
     case 'check': {
       const root = takeRoot(args);
       const dispatch = libOptions().takeOption(args, '--dispatch');
+      const session = libOptions().takeOption(args, '--session');
       const sub = args[0];
       if (sub !== 'baseline' && sub !== 'after') fail(`unknown check subcommand "${sub}" — use baseline|after`);
       if (dispatch === undefined) fail(`check ${sub} needs --dispatch <id>`);
+      if (session === undefined) fail(`check ${sub} needs --session <main session id>`);
       if (args.length > 1) fail(`check ${sub}: unrecognized argument "${args[1]}"`);
       const check = libAfterStepCheck();
-      if (sub === 'baseline') check.verbBaseline(root, dispatch);
-      else check.verbAfter(root, dispatch);
+      if (sub === 'baseline') check.verbBaseline(root, dispatch, session);
+      else check.verbAfter(root, dispatch, session);
       break;
     }
     case 'degraded': {

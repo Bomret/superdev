@@ -636,6 +636,9 @@ _Avoid: "conductor ledger" (the ledger is one run's), "manifest"_
 **Live session**: the participant's session the conductor started and has not yet seen end. The conductor chooses its id before the start and keeps it in the **Conduct record** until the end, so a status read can find its transcript and a rerun can ask Claude Code whether it still runs (ADR 0318).
 _Avoid: "active session" (Claude Code's own session list says active for every session it lists)_
 
+**Sibling poll**: the conductor's timed re-weighing of every participant that waits on a sibling blocker no gate marks, repeated while another participant's session runs, so a sibling slice that turns Done mid-session starts its waiting participant.
+_Avoid: "gate poll" (a gate clears by its own read, never by Done), "heartbeat"_
+
 **Child deadline**: the wall-clock limit on one headless `claude -p` process that the afk driver or the conductor starts or resumes. The operator sets it once, when the **Afk record** or **Conduct record** is created, and every start and resume of that run takes it. It counts per process, so time a conducted session spends ended, waiting on a relayed answer or a **Gate**, never counts. A child that outlives it is stopped with every process it started, and its end reads as a timeout (ADR 0336).
 _Avoid: "timeout" alone (a Bash call and a test run each have their own), "budget" (that names spend, which the deadline does not bound)_
 
@@ -719,7 +722,7 @@ _Avoid: "fixed ask", "mandatory question"_
 **Composed question**: a question the agent words itself during an interview, stating its recommended answer and why. It is always asked in prose (ADR 0122, ADR 0338).
 _Avoid: "interview card", "option question"_
 
-**After-step check**: the `scope.js` comparison, after each superdev agent dispatch the main loop makes, of the main checkout's HEAD and status, its git configuration and hooks, its refs, and its worktree list against a baseline taken before it, outside every live run's own. A finding becomes a `**Degraded:**` bullet, and the chain continues (ADR 0334).
+**After-step check**: the `scope.js` comparison, after each superdev agent dispatch the main loop makes, of the main checkout's HEAD and status, its git configuration and hooks, its refs, and its worktree list against a baseline taken before it, outside every live run's own. A finding becomes a `**Degraded:**` bullet, and the chain continues (ADR 0334). The check observes a change during the dispatch and cannot attribute it to the dispatch. Each finding therefore names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or with no working directory in its listing row, or says that none was live, or that the sessions could not be read.
 _Avoid: "tree guard", "fence" (both prevent a call; this check reports)_
 
 **Feature label**: a store's own per-feature grouping label, carrying the feature's **Scope name**, on a store with no native parent link (Forgejo). The store document alone defines it and maps a scope anchor's reference to it. GitHub and Jira carry none: they group a feature's slices by parent (ADR 0332). It lives only while the feature has open work (ADR 0321).

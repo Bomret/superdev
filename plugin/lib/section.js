@@ -24,9 +24,18 @@ function resolveFile(cwd, name) {
   return candidates.find((c) => fs.statSync(c, { throwIfNoEntry: false })?.isFile()) || path.resolve(cwd, name);
 }
 
+// A heading key that is the wanted key followed by one space, `(`, text holding no `)`, and the `)` that closes the key,
+// such as `## Configuration (fill in at setup)` for `## Configuration`. A string compare, so the wanted text is never a
+// pattern.
+function suffixed(key, wanted) {
+  const open = `${wanted} (`;
+  return key.startsWith(open) && key.endsWith(')') && !key.slice(open.length, -1).includes(')');
+}
+
 // `section <file>`, the heading line on stdin: prints the heading line through the line before the next heading of the same
-// or a higher level, outside fences, or through end of file. A heading is found by its level and whole text. A setext heading (`md-sections.js`'s
-// `hasSetextHeading`) inside the span makes the end unknowable, so the verb refuses.
+// or a higher level, outside fences, or through end of file. A heading is found by its level and whole text, and only when
+// no such heading stands, inside a fence or outside, by that text and a parenthesised suffix (`suffixed`). A setext heading
+// (`md-sections.js`'s `hasSetextHeading`) inside the span makes the end unknowable, so the verb refuses.
 function verbSection(cwd, args, input) {
   if (!args[0]) fail('section needs a <file>');
   const wanted = headingKeyOf((input || '').replace(/\r\n/g, '\n').split('\n').find((l) => l.trim() !== '') || '');
@@ -36,14 +45,18 @@ function verbSection(cwd, args, input) {
   if (!stat || !stat.isFile()) fail(`section: ${args[0]} is not a readable file`);
   const lines = readLines(fs.readFileSync(file, 'utf8'));
   const masked = maskFencedLines(lines, file, 'printed');
-  const hits = [];
-  let fenced = 0;
-  lines.forEach((l, i) => {
-    if (headingLevel(l) && headingKeyOf(l) === wanted) {
-      if (masked[i] === '') fenced += 1;
-      else hits.push(i);
-    }
-  });
+  const scan = (matches) => {
+    const found = { hits: [], fenced: 0 };
+    lines.forEach((l, i) => {
+      if (headingLevel(l) && matches(headingKeyOf(l))) {
+        if (masked[i] === '') found.fenced += 1;
+        else found.hits.push(i);
+      }
+    });
+    return found;
+  };
+  let { hits, fenced } = scan((key) => key === wanted);
+  if (hits.length === 0 && fenced === 0) ({ hits, fenced } = scan((key) => suffixed(key, wanted)));
   if (hits.length === 0) {
     fail(fenced
       ? `section: ${args[0]} holds "${wanted}" only inside a fenced code block`

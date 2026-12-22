@@ -208,14 +208,19 @@ function entryOf(rec, t, create) {
   return map.get(t.name);
 }
 
-// `set <L> deadline <seconds>`, with neither `--component` nor `--gate`, is the one record-wide form: it records a valid deadline,
-// a record written before the deadline existed included.
+// `set <L> deadline <seconds>` and `set <L> mode <mode>`, with neither `--component` nor `--gate`, are the record-wide forms: the
+// first records a valid deadline, a record written before the deadline existed included; the second records a mode of `MODES`.
 function set(cwd, args, stdin) {
-  if (!args.includes('--component') && !args.includes('--gate') && args[1] === 'deadline') {
-    const [label, , value, ...extra] = args;
+  if (!args.includes('--component') && !args.includes('--gate') && (args[1] === 'deadline' || args[1] === 'mode')) {
+    const [label, field, value, ...extra] = args;
     noExtra('set', extra);
-    const deadline = String(deadlineSeconds(value, 'conduct set'));
-    update(cwd, label, (rec) => { rec.deadline = deadline; });
+    if (field === 'deadline') {
+      const deadline = String(deadlineSeconds(value, 'conduct set'));
+      update(cwd, label, (rec) => { rec.deadline = deadline; });
+    } else {
+      if (!MODES.includes(value)) fail(`conduct set: mode "${value === undefined ? '' : value}" is none of ${MODES.join('|')}`);
+      update(cwd, label, (rec) => { rec.mode = value; });
+    }
     return;
   }
   const t = target('set', args);
@@ -249,7 +254,12 @@ function get(cwd, args) {
   const rec = readRecord(cwd, label);
   if (component !== undefined && !rec.components.has(component)) fail(`conduct: no component "${component}" in the record`);
   const lines = [];
-  if (component === undefined && rec.mode) lines.push(`mode ${rec.mode}`);
+  if (component === undefined && rec.mode) {
+    if (!MODES.includes(rec.mode)) {
+      fail(`conduct get: the recorded mode "${rec.mode}" is none of ${MODES.join('|')}; record one with scope.js conduct set ${label} mode <mode>`);
+    }
+    lines.push(`mode ${rec.mode}`);
+  }
   if (component === undefined) {
     if (rec.deadline === undefined) lines.push('deadline -');
     else {

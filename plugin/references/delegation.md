@@ -2,7 +2,8 @@
 
 **Delegation.** Applies to every reader of this file. A dispatched superdev agent, the **parent**, may spawn **child
 agents** (CONTEXT.md) of its own through the `Agent` tool (ADR 0307, INV-0231). This file owns when a child
-pays, what a parent spawns, what it hands a child, and what stays the parent's own work.
+pays, what a parent spawns, what it hands a child, what stays the parent's own work, and the one call a denial lets
+you reissue.
 
 ## When to spawn
 
@@ -20,6 +21,22 @@ agent's default.
 
 **A refused spawn.** Applies to a spawn the platform refuses, and to one at its nesting limit. Do the work
 yourself, or report `BLOCKED` with the reason.
+
+## A denied call
+
+**A hook-changed call.** Applies to every call of yours Claude Code denies, a denied `Agent` dispatch included. A denial
+whose reason says "a hook changed this call's input" is auto mode refusing a call a PreToolUse hook rewrote after its
+review. Reissue that call once, verbatim: auto mode drops the hook's rewrite of a repeated call, so what runs is the
+input it reviewed.
+
+- **Every other denial is never reissued.** That covers a classifier denial, a permission-rule denial, a `scope.js
+  denial` verdict, and a steering stop (`scope-mode.md`'s **A stop**, INV-0239).
+- **A second denial of the same call.** End it the way your posture ends a stop it cannot pass, naming the hook. A
+  worker reports it in its hand-back. A conducted controller makes a relayed stop (`scope-mode.md`'s `## Conducted`).
+  An unattended or chained controller blocks, per `scope-mode.md`'s `## Unattended`. An attended controller tells the
+  operator.
+- **A denied `Agent` dispatch.** One whose reason names the hook is reissued once before any `scope.js degraded
+  add-denial` record or `scope.js denial` call. Only its second denial enters that flow.
 
 ## The brief
 
@@ -62,7 +79,9 @@ below holds for the wait:
   dispatch that ended with no report, so your caller's fresh-dispatch fallback applies.
 - **A child that stays alive and never reports.** The wait has no bound of its own, so a child that stays alive and never reports keeps your turn open until its report or stop notice arrives, or the operator stops the run.
 - **One hand-back.** End your turn once every child and every background command of your own has ended, because an
-  ended turn is your hand-back.
+  ended turn is your hand-back. A headless session's background wait does not reach a child's own background work
+  (`docs/known-issues.md`, `claude -p` stops background work ten minutes after its last turn), so this wait is the
+  only one that holds it.
 
 **What stays yours.** Applies to every dispatch that spawns a child. You alone stage and commit, and you alone make the
 RED runs and the final file run. A child writes none of your report, your progress log, or the

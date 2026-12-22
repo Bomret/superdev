@@ -284,7 +284,7 @@ Rely on what is already in context. The loop runs each increment's test file onc
 
 ## Child agents
 
-Applies when you weigh spawning a child agent through the `Agent` tool, and to every child you spawn.
+Applies when you weigh spawning a child agent through the `Agent` tool, to every child you spawn, and to every call of yours Claude Code denies.
 
 Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`.
 

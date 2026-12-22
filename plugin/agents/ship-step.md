@@ -30,6 +30,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull 
 
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the report, whose re-run offers the missing section.
 
+**A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.
+
 ### The consent
 
 Applies to every dispatch, before the step record. The merge verb is the one merge this agent makes, and it checks the recorded consent in the same call. Read the consent first, so a refusal costs no step.

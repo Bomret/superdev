@@ -112,6 +112,13 @@ stopped, together with every process it started. The conductor reports it as fai
 or to start it fresh. The deadline is the only way the conductor ends a session's process: a stop you ask for still
 reaches the session through its steering file.
 
+While any session runs, the conductor asks its questions in prose, so it keeps handling the other sessions' ends while
+your answer is open. With several questions open, each names its repository. A participant waiting on another
+repository's slice is weighed again every 10 minutes while another session runs, and after every session end. Ask the
+conductor to change the permission mode mid-run, and the next start or resume takes it. Ask it for other work, and it
+does that work outside every participant's run files, holding a git change in a checkout until that participant's
+session has ended.
+
 A session that Claude Code stops at a usage, session, weekly, or spend limit ends as a limited end, no failure. The
 conductor starts nothing further, because every participant shares one quota, and it closes the run naming the reset
 time the limit message states. A rerun after the reset offers to resume the session. The conductor starts each

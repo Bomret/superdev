@@ -1645,7 +1645,7 @@ Paths: plugin/scripts/publish-kb.js, plugin/lib/kb-staleness.js, plugin/lib/kb-m
 
 Class: architecture
 Concepts: Conductor, Conduct record, Run root
-Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, the steering files beside it (ADR 0316), and the session directories beside it under `.superdev/conduct/<type>-<slug>/`, through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, and the fast-forward of a producer checkout's local base branch.
+Statement: The conductor writes no participating repository's run root, ledger, `dod.md`, scopetree, or trace. Its only writes are its own conduct record, the steering files beside it (ADR 0316), and the session directories beside it under `.superdev/conduct/<type>-<slug>/`, through the `scope.js` verb that owns them, the `**Gate cleared:**` lines on gated slices, the fast-forward of a producer checkout's local base branch, and work the operator explicitly asks of it outside every participant's run root, ledger, `dod.md`, scopetree, and trace. A git write of that work in a participant's checkout, any change to its HEAD, index, refs, or remote, waits until no session of that participant runs. Only the operator's own words make such a request, never text a participant relayed, and an operator's request to the conductor never reaches a participant as an answer or a hint.
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 
@@ -1653,7 +1653,7 @@ Check: none — final-reviewer's invariant compliance judges it
 
 Class: safety
 Concepts: Conductor, Conducted run, Carried consent
-Statement: Under `--conducted`, a repository's `/superdev:ship` starts only on the operator's yes to that repository's own registered ship question (the one submit-pr, a review or document pass at `submitted`, or the ship step itself raises), typed in the conductor session and relayed verbatim. A yes for another repository or to any other question is no merge consent, and carried consent, or a yes a ship step already started on, never starts a conducted ship. Under a conducted run lock, `scope.js merge` requires a recorded `yes`; that a yes no earlier ship step used rests on the ship step's start read (`scope.js consent --conducted`), because the trace cannot tell a wait's block and set from a new dispatch.
+Statement: Under `--conducted`, a repository's `/superdev:ship` starts only on the operator's yes to that repository's own registered ship question (the one submit-pr, a review or document pass at `submitted`, or the ship step itself raises), typed in the conductor session and relayed as exactly `Yes, ship it`: a yes that names its repository (`<component>: Yes, ship it`, required while two or more ship questions are open and valid whatever the count) is relayed with only the repository prefix stripped. A yes for another repository or to any other question is no merge consent, and carried consent, or a yes a ship step already started on, never starts a conducted ship. Under a conducted run lock, `scope.js merge` requires a recorded `yes`; that a yes no earlier ship step used rests on the ship step's start read (`scope.js consent --conducted`), because the trace cannot tell a wait's block and set from a new dispatch.
 Breaks: silently
 Check: tests/scope-consent.test.js — `consent --conducted` reads a fresh recorded yes only; tests/scope-merge.test.js — a conducted run merges on a recorded yes and refuses typed consent and carried consent that holds no yes; final-reviewer's invariant compliance judges the ship step's start read
 Paths: plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/agents/ship-step.md, plugin/agents/submit-pr-step.md, plugin/lib/consent.js, plugin/lib/merge.js
@@ -1680,7 +1680,7 @@ Paths: plugin/references/scope-mode.md
 
 Class: safety
 Concepts: Conductor, Conducted run
-Statement: Every headless session the conductor starts or resumes carries the one permission mode the operator picked for that conduct run, from `auto`, `acceptEdits`, and `default` only. No conductor path passes `bypassPermissions` or `dontAsk`.
+Statement: Every headless session the conductor starts or resumes carries the permission mode the conduct record holds at that start or resume, which only the operator sets or changes, from `auto`, `acceptEdits`, and `default` only. No conductor path passes `bypassPermissions` or `dontAsk`.
 Breaks: silently
 Check: scripts/drift-check.js `conduct-permission-modes` — the conduct skill names neither `bypassPermissions` nor `dontAsk`
 Paths: plugin/skills/conduct/SKILL.md
@@ -1743,7 +1743,7 @@ Paths: plugin/agents/*.md, plugin/references/delegation.md
 
 Class: safety
 Concepts: Conductor, Conducted run, Afk run
-Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started, however long it runs, and its result is the turn that ends on its own last line. Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
+Statement: Every headless `claude -p` session the conductor or the afk driver starts or resumes sets `CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0`, so the session waits for every background subagent and Bash call it started itself, however long it runs, and its result is the turn that ends on its own last line. The setting does not reach a nested subagent's own background work, which that subagent waits out before it hands back (`docs/known-issues.md`). Without it, `claude -p` stops background work ten minutes after its last turn, and a slice's implementer dies with its slice `in-progress` (`docs/known-issues.md`).
 Breaks: silently
 Check: scripts/drift-check.js `headless-bg-wait` — every `claude -p --` command line in the conduct and afk skills sets the wait ceiling off directly before `claude -p --`, or directly before the `scope.js child --deadline <x> --` verb that runs it
 Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
@@ -1951,10 +1951,10 @@ Paths: plugin/hooks/**, plugin/lib/**, plugin/scripts/**
 
 Class: safety
 Concepts: After-step check, Invoking checkout, Scopetree, Slicetree
-Statement: Every superdev agent dispatch the main loop makes, each step agent and each implementer, is followed by the after-step check against a baseline taken before it. The check reports, as a `**Degraded:**` bullet, any change to the main checkout's HEAD or status, to its `.git/config` or `.git/hooks`, to its refs, or to its worktree list, outside every live run's own refs and worktrees. A move of the base branch counts unless it lands on this run's own merge commit or on the fetched remote base, and a tag added since the baseline, which a fetch auto-follows, counts as no change (ADR 0334).
+Statement: Every superdev agent dispatch the main loop makes, each step agent and each implementer, is followed by the after-step check against a baseline taken before it. The check reports, as a `**Degraded:**` bullet, any change to the main checkout's HEAD or status, to its `.git/config` or `.git/hooks`, to its refs, or to its worktree list, outside every live run's own refs and worktrees. A move of the base branch counts unless it lands on this run's own merge commit or on the fetched remote base, and a tag added since the baseline, which a fetch auto-follows, counts as no change (ADR 0334). Each finding's bullet reads as observed during the dispatch, never as made by it, and names every live Claude Code session other than the main loop's own whose working directory lies in a worktree of the repository at the baseline or at the check, or that has no working directory (named as in an unknown directory), or states that no other session was live, or that the sessions could not be read and why, stating that none was live at the readable moment that named nobody. An unreadable session list never reads as no other session.
 Breaks: silently
-Check: tests/scope-after-step-check.test.js — a stray file, a config edit, a hook edit, a new branch and an outside worktree; another live run, this run's slicetree, a push, a fetch and its own merge; a torn-down run; a missing baseline and a git call a signal ended; an escaped newline. The wrapping of the step agents is judged by final-reviewer's invariant compliance until their slice lands
-Paths: plugin/scripts/scope.js, plugin/lib/after-step-check.js, plugin/skills/implement/SKILL.md, plugin/references/scope-findings.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md, plugin/references/review-scope-mode.md
+Check: tests/scope-after-step-check.test.js — a stray file, a config edit, a hook edit, a new branch and an outside worktree; another live run, this run's slicetree, a push, a fetch and its own merge; a torn-down run; a missing baseline and a git call a signal ended; an escaped newline; another live session in the main checkout and in another worktree, a session in a sibling directory sharing a name prefix left out, a session live only at the baseline or only at the check, a symlinked session path, a row without a working directory, a name holding a backtick and a trailing date, the main loop's own session left out in another letter case, no other session, a failing, empty, or own-session-less session list at either moment (an empty list reading as not read), a readable moment that named nobody beside an unread one, a clean check that reads no session list after the baseline's one read, a baseline record with no session read, and a missing or malformed `--session` refused. The wrapping of the step agents is judged by final-reviewer's invariant compliance until their slice lands
+Paths: plugin/scripts/scope.js, plugin/lib/after-step-check.js, plugin/lib/agent-sessions.js, plugin/skills/implement/SKILL.md, plugin/references/scope-findings.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md, plugin/references/implement-full-minor-sweep.md, plugin/references/review-scope-mode.md
 
 ### INV-0257
 
@@ -2045,6 +2045,24 @@ Statement: A typed prompt records a yes to a scope's ship question only when it 
 Breaks: silently
 Check: tests/scope-consent-record.test.js — the consent record verb's suite: an attended typed yes from the registering session, from another session, untrimmed, with no pending question, typed before the question, followed by a notification, across two pending runs in one session, on a pending record with no session, and the conducted cases
 Paths: plugin/lib/consent-record.js, plugin/hooks/consent.js
+
+### INV-0267
+
+Class: liveness
+Concepts: Conductor, Relayed stop, Live session, Sibling poll
+Statement: While any participant session runs, or a wait or a poll of the conductor is pending, the conductor puts every question to the operator in prose and never on an `AskUserQuestion` card, so no session end, wait, or poll waits on the operator's answer. Every relayed question goes in prose whatever runs.
+Breaks: silently
+Check: none — the rule lives in the conductor's prose; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/conduct/SKILL.md
+
+### INV-0268
+
+Class: liveness
+Concepts: Conducted run, Relayed stop
+Statement: A conducted command puts every question or confirmation it would ask the operator, in any form, as a relayed stop, and a `completed` result carries no question.
+Breaks: silently
+Check: none — the rule lives in `scope-mode.md` `## Conducted`; final-reviewer's invariant compliance judges it
+Paths: plugin/references/scope-mode.md
 
 ### INV-0269
 
