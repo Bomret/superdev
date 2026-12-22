@@ -28,9 +28,10 @@ test('publish|adopt round trip on a minimal ledger — Stage, Branch, Anchor, an
     1,
     'publish output carries no other heading'
   );
-  openAt = minimalPublished.indexOf('<!-- superdev:run-state -->');
-  closeAt = minimalPublished.indexOf('<!-- /superdev:run-state -->');
+  openAt = minimalPublished.indexOf('<!-- scope-run-state -->');
+  closeAt = minimalPublished.indexOf('<!-- /scope-run-state -->');
   assert.ok(openAt > 0 && closeAt > openAt, 'publish output wraps its payload between the two markers');
+  assert.ok(!minimalPublished.includes('superdev:run-state'), 'publish output names no tool in its markers (INV-0269)');
   // A different location, same basename as the slug — adopt checks the run-root directory name
   // against the branch slug, so the adopted copy cannot sit under .superdev/scopes/ beside the
   // original without colliding on that same name.
@@ -112,16 +113,27 @@ test('adopt: no opening marker at all refuses, and writes nothing.', () => {
   const noOpenRoot = path.join(tmp, 'adopted-elsewhere', 'no-open-marker');
   fs.mkdirSync(path.dirname(noOpenRoot), { recursive: true });
   r = call(['adopt', '--root', noOpenRoot], '# Some anchor\n\nJust a description, no run-state markers at all.\n');
-  assert.ok(!r.ok && /no ".*superdev:run-state.*" marker/.test(r.err), 'adopt with no opening marker refused: ' + (r.err || ''));
+  assert.ok(!r.ok && /no ".*scope-run-state.*" marker/.test(r.err), 'adopt with no opening marker refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(noOpenRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
+});
+
+test('adopt: an empty body, and a body carrying only the retired `superdev:run-state` pair, refuse naming the opening marker.', () => {
+  const retiredRoot = path.join(tmp, 'adopted-elsewhere', 'publish-minimal-retired');
+  fs.mkdirSync(path.dirname(retiredRoot), { recursive: true });
+  const retiredBody = minimalPublished.replaceAll('scope-run-state', 'superdev:run-state');
+  for (const body of ['', retiredBody]) {
+    r = call(['adopt', '--root', retiredRoot], body);
+    assert.ok(!r.ok && r.err.includes('no "<!-- scope-run-state -->" marker'), 'adopt refused, naming the marker it reads: ' + (r.err || ''));
+    assert.ok(!fs.existsSync(path.join(retiredRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
+  }
 });
 
 test('adopt: an opening marker with no closing marker refuses.', () => {
   const noCloseRoot = path.join(tmp, 'adopted-elsewhere', 'no-close-marker');
   fs.mkdirSync(path.dirname(noCloseRoot), { recursive: true });
-  const noCloseBody = '## Run state\n\n<!-- superdev:run-state -->\n\n**Branch:** feat/no-close-marker\n';
+  const noCloseBody = '## Run state\n\n<!-- scope-run-state -->\n\n**Branch:** feat/no-close-marker\n';
   r = call(['adopt', '--root', noCloseRoot], noCloseBody);
-  assert.ok(!r.ok && /no ".*\/superdev:run-state.*" marker/.test(r.err), 'adopt with no closing marker refused: ' + (r.err || ''));
+  assert.ok(!r.ok && /no ".*\/scope-run-state.*" marker/.test(r.err), 'adopt with no closing marker refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(noCloseRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
 });
 
@@ -129,7 +141,7 @@ test('adopt: a closing marker that appears before the opening one refuses.', () 
   const reversedRoot = path.join(tmp, 'adopted-elsewhere', 'reversed-markers');
   fs.mkdirSync(path.dirname(reversedRoot), { recursive: true });
   const reversedBody =
-    '<!-- /superdev:run-state -->\n\n# Some anchor\n\n<!-- superdev:run-state -->\n\n**Branch:** feat/reversed-markers\n';
+    '<!-- /scope-run-state -->\n\n# Some anchor\n\n<!-- scope-run-state -->\n\n**Branch:** feat/reversed-markers\n';
   r = call(['adopt', '--root', reversedRoot], reversedBody);
   assert.ok(!r.ok && /appears before its/.test(r.err), 'adopt with a closing marker before the opening one refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(reversedRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
@@ -139,8 +151,8 @@ test('adopt: more than one opening marker refuses — which payload to adopt can
   const dupOpenRoot = path.join(tmp, 'adopted-elsewhere', 'dup-open-marker');
   fs.mkdirSync(path.dirname(dupOpenRoot), { recursive: true });
   const dupOpenBody =
-    '<!-- superdev:run-state -->\n**Branch:** feat/dup-open-marker\n<!-- /superdev:run-state -->\n\n' +
-    '<!-- superdev:run-state -->\n**Branch:** feat/dup-open-marker\n<!-- /superdev:run-state -->\n';
+    '<!-- scope-run-state -->\n**Branch:** feat/dup-open-marker\n<!-- /scope-run-state -->\n\n' +
+    '<!-- scope-run-state -->\n**Branch:** feat/dup-open-marker\n<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', dupOpenRoot], dupOpenBody);
   assert.ok(!r.ok && /2 times/.test(r.err), 'adopt with a duplicated opening marker refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(dupOpenRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
@@ -150,9 +162,9 @@ test('adopt: a payload with no **Branch:** line fails the schema — the heading
   const noBranchRoot = path.join(tmp, 'adopted-elsewhere', 'no-branch');
   fs.mkdirSync(path.dirname(noBranchRoot), { recursive: true });
   const noBranchBody =
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** implementing\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', noBranchRoot], noBranchBody);
   assert.ok(!r.ok && /no \*\*Branch:\*\* line/.test(r.err), 'adopt with no Branch line refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(noBranchRoot, 'ledger.md')), 'adopt writes nothing on a schema failure');
@@ -162,10 +174,10 @@ test('adopt: a `**Minors:**` bullet that is no id in the payload\'s slice table 
   const badMinorRoot = path.join(tmp, 'adopted-elsewhere', 'bad-minor');
   fs.mkdirSync(path.dirname(badMinorRoot), { recursive: true });
   const badMinorBody = (bullet) =>
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** implementing\n**Minors:**\n' + bullet + '\n**Branch:** feat/bad-minor\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Minors:**\n' + bullet + '\n**Branch:** feat/bad-minor\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
     '| 01 | #2 | one | behavior | — | merged | a..b |\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', badMinorRoot], badMinorBody('- ../x'));
   assert.ok(!r.ok && /Minors/.test(r.err) && /\.\.\/x/.test(r.err), 'adopt with a non-id Minors bullet refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(badMinorRoot, 'ledger.md')), 'adopt writes nothing on a bad Minors bullet');
@@ -182,9 +194,9 @@ test('adopt: a run root whose ledger.md already exists refuses, and leaves that 
   fs.writeFileSync(path.join(existingRoot, 'ledger.md'), '# Ledger — already-there\n\n**Stage:** merged\n', 'utf8');
   existingBefore = fs.readFileSync(path.join(existingRoot, 'ledger.md'), 'utf8');
   validBody =
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** implementing\n**Branch:** feat/already-there\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/already-there\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', existingRoot], validBody);
   assert.ok(!r.ok && /already exists/.test(r.err), 'adopt with an existing ledger.md refused: ' + (r.err || ''));
   assert.strictEqual(
@@ -209,9 +221,9 @@ test('adopt: a payload whose Stage reads "shipped" refuses.', () => {
   shippedRoot = path.join(tmp, 'adopted-elsewhere', 'shipped-snapshot');
   fs.mkdirSync(path.dirname(shippedRoot), { recursive: true });
   shippedBody =
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** shipped\n**Branch:** feat/shipped-snapshot\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** shipped\n**Branch:** feat/shipped-snapshot\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', shippedRoot], shippedBody);
   assert.ok(!r.ok && /shipped/.test(r.err), 'adopt with a shipped snapshot refused: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(shippedRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
@@ -258,13 +270,13 @@ test('adopt disregards every heading in the body: a bare `#`-led line and a fenc
   const headingsInsideRoot = path.join(tmp, 'adopted-elsewhere', 'headings-inside-payload');
   writeDod(headingsInsideRoot);
   const headingsInsideBody =
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** implementing\n**Branch:** feat/headings-inside-payload\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/headings-inside-payload\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
     '| 01 | #1 | one | behavior | — | merged | — |\n' +
     '# a bare heading sitting between two rows\n' +
     '```bash\n# a fenced heading-shaped line, also between two rows\nnpm i\n```\n' +
     '| 02 | #2 | two | behavior | 01 | merged | — |\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', headingsInsideRoot], headingsInsideBody);
   assert.ok(r.ok, 'adopt with heading-shaped lines inside the payload should pass: ' + (r.err || ''));
   assert.strictEqual(
@@ -279,10 +291,10 @@ test('adopt takes only what sits between the markers from a body carrying other 
   writeDod(sectionedRoot);
   const sectionedBody =
     '# Add a widget\n\nSome description of the feature.\n\n' +
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** merged\n**Branch:** feat/sectioned\n**Anchor:** #1 — anchor\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** merged\n**Branch:** feat/sectioned\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
     '| 01 | #1 | one | behavior | — | merged | — |\n' +
-    '<!-- /superdev:run-state -->\n\n' +
+    '<!-- /scope-run-state -->\n\n' +
     '## Non-goals\n\n- Not covering X\n\n' +
     '## Comments\n\nsomeone commented, "**Degraded:** a pass here too" and pasted an unrelated table:\n\n' +
     '| left | right |\n|---|---|\n| a | b |\n';
@@ -357,11 +369,11 @@ test('A fenced illustrative example of the marker syntax — the only way to *sh
   const fencedExampleBody =
     '# Anchor\n\n' +
     'Here is what the snapshot looks like:\n\n' +
-    '```markdown\n<!-- superdev:run-state -->\n**Stage:** shipped\n**Branch:** feat/wrong-slug\n<!-- /superdev:run-state -->\n```\n\n' +
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** implementing\n**Branch:** feat/fenced-example\n**Anchor:** #1 — anchor\n\n' +
+    '```markdown\n<!-- scope-run-state -->\n**Stage:** shipped\n**Branch:** feat/wrong-slug\n<!-- /scope-run-state -->\n```\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** implementing\n**Branch:** feat/fenced-example\n**Anchor:** #1 — anchor\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
     '| 01 | #1 | one | behavior | — | merged | — |\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', fencedExampleRoot], fencedExampleBody);
   assert.ok(r.ok, 'adopt with a fenced illustrative example alongside the real payload should pass: ' + (r.err || ''));
   assert.strictEqual(call(['get', 'stage', '--root', fencedExampleRoot]).out, 'implementing', 'the real payload, not the fenced example, was adopted');
@@ -372,9 +384,9 @@ test('A body whose *only* marker pair sits inside a fence carries no real payloa
   fs.mkdirSync(path.dirname(onlyFencedRoot), { recursive: true });
   const onlyFencedBody =
     '# Anchor\n\nOnly a fenced illustrative example, no real payload:\n\n' +
-    '```markdown\n<!-- superdev:run-state -->\n**Stage:** shipped\n**Branch:** feat/only-fenced-markers\n<!-- /superdev:run-state -->\n```\n';
+    '```markdown\n<!-- scope-run-state -->\n**Stage:** shipped\n**Branch:** feat/only-fenced-markers\n<!-- /scope-run-state -->\n```\n';
   r = call(['adopt', '--root', onlyFencedRoot], onlyFencedBody);
-  assert.ok(!r.ok, 'adopt with only a fenced example and no real payload refuses rather than fabricating control flow: ' + JSON.stringify(r));
+  assert.ok(!r.ok && r.err.includes('no "<!-- scope-run-state -->" marker'), 'adopt with only a fenced example and no real payload refuses rather than fabricating control flow: ' + JSON.stringify(r));
   assert.ok(!fs.existsSync(path.join(onlyFencedRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
 });
 
@@ -383,9 +395,9 @@ test('An unterminated fence in the body refuses outright, the same posture kb-pa
   fs.mkdirSync(path.dirname(unterminatedFenceRoot), { recursive: true });
   const unterminatedFenceBody =
     '# Anchor\n\n```markdown\nan opened fence that never closes\n\n' +
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Branch:** feat/unterminated-fence\n\n' +
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Branch:** feat/unterminated-fence\n\n' +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    '<!-- /superdev:run-state -->\n';
+    '<!-- /scope-run-state -->\n';
   r = call(['adopt', '--root', unterminatedFenceRoot], unterminatedFenceBody);
   assert.ok(!r.ok && /unterminated fenced code block/.test(r.err), 'adopt with an unterminated fence refuses, naming it: ' + (r.err || ''));
   assert.ok(!fs.existsSync(path.join(unterminatedFenceRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
@@ -521,8 +533,8 @@ test('A slice id that would lead outside reports/<id>/ is refused everywhere a r
   // adopt refuses what the ledger's own writers refuse (#380): a status outside the slice lifecycle, a repeated
   // slice id, a PR, Docs, or Deploy value its writer refuses, and a repeated header line. Nothing is written.
   const payloadFor = (name, { head = '', rows = ['| 01 | #1 | one | behavior | — | merged | — |'] } = {}) =>
-    '## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** planned\n' + `**Branch:** feat/${name}\n` + head + '**Anchor:** #1 — anchor\n\n' +
-    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' + rows.join('\n') + '\n<!-- /superdev:run-state -->\n';
+    '## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** planned\n' + `**Branch:** feat/${name}\n` + head + '**Anchor:** #1 — anchor\n\n' +
+    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' + rows.join('\n') + '\n<!-- /scope-run-state -->\n';
   const refusals = [
     ['badstatus', { rows: ['| 01 | #1 | one | behavior | — | done | — |'] }, /01.*done|done.*01/],
     ['dupid', { rows: ['| 01 | #1 | one | behavior | — | merged | — |', '| 01 | #2 | two | behavior | — | todo | — |'] }, /slice id "01" in more than one row/],

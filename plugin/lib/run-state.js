@@ -26,9 +26,10 @@ const { checkPrototypeRecord } = require('./prototype-branch.js');
 // elsewhere on the anchor permanently un-adoptable — a truncated ledger is itself a well-formed
 // ledger, so nothing in the payload distinguishes the two cases. A marked boundary removes the
 // question rather than answering it: `adopt` disregards every heading in the body, so heading
-// structure carries no meaning for it, and the two markers alone bound the payload.
-const RUN_STATE_OPEN = '<!-- superdev:run-state -->';
-const RUN_STATE_CLOSE = '<!-- /superdev:run-state -->';
+// structure carries no meaning for it, and the two markers alone bound the payload. The markers land in the
+// slice store, so they name no tool (ADR 0343, INV-0269).
+const RUN_STATE_OPEN = '<!-- scope-run-state -->';
+const RUN_STATE_CLOSE = '<!-- /scope-run-state -->';
 
 // The ledger rendered as a `## Run state` section: its `# Ledger — <slug>` title line dropped,
 // every other byte — including the blank line that followed the title and the trailing blank line

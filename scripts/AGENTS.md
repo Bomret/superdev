@@ -928,7 +928,7 @@ otherwise. A `planned` re-init keeps the open step. Each chain skill writes and 
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
 prints the ledger on stdout as a single `## Run state` section: that heading, then the ledger — its
 `# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
-`<!-- superdev:run-state -->` line and a `<!-- /superdev:run-state -->` line. `adopt --root <run-root>`
+`<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
 from the payload's own `**Branch:**` line, validates the result against the same schema (`Stage` against
 the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
