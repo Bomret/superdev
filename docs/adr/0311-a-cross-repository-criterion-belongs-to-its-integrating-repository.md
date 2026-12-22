@@ -5,6 +5,9 @@
 **Amends:** [ADR 0285](0285-several-repositories-share-one-scope-anchor.md), whose run init alone stopped on a line
 naming slices of two repositories.
 
+**Amended by:** [ADR 0344](0344-a-criterion-each-repository-can-verify-alone-is-one-line-per-repository.md), under which
+a criterion each repository can verify alone is written once per repository.
+
 **Context.** On a shared anchor each Definition-of-Done line belongs to one repository's run (ADR 0285). An
 end-to-end criterion, such as a module author declaring a slot in one repository and a host delivering through it in
 another, names slices of several repositories by nature. `/superdev:plan` wrote such a line and its checks let it

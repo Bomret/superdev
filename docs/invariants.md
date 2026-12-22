@@ -1752,7 +1752,7 @@ Paths: plugin/skills/conduct/SKILL.md, plugin/skills/afk/SKILL.md
 
 Class: architecture
 Concepts: Shared anchor, Integrating repository
-Statement: `/superdev:plan` writes no Definition-of-Done line to a shared anchor whose owner `scope.js dod-own` cannot tell: before any store write, its anchor check refuses a line tagged with slices of several repositories, and every participating repository owns its own `Reachable:` and `Release risk:` lines. A criterion naming slices of several repositories carries only its integrating repository's slices (ADR 0311).
+Statement: `/superdev:plan` writes no Definition-of-Done line to a shared anchor whose owner `scope.js dod-own` cannot tell: before any store write, its anchor check refuses a line tagged with slices of several repositories, and every participating repository owns its own `Reachable:` and `Release risk:` lines. A criterion that holds only when several repositories work together carries only its integrating repository's slices (ADR 0311). A criterion each repository can verify from its own checkout alone is written once per repository it applies to, each line owned by that repository (ADR 0344).
 Breaks: silently
 Check: tests/scope-dod-check.test.js — a shared-anchor draft with a line naming two repositories' slices, or a repository with no own `Reachable:` or `Release risk:` line, is refused, and the derived owner is named
 Paths: plugin/lib/dod-check.js, plugin/lib/dod-owner.js, plugin/skills/plan/SKILL.md, plugin/references/plan-contract.md
@@ -2063,3 +2063,12 @@ Statement: A conducted command puts every question or confirmation it would ask 
 Breaks: silently
 Check: none — the rule lives in `scope-mode.md` `## Conducted`; final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-mode.md
+
+### INV-0270
+
+Class: safety
+Concepts: Scopetree, Slicetree, Invoking checkout, Base branch
+Statement: An agent doing a run's work runs a repository's release tool, a dry run included, only in a separate clone, never in a worktree linked to the operator's repository. Linked worktrees share their refs, so a release tool that force-fetches the base branch in one moves the branch the main checkout has checked out and leaves that checkout's index and files behind. A deploy target's command, which the operator recorded and only ship runs, is outside this rule.
+Breaks: silently
+Check: none — the rule lives in prose; final-reviewer's invariant compliance judges it
+Paths: plugin/references/scope-mode.md, plugin/agents/implementer.md
