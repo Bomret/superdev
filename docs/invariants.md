@@ -2046,7 +2046,7 @@ Breaks: silently
 Check: tests/scope-consent-record.test.js — the consent record verb's suite: an attended typed yes from the registering session, from another session, untrimmed, with no pending question, typed before the question, followed by a notification, across two pending runs in one session, on a pending record with no session, and the conducted cases
 Paths: plugin/lib/consent-record.js, plugin/hooks/consent.js
 
-### INV-0267
+### INV-0269
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record

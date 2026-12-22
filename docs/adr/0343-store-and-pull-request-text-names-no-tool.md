@@ -12,7 +12,7 @@ points at a tool they do not use.
 
 **Decision.** Text superdev writes to the slice store or to a pull request names neither superdev nor its commands.
 
-- **The rule.** `references/neutral-text.md` states it once, as INV-0267. Every prose file that composes a store
+- **The rule.** `references/neutral-text.md` states it once, as INV-0269. Every prose file that composes a store
   record's title, body, or comment, or a pull request's title or body, cites it where it composes. Text whose subject
   is superdev itself, such as an issue in superdev's own repository, names it.
 - **The fixed texts.** The run-state markers become `<!-- scope-run-state -->` … `<!-- /scope-run-state -->`. The
