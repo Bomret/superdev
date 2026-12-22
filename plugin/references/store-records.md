@@ -61,8 +61,8 @@ branch, and the scope anchor's reference (INV-0062). It never names a pull reque
 ### The record's body
 
 **The record's body.** Applies to every `## Triage record` **Create it** call. The title is the finding, on one line. The body holds the
-finding, its kind with the ledger bullet that kind carries (`### Three kinds`), the why and the provenance
-`### Provenance` gives, and a copy-pasteable `/superdev:plan "<the finding>"` line.
+finding, its kind with the ledger bullet that kind carries (`### Three kinds`), and the why and the
+provenance `### Provenance` gives, worded as `references/neutral-text.md`'s `## The rule` states (INV-0269).
 
 ### Creating a record
 

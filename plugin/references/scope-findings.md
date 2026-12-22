@@ -319,8 +319,8 @@ to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same c
 rule of this section applies. The record carries the provenance that exists at that moment.
 
 **The triage record is the only artifact.** Applies to every observation. Write no ledger line and no pull-request
-body text for it. The record carries the finding, the conditions, the date, the scope branch, the
-anchor reference, and a copy-pasteable `/superdev:plan` line.
+body text for it. The record carries the finding, the conditions, the date, the scope branch, and
+the anchor reference, worded as `neutral-text.md`'s `## The rule` states.
 
 **An observation is recorded, never judged.** Applies to every observation. It carries no severity, holds no stage,
 enters no fix loop, and blocks no run.
