@@ -109,8 +109,8 @@ section headings, and one-line bullets, in this order. It carries no paragraph o
 1. **One opening line.** The verdict, then the intent record's store reference after a store handoff
    (`references/intent-handoff.md`), or the path of the intent file for a draft or the handoff's fallback, where the
    line also says the intent exists only in this checkout and names the cause. A discovery that wrote no intent file
-   gives the verdict alone, with no path. On the inline exit the line is the opening line of
-   `## The inline exit`.
+   gives the verdict alone, with no path. On an inline exit the line is the opening line of `## The inline exit` or
+   `## The stopped inline exit`.
 2. **`### Settled`.** One bullet per settled decision, as `- **<decision>:** <one line>`.
 3. **`### Dropped`.** One bullet per dropped direction, led by its horizon, as `- **Deferred:** <direction> — <one
    line>` or `- **Rejected:** <direction> — <durable reason>`, the plan's one line shape.
@@ -125,12 +125,26 @@ always has a bullet once the brainstorm reached §4, and the Next block is alway
 
 ## The inline exit
 
-**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after the operator chose
-"inline here" (`references/inline-offramp.md`) and the worktree cut succeeded. Close with these parts, in this order.
+**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after inline work reached
+`references/inline-offramp.md`'s `## 7. The successful exit`. Close with these parts, in this order.
 
-1. **One opening line.** The verdict, the worktree path, and the branch, plus the path of a resumed brainstorm draft
-   that stays.
-2. **The exit report.** One one-line bullet per item of `inline-offramp.md`'s `## 6. The exit report`. On
-   `/superdev:brainstorm`, sections 2 to 6 of `## The brainstorm report` come first, between the opening line and the
-   exit report.
+1. **One opening line.** The verdict, the worktree path, and the branch.
+2. **The exit report.** One one-line bullet per item of that section's report. **The brainstorm part** below comes
+   first.
 3. **The Next block**, per `## The Next block`, in its no-successor variant. It names no superdev command.
+
+**The brainstorm part.** Applies to an inline exit and a stopped inline exit of `/superdev:brainstorm`, between the
+opening line and the report.
+
+- **An offer taken at its §6** → sections 2 to 6 of `## The brainstorm report`.
+- **An offer taken before its §1** → one line in their place: no interview, no intent file, and no intent challenge.
+
+## The stopped inline exit
+
+**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after inline work reached
+`references/inline-offramp.md`'s `## 8. The stopped exit`. Close with these parts, in this order.
+
+1. **One opening line.** That the work stopped and is not done, what stopped it, the worktree path, and the branch.
+2. **The stop report.** One one-line bullet per item of that section's report. **The brainstorm part** above comes
+   first.
+3. **The Next block**, per `## The Next block`. The fence holds the command that section's **The next command** names.

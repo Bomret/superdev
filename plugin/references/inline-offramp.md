@@ -1,6 +1,8 @@
 # Inline off-ramp
 
-**The off-ramp.** Applies to `/superdev:brainstorm` §6 and `/superdev:plan` §1, at the point each skill names. Follow the sections in order, from the question to the exit report. The calling skill owns when it offers the question and what it does with its own intent and drafts.
+**The off-ramp.** Applies to `/superdev:brainstorm` and `/superdev:plan`, at each point the skill names for an offer. Follow the sections in order, from the criterion to one of the two exits. The calling skill owns when it offers the question.
+
+**The other reader.** Applies to an ad-hoc `/superdev:review`'s inline fix. Its gate reads `## 1. The criterion` alone. `review-inline-fix.md` names each further section it borrows, with its own values.
 
 **The values.** Applies to every section.
 
@@ -9,47 +11,122 @@
 - `<tree>`: `<main>/.superdev/inline/<slug>`.
 - `<branch>`: `inline/<slug>`.
 - `<cut>`: the commit `<branch>` was cut from, `git -C <tree> rev-parse HEAD` right after the cut.
+- `<sources>`: the **Triage record**s the work started from. They are the record the argument names and every record the operator picked to absorb before the offer.
 
-**No store or host write.** Applies to every section. The off-ramp writes nothing to the slice store or the code host (INV-0206). The one exception is the intent settle the calling skill owns.
+**The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
 
 ## 1. The criterion
 
-**No `behavior` slice.** Applies before the question. Offer the off-ramp only when the agreed scope would carry no `behavior` slice (CONTEXT.md *Test-applicability*). Every other scope gets no question.
+**The four conditions.** Applies to every judgment of whether work is **Small work** (CONTEXT.md, INV-0272). Work is small only when all four hold. Its kind never decides.
+
+- **Clear.** What to do is clear, with no design decision open.
+- **One review.** It fits one session and one diff the operator can review in one go.
+- **No new rule.** It needs no new ADR, no new invariant, and no target-architecture change.
+- **One revert.** One revert undoes everything it did. A data migration, a deploy, and any other write outside the repository each fail this condition.
+
+**A condition in doubt.** Applies to a condition you cannot settle. Count it as failed.
+
+**The look.** Applies before an offer. Judge the conditions from the request, the conversation so far, and a short read-only look at the code the work touches. An unclear look counts as a failed condition.
 
 ## 2. The question
 
-**One question.** Applies once the criterion holds. Ask one question per `question-form.md` with two options, "inline here" and "continue superdev". Its text names the expected kind of change, mechanical, docs, or no code change, and the concrete reason the scope carries no `behavior` slice.
+**One question.** Applies once all four conditions hold, on an attended run. Ask one question per `question-form.md` with two options, "inline here" and "continue superdev". Its text names the expected change and the concrete reason the work is small.
 
-- **No concrete reason** → ask no question. The calling skill goes on as without the off-ramp.
-- **"continue superdev"** → the calling skill goes on as without the off-ramp.
+- **A failed condition, or no concrete reason** → ask nothing and say nothing about the off-ramp. The calling skill goes on as without it.
+- **"continue superdev"** → the calling skill goes on as without the off-ramp, and offers it no second time in this run.
 - **"inline here"** → go to `## 3. The worktree`.
 
 ## 3. The worktree
 
 **Ignore `.superdev/`.** Applies first. Run the ignore check of `review-inline-fix.md`'s `## 1. The ignore check`, with its three outcomes.
 
-**Cut the worktree.** Applies once the ignore check passed. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`. The cut comes first, so the calling skill disposes of its intent and drafts only after it succeeded.
+**Cut the worktree.** Applies once the ignore check passed. Run `git -C <main> worktree add -b <branch> <tree> HEAD`, never `-B`.
 
-- **The command fails** (the branch exists, the directory exists, a worktree registration names the path, the ref name is invalid, or `HEAD` names no commit) → the off-ramp ends here. The calling skill removes, deletes, and writes nothing more, so every intent, record, draft, and design sketch stays as it was, except a page `/superdev:plan` created, which its **A design sketch no run reaches** removes. Its closing message ends on its Next block with a `Blocked: <what git reported>` line, and the fence holds the calling skill's own command, `/superdev:brainstorm` or `/superdev:plan`.
+- **The command fails** (the branch exists, the directory exists, a worktree registration names the path, the ref name is invalid, or `HEAD` names no commit) → the off-ramp ends here. The calling skill removes, deletes, and writes nothing more, so every intent, record, draft, and design sketch stays as it was. Its closing message ends on its Next block with a `Blocked: <what git reported>` line, and the fence holds the calling skill's own command, `/superdev:brainstorm` or `/superdev:plan`.
 - **It succeeds** → tell the operator `<tree>` and `<branch>`. Say that uncommitted changes in the invoking checkout are not carried over.
 
 ## 4. The work
 
 **Work in the worktree.** Applies to every edit, git call, and command of the inline work. The session never switches into `<tree>`. Edit every file by its absolute path under `<tree>`, run every git call as `git -C <tree>`, and run every other command in a subshell, `(cd <tree> && <command>)`, so the session's own working directory stays where it was.
 
+**Prepare the worktree.** Applies before the first test run in `<tree>`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>`, as `test-selection.md`'s **The background wait** states.
+
+- **A failed preparation** → run no test in `<tree>`. Record `not run: <the command and its reason>` as the closing run's result.
+
+**The proof.** Applies to inline work that repairs a defect or changes behavior, and to the whole of a work that mixes such a part with another kind. Write the test first and see it fail without the change, as a file run (`test-selection.md`'s `## The two commands`). Then make the change.
+
+- **No test can hold the behavior**, as in prompt prose or a repository with no test command → make the change, and keep the reason for the report.
+
+**A condition that breaks while you work.** Applies the moment the work shows that one of the four conditions fails, such as a design decision that opens. Stop the work and take `## 8. The stopped exit`.
+
 ## 5. The closing checks
 
-**Prepare, then run the changed test files.** Applies once the inline work is done. In `<tree>`, by `## 4. The work`'s subshell form, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>` when `<tree>`'s `docs/agents/verification.md` sets a `## Prepare command`. Then, from `<tree>`'s root, list the changed test files with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <cut>` in the foreground. The listing takes committed, uncommitted, and untracked test files alike. Run the listed files as `test-selection.md`'s **A run over the changed test files** states, with `<cut>` as the ref. A refusal is recorded as `not run: <its stderr>`. Run each test run and the preparation in the background, its exit status written into its output file, and wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
+**The closing run.** Applies once the inline work is done, from `<tree>`'s root by `## 4. The work`'s subshell form. Make one closing run over everything changed since `<cut>`, committed, uncommitted, and untracked. The first row that fits decides it.
 
-- **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` run in `<tree>` printing `absent` or `none`, or an empty listing** → run no test and record `not run: <reason>`, `not run: no test file` for the empty listing.
-- **A failed preparation** → record `not run: <the command and its reason>`.
+| Case | Closing run |
+|---|---|
+| `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands` prints `absent` or `none` | none: record `not run: no test command` |
+| The work repairs a defect or changes behavior | the complete selector, `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test selector --since <cut>` |
+| Docs-only or mechanical work | the changed test files, as `test-selection.md`'s **A run over the changed test files** states, with `<cut>` as the ref |
 
-## 6. The exit report
+- **The selector refuses**, because the repository declares no usable one → run the changed test files instead, and keep the refusal's reason for the report.
+- **An empty listing of changed test files** → record `not run: no test file`.
+- **A refused listing** → record `not run: <its stderr>`.
+- Run every test run in the background and wait for its end, as `test-selection.md`'s **The background wait** states.
 
-**The report.** Applies at the end of the off-ramp. Report these items.
+**The result.** Applies to a closing run that started. It is green only when it ran to its end and every failing test it names is inherited (**An inherited failure**).
+
+- **A failure the work caused** → repair it within the four conditions and make the closing run again.
+- **A failure you cannot repair**, or a run that was killed, stopped before its end, or gave no verdict → take `## 8. The stopped exit`. Never report such a run as done.
+- **A `not run: <reason>` record** → no failure. Go on to `## 6. The second look`.
+
+**An inherited failure.** Applies to a failing test you hold to be older than the work. Run its file in a scratch checkout of `<cut>`: `git -C <main> worktree add --detach <tree>-cut <cut>`, prepared as `## 4. The work` states. Remove that checkout afterwards with `git -C <main> worktree remove --force <tree>-cut`.
+
+- **It fails there too** → name it in the report as inherited and leave it. It does not count against the closing run.
+- **It passes there, or the scratch run gives no verdict** → it counts as a failure the work caused.
+
+## 6. The second look
+
+**The second look.** Applies once the closing run is green or recorded as `not run`, before any exit report. Judge the four conditions of `## 1. The criterion` again, against the real diff: `git -C <tree> diff <cut>` and every untracked file `git -C <tree> ls-files --others --exclude-standard` lists.
+
+- **All four hold** → `## 7. The successful exit`.
+- **One fails** → `## 8. The stopped exit`.
+
+## 7. The successful exit
+
+**The disposal.** Applies once the second look passed, before the report. Take each item that exists, in this order. This exit alone settles or deletes anything.
+
+1. **An intent `/superdev:plan` was seeded from** → that skill's **Settling the seeded intent**, as its **The inline settle** changes it.
+2. **`/superdev:brainstorm`'s intent file**, one this session created or a resumed draft → delete it.
+3. **`/superdev:plan`'s draft and slice draft** → delete them.
+4. **A kept design sketch** → remove its `<page>` and `<src>` (`design-sketch.md`'s `## The values`).
+5. **Each of `<sources>`** → post one comment through the store document's `## Triage record` **Comment on it** call. It says that the work was done directly on `<branch>` and is not merged yet, worded as `neutral-text.md`'s `## The rule` states. The record stays open and otherwise unchanged.
+
+- **A comment that fails, or a store document that describes no Comment on it call** → report it once and go on.
+
+**The report.** Applies after the disposal. Close per `response-shapes.md`'s `## The inline exit` with these items.
 
 - `<tree>` and `<branch>`.
 - `<cut>`.
-- The file-run outcome, or its `not run: <reason>`.
+- The proof: the test seen failing, or the reason no test can hold the behavior. Docs-only and mechanical work has no such item.
+- The closing run and its result, the reason a selector run was replaced, or the `not run: <reason>` record.
+- Each inherited failure.
+- What the disposal settled and deleted, and each record it commented on.
 - That committing, merging, `git -C <main> worktree remove <tree>`, and `git -C <main> branch -D <branch>` stay the operator's.
 - The offered review: after committing, run an ad-hoc `/superdev:review <cut>..<branch>`. A working-tree review from the main checkout sees the ignored worktree as empty.
+
+## 8. The stopped exit
+
+**Keep everything.** Applies to every stop after the cut. `<tree>`, `<branch>`, the intent, the drafts, and the design sketch stay as they are. Post no comment to any record.
+
+- **A stop that began at `/superdev:brainstorm` §6** → set the intent file to `status: ready`, so `/superdev:plan` offers it.
+
+**The next command.** Applies to every stop after the cut. Name `/superdev:plan "<what the work is> (inline branch <branch>)"`, with `<what the work is>` as one line that holds no double quote. `/superdev:plan` reads the branch and the worktree from that form.
+
+**The report.** Applies to every stop after the cut. Close per `response-shapes.md`'s `## The stopped inline exit` with these items.
+
+- What stopped the work: the condition that failed and why, or the closing run and its result. State that the work is not done.
+- `<tree>` and `<branch>`, both always, and whether `<tree>` holds uncommitted changes.
+- `<cut>`.
+- Each inherited failure.
+- The intent, the drafts, and the design sketch that stay.
