@@ -452,7 +452,7 @@ test('Each slice-store section only the automated workflow uses says so without 
   const NOTE = /\nOnly the automated workflow uses this (section|document),\s+and\s+it\s+gives\s+no\s+permission\s+to\s+[^.]+\s+unasked\./;
   for (const backend of ['github', 'forgejo', 'jira']) {
     const sections = shipped(`references/issue-tracker-${backend}.md`).split(/^(?=## )/m);
-    for (const name of ['Claim', 'Release', 'Triage record', 'Intent record', 'Untriaged item', 'Run state', 'Definition of Done ticks']) {
+    for (const name of ['Claim', 'Release', 'Triage record', 'Intent record', 'Untriaged item', 'Run state', 'Definition of Done ticks', 'Status workflow', 'When a skill says']) {
       const section = sections.find((s) => s.startsWith(`## ${name}`));
       assert.match(section, NOTE, `issue-tracker-${backend}.md ## ${name}`);
     }

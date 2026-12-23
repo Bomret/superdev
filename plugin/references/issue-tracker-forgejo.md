@@ -349,6 +349,8 @@ carries a snapshot.
 
 ## Status workflow (Forgejo has open/closed + labels — no custom states)
 
+Only the automated workflow uses this section, and it gives no permission to move or close an issue unasked.
+
 The implementation run moves each issue at every lifecycle point:
 
 | Canonical | Forgejo state | How |
@@ -365,6 +367,8 @@ label through the merge, and closes once, when the wrap-up step runs. Every labe
 back (*tea conventions*).
 
 ## When a skill says "load slices from the store"
+
+Only the automated workflow uses this section, and it gives no permission to start work on a slice unasked.
 
 The feature's issues are listed by label (**List feature slices**), each read with **Read a slice**, and each
 slice's blockers parsed from its `**Depends on:**` body lines, or read through **List a slice's native

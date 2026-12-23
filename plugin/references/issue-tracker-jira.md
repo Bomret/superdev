@@ -459,6 +459,8 @@ a live shape that differs.
 
 ## Status workflow (fill in at setup)
 
+Only the automated workflow uses this section, and it gives no permission to move or close an issue unasked.
+
 The implementation run transitions each issue at every lifecycle point. Record the status name each
 lifecycle point maps to:
 
@@ -499,6 +501,8 @@ lifecycle point maps to:
   noted here.
 
 ## When a skill says "load slices from the store"
+
+Only the automated workflow uses this section, and it gives no permission to start work on a slice unasked.
 
 The anchor's children are JQL-searched (**List feature slices**), each read with **Read a slice**, and each
 slice's blockers taken from its "is blocked by" links of the **`depends-on` link type**.

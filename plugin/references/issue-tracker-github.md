@@ -282,6 +282,8 @@ carries a snapshot.
 
 ## Status workflow (GitHub has open/closed + labels — no custom states)
 
+Only the automated workflow uses this section, and it gives no permission to move or close an issue unasked.
+
 The implementation run moves each issue at every lifecycle point:
 
 | Canonical | GitHub state | How |
@@ -297,6 +299,8 @@ The wrap-up step closes it. A **single-slice feature has no epic**: its lone iss
 label through the merge, and closes once, when the wrap-up step runs.
 
 ## When a skill says "load slices from the store"
+
+Only the automated workflow uses this section, and it gives no permission to start work on a slice unasked.
 
 The slices are listed through **List feature slices**, each read with **Read a slice**, and each slice's
 blockers read through **Read a slice's blockers** and weighed through **Weigh an outside blocker**.
