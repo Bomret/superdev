@@ -632,7 +632,9 @@ npx vitest related --passWithNoTests {paths}
 - Where §2 asks none, the seed section names the fill-in: the triage label, a repository filter for a store shared across repositories, a `(fill in at setup)` section such as `## Definition of Done ticks` or the status workflow.
 - Applying a seed's `## Assignee` writes no assignee into a tracked document; the answer goes to the operator file.
 
-**The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question. Where `.superdev/` is not ignored, skip this write, because it would add the `.gitignore` line unasked.
+**The `.gitignore` line on re-run.** Applies to a re-run where `.superdev/` is not ignored, before any step that would add it to `.gitignore`. Ask before the line goes in. A no skips that step.
+
+**The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question.
 
 **An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it. A carried section keeps the operator's text where the `-plan` seed does not state the rule. After the write, compare the new document in the same run and make its offers before **The block on re-run**: **The tool-name diff**, then each gap, each moved rule of §0's **A moved rule** included.
 
