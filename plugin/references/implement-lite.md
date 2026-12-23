@@ -81,6 +81,8 @@ implementer subagent carries, because no agent body is loaded on this tier:
 - **A divergence's migration.** Migrate a divergence as a whole, and remove its row from the target, only in a slice
   whose `spec` names that migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write
   nothing else in the target (INV-0247).
+- **A repository document the slice edits.** Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s
+  `## The rule` states.
 - **A `mechanical` or `docs` slice** needs no new test: the existing suite is its net.
 - **The verify skill.** On a `behavior` slice, with a skill path the run read (`skills/implement/SKILL.md`'s **The
   config**), follow `verify-skill.md`'s `## Following the skill` before the slice's `merged` write, its **Stop on

@@ -53,6 +53,7 @@ The dispatch hands you compressed recon maps, or `small repo — explore directl
 - **Map a small repo yourself** with `Glob`, `Grep`, and `Read`, economically.
 - **Seed the root `AGENTS.md`**: purpose, structure map, stack, working rules, and a "need something, read this" index, in present-tense state-of-the-world prose.
 - **Add a child `AGENTS.md` only at a genuine durable boundary**: a subtree with rules of its own that do not fit the root. Default to root-only and prefer few files. Scaffold no empty child.
+- **Word what you seed** → the files you write here take `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` from the first write.
 - **Propose `CONTEXT.md` candidates only.** Read `${CLAUDE_PLUGIN_ROOT}/references/domain-modeling.md` (``### Glossary → `CONTEXT.md` ``) and apply its filter: terms specific to this project's domain, never general programming concepts. Commit no `CONTEXT.md`: `## Report` carries them. The controller confirms the set with the user and re-dispatches you with the approved set to write and commit. Where no term survives, propose none.
 - **Mine existing docs as input.** Summarize and link the repo's `README` and `docs/` from the seeded `AGENTS.md`. Duplicate none of their content.
 - **Judge each existing doc before you lean on it.** Mine an accurate one for facts. Treat a badly written one as a source of questions to verify against the code, because reworking it costs what writing fresh costs. Preserve no passage because it was already there.

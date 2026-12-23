@@ -265,13 +265,15 @@ test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL
 
 // ADR 0348, INV-0269: the tool-neutral rule covers the repository documents too, and every writer reaches it.
 const shipped = (rel) => fs.readFileSync(path.join(plugin, rel), 'utf8');
-// The text of the concept or bullet in `rel` that opens with `lead`, up to the next blank line.
+// The text of the concept or bullet in `rel` that opens with `lead`. A bullet ends at the next bullet or blank line,
+// and a concept, its list included, at the next concept or heading.
 const block = (rel, lead) => {
   const text = shipped(rel);
   const at = text.indexOf(lead);
   assert.ok(at >= 0, `${rel} holds ${lead}`);
-  const end = text.indexOf('\n\n', at);
-  return text.slice(at, end < 0 ? text.length : end);
+  const rest = text.slice(at);
+  const end = rest.search(lead.startsWith('- ') ? /\n(- |\n)/ : /\n\n(\*\*|#)/);
+  return end < 0 ? rest : rest.slice(0, end);
 };
 
 test('neutral-text.md governs every repository document superdev writes, and its leave-alone clause exempts none of them (ADR 0348).', () => {
@@ -282,4 +284,18 @@ test('neutral-text.md governs every repository document superdev writes, and its
   }
   assert.ok(governs.includes('repository document'), 'What it governs names the repository documents');
   assert.ok(block('references/neutral-text.md', '**What it leaves alone.**').includes('no pull request, and no repository document'), 'a repository document is not left alone');
+});
+
+test('Each writer of a repository document reaches neutral-text.md where it composes: plan captures, the doc pass on every route, setup, and a builder (ADR 0348).', () => {
+  const writers = [
+    ['skills/plan/SKILL.md', '**The wording of a capture.**'],
+    ['references/doc-pass.md', '**The wording of a document.**'],
+    ['agents/doc-writer.md', '- **Word what you seed**'],
+    ['references/document-procedure.md', '- **A denied `doc-writer`**'],
+    ['skills/setup/SKILL.md', '**The wording of a repository document.**'],
+    ['agents/implementer.md', '- **A repository document you edit**'],
+    ['references/implement-lite.md', '- **A repository document the slice edits.**'],
+    ['references/review-scope-denials.md', '- **Attended** → apply the fix inline yourself'],
+  ];
+  for (const [rel, lead] of writers) assert.ok(block(rel, lead).includes('neutral-text.md'), `${rel} ${lead} names neutral-text.md`);
 });
