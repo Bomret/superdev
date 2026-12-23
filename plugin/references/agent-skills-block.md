@@ -1,0 +1,85 @@
+# Agent skills block
+
+This file owns the **Agent skills block** (`CONTEXT.md`) of a repository's root instruction file: what it states, where
+its facts come from, and where it stands (ADR 0348, INV-0273). A coding agent that reads only that file works from the
+block.
+
+## The copy
+
+**A derived copy.** Applies to every write of the block. The documents under `docs/agents/` own every project rule.
+Take each statement of the block from the document that owns its topic, and change the block to match that document,
+never the document to match the block.
+
+**The extent.** Applies to finding the block. It opens at the heading `## Agent skills` and ends at the next level-1 or
+level-2 heading outside a fence, or at the end of the file. Its topics are level-3 headings.
+
+## The content
+
+**The wording.** Applies to every sentence of the block. Word it as `neutral-text.md`'s `## The rule` states, in plain
+words that a reader new to the team understands. Explain a workflow term where you use one. State the rule, and leave
+each call recipe in the document that holds it. Name a credential by its variable name alone.
+
+**The form.** Applies to a block you write. Keep the headings, their order, and the fixed sentences, and fill each
+`<…>` from the owning document.
+
+```markdown
+## Agent skills
+
+The project's rules for everyone who works in this repository, coding agents included. Each section names the document
+its rules come from. An automated workflow with its own steps follows the linked documents where the two differ.
+
+### Branches and pull requests
+
+Cut each branch from `<base branch>`. <What the pull request posture asks for, on which host and remote.> See
+`docs/agents/code-management.md`.
+
+### Commit messages
+
+<The commit rule in plain words.> Example: `<the commit example>`. See `docs/agents/code-management.md`.
+
+### Tickets
+
+Tickets live in <the tracker>. To file one, open a plain issue with a title and a description<, plus what the tracker
+requires>. Add no label and set no status, because those mark planned work. See `docs/agents/issue-tracker.md`.
+
+### Tests
+
+<Each test command, and when to run it.> See `docs/agents/verification.md`.
+
+### Documentation
+
+<The documentation convention.> See `docs/agents/documentation.md`.
+
+### Knowledge base
+
+<Where it is, or "None.">  See `docs/agents/knowledge-base.md`.
+
+### Toolchain
+
+<The package manager and key commands.> See `docs/agents/toolchain.md`.
+
+### Deployment
+
+<What deploys, and that you run a deploy command only when the operator asks for it.> See
+`docs/agents/deployment.md`.
+```
+
+**The topics.** Applies to each section of the block.
+
+| Topic | Owner | It states |
+|---|---|---|
+| Branches and pull requests | `docs/agents/code-management.md` | the base branch, and the pull request posture as the act it asks for: open a draft, open a ready pull request, or push the branch and leave the pull request to a person |
+| Commit messages | `docs/agents/code-management.md` `## Commit messages` | the rule, with one example |
+| Tickets | `docs/agents/issue-tracker.md` | where tickets live, how to file a plain one, and the credential's variable name where the document records one |
+| Tests | `docs/agents/verification.md` | the full test command, the narrower command where one is declared, and the command that prepares a fresh checkout |
+| Documentation | `docs/agents/documentation.md` | one or two lines: the convention and the writing standard |
+| Knowledge base | `docs/agents/knowledge-base.md` | one or two lines: where it is, or none |
+| Toolchain | `docs/agents/toolchain.md` | one or two lines: the package manager and the key commands |
+| Deployment | `docs/agents/deployment.md` | one or two lines: what deploys and who runs it |
+
+**Tickets.** Applies to the Tickets topic. A plain issue is one the tracker's status survey lists as untriaged: it
+carries no workflow label or status, and no `[triage] ` or `[intent] ` title prefix.
+
+- **A Jira store** → name the project and the issue type to pick, which is the default type of the triage-record role.
+  Where the document records a repository component, the issue takes that component, and without it the survey does not
+  list it.

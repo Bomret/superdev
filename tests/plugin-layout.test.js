@@ -337,3 +337,20 @@ test('A target is marked by document: target-architecture alone, so a file with 
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
   assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
 });
+
+const BLOCK_REF = 'references/agent-skills-block.md';
+// The fenced form of the block the reference shows.
+const blockForm = () => shipped(BLOCK_REF).match(/```markdown\n(## Agent skills\n[\s\S]*?)\n```/)[1];
+
+test('The Agent skills block has one owner that states each topic, its owning document, the precedence line, and no tool name (ADR 0348).', () => {
+  const owners = block(BLOCK_REF, '**The topics.**');
+  for (const [topic, doc] of [['Branches and pull requests', 'code-management.md'], ['Commit messages', 'code-management.md'], ['Tickets', 'issue-tracker.md'], ['Tests', 'verification.md'], ['Documentation', 'documentation.md'], ['Knowledge base', 'knowledge-base.md'], ['Toolchain', 'toolchain.md'], ['Deployment', 'deployment.md']]) {
+    assert.ok(owners.includes(`| ${topic} | \`docs/agents/${doc}\``), `${topic} is owned by ${doc}`);
+    assert.ok(blockForm().includes(`### ${topic}\n`), `the form holds ${topic}`);
+  }
+  assert.ok(blockForm().includes('An automated workflow with its own steps follows the linked documents where the two differ.'), 'the precedence line');
+  assert.doesNotMatch(blockForm(), /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the form names no tool');
+  assert.ok(block(BLOCK_REF, '**The extent.**').includes('next level-1 or level-2 heading outside a fence'), 'the extent');
+  assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
+  assert.ok(block(BLOCK_REF, '**Tickets.**').includes('untriaged'), 'a plain issue lands untriaged');
+});
