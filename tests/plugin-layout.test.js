@@ -718,3 +718,12 @@ test('`check` adds no finding for a clean repository, superdev\'s own, or a lite
   assert.ok(recorded.includes('`recorded`'), 'listed as recorded');
   assert.ok(block(SETUP, '**The report.** Applies at the end of `check`.').includes('**The block and tool names**'), 'the report carries the findings');
 });
+
+test('`check` scans a document with no seed for tool names, and states that it scans no other file, naming the documentation audit (ADR 0348).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('a document with no seed included'), 'every document under docs/agents/');
+  const other = block(SETUP, '**Other files.**');
+  assert.ok(other.includes('every `check` report'), 'always stated');
+  assert.ok(other.includes('`docs/agents/` and the block alone'), 'the scan\'s limit');
+  assert.ok(other.includes('`/superdev:document audit`'), 'names the audit');
+});
