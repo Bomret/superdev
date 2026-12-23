@@ -622,7 +622,7 @@ test('A changed topic takes what it keeps and changes from **Operator text** alo
   const changed = block(BLOCK_REF, '**A changed topic.**');
   assert.ok(changed.includes('the proposed text **Operator text** gives'), 'one owner of the proposed text');
   assert.ok(!changed.includes('keep every other line'), 'no second rule on what stays');
-  assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** finds no difference'), 'a topic with a tool name is not left byte for byte');
+  assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** names departs from this'), 'a topic with a tool name is still offered');
 });
 
 test('A plan document a re-run writes is compared in the same run, before the block, so applying everything leaves nothing to offer.', () => {

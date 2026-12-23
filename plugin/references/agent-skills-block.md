@@ -36,8 +36,8 @@ lacks nothing. A section that does no topic's job is no part, and it stays as it
 **The topics** gives the part. Write plain words in place of a tool name in any other sentence, and keep every other line
 as it stands, the section's heading, a renamed one included, among them.
 
-**Stable text.** Applies to a topic in which **What differs** finds no difference. Leave it byte for byte, so a run that
-changes nothing leaves the block as it is.
+**Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
+nothing leaves the block as it is. A re-run's offer for a difference **What differs** names departs from this.
 
 ## Where it stands
 
