@@ -604,6 +604,7 @@ npx vitest related --passWithNoTests {paths}
 **The report.** Applies at the end of the full interview. Tell the user these things:
 
 - Setup is complete, and `/superdev:plan` and `/superdev:implement` now read these files.
+- Every file this run changed, the root file holding the `## Agent skills` block and the Claude file given the import line included.
 - They can edit `docs/agents/*.md` directly.
 - A re-run switches backends or picks up what a newer release added, by reconciling each document with its seed (§3).
 - The operator file is theirs alone and travels with no clone, so a fresh checkout configures it again or falls back to the API token's own identity.

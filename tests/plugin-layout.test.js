@@ -411,3 +411,8 @@ test('Setup\'s own templates for the verification, toolchain, and wiki documents
   const staging = block('skills/setup/SKILL.md', '**Other wiki.**').split('`## Staging`')[1];
   assert.doesNotMatch(staging.split(' - ')[0], tool, 'the Other wiki staging text');
 });
+
+test('Setup\'s closing report names every file the run changed, the block\'s root file and an imported-into Claude file included.', () => {
+  const report = block('skills/setup/SKILL.md', '- Every file this run changed');
+  assert.ok(report.includes('the root file holding the `## Agent skills` block') && report.includes('the Claude file given the import line'), 'the report covers both');
+});
