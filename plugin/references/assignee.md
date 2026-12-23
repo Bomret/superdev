@@ -73,6 +73,8 @@ inside a submodule. `scope.js root <slug>` prints a run root and resolves no mai
 
 ### Resolving the assignee
 
+**Moved rule name:** No file, no `issue-tracker` key, or no `assignee`
+
 **Resolving the assignee.** Applies to every issue create.
 
 - **No file, no `issue-tracker` key, or no `assignee`** → resolve the API token's own identity, or its CLI login's

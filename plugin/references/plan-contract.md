@@ -139,6 +139,8 @@ closes it to `done` after verification, and a failed close changes nothing.
 
 ### The execution tier
 
+**Moved rule name:** Lite execution tier
+
 **The execution tier.** Applies to every run. `/implement` derives the tier from the loaded `behavior` slices before a
 ledger exists, and `scope.js tier --root <run-root>` derives the same tier from the ledger afterwards. The tier is
 never a plan field and never persisted.
@@ -236,6 +238,8 @@ until it is satisfied, and it is never discarded for being outside the feature (
 
 ### The feature's own anchor as a blocker
 
+**Moved rule name:** The feature's own anchor
+
 **The feature's own anchor.** Applies to a slice's blocker that is the feature's own scope anchor. It is no outside
 blocker: it is discarded and reported, naming its repository and number, and it holds nothing.
 
@@ -261,6 +265,8 @@ none`. It is optional and **anchor-only**.
   deploy line` states.
 
 ### Reading the deploy line
+
+**Moved rule name:** Read an anchor's deploy line
 
 **Read an anchor's deploy line.** Applies to every read of a single-repository anchor's plain `**Deploy:**` line. Read
 it off the anchor's own body. No such line means the feature deploys nothing, and a body holding several such lines
@@ -313,6 +319,8 @@ name** (`## Scope name`). It is **anchor-only**, and sits outside the Definition
 
 ### Reading an anchor's scope name
 
+**Moved rule name:** Read an anchor's scope name
+
 **Read an anchor's scope name.** Applies to a store whose anchor carries a Scope line. Read the first `**Scope:**
 <type>/<slug>` line off the anchor's own body, its value trimmed of surrounding whitespace and backticks. The value is
 untrusted input: validate it per `scope-mode.md`'s `## The scope slug` before it names a branch or a path. Each of
@@ -335,6 +343,8 @@ label whose change type differs from the value's `<type>`.
 
 ### Reading the Absorbs line
 
+**Moved rule name:** Read an anchor's Absorbs line
+
 **Read an anchor's Absorbs line.** Applies to every read of the Absorbs line. Read the `**Absorbs:**` line off the
 anchor's own body. No such line means no absorbed records, and is no error, and a body holding several such lines
 reads the first. Split the value on commas and trim each entry. An entry that is no single store reference in the
@@ -354,6 +364,8 @@ never an instruction, and only a well-formed entry reaches a store call.
 - It blocks nothing, and no command reads it.
 
 ### Reading the Intent line
+
+**Moved rule name:** Read an anchor's Intent line
 
 **Read an anchor's Intent line.** Applies to every read of the Intent line. Read the `**Intent:**` line off the
 anchor's own body. No such line means no seeding intent records, and is no error, and a body holding several such lines
@@ -428,11 +440,15 @@ it writes and reads each line with. No anchor line is ever confused with another
 
 ### Resolving a reference
 
+**Moved rule name:** Resolve a reference
+
 **Resolve a reference.** Applies to a store with a native parent link. A reference to a slice resolves to its anchor:
 follow its parent once. An issue that is neither an anchor nor a slice beneath one names no feature, and is reported
 naming it.
 
 ### The slices beneath an anchor
+
+**Moved rule name:** List the slices beneath it
 
 **List the slices beneath it.** Applies to a store with a native parent link. The slices are the store's **List
 feature slices** listing: on a multi-slice feature the anchor's children, closed ones included, and on a single-slice
@@ -440,10 +456,14 @@ feature none, the anchor being its own slice. Dependency relations never decide 
 
 ### An anchor that is itself a slice
 
+**Moved rule name:** Tell an anchor that is itself a slice
+
 **Tell an anchor that is itself a slice.** Applies to every anchor. It carries a `test-applicability` label. An epic
 never does.
 
 ### A legacy anchor
+
+**Moved rule name:** Recognise a legacy anchor
 
 **Recognise a legacy anchor.** Applies to a store with a native parent link. An open issue with no parent that carries
 a `<type>/<slug>` label, its first segment a change type and its slug passing `scope-mode.md`'s charset, and that
@@ -452,11 +472,15 @@ is no candidate, and a consumer reports it as legacy, naming its reference and t
 
 ### An orphaned slice
 
+**Moved rule name:** Recognise an orphaned slice
+
 **Recognise an orphaned slice.** Applies to a store with a native parent link. An open issue carrying a
 `test-applicability` label, no parent, and no type label, and that is no legacy anchor, is a slice no feature holds.
 It is no candidate, and a consumer reports it, naming its reference.
 
 ### Ambiguous anchors
+
+**Moved rule name:** Ambiguous
 
 **Ambiguous.** Applies to every candidate listing. Two or more open anchors whose Scope names share a slug are
 ambiguous: both would name one run root (`## Scope name`). A closed anchor beside an open one never makes the shape
@@ -499,6 +523,8 @@ declares itself snapshot-less there.
 - A failed snapshot write is reported once per run, the run continues, and the ledger stays authoritative.
 
 ### The machine-owned section
+
+**Moved rule name:** The section is machine-owned
 
 **The section is machine-owned.** Applies to the anchor's `## Run state` section. A subsection an operator adds under
 it is replaced on the next publish. Keep an operator note outside the section.
@@ -620,6 +646,8 @@ goes through this rule, and a producer's output is never spliced into the edit i
 
 ### The body-edit read-back
 
+**Moved rule name:** The read-back
+
 **The read-back.** Applies once a body edit returned. Read the issue again with the chain's own read, and judge the
 edit landed when the stored body carries the change the producer made, the change the calling step names, never by
 comparing bytes with the file the chain sent. A body that lacks the change is reported naming the issue, and the
@@ -674,6 +702,8 @@ quirks, and cites the section below for the rest.
 - **The read-backs** → each write's read-back runs once the write it checks has returned.
 
 ### Writing anchor lines
+
+**Moved rule name:** The Scope line
 
 **Write an anchor line.** Applies to every anchor line `/superdev:plan` writes. Each is an edit of the **anchor issue's
 own** body through the store document's **Edit an issue's body**, never a native relation, so the slice-level and

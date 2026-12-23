@@ -79,6 +79,43 @@ const DOC = [
 ];
 const doc = put('doc.md', DOC);
 
+// Every moved rule name the contracts claim, each with the one heading that claims it (INV-0262).
+const CLAIMS = [
+  ["No file, no `issue-tracker` key, or no `assignee`", 'assignee.md', 'Resolving the assignee'],
+  ['Create only new records; never edit, close, or delete a merged slice', 'plan-authoring.md', 'Merged slices are immutable'],
+  ["Amend the epic's own body, the one sanctioned edit", 'plan-authoring.md', 'The one sanctioned amend'],
+  ["Amend the Epic's own description, the one sanctioned edit", 'plan-authoring.md', 'The one sanctioned amend'],
+  ['Recognise a legacy anchor', 'plan-contract.md', 'A legacy anchor'],
+  ['Ambiguous', 'plan-contract.md', 'Ambiguous anchors'],
+  ['Tell an anchor that is itself a slice', 'plan-contract.md', 'An anchor that is itself a slice'],
+  ['Recognise an orphaned slice', 'plan-contract.md', 'An orphaned slice'],
+  ["Read an anchor's scope name", 'plan-contract.md', "Reading an anchor's scope name"],
+  ["Read an anchor's Absorbs line", 'plan-contract.md', 'Reading the Absorbs line'],
+  ["Read an anchor's Intent line", 'plan-contract.md', 'Reading the Intent line'],
+  ["Read an anchor's deploy line", 'plan-contract.md', 'Reading the deploy line'],
+  ['Resolve a reference', 'plan-contract.md', 'Resolving a reference'],
+  ['The read-back', 'plan-contract.md', 'The body-edit read-back'],
+  ['Lite execution tier', 'plan-contract.md', 'The execution tier'],
+  ["The feature's own anchor", 'plan-contract.md', "The feature's own anchor as a blocker"],
+  ['The section is machine-owned', 'plan-contract.md', 'The machine-owned section'],
+  ['List the slices beneath it', 'plan-contract.md', 'The slices beneath an anchor'],
+  ['The Scope line', 'plan-contract.md', 'Writing anchor lines'],
+];
+
+const references = path.join(__dirname, '..', 'plugin', 'references');
+const claimedInContracts = () => fs.readdirSync(references).filter((f) => f.endsWith('.md')).flatMap((file) => {
+  let heading = null;
+  return fs.readFileSync(path.join(references, file), 'utf8').split(/\r?\n/).flatMap((line) => {
+    if (line.startsWith('### ')) heading = line.slice(4);
+    const m = /^\*\*Moved rule name:\*\* (.+)$/.exec(line);
+    return m ? [[m[1], file, heading]] : [];
+  });
+});
+
+test('Every moved rule name is claimed by exactly one contract heading.', () => {
+  assert.deepStrictEqual(claimedInContracts().sort(), [...CLAIMS].sort());
+});
+
 test('The list form prints one moved line per rule the document carries in full under a stub\'s name, keyed by section and name.', () => {
   const r = moved(seed, doc);
   assert.equal(r.ok, true, r.err);

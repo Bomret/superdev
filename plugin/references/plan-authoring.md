@@ -271,6 +271,8 @@ serves.
 
 ### Merged slices are immutable
 
+**Moved rule name:** Create only new records; never edit, close, or delete a merged slice
+
 **Merged slices are immutable.** Applies to every merged slice's issue. Append creates records for the new slices
 alone. It never edits, renumbers, closes, or deletes a merged slice's issue, and never rewrites its labels, body, or
 relations. The anchor lines that migrate when append promotes a single-slice feature, the `repair` label that moves
@@ -289,6 +291,9 @@ criteria to it, each tagged with the new slices' ids, which continue the running
 (`plan-contract.md`'s `### Criterion tags`). A criterion merged slices already satisfy is never removed.
 
 ### The one sanctioned amend
+
+**Moved rule name:** Amend the epic's own body, the one sanctioned edit
+**Moved rule name:** Amend the Epic's own description, the one sanctioned edit
 
 **Amend the epic's own body, the one sanctioned edit.** Applies to the epic of a feature that already has one. One
 edit through the store document's **Edit an issue's body** folds the interview's new criteria into the epic's
