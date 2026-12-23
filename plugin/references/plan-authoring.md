@@ -326,9 +326,10 @@ a parent relation, the former lone slice, open or closed, is linked under the ep
 ### A join edits no sibling's line
 
 **A join edits no sibling's line.** Applies to an append that joins a shared anchor (`plan-contract.md` → *A shared
-anchor*). It appends this repository's own slices and lines, and leaves every other repository's line and the
-anchor's release signal as they stand. The one edit to another repository's lines happens when the join makes the
-anchor shared: the qualify step names the first repository's component in its plain `scope` and `docs` tags, and each
+anchor*). It appends this repository's own slices and lines, plus a sibling's line only where the split test writes
+one (`plan-contract.md` → *A shared anchor*, **Ownership by tag**), and leaves every other repository's existing line
+and the anchor's release signal as they stand. The one edit to another repository's existing lines happens when the
+join makes the anchor shared: the qualify step names the first repository's component in its plain `scope` and `docs` tags, and each
 of its untagged lines takes a tag, the lone slice's store reference on a line a single-slice promotion copies and
 `scope (<first repository's component>)` on any other (`plan-extend.md`'s **Joining a shared anchor**). The active-run
 signal reads this repository's own slices only.

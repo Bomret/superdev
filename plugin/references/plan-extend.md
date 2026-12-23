@@ -23,7 +23,12 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   anchor**.
 - **The append.** Append this repository's slices under its own component, and its Definition-of-Done lines, every
   `scope` and `docs` tag qualified with this repository's component, its own `Reachable:` and `Release risk:` lines
-  included. Leave every other repository's line as it is.
+  included. Leave every other repository's line as it is. The one new line for a sibling repository is one **The
+  split** writes.
+- **The split.** Before the ownership check, apply the split test per `skills/plan/SKILL.md` §6's **The split**, which
+  writes a sibling repository's new line only where the test allows it. A sibling repository's existing line that the
+  test would split stays as it stands, because a live run there pairs its `dod.md` with the anchor by text and tag.
+  Name each unsettled one to the operator.
 - **The qualify step.** When the join makes the anchor shared (every slice before it carried one component), qualify
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
   --qualify <first repository's component>` as its producer, per paragraph with `--line` on Jira, through the store's
@@ -40,7 +45,7 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   amended Definition of Done as a shared-anchor plan. The slices map holds every repository's slices, each existing
   slice's store reference and each new slice id with its component. The edges file holds every new `depends-on` and
   every existing slice's links and `**Gate:**` lines, read from the store through **Read a slice** and **Read a
-  slice's gates**. An existing line whose owner cannot be told is retagged or asked about like a new one.
+  slice's gates**. An existing line whose owner cannot be told is split, retagged, or asked about like a new one.
 - **The release signal.** Keep it as it stands: a joining append runs no **Remove**.
 - **The active-run signal.** **An active run** below reads this repository's own slices only, so a sibling's live run
   never blocks the join.
