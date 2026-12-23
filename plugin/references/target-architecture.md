@@ -54,7 +54,7 @@ these columns:
 
 **Code today.** Applies to the whole file. The Divergences part's code-today cells are the only description of the
 current code the file holds. Every other line states the target. The slice a plan names for a divergence's migration
-removes that divergence's row. A row with an empty Migrate-by cell also goes once it is false or already resolved.
+removes that divergence's row.
 
 ## The deep-module vocabulary
 

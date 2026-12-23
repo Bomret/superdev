@@ -104,7 +104,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 **A pass the writer could not stage.** Applies, after a passed write probe (§1), to a staging path the writer could not write, or an existing page a read could not reconcile against. It is a degraded pass, and the writer's report carries the note. On a live run, write the entry too.
 
-**A stale text or a prescriptive contradiction.** Applies to each one a writer or reader report names. `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **Text the doc pass weighs** states which of them is no defect. A prescriptive contradiction goes to §5's report and, alone, holds no stage and restarts no review.
+**A stale text or a prescriptive contradiction.** Applies to each one a writer or reader report names. `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **Text the doc pass weighs** states which of them is no defect. A prescriptive contradiction alone holds no stage and restarts no review.
 
 **An observation.** Applies to a defect a writer or reader report surfaces that no slice of this scope covers and that `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test finds unrelated to the scope. Follow `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Observations` section. File the triage record yourself, at once.
 

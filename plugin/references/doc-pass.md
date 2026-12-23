@@ -123,7 +123,7 @@ leave it as it stands.
   an invariant's statement. Where the code contradicts one, report both by `file:line` and name `/superdev:plan` as the
   remedy.
 - **A comment that is right where the code is wrong** → a code defect. Leave both, and report it by `file:line` with
-  what the code does instead. The controller applies `scope-findings.md`'s `## Related defects` relation test to it.
+  what the code does instead.
 
 **What the pass leaves alone.** Applies to every correction. Leave each of these as it stands:
 
@@ -183,8 +183,7 @@ literal, statement, and test assertion stays exactly as it is.
 - **An area path, a full reconcile, an audit, and a bootstrap** → one commit.
 
 **The corrections the range did not cause.** Applies to the report of a pass over a git range. List each one apart from
-the range's own, by `file:line` with the evidence, one in a file the first commit holds included. A pass with no range
-reports one list.
+the range's own, by `file:line` with the evidence, one in a file the first commit holds included.
 
 ## Pass 2 — knowledge base
 

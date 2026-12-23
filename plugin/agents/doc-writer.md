@@ -41,7 +41,7 @@ Applies to every dispatch.
 Read `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` and perform the pass it states. It owns the content-type lens, the writing standard, the in-repo docs pass, and the knowledge-base pass with its staged pages, because the `lite` playbook's controller performs the same pass in its own context.
 
 - Perform the pass over the range or area the dispatch hands you.
-- Correct stale text in any doc and any comment of the repository as its **The search**, **Descriptive text only**, **What the pass leaves alone**, and **Reconcile the comments** state, on a fix-round dispatch too (ADR 0347).
+- A fix-round dispatch runs its stale-text rules too (ADR 0347).
 - In a marked `docs/architecture.md`, make only the edits its **The target architecture** lists, in every dispatch kind (INV-0246, INV-0247). A doc-reader finding on it that needs any other edit goes to your report unresolved.
 
 ## Bootstrap
@@ -71,7 +71,7 @@ Applies to every dispatch that changed a file. Commit your changes on the curren
 
 Applies to a dispatch that hands a range.
 
-Open only the `AGENTS.md` and doc files the changed areas touch and the files `doc-pass.md`'s **The search** hits. Find the section with `grep -n` and read at an offset and limit. Pipe noisy commands and edit from content already in context.
+Open only the `AGENTS.md` and doc files the changed areas touch, the non-Markdown files the range changes, and the files `doc-pass.md`'s **The search** hits. Find the section with `grep -n` and read at an offset and limit. Pipe noisy commands and edit from content already in context.
 
 ## Child agents
 
@@ -95,9 +95,6 @@ Return:
 
 - the docs and `AGENTS.md` files you changed, and what you deleted as stale;
 - every non-Markdown file whose comments you rewrote;
-- over a range, each correction the range did not cause, in a list of its own;
-- each edit in the target architecture with its evidence, and each path there you left for want of a successor;
-- each prescriptive text the code contradicts, and each comment that is right where the code is wrong, by `file:line`, both left unedited;
 - every doc and `AGENTS.md` file you read and left unchanged because you judged it current, by path, or, when you judged no doc relevant to the range, your reason in one line;
 - the knowledge-base pages you wrote to `docs/kb/` or staged, and under which action, or that the knowledge-base pass was skipped or none;
 - every outline entry you added to `docs/agents/knowledge-base.md`, with the reason no existing topic fit, or that you added none;

@@ -2,8 +2,6 @@
 
 **The off-ramp.** Applies to `/superdev:brainstorm` and `/superdev:plan`, at each point the skill names for an offer. Follow the sections in order, from the criterion to one of the two exits. The calling skill owns when it offers the question.
 
-**The other reader.** Applies to an ad-hoc `/superdev:review`'s inline fix. Its gate reads `## 1. The criterion` alone. `review-inline-fix.md` names each further section it borrows, with its own values.
-
 **The values.** Applies to every section.
 
 - `<slug>`: a short kebab-case name for the work, in the form `scope-mode.md`'s scope-slug rule admits.
@@ -94,7 +92,7 @@
 
 ## 7. The successful exit
 
-**The disposal.** Applies once the second look passed, before the report. Take each item that exists, in this order. This exit alone settles or deletes anything.
+**The disposal.** Applies once the second look passed, before the report. Take each item that exists, in this order.
 
 1. **An intent `/superdev:plan` was seeded from** → that skill's **Settling the seeded intent**, as its **The inline settle** changes it.
 2. **`/superdev:brainstorm`'s intent file**, one this session created or a resumed draft → delete it.
@@ -121,7 +119,9 @@
 
 - **A stop that began at `/superdev:brainstorm` §6** → set the intent file to `status: ready`, so `/superdev:plan` offers it.
 
-**The next command.** Applies to every stop after the cut. Name `/superdev:plan "<what the work is> (inline branch <branch>)"`, with `<what the work is>` as one line that holds no double quote. `/superdev:plan` reads the branch and the worktree from that form.
+**The next command.** Applies to every stop after the cut. Name `/superdev:plan "<what the work is> (inline branch <branch> from <cut>)"`, with `<what the work is>` as one line that holds no double quote. `/superdev:plan` reads the branch, the worktree, and the commit the branch was cut from in that form.
+
+- **`<sources>` holds a record** → `<what the work is>` is the first record's reference alone, which `/superdev:plan`'s **The named triage record** reads.
 
 **The report.** Applies to every stop after the cut. Close per `response-shapes.md`'s `## The stopped inline exit` with these items.
 
@@ -129,4 +129,5 @@
 - `<tree>` and `<branch>`, both always, and whether `<tree>` holds uncommitted changes.
 - `<cut>`.
 - Each inherited failure.
+- Each of `<sources>`, by reference.
 - The intent, the drafts, and the design sketch that stay.

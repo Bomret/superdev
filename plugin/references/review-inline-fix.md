@@ -53,11 +53,7 @@
 
 ## 5. The closing checks
 
-**The closing run.** Applies once the fix report is accepted. Make one run as `inline-offramp.md`'s `## 5. The closing checks` states in its **The closing run**. One item of `<list>` that names failing behavior puts the whole fix in the row for a defect.
-
-- **Every failing test is inherited**, by that section's **An inherited failure** → the run is green.
-- **Any other failing test, or a run that was killed, stopped before its end, or gave no verdict** → the run is red. Repair nothing, and go to `## 7. The cleanup`.
-- **A `not run: <reason>` record** → no failure. Go on to the second look.
+**The closing run.** Applies once the fix report is accepted. Make one run as `inline-offramp.md`'s `## 5. The closing checks` states in its **The closing run**. One item of `<list>` that names failing behavior puts the whole fix in the row for a defect. Judge the run as that section's **The result** and **An inherited failure** state, repairing nothing: a failure the work caused, or a run without a verdict, is red and goes to `## 7. The cleanup`.
 
 **The second look.** Applies once the closing run is green or recorded as `not run`. Judge the fix diff as `inline-offramp.md`'s `## 6. The second look` states.
 

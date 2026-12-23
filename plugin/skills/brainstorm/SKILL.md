@@ -76,8 +76,6 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 - **An open anchor absorbs the record** → make no early and no later off-ramp offer. Name the anchor in one line.
 - **A read that fails, or that the store document does not describe** → make no early and no later off-ramp offer when the argument names a triage record, or when no listing could tell whether it does.
 - **A record no open anchor absorbs** → the offer may be made, and the record is one of the reference's `<sources>`.
-- **An argument that names no triage record** → this concept bars no offer.
-
 **Keep the file current.** Applies once the intent file exists. Edit each point into its section in the turn it settles: the problem, a direction, a success criterion, a scope line, a commitment, or a dropped direction. You own the file during the interview, and the operator steers through the conversation.
 
 - A direction still under discussion sits under the still-open decisions.
@@ -152,7 +150,7 @@ Applies once the space has been explored. Bring the intent file to its final for
 
 **The readiness test.** Applies to the intent file. It passes once the intent has a clear problem, a stated goal, checkable success criteria, and a bounded scope, even with decisions still open. An intent with no **Goal** line fails it.
 
-**The off-ramp check.** Applies once the readiness test passes, before `status: ready` is set, in a run whose operator declined no early offer. Check the conditions of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion` against the agreed scope. When they hold and §0's **A named triage record** allows the offer, ask that reference's question in place of the hand-off.
+**The off-ramp check.** Applies once the readiness test passes, before `status: ready` is set. Check the conditions of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion` against the agreed scope. When they hold and §0's **A named triage record** allows the offer, ask that reference's question in place of the hand-off.
 
 - **"continue superdev"**, or no question asked → **A ready intent** below.
 - **"inline here"** → follow the reference from its `## 3. The worktree` to one of its two exits. After a successful cut, write no intent record. The reference's exits decide what happens to the intent file and its page, a resumed draft's included.
