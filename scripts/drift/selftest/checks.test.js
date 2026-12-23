@@ -161,6 +161,11 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'references/AGENTS.md leaves no backend seed — the `no-tool-named-template` check would read none',
     'no-tool-named-template: an empty seed set prints its own message',
   );
+  assert.equal(
+    formatGap(byId('no-tool-named-template'), { source: 'plugin/references/x.md', noFence: true }),
+    'plugin/references/x.md holds no fenced line — the `no-tool-named-template` check would read no template there',
+    'no-tool-named-template: a template file with no fence prints its own message',
+  );
   for (const [id, [gap, line]] of Object.entries(OWN_LINES)) {
     assert.ok(byId(id), `${id} is a registered check`);
     assert.equal(formatGap(byId(id), gap), line, `${id}: a gap prints the check's own message`);

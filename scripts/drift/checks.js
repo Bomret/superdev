@@ -418,10 +418,12 @@ module.exports = [
   },
   {
     id: 'no-tool-named-template',
-    ok: 'no backend seed and no document template setup writes names superdev, its scripts or plugin files, or its decision records (INV-0269)',
+    ok: 'no backend seed and no document template setup writes names superdev, its script, hook, agent, module, skill, or reference files, or a decision or invariant id (INV-0269)',
     run: scanNoToolNamedTemplate,
-    format: (g) => (g.noSeeds
-      ? `${g.source} leaves no backend seed — the \`no-tool-named-template\` check would read none`
-      : `${g.source}:${g.line} names \`${g.name}\` in a document template — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`),
+    format: (g) => {
+      if (g.noSeeds) return `${g.source} leaves no backend seed — the \`no-tool-named-template\` check would read none`;
+      if (g.noFence) return `${g.source} holds no fenced line — the \`no-tool-named-template\` check would read no template there`;
+      return `${g.source}:${g.line} names \`${g.name}\` in a document template — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`;
+    },
   },
 ];
