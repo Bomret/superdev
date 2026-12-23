@@ -135,8 +135,8 @@ the feature's identity.
 - **List the candidates.** The live features: one open-issue listing,
   `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, which
   returns each issue's parent beside its labels, so no read per issue is made. Keep each issue that carries a
-  type label and has no parent: each is an open scope anchor, named by its `#<n>`, its Scope name read through
-  **Read an anchor's scope name**. A bare `docs` label or an `area/api` label is no type label, and makes no
+  type label and has no parent: each is an open scope anchor, named by its `#<n>`, its Scope name read off the
+  `**Scope:**` line in its body. A bare `docs` label or an `area/api` label is no type label, and makes no
   issue a candidate. A closed anchor is a finished feature: a consumer handed its `#<n>` reads it with **Read
   a slice**, and its `state` says it is closed.
 - **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
@@ -246,7 +246,8 @@ Only the automated workflow uses this section, and it gives no permission to tri
 
 An **Untriaged item** is an open issue whose `labels` array carries no type label, no `test-applicability`
 label (`behavior`, `mechanical`, or `docs`), no `<triage>` label, and no `<intent>` label. A label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy
-anchor (**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
+anchor, an open issue with no parent that carries a `<type>/<slug>` label and no type label, is reported as
+legacy, never as untriaged.
 
 - **List them.** `GET /repos/<owner>/<repo>/issues?state=open&sort=created&direction=asc`, pull requests
   skipped, paged to the end, keeping the issues the rule above matches. The order is oldest first.

@@ -193,7 +193,7 @@ issue of a type no role allows is skipped by every listing below.
   `key` reads it with **Read a slice**.
 - **Read an anchor's scope name.** The `**Scope:**` line off the anchor's own description, read through
   **Read an anchor line**, which strips a value's enclosing backticks.
-- **Recognise an orphaned slice.** It is an issue of a type the *Slice* role allows.
+- **Recognise an orphaned slice.** Only an issue of a type the *Slice* role allows can be one.
 - **List the repair anchors.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND labels
   = "repair"` (plus the component clause), in every status, and
   `fields=summary,description,status,labels,issuetype`, paged per **Paging**. Each result is a repair's
@@ -245,7 +245,7 @@ issue of a type no role allows is skipped by every listing below.
   running the automated workflow's setup again as the remedy. Only the conducting step and the status report
   make this call; every other call keeps the own-component clause, so no other step reads a sibling's slice
   as this repository's own.
-- **Ambiguous.** An anchor not done reads as open. Where ambiguous
+- **Ambiguous.** For this verdict, an anchor not done reads as open. Where ambiguous
   anchors sit in different repositories, which the sibling listing can show, the verdict names each anchor by
   its `key` and all of its component names (`fields.components[].name`).
 
@@ -398,8 +398,9 @@ Only the automated workflow uses this section, and it gives no permission to tri
 An **Untriaged item** is an open issue of an allowed type (any role) whose `fields.labels` carries no type
 label, no `test-applicability` label (`behavior`, `mechanical`, or `docs`), and no
 `<triage>` or `<intent>` label, and whose `fields.summary` carries no `[triage] ` or `[intent] ` prefix. A
-label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy anchor
-(**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
+label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy anchor, an open
+issue with no parent that carries a `<type>/<slug>` label and no type label, is reported as legacy, never as
+untriaged.
 
 - **List them.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND statusCategory !=
   Done` (plus the component clause) `ORDER BY created ASC` and `fields=summary,labels,created,issuetype`,
