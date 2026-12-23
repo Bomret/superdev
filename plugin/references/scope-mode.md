@@ -174,6 +174,29 @@ checkout, `<run-root>/scopetree`, as `git -C <run-root>/scopetree ...`. The invo
 (`plan-contract.md` → *A shared anchor*). A relative path resolves against the scopetree, `<run-root>/scopetree`,
 and so reaches no sibling checkout beside the invoking one. Name a sibling checkout by its absolute path.
 
+**A release tool.** Applies to every agent doing a run's work, attended, unattended, or conducted, before it runs a
+tool that computes or publishes a version and fetches or pushes release branches or tags, such as semantic-release,
+also when a script or task runner starts that tool. Run it, a dry run included, only in a separate clone, never in a
+worktree linked to the operator's repository (INV-0270).
+
+- **The clone.** Put it outside every working tree of the repository, with its remote set to the real host's URL and
+  never to the local checkout. Remove it afterwards.
+- **An unpushed commit** → fetch its branch into the clone from the local checkout by path, `git -C <clone> fetch
+  <checkout path> <branch>`, then `git -C <clone> switch -C <branch> FETCH_HEAD`. The clone's remote stays the real
+  host.
+- **No clone possible**, or a commit under test that cannot reach the clone → report the check as not run. No
+  worktree stands in for the clone.
+- **A real release** → this rule permits none, in a clone too. Publishing stays an outward-facing change for the
+  operator.
+- **A deploy target's recorded command** → outside this rule. Ship alone runs it, where `agents/ship-step.md`'s **The
+  deploy posture** states.
+- **The reason.** Linked worktrees share their branches, so a fetch in one can move the base branch the operator's
+  checkout has checked out, and that checkout then shows staged changes that reverse a shipped commit. Observed
+  2026-12-14 with semantic-release 26.0.2: a dry run in a scopetree on a feature branch ran `git fetch --tags
+  --update-head-ok -- <url> +refs/heads/main:refs/heads/main`, whose `--update-head-ok` lifts git's refusal to move a
+  branch another worktree has checked out. Reproduced 2026-12-23 with git 2.54.0 by that fetch alone: from a linked
+  worktree it staged the reversal, and from a separate clone the main checkout stayed unchanged.
+
 **The call.** Applies to every command that needs the scope checkout. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 checkout --root <run-root>`. It resolves the scope branch itself (`## The scope branch`), reads `git worktree list`
 and the ledger's `**Stage:**`, writes nothing, and prints one verdict. A `guess` or `guess-remote` branch is the branch
