@@ -95,12 +95,11 @@ config, then run state, then the rest.
 
 | Where | Target | Code today | Migrate by |
 |---|---|---|---|
-| `plugin/skills/{review,document,submit-pr,ship,verify-ship,wrap-up}/SKILL.md` | each chain step after implement runs as a step agent behind a thin entry | each step runs its whole procedure in the main loop and starts its successor through the Skill tool | feat/chain-step-agents, the step-agent slices |
-| `plugin/lib/ledger-lifecycle.js`, `run-state.js`, `plan-open.js` | run state depends on nothing above it | they require prototype-branch, push, containment, and remote | |
+| `plugin/lib/ledger-lifecycle.js`, `plan-open.js` | run state depends on nothing above it | ledger-lifecycle requires dod-gate and prototype-branch, and plan-open requires containment and push | |
 | `plugin/lib/status.js`, `abandon.js` | run state and branch reach the knowledge base only through its interface | they require kb-merge-stamp and kb-staged-page | |
 | `plugin/lib/md-sections.js` | foundation depends on nothing | it requires kb-frontmatter | |
 | `plugin/lib/config.js` | repo access and config depends only on foundation | it requires route | |
-| `plugin/lib/run-starts.js`, `trace-log.js` | run state depends on nothing above it | run-starts requires test-slots, and trace-log requires options for its verb | |
-| `plugin/lib/scope-branch.js`, `run-tree.js`, `tree-hash.js`, `ci.js`, `test-slots.js`, `push.js` | git runs through `git-spawn` | they spawn git themselves, and push re-exports git helpers | |
+| `plugin/lib/run-starts.js` | run state depends on nothing above it | it requires test-slots | |
+| `plugin/lib/scope-branch.js`, `run-tree.js`, `tree-hash.js` | git runs through `git-spawn` | they spawn git themselves | |
 | `plugin/skills/conduct/SKILL.md`, `plugin/skills/abandon/SKILL.md` | skills stay backend-agnostic | they name the Jira store and its Abandoned resolution | |
 | `plugin/lib/kb-apply.js`, `kb-backend.js`, `kb-backend-config.js`, `md-to-storage.js` | backend specifics live in the seeds | Confluence storage conversion and folder handling sit in backend-neutral code | |
