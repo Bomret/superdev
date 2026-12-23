@@ -343,14 +343,13 @@ const BLOCK_REF = 'references/agent-skills-block.md';
 // The fenced form of the block the reference shows.
 const blockForm = () => shipped(BLOCK_REF).match(/```markdown\n(## Agent skills\n[\s\S]*?)\n```/)[1];
 
-test('The Agent skills block has one owner that states each topic, its owning document, the precedence line, and no tool name (ADR 0348).', () => {
+test('The Agent skills block has one owner that states each topic, its owning document, and the precedence line (ADR 0348).', () => {
   const owners = block(BLOCK_REF, '**The topics.**');
   for (const [topic, doc] of [['Branches and pull requests', 'code-management.md'], ['Commit messages', 'code-management.md'], ['Tickets', 'issue-tracker.md'], ['Tests', 'verification.md'], ['Documentation', 'documentation.md'], ['Knowledge base', 'knowledge-base.md'], ['Toolchain', 'toolchain.md'], ['Deployment', 'deployment.md']]) {
     assert.ok(owners.includes(`| ${topic} | \`docs/agents/${doc}\``), `${topic} is owned by ${doc}`);
     assert.ok(blockForm().includes(`### ${topic}\n`), `the form holds ${topic}`);
   }
   assert.ok(blockForm().includes('An automated workflow with its own steps follows the linked documents where the two differ.'), 'the precedence line');
-  assert.doesNotMatch(blockForm(), /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the form names no tool');
   assert.ok(block(BLOCK_REF, '**The extent.**').includes('next level-1 or level-2 heading outside a fence'), 'the extent');
   assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
   const tickets = blockForm().split('### Tickets\n')[1].split('### ')[0];
@@ -412,14 +411,12 @@ test('The documentation pass and its reader treat the block as a derived copy of
   assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');
 });
 
-test('Setup\'s own templates for the verification, toolchain, and wiki documents and for the verify skill name no tool.', () => {
-  const tool = /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i;
+test('Setup carries fenced toolchain, verification, and verify-skill templates, and its Other wiki staging text names no tool.', () => {
   const fences = (rel) => [...shipped(rel).matchAll(/^(`{3,})markdown\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]);
   const templates = [...fences('skills/setup/SKILL.md'), ...fences('references/verify-skill.md')];
-  for (const title of ['# Toolchain', '# Verification', '# Verify']) assert.ok(templates.some((t) => t.includes(title)), `${title} is checked`);
-  for (const template of templates) assert.doesNotMatch(template, tool);
+  for (const title of ['# Toolchain', '# Verification', '# Verify']) assert.ok(templates.some((t) => t.includes(title)), `${title} is fenced`);
   const staging = block('skills/setup/SKILL.md', '**Other wiki.**').split('`## Staging`')[1];
-  assert.doesNotMatch(staging.split(' - ')[0], tool, 'the Other wiki staging text');
+  assert.doesNotMatch(staging.split(' - ')[0], /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the Other wiki staging text');
 });
 
 test('Setup\'s closing report names every file the run changed, the block\'s root file and an imported-into Claude file included.', () => {
@@ -427,24 +424,25 @@ test('Setup\'s closing report names every file the run changed, the block\'s roo
   assert.ok(report.includes('the root file holding the `## Agent skills` block') && report.includes('the Claude file given the import line'), 'the report covers both');
 });
 
-// ADR 0348: the code-host, deployment, and documentation seeds name no tool.
+// ADR 0348: the code-host, deployment, and documentation seeds name no tool. The `no-tool-named-template` drift check
+// holds most tool names, so these scans match only names it passes.
 const NEUTRAL_SEEDS = ['code-management-github.md', 'code-management-forgejo.md', 'deployment.md', 'documentation.md'];
-const TOOL_NAME = /superdev|scope\.js|CLAUDE_|\bClaude\b|references\/|scripts\/|\bplugin\b|\b(?:ADR|INV)[ -]?\d{3,}/i;
+const UNSCANNED_NAME = /CLAUDE_|\bClaude\b|references\/|scripts\/|\bplugin\b/i;
 
 test('The code-host, deployment, and documentation seeds hold no tool name (ADR 0348).', () => {
   for (const seed of NEUTRAL_SEEDS) {
-    const named = shipped(`references/${seed}`).split('\n').filter((line) => TOOL_NAME.test(line));
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => UNSCANNED_NAME.test(line));
     assert.deepStrictEqual(named, [], `references/${seed}`);
   }
 });
 
 const STORE_SEEDS = ['github', 'forgejo', 'jira'].flatMap((b) => [`issue-tracker-${b}.md`, `issue-tracker-${b}-plan.md`]);
-// What names a tool in a store seed beyond TOOL_NAME: a bare command, a contract or run file, and superdev's glossary.
-const STORE_TOOL_NAME = /(?<![\w.-])\/(?:plan|implement)\b|\b(?:plan-contract|plan-authoring|store-records|assignee|run-state|dod-ticks|scope-mode|CONTEXT|dod)\.md\b/;
+// What names a tool in a store seed beyond UNSCANNED_NAME: a bare command, a run file, and superdev's glossary.
+const STORE_TOOL_NAME = /(?<![\w.-])\/(?:plan|implement)\b|\b(?:CONTEXT|dod)\.md\b/;
 
 test('The slice-store seeds hold no tool name, in prose, a call, a heredoc, or a comment (ADR 0348).', () => {
   for (const seed of STORE_SEEDS) {
-    const named = shipped(`references/${seed}`).split('\n').filter((line) => TOOL_NAME.test(line) || STORE_TOOL_NAME.test(line));
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => UNSCANNED_NAME.test(line) || STORE_TOOL_NAME.test(line));
     assert.deepStrictEqual(named, [], `references/${seed}`);
   }
 });

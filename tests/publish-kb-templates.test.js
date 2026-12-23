@@ -456,9 +456,10 @@ test('this repository\'s own GitHub wiki templates clone, change, and push the w
   assert.doesNotMatch(seed, /GH_TOKEN|GITHUB_TOKEN|Authorization|curl/, 'the seed names no token env var, header, or curl');
 });
 
-// A tool name per plugin/references/neutral-text.md. The seeds are copied into a consumer repository, so neither their
-// prose, their templates, nor the messages and wiki commits those templates write may hold one (INV-0269).
-const TOOL_NAME = /superdev|scope\.js|publish-kb|kb-patch|md-to-storage|doc-writer|CLAUDE_PLUGIN|\b(?:ADR|INV)[- ]\d/i;
+// The seeds are copied into a consumer repository, so neither their prose, their templates, nor the messages and wiki
+// commits those templates write may hold a tool name (INV-0269). The `no-tool-named-template` drift check holds the
+// others; it passes these names written without a file extension.
+const TOOL_NAME = /publish-kb|kb-patch|md-to-storage|doc-writer/i;
 
 test('no knowledge-base seed holds a tool name, and each still declares what the publishing step reads', () => {
   const expected = {
