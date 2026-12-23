@@ -169,8 +169,8 @@ reason (`reset-denials`) can carry a quote just as easily as any other bullet te
 these subcommands' own arguments keeps joining its
 positional words with spaces as it always has.
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs
-(`step` records), `scope.js test` (`start` and `run` records), and `docs restart` (its `docs-restart` record) append, and no
-verb takes a caller-chosen record; every other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
+(`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
+verbs (`consent` records) append, and no verb takes a caller-chosen record. Every other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
 `scope.js` exports only the names a requirer uses, among them
@@ -627,11 +627,12 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 - **`consent --conducted --root <run-root>`** prints `yes` where the last `consent` record after the last submit step is a `yes` and no
   ship step has been set since, else `none`: the relayed yes a conducted ship step starts on (INV-0221). `merge` under a run whose lock
   reads `conducted <session>` accepts only a `yes` read. **`consent --root <run-root> [--session <uuid>]`** prints the merge consent a scope holds as of the start of the current ship step
-  (ADR 0268, ADR 0334). The verdict is one of `typed`, `yes`, `carried`, `afk`, or `none`. It reads the `step` and `consent` records of `trace.jsonl` after the
+  (ADR 0268, ADR 0334). The verdict is one of `typed`, `yes`, `quoted`, `carried`, `afk`, or `none`. It reads the `step` and `consent` records of `trace.jsonl` after the
   last `step` record setting submit. `typed` and `yes` are a `consent` record of that source written before the current ship step began.
   `carried` means the latest ship step there ended in a `step` record blocking `ship`. A ship step ends at the first `step` record after it,
   and any end but that block withdraws a recorded consent as it withdraws carried consent. A ship step that blocks and is set again is one
-  ship step. `afk` is `afk consent`'s verdict for the run's own slug, read only where `--session` names a session id. A trace that differs
+  ship step. `quoted` is a `consent` record of that source with no withdrawing event after it. It counts from its record on, before the
+  submit step and while a ship step runs included (ADR 0345, INV-0271). `typed` and `yes` win over it, and it wins over `carried`. `afk` is `afk consent`'s verdict for the run's own slug, read only where `--session` names a session id. A trace that differs
   from the digest sidecar prints `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
   records nothing. `/superdev:review` and `/superdev:document` ask it before they start `/superdev:ship` on a scope at `submitted`. The code
   lives in `plugin/lib/consent.js`, over `readTrace`, `run-digest.js`'s `readSide` and `stateOf`, and `afk-record.js`'s `coversScope`.
@@ -647,12 +648,22 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   is the newest active one naming the session and the transcript shows the prompt as a typed entry written since it (INV-0266). A pending
   record with no session names none. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
   again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
-- Both verbs live in `plugin/lib/consent-record.js`. The `consent` record kind is written only by these two verbs.
-- **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`** is the one way a scope's pull request reaches the
+- **`consent quote --root <run-root> --session <uuid> --message-file <path>`** writes a `consent` record of `op` `record` and source
+  `quoted` (ADR 0345, INV-0271). The file holds the operator's whole message. The verb records it only where the session's transcript
+  holds an equal message or own-words card answer the operator typed, and looks again for up to 3 seconds. It finds the transcript by
+  session id under the projects of the main working tree, its ancestors, and its worktrees. The record holds the entry's id and time and
+  no message text. It refuses a run a conductor holds, a stage outside `implementing` to `submitted`, a message the `consent` hook records
+  itself, a message already used, and one older than the last withdrawing event. A used message is listed in
+  `<main working tree>/.superdev/consent/used.json`, by id and time, and stays listed after the run closes. The verb takes that
+  directory's lock before the run lock.
+- `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, and `consent quote` in `plugin/lib/consent-quote.js`.
+  Only these verbs write the `consent` record kind.
+- **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
-  merge consent as `consent --root` does and refuses where none is recorded. It refuses under a conductor's stop. Under a run lock
-  reading `conducted <session>`, it accepts only a `yes` read. It then runs the pinned-merge script of the base branch's
+  merge consent as `consent --root` does, as its last check before the script, and refuses where none is recorded. `--unattended` reads
+  no quoted consent. It refuses a stage other than `submitted`, and it refuses under a conductor's stop. Under a run lock
+  reading `conducted <session>`, it accepts only a `yes` read, and it refuses a quoted consent under any conducted lock. It then runs the pinned-merge script of the base branch's
   `docs/agents/code-management.md` `## Merge` section under `sh`. The script takes the pull request number, the tested tip, and the title
   as `$1`, `$2`, and `$3`. The verb writes no run file. Exit 0 is merged. Exit 3 is a host refusal, with the host's message on stdout.
   Exit 4 is no answer. Exit 1 is any other failure, and exit 2 a refusal before the script ran. The code lives in `plugin/lib/merge.js`,

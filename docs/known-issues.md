@@ -743,3 +743,29 @@ session on the main working tree as where to run it.
 Verified 2026-12-19, on desktop app 19.39161.4 with its bundled Claude Code 2.1.353: the guard's hook reads in the app
 bundle's `app.asar`, matcher `Edit|Write|MultiEdit|NotebookEdit`, and classifies a refused path as `base_checkout` or
 `sibling_worktree`. Triage record #1045 records the observed refusal of an inline fix's implementer.
+
+## The transcript's entry shapes are undocumented, and a quoted consent rests on them
+
+Claude Code documents no format for its session transcripts (`<config dir>/projects/<project>/<session id>.jsonl`). `scope.js consent
+quote` proves an approval from these shapes (ADR 0345):
+
+- **A typed message** is an entry of `type` `user` with `origin.kind` `human`. Its content is a string or a list of text blocks. Claude
+  Code can put a `<system-reminder>` block before the operator's text.
+- **A typed slash command** is the same entry, rendered as `<command-message>`, `<command-name>`, and `<command-args>` elements. The
+  last one can be absent.
+- **A message typed while a turn runs** is an entry of `type` `attachment` whose `attachment` has `type` `queued_command`,
+  `commandMode` `prompt`, and `origin.kind` `human`. It does not appear again as a `user` entry. A message from another agent has the same
+  `type` with another origin and `isMeta` `true`, and a task notification has `commandMode` `task-notification`.
+- **A question card's answer** is a `user` entry with a `tool_result` block and `toolUseResult.answers` beside `toolUseResult.questions`.
+  It has no `origin`. A multi-select answer is an array or a string.
+- **A compaction summary** is a `user` entry with `isCompactSummary` and no `origin`.
+- **A forked session** copies entries with their `uuid` and `timestamp`.
+
+**Mitigation (implemented):** the verb accepts these shapes alone, and records nothing for any other entry. A changed shape then
+refuses the quote, and the operator approves through `/superdev:ship` or the ship question. The verb treats a message as used where its
+id or its time is listed, so a fork's copy gives no second consent.
+
+**Fix required at:** Claude Code, a documented transcript format or a way to ask what the operator typed.
+
+Verified 2026-12-23, on transcripts Claude Code 2.1.295 to 2.1.353 wrote: a structural read of this maintainer's local transcripts
+found each shape above. `tests/scope-consent-quote.test.js` builds its fixtures from them.

@@ -1,8 +1,8 @@
 'use strict';
 
 // consent.js: the `consent --root` verb, the merge consent kind a scope holds, read from its run trace and the afk record: `typed`, `yes`,
-// `carried`, `afk`, or `none` (ADR 0263, ADR 0268, ADR 0334, INV-0196). The verb reads and writes nothing. `consent pending` and `consent record`,
-// which write the `consent` trace records this verb reads, live in `consent-record.js`.
+// `quoted`, `carried`, `afk`, or `none` (ADR 0263, ADR 0268, ADR 0334, ADR 0345, INV-0196). The verb reads and writes nothing. `consent pending` and
+// `consent record` in `consent-record.js` and `consent quote` in `consent-quote.js` write the `consent` trace records this verb reads.
 
 const path = require('path');
 const { fail } = require('./refusal.js');
@@ -22,8 +22,14 @@ const lastSubmit = (records) => records.reduce((at, r, i) => (isStep(r, 'set', '
 // latest ship step after the last `step` record setting submit ended in a `step` record blocking ship, else `none`. A ship step ends at the
 // first `step` record after it: a block naming ship carries the consent, and any other end withdraws it, a recorded consent included. A
 // ship step that blocks and is set again is one ship step, so its waits never withdraw. A `consent` record written while a ship step runs is
-// no consent for that step. A recorded consent before the last submit step is withdrawn, as a carried one is.
-function judge(records) {
+// no consent for that step. A recorded consent before the last submit step is withdrawn, as a carried one is. Only `quoted` keeps to
+// `quotedState` instead. Where `quoted` is false, a quoted consent counts for nothing.
+function judge(records, quoted) {
+  const kind = judgeSinceSubmit(records);
+  return (kind === 'none' || kind === 'carried') && quoted && quotedState(records).standing ? 'quoted' : kind;
+}
+
+function judgeSinceSubmit(records) {
   const start = lastSubmit(records);
   if (start < 0) return 'none';
   let ship = null; // null: no ship step yet; 'running', 'blocked', or 'ended' for the latest one
@@ -43,21 +49,44 @@ function judge(records) {
   return held || (ship === 'blocked' ? 'carried' : 'none');
 }
 
+// Whether a quoted consent stands, and `endedAt`, the time of the last event that withdrew consent, or null (INV-0271). It reads the whole trace: a
+// quote counts from its record on, before the submit step and while a ship step runs included, and a ship step that ends in anything but its own
+// block withdraws it. A ship step set again over a running one is that step again.
+function quotedState(records) {
+  let running = false;
+  let standing = false;
+  let endedAt = null;
+  for (const r of records) {
+    if (r.kind === 'consent') {
+      if (r.op === 'record' && r.source === 'quoted') standing = true;
+      continue;
+    }
+    if (r.kind !== 'step') continue;
+    const setsShip = isStep(r, 'set', 'ship');
+    if (running && !setsShip && !isStep(r, 'block', 'ship')) {
+      standing = false;
+      endedAt = r.ts;
+    }
+    running = setsShip;
+  }
+  return { standing, endedAt };
+}
+
 // The relayed yes a conducted ship step starts on (INV-0221): `yes` where the last `consent` record after the last submit step is a `yes` and no
 // ship step has been set since, so a yes a ship step already started on, one that blocked included, reads `none`. Typed, carried, and afk
-// consent read `none`.
+// consent read `none`, and a quoted record changes nothing.
 function freshYes(records) {
   const start = lastSubmit(records);
   if (start < 0) return 'none';
   let fresh = false;
   for (const r of records.slice(start + 1)) {
-    if (r.kind === 'consent' && r.op === 'record') fresh = r.source === 'yes';
+    if (r.kind === 'consent' && r.op === 'record' && r.source !== 'quoted') fresh = r.source === 'yes';
     else if (isStep(r, 'set', 'ship')) fresh = false;
   }
   return fresh ? 'yes' : 'none';
 }
 
-// `consent --root` prints `typed`, `yes`, `carried`, `afk`, or `none`. A trace that differs from the digest sidecar reads `none`, and so does an
+// `consent --root` prints `typed`, `yes`, `quoted`, `carried`, `afk`, or `none`. A trace that differs from the digest sidecar reads `none`, and so does an
 // absent trace with no afk consent. Read-only verbs skip `checkRun`, so the digest comparison lives here. Afk consent reads the afk record only
 // where `--session` names a session id (the main session's, which every step dispatch carries) and the run's own slug is the scope.
 // `--conducted` prints `yes` or `none` by `freshYes` alone.
@@ -71,9 +100,14 @@ function verbConsent(cwd, root, args) {
     console.log(consentKind(cwd, root, session));
     return;
   }
+  const records = sealedTrace(root);
+  console.log(records === null ? 'none' : freshYes(records));
+}
+
+// The records of `root`'s trace, or null where the trace is absent or differs from the digest sidecar.
+function sealedTrace(root) {
   const bytes = readBytes(path.join(root, TRACE_FILE));
-  const sealed = bytes !== null && sameState(readSide(root).journal, stateOf(bytes));
-  console.log(sealed ? freshYes(readTrace(bytes.toString('utf8'))) : 'none');
+  return bytes !== null && sameState(readSide(root).journal, stateOf(bytes)) ? readTrace(bytes.toString('utf8')) : null;
 }
 
 // Whether `root`'s run lock reads `conducted <session>`: the main session conducts this run.
@@ -86,11 +120,22 @@ function conductedBy(root, session) {
   }
 }
 
-// The verdict `consent --root` prints for a validated `session` (or none): the one read the pull-request merge verb shares.
-function consentKind(cwd, root, session) {
+// Whether `root`'s run lock names a conductor, whatever its session. A lock that cannot be read counts as one, so a quoted consent fails closed.
+function conductorHolds(root) {
+  try {
+    const held = readLock(path.join(root, 'run.lock'), 'consent');
+    return held !== null && held.first.toLowerCase().startsWith('conducted ');
+  } catch {
+    return true;
+  }
+}
+
+// The verdict `consent --root` prints for a validated `session` (or none): the one read the pull-request merge verb shares. `quoted: false` reads no
+// quoted consent, as an unattended merge does.
+function consentKind(cwd, root, session, { quoted = true } = {}) {
   const bytes = readBytes(path.join(root, TRACE_FILE));
   if (bytes !== null && !sameState(readSide(root).journal, stateOf(bytes))) return 'none';
-  const kind = bytes === null ? 'none' : judge(readTrace(bytes.toString('utf8')));
+  const kind = bytes === null ? 'none' : judge(readTrace(bytes.toString('utf8')), quoted);
   return kind === 'none' && session !== undefined && afkCovers(cwd, session, path.basename(root)) ? 'afk' : kind;
 }
 
@@ -103,4 +148,4 @@ function afkCovers(cwd, session, slug) {
   }
 }
 
-module.exports = { verbConsent, consentKind, conductedBy, judge, freshYes, lastSubmit };
+module.exports = { verbConsent, consentKind, conductedBy, conductorHolds, quotedState, sealedTrace, lastSubmit };

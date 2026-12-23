@@ -47,11 +47,12 @@ function verbConsentPending(root, args) {
   appendTrace(root, { kind: 'consent', op: 'pending', question, yes, session: session.toLowerCase() });
 }
 
-// The pending record standing in `records`: the last `pending` after the last submit step, with no `record` after it. Null where there is none.
+// The pending record standing in `records`: the last `pending` after the last submit step, with no `record` after it but a quoted one, which answers
+// no question. Null where there is none.
 function activePending(records) {
   let pending = null;
   for (const r of records.slice(lastSubmit(records) + 1)) {
-    if (r.kind !== 'consent') continue;
+    if (r.kind !== 'consent' || r.source === 'quoted') continue;
     pending = r.op === 'pending' && typeof r.question === 'string' && typeof r.yes === 'string' ? r : null;
   }
   return pending;

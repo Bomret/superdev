@@ -71,8 +71,8 @@ function setup({ events = CARRIED, mainDoc } = {}) {
   write('feat(alpha): the title');
   return { cwd, root, tip, titleFile, write, argsOut: path.join(cwd, 'args.out') };
 }
-const merge = (s, { sha = s.tip, session = SESSION } = {}) =>
-  call(['merge', '--root', s.root, '--session', session, '--sha', sha, '--title-file', s.titleFile], '', s.cwd);
+const merge = (s, { sha = s.tip, session = SESSION, extra = [] } = {}) =>
+  call(['merge', '--root', s.root, '--session', session, '--sha', sha, '--title-file', s.titleFile, ...extra], '', s.cwd);
 const ran = (s) => fs.existsSync(s.argsOut);
 const withSteerFile = (text, fn) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-steer-'));
@@ -248,6 +248,51 @@ test('a conducted run merges on a recorded yes, and refuses typed and carried co
     const r = merge(s);
     assert.strictEqual(r.exitCode, 2, JSON.stringify(events));
     assert.match(r.err, /conducted/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('quoted consent merges an attended run; a conducted one and an unattended merge read no consent in it', () => {
+  const quoted = [['consent', 'quoted'], ['set', 'submit'], ['clear']];
+  const attended = setup({ events: quoted });
+  assert.ok(merge(attended).ok);
+  assert.ok(ran(attended));
+  const alone = setup({ events: quoted });
+  const refused = merge(alone, { extra: ['--unattended'] });
+  assert.strictEqual(refused.exitCode, 2);
+  assert.match(refused.err, /no recorded consent/);
+  assert.strictEqual(ran(alone), false);
+  const carried = setup({ events: [...CARRIED, ['consent', 'quoted']] });
+  assert.ok(merge(carried, { extra: ['--unattended'] }).ok, 'a quoted record hides no other kind from an unattended merge');
+  for (const holder of [SESSION, 'ffffffff-e89b-42d3-a456-426614174000']) {
+    const s = setup({ events: quoted });
+    fs.writeFileSync(path.join(s.root, 'run.lock'), `conducted ${holder}\n`);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2);
+    assert.match(r.err, /conducted/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('an unattended merge over a quoted record merges on afk consent', () => {
+  const s = setup({ events: [['consent', 'quoted']] });
+  const afk = (...argv) => call(['afk', ...argv], '', s.cwd);
+  assert.ok(afk('init', '--mode', 'auto', '--deadline', '3600', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
+  const run = /^run (\S+)$/m.exec(afk('get').out)[1];
+  assert.ok(afk('anchor', '#1', '--state', 'running', '--session', SESSION, '--run', run).ok);
+  assert.ok(merge(s, { extra: ['--unattended'] }).ok);
+  assert.ok(ran(s));
+});
+
+test('a run at any stage but submitted refuses with exit 2 whatever the consent kind', () => {
+  const kinds = [CARRIED, ...['typed', 'yes', 'quoted'].map((k) => [['set', 'submit'], ['clear'], ['consent', k]])];
+  for (const [i, stage] of ['implementing', 'merged', 'reviewed', 'documented', 'documented-unreviewed', 'shipped'].entries()) {
+    const s = setup({ events: kinds[i % kinds.length] });
+    const ledger = path.join(s.root, 'ledger.md');
+    fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('submitted', stage));
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, stage);
+    assert.match(r.err, new RegExp(`at stage ${stage}`));
     assert.strictEqual(ran(s), false);
   }
 });
