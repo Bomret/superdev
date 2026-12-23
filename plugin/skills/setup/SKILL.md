@@ -42,7 +42,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - The operator names the mode. The command sniffs nothing.
 
-**The posture.** Applies to `check`. Write no file, make no slice-store or code-host call, and start no interview. Check each present document's facts against the repository alone.
+**The posture.** Applies to `check`. Write no file, a root file and `docs/architecture.md` included, make no slice-store or code-host call, and start no interview. Check each present document's facts against the repository alone.
 
 **The verdicts.** Applies to each config document. Report one of three verdicts:
 

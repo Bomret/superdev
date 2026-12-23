@@ -727,3 +727,9 @@ test('`check` scans a document with no seed for tool names, and states that it s
   assert.ok(other.includes('`docs/agents/` and the block alone'), 'the scan\'s limit');
   assert.ok(other.includes('`/superdev:document audit`'), 'names the audit');
 });
+
+test('A check changes no file, a root file and the target architecture included (ADR 0348).', () => {
+  const posture = block(SETUP, '**The posture.** Applies to `check`.');
+  assert.ok(posture.includes('Write no file'), 'no write');
+  assert.ok(posture.includes('a root file and `docs/architecture.md` included'), 'the files the new findings read');
+});
