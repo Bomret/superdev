@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending`, `consent record`, and `consent quote` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -72,6 +72,7 @@ const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
 const libConsentRecord = () => require('../lib/consent-record.js');
 const libConsentQuote = () => require('../lib/consent-quote.js');
+const libConsentWithdraw = () => require('../lib/consent-withdraw.js');
 const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
@@ -160,7 +161,7 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
-    || (verb === 'consent' && ['pending', 'quote'].includes(rest[0]))
+    || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
@@ -573,6 +574,7 @@ function run(argv, cwd, stdinJson) {
     // `consent pending` writes one `consent` trace record registering a ship question as pending. `consent record` reads the `consent` hook's input on stdin and, only for an answer
     // or typed command the session's transcript shows (looking again for `--wait` seconds, as Claude Code writes the transcript after the hook), writes one `consent` trace record under the run lock; it fails silent and exits 0 (ADR 0334).
     // `consent quote` writes one `consent` trace record for a message the session's transcript shows the operator typed, and refuses otherwise (ADR 0345, INV-0271).
+    // `consent withdraw` writes one `consent` trace record that ends every consent standing on the run (ADR 0345, INV-0117, INV-0271).
     case 'consent': {
       if (args[0] === 'record') {
         args.shift();
@@ -581,15 +583,16 @@ function run(argv, cwd, stdinJson) {
         libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
         break;
       }
-      const sub = ['pending', 'quote'].includes(args[0]) ? args.shift() : null;
+      const sub = ['pending', 'quote', 'withdraw'].includes(args[0]) ? args.shift() : null;
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
       if (sub === 'pending') libConsentRecord().verbConsentPending(root, args);
       else if (sub === 'quote') libConsentQuote().verbConsentQuote(root, args);
+      else if (sub === 'withdraw') libConsentWithdraw().verbConsentWithdraw(cwd, root, args);
       else libConsent().verbConsent(cwd, root, args);
       break;
     }
-    // `merge` is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254): it reads the scope's consent and runs the base branch's pinned-merge script under `sh`, and writes no run file.
+    // `merge` is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254): it reads the scope's consent and runs the base branch's pinned-merge script under `sh`, and marks the script's start in the run trace.
     case 'merge': {
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`merge: --root "${root}" is not a directory`, { exitCode: 2 });

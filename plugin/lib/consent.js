@@ -2,7 +2,8 @@
 
 // consent.js: the `consent --root` verb, the merge consent kind a scope holds, read from its run trace and the afk record: `typed`, `yes`,
 // `quoted`, `carried`, `afk`, or `none` (ADR 0263, ADR 0268, ADR 0334, ADR 0345, INV-0196). The verb reads and writes nothing. `consent pending` and
-// `consent record` in `consent-record.js` and `consent quote` in `consent-quote.js` write the `consent` trace records this verb reads.
+// `consent record` in `consent-record.js`, `consent quote` in `consent-quote.js`, and `consent withdraw` in `consent-withdraw.js` write the `consent`
+// trace records this verb reads.
 
 const path = require('path');
 const { fail } = require('./refusal.js');
@@ -22,36 +23,54 @@ const lastSubmit = (records) => records.reduce((at, r, i) => (isStep(r, 'set', '
 // latest ship step after the last `step` record setting submit ended in a `step` record blocking ship, else `none`. A ship step ends at the
 // first `step` record after it: a block naming ship carries the consent, and any other end withdraws it, a recorded consent included. A
 // ship step that blocks and is set again is one ship step, so its waits never withdraw. A `consent` record written while a ship step runs is
-// no consent for that step. A recorded consent before the last submit step is withdrawn, as a carried one is. Only `quoted` keeps to
+// no consent for that step. A recorded consent before the last submit step is withdrawn, as a carried one is. A `withdraw` record ends every kind,
+// and no later block carries a consent until a new one is recorded; one recorded while that ship step still runs counts. Only `quoted` keeps to
 // `quotedState` instead. Where `quoted` is false, a quoted consent counts for nothing.
 function judge(records, quoted) {
-  const kind = judgeSinceSubmit(records);
-  return (kind === 'none' || kind === 'carried') && quoted && quotedState(records).standing ? 'quoted' : kind;
+  const { ship, held, lifted } = sinceSubmit(records);
+  if (held) return held;
+  if (quoted && quotedState(records).standing) return 'quoted';
+  return ship === 'blocked' && !lifted ? 'carried' : 'none';
 }
 
-function judgeSinceSubmit(records) {
+// The state the last submit step's successors leave: `ship`, null where no ship step has been set, else 'running', 'blocked', or 'ended' for the
+// latest one; `held`, the recorded consent standing, 'typed' or 'yes'; and `lifted`, whether a withdrawal has no `typed` or `yes` record after it.
+function sinceSubmit(records) {
   const start = lastSubmit(records);
-  if (start < 0) return 'none';
-  let ship = null; // null: no ship step yet; 'running', 'blocked', or 'ended' for the latest one
-  let held = null; // 'typed' or 'yes': the recorded consent standing
-  for (const r of records.slice(start + 1)) {
+  let ship = null;
+  let held = null;
+  let lifted = false;
+  for (const [i, r] of records.entries()) {
     if (r.kind === 'consent') {
-      if (r.op === 'record' && (r.source === 'typed' || r.source === 'yes') && ship !== 'running') held = r.source;
+      if (r.op === 'withdraw') {
+        held = null;
+        lifted = true;
+      } else if (r.op === 'record' && (r.source === 'typed' || r.source === 'yes') && (ship !== 'running' || lifted)) {
+        lifted = false;
+        if (start >= 0 && i > start) held = r.source;
+      }
       continue;
     }
-    if (r.kind !== 'step') continue;
+    if (r.kind !== 'step' || start < 0 || i <= start) continue;
     if (ship === 'running') {
       ship = r.op === 'block' && r.name === 'ship' ? 'blocked' : 'ended';
       if (ship === 'ended') held = null;
     }
     if (r.op === 'set' && r.name === 'ship') ship = 'running';
   }
-  return held || (ship === 'blocked' ? 'carried' : 'none');
+  return { ship, held, lifted };
+}
+
+// The consent kinds a withdrawal ends, as `consent withdraw` names them. A ship step running on no recorded consent holds the one its block would carry.
+function standingKinds(records) {
+  const { ship, held, lifted } = sinceSubmit(records);
+  const kinds = [held, quotedState(records).standing ? 'quoted' : null].filter(Boolean);
+  return kinds.length || lifted || (ship !== 'running' && ship !== 'blocked') ? kinds : ['carried'];
 }
 
 // Whether a quoted consent stands, and `endedAt`, the time of the last event that withdrew consent, or null (INV-0271). It reads the whole trace: a
 // quote counts from its record on, before the submit step and while a ship step runs included, and a ship step that ends in anything but its own
-// block withdraws it. A ship step set again over a running one is that step again.
+// block withdraws it, as a `withdraw` record does. A ship step set again over a running one is that step again.
 function quotedState(records) {
   let running = false;
   let standing = false;
@@ -59,6 +78,10 @@ function quotedState(records) {
   for (const r of records) {
     if (r.kind === 'consent') {
       if (r.op === 'record' && r.source === 'quoted') standing = true;
+      if (r.op === 'withdraw') {
+        standing = false;
+        endedAt = r.ts;
+      }
       continue;
     }
     if (r.kind !== 'step') continue;
@@ -81,7 +104,7 @@ function freshYes(records) {
   let fresh = false;
   for (const r of records.slice(start + 1)) {
     if (r.kind === 'consent' && r.op === 'record' && r.source !== 'quoted') fresh = r.source === 'yes';
-    else if (isStep(r, 'set', 'ship')) fresh = false;
+    else if (isStep(r, 'set', 'ship') || (r.kind === 'consent' && r.op === 'withdraw')) fresh = false;
   }
   return fresh ? 'yes' : 'none';
 }
@@ -120,13 +143,14 @@ function conductedBy(root, session) {
   }
 }
 
-// Whether `root`'s run lock names a conductor, whatever its session. A lock that cannot be read counts as one, so a quoted consent fails closed.
-function conductorHolds(root) {
+// Whether `root`'s run lock names a conductor, whatever its session. `unreadable` is the answer for a lock that cannot be read: true for a caller that
+// grants, so a quoted consent fails closed, and false for one that withdraws.
+function conductorHolds(root, unreadable = true) {
   try {
     const held = readLock(path.join(root, 'run.lock'), 'consent');
     return held !== null && held.first.toLowerCase().startsWith('conducted ');
   } catch {
-    return true;
+    return unreadable;
   }
 }
 
@@ -148,4 +172,7 @@ function afkCovers(cwd, session, slug) {
   }
 }
 
-module.exports = { verbConsent, consentKind, conductedBy, conductorHolds, quotedState, sealedTrace, lastSubmit };
+// The time of the last withdrawal, or null. A consent counts only where the operator's message or answer is newer.
+const withdrawnAt = (records) => records.reduce((at, r) => (r.kind === 'consent' && r.op === 'withdraw' ? r.ts : at), null);
+
+module.exports = { verbConsent, consentKind, conductedBy, conductorHolds, quotedState, standingKinds, withdrawnAt, afkCovers, sealedTrace, lastSubmit };

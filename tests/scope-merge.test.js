@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { call } = require('./scope-setup');
+const { call, scopePath } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
 
 const SESSION = '123e4567-e89b-42d3-a456-426614174000';
@@ -295,6 +295,75 @@ test('a run at any stage but submitted refuses with exit 2 whatever the consent 
     assert.match(r.err, new RegExp(`at stage ${stage}`));
     assert.strictEqual(ran(s), false);
   }
+});
+
+// `merge` and `consent withdraw` in processes of their own, so that they can meet.
+const apart = (s, argv) => new Promise((resolve) => {
+  cp.execFile(process.execPath, [scopePath, ...argv], { cwd: s.cwd }, (e, out, err) => resolve({ code: e ? e.code : 0, out, err }));
+});
+const mergeApart = (s) => apart(s, ['merge', '--root', s.root, '--session', SESSION, '--sha', s.tip, '--title-file', s.titleFile]);
+const WITHDRAW = (s) => ['consent', 'withdraw', '--root', s.root, '--session', SESSION];
+const withdraw = (s) => {
+  const r = call(WITHDRAW(s), '', s.cwd);
+  assert.ok(r.ok, r.err);
+  return r.out;
+};
+
+test('a merge after a withdrawal in a ship step\'s wait refuses with exit 2 and runs no script', () => {
+  for (const kind of ['typed', 'yes', 'quoted']) {
+    const s = setup({ events: [['set', 'submit'], ['clear'], ['consent', kind], ['set', 'ship']] });
+    assert.doesNotMatch(withdraw(s), /may have landed/);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, kind);
+    assert.match(r.err, /no recorded consent/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('a withdrawal says that the merge may have landed after a success, no answer, and a failure, and not after a refused merge', () => {
+  for (const [exit, warned] of [[0, true], [4, true], [9, true], [3, false]]) {
+    const s = setup({ mainDoc: doc(scripted(exit, 'echo done\n')) });
+    merge(s);
+    assert.strictEqual(/may have landed/.test(withdraw(s)), warned, `script exit ${exit}`);
+  }
+  const refused = setup({ events: [['set', 'submit'], ['clear']] });
+  assert.strictEqual(merge(refused).exitCode, 2);
+  assert.doesNotMatch(withdraw(refused), /may have landed/);
+});
+
+test('a host refusal after a call with no answer leaves the merge open: the host refuses a merged pull request too', () => {
+  const s = setup({ mainDoc: doc('[ -f args.out ] && exit 3\ntouch args.out\nexit 4') });
+  assert.strictEqual(merge(s).exitCode, 4);
+  assert.strictEqual(merge(s).exitCode, 3);
+  assert.match(withdraw(s), /may have landed/);
+});
+
+test('a withdrawal while the merge script runs says that the merge may have landed', async () => {
+  // The script says it runs, then waits for the case to release it; the bound only turns a hang into a failure.
+  const s = setup({ mainDoc: doc('touch args.out\ni=0\nwhile [ ! -f release ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done\nexit 0') });
+  const merging = mergeApart(s);
+  for (let i = 0; i < 600 && !ran(s); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(ran(s), 'the script runs');
+  assert.match(withdraw(s), /may have landed/);
+  fs.writeFileSync(path.join(s.cwd, 'release'), '');
+  assert.strictEqual((await merging).code, 0);
+});
+
+test('a withdrawal and a merge racing each other end in a refused merge or in the warning', async () => {
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    const s = setup();
+    const [merged, withdrawn] = await Promise.all([mergeApart(s), apart(s, WITHDRAW(s))]);
+    assert.strictEqual(withdrawn.code, 0, withdrawn.err);
+    const refused = merged.code === 2 && !ran(s);
+    assert.ok(refused !== /may have landed/.test(withdrawn.out), `merge exit ${merged.code}; ${withdrawn.out}`);
+  }));
+});
+
+test('an edited trace gives no consent: the merge refuses before it reseals the trace', () => {
+  const s = setup({ events: [['set', 'submit'], ['clear']] });
+  fs.appendFileSync(tracePath(s.root), step('consent', 'typed'));
+  for (let i = 0; i < 2; i++) assert.strictEqual(merge(s).exitCode, 2);
+  assert.strictEqual(ran(s), false);
 });
 
 // The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.

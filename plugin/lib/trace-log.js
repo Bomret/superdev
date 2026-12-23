@@ -24,12 +24,14 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //                 only by `scope.js test` inside a run tree, once it holds the test slot and before its command starts; no field is
 //                 caller-chosen (ADR 0316). `run-starts.js` reads it as running, ended, or ended unrecorded.
 //   step          `op` (set|clear|block) and, for `set` and `block`, `name` (the step). Written only by the step verbs.
-//   consent       `op` (pending|record) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
+//   consent       `op` (pending|record|withdraw|merging|unmerged) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
 //                 `session` (the lowercased id of the session the question is asked in; a record an earlier release wrote has none);
 //                 for `record`, `source` (typed|yes|quoted), and for `quoted` also `entry` and `at`, the id and time of the transcript
 //                 entry the operator typed, and no text of it (INV-0271). Written only by `scope.js consent pending` and `scope.js consent
 //                 record` (lib/consent-record.js), which writes it only from what the `consent` hook handed it (ADR 0334), and by `scope.js
-//                 consent quote` (lib/consent-quote.js, ADR 0345).
+//                 consent quote` (lib/consent-quote.js, ADR 0345). `withdraw` ends every consent before it, written only by `scope.js consent withdraw`
+//                 (lib/consent-withdraw.js), the one event its caller chooses (INV-0117). `merging`, a merge script's start, and `unmerged`, its
+//                 end where it surely merged nothing, are written only by `scope.js merge` (lib/merge.js). These three have no further field.
 //   docs-restart  no further field: the run's one doc-pass review restart claim (INV-0229). Written only by `docs restart`.
 // A line that does not parse to an object of one of these kinds is skipped by every reader. No CLI verb takes a
 // caller-chosen record; `trace` only reads.

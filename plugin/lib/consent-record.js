@@ -16,7 +16,7 @@ const { withRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { scanRunRoots } = require('./run-roots.js');
 const { readLock } = require('./run-lock.js');
-const { lastSubmit } = require('./consent.js');
+const { lastSubmit, withdrawnAt } = require('./consent.js');
 const { SESSION_ID_RE, configDir } = require('./session-transcript.js');
 const { drivePath } = require('./drive-path.js');
 
@@ -48,11 +48,11 @@ function verbConsentPending(root, args) {
 }
 
 // The pending record standing in `records`: the last `pending` after the last submit step, with no `record` after it but a quoted one, which answers
-// no question. Null where there is none.
+// no question, and no `withdraw`. A merge's marks leave it standing. Null where there is none.
 function activePending(records) {
   let pending = null;
   for (const r of records.slice(lastSubmit(records) + 1)) {
-    if (r.kind !== 'consent' || r.source === 'quoted') continue;
+    if (r.kind !== 'consent' || r.source === 'quoted' || r.op === 'merging' || r.op === 'unmerged') continue;
     pending = r.op === 'pending' && typeof r.question === 'string' && typeof r.yes === 'string' ? r : null;
   }
   return pending;
@@ -106,11 +106,11 @@ function promptText(entry) {
   return c.map((b) => b.text).join('');
 }
 
-// Whether the transcript shows the answer `yes` to `question` as the tool result of `toolUseId`, written at or after `since` (the pending record's `ts`).
+// The entry of the transcript that shows the answer `yes` to `question` as the tool result of `toolUseId`, written at or after `since` (the pending record's `ts`), or undefined.
 // An entry with no readable timestamp shows no answer, so an old answer replayed under a re-registered question records nothing.
 function transcriptShowsAnswer(file, toolUseId, question, yes, since) {
-  if (typeof toolUseId !== 'string' || toolUseId === '') return false;
-  return recentUserEntries(file).some((o) => {
+  if (typeof toolUseId !== 'string' || toolUseId === '') return undefined;
+  return recentUserEntries(file).find((o) => {
     const c = o.message.content;
     const result = Array.isArray(c) ? c.find((b) => b && b.type === 'tool_result' && b.tool_use_id === toolUseId) : null;
     if (!result) return false;
@@ -121,24 +121,24 @@ function transcriptShowsAnswer(file, toolUseId, question, yes, since) {
   });
 }
 
-// Whether the transcript's newest typed user entry is the operator's typed `prompt`: an entry whose text is the prompt, or, for a slash command, Claude Code's
+// The transcript's newest typed user entry where it is the operator's typed `prompt`, else undefined: an entry whose text is the prompt, or, for a slash command, Claude Code's
 // own `<command-name>` and `<command-args>` rendering of it. A skill's slash command is followed at once by a second user entry with `isMeta: true`
 // holding the skill body, which is no typed entry and is skipped. An earlier typed entry is never matched, so an old prompt cannot be replayed.
 function transcriptShowsPrompt(file, prompt) {
   const m = /^(\/\S+)(?:\s+([\s\S]*))?$/.exec(prompt.trim());
   const newest = recentUserEntries(file).filter((o) => o.isMeta !== true).pop();
   const text = newest ? promptText(newest) : null;
-  if (text === null) return false;
-  if (text.trim() === prompt.trim()) return true;
-  if (!m) return false;
+  if (text === null) return undefined;
+  if (text.trim() === prompt.trim()) return newest;
+  if (!m) return undefined;
   const args = /<command-args>([\s\S]*?)<\/command-args>/.exec(text);
-  return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim();
+  return text.includes(`<command-name>${m[1]}</command-name>`) && (args ? args[1].trim() : '') === (m[2] || '').trim() ? newest : undefined;
 }
 
-// Whether the transcript holds a typed user entry (no `isMeta`) whose text, trimmed, is `prompt` trimmed, written at or after `since` (the pending
-// record's `ts`). An entry written after it, such as a notification, leaves it standing; an entry with no readable timestamp shows nothing.
+// The newest typed user entry (no `isMeta`) whose text, trimmed, is `prompt` trimmed, written at or after `since` (the pending
+// record's `ts`), or undefined. An entry written after it, such as a notification, leaves it standing; an entry with no readable timestamp shows nothing.
 function transcriptShowsTypedSince(file, prompt, since) {
-  return recentUserEntries(file).some((o) => {
+  return recentUserEntries(file).findLast((o) => {
     if (o.isMeta === true) return false;
     const text = promptText(o);
     return text !== null && text.trim() === prompt.trim() && Date.parse(o.timestamp) >= Date.parse(since);
@@ -204,7 +204,8 @@ function attendedPending(session, runs) {
 
 const isPlain = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-// Decides what one hook input records: `{ root, source, show }` for the one run and consent kind it records, `show` the transcript check, or null.
+// Decides what one hook input records: `{ root, source, show }` for the one run and consent kind it records, `show` the read of the transcript entry
+// that proves it, or null.
 function decide(input, runs) {
   const event = input.hook_event_name;
   if (event === 'PostToolUse' && input.tool_name === 'AskUserQuestion') {
@@ -250,13 +251,17 @@ function verbConsentRecord(raw, waitSeconds = 0) {
     const decision = decide(input, runsOf(cwd));
     if (decision === null) return;
     const deadline = Date.now() + Math.min(Math.max(waitSeconds, 0), MAX_WAIT_S) * 1000;
-    while (!decision.show()) {
+    let shown;
+    while (!(shown = decision.show())) {
       if (Date.now() >= deadline) return;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, POLL_MS);
     }
     checkRun(decision.root);
     withRunLock(decision.root, () => {
-      // The pending question and the run's stage are read again under the lock, so a racing record writes one line.
+      // The pending question and the run's stage are read again under the lock, so a racing record writes one line. A message or answer older than
+      // the last withdrawal, or one with no readable time after a withdrawal, gives no consent (INV-0271).
+      const withdrawn = withdrawnAt(readRunTrace(decision.root));
+      if (withdrawn !== null && !(Date.parse(shown.timestamp) > Date.parse(withdrawn))) return;
       const again = decide(input, runsOf(cwd));
       if (again !== null && again.root === decision.root && again.source === decision.source) appendTrace(decision.root, { kind: 'consent', op: 'record', source: decision.source });
     });

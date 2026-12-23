@@ -656,8 +656,15 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   itself, a message already used, and one older than the last withdrawing event. A used message is listed in
   `<main working tree>/.superdev/consent/used.json`, by id and time, and stays listed after the run closes. The verb takes that
   directory's lock before the run lock.
-- `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, and `consent quote` in `plugin/lib/consent-quote.js`.
-  Only these verbs write the `consent` record kind.
+- **`consent withdraw --root <run-root> --session <uuid>`** writes a `consent` record of `op` `withdraw`, which ends every `typed`, `yes`,
+  `quoted`, and `carried` consent of the run in any ship state (ADR 0345, INV-0117, INV-0271). It asks for no transcript proof. A message
+  or answer counts again only where its own time is newer, `consent record`'s included, and no later `step block` or `step set ship`
+  carries a consent the withdrawal ended. A pending ship question has to be registered again. The verb prints the kinds it ended, or that
+  none stood. It says that the merge may have landed where the stage reads `shipped` or `closed`, and where a `merging` record has no
+  `unmerged` record right after it. It says so where afk consent covers the run for `--session`, which it leaves standing. It refuses a run
+  a conductor holds and a trace that cannot be written.
+- `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
+  `consent withdraw` in `plugin/lib/consent-withdraw.js`. Only these verbs and `merge` write the `consent` record kind.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
@@ -665,7 +672,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   no quoted consent. It refuses a stage other than `submitted`, and it refuses under a conductor's stop. Under a run lock
   reading `conducted <session>`, it accepts only a `yes` read, and it refuses a quoted consent under any conducted lock. It then runs the pinned-merge script of the base branch's
   `docs/agents/code-management.md` `## Merge` section under `sh`. The script takes the pull request number, the tested tip, and the title
-  as `$1`, `$2`, and `$3`. The verb writes no run file. Exit 0 is merged. Exit 3 is a host refusal, with the host's message on stdout.
+  as `$1`, `$2`, and `$3`. The verb reads the consent
+  and writes a `consent` record of `op` `merging` in one hold of the run lock, right before the script starts. It writes one of `op`
+  `unmerged` after exit 3 and after a script that could not start. It writes no other run file. Exit 0 is merged. Exit 3 is a host refusal, with the host's message on stdout.
   Exit 4 is no answer. Exit 1 is any other failure, and exit 2 a refusal before the script ran. The code lives in `plugin/lib/merge.js`,
   over `consent.js`'s `consentKind` and `conductedBy`. `agents/ship-step.md` is the one agent body that instructs it (the
   `no-base-branch-commit` drift check).
