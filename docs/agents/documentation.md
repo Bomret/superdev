@@ -17,8 +17,8 @@ concern, see `docs/agents/knowledge-base.md`.
 - **Single-source.** A derivable or shared fact (a name-list, a described behavior) lives in exactly one
   owning place. A directory is the list of its members, and each member's own file states its
   contract. Every other doc links to the owning place instead of restating the fact. The one derived copy is the
-  `## Agent skills` block of the root `AGENTS.md`: it states each rule of `docs/agents/` in full and links the
-  document that owns it. Correct the block from the document, never the document from the block.
+  `## Agent skills` block of the root `AGENTS.md`: it states the project rules of its topics and links the
+  document that owns each. Correct the block from the document, never the document from the block.
 
 ## Where decisions are recorded
 

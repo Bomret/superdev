@@ -103,7 +103,7 @@ issue is still created, and nothing is retried more than once or rolled back.
 
 **The backend specifics.** Applies to each store. The active store document's own `## Assignee` section owns the
 field name, the identifier format, and which rejection shape the backend fails with. Its `## Claim` section owns the
-whoami call, **Resolve the operator**, which the plan seed's `## Assignee` section and `/superdev:setup` cite.
+whoami call, **Resolve the operator**, which `/superdev:setup` cites.
 
 ## Claim
 

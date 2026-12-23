@@ -303,8 +303,8 @@ Cut each branch from `main`. Push it to `origin` and open a ready-for-review pul
 
 ### Commit messages
 
-Conventional Commits: a header `type(scope): subject`, where the type is the kind of change, the scope is the feature's
-short name where there is one, and the subject is in the imperative. Add a body where the change needs one. The
+Conventional Commits, with a header `type(scope): subject`. The type is the kind of change, and the scope is the
+feature's short name where there is one. The subject is in the imperative. Add a body where the change needs one. The
 pull-request title follows the same rule, because it becomes the commit message on `main` and decides the version bump.
 Example: `test(merge): cover a merge refused by the commit-msg hook`. See `docs/agents/code-management.md`.
 
@@ -318,14 +318,13 @@ Add no label and set no status, because those mark planned work. See `docs/agent
 
 While you work, run one test file: `node tests/<suite>.test.js`. Before you hand a change over, run
 `node scripts/run-tests.js --related <path>...` with the changed paths: it runs the repository's checks and every test
-file those paths reach. The full command is `node scripts/run-tests.js`. Run it at most once per branch, and only when
-the change touches code a `--related` run cannot reach. A fresh checkout needs no preparation. See
-`docs/agents/verification.md`.
+file those paths reach. The full command is `node scripts/run-tests.js`, and CI runs it on every pull request to
+`main`. A fresh checkout needs no preparation. See `docs/agents/verification.md`.
 
 ### Documentation
 
-A hierarchy of `AGENTS.md` files: read each one from the root down to the area you change, and update the nearest one
-when a rule it states changes. Prose follows the `controlled` writing standard, in American English. See
+A hierarchy of `AGENTS.md` files. Read each one from the root down to the area you change. Update the nearest one when
+a rule it states changes. Prose follows the `controlled` writing standard, in American English. See
 `docs/agents/documentation.md`.
 
 ### Knowledge base
@@ -340,8 +339,8 @@ is no build step, no linter, and no formatter. See `docs/agents/toolchain.md`.
 
 ### Deployment
 
-Nothing deploys with a change. A release (`bun run release`) covers every merged change at once, and you run it only when
-a person asks for it. See `docs/agents/deployment.md`.
+Nothing deploys with a change, and you run a deploy command only when a person asks for it. A release
+(`bun run release`) covers every merged change at once. See `docs/agents/deployment.md`.
 
 # DOX framework
 
