@@ -670,6 +670,12 @@ test('A re-run\'s report and push offer cover every file it changed, both root f
   assert.ok(block(SETUP, '- **A file setup wrote only part of**').includes('each root file the block left or entered'), 'partly written files are checked');
 });
 
+test('The two root files of a move or merge join the commit together or stay out together, so the pushed commit holds a block.', () => {
+  const partly = block(SETUP, '- **A file setup wrote only part of**');
+  assert.ok(partly.includes('two root files of **A move** or **A merge** take one answer'), 'one question');
+  assert.ok(partly.includes('both join the commit, or both stay out'), 'never one alone');
+});
+
 test('A diff or gap that touches `## Commands` passes the probes first, and a changed merge script carries its notice (ADR 0348, INV-0072).', () => {
   const commands = block(SETUP, '**A `## Commands` change.**');
   assert.ok(commands.includes('diff or a gap') && commands.includes('**The probes**'), 'the probes come first');
