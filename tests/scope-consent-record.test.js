@@ -282,6 +282,32 @@ test('A pending record with no session records nothing for a typed yes and yes f
   assert.strictEqual(verdict(roots.alpha), 'yes', 'its card answer');
 });
 
+test('A shipped run\'s pending question takes no card answer and no conducted yes.', () => {
+  const { top, roots } = repo([['alpha', 'shipped'], ['beta', 'closed']]);
+  pending(roots.alpha);
+  answered(top, { [QUESTION]: YES });
+  fs.writeFileSync(path.join(roots.beta, 'run.lock'), `conducted ${MAIN}\n`);
+  pending(roots.beta);
+  prompted(top, YES, [typedText(YES)]);
+  assert.strictEqual(verdict(roots.alpha), 'none', 'card');
+  assert.strictEqual(verdict(roots.beta), 'none', 'conducted');
+});
+
+test('A damaged or unwritable used-message memory records no yes, typed or card, and a typed ship still records.', () => {
+  for (const damage of [(file) => fs.writeFileSync(file, '{'), (file) => fs.mkdirSync(file)]) {
+    const { top, roots } = attended(['alpha']);
+    const used = path.join(top, '.superdev', 'consent', 'used.json');
+    fs.mkdirSync(path.dirname(used), { recursive: true });
+    damage(used);
+    pending(roots.alpha);
+    prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+    answered(top, { [QUESTION]: YES });
+    assert.strictEqual(verdict(roots.alpha), 'none');
+    prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha')]);
+    assert.strictEqual(verdict(roots.alpha), 'typed');
+  }
+});
+
 test('The exact yes label typed outside a conducted run from another session records nothing.', () => {
   const { top, roots } = attended(['alpha']);
   pending(roots.alpha);

@@ -4,10 +4,13 @@
 // pending` registers one ship question as pending for a run, bound to the session it is asked in. `consent record` takes the `consent` hook's input on
 // stdin and records a typed `/superdev:ship`, a yes to the pending ship question on its card, a conducted run's typed yes label, or an attended run's
 // typed yes label from the session the newest pending question names, only where the session's transcript, which Claude Code writes, shows the
-// answer or the typed prompt. It fails silent: every failure exits 0 and records nothing (INV-0009), so a failing hook fails closed at the merge.
+// answer or the typed prompt. A recorded yes lists its transcript entry as used (consent-used.js), so no quote gives that message a second consent.
+// It fails silent: every failure exits 0 and records nothing (INV-0009), so a failing hook fails closed at the merge.
 
 const fs = require('fs');
 const path = require('path');
+const { usedPath, readUsed, isUsed, writeUsed } = require('./consent-used.js');
+const { mainWorkTree } = require('./main-work-tree.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -58,12 +61,19 @@ function activePending(records) {
   return pending;
 }
 
-// Whether a question of `session` with the yes label `label` stood in `records` at the time `at`: a `pending` record written by then that no later
-// pending, record of a card or typed consent, withdrawal, or submit step had ended.
-function questionStoodAt(records, session, label, at) {
+// Whether run `run` can still take an answer to a ship question: a shipped or closed run takes none, so its question holds no yes label.
+const takesAnswer = (run) => !['shipped', 'closed'].includes(getHeader(run.lines, 'Stage'));
+
+// The pending record of `run` that a yes can answer, or null.
+const openPending = (run) => (takesAnswer(run) ? activePending(readRunTrace(run.root)) : null);
+
+// Whether a question of `session` with the yes label `label` stood on `run` at the time `at`: a `pending` record written by then that no later
+// pending, record of a card or typed consent, withdrawal, or submit step had ended, on a run that still takes an answer.
+function questionStoodAt(run, session, label, at) {
+  if (!takesAnswer(run)) return false;
   const time = Date.parse(at);
   let open = false;
-  for (const r of records) {
+  for (const r of readRunTrace(run.root)) {
     const ends = r.kind === 'consent' ? ['pending', 'record', 'withdraw'].includes(r.op) && r.source !== 'quoted' : r.kind === 'step' && r.op === 'set' && r.name === 'submit';
     if (open && ends) {
       if (time <= Date.parse(r.ts)) return true;
@@ -211,7 +221,7 @@ function attendedPending(session, runs) {
   for (const r of runs) {
     const first = lockFirst(r);
     if (first !== null && first.startsWith('conducted ')) continue;
-    const p = activePending(readRunTrace(r.root));
+    const p = openPending(r);
     if (!p || p.session !== session.toLowerCase()) continue;
     if (newest === null || Date.parse(p.ts) > Date.parse(newest.p.ts)) newest = { r, p };
   }
@@ -227,7 +237,7 @@ function decide(input, runs) {
   if (event === 'PostToolUse' && input.tool_name === 'AskUserQuestion') {
     const answers = isPlain(input.tool_response) ? input.tool_response.answers : null;
     if (!isPlain(answers)) return null;
-    const hits = runs.map((r) => ({ r, p: activePending(readRunTrace(r.root)) }))
+    const hits = runs.map((r) => ({ r, p: openPending(r) }))
       .filter(({ p }) => p && Object.prototype.hasOwnProperty.call(answers, p.question) && typeof answers[p.question] === 'string' && answers[p.question].trim() === p.yes.trim());
     if (hits.length !== 1) return null;
     const { r, p } = hits[0];
@@ -239,7 +249,7 @@ function decide(input, runs) {
     if (typed.length === 1) return { root: typed[0].root, source: 'typed', show: () => transcriptShowsPrompt(input.transcript_path, prompt) };
     if (typed.length > 1) return null;
     const hits = conductedRuns(input.session_id, runs).filter((r) => {
-      const p = activePending(readRunTrace(r.root));
+      const p = openPending(r);
       return p && prompt.trim() === p.yes.trim();
     });
     if (hits.length === 1) return { root: hits[0].root, source: 'yes', show: () => transcriptShowsPrompt(input.transcript_path, prompt) };
@@ -254,6 +264,8 @@ const MAX_WAIT_S = 60;
 const POLL_MS = 250;
 
 // `consent record`: `raw` is the hook input. Writes one `record` under the run lock where `decide` and the transcript agree, and nothing otherwise.
+// A `yes` is written only once its entry is listed as used, so a used-message memory that is damaged or cannot be written records no yes. A typed
+// ship command is never quoted, so it needs no listing and records whatever the memory holds.
 // Claude Code runs the hook before it writes the prompt, and may run it before it writes an answer, to the transcript, so `waitSeconds` lets the
 // check look again until the transcript shows what the input says; the hook passes it and runs the verb detached, so the operator's prompt never waits.
 function verbConsentRecord(raw, waitSeconds = 0) {
@@ -273,14 +285,34 @@ function verbConsentRecord(raw, waitSeconds = 0) {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, POLL_MS);
     }
     checkRun(decision.root);
-    withRunLock(decision.root, () => {
+    const main = mainWorkTree(decision.root);
+    if (main === null) return;
+    const usedFile = usedPath(main);
+    const write = () => withRunLock(decision.root, () => {
       // The pending question and the run's stage are read again under the lock, so a racing record writes one line. A message or answer older than
       // the last withdrawal, or one with no readable time after a withdrawal, gives no consent (INV-0271).
       const withdrawn = withdrawnAt(readRunTrace(decision.root));
       if (withdrawn !== null && !(Date.parse(shown.timestamp) > Date.parse(withdrawn))) return;
       const again = decide(input, runsOf(cwd));
-      if (again !== null && again.root === decision.root && again.source === decision.source) appendTrace(decision.root, { kind: 'consent', op: 'record', source: decision.source });
+      if (again === null || again.root !== decision.root || again.source !== decision.source) return;
+      const append = () => appendTrace(decision.root, { kind: 'consent', op: 'record', source: decision.source });
+      if (decision.source === 'typed') {
+        append();
+        return;
+      }
+      const used = readUsed(usedFile);
+      const proof = { id: typeof shown.uuid === 'string' ? shown.uuid : '', at: typeof shown.timestamp === 'string' ? shown.timestamp : '' };
+      if (isUsed(used, proof)) return;
+      writeUsed(usedFile, [...used, proof]);
+      if (!append()) writeUsed(usedFile, used);
     });
+    if (decision.source === 'typed') {
+      write();
+      return;
+    }
+    // The lock order is `consent quote`'s: the used-message memory's, then the run's.
+    fs.mkdirSync(path.dirname(usedFile), { recursive: true });
+    withRunLock(path.dirname(usedFile), write);
   } catch {
     // simplicity: silent by design (a failed record fails closed at the merge, INV-0009); ceiling: an operator's answer lost to a fault is asked again; upgrade: a stderr line where that bites
   }

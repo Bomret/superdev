@@ -760,12 +760,21 @@ quote` proves an approval from these shapes (ADR 0345):
   It has no `origin`. A multi-select answer is an array or a string.
 - **A compaction summary** is a `user` entry with `isCompactSummary` and no `origin`.
 - **A forked session** copies entries with their `uuid` and `timestamp`.
+- **The start directory** is the project directory's name: the path with every character outside `[A-Za-z0-9]` written as `-`, which
+  Claude Code shortens for a very long path. Entries of `type` `user`, `assistant`, `attachment`, and `system` carry the session's working
+  directory as `cwd`, which changes as the session moves, so the first `cwd` need not name the project.
 
 **Mitigation (implemented):** the verb accepts these shapes alone, and records nothing for any other entry. A changed shape then
 refuses the quote, and the operator approves through `/superdev:ship` or the ship question. The verb treats a message as used where its
-id or its time is listed, so a fork's copy gives no second consent.
+id or its time is listed, so a fork's copy gives no second consent. It looks for the transcript under the projects of this repository's
+checkouts and their ancestors, and else takes one only where an entry's `cwd` names its project and lies in this repository. A transcript it
+cannot place that way, such as one whose start directory is gone or whose project name is shortened, refuses the quote with that reason.
 
 **Fix required at:** Claude Code, a documented transcript format or a way to ask what the operator typed.
 
 Verified 2026-12-23, on transcripts Claude Code 2.1.295 to 2.1.353 wrote: a structural read of this maintainer's local transcripts
 found each shape above. `tests/scope-consent-quote.test.js` builds its fixtures from them.
+
+Verified 2026-12-23, on transcripts Claude Code 2.1.295 to 2.1.355 wrote: a read of field names and project names alone over 905 local
+transcripts found `cwd` on every `user`, `assistant`, `attachment`, and `system` entry, and in every file a `cwd` that names the file's
+project directory. In 7 files the first `cwd` named another directory. No path long enough to be shortened was observed.

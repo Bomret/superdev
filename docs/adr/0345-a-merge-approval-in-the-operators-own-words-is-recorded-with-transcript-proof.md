@@ -27,7 +27,8 @@ writes the session transcript, so a verb can check there that the operator typed
 2. **It stands from any point of an attended run.** Quoted consent outlives the submit step. The other kinds keep their
    cutoff there.
 3. **One message, one consent.** A message counts once, for one run, and only when it is newer than the last event that
-   withdrew consent.
+   withdrew consent. A yes the consent hook records counts as that once: its entry is listed as used, and where it cannot
+   be listed the yes is not recorded and ship asks.
 4. **It covers the terms standing when it was given.** The record holds the deploy posture, the deploy targets, and the
    named CI checks. Ship asks once more only where one of them differs, or where an unresolved entry stands.
 5. **A withdrawal needs no proof.** The main loop withdraws every standing consent on the operator's words, in every

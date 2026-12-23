@@ -646,7 +646,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   conducted run lock, is a prompt equal to the pending yes label after the same trim. The fourth, on a run whose lock names no conducted
   session, is a prompt equal to the pending yes label after the same trim, from the session that pending record names, where that record
   is the newest active one naming the session and the transcript shows the prompt as a typed entry written since it (INV-0266). A pending
-  record with no session names none. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
+  record with no session names none. A pending question of a run at `shipped` or `closed` takes no answer. A `yes` lists its transcript entry
+  in the used-message memory before it is written, under that memory's lock and then the run's, and is not written where the memory is
+  damaged or cannot be written. A `typed` record leaves the memory alone. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
   again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
 - **`consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>`** writes a `consent` record of `op` `record` and source
   `quoted` (ADR 0345, INV-0271). The file holds the operator's whole message. The verb records it only where the session's transcript
@@ -654,7 +656,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   session id under the projects of the main working tree, its ancestors, and its worktrees. A session started in a subdirectory of a checkout
   counts where the `cwd` its entries record names that project and lies in this repository. The record holds the entry's id and time, the
   terms the approval covers, and no message text. It refuses a run a conductor holds, a stage outside `implementing` to `submitted`, a typed `/superdev:ship`, the yes label of a
-  ship question that stood in that session when it was typed, a message already used, and one older than the last withdrawing event. A used message is listed in
+  ship question that stood in that session when it was typed on a run that is neither `shipped` nor `closed`, a message already used, and one older than the last withdrawing event. A used message is listed in
   `<main working tree>/.superdev/consent/used.json`, by id and time, and stays listed after the run closes. The verb takes that
   directory's lock before the run lock. Where the digest cannot be written after the append, the verb appends a `void` record, which cancels
   that quoted record and no other consent, and refuses.
@@ -673,7 +675,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   `unmerged` record right after it. It says so where afk consent covers the run for `--session`, which it leaves standing. It refuses a run
   a conductor holds and a trace that cannot be written.
 - `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
-  `consent withdraw` in `plugin/lib/consent-withdraw.js`. Only these verbs and `merge` write the `consent` record kind.
+  `consent withdraw` in `plugin/lib/consent-withdraw.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and
+  `consent quote` share. Only these verbs and `merge` write the `consent` record kind.
 - **`merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`** is the one way a scope's pull request reaches the
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's

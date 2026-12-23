@@ -116,7 +116,7 @@ test('The transcript counts under an ancestor and a checkout of the repository, 
   transcript(path.join(dir, 'elsewhere'), [user(APPROVAL)], other);
   const refused = quote(root, APPROVAL, other);
   assert.strictEqual(refused.ok, false);
-  assert.match(refused.err, /no transcript in a project of this repository/);
+  assert.match(refused.err, /start directory cannot be matched to this repository/);
   assert.strictEqual(verdict(root), 'none');
   const ancestor = 'bbbbbbbb-2222-4333-8444-555555555555';
   transcript(dir, [user('ship from above')], ancestor);
@@ -200,6 +200,8 @@ test('A run at planned, shipped, or closed, a typed ship command, and a conducte
   transcript(top, [user(APPROVAL), command('/superdev:ship', 'alpha')]);
   for (const slug of ['p', 's', 'c']) assert.match(quote(roots[slug]).err, /is at stage/);
   assert.match(quote(root, '/superdev:ship alpha').err, /typed ship command.*only where.*one run at stage submitted/);
+  const rendered = '<command-message>superdev:ship</command-message>\n<command-name>/superdev:ship</command-name>\n<command-args>alpha</command-args>';
+  assert.match(quote(root, rendered).err, /typed ship command/);
   fs.writeFileSync(path.join(roots.held, 'run.lock'), `conducted ${SESSION}\n`);
   assert.match(quote(roots.held).err, /conductor/);
   for (const r of Object.values(roots)) assert.deepStrictEqual(quotedRecords(r), []);
@@ -233,8 +235,41 @@ test('The yes label typed while a ship question of the session stands is the hoo
   for (const r of [root, roots.beta]) assert.match(quote(r, 'Merge now').err, /yes label of scope alpha.*consent hook records/);
   ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Merge now', session_id: SESSION, cwd: top, transcript_path: f }), top));
   assert.strictEqual(verdict(root), 'yes');
-  assert.match(quote(roots.beta, 'Merge now').err, /consent hook records/);
+  assert.match(quote(roots.beta, 'Merge now').err, /already gave a consent/);
   for (const r of Object.values(roots)) assert.deepStrictEqual(quotedRecords(r), []);
+});
+
+// Hands `consent record` the UserPromptSubmit input of `prompt`, typed in SESSION, over the transcript `f`.
+const hook = (top, prompt, f) => ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt, session_id: SESSION, cwd: top, transcript_path: f }), top));
+
+test('A yes the consent hook recorded gives no second consent: not from a fork of the session, and not after its run is gone.', () => {
+  const { top, root, roots } = repo(['alpha', 'submitted'], ['beta', 'implementing']);
+  step(root, 'set', 'submit');
+  step(root, 'clear');
+  ask(root);
+  const typed = user(YES);
+  hook(top, YES, transcript(top, [typed]));
+  assert.strictEqual(verdict(root), 'yes');
+  const fork = 'eeeeeeee-2222-4333-8444-555555555555';
+  transcript(top, [typed], fork);
+  assert.match(quote(roots.beta, YES, fork).err, /already gave a consent/);
+  fs.rmSync(root, { recursive: true });
+  assert.match(quote(roots.beta, YES).err, /already gave a consent/);
+  assert.strictEqual(verdict(roots.beta), 'none');
+});
+
+test('A ship question of a shipped or closed run holds no yes label: the hook records nothing for it, and the quote records.', () => {
+  for (const stage of ['shipped', 'closed']) {
+    const { top, root, roots } = repo(['alpha', 'submitted'], ['beta', 'implementing']);
+    ask(root);
+    transcript(top, [user('ja, merge es')]);
+    ok(quote(root, 'ja, merge es'));
+    runRoot(top, 'alpha', stage);
+    const f = transcript(top, [user(YES)]); // stamped now: before the record the hook writes, as a real prompt is
+    hook(top, YES, f);
+    ok(quote(roots.beta, YES));
+    assert.strictEqual(verdict(roots.beta), 'quoted', stage);
+  }
 });
 
 test('A quote whose digest cannot be written is cancelled: it never counts, another consent stays, and the message stays usable.', () => {
@@ -267,10 +302,20 @@ test('A session started in a subdirectory of the repository records; one of a si
   const [other, moved] = ['99999999-2222-4333-8444-555555555555', '88888888-2222-4333-8444-555555555555'];
   transcript(sibling, [user(APPROVAL, { ...HUMAN, cwd: sibling })], other);
   transcript(sibling, [user('hello', { ...HUMAN, cwd: sibling }), user(APPROVAL, { ...HUMAN, cwd: top })], moved);
-  for (const session of [other, moved]) assert.match(quote(root, APPROVAL, session).err, /no transcript in a project of this repository/);
+  for (const session of [other, moved]) assert.match(quote(root, APPROVAL, session).err, /start directory cannot be matched to this repository/);
+  assert.match(quote(root, APPROVAL, '77777777-2222-4333-8444-555555555555').err, /no transcript in a project of this repository/);
   transcript(sub, [user(APPROVAL, { ...HUMAN, cwd: sub })]);
   ok(quote(root));
   assert.strictEqual(verdict(root), 'quoted');
+});
+
+test('A session whose start directory is gone refuses with the reason that it cannot be matched.', () => {
+  const { top, root } = repo(['alpha', 'implementing']);
+  const sub = path.join(top, 'gone');
+  fs.mkdirSync(sub);
+  transcript(sub, [user(APPROVAL, { ...HUMAN, cwd: sub })]);
+  fs.rmdirSync(sub);
+  assert.match(quote(root).err, /start directory cannot be matched to this repository/);
 });
 
 test('No file of the run root holds the message or a hash of it, and the printed message carries no raw control character.', () => {
