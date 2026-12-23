@@ -512,6 +512,13 @@ test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings
   assert.ok(contract.includes('`--tag-file <path> --component <component>`'), 'the tick of a shared anchor\'s line');
 });
 
+test('Each place a run weighs a gated slice names the plan contract for the gate read and the store document for the text it reads (ADR 0348).', () => {
+  const read = "`plan-contract.md`'s **Read a slice's gates**, over the text the store document's";
+  for (const rel of ['references/implement-full.md', 'references/implement-lite.md', 'skills/conduct/SKILL.md']) {
+    assert.ok(shipped(rel).replace(/\s+/g, ' ').includes(read), rel);
+  }
+});
+
 test('Every command that reads store rules resolves a cited rule through the contract, and no listed lacking-document phrasing stands on a claimed name or on a cited reference section that holds one (ADR 0348, INV-0262).', () => {
   const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
     .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));
