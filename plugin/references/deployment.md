@@ -10,7 +10,7 @@ gives that permission.
 One of `none`, `manual`, or `auto`, for the whole repository — never one per target:
 
 - **`none`** — nothing deploys. The default for a repository with no deploy target at all.
-- **`manual`** — the operator deploys. Nothing runs a target's command on its own.
+- **`manual`** — the operator deploys, by hand.
 - **`auto`** — the operator has handed the deploy to the automated workflow. Only its merge step deploys, after the
   merge, in a tree checked out at the merge commit. It gives no one else that permission.
 

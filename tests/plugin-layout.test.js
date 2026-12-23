@@ -351,7 +351,7 @@ test('The code-host, deployment, and documentation seeds hold no tool name (ADR 
 
 test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
   const step = (lead) => block('agents/ship-step.md', lead);
-  assert.match(step('**The merge.**'), /from the base branch's copy of/);
+  assert.match(step('**The merge.**'), /as `refs\/remotes\/<remote>\/HEAD` holds it/);
   assert.match(step('**The refused-merge read.**'), /every check reported on the tip once/);
   assert.match(step('**The retry.**'), /exactly once/);
   assert.match(step('- **Exit 4, no answer**'), /`merged` is true/);
