@@ -302,7 +302,7 @@ test('Each writer of a repository document reaches neutral-text.md where it comp
 
 test('A writer rewrites a tool name in text it touches and leaves untouched text and an accepted ADR as they stand (ADR 0348).', () => {
   const standing = block('references/neutral-text.md', '**Standing text.**');
-  assert.ok(/paragraph you edit/.test(standing) && standing.includes('in plain words'), 'a touched paragraph is rewritten in plain words');
+  assert.ok(/paragraph you edit/.test(standing) && standing.includes('with plain words'), 'a touched paragraph is rewritten in plain words');
   assert.ok(/untouched paragraph/.test(standing), 'an untouched paragraph stands');
   assert.ok(standing.includes('accepted ADR') && standing.includes('byte-identical'), 'an accepted ADR stays byte-identical');
 });
