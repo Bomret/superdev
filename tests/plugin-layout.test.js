@@ -514,9 +514,16 @@ test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings
 
 test('Each place a run weighs a gated slice names the plan contract for the gate read and the store document for the text it reads (ADR 0348).', () => {
   const read = "`plan-contract.md`'s **Read a slice's gates**, over the text the store document's";
-  for (const rel of ['references/implement-full.md', 'references/implement-lite.md', 'skills/conduct/SKILL.md']) {
+  for (const rel of ['references/implement-full.md', 'references/implement-lite.md']) {
     assert.ok(shipped(rel).replace(/\s+/g, ' ').includes(read), rel);
   }
+  for (const [rel, lead] of [
+    ['skills/conduct/SKILL.md', '**A cycle.**'],
+    ['skills/conduct/SKILL.md', '**A runnable repository.**'],
+    ['skills/conduct/SKILL.md', '**Writing the line.**'],
+    ['skills/plan/SKILL.md', '- **The line.**'],
+    ['skills/plan/SKILL.md', '- **The edges.**'],
+  ]) assert.ok(block(rel, lead).includes(read), `${rel} ${lead}`);
 });
 
 test('Every command that reads store rules resolves a cited rule through the contract, and no listed lacking-document phrasing stands on a claimed name or on a cited reference section that holds one (ADR 0348, INV-0262).', () => {
