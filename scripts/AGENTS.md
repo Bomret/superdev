@@ -61,8 +61,9 @@ lazily loaded module is a getter that returns that module's own value. No module
 `deploy set <target> pending|deployed|failed [--exit <n>]`, `deploy get`,
 `suite set <green|red|denied|none> <sha>`,
 `suite reusable --branch <b>`, `suite rerun <test-file> <triage-ref>`, `suite failed <test-file>...`,
+`suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
-`get stage|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed`,
+`get stage|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
@@ -87,7 +88,11 @@ it ran on, as `**Suite:** <result> @ <sha>` — refusing a sha that does not res
 repository; `get suite` prints `<result> <sha>` back, or nothing on a ledger with no record (INV-0017).
 `suite reusable` is the reuse half of that same rule. It exits 0 and prints `reusable`, or it refuses with exit 1.
 An unrecognized argument is a refusal. No slice store commits its own records on the scope branch (ADR 0110), so a
-commit since the record counts. Four routes reach exit 0.
+commit since the record counts. Four routes on test evidence reach exit 0. Where all four refuse, a **ship waiver**
+(CONTEXT.md, INV-0274) at exactly the tip reaches exit 0 as well. It prints `reusable: ship suite waiver for <tip>, no passing run` and writes
+nothing. It is refused where the suite record is unreadable, or reads `none` at the tip while an `**Unresolved:**` bullet stands.
+`suite waive` writes that waiver, or the review waiver `red-evidence` reads, as the `**Waived:**` header, with one `**Degraded:**`
+bullet in the same ledger write.
 
 The first route is the exact tip. The record is `green`, the run trace backs the recorded commit with a passing clean full run, and `<branch>`'s tip is
 that commit. The second route is a green record at an ancestor of the tip, carried over the range by the carry ladder below.
@@ -591,7 +596,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   the files coming from a `Failed` record that carries the record's own full SHA. It prints `covered <sha> by <commit>` instead
   where a later commit on the tip's ancestry holds passing runs that close it (ADR 0313). No run there failed. Each failed file passed
   in a `path` run from the tree root on a clean tree, and a record with no failed file is covered by a passing full run on a clean
-  tree. A pass the `test` verb reported by reuse is such a line. No run whose commit reads `unknown` failed after the pass. The CI pair adds `ci: <verdict> <sha>`
+  tree. A pass the `test` verb reported by reuse is such a line. No run whose commit reads `unknown` failed after the pass. A red record
+  no run covers prints `waived <sha>` where the ledger's review waiver names its commit (INV-0274). The CI pair adds `ci: <verdict> <sha>`
   through `ciJudgment` of `ci.js`. For a failed head at or behind the tip, it adds `ci-failed <check> <link> <sha>` per failed named
   check, or `covered` where a later commit's runs close it. A head that is no ancestor of the tip says so on its `ci:` line and
   raises nothing. A malformed `## CI` section prints `ci-malformed`. `none` prints where the verb read and found no finding. It
