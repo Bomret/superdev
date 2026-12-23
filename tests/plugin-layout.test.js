@@ -625,6 +625,13 @@ test('A changed topic takes what it keeps and changes from **Operator text** alo
   assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** finds no difference'), 'a topic with a tool name is not left byte for byte');
 });
 
+test('A plan document a re-run writes is compared in the same run, before the block, so applying everything leaves nothing to offer.', () => {
+  const absent = block(SETUP, '**An absent plan document.**');
+  assert.ok(absent.includes('in the same run') && !absent.includes('next comparison'), 'no offer is left for the next run');
+  assert.ok(absent.includes('**The tool-name diff**') && absent.includes('**A moved rule**'), 'both offers follow the write');
+  assert.ok(absent.includes('before **The block on re-run**'), 'the block comes last');
+});
+
 test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
   const kept = block(BLOCK_REF, '**Operator text.**');
   assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
