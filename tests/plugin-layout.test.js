@@ -273,7 +273,7 @@ const block = (rel, lead) => {
   assert.ok(at >= 0, `${rel} holds ${lead}`);
   const rest = text.slice(at);
   const end = rest.search(lead.startsWith('- ') ? /\n(- |\n)/ : /\n\n(\*\*|#)/);
-  return end < 0 ? rest : rest.slice(0, end);
+  return (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ');
 };
 
 test('neutral-text.md governs every repository document superdev writes, and its leave-alone clause exempts none of them (ADR 0348).', () => {
@@ -305,4 +305,12 @@ test('A writer rewrites a tool name in text it touches and leaves untouched text
   assert.ok(/paragraph you edit/.test(standing) && standing.includes('in plain words'), 'a touched paragraph is rewritten in plain words');
   assert.ok(/untouched paragraph/.test(standing), 'an untouched paragraph stands');
   assert.ok(standing.includes('accepted ADR') && standing.includes('byte-identical'), 'an accepted ADR stays byte-identical');
+});
+
+test('The exception is decidable for superdev\'s own repository, a product that integrates with it, and a literal value that holds the name (ADR 0348).', () => {
+  const text = block('references/neutral-text.md', '**The test.**');
+  assert.ok(text.includes('superdev\'s own'), 'superdev\'s own repository');
+  assert.ok(text.includes('integrates with superdev'), 'a product that integrates with superdev');
+  const literal = block('references/neutral-text.md', '**A literal value.**');
+  for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
 });

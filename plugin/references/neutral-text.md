@@ -56,7 +56,11 @@ commands, its scripts, and its paths wherever the subject needs them.
 **The test.** Applies before you use the exception. The subject is superdev when one of these holds:
 
 - the repository the run works in is superdev's own;
-- the record describes how superdev behaves, such as a defect in one of its commands.
+- the text describes how superdev behaves, such as a defect in one of its commands;
+- the text describes a product that integrates with superdev, where it says what the product connects to.
 
-A run that uses superdev to build something else meets neither, whatever step it reports. You apply the test yourself,
-because no script reads the text.
+A run that uses superdev to build something else meets none of these, whatever step it reports. You apply the test
+yourself, because no script reads the text.
+
+**A literal value.** Applies to a value that contains the name, stated exactly as the repository holds it, such as the
+repository `Bomret/superdev` or a `.superdev` entry in a file list. Keep the value as it is, in every governed text.
