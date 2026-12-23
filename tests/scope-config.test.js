@@ -269,3 +269,21 @@ test('config --help lists the verb, its keys, --at, and the absent and refusal r
   assert.doesNotMatch(out, /^ {2}route /m, 'only the config entry');
   for (const word of ['absent', 'full or none', 'starts with -', 'cannot be read', 'not held', 'signal']) assert.ok(out.includes(word), `the help names ${word}`);
 });
+
+test('The configuration values read from filled-in code-host and deployment seeds, an unattended-deploy line included.', () => {
+  const seed = (name) => fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', name), 'utf8');
+  const r = repo();
+  for (const host of ['github', 'forgejo']) {
+    write(r, 'code-management.md', seed(`code-management-${host}.md`));
+    assert.equal(value(r, 'remote'), 'origin', `${host} remote`);
+    write(r, 'code-management.md', seed(`code-management-${host}.md`).replace(/^(- \*\*Base branch\*\*:).*$/m, '$1 `trunk`'));
+    assert.equal(value(r, 'base'), 'trunk', `${host} base`);
+  }
+  write(r, 'deployment.md', seed('deployment.md'));
+  assert.equal(value(r, 'posture'), 'absent', 'the unfilled seed names no posture');
+  write(r, 'deployment.md', seed('deployment.md')
+    .replace(/^Posture:.*$/m, 'Posture: `auto`')
+    .replace(/^Unattended deploy:.*$/m, 'Unattended deploy: allowed'));
+  assert.equal(value(r, 'posture'), 'auto');
+  assert.equal(value(r, 'unattended-deploy'), 'allowed');
+});

@@ -425,3 +425,35 @@ test('Setup\'s closing report names every file the run changed, the block\'s roo
   const report = block('skills/setup/SKILL.md', '- Every file this run changed');
   assert.ok(report.includes('the root file holding the `## Agent skills` block') && report.includes('the Claude file given the import line'), 'the report covers both');
 });
+
+// ADR 0348: the code-host, deployment, and documentation seeds name no tool.
+const NEUTRAL_SEEDS = ['code-management-github.md', 'code-management-forgejo.md', 'deployment.md', 'documentation.md'];
+const TOOL_NAME = /superdev|scope\.js|CLAUDE_|\bClaude\b|references\/|scripts\/|\bplugin\b|\b(?:ADR|INV)[ -]?\d{3,}/i;
+
+test('The code-host, deployment, and documentation seeds hold no tool name (ADR 0348).', () => {
+  for (const seed of NEUTRAL_SEEDS) {
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => TOOL_NAME.test(line));
+    assert.deepStrictEqual(named, [], `references/${seed}`);
+  }
+});
+
+test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
+  const step = (lead) => block('agents/ship-step.md', lead);
+  assert.match(step('**The merge.**'), /as `refs\/remotes\/<remote>\/HEAD` holds it/);
+  assert.match(step('**The refused-merge read.**'), /every check reported on the tip once/);
+  assert.match(step('**The retry.**'), /exactly once/);
+  assert.match(step('- **Exit 4, no answer**'), /`merged` is true/);
+  assert.match(step('- **The CI read**'), /with `sh` into a second file.*exit status/);
+  for (const host of ['github', 'forgejo']) {
+    const seed = shipped(`references/code-management-${host}.md`);
+    assert.doesNotMatch(seed, /waits through|exactly once|refused-merge|--wait|--every/, host);
+    assert.match(seed, /the merge may have\s+happened/, `${host} keeps what exit 4 means for a person`);
+  }
+});
+
+test('A reader of the deployment seed learns that a target\'s command runs only on the operator\'s word, and no sentence permits another agent to deploy (INV-0098).', () => {
+  const seed = shipped('references/deployment.md').replace(/\s+/g, ' ');
+  assert.match(seed, /A target's command is not yours to run unless the operator tells you to\./);
+  assert.match(seed, /Only its merge step deploys/);
+  assert.match(seed, /gives no one else that permission/);
+});
