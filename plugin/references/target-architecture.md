@@ -6,8 +6,9 @@
 # Target architecture — the form and the deep-module vocabulary
 
 A repository's **Target architecture** (`CONTEXT.md`) lives in `docs/architecture.md`. This file states its form and
-the vocabulary its readers share. `/superdev:plan` writes the file by this form, and every other reader judges a file
-by it (ADR 0323).
+the vocabulary its readers share. `/superdev:plan` writes the file by this form, the doc pass corrects its dead paths and
+its Divergences part (`doc-pass.md`'s **The target architecture**), and every other reader judges a file by it (ADR
+0323, ADR 0347).
 
 ## The form
 
@@ -53,7 +54,7 @@ these columns:
 
 **Code today.** Applies to the whole file. The Divergences part's code-today cells are the only description of the
 current code the file holds. Every other line states the target. The slice a plan names for a divergence's migration
-removes that divergence's row.
+removes that divergence's row. A row with an empty Migrate-by cell also goes once it is false or already resolved.
 
 ## The deep-module vocabulary
 
