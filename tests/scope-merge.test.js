@@ -323,3 +323,25 @@ test('the Forgejo script sends the title without its WIP: prefix and pins the he
   assert.strictEqual(r.status, 0);
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(bin, 'body.out'), 'utf8')), { Do: 'squash', MergeTitleField: 'the title', head_commit_id: sha });
 });
+
+// Each seed's `## Check status` section holds the one script whose lines `scope.js ci` judges.
+test('each seed\'s check-status section holds one script whose output `scope.js ci` accepts', () => {
+  const sha = git(fixture(), 'rev-parse', 'HEAD');
+  const stubs = {
+    github: ['gh', 'case "$*" in *check-runs*) printf "lint\\tsuccess\\tu\\n" ;; *) printf "build\\tsuccess\\tu\\n" ;; esac'],
+    forgejo: ['tea', 'echo "HTTP/1.1 200 OK" >&2\necho \'{"statuses":[{"context":"lint","status":"success","target_url":"u"},{"context":"build","status":"success","target_url":"u"}]}\''],
+  };
+  for (const [host, [name, body]] of Object.entries(stubs)) {
+    const text = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', `code-management-${host}.md`), 'utf8');
+    const section = /^## Check status\n[\s\S]*?(?=^## )/m.exec(text)[0];
+    const fences = [...section.matchAll(/^```sh\n([\s\S]*?)^```$/gm)];
+    assert.strictEqual(fences.length, 1, `${host}: one fence`);
+    const script = fences[0][1].replaceAll('<login>', 'l').replaceAll('<owner>/<repo>', 'o/r').replaceAll('<sha>', sha);
+    const read = withStub(script, name, body, []);
+    assert.strictEqual(read.status, 0, `${host}: ${read.stderr}`);
+    assert.strictEqual(read.stdout, 'lint\tsuccess\tu\nbuild\tsuccess\tu\n', host);
+    const judged = call(['ci', '--sha', sha, '--every'], read.stdout, fixture());
+    assert.ok(judged.ok, judged.err);
+    assert.match(judged.out, /^ci: green /, host);
+  }
+});
