@@ -591,20 +591,20 @@ npx vitest related --passWithNoTests {paths}
 
 ### Re-run: reconcile each document with its seed
 
-**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same. Offer each file's tool-name differences as **The tool-name diff** states. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's and three choices.
+**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same, and for the gap of §0's **The old target-architecture marker**. Offer each file's tool-name differences as **The tool-name diff** states. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's, or beside the marker's new line, and three choices.
 
 - `toolchain.md`, the knowledge base's `## Commands`, and `deployment.md`'s targets keep their re-run rules above.
 - **Apply.** A missing section goes in at its seed position relative to the matched neighbours. A missing or contradicted rule replaces or joins only that rule inside its section, and no old rule stays beside the new one. Every other section keeps the operator's text.
 - **Record as a seed deviation.** Ask for the operator's reason and require one. Write §0's bullet into `## Seed deviations`, creating the section at the end of the document when absent. Change no other line.
 - **Leave for later.** Write nothing. The gap is offered again next time.
 
-**The tool-name diff.** Applies to each document under `docs/agents/` on a re-run, before that document's other offers. Compose one diff per file of every change §0's **A tool-name difference** gives it. Show it and offer it as a whole, with **The reconcile**'s three choices: apply, record as a seed deviation, or leave for later.
+**The tool-name diff.** Applies to each document under `docs/agents/` on a re-run, before that document's other offers. Compose one diff per file of every change §0's **A tool-name difference** gives it. Show it and offer it as a whole, with **The reconcile**'s three choices.
 
 - A rule or sentence in the diff gets no offer of its own, whatever the answer.
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
 
-**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with three choices: apply, record as a seed deviation, or leave for later.
+**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with **The reconcile**'s three choices.
 
 - Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.
 - This offer is the topic update **A changed topic** asks of the run.
@@ -613,8 +613,6 @@ npx vitest related --passWithNoTests {paths}
 **A `## Commands` change.** Applies to a diff or a gap that changes the knowledge-base document's `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
 
 **A merge script change.** Applies to a diff or a gap that changes a pinned-merge script the code-host document already holds. Tell the operator that the change takes effect from the remote base, because only that copy of the script runs.
-
-**The marker on re-run.** Applies to the gap of §0's **The old target-architecture marker**. Offer it with the line's current text beside the new one and three choices: apply, record as a seed deviation, or leave for later.
 
 **The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 
@@ -632,7 +630,6 @@ npx vitest related --passWithNoTests {paths}
 **A gap with a repository value.** Applies to a gap whose seed text carries a repository-specific value. Ask the question §2 asks for it, and write the answer, never the seed's placeholder.
 
 - Where §2 asks none, the seed section names the fill-in: the triage label, a repository filter for a store shared across repositories, a `(fill in at setup)` section such as `## Definition of Done ticks` or the status workflow.
-- Applying a knowledge-base gap writes `## Commands` only after §2's **The probes** pass.
 - Applying a seed's `## Assignee` writes no assignee into a tracked document; the answer goes to the operator file.
 
 **The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question. Where `.superdev/` is not ignored, skip this write, because it would add the `.gitignore` line unasked.

@@ -614,7 +614,7 @@ test('A re-run offers the block per part, after the documents, and only a part t
   const rerun = block(SETUP, '**The block on re-run.**');
   assert.ok(rerun.includes('after every document offer'), 'the block follows the documents as they then stand');
   assert.ok(rerun.includes('one offer per part') && rerun.includes('current text beside the proposed'), 'per topic, side by side');
-  assert.ok(rerun.includes('apply, record as a seed deviation, or leave for later'), 'the three choices');
+  assert.ok(rerun.includes('**The reconcile**\'s three choices'), 'the three choices');
   assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
 });
 
@@ -647,7 +647,8 @@ test('An applied block upgrade keeps the operator\'s text, extra sections, and r
 
 test('A block moves or merges only on the operator\'s yes, into a file Claude reaches, and a no leaves both (ADR 0348, INV-0107).', () => {
   const move = block(BLOCK_REF, '**A move.**');
-  assert.ok(move.includes('beside an `AGENTS.md`') && move.includes('on the operator\'s yes alone'), 'a move is a choice');
+  assert.ok(move.includes('beside an `AGENTS.md`') && move.includes('Offer to move'), 'a move is an offer');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('on the operator\'s choice alone'), 'a move is a choice');
   assert.ok(move.includes('import line') && move.includes('kept') && move.includes('offered in the same question'), 'the import line is kept or offered');
   assert.ok(move.includes('A refused import line leaves the block where it is'), 'never out of Claude\'s reach');
   const merge = block(BLOCK_REF, '**A merge.**');
@@ -689,5 +690,5 @@ test('A re-run offers the old target-architecture marker\'s replacement the same
   assert.ok(marker.includes('`docs/architecture.md`') && marker.includes('the key `superdev` with the value `architecture`'), 'the old marker');
   assert.ok(marker.includes('`document: target-architecture`') && marker.includes('every other byte'), 'that line alone');
   assert.ok(marker.includes('seed gap'), 'check lists it');
-  assert.ok(block(SETUP, '**The marker on re-run.**').includes('apply, record as a seed deviation, or leave for later'), 'the same three choices');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The old target-architecture marker**'), 'the same three choices');
 });

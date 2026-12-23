@@ -63,9 +63,9 @@ the file that holds it (the same page). Write it on the operator's yes. A block 
 reaches.
 
 **A move.** Applies on a re-run to a block in a Claude file beside an `AGENTS.md` that is not one file with it, where
-`AGENTS.md` holds no block. Offer to move the whole extent into `AGENTS.md`. It moves on the operator's yes alone. The
-import line of **Claude's reach** is kept where the Claude file holds it, and otherwise offered in the same question. A
-refused import line leaves the block where it is.
+`AGENTS.md` holds no block. Offer to move the whole extent into `AGENTS.md`. The import
+line of **Claude's reach** is kept where the Claude file holds it, and otherwise offered in the same question. A refused
+import line leaves the block where it is.
 
 **A merge.** Applies on a re-run where `AGENTS.md` and a Claude file that is not one file with it each hold a block.
 Offer to merge the topics into `AGENTS.md`'s block and remove the other, on **A move**'s import line condition. Put into
