@@ -207,6 +207,11 @@ end of this document names the files that own each subtree's contracts.
   into the matching `docs/agents/*.md` in the *consumer* repo, and a later re-run offers the seed's newer
   sections and rules to that document as seed gaps (ADR 0107). `skills/` and `agents/` stay
   backend-agnostic. Do not hardcode a backend into them.
+- **A repository document superdev writes in a consumer repository names no tool** (ADR 0348, INV-0269). The
+  backend seeds and the document templates hold to it, and this repository's own documents name superdev, because it is
+  their subject. `docs/agents/` owns every project rule, and the root instruction file's `## Agent skills` block is a
+  derived copy of those documents (INV-0273). [`plugin/references/AGENTS.md`](plugin/references/AGENTS.md) routes the
+  reference that states the wording rule and the reference that owns the block.
 - **Docs follow a writing standard.** `docs/agents/documentation.md` names it, and the doc agents apply
   it to prose they write. This repo uses `controlled`
   (ADR 0012). The standard's own `## Scope` section states where it applies: the `AGENTS.md` tree, `README.md`, ADR text, glossary
