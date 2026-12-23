@@ -38,6 +38,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/content-types.md` first (`## The conceptu
 - **Contradiction**: statements in conflict, within one doc or across the set.
 - **Missing conceptual layer**: report it as `### When to report a gap` states.
 
+**The Agent skills block.** Applies to the `## Agent skills` section of a root instruction file, in every pass. It is a derived copy of the `docs/agents/` documents, so report no duplication finding and ask for no shortening. Report a value that disagrees with its owning document as `stale:`, with that document's `file:line` as evidence.
+
 ## Pass 2: grounding
 
 Applies to every dispatch.

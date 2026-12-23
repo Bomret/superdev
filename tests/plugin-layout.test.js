@@ -337,3 +337,91 @@ test('A target is marked by document: target-architecture alone, so a file with 
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
   assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
 });
+
+const BLOCK_REF = 'references/agent-skills-block.md';
+// The fenced form of the block the reference shows.
+const blockForm = () => shipped(BLOCK_REF).match(/```markdown\n(## Agent skills\n[\s\S]*?)\n```/)[1];
+
+test('The Agent skills block has one owner that states each topic, its owning document, the precedence line, and no tool name (ADR 0348).', () => {
+  const owners = block(BLOCK_REF, '**The topics.**');
+  for (const [topic, doc] of [['Branches and pull requests', 'code-management.md'], ['Commit messages', 'code-management.md'], ['Tickets', 'issue-tracker.md'], ['Tests', 'verification.md'], ['Documentation', 'documentation.md'], ['Knowledge base', 'knowledge-base.md'], ['Toolchain', 'toolchain.md'], ['Deployment', 'deployment.md']]) {
+    assert.ok(owners.includes(`| ${topic} | \`docs/agents/${doc}\``), `${topic} is owned by ${doc}`);
+    assert.ok(blockForm().includes(`### ${topic}\n`), `the form holds ${topic}`);
+  }
+  assert.ok(blockForm().includes('An automated workflow with its own steps follows the linked documents where the two differ.'), 'the precedence line');
+  assert.doesNotMatch(blockForm(), /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the form names no tool');
+  assert.ok(block(BLOCK_REF, '**The extent.**').includes('next level-1 or level-2 heading outside a fence'), 'the extent');
+  assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
+  const tickets = blockForm().split('### Tickets\n')[1].split('### ')[0];
+  assert.match(tickets, /<[^<>]*credential's variable[^<>]*>/, 'the form holds a place for the variable name');
+  assert.ok(block(BLOCK_REF, '**Tickets.**').includes('untriaged'), 'a plain issue lands untriaged');
+});
+
+test('The block stands once, in AGENTS.md unless a Claude file is the only root file, and stays within Claude\'s reach.', () => {
+  const place = block(BLOCK_REF, '**Where it stands.**');
+  assert.ok(place.includes('`AGENTS.md` alone, or both files → `AGENTS.md`'), 'AGENTS.md wins');
+  assert.ok(place.includes('a Claude file alone → that file'), 'a sole Claude file takes it');
+  assert.ok(place.includes('neither → ask which to create, `AGENTS.md` `(Recommended)`'), 'neither asks');
+  assert.ok(place.includes('Create no Claude file beside an `AGENTS.md`'), 'no Claude file beside AGENTS.md');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('operator\'s choice'), 'a block moves or merges by choice alone');
+  const reach = block(BLOCK_REF, '**Claude\'s reach.**');
+  assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('offer'), 'the import line is offered');
+  assert.ok(reach.includes('not one file with it'), 'no import is offered between two names of one file');
+  const files = block(BLOCK_REF, '**The root files.**');
+  assert.ok(files.includes('either is a symlink to the other'), 'the link counts in both directions');
+  assert.ok(files.includes('write the link\'s target'), 'the target is written, never the link');
+  assert.ok(block('skills/setup/SKILL.md', '- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md`').includes('either is a symlink to the other'), 'the scan notes the link in both directions');
+});
+
+test('A topic with no owning document, suite, or knowledge base reads as none or is left out, with no dead link.', () => {
+  const none = block(BLOCK_REF, '**A topic with nothing to state.**');
+  for (const what of ['no knowledge base', 'no toolchain document', 'no test command', '"Other"']) assert.ok(none.includes(what), `${what} is covered`);
+  assert.ok(none.includes('Name a document only where the file exists'), 'no dead link');
+});
+
+test('A remote URL that carries a login is written without it, in the block and in every document setup writes.', () => {
+  assert.ok(block(BLOCK_REF, '**A remote URL.**').includes('`https://<host>/<owner>/<repo>`'), 'the block strips the login');
+  const secrets = block('skills/setup/SKILL.md', '**Secrets.**');
+  assert.ok(secrets.includes('Applies to every write. '), 'the rule covers every file setup writes, the verify skill included');
+  assert.ok(secrets.includes('A remote URL that carries a login is written without it'), 'setup strips it too');
+});
+
+test('Setup writes the block from its owner, updates a topic in the run that changes its document, and keeps an unchanged one byte for byte.', () => {
+  const setup = block('skills/setup/SKILL.md', '**The Agent skills block.**');
+  assert.ok(setup.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'setup reads the owner');
+  assert.ok(setup.includes('every run that changes a document under `docs/agents/`'), 'a changed document updates the block');
+  assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
+  const stable = block(BLOCK_REF, '**Stable text.**');
+  assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
+  assert.ok(block(BLOCK_REF, '**A changed topic.**').includes('keep every other line'), 'operator text stays');
+  const offer = block('skills/setup/SKILL.md', '**The push offer.**');
+  assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
+  assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
+});
+
+test('The documentation pass and its reader treat the block as a derived copy of docs/agents/.', () => {
+  const pass = block('references/doc-pass.md', '**The Agent skills block is a copy.**');
+  assert.ok(pass.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'the pass reads the owner');
+  assert.ok(pass.includes('**A derived copy**'), 'the direction');
+  assert.ok(block(BLOCK_REF, '**A derived copy.**').includes('never the document to match the block'), 'the block is corrected from its owner');
+  assert.ok(pass.includes('Shorten none of the block'), 'no shortening as a duplicate');
+  assert.ok(pass.includes('**Stable text**'), 'an unchanged fact leaves it alone');
+  const reader = block('agents/doc-reader.md', '**The Agent skills block.**');
+  assert.ok(reader.includes('derived copy') && reader.includes('no duplication finding'), 'the reader flags no duplicate');
+  assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');
+});
+
+test('Setup\'s own templates for the verification, toolchain, and wiki documents and for the verify skill name no tool.', () => {
+  const tool = /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i;
+  const fences = (rel) => [...shipped(rel).matchAll(/^(`{3,})markdown\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]);
+  const templates = [...fences('skills/setup/SKILL.md'), ...fences('references/verify-skill.md')];
+  for (const title of ['# Toolchain', '# Verification', '# Verify']) assert.ok(templates.some((t) => t.includes(title)), `${title} is checked`);
+  for (const template of templates) assert.doesNotMatch(template, tool);
+  const staging = block('skills/setup/SKILL.md', '**Other wiki.**').split('`## Staging`')[1];
+  assert.doesNotMatch(staging.split(' - ')[0], tool, 'the Other wiki staging text');
+});
+
+test('Setup\'s closing report names every file the run changed, the block\'s root file and an imported-into Claude file included.', () => {
+  const report = block('skills/setup/SKILL.md', '- Every file this run changed');
+  assert.ok(report.includes('the root file holding the `## Agent skills` block') && report.includes('the Claude file given the import line'), 'the report covers both');
+});
