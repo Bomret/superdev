@@ -153,7 +153,7 @@ Register the question per **A question for the operator**, put the yes option `Y
 
 - **`none`, or a refusal of the call (read as `none`)** → take **No ship question**, as an unattended run without afk does.
 - **`consent`, §4 found no configuration error, and the open recorded a pull request number** → end `step: next ship <scope> --unattended`, where `scope.js afk consent` printed `consent`: afk consent is the merge consent, and the ship step asks `scope.js afk consent` again itself.
-- **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why the merge did not start and what the operator does next, worded as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. The stage write has ended the step, so the stop runs no `step block`. End `step: done submitted`.
+- **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why the merge did not start, under `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`. The stage write has ended the step, so the stop runs no `step block`. End `step: done submitted`.
 
 **No ship question.** Applies where §4 found the configuration error, where no pull request number was recorded, and to an unattended run without afk consent. Ask nothing, start nothing, print the next command below, and end `step: done submitted`.
 

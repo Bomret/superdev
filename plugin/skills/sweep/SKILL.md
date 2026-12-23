@@ -128,7 +128,7 @@ A seed gap the config leg lists as `recorded` is a recorded seed deviation and i
 
 **Nothing survives.** Applies when no fact, no surviving judgment, and no observation remain across every leg. Say so, keep §3's reconciled swept-set statement and its narrowing pointers in the report, and write no file. The Next block names no `/superdev:plan` command and says no command follows.
 
-**The intent.** Applies otherwise. Write the intent file, opening with YAML frontmatter `status: ready`, and take the next free name with a `-2` or `-3` suffix when the name is taken. Hand it off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`, so two sweeps of one swept set on one day leave two records. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states, since the file becomes the record's body.
+**The intent.** Applies otherwise. Write the intent file, opening with YAML frontmatter `status: ready`, and take the next free name with a `-2` or `-3` suffix when the name is taken. Hand it off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`, so two sweeps of one swept set on one day leave two records. Word it under `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`.
 
 - Carry §3's reconciled swept-set statement, and each narrowing pointer as the narrower path a further sweep would cover, the command itself staying in the report.
 - Carry each fact with its leg and location.
