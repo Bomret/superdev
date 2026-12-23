@@ -18,11 +18,20 @@ level-2 heading outside a fence, or at the end of the file. Its topics are level
 **The full interview.** Applies to the full `/superdev:setup` interview in a repository with no block. Write the whole
 block from the documents as they stand once every other write is done.
 
+**Matching a topic.** Applies to finding a topic in a standing block. A topic's section is the one under its heading, or
+else the one that does the same job, whatever its heading, such as one that names the topic's owner. A topic with no such
+section goes at the block's end.
+
 **A changed topic.** Applies to a `/superdev:setup` run that changes a document under `docs/agents/`, a block already
-standing. In the same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
-names the document. Change the statements whose fact the document changed, and keep every other line, text the operator
-added included. A topic with no such section goes at the block's end. Show the topic's current text beside the proposed
-one with the document change it follows from, so the operator's choice covers both.
+standing. In the same run, update each topic that document owns. Change the statements whose fact the document changed,
+and keep every other line, text the operator added included. Show the topic's current text beside the proposed one, with
+the document change it follows from.
+
+**What differs.** Applies to a standing block on a re-run, part by part. The parts are the opening paragraph and each
+topic. A part differs when it lacks a statement **The form** or **The topics** gives it, states one its owner disagrees
+with, or holds a tool name (`neutral-text.md`'s `## The rule`, with the departures of its
+`## Work about superdev itself`). Other wording is no difference. A topic **A topic with nothing to state** leaves out
+lacks nothing. A section that does no topic's job is no part, and it stays as it is.
 
 **Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
 nothing leaves the block as it is.

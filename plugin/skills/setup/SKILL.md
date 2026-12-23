@@ -585,7 +585,7 @@ npx vitest related --passWithNoTests {paths}
 - `test (windows-latest)`
 ````
 
-**The Agent skills block.** Applies to the full interview, and to every run that changes a document under `docs/agents/`. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, and write or update the block as it states.
+**The Agent skills block.** Applies to the full interview, and to every run that changes a document under `docs/agents/`. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, and write or update the block as it states. On a re-run, write it through the offers of **The block on re-run** alone.
 
 ### Re-run: reconcile each document with its seed
 
@@ -601,6 +601,11 @@ npx vitest related --passWithNoTests {paths}
 - A rule or sentence in the diff gets no offer of its own, whatever the answer.
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
+
+**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names, with the part's current text beside the proposed one and the document change of this run it follows from, if any. Offer each with three choices: apply, record as a seed deviation, or leave for later.
+
+- This offer is the topic update **A changed topic** asks of the run.
+- A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
 
 **The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 

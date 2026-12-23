@@ -605,3 +605,15 @@ test('A declined diff, marker, or block part is recorded under its own name, lis
   assert.ok(block(SETUP, '- **Leave for later.**').includes('offered again'), 'leave is offered again');
   assert.ok(block(SETUP, '- **Record as a seed deviation.**').includes('Change no other line.'), 'record adds its bullet alone');
 });
+
+test('A re-run offers the block per part, after the documents, and only a part that disagrees, so applying everything leaves nothing to offer (ADR 0348, INV-0273).', () => {
+  const differs = block(BLOCK_REF, '**What differs.**');
+  assert.ok(differs.includes('lacks a statement') && differs.includes('owner disagrees with') && differs.includes('tool name'), 'the three differences');
+  assert.ok(differs.includes('Other wording is no difference'), 'wording alone is no offer');
+  assert.ok(block(BLOCK_REF, '**Matching a topic.**').includes('does the same job, whatever its heading'), 'matched by job');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('after every document offer'), 'the block follows the documents as they then stand');
+  assert.ok(rerun.includes('one offer per part') && rerun.includes('current text beside the proposed'), 'per topic, side by side');
+  assert.ok(rerun.includes('apply, record as a seed deviation, or leave for later'), 'the three choices');
+  assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
+});
