@@ -13,13 +13,10 @@ const { maskFencedLines, headingLevel } = require('./md-sections.js');
 const RULE_LEAD = /^( *)((?:[-*+]|\d+[.)]) +)?\*\*([^*]+?)\*\*(.*)$/;
 // The second half of the pair form `**A** and **B:**`.
 const PAIR_TAIL = /^ and \*\*([^*]+?)\*\*(.*)$/;
-// A rule that states nothing: its whole text after its name is one citation of a contract heading.
-const STUB_TEXT = /^[:.]?\s*`[^`]+\.md`'s `### [^`]+`\.?$/;
 // A line that ends a sentence, after any closing marks: a bold lead after it opens a rule of its own.
 const SENTENCE_END = /[.:][)`*_"']*$/;
 
 const indentOf = (line) => line.length - line.trimStart().length;
-const flatten = (lines) => lines.map((l) => l.trim()).filter((l) => l !== '').join(' ').replace(/\s+/g, ' ');
 const nameOf = (bold) => bold.trim().replace(/[.:]$/, '').trim();
 // A `##` heading's text compared with its trailing parenthesised remark dropped.
 const sectionKey = (line) => line.trim().replace(/^##\s+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
@@ -30,19 +27,15 @@ function ruleAt(masked, i) {
   const m = RULE_LEAD.exec(masked[i]);
   if (!m) return null;
   let name = nameOf(m[3]);
-  let rest = m[4];
-  const pair = PAIR_TAIL.exec(rest);
-  if (pair) {
-    name = `${name} and ${nameOf(pair[1])}`;
-    rest = pair[2];
-  }
+  const pair = PAIR_TAIL.exec(m[4]);
+  if (pair) name = `${name} and ${nameOf(pair[1])}`;
   if (!m[2]) {
     const prev = i > 0 ? masked[i - 1].trim() : '';
     const opens = prev === '' || headingLevel(masked[i - 1] || '') > 0 || SENTENCE_END.test(prev);
     if (!opens) return null;
   }
   const indent = m[1].length;
-  return { line: i, indent, content: indent + (m[2] ? m[2].length : 0), name, rest };
+  return { line: i, indent, content: indent + (m[2] ? m[2].length : 0), name };
 }
 
 // Every rule of a text, each with its `##` section key and its extent [start, end): its own line, its continuation lines,
@@ -80,8 +73,7 @@ function parse(text, source) {
       blankRun = false;
       end = j + 1;
     }
-    const after = flatten([rule.rest, ...lines.slice(i + 1, end)]);
-    rules.push({ ...rule, section, start: i, end, after });
+    rules.push({ ...rule, section, start: i, end });
   }
   return { raw, lines, masked, rules };
 }
@@ -127,11 +119,10 @@ function contractNames() {
   return names;
 }
 
-// Each document rule under a claimed name the seed does not state itself, in document order. A seed rule that only cites
-// its contract states nothing.
+// Each document rule under a claimed name the seed does not state, in document order.
 function findMoved(seed, doc) {
   const claimed = contractNames();
-  const stated = new Set(seed.rules.filter((r) => !STUB_TEXT.test(r.after)).map((r) => r.name));
+  const stated = new Set(seed.rules.map((r) => r.name));
   const recorded = deviationNames(doc);
   return doc.rules
     .filter((r) => claimed.has(r.name) && !stated.has(r.name))

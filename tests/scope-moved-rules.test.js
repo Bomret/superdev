@@ -60,13 +60,12 @@ test('Every moved rule name is claimed by exactly one contract heading.', () => 
   assert.deepStrictEqual(claimedInContracts().sort(), [...CLAIMS].sort());
 });
 
-// A seed that states one claimed name itself and holds a second one as a citation of its contract heading.
+// A seed that states one claimed name itself.
 const seed = put('seed.md', [
   '# Slice store: Fixture',
   '',
   '## Scope anchor',
   '',
-  "- **Recognise an orphaned slice.** `plan-contract.md`'s `### An orphaned slice`.",
   '- **Resolve a reference.** `gh issue view <n> --json parent`, this store\'s own way.',
   '- **Read a slice:** `gh issue view <n> --json body`.',
   '',
