@@ -21,7 +21,7 @@ Applies to every dispatch. You are the reader test. Read docs the way a newcomer
 Applies to every dispatch.
 
 - A list of doc files to test. A post-writer dispatch and an audit dispatch add the path to `docs/agents/documentation.md`.
-- A post-writer dispatch's list can hold non-Markdown files whose comments the writer rewrote. Those files are in the range the scope changed, so the comment edits are in scope: test each comment and docstring as a doc, and leave the code around it to the review. A stale comment you meet in a file outside the range is a `stale:` finding in the same form as any other, naming that the file lies outside the range.
+- A post-writer dispatch's list can hold non-Markdown files whose comments the writer rewrote, anywhere in the repository (ADR 0347). Test each comment and docstring as a doc, and leave the code around it to the review. A stale comment you meet in a file off the list is a `stale:` finding in the same form as any other. A comment that is right where the code is wrong is a `contradiction:` finding that names the code as the defect.
 - A post-writer dispatch adds the commit range: `<range-base>..<branch>`, the scope's own commits, on a live run; `<first>^..<last>` of the commits the writer or the inline reconcile made, on an ad-hoc run. An ad-hoc pass that committed nothing hands no range.
 - The range scopes Pass 3 only. It is no narrative of the work.
 - A publish-time dispatch hands the staged page paths whose action is not `delete`, the base ref, and the commits past the scope's merge stamp (or the reason the comparison could not be made). It hands no range and no tree: Pass 2 grounds against the code at that ref. Pass 3 does not run. Report each finding with its page and line, and say so where you find none.
@@ -49,7 +49,9 @@ Extract every checkable claim from the docs and verify it against the repo, in t
 - **Behavior**: open the named file and confirm that the code does what the doc says. Do this for every load-bearing claim and cold-read the rest.
 - **Platform and third-party claims**: Read `${CLAUDE_PLUGIN_ROOT}/references/doc-verification.md` (`## When it applies`, `## How to verify`) for each load-bearing claim about a third-party library, API, product, or the Claude Code platform. Apply it and cite what you checked.
 - **The invariant register**: where `docs/invariants.md` is among the docs, resolve every entry's `Paths:` glob and every `Symbols:` entry against the repository. Report each entry that matches nothing as `stale:`, naming its id, with the register's `file:line` as evidence. An entry that names neither field needs no resolution. A stale `Paths:` or `Symbols:` costs precision and never calls the invariant itself wrong.
-- **The target architecture**: where a `docs/architecture.md` carrying the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states is among the docs, read that reference for its form. Resolve each Modules path, each Divergences path, and each cited invariant id against the repository. Report each one that resolves to nothing as `stale:`, with the target's `file:line` as evidence and `/superdev:plan` named as the remedy, because no doc pass edits the target (INV-0247).
+- **The target architecture**: where a `docs/architecture.md` carrying the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states is among the docs, read that reference for its form. Resolve each Modules path, each Divergences path, and each cited invariant id against the repository. Check each Divergences row against the code. Report what fails as `stale:`, with the target's `file:line` and the code's as evidence, in one of two kinds (INV-0246, INV-0247):
+  - **The doc pass corrects it**: what `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md`'s **The target architecture** lists as an edit. Report it as any other finding.
+  - **Every other finding on the target**, a row whose Migrate-by cell is filled included: name `/superdev:plan` as the remedy.
 
 ## Pass 3: writing standard
 
@@ -67,7 +69,7 @@ Read the file the value names and apply every rule it states.
 - A dispatch with no commit range, which only an ad-hoc pass that committed nothing hands, has no added lines to judge. Say so in the report, and the pass is over.
 - Judge only the lines the range added: run `git diff <range>`. A range whose first commit is the root commit has no parent: diff from the empty tree (`git hash-object -t tree /dev/null`).
 - Prose nobody touched is out of scope, whatever it breaks.
-- The standard binds no line of the target architecture, which no doc pass writes (INV-0029).
+- In the target architecture, the standard binds the cells the doc pass rewrote and no other line (INV-0029).
 - In a non-Markdown file, judge only the comment text the writer rewrote. The code is out of scope for this pass.
 - Report a breach of a rule the standard states as a requirement as `style:`. Report advice the standard gives as `ambiguous:`, only where it leaves the text ambiguous.
 - The standard states its own exemptions (`${CLAUDE_PLUGIN_ROOT}/references/controlled-prose.md`, `## Scope`).

@@ -50,7 +50,7 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   --delete` reads it (`prototype.md`'s `## The push and its teardown`).
 - **`**Docs:**`** — that the run performed its documentation pass, and in whose context. Read with `get docs`,
   written with `docs set <value>`, and removed with `docs clear`. The value is a single whitespace-free token, which
-  `docs set` enforces. The `lite` inline pass writes `inline@<sha>`, `<sha>` the scope branch tip after its doc commit.
+  `docs set` enforces. The `lite` inline pass writes `inline@<sha>`, `<sha>` the scope branch tip after its last doc commit.
   `docs fresh --branch <branch> --base <base-ref>` judges that record read-only, with no trace record, no digest seal,
   and no run lock: `fresh` and the run root's judged-current list `docs-current`, one path per line or its one `none:
   <reason>` line, or `stale <reason>` (ADR 0301, INV-0050).

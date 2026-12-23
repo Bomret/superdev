@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0347](0347-the-doc-pass-corrects-stale-text-wherever-it-stands.md), which lets the pass correct a
+stale comment outside the range.
+
 ## Context
 
 No rule said whether the doc pass may edit a non-Markdown file. In one 0.108 run a doc writer rewrote comments

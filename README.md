@@ -138,9 +138,16 @@ conduct record and writes no repository's run root.
 then closes the pull request and records as abandoned and deletes the branches, worktrees, and run root. It covers a run from `planned`
 through `submitted`, and a merged pull request goes to `/superdev:wrap-up` instead.
 
-Work that would carry no `behavior` slice, such as a rename or a prose fix, can leave the chain: brainstorm at its
-hand-off and plan on a new plan offer to do it inline, in its own worktree on an `inline/<slug>` branch, with no
-slice store record, scope branch, or pull request.
+Small work of any kind, a bug fix included, can leave the chain. Work is small when nothing about it is undecided and one
+review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm
+and a new plan offer to do such work inline before the interview starts, or later when only the interview shows it. The
+work runs in its own worktree on an `inline/<slug>` branch, with no slice store record, scope branch, or pull request.
+An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and
+Important one is small work.
+
+Over a commit range, `/superdev:document` corrects stale docs and code comments anywhere in the repository. It lists the
+corrections your scope did not cause apart. It gives them their own commit, unless their file also holds a correction the
+scope caused.
 
 ### Questions in prose
 

@@ -111,11 +111,39 @@ where the hierarchy owns it. Every target is part of the pass's work, never an o
 **The top-level docs.** Applies to the top-level in-repo docs the change affects. Update them: `README.md`, whose
 usage and examples must match real behaviour, and any `CONTRIBUTING` or `docs/*.md` that drifted.
 
-**The target architecture stays plan's.** Applies to a `docs/architecture.md` that carries the marker
+**The search.** Applies to a git range (ADR 0347). List the names and rules the range changed, removed, or renamed.
+Search the repository's docs and comments for each one in its old wording with `git grep -F`. Correct every stale text
+the search or your reading meets, in any doc and any code comment, whether or not the range made it stale.
+
+**Descriptive text only.** Applies to every correction of the pass. Correct text that says what the code does or holds
+today, with evidence from the code. Text that says what the code should do can be right where the code is wrong, so
+leave it as it stands.
+
+- **Prescriptive text**: a module responsibility, a rule, or a seam of the target architecture, an ADR's decision, and
+  an invariant's statement. Where the code contradicts one, report both by `file:line` and name `/superdev:plan` as the
+  remedy.
+- **A comment that is right where the code is wrong** → a code defect. Leave both, and report it by `file:line` with
+  what the code does instead.
+
+**What the pass leaves alone.** Applies to every correction. Leave each of these as it stands:
+
+- a comment a tool reads, such as a lint suppression, a type directive, a build tag, and a doctest;
+- a license header and a shebang;
+- a generated, a vendored, or an ignored file, and a file whose checksum the repository records;
+- a changelog, and dated history such as an ADR's context and its dated updates;
+- a test fixture.
+
+**The target architecture.** Applies to a `docs/architecture.md` that carries the marker
 `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states, in every mode: a range, an area
-path, a full reconcile, an audit, bootstrap, and a fix round. Edit nothing in it, overriding **The top-level docs**
-above, which reaches `docs/*.md` (INV-0247). `/superdev:plan` is its one author, a slice applies what plan wrote into its `spec`, and the doc-reader reports what in it
-went stale.
+path, a full reconcile, an audit, bootstrap, and a fix round. Make only the edits below, each with evidence from the
+code that the report names (INV-0246, INV-0247). They override **The top-level docs** above, which reaches `docs/*.md`.
+
+- **A path that resolves to nothing** → write the path the code moved to, where the history or the tree shows it
+  plainly. Report a path with no such successor, and leave it.
+- **A code-today cell that misstates the code** → write what the code does.
+- **A Where cell wider than the divergence** → narrow it to the paths that still diverge.
+- **A row that is false or already resolved** → remove it.
+- **A row whose Migrate-by cell is filled** → leave the whole row, because its migration slice owns it.
 
 **An `AGENTS.md` that restates the target.** Applies to each `AGENTS.md` the pass walks, where a marked target exists.
 Replace a module responsibility or a dependency rule it restates with a link to `docs/architecture.md`, as a
@@ -136,19 +164,26 @@ judged no doc relevant to the range, state that reason in one line instead.
   **Write the judged-current list** states, and `/superdev:document` hands that list to its doc-reader while the pass
   stays fresh.
 
-**Reconcile the comments in the code the range changed.** Applies to a git range. List its changed files with `git
-diff --name-only BASE..HEAD`. In every non-Markdown file among them, bring each comment and docstring into agreement
-with the code as it is now.
+**Reconcile the comments.** Applies to a git range and an area path. Bring each comment and docstring below into
+agreement with the code as it is now.
 
-- Rewrite comment text only: an identifier, a literal, a statement, and the code of a doctest stay exactly as they
-  are.
-- **A stale comment in a file outside the range** stays unedited, and the report names it by `file:line` with what
-  makes it stale.
-- **An area path or a full reconcile** edits no comment.
+- **A git range** → every comment in each non-Markdown file `git diff --name-only BASE..HEAD` lists, and every stale
+  comment **The search** meets elsewhere.
+- **An area path** → every comment in the non-Markdown files under it.
+- **A full reconcile and a bootstrap** → none.
 - The report names every file whose comments the pass rewrote.
 
-**Docs and comments only.** Applies to every edit of this pass. Touch no code token and no test: docs, and comment
-text in the files the range changed, only.
+**Docs and comments only.** Applies to every edit of this pass. Edit docs and comment text alone. Every identifier,
+literal, statement, and test assertion stays exactly as it is.
+
+**The commits.** Applies to every pass that changed a file, a fix round included. Commit by file, each file whole.
+
+- **A git range** → first one commit with every file that holds a correction the range caused. Then one commit of its
+  own with every file that holds only corrections the range did not cause. A kind with no file makes no commit.
+- **An area path, a full reconcile, an audit, and a bootstrap** → one commit.
+
+**The corrections the range did not cause.** Applies to the report of a pass over a git range. List each one apart from
+the range's own, by `file:line` with the evidence, one in a file the first commit holds included.
 
 ## Pass 2 — knowledge base
 

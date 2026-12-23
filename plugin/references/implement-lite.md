@@ -155,11 +155,13 @@ scopetree, while the scope is in your context. The `full` tier runs no inline pa
 - **The `docs` targets.** Hand the pass every open `docs`-tagged line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
   dod-open --root <run-root> --tag docs` prints, verbatim. `/superdev:review`'s `holds` verdict ticks each one the pass
   made true (`review-scope-mode.md`'s `### 4.5 The Definition-of-Done criteria`).
-- **The commit.** Commit the doc changes on the scope branch, in this scopetree, as their own commit, the message per
-  `commit-messages.md` with the change type and the scope anchor's store reference. A refused commit stops as
-  **Commit and record** states.
+- **The commits.** Commit the doc changes on the scope branch, in this scopetree, apart from every slice's commit and
+  split as `doc-pass.md`'s **The commits** states. Each message follows `commit-messages.md` with the change type and
+  the scope anchor's store reference. A refused commit stops as **Commit and record** states.
+- **The report.** Name what `doc-pass.md` directs into the report in the run's own report, the list of corrections the
+  range did not cause included.
 
-**Write the judged-current list.** Applies once the pass's commit is in, or once the pass found nothing to commit.
+**Write the judged-current list.** Applies once the pass's last commit is in, or once the pass found nothing to commit.
 Write `<run-root>/docs-current` with `Write`, overwriting any earlier list, so a list from an earlier or interrupted
 pass never vouches for this one (ADR 0301). One repository-relative path per line, no blank line, LF line ends:
 
@@ -172,7 +174,7 @@ pass never vouches for this one (ADR 0301). One repository-relative path per lin
 
 **Record the pass.** Applies once the list is written, never before. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 docs set inline@<sha> --root <run-root>`, `<sha>` the full commit `git rev-parse <branch>` prints in the scopetree: the
-scope branch tip after the doc commit, or the unchanged tip when the pass committed nothing. A pass that changed
+scope branch tip after the last doc commit, or the unchanged tip when the pass committed nothing. A pass that changed
 nothing still writes its list and records. `run-state.md`'s **The docs record's writers** states who reads the
 record.
 
