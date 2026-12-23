@@ -141,12 +141,12 @@ reported untried and stay staged for the next one.
 ### find
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
 git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || exit 3
 jq -cn --arg s "${file%.md}" '{sub_url: $s}'
 ```
@@ -154,69 +154,69 @@ jq -cn --arg s "${file%.md}" '{sub_url: $s}'
 ### read
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file blob "HEAD:$file" 2>"$dir/err" || { echo "superdev: cannot read the wiki file $file: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file blob "HEAD:$file" 2>"$dir/err" || { echo "cannot read the wiki file $file: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### create
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-body=$(jq -er '.bodyFile' "$1") || { echo "superdev: the values file holds no bodyFile" >&2; exit 1; }
-blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "superdev: cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot build the wiki tree for $file" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+body=$(jq -er '.bodyFile' "$1") || { echo "the values file holds no bodyFile" >&2; exit 1; }
+blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot build the wiki tree for $file" >&2; exit 1; }
 [ "$tree" = "$(git -C "$dir/w" rev-parse 'HEAD^{tree}')" ] && exit 0
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### update
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "superdev: the wiki holds no file $file to update" >&2; exit 1; }
-body=$(jq -er '.bodyFile' "$1") || { echo "superdev: the values file holds no bodyFile" >&2; exit 1; }
-blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "superdev: cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot build the wiki tree for $file" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "the wiki holds no file $file to update" >&2; exit 1; }
+body=$(jq -er '.bodyFile' "$1") || { echo "the values file holds no bodyFile" >&2; exit 1; }
+blob=$(git -C "$dir/w" hash-object -w -- "$body" 2>"$dir/err") || { echo "cannot store $body: $(cat "$dir/err")" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$({ tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }'; printf '100644 blob %s\t%s\n' "$blob" "$file"; } | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot build the wiki tree for $file" >&2; exit 1; }
 [ "$tree" = "$(git -C "$dir/w" rev-parse 'HEAD^{tree}')" ] && exit 0
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 ### delete
 
 ```sh
-gh auth status --hostname github.com >/dev/null 2>&1 || { echo "superdev: gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
-dir=$(mktemp -d) || { echo "superdev: cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
-title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "superdev: the values file holds no title" >&2; exit 2; }
-case "$title" in */*) echo "superdev: the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
+gh auth status --hostname github.com >/dev/null 2>&1 || { echo "gh is missing or not logged in to github.com; run: gh auth login --hostname github.com" >&2; exit 2; }
+dir=$(mktemp -d) || { echo "cannot create a temporary directory" >&2; exit 2; }; trap 'rm -rf "$dir"' EXIT
+title=$(jq -er '.title | select(type == "string" and length > 0)' "$1") || { echo "the values file holds no title" >&2; exit 2; }
+case "$title" in */*) echo "the title holds /, which a wiki file name cannot: $title" >&2; exit 2 ;; esac
 file="$(printf '%s' "$title" | tr ' ' '-').md"
-GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "superdev: cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
-git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "superdev: the wiki holds no file $file to delete" >&2; exit 1; }
-git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "superdev: cannot list the wiki tree" >&2; exit 1; }
-tree=$(tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }' | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "superdev: cannot remove $file from the wiki tree" >&2; exit 1; }
-login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "superdev: cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
-commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "superdev: publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "superdev: git commit failed: $(cat "$dir/err")" >&2; exit 1; }
-GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "superdev: git push failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -c credential.helper= -c credential.helper='!gh auth git-credential' clone -q --depth 1 --no-checkout https://github.com/Bomret/superdev.wiki.git "$dir/w" 2>"$dir/err" || { echo "cannot clone https://github.com/Bomret/superdev.wiki.git: $(cat "$dir/err"); check the wiki is enabled and holds a page" >&2; exit 2; }
+git -C "$dir/w" cat-file -e "HEAD:$file" 2>/dev/null || { echo "the wiki holds no file $file to delete" >&2; exit 1; }
+git -C "$dir/w" ls-tree -z HEAD >"$dir/tree" || { echo "cannot list the wiki tree" >&2; exit 1; }
+tree=$(tr '\000' '\n' <"$dir/tree" | f="$file" awk '{ n = $0; sub(/^[^\t]*\t/, "", n); if (n != ENVIRON["f"]) print }' | tr '\n' '\000' | git -C "$dir/w" mktree -z) || { echo "cannot remove $file from the wiki tree" >&2; exit 1; }
+login=$(gh api --hostname github.com user --jq .login 2>"$dir/err") && [ -n "$login" ] || { echo "cannot look up the gh user on github.com: $(cat "$dir/err")" >&2; exit 1; }
+commit=$(git -C "$dir/w" -c user.name="$login" -c user.email="$login@users.noreply.github.com" commit-tree "$tree" -p HEAD -m "publish" 2>"$dir/err") && git -C "$dir/w" update-ref HEAD "$commit" 2>"$dir/err" || { echo "git commit failed: $(cat "$dir/err")" >&2; exit 1; }
+GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD 2>"$dir/err" || { echo "git push failed: $(cat "$dir/err")" >&2; exit 1; }
 ```
 
 Human-consumption first: shape pages around the audience, write in English, follow the outline above.

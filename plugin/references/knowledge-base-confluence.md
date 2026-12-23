@@ -11,39 +11,36 @@ The KB is **human-consumption first**. Recorded at setup:
 - **Audience(s):** `<end-users | internal developers | ops/support | stakeholders | …>`
 - **Language:** `<e.g. English | German>` — all KB prose is written in this language.
 - **Outline** (living skeleton; a top-level page per audience, each topic named by its exact title —
-  `/superdev:document` extends it). Example entries, which setup replaces with the repository's own:
+  the documentation pass extends it). Example entries, which setup replaces with the repository's own:
 
   - `User Guide` → `Getting started`, `Configuration`
   - `Developer Docs` → `Architecture`, `Setup`
 
-  Each `→` nests one level deeper. `/superdev:publish-kb` creates a parent before its child.
+  Each `→` nests one level deeper. The publishing step creates a parent before its child.
 
 **Every outline entry names a topic page**. An entry gives one page's exact title,
 and the page holds one subject a reader looks up, such as `Configuration` or `Architecture`. An entry holding a placeholder (`<...>`)
-names no page, and the doc pass writes no page under it. `/superdev:document`'s doc pass extends the topic page a change touches. Only when no topic fits does it
-add one explicit entry here, in the scope's doc commit, with its reason. A page per feature is no entry.
+names no page, and the documentation pass writes no page under it. That pass extends the topic page a change touches. Only when no topic fits does it
+add one explicit entry here, in that change's documentation commit, with its reason. A page per feature is no entry.
 
 **`(aggregate)` marks a page many scopes contribute to** — an index, a changelog, a
-glossary. `/superdev:document` stages one **section** for such a page (`action: patch`) rather than the
-whole page, and `/superdev:publish-kb` merges that section into the live page by its heading. Without the
-marker the doc pass stages an `upsert`, which replaces the page wholesale and drops every section written
-by a scope it cannot see. `/superdev:setup` asks which outline pages aggregate; a page no
-scope but its own contributes to carries no marker.
+glossary. The documentation pass stages one **section** for such a page (`action: patch`) rather than the
+whole page, and the publishing step merges that section into the live page by its heading. Without the
+marker the documentation pass stages an `upsert`, which replaces the page wholesale and drops every section
+written by a scope it cannot see. A page no scope but its own contributes to carries no marker.
 
 **A non-markdown backend marks nothing `aggregate`.** Confluence stores a page as `storage` — XHTML
-(`body.representation: storage` below), not markdown. Staged pages stay markdown, and
-`scripts/publish-kb.js` converts a whole staged page to `storage` itself before `create` and `update`
-(`lib/md-to-storage.js`). `scripts/kb-patch.js` merges a section by matching markdown ATX
-headings in the live page, and a live XHTML page carries none, so a patch has nothing to merge into. Mark
-no outline entry `aggregate` here.
+(`body.representation: storage` below), not markdown. Staged pages stay markdown, and the publishing step
+converts a whole staged page to `storage` before `create` and `update`. A section is merged by matching
+markdown ATX headings in the live page, and a live XHTML page carries none, so a patch has nothing to merge
+into. Mark no outline entry `aggregate` here.
 
 ## Configuration (fill in at setup)
 
 - **Backend:** Confluence.
-- **Body format:** storage. `scripts/publish-kb.js` reads this bullet and refuses an `action: patch`
+- **Body format:** storage. The publishing step reads this bullet and refuses an `action: patch`
   page outright — leaving it staged, with the reason reported per page — rather than merge markdown
-  headings into XHTML. Absent means markdown, which is why every markdown-backed seed
-  carries no such bullet.
+  headings into XHTML. Absent means markdown.
 - **Base URL**: `<https://your-domain.atlassian.net/wiki>`
 - **Space key**: `<SPACE>` (the CQL folder search takes it)
 - **Space id**: `<space-id>` (the v2 API takes it)
@@ -51,23 +48,21 @@ no outline entry `aggregate` here.
   the env-var NAMES only, never the secrets.
 - **What to publish**: topic pages, each holding one subject a reader looks up — durable, reader-facing docs only, not every `AGENTS.md`.
   Decisions stay in the repository's ADRs: the knowledge base carries no ADR digest and no ADR summaries.
-- **Parent page or folder** (optional): `<id of the page or folder under which superdev pages are created>` — the `<parent-id>`
+- **Parent page or folder** (optional): `<id of the page or folder under which new pages are created>` — the `<parent-id>`
   the `### create` template below falls back to for a page that names no parent of its own.
 
 ## Staging
 
-Confluence is a **remote** backend, so nothing but `/superdev:publish-kb` calls it.
-The doc pass writes each page as a **staged page**: `/superdev:document` runs it, and on the `lite` tier
-`/superdev:implement` runs it inline first. Each page is staged under
-`.superdev/kb-pending/<scope>/` in the main working tree, resolved by `scope.js staging <scope>` — YAML frontmatter carrying the page `title` and an `action` of `upsert`
-or `delete`, the page body below. A page the outline places under another page also carries
-`parent: <that page's title>`. `scripts/publish-kb.js` resolves that title through `find` (a page, else a folder), publishes a
-parent staged in the same batch first, and leaves the page staged when the parent cannot be found. A page reaches the space when a human runs `/superdev:publish-kb`,
-after the feature has reached the readers this space is written for.
+Confluence is a **remote** backend. Pages reach it through the publishing step alone. The documentation pass
+of the automated workflow stages each page and writes nothing to the space. A staged page the outline places
+under another page carries `parent: <that page's title>` in its frontmatter. The publishing step resolves
+that title through `find` (a page, else a folder), publishes a parent staged in the same batch first, and
+leaves the page staged when the parent cannot be found. A person starts the publishing step once the feature
+has reached the readers this space is written for.
 
 ## REST conventions (curl, Confluence Cloud v2)
 
-What `/superdev:publish-kb` applies. Auth: `-u "$CONFLUENCE_EMAIL:$CONFLUENCE_API_TOKEN"`,
+What the publishing step applies. Auth: `-u "$CONFLUENCE_EMAIL:$CONFLUENCE_API_TOKEN"`,
 `-H "Content-Type: application/json"`. curl 7.76 or later is the minimum (`--fail-with-body`). Titles, CQL, and
 bodies reach curl on stdin (`--data-urlencode title@-`, `cql@-`, `--data-binary @-`) and jq through its
 environment or stdin, so no non-ASCII text or temp-file path travels as an argument.
@@ -79,7 +74,7 @@ environment or stdin, so no non-ASCII text or temp-file path travels as an argum
   with `<title>` URL-encoded. The query also returns archived pages, which `status=current` drops, and matches the
   title case-insensitively, so `find` compares the title exactly itself. When no page answers, `find` searches
   folders: `GET <base>/rest/api/search?cql=<cql>` with `space="<SPACE>" and type=folder and title="<title>"`. The title is the sole page-identity key, so an unencoded `&` or space in it
-  breaks the query and this step finds nothing — the exact condition that leads §4 to create a duplicate.
+  breaks the query and this step finds nothing — the exact condition that leads the publishing step to create a duplicate.
 - **Check the identity** (before `find` answers absent): `GET <base>/rest/api/user/current`. Confluence
   reads a wrong token as the anonymous user and answers a query with `200` and empty `results`, not `401`.
   Only a response with `type` `known` makes an empty answer mean absence.
@@ -97,35 +92,36 @@ environment or stdin, so no non-ASCII text or temp-file path travels as an argum
   types, so a folder id is a parent content ID, and gives a `/rest/api/search` result a `content` object
   that carries the `title` and `id` `find` reads. The CQL field reference
   (`developer.atlassian.com/cloud/confluence/cql-fields/`) lists `folder` as a supported `type`. The folder
-  parent, the `type=folder` search, and the `.content.title` shape are otherwise proven only against the
-  test stub: verify them against your own space before relying on them. The anonymous answer to a wrong
+  parent, the `type=folder` search, and the `.content.title` shape are otherwise unchecked against a live
+  instance: verify them against your own space before relying on them. The anonymous answer to a wrong
   token, and `type` `known` from `/rest/api/user/current` for a valid one, were observed on a live
   Confluence Cloud instance on 2026-10-29.
 
 ## Commands
 
-The **backend command contract** `scripts/publish-kb.js` runs. Each command runs as
+Only the automated workflow runs these commands: its documentation pass reads pages through them, and its
+publishing step writes. This is the **backend command contract**. Each command runs as
 `sh -c <template> sh <path>`: `$1` names a JSON file holding `title`, the `find` result's fields under
 `found` (`read`, `update`, and `delete`, as `.found.id` and `.found.version`), and the `knowledge-base`
-section of `.superdev/info.json` under `operator`. Every command reads its values from that
+section of the local operator configuration under `operator`. Every command reads its values from that
 file with `jq`. `create` and `update` also receive `bodyFile`, a path to the staged body already
 converted to `storage` XHTML (the `Body format` bullet above), so the commands send it unchanged.
 `create` also receives `parentId` when the staged page names a parent; a `create` template that never
 reads it leaves such a page staged. Fill in `<base>`, `<SPACE>`, `<space-id>`, and `<parent-id>` at setup; an empty `<parent-id>` creates a page that
 names no parent, which Confluence files under the space homepage (the `parentId` default of `POST
 /api/v2/pages` while its `root-level` parameter is `false`). `read`
-prints the live page's storage-format body on stdout, nothing else — the text `/superdev:document`
+prints the live page's storage-format body on stdout, nothing else — the text the documentation pass
 reconciles its prose against and hashes, never JSON. `find` answers
 exit 0 with a JSON object for a page (`id`, `version`) or a folder (`id`, `type: folder`, which reaches the later verbs as
 `.found.type`, so `read`, `update`, and `delete` refuse a folder and name it). It answers exit 3 only for an empty page
-answer followed by an empty folder search, read by a signed-in user, the only outcome `scripts/publish-kb.js` reads as positive absence. Every other
+answer followed by an empty folder search, read by a signed-in user, the only outcome the publishing step reads as positive absence. Every other
 outcome answers exit 2, "could not answer": a failed request, a response with no `results` array, a response with a further
 page, a title that matches only in another case, two or more exact matches, or an empty answer
 read by anyone but a signed-in user. A page is never created from an answer `find`
 could not read. `create` and `update` write Confluence's error body to stderr, which the publish report carries.
 
 Every command below runs under a **30-second bound**, or whatever
-`knowledge-base.timeoutMs` of `.superdev/info.json` names. `scripts/publish-kb.js` applies it at the spawn, so a command
+`knowledge-base.timeoutMs` of the local operator configuration names. The publishing step applies it at the spawn, so a command
 written here needs no `--max-time` of its own to be safe against a host that accepts the connection and
 never answers. A command killed at the bound leaves its page staged and **stops the run**: the remaining
 pages are reported untried and stay staged for the next one.
@@ -178,7 +174,7 @@ resp=$(curl -sf -u "$CONFLUENCE_EMAIL:$CONFLUENCE_API_TOKEN" \
 printf '%s' "$resp" | jq -ej '.body.storage.value' && echo
 ```
 
-The storage XHTML `read` returns is stable across reads of an unchanged page, so `/superdev:publish-kb`'s
+The storage XHTML `read` returns is stable across reads of an unchanged page, so the publishing step's
 live-hash guard never refuses an upsert Confluence itself reformatted underneath it.
 
 ### create
@@ -214,17 +210,8 @@ curl -sf -u "$CONFLUENCE_EMAIL:$CONFLUENCE_API_TOKEN" \
   -X DELETE "<base>/api/v2/pages/$id" >/dev/null
 ```
 
-## superdev usage
-
-- `/superdev:document` — reconciles and extends the KB (via its doc-writer) and stages the pages it
-  changed, after a scope lands and on demand.
-- `/superdev:implement` — on the `lite` tier, runs the same doc pass inline first and stages the pages it
-  changed; `/superdev:document`'s doc-writer then extends them.
-- `/superdev:publish-kb` — sends the staged pages to the space. The only command that calls Confluence.
-
 ## Degrade / switching
 
-No token or unreachable → `/superdev:publish-kb` leaves every page staged, reports why, and deletes
+No token or unreachable → the publishing step leaves every page staged, reports why, and deletes
 nothing; a later run retries exactly the pages that did not land. The in-repo docs are the record
-meanwhile. To move to a different wiki later, re-run `/superdev:setup` and pick a different knowledge
-base.
+meanwhile. To move to a different wiki later, run setup again and pick a different knowledge base.
