@@ -259,6 +259,14 @@ intent, or the feature's contract already states: a wrong result, a crash, a bro
 **enhancement** is a capability no stated rule demands. A finding you cannot place counts as a defect. Only an
 enhancement defers (`## Deferred findings`, INV-0250).
 
+**Text the doc pass weighs.** Applies to what a doc pass meets under `doc-pass.md`'s **Descriptive text only** (ADR
+0347).
+
+- **A stale text the pass corrects** → no related defect and no observation. Capture nothing.
+- **Prescriptive text the code contradicts** → the pass's report names it with `/superdev:plan`. Alone it is no related
+  defect.
+- **A comment that is right where the code is wrong** → a code defect, weighed by the relation test as any other.
+
 **Capture a related defect at once.** Applies to every related defect, attended, unattended, or conducted alike. Do
 both steps the moment you meet it, never at a handoff.
 
