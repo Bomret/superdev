@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0346](0346-small-work-is-offered-inline-whatever-its-kind.md), which lets the inline fix take
+Critical and Important findings that meet the four conditions for small work.
+
 **Amends:** [ADR 0013](0013-implement-tail-is-a-command-chain.md): review stays read-only on an ad-hoc range
 except for the inline fix below, which runs only on the operator's yes.
 

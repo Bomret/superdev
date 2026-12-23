@@ -1272,7 +1272,7 @@ Paths: plugin/references/response-shapes.md, plugin/references/run-handoff.md, p
 
 Class: process
 Concepts: Final-reviewer, File run
-Statement: `final-reviewer` runs no test, in scope mode and in ad-hoc mode, and reviews against the result `/superdev:review` hands it. In ad-hoc mode the review skill runs one file run over the subject's changed test files that exist at its tip, or reports that no test file changed, and only where the subject's tip is the checked-out tree: the working tree's uncommitted changes, or a range ending at `HEAD` on a clean working tree. Every other subject runs no test, and the report names the reason. An inline fix adds one file run over the fix range's changed test files in the fix worktree (ADR 0228, ADR 0313). The full suite runs in ad-hoc mode only when the operator asks for it, and never under `--chained` (ADR 0179). In scope mode the review skill runs no test, hands the first dispatch no run, and hands any red evidence it read as Critical findings; `/superdev:ship` takes the full-suite evidence (ADR 0255).
+Statement: `final-reviewer` runs no test, in scope mode and in ad-hoc mode, and reviews against the result `/superdev:review` hands it. In ad-hoc mode the review skill runs one file run over the subject's changed test files that exist at its tip, or reports that no test file changed, and only where the subject's tip is the checked-out tree: the working tree's uncommitted changes, or a range ending at `HEAD` on a clean working tree. Every other subject runs no test, and the report names the reason. An inline fix adds one closing run in the fix worktree: the complete selector over the fix range where a fix repairs a defect or changes behavior and a selector is usable, and otherwise one file run over the fix range's changed test files (ADR 0228, ADR 0313, ADR 0346). The full suite runs in ad-hoc mode only when the operator asks for it, and never under `--chained` (ADR 0179). In scope mode the review skill runs no test, hands the first dispatch no run, and hands any red evidence it read as Critical findings; `/superdev:ship` takes the full-suite evidence (ADR 0255).
 Breaks: silently
 Check: scripts/drift-check.js `scope-review-no-full-run` — no scope-review document instructs a full or whole-repo run outside the ad-hoc operator-asked clause; final-reviewer's invariant compliance judges the rest
 Paths: plugin/agents/final-reviewer.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md
@@ -1526,7 +1526,7 @@ Paths: plugin/scripts/**, plugin/lib/usage.js
 
 Class: process
 Concepts: Inline off-ramp, Slice store, Code host
-Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. The only store write it makes is the settle comment or close on an intent record the plan was seeded from.
+Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. The only store writes it makes are the settle comment or close on an intent record the plan was seeded from, and one comment naming the branch on each triage record the work started from, which stays open. It settles and deletes an intent or a draft only at its exit report, so work that stops short of it loses neither (ADR 0346).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/inline-offramp.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md
@@ -1861,7 +1861,7 @@ Paths: plugin/lib/run-lock.js, plugin/lib/plan-open.js, plugin/lib/abandon.js
 
 Class: architecture
 Concepts: Target architecture, Divergence, Slice
-Statement: Code a slice adds or changes follows the target architecture where the repository has one, inside a divergence too. A divergence is migrated as a whole, and its row removed, only in a slice the plan names for that migration.
+Statement: Code a slice adds or changes follows the target architecture where the repository has one, inside a divergence too. A divergence is migrated as a whole, and its row removed for that migration, only in a slice the plan names for it. The doc pass removes a row that is false or already resolved, never one whose Migrate-by cell is filled (ADR 0347).
 Breaks: silently
 Check: none — the implementer and final-reviewer are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/agents/implementer.md, plugin/agents/final-reviewer.md, plugin/references/review-design-lenses.md, plugin/skills/plan/**, plugin/references/implement-lite.md
@@ -1870,7 +1870,7 @@ Paths: plugin/agents/implementer.md, plugin/agents/final-reviewer.md, plugin/ref
 
 Class: architecture
 Concepts: Target architecture
-Statement: Only `/superdev:plan` writes a repository's target architecture, except that a slice planned for a divergence's migration removes that divergence's row, a slice applies an amendment plan wrote into its `spec`, and a merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`). The doc pass edits nothing in it, in any mode, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
+Statement: Only `/superdev:plan` writes a repository's target architecture, except that a slice planned for a divergence's migration removes that divergence's row, a slice applies an amendment plan wrote into its `spec`, a merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`), and the doc pass corrects its Divergences table and its paths that resolve to nothing (ADR 0347). The doc pass changes no module responsibility, rule, or seam in it, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
 Breaks: silently
 Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/merge-conflicts.md
@@ -2081,3 +2081,12 @@ Statement: An agent doing a run's work runs a repository's release tool, a dry r
 Breaks: silently
 Check: none — the rule lives in prose; final-reviewer's invariant compliance judges it
 Paths: plugin/references/scope-mode.md, plugin/references/implement-lite.md, plugin/agents/implementer.md
+
+### INV-0272
+
+Class: process
+Concepts: Small work, Inline off-ramp, Inline fix
+Statement: An inline offer rests on the four conditions of **Small work** and never on the kind of change. It is made on an attended run only, names its reason, and is not repeated in a run whose operator declined it. Inline work is judged by the same four conditions again, against its real diff, before its exit report (ADR 0346).
+Breaks: silently
+Check: none — the skills and references are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/references/inline-offramp.md, plugin/references/review-inline-fix.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/review/SKILL.md

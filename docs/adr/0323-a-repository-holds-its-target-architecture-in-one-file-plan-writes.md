@@ -4,6 +4,9 @@
 
 **Amended by:** [ADR 0331](0331-plan-states-a-checked-structural-verdict-and-offers-the-target-on-a-new-plan.md), which has `/superdev:plan` state the structural verdict at a named step and check its anchor line. It runs the first write of the target on a new plan only.
 
+**Amended by:** [ADR 0347](0347-the-doc-pass-corrects-stale-text-wherever-it-stands.md), which lets the doc pass correct
+the Divergences table and paths that resolve to nothing.
+
 ## Context
 
 superdev guided structure per module (the implementer's deep-module line), per diff (`final-reviewer`'s design
