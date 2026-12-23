@@ -25,9 +25,10 @@ document in a consumer repository, a fixed text and a text an agent composes ali
 - every other document there, such as `README.md` or a local knowledge-base page.
 
 **The wording.** Applies to each governed text. Describe the step and the behaviour in plain words. The text holds no
-tool name: superdev's name, one of its commands, scripts, environment names, `.superdev/` paths, or plugin files, or the
-id of a decision or an invariant in superdev's own register. In a quoted text, such as a permission refusal, replace
-each such name with its plain words in square brackets.
+tool name, except where `## Work about superdev itself` keeps the name. Read that section before you compose. A tool
+name is superdev's name, one of its commands, scripts, environment names, `.superdev/` paths, or plugin files, or the id
+of a decision or an invariant in superdev's own register. In a quoted text, such as a permission refusal, replace each
+such name with its plain words in square brackets.
 
 | Instead of | Write |
 |---|---|
@@ -40,10 +41,10 @@ each such name with its plain words in square brackets.
 **The next act.** Applies to a governed text that reports a stop. State why the run stopped and what a person does
 next, each in plain words. The exact command stays in the command's terminal output and its Next block.
 
-**Standing text.** Applies to a repository document that holds a tool name before your edit. Rewrite the name in plain
-words in every paragraph you edit. An untouched paragraph stands as it is. An accepted ADR's standing text stays
-byte-identical: a changed decision takes a new ADR, and only the pointer and status lines that record it are added or
-changed.
+**Standing text.** Applies to a repository document that holds a tool name before your edit. Rewrite a name that
+**The wording** rules out in plain words in every paragraph you edit. An untouched paragraph stands as it is. An accepted
+ADR's standing text stays byte-identical: a changed decision takes a new ADR, and only the pointer and status lines that
+record it are added or changed.
 
 **What it leaves alone.** Applies to every other text. Terminal output, a report to the operator, a local file that
 reaches no store, no pull request, and no repository document, and a commit message may name a command.

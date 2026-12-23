@@ -315,6 +315,12 @@ test('The exception is decidable for superdev\'s own repository, a product that 
   for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
 });
 
+test('A writer that reads `## The rule` alone is sent to the departures from its ban (ADR 0348).', () => {
+  const wording = block('references/neutral-text.md', '**The wording.**');
+  assert.ok(wording.includes('except where `## Work about superdev itself` keeps the name'), 'the ban states its departures');
+  assert.ok(wording.includes('Read that section'), 'the reader is sent to the section');
+});
+
 test('No shipped file, README.md, or docs/architecture.md names the old target architecture marker (ADR 0348).', () => {
   const repo = path.join(__dirname, '..');
   const files = fs.readdirSync(plugin, { recursive: true }).map((n) => path.join(plugin, n)).filter((f) => fs.statSync(f).isFile());
