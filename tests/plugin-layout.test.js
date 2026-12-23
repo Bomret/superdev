@@ -393,7 +393,7 @@ test('Setup writes the block from its owner, updates a topic in the run that cha
   assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
   const stable = block(BLOCK_REF, '**Stable text.**');
   assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
-  assert.ok(block(BLOCK_REF, '**A changed topic.**').includes('keep every other line'), 'operator text stays');
+  assert.ok(block(BLOCK_REF, '**Operator text.**').includes('keep every other sentence and line'), 'operator text stays');
   const offer = block('skills/setup/SKILL.md', '**The push offer.**');
   assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
   assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
@@ -563,4 +563,138 @@ test('Every command that reads store rules resolves a cited rule through the con
   assert.deepEqual(fallbacks, [], 'no fallback for a lacking moved rule');
   assert.ok(rule.includes('cites by a bold name that a `**Moved rule name:**` line claims'), 'only a claimed name');
   assert.ok(rule.includes('the body\'s fallback for a missing call holds'), 'an unclaimed call keeps its fallback');
+});
+
+const SETUP = 'skills/setup/SKILL.md';
+
+test('A rule that differs from its seed by tool names alone is offered once, in the file\'s one diff, to apply, record, or leave as a whole (ADR 0348, INV-0107).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.ok(difference.includes('with the document\'s own values filled in'), 'equality with the filled-in seed rule');
+  assert.ok(difference.includes('It is no seed gap'), 'it is no gap beside the diff');
+  const diff = block(SETUP, '**The tool-name diff.**');
+  assert.ok(diff.includes('one diff per file') && diff.includes('as a whole'), 'one diff, one choice');
+  assert.ok(diff.includes('gets no offer of its own'), 'no second offer');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The tool-name diff**'), 'the reconcile reaches it');
+});
+
+test('A differing rule that is more than a tool name, an undecidable one included, is offered on its own and never joins the diff (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.match(difference, /an undecidable one included, is a seed gap of its own/, 'own gap');
+  assert.ok(difference.includes('never joins the diff'), 'absent from the diff');
+  assert.ok(difference.includes('an operator\'s edit') && difference.includes('changed content'), 'both kinds are named');
+  assert.ok(difference.includes('**A moved rule**') && difference.includes('through the verb alone'), 'a moved rule is the verb\'s');
+});
+
+test('toolchain.md, verification.md, and an "Other" backend\'s document take the tool-name diff with no seed, and superdev as subject takes none (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  const bare = difference.slice(difference.indexOf('**A document with no seed**'));
+  for (const doc of ['`toolchain.md`', '`verification.md`', '"Other" backend']) assert.ok(bare.includes(doc), `${doc} is covered`);
+  assert.ok(bare.includes('every sentence whose only change is plain words in place of a tool name'), 'what the diff holds');
+  assert.ok(difference.includes('## Work about superdev itself') && difference.includes('superdev\'s own repository'), 'the exception');
+  assert.ok(difference.includes('literal value'), 'a literal value stays');
+});
+
+test('A declined diff, marker, or block part is recorded under its own name, listed as recorded and never stale, and "leave" writes nothing (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**An offer\'s name.**');
+  for (const name of ['`Tool-name removal`', '`Target-architecture marker`', '`Agent skills block: <topic>`', '`Agent skills block: opening`']) assert.ok(names.includes(name), name);
+  assert.ok(names.includes('`documentation.md`') && names.includes('no document'), 'where a part with no document is recorded');
+  assert.ok(names.includes('no stale deviation'), 'never stale');
+  const choice = block(SETUP, '**The operator\'s choice.**');
+  assert.ok(choice.includes('as recorded') && choice.includes('never offer it again'), 'a recorded decline is listed');
+  assert.ok(choice.includes('leaves every file byte-identical'), 'leave writes nothing');
+  assert.ok(block(SETUP, '- **Leave for later.**').includes('offered again'), 'leave is offered again');
+  assert.ok(block(SETUP, '- **Record as a seed deviation.**').includes('Change no other line.'), 'record adds its bullet alone');
+});
+
+test('A re-run offers the block per part, after the documents, and only a part that disagrees, so applying everything leaves nothing to offer (ADR 0348, INV-0273).', () => {
+  const differs = block(BLOCK_REF, '**What differs.**');
+  assert.ok(differs.includes('lacks a statement') && differs.includes('owner disagrees with') && differs.includes('tool name'), 'the three differences');
+  assert.ok(differs.includes('Other wording is no difference'), 'wording alone is no offer');
+  assert.ok(block(BLOCK_REF, '**Matching a topic.**').includes('does the same job, whatever its heading'), 'matched by job');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('after every document offer'), 'the block follows the documents as they then stand');
+  assert.ok(rerun.includes('one offer per part') && rerun.includes('current text beside the proposed'), 'per topic, side by side');
+  assert.ok(rerun.includes('**The reconcile**\'s three choices'), 'the three choices');
+  assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
+});
+
+test('A changed topic takes what it keeps and changes from **Operator text** alone, so an operator sentence with a tool name gets one instruction.', () => {
+  const changed = block(BLOCK_REF, '**A changed topic.**');
+  assert.ok(changed.includes('the proposed text **Operator text** gives'), 'one owner of the proposed text');
+  assert.ok(!changed.includes('keep every other'), 'no second rule on what stays');
+  assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** names departs from this'), 'a topic with a tool name is still offered');
+});
+
+test('A plan document a re-run writes is compared in the same run, before the block, so applying everything leaves nothing to offer.', () => {
+  const absent = block(SETUP, '**An absent plan document.**');
+  assert.ok(absent.includes('in the same run') && !absent.includes('next comparison'), 'no offer is left for the next run');
+  assert.ok(absent.includes('**The tool-name diff**') && absent.includes('**A moved rule**'), 'both offers follow the write');
+  assert.ok(absent.includes('before **The block on re-run**'), 'the block comes last');
+});
+
+test('A re-run asks before any step adds the `.gitignore` line, so leaving every offer leaves every file byte-identical.', () => {
+  const line = block(SETUP, '**The `.gitignore` line on re-run.**');
+  assert.ok(line.includes('before any step that would add it'), 'every such step, the probe worktree included');
+  assert.ok(line.includes('Ask before the line goes in'), 'no unasked `.gitignore` line');
+  assert.ok(line.includes('A no writes neither the line nor what needs it: the operator-file write, or the probe worktree'), 'nothing lands in an unignored path');
+  assert.ok(line.includes('The report names what was skipped'), 'the operator learns of it');
+});
+
+test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
+  const kept = block(BLOCK_REF, '**Operator text.**');
+  assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
+  assert.ok(kept.includes('plain words in place of a tool name'), 'another sentence is reworded, never dropped');
+  assert.ok(kept.includes('keep every other sentence and line') && kept.includes('a renamed one included'), 'text and heading stay');
+  assert.ok(kept.includes('what a replaced one says beside that fact'), 'operator text sharing a sentence with a fact stays');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('A section that does no topic\'s job is no part, and it stays as it is.'), 'an extra section stays');
+});
+
+test('A block moves or merges only on the operator\'s yes, into a file Claude reaches, and a no leaves both (ADR 0348, INV-0107).', () => {
+  const move = block(BLOCK_REF, '**A move.**');
+  assert.ok(move.includes('beside an `AGENTS.md`') && move.includes('Offer to move'), 'a move is an offer');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('on the operator\'s choice alone'), 'a move is a choice');
+  assert.ok(move.includes('import line') && move.includes('kept') && move.includes('offered in the same question'), 'the import line is kept or offered');
+  assert.ok(move.includes('A refused import line leaves the block where it is'), 'never out of Claude\'s reach');
+  const merge = block(BLOCK_REF, '**A merge.**');
+  assert.ok(merge.includes('into `AGENTS.md`\'s') && merge.includes('remove the other'), 'both blocks become one');
+  assert.ok(merge.includes('A no leaves both'), 'a no changes nothing');
+  assert.ok(merge.includes('every sentence of the other that it lacks'), 'no sentence is lost');
+  assert.ok(merge.includes('such as a list item or a fence, whole'), 'a line that is no prose stays whole');
+  assert.ok(merge.includes('only where that block lacks the fact, whatever the wording or the value'), 'no fact stands twice');
+  assert.ok(merge.includes('says beside the fact') && merge.includes('**Operator text**'), 'operator text sharing a sentence with a fact survives');
+  assert.ok(merge.includes('The two opening paragraphs match each other'), 'the opening has its place');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');
+});
+
+test('A re-run\'s report and push offer cover every file it changed, both root files after a move and one left out of the commit included (ADR 0348).', () => {
+  assert.ok(block(SETUP, '**The report.** Applies at the end of the full interview').includes('and of a re-run'), 'a re-run reports too');
+  const report = block(SETUP, '- Every file this run changed');
+  assert.ok(report.includes('each root file the block left or entered') && report.includes('`docs/architecture.md`'), 'every changed file');
+  assert.ok(report.includes('left out of the commit'), 'a file left out is named');
+  const offer = block(SETUP, '**The push offer.**');
+  assert.ok(offer.includes('each root file the block left or entered') && offer.includes('`docs/architecture.md`'), 'the offer paths');
+  assert.ok(block(SETUP, '- **A file setup wrote only part of**').includes('each root file the block left or entered'), 'partly written files are checked');
+});
+
+test('The two root files of a move or merge join the commit together or stay out together, so the pushed commit holds a block.', () => {
+  const partly = block(SETUP, '- **A file setup wrote only part of**');
+  assert.ok(partly.includes('two root files of **A move** or **A merge** take one answer'), 'one question');
+  assert.ok(partly.includes('both join the commit, or both stay out'), 'never one alone');
+});
+
+test('A diff or gap that touches `## Commands` passes the probes first, and a changed merge script carries its notice (ADR 0348, INV-0072).', () => {
+  const commands = block(SETUP, '**A `## Commands` change.**');
+  assert.ok(commands.includes('diff or a gap') && commands.includes('**The probes**'), 'the probes come first');
+  assert.ok(commands.includes('writes none of that offer'), 'a failed probe writes nothing');
+  const merge = block(SETUP, '**A merge script change.**');
+  assert.ok(merge.includes('diff or a gap') && merge.includes('takes effect from the remote base'), 'the notice');
+});
+
+test('A re-run offers the old target-architecture marker\'s replacement the same way, changing that line alone (ADR 0348, INV-0247).', () => {
+  const marker = block(SETUP, '**The old target-architecture marker.**');
+  assert.ok(marker.includes('`docs/architecture.md`') && marker.includes('the key `superdev` with the value `architecture`'), 'the old marker');
+  assert.ok(marker.includes('`document: target-architecture`') && marker.includes('every other byte'), 'that line alone');
+  assert.ok(marker.includes('seed gap'), 'check lists it');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The old target-architecture marker**'), 'the same three choices');
 });

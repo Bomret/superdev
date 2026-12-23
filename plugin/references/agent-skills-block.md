@@ -18,14 +18,27 @@ level-2 heading outside a fence, or at the end of the file. Its topics are level
 **The full interview.** Applies to the full `/superdev:setup` interview in a repository with no block. Write the whole
 block from the documents as they stand once every other write is done.
 
+**Matching a topic.** Applies to finding a topic in a standing block. A topic's section is the one under its heading, or
+else the one that does the same job, whatever its heading, such as one that names the topic's owner. A topic with no such
+section goes at the block's end.
+
 **A changed topic.** Applies to a `/superdev:setup` run that changes a document under `docs/agents/`, a block already
-standing. In the same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
-names the document. Change the statements whose fact the document changed, and keep every other line, text the operator
-added included. A topic with no such section goes at the block's end. Show the topic's current text beside the proposed
-one with the document change it follows from, so the operator's choice covers both.
+standing. In the same run, update each topic that document owns, with the proposed text **Operator text** gives. Show the
+topic's current text beside the proposed one, with the document change it follows from.
+
+**What differs.** Applies to a standing block on a re-run, part by part. The parts are the opening paragraph and each
+topic. A part differs when it lacks a statement **The form** or **The topics** gives it, states one its owner disagrees
+with, or holds a tool name (`neutral-text.md`'s `## The rule`, with the departures of its
+`## Work about superdev itself`). Other wording is no difference. A topic **A topic with nothing to state** leaves out
+lacks nothing. A section that does no topic's job is no part, and it stays as it is.
+
+**Operator text.** Applies to the proposed text of a part. Replace only the sentences that state a fact **The form** or
+**The topics** gives the part, and keep, as its own sentence, what a replaced one says beside that fact. Write plain
+words in place of a tool name in any sentence you keep, and keep every other sentence and line as it stands, the
+section's heading, a renamed one included, among them.
 
 **Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
-nothing leaves the block as it is.
+nothing leaves the block as it is. A re-run's offer for a difference **What differs** names departs from this.
 
 ## Where it stands
 
@@ -49,6 +62,20 @@ import it. Claude Code reads the Claude file and skips `AGENTS.md`, so offer to 
 file: `@AGENTS.md` in `CLAUDE.md`, `@../AGENTS.md` in `.claude/CLAUDE.md`, because a relative import resolves against
 the file that holds it (the same page). Write it on the operator's yes. A block moves or merges only into a file Claude
 reaches.
+
+**A move.** Applies on a re-run to a block in a Claude file beside an `AGENTS.md` that is not one file with it, where
+`AGENTS.md` holds no block. Offer to move the whole extent into `AGENTS.md`. The import
+line of **Claude's reach** is kept where the Claude file holds it, and otherwise offered in the same question. A refused
+import line leaves the block where it is.
+
+**A merge.** Applies on a re-run where `AGENTS.md` and a Claude file that is not one file with it each hold a block.
+Offer to merge the topics into `AGENTS.md`'s block and remove the other, on **A move**'s import line condition. Put into
+the matching section of `AGENTS.md`'s block every sentence of the other that it lacks, and a section with no match at
+its end. A sentence that states a fact **The form** or **The topics** gives counts as lacked only where that block lacks
+the fact, whatever the wording or the value. What such a sentence says beside the fact is carried even where that block
+states the fact, as **Operator text** keeps it. Carry a line that is no prose, such as a list item or a fence, whole
+where it says anything that block lacks. The two opening paragraphs match each other. Show the merged block before the
+operator answers. A no leaves both.
 
 ## The content
 
