@@ -99,8 +99,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - Anchor `#12` whose Scope line reads `fix/lite-perf` gives scope `lite-perf`, branch `fix/lite-perf`, and run root `.superdev/scopes/lite-perf/`. Run init skips its scope-naming step.
 - **A checkout with no run root for it** → run init and the playbook cut or adopt the branch the Scope name names.
 - **A Scope value that fails** `scope-mode.md`'s `## The scope slug` → name the anchor and the failed segment, stop, create no run root, and cut no branch.
-- **A store document with no Read an anchor's scope name** → stop, naming `/superdev:setup`, per that section. Under `--unattended`, block.
-
 **A reference given.** Applies to a reference that resolves. Load the scope anchor and every slice beneath it through the store document's **List feature slices**. On a single-slice plan the anchor is the slice: load that one issue once.
 
 - **Reference unknown to the store** → say so and stop, creating no run root.

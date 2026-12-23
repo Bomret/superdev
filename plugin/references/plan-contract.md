@@ -14,13 +14,14 @@ cites this file for the rest (INV-0261).
 
 ## Cited store rules
 
-**A cited store rule.** Applies to every store rule a command, skill, or agent cites by its bold name. Apply the rule
-of the contract heading that claims the name with a `**Moved rule name:**` line, together with what the store document
-states under that name. Find that heading by searching `${CLAUDE_PLUGIN_ROOT}/references/` for the line.
+**A cited store rule.** Applies to every store rule a command, skill, or agent cites by a bold name that a
+`**Moved rule name:**` line claims. Apply the rule of the contract heading that carries the line, together with what the
+store document states under that name. Find that heading by searching `${CLAUDE_PLUGIN_ROOT}/references/` for the line.
+A name no heading claims is the store document's own call, and the body's fallback for a missing call holds.
 
 - **The two conflict** → that contract file's **A store document's own statement** decides.
 - **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
-  `/superdev:setup`, even where the body states a fallback for a missing call.
+  `/superdev:setup`.
 
 ## Fields
 
@@ -449,8 +450,6 @@ sibling blocker of the slice and that blocker's Repository component. It prints 
 line and then `satisfied` or `unsatisfied`.
 
 - **No `**Gate:**` line** → it prints `satisfied`.
-- **A failed read, a refusal, or no `satisfied` line** → the gates read as `unsatisfied`.
-- **Each weighing of the slice** → read the gates afresh.
 
 **The sibling record.** Applies to every read of this repository's sibling repositories. Run
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings`. It prints one `<component>\t<path>` or

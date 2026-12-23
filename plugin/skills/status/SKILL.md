@@ -172,8 +172,7 @@ Applies to an open anchor over a `shipped` run root or a `shipped` snapshot. Rou
 
 ## Absorbed records
 
-Applies to every triage record. Read every open anchor's Absorbs line through the store's `## Scope anchor` **Read an anchor's Absorbs line** call once per survey, and reuse it. A record an open anchor names is `absorbed`, and its row names every anchor that names it. A store document describing no Absorbs line absorbs nothing, with no gap line.
-
+Applies to every triage record. Read every open anchor's Absorbs line through the store's `## Scope anchor` **Read an anchor's Absorbs line** call once per survey, and reuse it. A record an open anchor names is `absorbed`, and its row names every anchor that names it.
 ## Claims
 
 Applies once the listings answered. Read each open anchor's claim per `${CLAUDE_PLUGIN_ROOT}/references/assignee.md`'s `## Claim`, resolving the operator once per survey and reading the assignees through the store document's **Read an issue's assignees** call.

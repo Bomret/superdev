@@ -353,7 +353,7 @@ test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings
   assert.ok(contract.includes('`--tag-file <path> --component <component>`'), 'the tick of a shared anchor\'s line');
 });
 
-test('Every command that reads store rules resolves a cited rule through the contract, and none stops or names setup for a moved rule the store document lacks (ADR 0348, INV-0262).', () => {
+test('Every command that reads store rules resolves a cited rule through the contract, and no sentence about a claimed rule says what happens when the store document lacks it (ADR 0348, INV-0262).', () => {
   const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
     .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));
   const bodies = [
@@ -373,6 +373,23 @@ test('Every command that reads store rules resolves a cited rule through the con
   assert.ok(rule.includes('neither stops nor names `/superdev:setup`'), 'a lacking document is no gap');
 
   const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
-  const fallback = /lacks \*\*Read an anchor|lacks the calls|describes no Absorbs line|without the call names|scope-name read|\*\*Resolve a reference\*\* where it has one/;
-  for (const rel of files) assert.doesNotMatch(shipped(rel), fallback, `${rel} has a fallback for a lacking moved rule`);
+  // A sentence about a lacking document is about the names it holds, else about the last bold name before it.
+  const lacking = /document (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  const fallbacks = [];
+  for (const rel of files) {
+    for (const part of shipped(rel).split(/\n(?=\s*(?:- |\d+\. |\||#)|\s*\n)/)) {
+      let last = '';
+      for (const sentence of part.replace(/\s+/g, ' ').split(/(?<=[.!?]) (?=[A-Z*`])/)) {
+        const bold = [...sentence.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
+        if (lacking.test(sentence)) {
+          const about = bold.length ? sentence : last;
+          if (names.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
+        }
+        if (bold.length) last = bold.at(-1);
+      }
+    }
+  }
+  assert.deepEqual(fallbacks, [], 'no fallback for a lacking moved rule');
+  assert.ok(rule.includes('cites by a bold name that a `**Moved rule name:**` line claims'), 'only a claimed name');
+  assert.ok(rule.includes('the body\'s fallback for a missing call holds'), 'an unclaimed call keeps its fallback');
 });

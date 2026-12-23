@@ -51,7 +51,7 @@ Applies before anything else. Each refusal names its reason, starts no session, 
 **The store.** Read the store document.
 
 - **No Repository component configured** → refuse, naming `/superdev:setup`.
-- **The anchor.** Find the anchor of `<R>` by its key through the store document's `## Scope anchor` **Find an anchor in every repository** call, so a checkout owning no slice of the anchor finds it, and read `<L>` through its **Read an anchor's scope name**. A store document without either call refuses, naming `/superdev:setup`, whose re-run offers it. A reference that names no anchor, a failed read, or a Scope value that fails `scope-mode.md`'s `## The scope slug` refuses, naming the anchor. Run `scope.js siblings` for the sibling list the steps below read.
+- **The anchor.** Find the anchor of `<R>` by its key through the store document's `## Scope anchor` **Find an anchor in every repository** call, so a checkout owning no slice of the anchor finds it, and read `<L>` through its **Read an anchor's scope name**. A store document without **Find an anchor in every repository** refuses, naming `/superdev:setup`, whose re-run offers it. A reference that names no anchor, a failed read, or a Scope value that fails `scope-mode.md`'s `## The scope slug` refuses, naming the anchor. Run `scope.js siblings` for the sibling list the steps below read.
 - **Not shared** → refuse when the store document's `## Scope anchor` **Tell a shared anchor** call finds the anchor not shared.
 - **A closed or abandoned feature** → refuse, starting nothing, when the anchor's status is done, or when **A closed feature** below finds every participant's ledger `closed`.
 

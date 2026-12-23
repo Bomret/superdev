@@ -167,7 +167,7 @@ function verbMovedRules(cwd, args) {
   for (const key of keys) {
     const hits = found.filter((r) => r.key === key);
     if (hits.length === 0) fail(`moved-rules: "${key}" is no moved rule of ${docFile}`);
-    if (hits.length > 1) fail(`moved-rules: "${key}" names two rules of ${docFile}, so it replaces neither`);
+    if (hits.length > 1) fail(`moved-rules: "${key}" names two rules of ${docFile}, so it removes neither`);
     const holdsRecorded = found.some((r) => r.recorded && r.start >= hits[0].start && r.end <= hits[0].end);
     if (holdsRecorded) fail(`moved-rules: "${key}" is or holds a rule a seed deviation has recorded, so it stays`);
   }
