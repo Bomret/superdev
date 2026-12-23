@@ -698,3 +698,12 @@ test('A re-run offers the old target-architecture marker\'s replacement the same
   assert.ok(marker.includes('seed gap'), 'check lists it');
   assert.ok(block(SETUP, '**The reconcile.**').includes('**The old target-architecture marker**'), 'the same three choices');
 });
+
+test('`check` reports a block part that disagrees with its owner with both values, a missing block where `docs/agents/` exists, and a second block (ADR 0348, INV-0273).', () => {
+  const check = block(SETUP, '**The block check.**');
+  assert.ok(check.includes('**What differs**'), 'the re-run\'s measure');
+  assert.ok(check.includes('give both values') && check.includes('what the block states') && check.includes('what the owner states'), 'both values');
+  assert.ok(check.includes('in a repository with a `docs/agents/` directory'), 'only where the documents exist');
+  assert.ok(check.includes('**A missing block**') && check.includes('**A second block**'), 'both block findings');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('in `check`'), 'the measure reaches check');
+});

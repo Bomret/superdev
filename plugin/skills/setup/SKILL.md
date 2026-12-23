@@ -141,6 +141,15 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **A stale deviation.** Applies to a bullet that names no rule in the current seed and none of the names **An offer's name** gives, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
 
+### The block and tool names
+
+**The block check.** Applies to `check` in a repository with a `docs/agents/` directory. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, find the block in the root files **The root files** names, and judge it against the documents part by part, as **What differs** states.
+
+- **A disagreeing part** states a fact its owner disagrees with, or lacks one. Name the part and give both values, each with its file and line: what the block states, `nothing` for a lacked fact, and what the owner states.
+- **A missing block**: no root file holds one.
+- **A second block**: two `## Agent skills` sections, in one root file or in two. Name each place, and judge the parts of each.
+- A tool name in a part is no disagreement. **Tool names left** reports it.
+
 **The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
 - A plain `/superdev:setup` re-run offers each gap (§3).
