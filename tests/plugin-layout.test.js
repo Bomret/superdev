@@ -352,6 +352,8 @@ test('The Agent skills block has one owner that states each topic, its owning do
   assert.doesNotMatch(blockForm(), /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the form names no tool');
   assert.ok(block(BLOCK_REF, '**The extent.**').includes('next level-1 or level-2 heading outside a fence'), 'the extent');
   assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
+  const tickets = blockForm().split('### Tickets\n')[1].split('### ')[0];
+  assert.match(tickets, /<[^<>]*credential's variable[^<>]*>/, 'the form holds a place for the variable name');
   assert.ok(block(BLOCK_REF, '**Tickets.**').includes('untriaged'), 'a plain issue lands untriaged');
 });
 

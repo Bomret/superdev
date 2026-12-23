@@ -77,7 +77,8 @@ Cut each branch from `<base branch>`. <What the pull request posture asks for, o
 ### Tickets
 
 Tickets live in <the tracker>. To file one, open a plain issue with a title and a description<, plus what the tracker
-requires>. Add no label and set no status, because those mark planned work. See `docs/agents/issue-tracker.md`.
+requires>. Add no label and set no status, because those mark planned work. <A sentence with the credential's variable
+name, left out where the document records none.> See `docs/agents/issue-tracker.md`.
 
 ### Tests
 
@@ -97,7 +98,7 @@ requires>. Add no label and set no status, because those mark planned work. See 
 
 ### Deployment
 
-<What deploys, and that you run a deploy command only when the operator asks for it.> See
+<What deploys, and that you run a deploy command only when a person asks for it.> See
 `docs/agents/deployment.md`.
 ```
 
