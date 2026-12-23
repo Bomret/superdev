@@ -338,6 +338,21 @@ test('A target is marked by document: target-architecture alone, so a file with 
   assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
 });
 
+test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings each state their full call in the plan contract (ADR 0348).', () => {
+  const contract = shipped('references/plan-contract.md').replace(/\s+/g, ' ');
+  const run = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ';
+  const tick = '--match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>';
+  for (const call of [
+    `dod-line ${tick}`,
+    `dod-line --line ${tick}`,
+    'dod-tags --map-file <path>',
+    'dod-tags --line --map-file <path>',
+    'gate check --blocker <key>=<component>',
+    'siblings',
+  ]) assert.ok(contract.includes(`\`${run}${call}\``), `plan-contract.md states ${call}`);
+  assert.ok(contract.includes('`--tag-file <path> --component <component>`'), 'the tick of a shared anchor\'s line');
+});
+
 test('Every command that reads store rules resolves a cited rule through the contract, and none stops or names setup for a moved rule the store document lacks (ADR 0348, INV-0262).', () => {
   const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
     .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));

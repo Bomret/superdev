@@ -20,7 +20,7 @@ states under that name. Find that heading by searching `${CLAUDE_PLUGIN_ROOT}/re
 
 - **The two conflict** → that contract file's **A store document's own statement** decides.
 - **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
-  `/superdev:setup`, even where the body's **Cited sections** names it for a missing call.
+  `/superdev:setup`, even where the body states a fallback for a missing call.
 
 ## Fields
 
@@ -437,10 +437,28 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   conductor writes `**Gate cleared:** base <producer component>` or `**Gate cleared:** release <producer component>
   <version>` on the gated slice when the gate clears, the version only for `release`. Only a line whose kind and
   component match the gate satisfies it, and a sibling blocker no `Gate:` line names keeps the Done meaning.
-  `scope.js gate check` decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
+  **Read a slice's gates** below decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
   producer's repository.
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
+
+**Read a slice's gates.** Applies to every read of a slice's `**Gate:**` lines. Pipe the slice's body as plain text,
+one line per line or paragraph, to
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check --blocker <key>=<component>`, with one `--blocker` per
+sibling blocker of the slice and that blocker's Repository component. It prints `cleared|open <kind> <key>` per gate
+line and then `satisfied` or `unsatisfied`.
+
+- **No `**Gate:**` line** → it prints `satisfied`.
+- **A failed read, a refusal, or no `satisfied` line** → the gates read as `unsatisfied`.
+- **Each weighing of the slice** → read the gates afresh.
+
+**The sibling record.** Applies to every read of this repository's sibling repositories. Run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings`. It prints one `<component>\t<path>` or
+`<component>\tabsent` line per listed sibling, `none`, or `absent` with no record.
+
+- **The components** come from the store document's `**Sibling repositories:**` bullet.
+- **The checkout paths** come from the operator file's `issue-tracker.siblings` key (`assignee.md`'s
+  `### The file's keys`).
 
 ### Distinct notations
 
@@ -555,8 +573,20 @@ store's own notation. The write **replaces** the line's previous note and never 
 
 - **A target state equal to the line's current state**, a `not met:` judgment on a line already unticked say → replace
   only the note, and leave the marker as it was.
-- `scope.js dod-line` (`references/dod-ticks.md`, its verdict write) is the one line edit. Every store runs it
-  on the checklist text its own read extracted, through its own gated body-edit rule.
+
+**The tick call.** Applies to every tick write on the anchor. The producer of the store's **Edit an issue's body** is
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`,
+with the criterion text and the note each written to its own file through a quoted heredoc. It reads the body on stdin,
+and no matching line prints nothing and exits 1, so the edit stops.
+
+- **A body that is a structured document** → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
+  on one checklist paragraph's text in its own file, the paragraph starting `[ ] ` or `[x] ` and holding the criterion.
+  Only an exit of 0 with output replaces that paragraph's content.
+- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**). On a
+  structured body, run it on every paragraph that holds the criterion and take the one it accepts, and stop on none or
+  several.
+- **The read-back** → looks for the judged line as the verb wrote it.
 
 **Tags into store notation.** Applies to `/superdev:plan` §6. It writes each criterion's tag in this file's notation,
 a slice `id` or `scope`, because the epic exists before any slice. Once every slice is created, the controller
@@ -565,7 +595,7 @@ rewrites each tag into the store's own notation, in the **same parallel patch st
 **Each store's section.** Applies to each store's own `## Definition of Done ticks` section. It cites this section and
 states:
 
-- the call the controller makes to tick a criterion, and to rewrite a tag into the store's own notation;
+- the body read and the body edit that carry a tick and a tag rewrite;
 - how a criterion's tag renders in the store's own notation.
 
 ### A failed tick write
@@ -740,6 +770,9 @@ as the dependency writes, each rewrite a body edit through **Edit an issue's bod
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one `<id> <reference>`
 pair per slice (INV-0182).
 
+- **A body that is a structured document** → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --line --map-file <path>`, run on each checklist paragraph's
+  text in its own file, the output replacing that paragraph's content. Any one refusal stops the whole edit.
 - **The controller** types no store tag itself.
 - **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
   slice id the map lacks, so the edit stops and the body stays as it was.
