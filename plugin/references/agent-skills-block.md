@@ -23,9 +23,8 @@ else the one that does the same job, whatever its heading, such as one that name
 section goes at the block's end.
 
 **A changed topic.** Applies to a `/superdev:setup` run that changes a document under `docs/agents/`, a block already
-standing. In the same run, update each topic that document owns. Change the statements whose fact the document changed,
-and keep every other line, text the operator added included. Show the topic's current text beside the proposed one, with
-the document change it follows from.
+standing. In the same run, update each topic that document owns, with the proposed text **Operator text** gives. Show the
+topic's current text beside the proposed one, with the document change it follows from.
 
 **What differs.** Applies to a standing block on a re-run, part by part. The parts are the opening paragraph and each
 topic. A part differs when it lacks a statement **The form** or **The topics** gives it, states one its owner disagrees
@@ -37,8 +36,8 @@ lacks nothing. A section that does no topic's job is no part, and it stays as it
 **The topics** gives the part. Write plain words in place of a tool name in any other sentence, and keep every other line
 as it stands, the section's heading, a renamed one included, among them.
 
-**Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
-nothing leaves the block as it is.
+**Stable text.** Applies to a topic in which **What differs** finds no difference. Leave it byte for byte, so a run that
+changes nothing leaves the block as it is.
 
 ## Where it stands
 

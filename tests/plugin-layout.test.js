@@ -393,7 +393,7 @@ test('Setup writes the block from its owner, updates a topic in the run that cha
   assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
   const stable = block(BLOCK_REF, '**Stable text.**');
   assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
-  assert.ok(block(BLOCK_REF, '**A changed topic.**').includes('keep every other line'), 'operator text stays');
+  assert.ok(block(BLOCK_REF, '**Operator text.**').includes('keep every other line'), 'operator text stays');
   const offer = block('skills/setup/SKILL.md', '**The push offer.**');
   assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
   assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
@@ -616,6 +616,13 @@ test('A re-run offers the block per part, after the documents, and only a part t
   assert.ok(rerun.includes('one offer per part') && rerun.includes('current text beside the proposed'), 'per topic, side by side');
   assert.ok(rerun.includes('apply, record as a seed deviation, or leave for later'), 'the three choices');
   assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
+});
+
+test('A changed topic takes what it keeps and changes from **Operator text** alone, so an operator sentence with a tool name gets one instruction.', () => {
+  const changed = block(BLOCK_REF, '**A changed topic.**');
+  assert.ok(changed.includes('the proposed text **Operator text** gives'), 'one owner of the proposed text');
+  assert.ok(!changed.includes('keep every other line'), 'no second rule on what stays');
+  assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** finds no difference'), 'a topic with a tool name is not left byte for byte');
 });
 
 test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
