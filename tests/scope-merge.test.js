@@ -1,9 +1,10 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254): the consent read, the stop refusal, the
-// base branch's pinned-merge script run with the pull request, the tested tip, and the title as data, and the exit status of
-// each script outcome. Each case copies one fixture repository whose `main` holds a code-management document with a merge
-// script and whose scope branch holds another; the script writes the arguments it received to `args.out` in the checkout.
+// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254). It covers the consent read, the stage and stop
+// refusals, and a merge that meets a withdrawal (ADR 0345). It covers the base branch's pinned-merge script, run with the pull request,
+// the tested tip, and the title as data, and the exit status of each script outcome. Each case copies one fixture repository. Its `main`
+// holds a code-management document with a merge script, and its scope branch holds another. The script writes the arguments it received
+// to `args.out` in the checkout.
 
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { test, after } = require('node:test');
@@ -13,7 +14,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
-const { call } = require('./scope-setup');
+const { call, scopePath } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
 
 const SESSION = '123e4567-e89b-42d3-a456-426614174000';
@@ -71,8 +72,8 @@ function setup({ events = CARRIED, mainDoc } = {}) {
   write('feat(alpha): the title');
   return { cwd, root, tip, titleFile, write, argsOut: path.join(cwd, 'args.out') };
 }
-const merge = (s, { sha = s.tip, session = SESSION } = {}) =>
-  call(['merge', '--root', s.root, '--session', session, '--sha', sha, '--title-file', s.titleFile], '', s.cwd);
+const merge = (s, { sha = s.tip, session = SESSION, extra = [] } = {}) =>
+  call(['merge', '--root', s.root, '--session', session, '--sha', sha, '--title-file', s.titleFile, ...extra], '', s.cwd);
 const ran = (s) => fs.existsSync(s.argsOut);
 const withSteerFile = (text, fn) => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-steer-'));
@@ -250,6 +251,120 @@ test('a conducted run merges on a recorded yes, and refuses typed and carried co
     assert.match(r.err, /conducted/);
     assert.strictEqual(ran(s), false);
   }
+});
+
+test('quoted consent merges an attended run; a conducted one and an unattended merge read no consent in it', () => {
+  const quoted = [['consent', 'quoted'], ['set', 'submit'], ['clear']];
+  const attended = setup({ events: quoted });
+  assert.ok(merge(attended).ok);
+  assert.ok(ran(attended));
+  const alone = setup({ events: quoted });
+  const refused = merge(alone, { extra: ['--unattended'] });
+  assert.strictEqual(refused.exitCode, 2);
+  assert.match(refused.err, /no recorded consent/);
+  assert.strictEqual(ran(alone), false);
+  const carried = setup({ events: [...CARRIED, ['consent', 'quoted']] });
+  assert.ok(merge(carried, { extra: ['--unattended'] }).ok, 'a quoted record hides no other kind from an unattended merge');
+  for (const holder of [SESSION, 'ffffffff-e89b-42d3-a456-426614174000']) {
+    const s = setup({ events: quoted });
+    fs.writeFileSync(path.join(s.root, 'run.lock'), `conducted ${holder}\n`);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2);
+    assert.match(r.err, /conducted/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('an unattended merge over a quoted record merges on afk consent', () => {
+  const s = setup({ events: [['consent', 'quoted']] });
+  const afk = (...argv) => call(['afk', ...argv], '', s.cwd);
+  assert.ok(afk('init', '--mode', 'auto', '--deadline', '3600', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
+  const run = /^run (\S+)$/m.exec(afk('get').out)[1];
+  assert.ok(afk('anchor', '#1', '--state', 'running', '--session', SESSION, '--run', run).ok);
+  assert.ok(merge(s, { extra: ['--unattended'] }).ok);
+  assert.ok(ran(s));
+});
+
+test('a run at any stage but submitted refuses with exit 2 whatever the consent kind', () => {
+  const kinds = [CARRIED, ...['typed', 'yes', 'quoted'].map((k) => [['set', 'submit'], ['clear'], ['consent', k]])];
+  for (const [i, stage] of ['implementing', 'merged', 'reviewed', 'documented', 'documented-unreviewed', 'shipped'].entries()) {
+    const s = setup({ events: kinds[i % kinds.length] });
+    const ledger = path.join(s.root, 'ledger.md');
+    fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('submitted', stage));
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, stage);
+    assert.match(r.err, new RegExp(`at stage ${stage}`));
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+// `merge` and `consent withdraw` in processes of their own, so that they can meet.
+const apart = (s, argv) => new Promise((resolve) => {
+  cp.execFile(process.execPath, [scopePath, ...argv], { cwd: s.cwd }, (e, out, err) => resolve({ code: e ? e.code : 0, out, err }));
+});
+const mergeApart = (s) => apart(s, ['merge', '--root', s.root, '--session', SESSION, '--sha', s.tip, '--title-file', s.titleFile]);
+const WITHDRAW = (s) => ['consent', 'withdraw', '--root', s.root, '--session', SESSION];
+const withdraw = (s) => {
+  const r = call(WITHDRAW(s), '', s.cwd);
+  assert.ok(r.ok, r.err);
+  return r.out;
+};
+
+test('a merge after a withdrawal in a ship step\'s wait refuses with exit 2 and runs no script', () => {
+  for (const kind of ['typed', 'yes', 'quoted']) {
+    const s = setup({ events: [['set', 'submit'], ['clear'], ['consent', kind], ['set', 'ship']] });
+    assert.doesNotMatch(withdraw(s), /may have landed/);
+    const r = merge(s);
+    assert.strictEqual(r.exitCode, 2, kind);
+    assert.match(r.err, /no recorded consent/);
+    assert.strictEqual(ran(s), false);
+  }
+});
+
+test('a withdrawal says that the merge may have landed after a success, no answer, and a failure, and not after a refused merge', () => {
+  for (const [exit, warned] of [[0, true], [4, true], [9, true], [3, false]]) {
+    const s = setup({ mainDoc: doc(scripted(exit, 'echo done\n')) });
+    merge(s);
+    assert.strictEqual(/may have landed/.test(withdraw(s)), warned, `script exit ${exit}`);
+  }
+  const refused = setup({ events: [['set', 'submit'], ['clear']] });
+  assert.strictEqual(merge(refused).exitCode, 2);
+  assert.doesNotMatch(withdraw(refused), /may have landed/);
+});
+
+test('a host refusal after a call with no answer leaves the merge open: the host refuses a merged pull request too', () => {
+  const s = setup({ mainDoc: doc('[ -f args.out ] && exit 3\ntouch args.out\nexit 4') });
+  assert.strictEqual(merge(s).exitCode, 4);
+  assert.strictEqual(merge(s).exitCode, 3);
+  assert.match(withdraw(s), /may have landed/);
+});
+
+test('a withdrawal while the merge script runs says that the merge may have landed', async () => {
+  // The script says it runs, then waits for the case to release it. The bound only turns a hang into a failure.
+  const s = setup({ mainDoc: doc('touch args.out\ni=0\nwhile [ ! -f release ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done\nexit 0') });
+  const merging = mergeApart(s);
+  for (let i = 0; i < 600 && !ran(s); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.ok(ran(s), 'the script runs');
+  assert.match(withdraw(s), /may have landed/);
+  fs.writeFileSync(path.join(s.cwd, 'release'), '');
+  assert.strictEqual((await merging).code, 0);
+});
+
+test('a withdrawal and a merge racing each other end in a refused merge or in the warning', async () => {
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    const s = setup();
+    const [merged, withdrawn] = await Promise.all([mergeApart(s), apart(s, WITHDRAW(s))]);
+    assert.strictEqual(withdrawn.code, 0, withdrawn.err);
+    const refused = merged.code === 2 && !ran(s);
+    assert.ok(refused !== /may have landed/.test(withdrawn.out), `merge exit ${merged.code}; ${withdrawn.out}`);
+  }));
+});
+
+test('an edited trace gives no consent: the merge refuses before it reseals the trace', () => {
+  const s = setup({ events: [['set', 'submit'], ['clear']] });
+  fs.appendFileSync(tracePath(s.root), step('consent', 'typed'));
+  for (let i = 0; i < 2; i++) assert.strictEqual(merge(s).exitCode, 2);
+  assert.strictEqual(ran(s), false);
 });
 
 // The seeds and this repository's own document: each `## Merge` section holds one script that pins the sha and sends no bypass.

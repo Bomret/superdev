@@ -8,7 +8,9 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 ## The dispatch
 
-**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
+**The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act but **The operator's words during a wait**. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
+
+**The operator's words during a wait.** Applies to every wait of this file, while a step agent runs. An operator's message that approves or withdraws the merge is read by `merge-approval.md` at once, and its recording or withdrawal is the one other act a wait allows. Send the step agent nothing about it, because the merge verb reads the consent itself.
 
 **The dispatch prompt.** Applies to every dispatch call. The prompt carries these fields, each on a line of its own, because the step agent starts in the main conversation's directory with no memory of it.
 
@@ -16,7 +18,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - `run root:` the absolute run-root path, and `scopetree:` the absolute scopetree path.
 - `pull request:` the number, where the ledger records one, and `none` otherwise.
 - `arguments:` the step's arguments with the posture tokens taken out, and `posture:` `attended`, `--unattended`, or `--conducted`.
-- `start:` `chained` where a predecessor started this step (**A next**, implement's exit dispatch, a yes to a ship question, or a clean review or document pass), `typed` for an operator's typed start, and `asked` for an operator's start asked in plain words or begun by another session's brief, which only `ship-step` acts on. A step reads from this field alone whether the chain started it. The text of a brief goes into no field.
+- `start:` `chained` where a predecessor started this step (**A next**, implement's exit dispatch, a yes or a recorded approval to a ship question, or a clean review or document pass), `typed` for an operator's typed start, and `asked` for an operator's start asked in plain words or begun by another session's brief, which only `ship-step` acts on. A step reads from this field alone whether the chain started it. The text of a brief goes into no field.
 - A resumed question carries `question:` and `answer:` per **The relay**.
 
 **A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
@@ -55,7 +57,7 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The relay.** Applies to a `step: question` line, and to `ship-step`'s own `step: ship-question` line. The question's options sit above the marker. Attended, ask that question with those options in the form `question-form.md` gives, judged from the marker's question and those option lines. Send the operator's answer, the picked label or the operator's own words, to the same agent through `SendMessage`, the agent id being the one the dispatch call returned.
 
-- **The reply**: the agent's reply to that `SendMessage` is its next return, and it arrives at a later turn. The `SendMessage` result `Resuming agent …` is no reply and no failed resume. Wait for the reply before any other act, read its last line through **The marker**, and wrap it in an after-step pair of its own.
+- **The reply**: the agent's reply to that `SendMessage` is its next return, and it arrives at a later turn. The `SendMessage` result `Resuming agent …` is no reply and no failed resume. Wait for the reply before any other act but **The operator's words during a wait**, read its last line through **The marker**, and wrap it in an after-step pair of its own.
 - **`--unattended`**: the step takes no operator question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: question <line>` per **The conducted mapping**. The step agent ran the relayed stop's closer (`scope.js step block` where it set the step, `scope-mode.md`'s **The relayed stop** step 1) before it ended the question, so the main loop runs none.
 
@@ -75,14 +77,15 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **`--unattended`**: the step takes no ship question, so a marker of this kind is **A failed return**.
 - **`--conducted`**: print `conducted: ship-question <line>`, and start no ship.
 
-**The answer.** Applies to the operator's answer to a registered ship question. Only the card's `Yes, ship it`, `Yes, ship it` typed in this session, or a typed `/superdev:ship <slug>` merges: the consent hook records it, and `scope.js merge` reads the record (ADR 0334, ADR 0341).
+**The answer.** Applies to the operator's answer to a registered ship question. The consent hook records the card's `Yes, ship it`, `Yes, ship it` typed in this session, and a typed `/superdev:ship <slug>`. Attended, read an answer in other words by `merge-approval.md`'s `## An answer to a ship question` first: an approval it recorded is **A recorded approval** below. `scope.js merge` reads the record (ADR 0334, ADR 0341, ADR 0345).
 
 - **The card's yes or a typed `Yes, ship it`, to `ship-step`'s own marker**, attended (its question on an `asked` start) → **The relay** sends it to that agent, which reads the consent and merges.
 - **The card's yes or a typed `Yes, ship it`, from any other step** → dispatch `superdev:ship-step` through **The dispatch** with the scope as `arguments:`, `start:` `chained`, and the posture the question was asked in.
+- **A recorded approval** → the act of the card's yes above for the marker's source, the answer sent to `ship-step` being the operator's own words.
 - **A conducted resume** → a prompt equal to the registered yes option, surrounding whitespace trimmed from both ends, is the relayed exact yes, and starts `superdev:ship-step` in the `--conducted` posture with `start:` `chained`. Any other prompt starts nothing and prints `conducted: completed <stage>`, the stage the ledger reads.
 - **A typed `/superdev:ship <slug>`**, to a question in prose → a typed start of its own (**In prose** above). Send a waiting `ship-step` nothing, so exactly one ship step merges.
 - **Any other answer, to `ship-step`'s own question** → **The relay** sends it to that agent, which re-reads the consent, finds none, and names the command.
-- **Any other answer, from any other step** → start nothing. Say that no consent was recorded, and name `Yes, ship it` once as the reply that ships.
+- **Any other answer, from any other step** → start nothing. Say that no consent was recorded, and name `Yes, ship it` once as a reply that ships.
 
 ## A stop
 

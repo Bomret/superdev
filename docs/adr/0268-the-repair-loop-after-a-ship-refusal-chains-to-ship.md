@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0345](0345-a-merge-approval-in-the-operators-own-words-is-recorded-with-transcript-proof.md),
+whose quoted consent also starts ship in the repair loop.
+
 **Amended by:** [ADR 0280](0280-ship-waits-for-the-named-checks-through-one-bounded-verb.md), whose ship waits on CI after its push.
 
 **Amended by:** [ADR 0306](0306-afk-drives-each-anchor-through-its-close.md), whose afk ship refusal closes its step

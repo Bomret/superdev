@@ -743,3 +743,49 @@ session on the main working tree as where to run it.
 Verified 2026-12-19, on desktop app 19.39161.4 with its bundled Claude Code 2.1.353: the guard's hook reads in the app
 bundle's `app.asar`, matcher `Edit|Write|MultiEdit|NotebookEdit`, and classifies a refused path as `base_checkout` or
 `sibling_worktree`. Triage record #1045 records the observed refusal of an inline fix's implementer.
+
+## The transcript's entry shapes are undocumented, and a quoted consent rests on them
+
+Claude Code documents no format for its session transcripts (`<config dir>/projects/<project>/<session id>.jsonl`). `scope.js consent
+quote` proves an approval from these shapes (ADR 0345):
+
+- **A typed message** is an entry of `type` `user` with `origin.kind` `human`. Its content is a string or a list of text blocks. Claude
+  Code can put a `<system-reminder>` block before the operator's text.
+- **A typed slash command** is the same entry, rendered as `<command-message>`, `<command-name>`, and `<command-args>` elements. The
+  last one can be absent.
+- **A message typed while a turn runs** is an entry of `type` `attachment` whose `attachment` has `type` `queued_command`,
+  `commandMode` `prompt`, and `origin.kind` `human`. It does not appear again as a `user` entry. A message from another agent has the same
+  `type` with another origin and `isMeta` `true`, and a task notification has `commandMode` `task-notification`.
+- **A question card's answer** is a `user` entry with a `tool_result` block and `toolUseResult.answers` beside `toolUseResult.questions`.
+  It has no `origin`. A multi-select answer is an array or a string.
+- **A compaction summary** is a `user` entry with `isCompactSummary` and no `origin`.
+- **A forked session** copies entries with their `uuid` and `timestamp`.
+- **The start directory** is the project directory's name. It is the path with every character outside `[A-Za-z0-9]` written as
+  `-`. Claude Code truncates a name longer than 200 characters and appends a hash of the path. Entries of `type` `user`, `assistant`,
+  `attachment`, and `system` carry the session's working directory as `cwd`. That value changes as the session moves, so the first `cwd`
+  need not name the project.
+- **A project name the operator chose** replaces the derived one. Claude Code takes it from `CLAUDE_CODE_PROJECT_DIR_NAME`, set together
+  with `CLAUDE_CONFIG_DIR` ([sessions docs](https://code.claude.com/docs/en/sessions.md)).
+
+**Mitigation (implemented):** the verb accepts these shapes alone, and records nothing for any other entry. A changed shape then
+refuses the quote, and the operator approves through `/superdev:ship` or the ship question. The verb treats a message as used where its
+id or its time is listed, so a fork's copy gives no second consent. It looks for the transcript under the projects of the main working
+tree, its ancestors, and its worktrees. Else it takes a transcript only where an entry's `cwd` names its project and lies in this
+repository. It refuses the quote where it cannot place the transcript that way. Examples are a start directory that is gone, a
+truncated project name, and a chosen one.
+
+**Limit:** the consent hook takes a transcript only where its project name derives from the session's `cwd` or an ancestor of it. Under
+a chosen or truncated name it therefore records no typed `/superdev:ship` and no ship-question yes. `consent quote` refuses too, so
+`scope.js merge` finds none of these consents for such a session.
+
+**Fix required at:** Claude Code, a documented transcript format or a way to ask what the operator typed.
+
+Verified 2026-12-23, on transcripts Claude Code 2.1.295 to 2.1.353 wrote: a structural read of this maintainer's local transcripts
+found each shape above. `tests/scope-consent-quote.test.js` builds its fixtures from them.
+
+Verified 2026-12-23, on transcripts Claude Code 2.1.295 to 2.1.355 wrote: a read covered field names and project names alone, over
+905 local transcripts. It found `cwd` on every `user`, `assistant`, `attachment`, and `system` entry. Every file held a `cwd` that names
+the file's project directory. In 7 files the first `cwd` named another directory. No path long enough to be truncated was observed.
+
+Verified 2026-12-23, on the sessions docs page: it states the 200-character truncation and `CLAUDE_CODE_PROJECT_DIR_NAME`, which
+needs Claude Code 2.1.234 or later. Neither was exercised here.

@@ -56,11 +56,11 @@ most one successor, from the list below. Its own skill names the exit that start
 
 - implement starts review, review starts document, and document starts submit-pr.
 - document starts review once per run, on its untick exit, when a doc commit of its own broke a line a scope review had met or it recorded a related defect (INV-0229, INV-0249). At `submitted` that review start takes precedence over the ship start.
-- submit-pr and a document pass at `submitted` start ship on the yes to their ship question, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
+- submit-pr and a document pass at `submitted` start ship on the yes to their ship question, or with no question where `scope.js consent` reads `quoted` on an attended run, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
-asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, or `yes` in
+asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, `quoted`, or `yes` in
 an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
 (INV-0221).
 

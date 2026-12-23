@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0345](0345-a-merge-approval-in-the-operators-own-words-is-recorded-with-transcript-proof.md),
+which lets the main loop hand over an approval the transcript proves the operator typed.
+
 **Amended by:** [ADR 0341](0341-the-step-agent-registers-its-ship-question.md), which has the step agent register the
 ship question and counts a typed yes label on an attended run too.
 
