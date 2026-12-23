@@ -209,6 +209,8 @@ A new-feature plan loads neither reference.
 
 **Lazy durable files.** Applies to every capture file. Create it only when the first term, decision, or rule crystallises, never as empty scaffolding. Follow `docs/agents/documentation.md` for where it lives, updating the relevant `AGENTS.md` concisely, and leave the authoritative reconcile and stale removal to `/superdev:document`.
 
+**The wording of a capture.** Applies to every capture and every `AGENTS.md` line this plan writes, an amendment and a revision in place included. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+
 **Opening the run.** Applies the moment the first capture crystallises, never earlier. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" open <type>/<scope> --base <base> --remote <remote> --session ${CLAUDE_SESSION_ID}`, leaving out `--remote` when `<remote>` is `absent`. Keep the `root` and `lock` lines it prints, and act on its first line by the table below.
 
 - `open` applies `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s `## Cutting the scope branch` and `scope-mode.md`'s `## The run lock` for `/superdev:plan`: it cuts or reuses `<type>/<scope>` into the scopetree (an append onto a `planned` ledger finds both there and cuts nothing), writes `<run-root>/run.lock`, writes an empty `planned` ledger when none exists, and records the plan step.

@@ -262,3 +262,78 @@ test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL
     }
   }
 });
+
+// ADR 0348, INV-0269: the tool-neutral rule covers the repository documents too, and every writer reaches it.
+const shipped = (rel) => fs.readFileSync(path.join(plugin, rel), 'utf8');
+// The text of the concept or bullet in `rel` that opens with `lead`. A bullet ends at the next bullet or blank line,
+// and a concept, its list included, at the next concept or heading.
+const block = (rel, lead) => {
+  const text = shipped(rel);
+  const at = text.indexOf(lead);
+  assert.ok(at >= 0, `${rel} holds ${lead}`);
+  const rest = text.slice(at);
+  const end = rest.search(lead.startsWith('- ') ? /\n(- |\n)/ : /\n\n(\*\*|#)/);
+  return (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ');
+};
+
+test('neutral-text.md governs every repository document superdev writes, and its leave-alone clause exempts none of them (ADR 0348).', () => {
+  const governs = block('references/neutral-text.md', '**What it governs.**');
+  const listed = block('references/neutral-text.md', '**The repository documents.**');
+  for (const doc of ['`docs/agents/`', '`AGENTS.md` hierarchy', '`CONTEXT.md`', 'ADR', 'invariant register', 'target architecture', 'verify skill', '`.out-of-scope/`']) {
+    assert.ok(listed.includes(doc), `The repository documents lists ${doc}`);
+  }
+  assert.ok(governs.includes('repository document'), 'What it governs names the repository documents');
+  assert.ok(block('references/neutral-text.md', '**What it leaves alone.**').includes('no pull request, and no repository document'), 'a repository document is not left alone');
+});
+
+test('Each writer of a repository document reaches neutral-text.md where it composes: plan captures, the doc pass on every route, setup, and a builder (ADR 0348).', () => {
+  const writers = [
+    ['skills/plan/SKILL.md', '**The wording of a capture.**'],
+    ['references/doc-pass.md', '**The wording of a document.**'],
+    ['agents/doc-writer.md', '- **Word what you seed**'],
+    ['references/document-procedure.md', '- **A denied `doc-writer`**'],
+    ['skills/setup/SKILL.md', '**The wording of a repository document.**'],
+    ['agents/implementer.md', '- **Word a repository document you edit**'],
+    ['references/implement-lite.md', '- **A repository document the slice edits.**'],
+    ['references/review-scope-denials.md', '- **Attended** → apply the fix inline yourself'],
+  ];
+  for (const [rel, lead] of writers) assert.ok(block(rel, lead).includes('neutral-text.md'), `${rel} ${lead} names neutral-text.md`);
+});
+
+test('A writer rewrites a tool name in text it touches and leaves untouched text and an accepted ADR as they stand (ADR 0348).', () => {
+  const standing = block('references/neutral-text.md', '**Standing text.**');
+  assert.ok(/paragraph you edit/.test(standing) && standing.includes('in plain words'), 'a touched paragraph is rewritten in plain words');
+  assert.ok(/untouched paragraph/.test(standing), 'an untouched paragraph stands');
+  assert.ok(standing.includes('accepted ADR') && standing.includes('byte-identical'), 'an accepted ADR stays byte-identical');
+});
+
+test('The exception is decidable for superdev\'s own repository, a product that integrates with it, and a literal value that holds the name (ADR 0348).', () => {
+  const text = block('references/neutral-text.md', '**The test.**');
+  assert.ok(text.includes('superdev\'s own'), 'superdev\'s own repository');
+  assert.ok(text.includes('integrates with superdev'), 'a product that integrates with superdev');
+  assert.ok(text.includes('meets none of these on its own'), 'building such a product with superdev still meets the test');
+  const literal = block('references/neutral-text.md', '**A literal value.**');
+  for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
+});
+
+test('A writer that reads `## The rule` alone is sent to the departures from its ban (ADR 0348).', () => {
+  const wording = block('references/neutral-text.md', '**The wording.**');
+  assert.ok(wording.includes('except where `## Work about superdev itself` keeps the name'), 'the ban states its departures');
+  assert.ok(wording.includes('Read that section'), 'the reader is sent to the section');
+});
+
+test('No shipped file, README.md, or docs/architecture.md names the old target architecture marker (ADR 0348).', () => {
+  const repo = path.join(__dirname, '..');
+  const files = fs.readdirSync(plugin, { recursive: true }).map((n) => path.join(plugin, n)).filter((f) => fs.statSync(f).isFile());
+  for (const file of [...files, path.join(repo, 'README.md'), path.join(repo, 'docs', 'architecture.md')]) {
+    assert.ok(!/superdev:\s*architecture/.test(fs.readFileSync(file, 'utf8')), `${path.relative(repo, file)} names the old marker`);
+  }
+});
+
+test('A target is marked by document: target-architecture alone, so a file with any other frontmatter or none is unmarked (ADR 0348).', () => {
+  const marker = block('references/target-architecture.md', '**The marker.**');
+  assert.ok(marker.includes('`document: target-architecture` with that exact value'), 'the reference states the marker');
+  assert.match(shipped('references/target-architecture.md'), /```markdown\n---\ndocument: target-architecture\n---\n```/, 'the form shows the marker');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
+  assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
+});

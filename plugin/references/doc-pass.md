@@ -53,6 +53,12 @@ configurable and never `none`**.
 - **Pad nothing** → a doc needs no section for each of the four types.
 - **The knowledge base** → its topic pages are conceptual content, so the lens carries at least as much weight there.
 
+## Tool-neutral text
+
+**The wording of a document.** Applies to every repository document either pass writes or rewrites, a comment in code
+excepted. Read `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md` before the first edit, and word the document as its
+`## The rule` states.
+
 ## Writing standard
 
 **The standard's value.** Applies to every pass. Read `docs/agents/documentation.md`'s **`## Writing standard`**
