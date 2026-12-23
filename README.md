@@ -177,7 +177,7 @@ A scope's pull request merges only after you approve it. On an attended run you 
   green`, or `yes, ship it when the review is clean` while a step runs.
 
 An approval in your own words is recorded at once. superdev shows you the message it recorded, the run, the deploy
-posture, the deploy targets, and the named CI checks. The run then merges after its gates and asks no ship question. It
+posture, the deploy targets, the anchor's deploy line, and the named CI checks. The run then merges after its gates and asks no ship question. It
 asks once more when one of those terms has changed, and when an unresolved defect stands.
 
 An approval counts only when it is clear. A question, a plan for later, pasted text, or a condition that superdev does not
