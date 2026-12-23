@@ -21,6 +21,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:wrap-up`: you check that a
 - **Absorbed record**: a triage record the anchor's Absorbs line names.
 - **Citing criterion**: the Definition-of-Done criterion whose text carries `(triage <reference>)` for an absorbed record, the form `/superdev:plan` writes. Any other mention of the reference is no citation, one in a verdict note included.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 **A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.
@@ -190,7 +192,7 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 **A repair hands off to its original.** Applies after the staged pages. Read this scope's anchor's Repairs line through `docs/agents/issue-tracker.md`'s `## Scope anchor` **Read an anchor's Repairs line** call. No line → change nothing above.
 
-**The original's stage.** Applies to a Repairs line naming an anchor. Read that anchor's Scope name through the store document's `## Scope anchor` **Read an anchor's scope name** call and take its slug; a store document without the call names `/superdev:setup` in the report and names nothing for the original. Read the original's stage with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get stage --root <original-run-root>`, where `scope.js root <slug>` names that path.
+**The original's stage.** Applies to a Repairs line naming an anchor. Read that anchor's Scope name through the store document's `## Scope anchor` **Read an anchor's scope name** call and take its slug. Read the original's stage with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" get stage --root <original-run-root>`, where `scope.js root <slug>` names that path.
 
 - **No ledger at that path** → adopt the original first, from the anchor the Repairs line names, per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Adopting a shipped original`. Then read the stage.
 - **`shipped`** → pick the original's next command with `scope.js route`, called as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` states, with `<scope>` the original's slug. Its repairs come from the store document's `## Scope anchor` **List the repair anchors** call, which finds this scope's repair by its `repair` label alone, after its anchor closes. A store document without that call routes with `--repairs-failed`, and the report names `/superdev:setup`. Print it as the next command. When it routes to repair, also print the Repair route's open-repair line for each open repair. Move `/superdev:publish-kb <scope>` to an `Or:` line.

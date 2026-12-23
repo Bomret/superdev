@@ -337,3 +337,27 @@ test('A target is marked by document: target-architecture alone, so a file with 
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
   assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
 });
+
+test('Every command that reads store rules resolves a cited rule through the contract, and none stops or names setup for a moved rule the store document lacks (ADR 0348, INV-0262).', () => {
+  const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
+    .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));
+  const bodies = [
+    ...fs.readdirSync(path.join(plugin, 'skills')).map((d) => `skills/${d}/SKILL.md`),
+    ...fs.readdirSync(path.join(plugin, 'agents')).map((f) => `agents/${f}`),
+  ];
+  // Setup compares a document with its seed and applies no store rule.
+  const citing = bodies.filter((rel) => rel !== 'skills/setup/SKILL.md' && names.some((n) => shipped(rel).includes(`**${n}**`)));
+  const scopeRun = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up']
+    .map((s) => `skills/${s}/SKILL.md`)
+    .concat(['review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'].map((s) => `agents/${s}-step.md`));
+  for (const rel of new Set([...citing, ...scopeRun])) assert.ok(shipped(rel).includes('## Cited store rules'), `${rel} resolves a cited store rule`);
+
+  const rule = block('references/plan-contract.md', '**A cited store rule.**');
+  assert.ok(rule.includes('together with what the store document states under that name'), 'the document adds to the contract');
+  assert.ok(rule.includes('A store document\'s own statement'), 'a conflict is the document\'s');
+  assert.ok(rule.includes('neither stops nor names `/superdev:setup`'), 'a lacking document is no gap');
+
+  const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
+  const fallback = /lacks \*\*Read an anchor|lacks the calls|describes no Absorbs line|without the call names|scope-name read|\*\*Resolve a reference\*\* where it has one/;
+  for (const rel of files) assert.doesNotMatch(shipped(rel), fallback, `${rel} has a fallback for a lacking moved rule`);
+});

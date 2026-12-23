@@ -24,6 +24,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:submit-pr`: you open a pul
 - **An unattended block**: a stop that counts as a block under `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section.
 - **The body**: the pull request body §5 builds.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the report, whose re-run offers the missing section.
 
 **A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.

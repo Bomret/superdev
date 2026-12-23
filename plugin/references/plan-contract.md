@@ -12,6 +12,16 @@ rule keeps working unchanged. The override never reaches a rule an invariant sta
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls, fields, and quirks, and
 cites this file for the rest (INV-0261).
 
+## Cited store rules
+
+**A cited store rule.** Applies to every store rule a command, skill, or agent cites by its bold name. Apply the rule
+of the contract heading that claims the name with a `**Moved rule name:**` line, together with what the store document
+states under that name. Find that heading by searching `${CLAUDE_PLUGIN_ROOT}/references/` for the line.
+
+- **The two conflict** → that contract file's **A store document's own statement** decides.
+- **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
+  `/superdev:setup`, even where the body's **Cited sections** names it for a missing call.
+
 ## Fields
 
 **The slice fields.** Applies to every slice a plan writes. Each slice carries the fields in this table. Each issue backend
@@ -627,8 +637,9 @@ commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and t
 
 ## Store calls
 
-**The store-generic rules of a store's calls.** Applies to every issue-tracker store document. Each store's call states
-its backend's commands, fields, and quirks, and cites the section below for the rest.
+**The store-generic rules of a store's calls.** Applies to every issue-tracker store call a command makes. The store
+document states the backend's commands, fields, and quirks. The sections below govern the rest, whether or not the
+document cites them.
 
 ### Reading every list
 

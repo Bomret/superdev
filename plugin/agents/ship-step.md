@@ -28,6 +28,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:ship`: you merge the pull 
 - **The deployment document**: `docs/agents/deployment.md`. Its posture is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture --at <commit>` prints, the first valid `Posture:` line anywhere in the document at that commit; `absent` reads as posture `none`.
 - **`<range-base>`**: per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the report, whose re-run offers the missing section.
 
 **A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.

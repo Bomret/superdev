@@ -19,6 +19,8 @@ Applies to every start. You drop one target the operator no longer wants: you re
 - **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints. `absent` → ask the operator which branch is base, per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`, and use the answer. Every verb call below passes `--base <base>`, and every `abandon` call that passes `--root` also passes `--session ${CLAUDE_SESSION_ID}`, so a run lock this session holds does not refuse its own abandon.
 - **Where it runs**: the repository's main working tree. Run every call below from there, because `abandon apply` removes the run's worktrees, the scopetree included, and a session whose working directory is one of them loses it.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 ## 1. Stop where nobody can answer
