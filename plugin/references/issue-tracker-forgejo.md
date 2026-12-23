@@ -2,9 +2,8 @@
 
 Slices live as issues on a Forgejo (or Gitea) instance, Codeberg included, one slice per issue. Every host
 call goes through the `tea` CLI: a subcommand where one performs the operation, `tea api` where none does.
-This document holds the calls every command makes. The calls only `/superdev:plan` makes, creating issues
-and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written from
-`references/issue-tracker-forgejo-plan.md`.
+This document holds the calls every step makes. The calls only the planning step makes, creating issues and
+writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -13,18 +12,18 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Login:** resolved from the Host, never stored: the one `tea login list -o json` entry whose `url`
   equals the Host (*tea conventions* below). No token env var, header, or raw HTTP call (curl) appears in
   this document.
-- **Feature label:** this store's own grouping label (`plan-contract.md`'s `## Feature label`), because
-  Forgejo records no parent link between issues. One label per feature scope, `<type>/<slug>` (e.g.
-  `fix/<slug>`), applied to the epic and its slices, so the feature's issues are listable. Its value is the
-  feature's **Scope name** (`plan-contract.md`'s `## Scope name`): `<type>` is the **change type**, the
-  Conventional Commits type of the work, per `references/scope-mode.md`, and the value doubles as the scope
-  branch name. A command names a feature by its scope anchor's `#<n>`, never by this label, and **Read an
-  anchor's scope name** maps the one to the other. A label counts as a feature label only when its first
-  segment, up to its first `/`, is a change type and the rest passes `references/scope-mode.md`'s slug
-  charset, so a bare `docs` label or an `area/api` label is none. It lives while its feature has open work: `/superdev:wrap-up` and `/superdev:abandon` delete it through
-  **Delete a feature label** once every issue under it is closed, and a finished feature is named by its
-  scope anchor's `#<n>` alone. A finished feature's slices keep no link to their epic, which no reader
-  needs: no listing reaches a finished feature's slices.
+- **Feature label:** this store's own grouping label, because Forgejo records no parent link between
+  issues. One label per feature scope, `<type>/<slug>` (e.g. `fix/<slug>`), applied to the epic and its
+  slices, so the feature's issues are listable. Its value is the feature's **Scope name**: `<type>` is the
+  **change type**, the Conventional Commits type of the work, and the value doubles as the scope branch name.
+  A feature is named by its scope anchor's `#<n>`, never by this label, and **Read an anchor's scope name**
+  maps the one to the other. A label counts as a feature label only when its first segment, up to its first
+  `/`, is a change type (`feat`, `fix`, `refactor`, `docs`, `perf`, `test`, `build`, `ci`, `chore`, `style`,
+  or `revert`) and the rest matches the slug form `[a-zA-Z0-9][a-zA-Z0-9_-]*`, so a bare `docs` label or an
+  `area/api` label is none. It lives while its feature has open work: the wrap-up step and the step that
+  abandons a feature delete it through **Delete a feature label** once every issue under it is closed, and a
+  finished feature is named by its scope anchor's `#<n>` alone. A finished feature's slices keep no link to
+  their epic, which no reader needs: no listing reaches a finished feature's slices.
 - **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line.
   Nothing deletes it, so **List the repair anchors** finds a closed repair after its feature label is gone.
 - **Triage label:** `<triage>`, the label a **triage record** carries, and the only label it carries.
@@ -32,7 +31,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Intent label:** `<intent>`, the label an **intent record** carries, and the only label it carries.
   Default `intent`.
 
-## Field mapping (plan-contract → Forgejo)
+## Field mapping (slice → Forgejo)
 
 - `id` ↔ the issue **index** (`#<n>`). The run ledger records the slice-id ↔ `#<n>` mapping.
 - `title` ↔ issue title. `spec` ↔ issue body ("What to build"). `acceptance` ↔ a `- [ ]` checklist in the
@@ -45,21 +44,19 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **List a slice's native blockers:** `tea api -i '/repos/{owner}/{repo}/issues/<index>/dependencies?page=<p>&limit=50'`,
   paged from `page=1` until a page returns no entries (*tea conventions*, **Read every listing to its
   end**). Each entry is an issue. Identify it by
-  its repository and number (INV-0242): match its `html_url` against tea's `url` (the issue's web URL) of each slice beneath the
+  its repository and number: match its `html_url` against tea's `url` (the issue's web URL) of each slice beneath the
   feature's anchor as **List feature slices** returned them, and map a match to that slice's id. Take both
   URLs from the store's own responses, and never assemble one from the configured Host. Never match by the
   bare `number`: Forgejo accepts a blocker from another repository, which can share a slice's number.
-  - **The feature's own anchor.** `plan-contract.md`'s `### The feature's own anchor as a blocker`.
   - **An outside blocker.** An entry whose `html_url` matches neither a slice beneath the anchor nor the
-    anchor is an **outside blocker** (`plan-contract.md`'s `### Outside blocker`). Keep it with its
+    anchor is an **outside blocker**. Keep it with its
     repository (`repository.full_name`), its number, and its `html_url`. An entry the caller cannot fully
     read, a stub with no `html_url` or no `repository` for a blocker the caller lacks access to, is an
     outside blocker whose verdict is always `unreadable`: keep it with whatever repository and number it
     carries, and report it as unreadable.
   - **Weigh an outside blocker.** `tea api -i '/repos/<repository.full_name>/issues/<number>'`, both values
     taken from the listed entry, judging the HTTP status from stderr, each time a consumer weighs the slice.
-    The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`
-    (`plan-contract.md`'s `### Outside blocker`):
+    The verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
     - **A pull request** (its `pull_request` field is not `null`) → `satisfied` only once
       `pull_request.merged` is `true`. Otherwise `open`, closed unmerged included.
     - **Closed, an issue** → `abandoned` when **Read its comments**, run against the blocker's own
@@ -96,7 +93,7 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   *Degrade when no tea login* below states the zero-match, no-`tea`, and several-match cases.
 - **A deciding `tea api` call passes `-i`** and reads the HTTP status from stderr, because `tea api` exits
   0 on a 4xx or 5xx answer.
-- **Read every listing to its end** (`plan-contract.md`'s `### Reading every list`). Every paged listing
+- **Read every listing to its end.** Every paged listing
   in this document and in `docs/agents/issue-tracker-plan.md` reads from `page=1` (`--page 1`) and stops at
   the first page that returns no entries. A page shorter than the requested `limit` ends nothing: Forgejo clamps `limit` to
   the instance's `max_response_items`, which `/settings/api` reports and which can sit below 50, so a full
@@ -117,11 +114,11 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
   with `tea labels create --name "<name>" --color "<color>"`, then re-read the listing for its id.
   `tea labels create` makes a second label of an existing name without an error, so it runs only after the
   listing lacks the name.
-- **Delete a feature label** (`/superdev:wrap-up` and `/superdev:abandon`, for their own feature's label
-  alone): deleting a label strips it from every issue and pull request that carries it, and needs write
+- **Delete a feature label** (the wrap-up step and the step that abandons a feature, for their own feature's
+  label alone): deleting a label strips it from every issue and pull request that carries it, and needs write
   access to the repository. Run the steps in order, and stop at the first refusal:
   1. **The shape.** Refuse a name that is not `<type>/<slug>` with a change type as `<type>`
-     (`references/scope-mode.md`), naming it.
+     (*Configuration*), naming it.
   2. **The re-check.** `tea issues list -o json --fields index --labels <type>/<slug> --state open --page
      <p> --limit 50`, read to its end; `tea issues list` returns issues only. An open issue found is a
      refusal naming its `#<n>`, and nothing is deleted. A failed read is a failed delete.
@@ -140,17 +137,16 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
 - **Edit an issue's body:** read the current body into a file, build the new body into a file, and edit
   by path only when every step succeeded: `tea issues <index> -o json > "$r" && jq -je .body "$r" > "$b"
   && <producer> < "$b" > "$f" && [ -s "$f" ] && tea issues edit <index> --description-file "$f"`.
-  `plan-contract.md`'s `### The body-edit chain` states the rule. Stdin from a pipe is never an edit's body
-  source: `tea` takes empty input as a new, empty body. A create keeps its heredoc stdin.
-  **The read-back.** `plan-contract.md`'s `### The body-edit read-back`.
+  Stdin from a pipe is never an edit's body source: `tea` takes empty input as a new, empty body. A create
+  keeps its heredoc stdin.
 - **Set labels and status:** labels by id (above), and **Close an issue** to close.
-- **Close an issue** (`plan-contract.md`'s `### Closing an issue`): read it with `tea issues <index> -o
+- **Close an issue:** read it with `tea issues <index> -o
   json`. Remove each of `ready`, `in-progress`, `in-review`, and `blocked` its `labels` carry, by the id the
   paged label listing resolves, with `tea api -i -X DELETE '/repos/{owner}/{repo}/issues/<index>/labels/<id>'`,
   judging the HTTP status from stderr. The read-back is `tea issues <index> -o json`, and the labels it keeps
   are the feature label, `epic`, the test-applicability label, and `released`. Then close it with `tea issues
   close <index>`. A bare `tea issues close <index>` leaves the status label on the closed issue.
-- **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `tea issues <index>
+- **Close as abandoned:** read it with `tea issues <index>
   -o json`; a `state` of `closed` needs nothing more. Otherwise strip its status labels as **Close an issue**
   does, post a comment whose whole body is `Closed as abandoned.` through **Comment on it** only when **Read
   its comments** finds no comment on the record whose whole body, trimmed, is that text, then close it with
@@ -164,13 +160,11 @@ another host's login. Two or more matching entries: name them and let the operat
 
 ## Scope anchor
 
-A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*). This store expresses the root
-with labels: on a multi-slice feature the anchor is the `epic`-labelled issue carrying the feature label,
+A feature's scope anchor is its root. This store expresses the root with labels: on a multi-slice feature the anchor is the `epic`-labelled issue carrying the feature label,
 and on a single-slice feature it is the lone issue carrying that label.
 
 - **Recognise one.** The **candidates** are the `epic`-labelled issues carrying the feature label, open or
-  closed, when any exists, and otherwise every issue carrying it (`plan-contract.md` → *The open candidate
-  wins*). The one open candidate is the anchor. With no open candidate, exactly one closed candidate is the
+  closed, when any exists, and otherwise every issue carrying it. The one open candidate is the anchor. With no open candidate, exactly one closed candidate is the
   anchor. So a single closed epic is the anchor whatever open non-epic issues carry the label, and with no
   epic under the label, a single open issue is the anchor.
 - **List the candidates.** The live feature labels: one open-issue listing,
@@ -185,8 +179,8 @@ and on a single-slice feature it is the lone issue carrying that label.
   resolves to that label's anchor. An issue carrying no feature label, or several, names no feature, and is
   reported naming it.
 - **Read an anchor's scope name.** The anchor's own feature label (**Read a slice**'s `labels`), its value
-  validated per `references/scope-mode.md`'s `## The scope slug`. No feature label, several, or a value that
-  fails validation is reported naming the anchor, and the reader stops.
+  validated as *Configuration* states. No feature label, several, or a value that fails validation is
+  reported naming the anchor, and the reader stops.
 - **List the repair anchors.** `tea issues list -o json --fields index,state,title,body,labels,url
   --labels repair --state all --page <p> --limit 50`, read to its end. Each result is a repair's scope
   anchor, open or closed, and its body carries its Repairs line (**Read an anchor's Repairs line**). A
@@ -194,11 +188,9 @@ and on a single-slice feature it is the lone issue carrying that label.
 - **List the slices beneath it.** **List feature slices** (`--state all`). On a multi-slice feature the
   slices are every issue in that response that is not the `epic`; a single-slice feature's anchor has none
   beneath it.
-- **Tell an anchor that is itself a slice.** `plan-contract.md`'s `### An anchor that is itself a slice`.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body, never
-  the `**Depends on:** #<n>` line, and every native outside blocker on the anchor, each judged as
-  `plan-contract.md`'s `### The anchor dependency` states. The candidate listing already returned the body;
-  fetch it with **Read a slice** when it did not.
+  the `**Depends on:** #<n>` line, and every native outside blocker on the anchor, each judged on its own.
+  The candidate listing already returned the body; fetch it with **Read a slice** when it did not.
   - **The native blockers.** **List a slice's native blockers** applied to the anchor, every page, when the
     issue-dependencies unit is enabled; a disabled unit holds none. An entry is matched to a slice beneath the
     anchor by its `html_url`, and every other one is weighed through **Weigh an outside blocker**. The value
@@ -221,97 +213,101 @@ and on a single-slice feature it is the lone issue carrying that label.
     and satisfies it unless it was closed as abandoned. A failed comment read is a failed read.
   - **The comment signal's limits.** The abandon comment survives a reopen, so a blocker reopened and later
     closed as completed still reads abandoned. Anyone with comment access can post the comment.
-- **Read an anchor's deploy line.** `plan-contract.md`'s `### Reading the deploy line`.
-- **Read an anchor's Repairs line.** `plan-contract.md`'s `### Reading the Repairs line`, its value `#`
+- **Read an anchor's Repairs line.** The `**Repairs:**` line off the anchor's own body, its value `#`
   followed by digits alone. **Resolve `#<n>`** with **Read a slice**: its `labels` array carries the
   original's feature label, whose slug names the original's run root. A closed original carrying no
   feature label is a finished feature: its slug is unknown, and `#<n>` alone names it.
-- **Read an anchor's Absorbs line.** `plan-contract.md`'s `### Reading the Absorbs line`.
-- **Read an anchor's Intent line.** `plan-contract.md`'s `### Reading the Intent line`.
 - **Ambiguous.** Two or more open candidates under the same feature label, or, with no open candidate, two
   or more closed ones. So two or more closed epics with no open epic are ambiguous whether or not open
   non-epic issues carry the label, and with no epic under the label, two or more open issues are ambiguous.
-  Two open anchors whose feature labels share a slug are ambiguous too, and `plan-contract.md`'s
-  `### Ambiguous anchors` states the rest.
+  Two open anchors whose feature labels share a slug are ambiguous too.
 
 ## Claim
 
-`assignee.md` → *Claim*. The identifier is a Forgejo **login**.
+Only the automated workflow uses this section, and it gives no permission to reassign an issue unasked.
+
+The identifier is a Forgejo **login**.
 
 - **Resolve the operator:** the `user` field of the login entry *tea conventions* resolves from
   `tea login list -o json`.
 - **Read an issue's assignees:** `tea issues <index> -o json` and its `assignees` array of logins, an empty
-  array for an unassigned issue (`assignee.md`'s `### Reading assignees`). Every read is this one, so
-  `/superdev:status`'s survey makes one such read per open anchor: **List feature slices** answers no
+  array for an unassigned issue. Every read is this one, so the status report's survey makes one such read
+  per open anchor: **List feature slices** answers no
   assignees, because `tea issues list`'s `assignees` field prints the assignees' display names as one string,
   never their logins (`tea` 0.16.0).
 - **Replace an issue's assignees:** write `{"assignees": ["<login>"]}` to a `mktemp` file and send it with
   `tea api -i -X PATCH '/repos/{owner}/{repo}/issues/<index>' -d @"$f"`, reading the HTTP status from stderr,
-  then read the `assignees` array back with `tea issues <index> -o json` (`assignee.md`'s
-  `### Replacing assignees`). A login that does not exist or is not a collaborator answers `422`, and a token
+  then read the `assignees` array back with `tea issues <index> -o json`. A login that does not exist or is not a collaborator answers `422`, and a token
   without issue-write access drops the change silently.
 
 ## Release
 
-`plan-contract.md` → *Release*. The signal is the label **`released`** on the scope anchor. It is not the
-`ready` label, which the dispatch swaps to `in-progress`.
+Only the automated workflow uses this section, and it gives no permission to release a feature unasked.
 
-- **Apply** (`/superdev:plan`, on a release): add the `released` label by id, `tea api -i -X POST
+The signal is the label **`released`** on the scope anchor. It is not the `ready` label, which the dispatch
+swaps to `in-progress`.
+
+- **Apply** (the planning step, on a release): add the `released` label by id, `tea api -i -X POST
   '/repos/{owner}/{repo}/issues/<index>/labels' -d '{"labels":[<released label id>]}'`, then read it back
   (*tea conventions*). Resolve the id from the paged `tea labels list -o json`.
-- **Read** (`/superdev:implement`, `/superdev:status`): the anchor's own `labels`, which the listing that
+- **Read** (the implementation run, the status report): the anchor's own `labels`, which the listing that
   found the anchor already returned. No extra call.
-- **Remove** (`/superdev:plan`, on an append the user declines): `tea api -i -X DELETE
+- **Remove** (the planning step, on an append the user declines): `tea api -i -X DELETE
   '/repos/{owner}/{repo}/issues/<index>/labels/<released label id>'`, the id resolved the same way. A
   `404` there is the wanted state.
 - An anchor without the label is unreleased, and no other label means it.
 
 ## Triage record
 
-`store-records.md` → *Triage record*. On this store it is an ordinary issue carrying the **Triage label**
-and nothing else: no feature label and no `ready` label.
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue carrying the **Triage label** and nothing else: no feature label and
+no `ready` label.
 
 - **Create it:** run **Create a missing label** for `<triage>` (color `#ededed`), then
   `tea issues create -t "$title" --description-file -`, with `title` (the finding, one line) set from a
-  quoted heredoc (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`) and the body
-  `store-records.md`'s `### The record's body` gives on stdin. Then add the triage label by id and read it
-  back (*tea conventions*). Pass no `-a`. A read-back that lacks the triage label is a failed write, and the
-  created issue closes with `tea issues close <n>`. The created `<n>` is the record's reference
-  (`store-records.md`'s `### Creating a record`).
+  quoted heredoc (`title=$(cat <<'TITLE_TEXT_EOF' … TITLE_TEXT_EOF)`) and the record's body on stdin. Then
+  add the triage label by id and read it back (*tea conventions*). Pass no `-a`. A read-back that lacks the
+  triage label is a failed write, and the created issue closes with `tea issues close <n>`. The created `<n>`
+  is the record's reference.
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <triage> --state open
-  --page <p> --limit 50`, read to its end, each result's `index`, `title`, and `body` the record
-  (`store-records.md`'s `### Listing the records`).
+  --page <p> --limit 50`, read to its end, each result's `index`, `title`, and `body` the record.
 - **Comment on it:** set the comment text from a quoted heredoc
-  (`t=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), build the payload with
+  (`t=$(cat <<'BODY_TEXT_EOF' … BODY_TEXT_EOF)`), build the payload with
   `jq -n --arg b "$t" '{body: $b}' > "$c"`, then
   `tea api -i -X POST '/repos/{owner}/{repo}/issues/<index>/comments' -d @"$c"`, reading the HTTP status
-  from stderr, per `store-records.md`'s `### Commenting on a record`.
+  from stderr.
 - **Read its comments:** `tea api -i '/repos/{owner}/{repo}/issues/<index>/comments?page=<p>&limit=50'`,
   judging the HTTP status from stderr, read to its end (*tea conventions*). Each comment's `body` is its
-  text, and its `created_at` orders it (`store-records.md`'s `### Reading a record's comments`).
+  text, and its `created_at` orders it.
 - **Close it:** read it with **Read a slice**, where a `state` of `closed` is already closed, and close it with
-  `tea issues close <index>` (`store-records.md`'s `### Closing a record`).
+  `tea issues close <index>`.
 
 ## Intent record
 
-`store-records.md` → *Intent record*. On this store it is an ordinary issue carrying the **Intent label**
-and nothing else: no feature label, no status label, no `epic` label, and no triage label.
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue carrying the **Intent label** and nothing else: no feature label, no
+status label, no `epic` label, and no triage label.
 
 - **Create it:** run **Create a missing label** for `<intent>` (color `#c2e0c6`), then
   `tea issues create -t "$title" --description-file "$f"`, with `title` (the intent's heading) set from a
-  quoted heredoc (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`) and the whole intent, every
+  quoted heredoc (`title=$(cat <<'TITLE_TEXT_EOF' … TITLE_TEXT_EOF)`) and the whole intent, every
   section, in the file `$f`. Then add the intent label by id and read it back (*tea conventions*). Pass no
   `-a`. A read-back that lacks the intent label is a failed write, and the created issue closes with
-  `tea issues close <n>`. The created `<n>` is the record's reference (`store-records.md`'s
-  `### A failed intent create`).
+  `tea issues close <n>`. The created `<n>` is the record's reference.
 - **List the records:** `tea issues list -o json --fields index,title,body --labels <intent> --state open
-  --page <p> --limit 50`, read to its end (`store-records.md`'s `### Listing the records`).
+  --page <p> --limit 50`, read to its end.
 - **Comment on it** and **Close it:** as the triage record's calls above.
 - **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no feature label (*Configuration*:
+Only the automated workflow uses this section, and it gives no permission to triage an issue unasked.
+
+An **Untriaged item** is an open issue whose `labels` array carries no feature label (*Configuration*:
 a change type, a `/`, and a valid slug), no `test-applicability` label (`behavior`, `mechanical`, or `docs`), no
 `<triage>` label, and no `<intent>` label. A label such as `area/api` is none of these, so an issue carrying it
 alone is untriaged.
@@ -325,35 +321,35 @@ alone is untriaged.
 
 ## Run state
 
-`plan-contract.md` → *Run state*. The snapshot lives in the anchor's own body, beside the DoD checklist.
+Only the automated workflow uses this section, and it gives no permission to edit an anchor's body unasked.
 
-- **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
-  with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  Its read-back looks for the `## Run state` section the fold wrote. A failed write follows
-  `plan-contract.md`'s `## Run state`.
+The snapshot lives in the anchor's own body, beside the DoD checklist.
+
+- **Write** (once per step, at its end): the anchor body with the `## Run state` section folded in, through
+  **Edit an issue's body**, the merge of the snapshot as its producer. Its read-back looks for the
+  `## Run state` section the fold wrote.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
-- **The section is machine-owned.** `plan-contract.md`'s `### The machine-owned section`.
 
 ## Definition of Done ticks
 
-`plan-contract.md` → *Definition of Done ticks*. The checklist lives in the anchor's own body, and a tick
-lands the same way whether or not this store carries a snapshot.
+Only the automated workflow uses this section, and it gives no permission to tick a criterion unasked.
+
+The checklist lives in the anchor's own body, and a tick lands the same way whether or not this store
+carries a snapshot.
 
 - **Tick a criterion:** write the criterion text and the judgment's note each to their own file, through
-  a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), never as a shell-interpolated argument. Then edit the anchor
-  body through **Edit an issue's body**, with
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
-  met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
-  stdin, never the JSON response. On no matching line it prints nothing and exits 1, so the gate stops the
-  edit. Its read-back looks for the judged line as `dod-line` wrote it. A failed write follows
-  `plan-contract.md`'s `### A failed tick write`.
+  a quoted heredoc (`<<'BODY_TEXT_EOF'`), never as a shell-interpolated argument. Then edit the anchor
+  body through **Edit an issue's body**, its producer the tick's one-line edit with the verdict `met`,
+  `not-met`, `ceiling`, or `accepted`, reading the markdown body file on stdin, never the JSON response. On
+  no matching line the producer prints nothing and fails, so the gate stops the edit. Its read-back looks
+  for the judged line as the producer wrote it.
 - **A criterion's tag renders as `#<n>`** (the slice issue's index), several as `#<n>, #<m>`. A `scope`
   tag stays `scope`, and a `docs` tag `docs`.
 
 ## Status workflow (Forgejo has open/closed + labels — no custom states)
 
-`/implement` moves each issue at every lifecycle point (`plan-contract.md` → *Slice lifecycle & status*):
+The implementation run moves each issue at every lifecycle point:
 
 | Canonical | Forgejo state | How |
 |---|---|---|
@@ -364,15 +360,13 @@ lands the same way whether or not this store carries a snapshot.
 | `merged` (done) | **closed**, no status label | **Close an issue** after merge |
 
 The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
-`/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
-merge, and closes once, when `/superdev:wrap-up` runs. Every label swap is by id and read back (*tea
-conventions*). A failed status write follows `plan-contract.md`'s `### Status writes are best-effort`.
-
-**Lite execution tier** `plan-contract.md`'s `### The execution tier`.
+The wrap-up step closes it. A **single-slice feature has no epic**: its lone issue keeps the `in-progress`
+label through the merge, and closes once, when the wrap-up step runs. Every label swap is by id and read
+back (*tea conventions*).
 
 ## When a skill says "load slices from the store"
 
-`plan-contract.md`'s `### Loading slices`, the feature's issues listed by label (**List feature slices**), each
-read with **Read a slice**, and each slice's blockers parsed from its `**Depends on:**` body lines, or read
-through **List a slice's native blockers**, every page, when the unit is enabled, and weighed through **Weigh an
-outside blocker**. No `epic`-labelled issue among the results marks a single-slice feature.
+The feature's issues are listed by label (**List feature slices**), each read with **Read a slice**, and each
+slice's blockers parsed from its `**Depends on:**` body lines, or read through **List a slice's native
+blockers**, every page, when the unit is enabled, and weighed through **Weigh an outside blocker**. No
+`epic`-labelled issue among the results marks a single-slice feature.

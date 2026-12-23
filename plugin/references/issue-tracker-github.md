@@ -1,9 +1,8 @@
 # Slice store: GitHub Issues
 
 Slices live as GitHub issues, one slice per issue. Use the GitHub REST API, or the `gh` CLI where it is
-installed and authenticated. This document holds the calls every command makes. The calls only
-`/superdev:plan` makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`,
-written from `references/issue-tracker-github-plan.md`.
+installed and authenticated. This document holds the calls every step makes. The calls only the planning
+step makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -13,12 +12,11 @@ written from `references/issue-tracker-github-plan.md`.
   `X-GitHub-Api-Version: 2022-11-28`. Base URL `https://api.github.com` (a GitHub Enterprise Server host
   uses `https://<host>/api/v3`).
 - **Type label:** `<type-prefix><type>` (e.g. `type:fix`), `<type-prefix>` default `type:`. One fixed label
-  per **change type**, the Conventional Commits type of the work (`references/scope-mode.md`'s `## The change
-  type`). The scope anchor alone carries it, beside its `**Scope:**` line, and it marks the anchor as planned
-  work (`plan-contract.md`'s `## Scope name`). Slices carry none: they hang under the anchor as its
-  sub-issues. `/superdev:plan` creates a missing one through **Create a missing label**. Nothing deletes it
-  or strips it from its issue (INV-0253), so a feature leaves no label to delete when it closes. A feature
-  is named by its scope anchor's `#<n>`, open or finished.
+  per **change type**, the Conventional Commits type of the work. The scope anchor alone carries it, beside
+  its `**Scope:**` line, and it marks the anchor as planned work. Slices carry none: they hang under the
+  anchor as its sub-issues. The planning step creates a missing one through **Create a missing label**.
+  Nothing deletes it or strips it from its issue, so a feature leaves no label to delete when it closes. A
+  feature is named by its scope anchor's `#<n>`, open or finished.
 - **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line.
   Nothing deletes it, so **List the repair anchors** finds a closed repair by that label alone.
 - **Triage label:** `<triage>`, the label a **triage record** carries, and the only label it carries.
@@ -27,7 +25,7 @@ written from `references/issue-tracker-github-plan.md`.
   Default `intent`.
 - **Tooling:** `<rest>` or `<gh CLI>`.
 
-## Field mapping (plan-contract → GitHub)
+## Field mapping (slice → GitHub)
 
 - `id` ↔ the issue **`number`** (`#<n>`). The run ledger records the slice-id ↔ `#<n>` mapping.
 - `title` ↔ issue title. `spec` ↔ issue body ("What to build"). `acceptance` ↔ a `- [ ]` checklist in the
@@ -45,8 +43,8 @@ written from `references/issue-tracker-github-plan.md`.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.
-  - `**Scope:** <type>/<slug>`: the feature's **Scope name** (`plan-contract.md`'s `## Scope name`). Every plan
-    writes it beside the anchor's type label, and it blocks nothing.
+  - `**Scope:** <type>/<slug>`: the feature's **Scope name**. Every plan writes it beside the anchor's type
+    label, and it blocks nothing.
 - Global DoD ↔ an **epic** issue (label `epic`) whose body holds the DoD checklist. Slices reference the
   epic (`#<epic>`) and are its **sub-issues**. A single-slice feature has **no epic**: the lone slice is the
   anchor, carries the type label and the Scope line, and its `acceptance` checklist is the DoD.
@@ -54,13 +52,13 @@ written from `references/issue-tracker-github-plan.md`.
 
 ## REST conventions
 
-- **Every list is read to the end** (`plan-contract.md`'s `### Reading every list`). The issue endpoints **return
+- **Every list is read to the end.** The issue endpoints **return
   pull requests as well as issues** (skip any result carrying a `pull_request` key) and **paginate at 30 per page
   unless the call passes `per_page`**: each call pages to the end at the `per_page` it passes (under the `gh` CLI,
   `gh api --paginate`).
 - **List feature slices:** the scope anchor's children,
   `GET /repos/<owner>/<repo>/issues/<anchor-number>/sub_issues?per_page=100`, paged to the end. It returns every
-  child, closed ones included (INV-0027).
+  child, closed ones included.
   - **Another repository's child.** A child whose `repository_url` differs from the anchor's own
     `repository_url`, both taken from the store's responses, is reported, naming its repository and number,
     and is no slice.
@@ -71,20 +69,19 @@ written from `references/issue-tracker-github-plan.md`.
 - **Read a slice:** `GET /repos/<owner>/<repo>/issues/<number>`. A record's parent anchor is the answer of
   `GET /repos/<owner>/<repo>/issues/<number>/parent` (**Recognise one**).
 - **Read a slice's blockers:** `GET /repos/<owner>/<repo>/issues/<number>/dependencies/blocked_by?per_page=100`,
-  paged to the end. Identify each returned issue by its repository and number (INV-0242): match its `url`, the
+  paged to the end. Identify each returned issue by its repository and number: match its `url`, the
   API URL naming owner, repository, and number, against the `url` of each slice beneath the feature's
   anchor as **List feature slices** returned them, and map a match to that slice's id. Take both URLs from
   the store's own responses, and never assemble one from the configured owner, repo, or base URL, a GHES
   `https://<host>/api/v3` base included. Never match by the bare `number`: a blocker in another repository
   can share a slice's number. Under the `gh` CLI, both reads go through `gh api`, so both sides carry the
   API `url`; `gh issue list --json url` returns the web URL and is no side of this comparison.
-  - **The feature's own anchor.** `plan-contract.md`'s `### The feature's own anchor as a blocker`.
   - **An outside blocker.** A blocker whose `url` matches neither a slice beneath the anchor nor the anchor
-    is an **outside blocker** (`plan-contract.md`'s `### Outside blocker`). Keep it with its repository and
-    number, both parsed from its `url`, and its `url`.
+    is an **outside blocker**. Keep it with its repository and number, both parsed from its `url`, and its
+    `url`.
   - **Weigh an outside blocker.** `GET <url>`, the listed `url` itself, read with its HTTP status (under the
     `gh` CLI, `gh api -i <url>`), each time a consumer weighs the slice. The verdict is `satisfied`, `open`,
-    `abandoned`, or `unreadable` (`plan-contract.md`'s `### Outside blocker`):
+    `abandoned`, or `unreadable`:
     - **`410`** → the store reports it deleted: `satisfied`.
     - **Closed, an issue** → `state_reason` `not_planned` is `abandoned` (**Close as abandoned**). Any
       other `state_reason`, `completed` and `duplicate` included, is `satisfied`.
@@ -102,20 +99,18 @@ written from `references/issue-tracker-github-plan.md`.
   `gh api repos/<owner>/<repo>/issues/<number> > "$r" && jq -je .body "$r" > "$b" && <producer> < "$b" >
   "$f" && [ -s "$f" ] && jq -n --rawfile body "$f" '{body: $body}' > "$p" && gh api -X PATCH
   repos/<owner>/<repo>/issues/<number> --input "$p"`. Over plain REST, the same chain sends the payload
-  file as the `PATCH` request body (`--data @"$p"`). `plan-contract.md`'s `### The body-edit chain` states
-  the rule. A producer's stdout is never spliced into the payload inline: GitHub takes an empty `body` as a
-  new, empty body.
-  **The read-back.** `plan-contract.md`'s `### The body-edit read-back`.
+  file as the `PATCH` request body (`--data @"$p"`). A producer's stdout is never spliced into the payload
+  inline: GitHub takes an empty `body` as a new, empty body.
 - **Set labels / status:** `POST .../issues/<number>/labels` (add), `PUT .../issues/<number>/labels`
   (replace), and **Close an issue** to close.
-- **Close an issue** (`plan-contract.md`'s `### Closing an issue`): read it with `GET
+- **Close an issue:** read it with `GET
   /repos/<owner>/<repo>/issues/<number>`. Remove each of `ready`, `in-progress`, `in-review`, and `blocked`
   its `labels` carry, by name, with `DELETE /repos/<owner>/<repo>/issues/<number>/labels/<name>`; a `404`
   there means the label is already gone. The read-back is the same `GET`, and the labels it keeps are the
   type label, `epic`, the test-applicability label, and `released`. Then close it with `PATCH
   /repos/<owner>/<repo>/issues/<number>` and `{ "state": "closed", "state_reason": "completed" }`. A bare
   close `PATCH` leaves the status label on the closed issue.
-- **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `GET
+- **Close as abandoned:** read it with `GET
   /repos/<owner>/<repo>/issues/<number>`; a `state` of `closed` needs nothing more. Otherwise strip its
   status labels as **Close an issue** does, then close it with `PATCH /repos/<owner>/<repo>/issues/<number>`
   and `{ "state": "closed", "state_reason": "not_planned" }`: `state_reason` `not_planned` is the abandoned
@@ -128,16 +123,15 @@ written from `references/issue-tracker-github-plan.md`.
 
 ## Scope anchor
 
-A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the issue carrying a type label
-with no sub-issue parent. On a multi-slice feature that is the `epic` issue. On a single-slice feature it
-is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `## Scope name`).
+A feature's scope anchor is its root: the issue carrying a type label with no sub-issue parent. On a
+multi-slice feature that is the `epic` issue. On a single-slice feature it is the lone slice. Its `#<n>` is
+the feature's identity.
 
 - **Recognise one.** An issue's parent is its `parent_issue_url` field on every issue object the REST API
   returns, and an absent or `null` `parent_issue_url` marks a root (under the `gh` CLI, `gh issue list --json
   parent` and `gh issue view --json parent` return it as `parent`). Where a response is no issue object,
   `GET /repos/<owner>/<repo>/issues/<number>/parent` returns `200` with the parent for a slice, and `404`
   when the issue has none. A root that carries a type label is a scope anchor.
-- **Resolve a reference.** `plan-contract.md`'s `### Resolving a reference`.
 - **List the candidates.** The live features: one open-issue listing,
   `GET /repos/<owner>/<repo>/issues?state=open&per_page=100`, pull requests skipped, paged to the end, which
   returns each issue's parent beside its labels, so no read per issue is made. Keep each issue that carries a
@@ -145,17 +139,11 @@ is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `#
   **Read an anchor's scope name**. A bare `docs` label or an `area/api` label is no type label, and makes no
   issue a candidate. A closed anchor is a finished feature: a consumer handed its `#<n>` reads it with **Read
   a slice**, and its `state` says it is closed.
-- **Read an anchor's scope name.** `plan-contract.md`'s `### Reading an anchor's scope name`.
-- **Recognise a legacy anchor.** `plan-contract.md`'s `### A legacy anchor`.
-- **Recognise an orphaned slice.** `plan-contract.md`'s `### An orphaned slice`.
 - **List the repair anchors.** `GET /repos/<owner>/<repo>/issues?labels=repair&state=all&per_page=100`, pull requests
   skipped, paged to the end. Each result is a repair's scope anchor, open or closed, and its body carries
   its Repairs line (**Read an anchor's Repairs line**). A label never created yields an empty list.
-- **List the slices beneath it.** `plan-contract.md`'s `### The slices beneath an anchor`.
-- **Tell an anchor that is itself a slice.** `plan-contract.md`'s `### An anchor that is itself a slice`.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** #<n>` line off the anchor's own body, and
-  every native outside blocker on the anchor, each judged as `plan-contract.md`'s `### The anchor dependency`
-  states.
+  every native outside blocker on the anchor, each judged on its own.
   - **The native blockers.** **Read a slice's blockers** applied to the anchor, every page, a blocker matched
     to a slice beneath the anchor by its `url`, and every other one weighed through **Weigh an outside
     blocker**. The value guard, **The blocker's shape**, and **Its state** below judge the line alone, never a
@@ -171,72 +159,74 @@ is the lone slice. Its `#<n>` is the feature's identity (`plan-contract.md`'s `#
   - **Its state.** The blocker's own `state` and `state_reason` decide. An open blocker leaves the dependency
     unsatisfied. A blocker closed with `state_reason` `not_planned` was closed as abandoned (**Close as
     abandoned**). A close for any other reason, `completed` and `duplicate` included, satisfies it.
-- **Read an anchor's deploy line.** `plan-contract.md`'s `### Reading the deploy line`.
-- **Read an anchor's Repairs line.** `plan-contract.md`'s `### Reading the Repairs line`, its value `#`
+- **Read an anchor's Repairs line.** The `**Repairs:**` line off the anchor's own body, its value `#`
   followed by digits alone, resolved with **Read a slice**.
-- **Read an anchor's Absorbs line.** `plan-contract.md`'s `### Reading the Absorbs line`.
-- **Read an anchor's Intent line.** `plan-contract.md`'s `### Reading the Intent line`.
-- **Ambiguous.** `plan-contract.md`'s `### Ambiguous anchors`.
 
 ## Claim
 
-`assignee.md` → *Claim*. The identifier is a GitHub **login**.
+Only the automated workflow uses this section, and it gives no permission to reassign an issue unasked.
+
+The identifier is a GitHub **login**.
 
 - **Resolve the operator:** `GET /user` and take its `login`.
 - **Read an issue's assignees:** the `assignees[].login` values on the issue object, an empty array for an
   unassigned issue. The first read takes them from **List the candidates**, and a later read is a fresh
-  **Read a slice** (`assignee.md`'s `### Reading assignees`).
+  **Read a slice**.
 - **Replace an issue's assignees:** write `{ "assignees": ["<login>"] }` to a file and send it with
   `PATCH /repos/<owner>/<repo>/issues/<number>` (`gh api -X PATCH repos/<owner>/<repo>/issues/<number> --input
-  "$f"`), then read the `assignees` array back with **Read a slice** (`assignee.md`'s `### Replacing assignees`).
+  "$f"`), then read the `assignees` array back with **Read a slice**.
   GitHub drops an assignee change silently when the token lacks push access, and answers `422` for a login it
   cannot assign.
 
 ## Release
 
-`plan-contract.md` → *Release*. The signal is the label **`released`** on the scope anchor. It is not the
-`ready` label, which the dispatch swaps to `in-progress`.
+Only the automated workflow uses this section, and it gives no permission to release a feature unasked.
 
-- **Apply** (`/superdev:plan`, on a release):
+The signal is the label **`released`** on the scope anchor. It is not the `ready` label, which the dispatch
+swaps to `in-progress`.
+
+- **Apply** (the planning step, on a release):
   `POST /repos/<owner>/<repo>/issues/<number>/labels` with `{ "labels": ["released"] }`. Read the labels
   back from that call's response, the anchor's whole label set: one without `released` is a failed apply,
   reported naming the anchor.
-- **Read** (`/superdev:implement`, `/superdev:status`): the anchor's own `labels` array, which the listing
+- **Read** (the implementation run, the status report): the anchor's own `labels` array, which the listing
   that found the anchor already returned. No extra call.
-- **Remove** (`/superdev:plan`, on an append the user declines):
+- **Remove** (the planning step, on an append the user declines):
   `DELETE /repos/<owner>/<repo>/issues/<number>/labels/released`. A `404` there is the wanted state.
 - An anchor without the label is unreleased, and no other label means it.
 
 ## Triage record
 
-`store-records.md` → *Triage record*. On this store it is an ordinary issue carrying the **Triage label**
-and nothing else: no type label, no `ready` label, and no sub-issue link.
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue carrying the **Triage label** and nothing else: no type label, no
+`ready` label, and no sub-issue link.
 
 - **Create it:** run **Create a missing label** for `<triage>` (color `ededed`), then
   `POST /repos/<owner>/<repo>/issues` with `{ "title": "<the finding, one line>", "body": "<the record's
-  body>", "labels": ["<triage>"] }` (`store-records.md`'s `### The record's body`), with no `assignees`. Read the
-  created issue's `labels` back: one that lacks `<triage>` is a failed write, and the created issue closes with
-  `PATCH` `{ "state": "closed", "state_reason": "not_planned" }`. The returned `number` is the record's
-  reference (`store-records.md`'s `### Creating a record`).
+  body>", "labels": ["<triage>"] }`, with no `assignees`. Read the created issue's `labels` back: one that
+  lacks `<triage>` is a failed write, and the created issue closes with `PATCH`
+  `{ "state": "closed", "state_reason": "not_planned" }`. The returned `number` is the record's reference.
 - **List the records:** `GET /repos/<owner>/<repo>/issues?labels=<triage>&state=open`, pull requests
-  skipped, paged to the end, each result's `number`, `title`, and `body` the record (`store-records.md`'s
-  `### Listing the records`).
+  skipped, paged to the end, each result's `number`, `title`, and `body` the record.
 - **Comment on it:** set the comment text from a quoted heredoc
-  (`t=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), build the payload with
+  (`t=$(cat <<'BODY_TEXT_EOF' … BODY_TEXT_EOF)`), build the payload with
   `jq -n --arg b "$t" '{body: $b}' > "$c"`, then
   `gh api -X POST repos/<owner>/<repo>/issues/<number>/comments --input "$c"` (over plain REST, the same
-  file as the `POST` request body, `--data @"$c"`), per `store-records.md`'s `### Commenting on a record`.
+  file as the `POST` request body, `--data @"$c"`).
 - **Read its comments:** `GET /repos/<owner>/<repo>/issues/<number>/comments?per_page=100`, paged to the
-  end. Each comment's `body` is its text, and its `created_at` orders it (`store-records.md`'s
-  `### Reading a record's comments`).
+  end. Each comment's `body` is its text, and its `created_at` orders it.
 - **Close it:** read it with **Read a slice**, where a `state` of `closed` is already closed, and close it with
-  `PATCH /repos/<owner>/<repo>/issues/<number>` `{ "state": "closed", "state_reason": "completed" }`
-  (`store-records.md`'s `### Closing a record`).
+  `PATCH /repos/<owner>/<repo>/issues/<number>` `{ "state": "closed", "state_reason": "completed" }`.
 
 ## Intent record
 
-`store-records.md` → *Intent record*. On this store it is an ordinary issue carrying the **Intent label**
-and nothing else: no type label, no status label, no `epic` label, and no triage label.
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue carrying the **Intent label** and nothing else: no type label, no
+status label, no `epic` label, and no triage label.
 
 - **Create it:** run **Create a missing label** for `<intent>` (color `c2e0c6`). Write the payload to a
   file from a quoted heredoc: `jq -n --rawfile b "$f" --arg t "$title" '{title: $t, body: $b, labels:
@@ -244,17 +234,18 @@ and nothing else: no type label, no status label, no `epic` label, and no triage
   `title`, then `gh api -X POST repos/<owner>/<repo>/issues --input "$c"`, with no `assignees`. Read the
   created issue's `labels` back: one that lacks `<intent>` is a failed write, and the created issue closes with
   `PATCH` `{ "state": "closed", "state_reason": "not_planned" }`. The returned `number` is the record's
-  reference (`store-records.md`'s `### A failed intent create`).
+  reference.
 - **List the records:** `GET /repos/<owner>/<repo>/issues?labels=<intent>&state=open`, pull requests
-  skipped, paged to the end (`store-records.md`'s `### Listing the records`).
+  skipped, paged to the end.
 - **Comment on it** and **Close it:** as the triage record's calls above.
 - **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue whose `labels` array carries no type label, no
-`test-applicability` label (`behavior`, `mechanical`, or `docs`), no `<triage>` label, and no `<intent>`
-label. A label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy
+Only the automated workflow uses this section, and it gives no permission to triage an issue unasked.
+
+An **Untriaged item** is an open issue whose `labels` array carries no type label, no `test-applicability`
+label (`behavior`, `mechanical`, or `docs`), no `<triage>` label, and no `<intent>` label. A label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy
 anchor (**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
 
 - **List them.** `GET /repos/<owner>/<repo>/issues?state=open&sort=created&direction=asc`, pull requests
@@ -263,35 +254,35 @@ anchor (**Recognise a legacy anchor**) is reported as legacy, never as untriaged
 
 ## Run state
 
-`plan-contract.md` → *Run state*. The snapshot lives in the anchor's own body, beside the DoD checklist.
+Only the automated workflow uses this section, and it gives no permission to edit an anchor's body unasked.
 
-- **Write** (once per command, at its end, per `run-state.md`'s `## Publishing run state`): the anchor body
-  with the `## Run state` section folded in, through **Edit an issue's body**, the merge as its producer.
-  Its read-back looks for the `## Run state` section the fold wrote. A failed write follows
-  `plan-contract.md`'s `## Run state`.
+The snapshot lives in the anchor's own body, beside the DoD checklist.
+
+- **Write** (once per step, at its end): the anchor body with the `## Run state` section folded in, through
+  **Edit an issue's body**, the merge of the snapshot as its producer. Its read-back looks for the
+  `## Run state` section the fold wrote.
 - **Read** (every publish, including run init and adopting a run): **Read a slice**, the body taken out
   with `jq -je .body`.
-- **The section is machine-owned.** `plan-contract.md`'s `### The machine-owned section`.
 
 ## Definition of Done ticks
 
-`plan-contract.md` → *Definition of Done ticks*. The checklist lives in the anchor's own body, and a tick
-lands the same way whether or not this store carries a snapshot.
+Only the automated workflow uses this section, and it gives no permission to tick a criterion unasked.
+
+The checklist lives in the anchor's own body, and a tick lands the same way whether or not this store
+carries a snapshot.
 
 - **Tick a criterion:** write the criterion text and the judgment's note each to their own file, through
-  a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), never as a shell-interpolated argument. Then edit the anchor
-  body through **Edit an issue's body**, with
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict
-  met|not-met|ceiling|accepted --note-file <path>` as the producer, reading the markdown body file on
-  stdin. On no matching line it prints nothing and exits 1, so the gate stops the edit. Its read-back looks
-  for the judged line as `dod-line` wrote it. A failed write follows `plan-contract.md`'s
-  `### A failed tick write`.
+  a quoted heredoc (`<<'BODY_TEXT_EOF'`), never as a shell-interpolated argument. Then edit the anchor
+  body through **Edit an issue's body**, its producer the tick's one-line edit with the verdict `met`,
+  `not-met`, `ceiling`, or `accepted`, reading the markdown body file on stdin. On no matching line the
+  producer prints nothing and fails, so the gate stops the edit. Its read-back looks for the judged line as
+  the producer wrote it.
 - **A criterion's tag renders as `#<number>`** (the slice issue's `number`), several as
   `#<number>, #<number>`. A `scope` tag stays `scope`, and a `docs` tag `docs`.
 
 ## Status workflow (GitHub has open/closed + labels — no custom states)
 
-`/implement` moves each issue at every lifecycle point (`plan-contract.md` → *Slice lifecycle & status*):
+The implementation run moves each issue at every lifecycle point:
 
 | Canonical | GitHub state | How |
 |---|---|---|
@@ -302,14 +293,10 @@ lands the same way whether or not this store carries a snapshot.
 | `merged` (done) | **closed**, no status label | **Close an issue** after merge |
 
 The **epic** takes the label `in-progress` when the run starts and stays open through every slice merge.
-`/superdev:wrap-up` closes it (`plan-contract.md` → *The anchor's status*). A **single-slice feature has no epic**: its lone issue keeps the `in-progress` label through the
-merge, and closes once, when `/superdev:wrap-up` runs. A failed status write follows `plan-contract.md`'s
-`### Status writes are best-effort`.
-
-**Lite execution tier** `plan-contract.md`'s `### The execution tier`.
+The wrap-up step closes it. A **single-slice feature has no epic**: its lone issue keeps the `in-progress`
+label through the merge, and closes once, when the wrap-up step runs.
 
 ## When a skill says "load slices from the store"
 
-`plan-contract.md`'s `### Loading slices`, the slices listed through **List feature slices**, each read with
-**Read a slice**, and each slice's blockers read through **Read a slice's blockers** and weighed through
-**Weigh an outside blocker**.
+The slices are listed through **List feature slices**, each read with **Read a slice**, and each slice's
+blockers read through **Read a slice's blockers** and weighed through **Weigh an outside blocker**.

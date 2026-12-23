@@ -1,9 +1,8 @@
 # Slice store: Jira
 
 Slices live as Jira issues, one slice per issue. This seed targets **Jira Cloud's `/rest/api/3`** and
-drives it with `curl`. This document holds the calls every command makes. The calls only `/superdev:plan`
-makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written from
-`references/issue-tracker-jira-plan.md`.
+drives it with `curl`. This document holds the calls every step makes. The calls only the planning step
+makes, creating issues and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`.
 
 ## Configuration (fill in at setup)
 
@@ -11,20 +10,20 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
 - **Project key**: `<PROJ>`
 - **Auth**: API token in env var `<JIRA_API_TOKEN>`, user email in `<JIRA_EMAIL>`. Record the env-var
   NAMES here, never the secret values.
-- **Issue types per role** (CONTEXT.md → *Issue-type role*), one bullet per role, each listing its allowed
-  types as `<name> (id <id>): <use for>`, a one-line "use for" in the operator's words. The first type
-  is the role's default. Setup fills them in from the project's creatable types.
+- **Issue types per role**, one bullet per role, each listing its allowed types as
+  `<name> (id <id>): <use for>`, a one-line "use for" in the operator's words. The first type is the role's
+  default. They are the project's creatable types.
   - **Scope anchor**: `<Epic (id 10000): a feature's root>`, types that can parent other issues.
   - **Slice**: `<Story (id 10001): a user-facing change>, <Task (id 10002): internal work>`
   - **Triage record**: `<Task (id 10002): a deferred finding>, <Bug (id 10003): a defect>`
   - **Choosing a type.** A create picks the role's type whose "use for" line fits the issue, else the
     role's default, and names it by `id`.
-- **Repository component** (optional; CONTEXT.md → *Repository component*): `<component name>`, the Jira
-  component that marks an issue as this repository's in a shared project. Without the bullet, creates and
-  listings stay as written. Setup offers the project's components plus `none`.
+- **Repository component** (optional): `<component name>`, the Jira component that marks an issue as this
+  repository's in a shared project. Without the bullet, creates and listings stay as written. It is one of
+  the project's components, or the bullet is left out.
   - **The name rule.** A component name holds no `,`, `(`, `)`, or ` — ` (space, em dash, space), because a
-    shared anchor's Definition of Done names it inside a `scope (<component>)` or `docs (<component>)` tag
-    (`plan-contract.md` → *A shared anchor*). Setup refuses to record a name that breaks the rule.
+    shared anchor's Definition of Done names it inside a `scope (<component>)` or `docs (<component>)` tag.
+    A name that breaks the rule is never recorded here.
   - **With a component set**, every create carries `"components": [{"name": "<component>"}]` (slice,
     Epic, append-mode Epic, triage record, intent record, and each retry), and every JQL query adds
     `AND component = "<component>"` after its own conditions, outside its parenthesised group, before any
@@ -32,31 +31,28 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
     every label. The exceptions: the every-repository calls of *Scope anchor* add no component clause, **List the candidates across siblings** widens it to the siblings' components, a
     create given another repository's component carries that one instead, and an Epic create given several
     components carries each of them.
-  - **Sibling repositories** (optional, only with a Repository component; CONTEXT.md → *Sibling repository*; ADR 0310):
+  - **Sibling repositories** (optional, only with a Repository component):
     `- **Sibling repositories:** <component>[, <component>]`, or `- **Sibling repositories:** none`, written as a
     sub-bullet of this one. Each name follows **The name rule** and is a Jira component of the project. No bullet means
-    the repository records no answer. The checkout path of each sibling lives in the operator configuration, never here
-    (`references/assignee.md` → *Assignee*'s key table). `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings` reads
-    both: one `<component>\t<path>` or `<component>\tabsent` line per listed sibling, `none`, or `absent` with no record.
+    the repository records no answer. The checkout path of each sibling lives in the operator configuration, never here.
   - **A create Jira rejects for `components`** (a `400` naming `components` in `errors` or
     `errorMessages`) is reported once and never retried without the component.
 - **Type label**: `<type-prefix><type>` (e.g. `type:fix`), `<type-prefix>` default `type:` and holding no
   whitespace, because a Jira label holds none. One fixed label per **change type**, the Conventional Commits
-  type of the work (`references/scope-mode.md`'s `## The change type`). The scope anchor alone carries it,
-  beside its `**Scope:**` line, and it marks the anchor as planned work (`plan-contract.md`'s `## Scope
-  name`). A Jira label is no object of its own, so it needs no create. No close strips it from its issue
-  (INV-0253). Slices carry none: they are the anchor's children, listed by parent (**List feature slices**).
+  type of the work. The scope anchor alone carries it, beside its `**Scope:**` line, and it marks the anchor
+  as planned work. A Jira label is no object of its own, so it needs no create. No close strips it from its
+  issue. Slices carry none: they are the anchor's children, listed by parent (**List feature slices**).
   A feature is named by its scope anchor's `key`, open or finished.
 - **Repair label:** `repair`, the fixed label a repair's scope anchor carries beside its Repairs line. No
   close removes it, so **List the repair anchors** finds a done repair by that label alone.
 - **`depends-on` link type**: `<Blocks>`, the link type's **name**, never its inward description (`is blocked by`).
 - **Absorbs link type** (optional): `<Relates>`, the link type's **name**, which differs from the **`depends-on`
-  link type**. `/superdev:plan` links an absorbed triage record to its scope anchor with it.
+  link type**. The planning step links an absorbed triage record to its scope anchor with it.
 - **Ready status/label**: `<ready-for-agent>`, which marks a slice an agent may pick up.
 - **Triage label**: `<triage>`, the only label a **triage record** carries. Default `triage`.
 - **Intent label:** `<intent>`, the only label an **intent record** carries. Default `intent`.
 - **Abandoned resolution**: `<Won't Do>`, the resolution **Close as abandoned** sets on the done transition.
-  Setup asks for it from the project's resolutions. A document with no value reads as lacking the call.
+  It is one of the project's resolutions. A document with no value reads as lacking the call.
 - **Release signal**: `<released>`, the label on the scope anchor that marks the feature agreed for
   execution (*Release* below).
 - **Status map**: canonical lifecycle → Jira status name, in the table of *Status workflow*. It records no
@@ -77,7 +73,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   `assignee` refusal) reads it with `jq -c '{errors, errorMessages}' < "$o"`, and a reported failure
   quotes it.
 - **A payload is built with `jq`, never typed as JSON.** Write each text value from the run or the
-  configuration into its own file with a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), and build the payload
+  configuration into its own file with a quoted heredoc (`<<'BODY_TEXT_EOF'`), and build the payload
   with `jq -n --rawfile`, each value trimmed with `rtrimstr("\n")`. A description is an ADF file built the
   same way, passed with `--slurpfile` and read as `$d[0]`, for example one paragraph per line:
   `jq -Rs '{type: "doc", version: 1, content: [split("\n")[] | select(. != "") | {type: "paragraph",
@@ -86,8 +82,8 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   --data-urlencode "fields=<fields>" "<base>/rest/api/3/search/jql"`, the JQL a quoted heredoc.
 - **Non-ASCII text reaches `jq`** through stdin or a file, never through `--arg` or a path argument. A `jq`
   filter carries no title, body, or label.
-- **A file path is an argument** only where the program reads a file by path alone: `scope.js dod-line
-  --match-file`, `--note-file`, and `--tag-file`, and `jq --rawfile` and `--slurpfile`. Name those files with
+- **A file path is an argument** only where the program reads a file by path alone: the tick's line edit with
+  its match, note, and tag files, and `jq --rawfile` and `--slurpfile`. Name those files with
   `mktemp ./sd-XXXXXXXX` and remove them afterwards.
 - **ADF lines.** A line written into a description (an anchor line, a section heading, a checklist line)
   is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
@@ -115,7 +111,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
     unreadable line naming the anchor and the label, and reads as no line. This check reads the paragraph's
     nodes before any value is taken through `joined`, so a card's URL in the joined text never makes the line
     readable.
-- **Paging** (`plan-contract.md`'s `### Reading every list`). Send `maxResults=100`, and while a response carries `"isLast": false` and a
+- **Paging.** Send `maxResults=100`, and while a response carries `"isLast": false` and a
   `nextPageToken`, repeat the query with `nextPageToken=<that value>`. A listing is every issue across all
   pages, deduplicated on `key`. Every search pages this way.
 - **Name the fields.** Search through `/search/jql`, never `/rest/api/3/search`, and name `fields` on every
@@ -133,7 +129,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - **List feature slices**: the anchor's children, one search, `GET <base>/rest/api/3/search/jql` with the JQL
   `project = <PROJ> AND parent = "<anchor-key>"` (plus the component clause), in every status, and
   `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**, so a merged
-  slice lists under its anchor (INV-0027). Keep the issues whose `issuetype.id` the *Slice* role allows. A
+  slice lists under its anchor. Keep the issues whose `issuetype.id` the *Slice* role allows. A
   single-slice feature's lone issue is the anchor, carries a `test-applicability` label, and is its own lone
   slice: this search returns nothing for it.
 - **No label to delete.** This store groups a feature by parent and carries no per-feature label, so a
@@ -145,13 +141,12 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   succeeded: `curl -sf <auth> "<base>/rest/api/3/issue/<key>?fields=description" > "$r" && jq -je
   .fields.description < "$r" > "$b" && <producer> < "$b" > "$f" && [ -s "$f" ] && jq '{fields:
   {description: .}}' < "$f" > "$p" && curl -s --fail-with-body <auth> -X PUT --data-binary @-
-  "<base>/rest/api/3/issue/<key>" < "$p" > "$o"`. `plan-contract.md`'s `### The body-edit chain` states the
-  rule.
-  **The read-back.** `plan-contract.md`'s `### The body-edit read-back`. Jira re-serialises ADF, so a landed
-  edit can differ from `"$f"` in node order, attributes, or text-node splits.
+  "<base>/rest/api/3/issue/<key>" < "$p" > "$o"`.
+  **The read-back.** Jira re-serialises ADF, so a landed edit can differ from `"$f"` in node order,
+  attributes, or text-node splits.
 - **Update status**: **Perform a transition** of *Status workflow* below, to the status the status map names.
 
-## Field mapping (plan-contract → Jira)
+## Field mapping (slice → Jira)
 
 - `id` ↔ Jira issue `key`. The run ledger records the slice-id ↔ `<PROJ>-<n>` mapping.
 - `title` ↔ `summary`. `spec` ↔ description body ("What to build").
@@ -176,19 +171,18 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | `**Absorbs:**` | `<key>[, <key>]` | every open triage record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
 | `**Structural:**` | `yes — <reason>` or `no — <reason>` | the plan's structural verdict; every plan writes it, an anchor without it reads as unjudged; blocks nothing |
-| `**Scope:**` | `<type>/<slug>` | the feature's **Scope name** (`plan-contract.md`'s `## Scope name`); every plan writes it beside the anchor's type label; blocks nothing |
+| `**Scope:**` | `<type>/<slug>` | the feature's **Scope name**; every plan writes it beside the anchor's type label; blocks nothing |
 
 ## Scope anchor
 
-A feature's scope anchor is its root (`plan-contract.md` → *Scope anchor*): the issue carrying a type label
-with no parent, the Epic on a multi-slice feature and the lone slice issue on a single-slice one. Its `key`
-is the feature's identity (`plan-contract.md`'s `## Scope name`). An issue of a type no role allows is
-skipped by every listing below.
+A feature's scope anchor is its root: the issue carrying a type label with no parent, the Epic on a
+multi-slice feature and the lone slice issue on a single-slice one. Its `key` is the feature's identity. An
+issue of a type no role allows is skipped by every listing below.
 
 - **Recognise one.** An absent `fields.parent` key and a `null` value both mark a root. A root that carries a
   type label is a scope anchor, done or not.
-- **Resolve a reference.** A key in any case reads upper-cased, and resolves as `plan-contract.md`'s
-  `### Resolving a reference` states, its parent `fields.parent.key` (**Read a slice**).
+- **Resolve a reference.** A key in any case reads upper-cased, and a slice's parent is `fields.parent.key`
+  (**Read a slice**).
 - **List the candidates.** The live features: one open-issue listing, `GET <base>/rest/api/3/search/jql`
   with the JQL `project = <PROJ> AND statusCategory != Done` (plus the component clause) and
   `fields=summary,description,status,labels,issuetype,parent,assignee`, paged per **Paging**, so no read per
@@ -198,24 +192,20 @@ skipped by every listing below.
   no type label, and makes no issue a candidate. A done anchor is a finished feature: a consumer handed its
   `key` reads it with **Read a slice**.
 - **Read an anchor's scope name.** The `**Scope:**` line off the anchor's own description, read through
-  **Read an anchor line**, which strips a value's enclosing backticks, and judged as `plan-contract.md`'s
-  `### Reading an anchor's scope name` states.
-- **Recognise a legacy anchor.** `plan-contract.md`'s `### A legacy anchor`.
-- **Recognise an orphaned slice.** An issue of a type the *Slice* role allows, as `plan-contract.md`'s
-  `### An orphaned slice` states.
+  **Read an anchor line**, which strips a value's enclosing backticks.
+- **Recognise an orphaned slice.** It is an issue of a type the *Slice* role allows.
 - **List the repair anchors.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND labels
   = "repair"` (plus the component clause), in every status, and
   `fields=summary,description,status,labels,issuetype`, paged per **Paging**. Each result is a repair's
   scope anchor, done or not, and its description carries its Repairs line (**Read an anchor's Repairs
   line**). A label no issue carries yields an empty list.
-- **List the slices beneath it.** `plan-contract.md`'s `### The slices beneath an anchor`, through the **List
-  feature slices** listing of the allowed slice types.
-- **Tell an anchor that is itself a slice.** `plan-contract.md`'s `### An anchor that is itself a slice`, and
-  its type is one the *Slice* role allows. An anchor-type issue never decomposed is no slice.
+- **List the slices beneath it.** The **List feature slices** listing of the allowed slice types.
+- **Tell an anchor that is itself a slice.** Its type is one the *Slice* role allows. An anchor-type issue
+  never decomposed is no slice.
 - **Read an anchor's dependencies.** The `**Blocked by feature:** <key>` line off the anchor's own
   description (`GET <base>/rest/api/3/issue/<key>?fields=description`, or the **List the candidates**
   response), read through **Read an anchor line**, which owns the first-line rule, and every native outside
-  blocker on the anchor, each judged as `plan-contract.md`'s `### The anchor dependency` states.
+  blocker on the anchor, each judged on its own.
   - **The native blockers.** The anchor's "is blocked by" links of the **`depends-on` link type**, read
     through **Read a slice** on the anchor. A link whose `inwardIssue.key` is a slice in the feature's listing,
     or on a shared anchor a slice **List an anchor's slices in every repository** holds, names a slice of the
@@ -233,36 +223,34 @@ skipped by every listing below.
     leaves the dependency unsatisfied. A done blocker whose `fields.resolution.name` is the *Abandoned
     resolution* was closed as abandoned (**Close as abandoned**). A done blocker with any other resolution
     satisfies it.
-- **Read an anchor's deploy line.** The `**Deploy:**` line read through **Read an anchor line**, as
-  `plan-contract.md`'s `### Reading the deploy line` states. On a shared anchor (**A shared anchor** below), read
+- **Read an anchor's deploy line.** The `**Deploy:**` line read through **Read an anchor line**. On a shared
+  anchor (**A shared anchor** below), read
   the `**Deploy (<component>):**` line carrying this repository's Repository component and no other. A shared
   anchor with no such line is a missing own line: the call returns that gap, never `none`.
-- **Read an anchor's Repairs line.** The `**Repairs:**` line read through **Read an anchor line**, as
-  `plan-contract.md`'s `### Reading the Repairs line` states, its value matching `[A-Z][A-Z0-9_]+-[0-9]+`.
+- **Read an anchor's Repairs line.** The `**Repairs:**` line read through **Read an anchor line**, its value
+  matching `[A-Z][A-Z0-9_]+-[0-9]+`.
   **Resolve `<key>`** with `GET <base>/rest/api/3/issue/<key>?fields=labels,status,description`: the
   original's state is its own status.
-- **Read an anchor's Absorbs line.** The `**Absorbs:**` line read through **Read an anchor line**, as
-  `plan-contract.md`'s `### Reading the Absorbs line` states, each entry matching `[A-Z][A-Z0-9_]+-[0-9]+`.
-- **Read an anchor's Intent line.** The `**Intent:**` line read through **Read an anchor line**, as
-  `plan-contract.md`'s `### Reading the Intent line` states.
+- **Read an anchor's Absorbs line.** The `**Absorbs:**` line read through **Read an anchor line**, each entry
+  matching `[A-Z][A-Z0-9_]+-[0-9]+`.
+- **Read an anchor's Intent line.** The `**Intent:**` line read through **Read an anchor line**.
 - **List the candidates across siblings.** **List the candidates** with the component clause `component in
   ("<own>", "<sibling>"…)` in place of the own-component clause, in its open-issue listing and in every search
-  after it: this repository's *Repository component*, then each sibling component `scope.js siblings` lists,
+  after it: this repository's *Repository component*, then each sibling component the sibling record lists,
   every name escaped per the *Repository component* bullet's JQL rule. Per candidate anchor, **List feature
   slices** with that clause, the anchor's children listed by parent with it, and `components` added to its
-  `fields`. A repository whose `scope.js siblings` prints `none`
-  or `absent` makes **List the candidates** itself. A failed listing names the sibling record
-  (`docs/agents/issue-tracker.md`'s `**Sibling repositories:**` bullet and `issue-tracker.siblings` in
-  `.superdev/info.json`) and `/superdev:setup` as the remedy. A store document without this call falls back to
-  **List the candidates** and names `/superdev:setup`. Only `/superdev:conduct` and `/superdev:status` make this call
-  (INV-0234); every other call keeps the own-component clause, so no other command reads a sibling's slice as this
-  repository's own.
-- **Ambiguous.** `plan-contract.md`'s `### Ambiguous anchors`, an anchor not done reading as open. Where those
+  `fields`. A repository whose record says `none`, or that holds no record, makes **List the candidates**
+  itself. A failed listing names the sibling record (`docs/agents/issue-tracker.md`'s
+  `**Sibling repositories:**` bullet and `issue-tracker.siblings` in the local operator configuration) and
+  running the automated workflow's setup again as the remedy. Only the conducting step and the status report
+  make this call; every other call keeps the own-component clause, so no other step reads a sibling's slice
+  as this repository's own.
+- **Ambiguous.** An anchor not done reads as open. Where ambiguous
   anchors sit in different repositories, which the sibling listing can show, the verdict names each anchor by
   its `key` and all of its component names (`fields.components[].name`).
 
-**A shared anchor** (`plan-contract.md` → *A shared anchor*) holds slices of several repositories, each slice
-under its own repository's Repository component. The calls below add **no component clause**, and only a
+**A shared anchor** holds slices of several repositories, each slice under its own repository's Repository
+component. The calls below add **no component clause**, and only a
 repository with a *Repository component* configured makes them.
 
 - **List an anchor's slices in every repository.** `GET <base>/rest/api/3/search/jql` with the JQL `project =
@@ -271,8 +259,8 @@ repository with a *Repository component* configured makes them.
   status (done per **Done**, else open), and its component names (`fields.components[].name`). A slice carrying
   no component, or more than one, stops the caller, naming the slice's `key` and the fix: give it exactly one
   Repository component in Jira. A failed call is a failed listing, and its caller states what a failure does.
-- **Find an anchor in every repository** (`/superdev:plan`'s extend, `/superdev:conduct`, and any command handed
-  the key of an anchor that holds none of this repository's slices). Read the anchor by its `key` with **Read a
+- **Find an anchor in every repository** (an extension in the planning step, the conducting step, and any step
+  handed the key of an anchor that holds none of this repository's slices). Read the anchor by its `key` with **Read a
   slice**, no component clause, and keep it only when it has no parent and carries a type label (**Recognise
   one**). Then list its children with `project = <PROJ> AND parent = "<anchor-key>"` and no component clause, with
   `fields=summary,description,status,labels,issuetype,parent,assignee,components`, paged per **Paging**. Its Scope
@@ -288,12 +276,12 @@ repository with a *Repository component* configured makes them.
   configured, no anchor is shared and none of these calls runs.
 - **Read a slice's gates.** Read the slice through **Read a slice** and turn its description into text, one line per
   `paragraph` node with its text nodes joined as **A checklist line is read across all its text nodes** states. Pipe
-  that text to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check`, passing one `--blocker <key>=<component>`
-  for each sibling blocker of the slice, `<component>` being that blocker's Repository component from **List an
-  anchor's slices in every repository**. It prints `cleared|open <kind> <key>` per `**Gate:**` line and then
-  `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line prints `satisfied`. A failed read, a refusal, or
-  a missing `satisfied` line reads as `unsatisfied`, and its caller reads the gates afresh each time it weighs the slice.
-- **Write a Gate cleared line.** The conductor's call for a gate that cleared, made on the gated slice through **Edit an
+  that text to the gate check, naming each sibling blocker of the slice with that blocker's Repository component
+  from **List an anchor's slices in every repository**. It answers `cleared` or `open` with the gate's kind and
+  key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line is
+  `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as `unsatisfied`, and its caller
+  reads the gates afresh each time it weighs the slice.
+- **Write a Gate cleared line.** The conducting step's call for a gate that cleared, made on the gated slice through **Edit an
   issue's body**. The call appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
   <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component
   and `<version>` matching `[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}`, and replaces a `**Gate cleared:**` paragraph already
@@ -304,39 +292,44 @@ repository with a *Repository component* configured makes them.
 
 ## Claim
 
-`assignee.md` → *Claim*. The identifier is a Jira **`accountId`**.
+Only the automated workflow uses this section, and it gives no permission to reassign an issue unasked.
+
+The identifier is a Jira **`accountId`**.
 
 - **Resolve the operator:** `GET <base>/rest/api/3/myself` and take its `accountId`. A configured
   `issue-tracker.assignee` of `"-1"`, Jira's reserved automatic-assignee value, names no person and resolves
   through this call.
 - **Read an issue's assignees:** `fields.assignee.accountId`. The first read takes it from **List the
-  candidates**, and a later read is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`
-  (`assignee.md`'s `### Reading assignees`). Jira holds at most one assignee, and a `null` `fields.assignee` is
+  candidates**, and a later read is a fresh `GET <base>/rest/api/3/issue/<key>?fields=assignee`. Jira holds at
+  most one assignee, and a `null` `fields.assignee` is
   unassigned.
 - **Replace an issue's assignees:** build `{"accountId": "<id>"}` into `$p` and send it with `PUT
   <base>/rest/api/3/issue/<key>/assignee`, per *Transport*, then read `GET
-  <base>/rest/api/3/issue/<key>?fields=assignee` back (`assignee.md`'s `### Replacing assignees`). One assignee
-  replaces the one there. A token without the *Assign Issues* permission is refused with Jira's answer in `$o`.
+  <base>/rest/api/3/issue/<key>?fields=assignee` back. One assignee replaces the one there. A token without the *Assign Issues* permission is refused with Jira's answer in `$o`.
 
 ## Release
 
-`plan-contract.md` → *Release*. The signal is the **release label** from *Configuration* on the scope
-anchor.
+Only the automated workflow uses this section, and it gives no permission to release a feature unasked.
 
-- **Apply** (`/superdev:plan`, on a release): `PUT <base>/rest/api/3/issue/<key>` with
+The signal is the **release label** from *Configuration* on the scope anchor.
+
+- **Apply** (the planning step, on a release): `PUT <base>/rest/api/3/issue/<key>` with
   `{ "update": { "labels": [{ "add": "<released>" }] } }`. Then read `GET
   <base>/rest/api/3/issue/<key>?fields=labels` back: an anchor without `<released>` is a failed apply,
   reported naming the anchor.
-- **Read** (`/superdev:implement`, `/superdev:status`): the anchor's `labels` field from the search that
+- **Read** (the implementation run, the status report): the anchor's `labels` field from the search that
   found the feature.
-- **Remove** (`/superdev:plan`, on an append the user declines): `PUT <base>/rest/api/3/issue/<key>` with
+- **Remove** (the planning step, on an append the user declines): `PUT <base>/rest/api/3/issue/<key>` with
   `{ "update": { "labels": [{ "remove": "<released>" }] } }`. Removing an absent label is no error.
 - An anchor without the label is unreleased, and no status or other label means it.
 
 ## Triage record
 
-`store-records.md` → *Triage record*. On this store it is an ordinary issue in the configured project
-carrying the **Triage label** and nothing else: no type label, no ready status or label, no parent, and no
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue in the configured project carrying the **Triage label** and nothing
+else: no type label, no ready status or label, no parent, and no
 status transition until **Close it**. It carries only absorbs links (**Absorbs link type**), each to an anchor
 that absorbed it, and none until a scope absorbs it.
 
@@ -346,13 +339,11 @@ that absorbed it, and none until a scope absorbs it.
   a sibling repository's component, for a deferred finding or a related defect whose fix belongs there,
   passes that one in place of the configured one),
   "issuetype": {"id":"<triage type id>"}, "description": <ADF body: the record's body>,
-  "labels": ["<triage>"] } }`, the body the one `store-records.md`'s `### The record's body` gives, with the
-  scope anchor's key as its reference. The type is one the *Triage record* role allows, picked by its "use for"
+  "labels": ["<triage>"] } }`, the body the record's body, with the scope anchor's key as its reference. The type is one the *Triage record* role allows, picked by its "use for"
   lines, else the role's default. Omit `assignee`. Read the issue back (`GET
   <base>/rest/api/3/issue/<key>?fields=labels,summary`); one carrying neither the `<triage>` label nor the
   `[triage] ` summary prefix is a failed write, and the created issue moves into the done status with
-  **Perform a transition**. The returned `key` is the record's reference (`store-records.md`'s
-  `### Creating a record`).
+  **Perform a transition**. The returned `key` is the record's reference.
 - **A label-refused create** keeps the same `issuetype` id and `components`, prefixes `summary` with
   `[triage] `, and is reported.
 - **List the records:**
@@ -360,24 +351,25 @@ that absorbed it, and none until a scope absorbs it.
   summary ~ "triage") AND statusCategory != Done` (the component clause follows the parenthesised group)
   and `fields=summary,description,status,labels,issuetype`. Keep a summary-half hit only when
   `fields.summary` starts with `[triage] `, deduplicate on `key`, and keep only the records whose
-  `issuetype.id` a role allows (`store-records.md`'s `### Listing the records`).
+  `issuetype.id` a role allows.
 - **Comment on it:** write the comment text into `$t` with a quoted heredoc
-  (`cat > "$t" <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF`), build the payload with `jq -Rs
+  (`cat > "$t" <<'BODY_TEXT_EOF' … BODY_TEXT_EOF`), build the payload with `jq -Rs
   '{body: {type: "doc", version: 1, content: [{type: "paragraph", content: [{type: "text", text: rtrimstr("\n")}]}]}}'
-  < "$t" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`,
-  per `store-records.md`'s `### Commenting on a record`.
+  < "$t" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`.
 - **Read its comments:** `GET <base>/rest/api/3/issue/<key>/comment?orderBy=created&maxResults=100&startAt=<n>`,
   from `startAt=0`, repeated with `startAt` advanced by the number of `comments` returned until `startAt`
   reaches `total` or a page returns none. Each comment's text is its ADF `body`'s `text` nodes joined in
-  document order, and its `created` orders it (`store-records.md`'s `### Reading a record's comments`).
+  document order, and its `created` orders it.
 - **Close it:** read it with `GET <base>/rest/api/3/issue/<key>?fields=status`, where a done record is
-  already closed, and close it into the done status with **Perform a transition** (`store-records.md`'s
-  `### Closing a record`).
+  already closed, and close it into the done status with **Perform a transition**.
 
 ## Intent record
 
-`store-records.md` → *Intent record*. On this store it is an ordinary issue in the configured project
-carrying the **Intent label** and nothing else: no type label, no ready status or label, no Epic type,
+Only the automated workflow uses this section, and it gives no permission to create, comment on, or close a
+record unasked.
+
+On this store it is an ordinary issue in the configured project carrying the **Intent label** and nothing
+else: no type label, no ready status or label, no Epic type,
 no triage signal, no issue link, no parent, and no status transition until **Close it**.
 
 - **Create it:** `POST <base>/rest/api/3/issue` with
@@ -388,21 +380,23 @@ no triage signal, no issue link, no parent, and no status transition until **Clo
   file. Omit `assignee`. Read the issue back (`GET <base>/rest/api/3/issue/<key>?fields=labels,summary`);
   one carrying neither the `<intent>` label nor the `[intent] ` summary prefix is a failed write, and the
   created issue moves into the done status with **Perform a transition**. The returned `key` is the record's
-  reference (`store-records.md`'s `### A failed intent create`).
+  reference.
 - **A label-refused create** keeps the same `issuetype` id and `components`, prefixes `summary` with
   `[intent] `, and is reported.
 - **List the records:** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND (labels =
   "<intent>" OR summary ~ "intent") AND statusCategory != Done` (the component clause follows the
   parenthesised group) and `fields=summary,description,status,labels,issuetype`. Keep a summary-half hit
   only when `fields.summary` starts with `[intent] `, deduplicate on `key`, and keep only the records whose
-  `issuetype.id` a role allows (`store-records.md`'s `### Listing the records`).
+  `issuetype.id` a role allows.
 - **Comment on it** and **Close it:** as the triage record's calls above.
 - **Read its comments:** as the triage record's call above.
 
 ## Untriaged item
 
-`CONTEXT.md`'s **Untriaged item**: an open issue of an allowed type (any role) whose `fields.labels`
-carries no type label, no `test-applicability` label (`behavior`, `mechanical`, or `docs`), and no
+Only the automated workflow uses this section, and it gives no permission to triage an issue unasked.
+
+An **Untriaged item** is an open issue of an allowed type (any role) whose `fields.labels` carries no type
+label, no `test-applicability` label (`behavior`, `mechanical`, or `docs`), and no
 `<triage>` or `<intent>` label, and whose `fields.summary` carries no `[triage] ` or `[intent] ` prefix. A
 label such as `area/api` is none of these, so an issue carrying it alone is untriaged. A legacy anchor
 (**Recognise a legacy anchor**) is reported as legacy, never as untriaged.
@@ -414,28 +408,32 @@ label such as `area/api` is none of these, so an issue carrying it alone is untr
 
 ## Run state
 
-`plan-contract.md` → *Run state*. This store is **snapshot-less**: `/rest/api/3` carries the anchor's
+Only the automated workflow uses this section, and it gives no permission to edit an anchor's description unasked.
+
+This store is **snapshot-less**: `/rest/api/3` carries the anchor's
 `description` as Atlassian Document Format (ADF), which has no node for the section heading or the fence
 markers a run-state round trip needs, so a run publishes nothing and adopts nothing. Definition of Done
 ticks are independent of this.
 
 ## Definition of Done ticks (fill in at setup)
 
-`plan-contract.md` → *Definition of Done ticks*. This store ticks the anchor's own checklist.
+Only the automated workflow uses this section, and it gives no permission to tick a criterion unasked.
 
-**ADF node shape unverified.** The mechanics below match the **text** superdev writes
+This store ticks the anchor's own checklist.
+
+**ADF node shape unverified.** The mechanics below match the **text** the automated workflow writes
 for a checklist line, a `paragraph` or `listItem` node whose text begins `[ ] <criterion>`, never a
 `taskItem`/`blockTaskItem` node. Verify the shape against your instance's stored description, and report
 a live shape that differs.
 
 - **Set a criterion to its judged state:** write the criterion text and the note each to their own file
-  through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), named as **Transport** states. Then edit the anchor
+  through a quoted heredoc (`<<'BODY_TEXT_EOF'`), named as **Transport** states. Then edit the anchor
   description through **Edit an issue's body**. The producer joins each `paragraph` node's text nodes with
   the `joined` filter, as **A checklist line is read across all its text nodes** (*REST conventions*)
   states. It takes the paragraph whose joined text starts `[ ] ` or `[x] ` and holds the criterion out of `"$b"`
-  with `jq -er` into its own file, and runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --line
-  --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>` on that file. Only when
-  `dod-line` exits 0 with non-empty output does a second `jq --rawfile o <path>` replace that paragraph's
+  with `jq -er` into its own file, and runs the tick's one-line edit on that file, with the match and note
+  files and the verdict `met`, `not-met`, `ceiling`, or `accepted`. Only when that edit succeeds with
+  non-empty output does a second `jq --rawfile o <path>` replace that paragraph's
   content with the output, splitting it on backticks back into text nodes with `code` marks:
 
   ```jq
@@ -446,24 +444,23 @@ a live shape that differs.
   `(.content[] | select(.type == "paragraph" and joined == ($l | rtrimstr("\n")))).content = ($o | nodes)`.
   A line holding an issue reference matches through the card's URL that `joined` renders, and the
   rebuild writes that URL back as plain text, so the written line carries no `inlineCard` node.
-  Write the amended ADF body to `"$f"`. On no matching line `dod-line` prints nothing and exits 1, so the
-  gate stops the edit. Its read-back looks for a paragraph whose joined text is the line `dod-line` wrote.
-  A failed write follows `plan-contract.md`'s `### A failed tick write`.
+  Write the amended ADF body to `"$f"`. On no matching line the edit prints nothing and fails, so the gate
+  stops the edit. Its read-back looks for a paragraph whose joined text is the line the edit wrote.
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
-  repository's line with the same text is never edited. Write the line's tag as `dod.md` carries it, empty for an
-  untagged line, to its own file too. The producer runs `dod-line --line` with `--tag-file <path> --component
-  <component>` on each paragraph whose joined text starts `[ ] ` or `[x] ` and holds the criterion, and takes the
-  one paragraph on which it exits 0 with non-empty output. No such paragraph, or two, stops the edit at the gate.
-  Under `--component`, a plain `scope` or `docs` tag in `dod.md` matches its own `scope (<component>)` or `docs
-  (<component>)` line on the anchor.
+  repository's line with the same text is never edited. Write the line's tag as the run's local Definition of
+  Done carries it, empty for an untagged line, to its own file too. The producer runs the one-line edit with
+  that tag file and this repository's component on each paragraph whose joined text starts `[ ] ` or `[x] ` and
+  holds the criterion, and takes the one paragraph on which it succeeds with non-empty output. No such
+  paragraph, or two, stops the edit at the gate. With the component given, a plain `scope` or `docs` tag in the
+  local Definition of Done matches its own `scope (<component>)` or `docs (<component>)` line on the anchor.
 - **A criterion's tag renders as the issue `key`** (`<PROJ>-<n>`, for example `PROJ-12`), several as
   `<PROJ>-<n>, <PROJ>-<m>`, never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`, in their
   qualified forms `scope (<component>)` and `docs (<component>)` too.
 
 ## Status workflow (fill in at setup)
 
-`/implement` transitions each issue at every lifecycle point (`plan-contract.md` → *Slice lifecycle &
-status*). Record the status name each lifecycle point maps to:
+The implementation run transitions each issue at every lifecycle point. Record the status name each
+lifecycle point maps to:
 
 | Canonical | Jira status |
 |---|---|
@@ -486,42 +483,39 @@ status*). Record the status name each lifecycle point maps to:
   - A slice's and an anchor's `merged` move runs through **Close an issue**. A triage or intent record's
     **Close it**, and an intent record's failed-write close, perform the `merged` move directly, never
     through **Close an issue**, which strips a ready label such a record does not carry.
-- **Close an issue** (`plan-contract.md`'s `### Closing an issue`): the status marker is the *Ready
+- **Close an issue:** the status marker is the *Ready
   status/label* where it is a label, removed with one `PUT <base>/rest/api/3/issue/<key>` and
   `{ "update": { "labels": [{ "remove": "<ready>" }] } }`. Removing a label the issue lacks is no error. The
   read-back is `GET <base>/rest/api/3/issue/<key>?fields=labels`. The close is the `merged` transition.
-- **Close as abandoned** (`plan-contract.md`'s `### Closing as abandoned`): read it with `GET
+- **Close as abandoned:** read it with `GET
   <base>/rest/api/3/issue/<key>?fields=status,labels`; a done record needs nothing more. Otherwise remove the
   *Ready status/label* as **Close an issue** does, then perform the `merged` transition with `"fields":
   {"resolution": {"name": "<Abandoned resolution>"}}` in the transition body: the *Abandoned resolution* is
   the abandoned signal.
 - A slice reaches `merged` at its merge. The **anchor** moves to *In Progress* when the run starts and to
-  *Done* only through `/superdev:wrap-up`. A single-slice feature's lone issue moves to *In Progress* at
+  *Done* only through the wrap-up step. A single-slice feature's lone issue moves to *In Progress* at
   the start, stays there through its merge, and moves to *Done* once, at wrap-up.
 - A status Jira lacks (no separate *In Review* or *Blocked*) maps to the nearest one, with the collapse
   noted here.
 
 ## When a skill says "load slices from the store"
 
-`plan-contract.md`'s `### Loading slices`, the anchor's children JQL-searched (**List feature slices**), each
-read with **Read a slice**, and each slice's blockers taken from its "is blocked by" links of the **`depends-on`
-link type**.
+The anchor's children are JQL-searched (**List feature slices**), each read with **Read a slice**, and each
+slice's blockers taken from its "is blocked by" links of the **`depends-on` link type**.
 
 - **A sibling blocker.** On a shared anchor (**Tell a shared anchor**), an "is blocked by" link of the
   **`depends-on` link type** to an issue outside this repository's listing that **List an anchor's slices in
   every repository** holds is a **sibling blocker**. Carry it with its `key`, and read its status and `resolution`
   through **Read a slice**: a done status (**Done**) whose `fields.resolution.name` is not the *Abandoned resolution*
   satisfies it. A blocker closed as abandoned never satisfies it, and a done blocker carrying no resolution does. A sibling
-  blocker the gated slice's `**Gate:**` line names is satisfied by **Read a slice's gates** alone, never by Done
-  (INV-0222).
-- **The feature's own anchor.** An "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
-  is the anchor's own `key`, as `plan-contract.md`'s `### The feature's own anchor as a blocker` states.
+  blocker the gated slice's `**Gate:**` line names is satisfied by **Read a slice's gates** alone, never by Done.
+- **The feature's own anchor.** It is the target of an "is blocked by" link of the **`depends-on` link type**
+  whose `inwardIssue.key` is the anchor's own `key`.
 - **An outside blocker.** Any other "is blocked by" link of the **`depends-on` link type** whose `inwardIssue.key`
-  names no slice in the feature's listing, and on a shared anchor no sibling slice, is an **outside blocker**
-  (`plan-contract.md`'s `### Outside blocker`), in this project or another. Carry it with its `key`, which names
-  its project (INV-0242).
+  names no slice in the feature's listing, and on a shared anchor no sibling slice, is an **outside blocker**,
+  in this project or another. Carry it with its `key`, which names its project.
 - **Weigh an outside blocker.** **Read a slice** with its `key`, each time a consumer weighs the slice. The
-  verdict is `satisfied`, `open`, `abandoned`, or `unreadable` (`plan-contract.md`'s `### Outside blocker`):
+  verdict is `satisfied`, `open`, `abandoned`, or `unreadable`:
   - **Done** (**Done**) → `abandoned` when `fields.resolution.name` is the *Abandoned resolution*. Otherwise
     `satisfied`, a done blocker carrying no resolution included.
   - **Not done** → `open`.
