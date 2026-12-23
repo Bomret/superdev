@@ -30,7 +30,8 @@ nothing leaves the block as it is.
 ## Where it stands
 
 **The root files.** Applies to every placement question. A **Claude file** is `CLAUDE.md` or `.claude/CLAUDE.md` at the
-repository root. A Claude file that is a symlink to `AGENTS.md` is `AGENTS.md`, and you write that file.
+repository root. `AGENTS.md` and a Claude file where either is a symlink to the other are one file under two names:
+write the link's target, and offer no import line between them.
 
 **Where it stands.** Applies to a repository with no block.
 
@@ -43,8 +44,8 @@ repository root. A Claude file that is a symlink to `AGENTS.md` is `AGENTS.md`, 
 **One block.** Applies to a repository that holds a block. It stays in its file, and you write no second one. A block
 moves to another file, or two blocks merge, on the operator's choice alone.
 
-**Claude's reach.** Applies to a block in `AGENTS.md` beside a Claude file that neither imports `AGENTS.md` nor is a
-symlink to it. Claude Code reads the Claude file and skips `AGENTS.md`, so offer to add the import line to the Claude
+**Claude's reach.** Applies to a block in `AGENTS.md` beside a Claude file that is not one file with it and does not
+import it. Claude Code reads the Claude file and skips `AGENTS.md`, so offer to add the import line to the Claude
 file: `@AGENTS.md` in `CLAUDE.md`, `@../AGENTS.md` in `.claude/CLAUDE.md`, because a relative import resolves against
 the file that holds it (the same page). Write it on the operator's yes. A block moves or merges only into a file Claude
 reaches.

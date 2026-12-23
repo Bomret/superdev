@@ -129,7 +129,7 @@ Applies to the full interview. Scan these before any decision:
 
 - `git remote -v` and `.git/config`: GitHub, GitLab, or a self-hosted host (Forgejo/Gitea).
 - `docs/agents/`: prior superdev config. If present, offer to update rather than duplicate, by §3's re-run.
-- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, whether a Claude file imports `AGENTS.md` or is a symlink to it, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
+- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, whether a Claude file imports `AGENTS.md`, whether either is a symlink to the other, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
 - **Toolchain**, feeding decision **F**:
   - **build and package manifests**, giving the package manager and its scripts: `package.json` (with its lockfile or `packageManager` field → npm/pnpm/yarn/bun), `*.sln`/`*.csproj`/`nuget.config`, `pom.xml`, `build.gradle(.kts)` (with `gradlew`/`mvnw` wrappers), `pyproject.toml`/`poetry.lock`/`uv.lock`, `Cargo.toml`, `go.mod`, a `Makefile`, …
   - **formatter and linter configs**: `.editorconfig`, `.prettierrc*`, `.eslintrc*`, `rustfmt.toml`, `.clang-format`, `.rubocop.yml`, …

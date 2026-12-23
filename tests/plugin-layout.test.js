@@ -363,7 +363,12 @@ test('The block stands once, in AGENTS.md unless a Claude file is the only root 
   assert.ok(place.includes('Create no Claude file beside an `AGENTS.md`'), 'no Claude file beside AGENTS.md');
   assert.ok(block(BLOCK_REF, '**One block.**').includes('operator\'s choice'), 'a block moves or merges by choice alone');
   const reach = block(BLOCK_REF, '**Claude\'s reach.**');
-  assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('symlink') && reach.includes('offer'), 'the import line is offered');
+  assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('offer'), 'the import line is offered');
+  assert.ok(reach.includes('not one file with it'), 'no import is offered between two names of one file');
+  const files = block(BLOCK_REF, '**The root files.**');
+  assert.ok(files.includes('either is a symlink to the other'), 'the link counts in both directions');
+  assert.ok(files.includes('write the link\'s target'), 'the target is written, never the link');
+  assert.ok(block('skills/setup/SKILL.md', '- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md`').includes('either is a symlink to the other'), 'the scan notes the link in both directions');
 });
 
 test('A topic with no owning document, suite, or knowledge base reads as none or is left out, with no dead link.', () => {
