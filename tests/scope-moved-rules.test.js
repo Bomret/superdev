@@ -33,6 +33,7 @@ const CLAIMS = [
   ['Tell an anchor that is itself a slice', 'plan-contract.md', 'An anchor that is itself a slice'],
   ['Recognise an orphaned slice', 'plan-contract.md', 'An orphaned slice'],
   ["Read an anchor's scope name", 'plan-contract.md', "Reading an anchor's scope name"],
+  ["Read an anchor's Repairs line", 'plan-contract.md', 'Reading the Repairs line'],
   ["Read an anchor's Absorbs line", 'plan-contract.md', 'Reading the Absorbs line'],
   ["Read an anchor's Intent line", 'plan-contract.md', 'Reading the Intent line'],
   ["Read an anchor's deploy line", 'plan-contract.md', 'Reading the deploy line'],

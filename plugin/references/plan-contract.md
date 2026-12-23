@@ -312,6 +312,8 @@ notation, naming the scope anchor of the shipped feature this one repairs. It is
 
 ### Reading the Repairs line
 
+**Moved rule name:** Read an anchor's Repairs line
+
 **Read an anchor's Repairs line.** Applies to every read of the Repairs line. Read the `**Repairs:**` line off the
 anchor's own body. No such line means no repair link, and a body holding several such lines reads the first. A value
 that is no single store reference in the store's own notation reads as no Repairs line, and reaches no store call. A
