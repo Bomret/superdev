@@ -733,3 +733,11 @@ test('A check changes no file, a root file and the target architecture included 
   assert.ok(posture.includes('Write no file'), 'no write');
   assert.ok(posture.includes('a root file and `docs/architecture.md` included'), 'the files the new findings read');
 });
+
+test('A sweep shows a disagreeing block as a fact, once, and sorts the config leg\'s block and tool-name findings (ADR 0348).', () => {
+  const SWEEP = 'skills/sweep/SKILL.md';
+  assert.match(shipped(SWEEP), /^\| Config \|[^|]*every finding on the Agent skills block or a tool name[^|]*\| every seed gap \|$/m, 'the block and tool names are facts');
+  const once = block(SWEEP, '**One block finding.**');
+  assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
+  assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
+});
