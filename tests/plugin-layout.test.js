@@ -337,3 +337,14 @@ test('A target is marked by document: target-architecture alone, so a file with 
   assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
   assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
 });
+
+// ADR 0348: the code-host, deployment, and documentation seeds name no tool.
+const NEUTRAL_SEEDS = ['code-management-github.md', 'code-management-forgejo.md', 'deployment.md', 'documentation.md'];
+const TOOL_NAME = /superdev|scope\.js|CLAUDE_|\bClaude\b|references\/|scripts\/|\bplugin\b|\b(?:ADR|INV)[ -]?\d{3,}/i;
+
+test('The code-host, deployment, and documentation seeds hold no tool name (ADR 0348).', () => {
+  for (const seed of NEUTRAL_SEEDS) {
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => TOOL_NAME.test(line));
+    assert.deepStrictEqual(named, [], `references/${seed}`);
+  }
+});

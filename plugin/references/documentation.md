@@ -1,7 +1,7 @@
 <!--
   Attribution: the AGENTS.md-hierarchy documentation approach below is inspired by
   DOX, by agent0ai — https://github.com/agent0ai/dox. Credit to its author.
-  superdev distills the convention in its own words; DOX is not required to be installed.
+  The convention is distilled in its own words; DOX is not required to be installed.
 -->
 
 # Documentation: in-repo technical docs
@@ -23,38 +23,39 @@ Technical docs live in the repo as a hierarchy of `AGENTS.md` files:
   don't narrate history. Present-tense state-of-the-world prose.
 - **Single-source.** A derivable or shared fact (a name-list, a described behavior) lives in
   exactly one owning place. Every other doc that needs it links to the owning place instead of
-  restating it — a restated fact drifts the moment the owning place changes.
+  restating it — a restated fact drifts the moment the owning place changes. The one derived copy is the
+  `## Agent skills` block of the root instruction file: it states each rule of `docs/agents/` in full and links
+  the document that owns it. Correct the block from the document, never the document from the block.
 
 ## Rejected requests
 
 Optional. `.out-of-scope/<concept>.md` records ideas deliberately rejected — one file per **concept**,
-never per request, each stating the request shape and why it stays out of scope. `/superdev:plan` reads
-the directory before an interview commits to building, and `/superdev:brainstorm` before it explores
-directions, both matching by concept rather than keyword. Two
+never per request, each stating the request shape and why it stays out of scope. Read the directory before
+you commit to building something or explore directions for it, matching by concept rather than keyword. Two
 rules keep it useful: the reason must be durable ("too busy right now" is a deferral, not a rejection —
 don't record it), and an idea closed because it is **already implemented** never goes here — that is a
-built feature, and recording it would poison the check with false rejections. The doc pass maintains the
-entries like any other doc. No rejections yet → no directory; never scaffold an empty one.
+built feature, and recording it would poison the check with false rejections. Maintain the entries like any
+other doc. No rejections yet → no directory; never scaffold an empty one.
 
 ## Writing standard
 
 **Standard:** `<controlled | <repo-relative path> | none>`
 
-The prose style the doc agents apply. One of:
+The prose style for documentation that is written or rewritten. One of:
 
-- `controlled`: the language-neutral rule set shipped with the plugin. The agents read
-  `${CLAUDE_PLUGIN_ROOT}/references/controlled-prose.md`.
-- a repo-relative path (for example, `docs/style-guide.md`): the agents read the project's own guide.
-- `none`: no standard. The agents write as they otherwise would.
+- `controlled`: a language-neutral controlled-writing rule set: short sentences, one meaning per term, and
+  active voice. The automated workflow carries the full rules.
+- a repo-relative path (for example, `docs/style-guide.md`): the project's own guide.
+- `none`: no standard.
 
-It binds only the prose an agent writes or rewrites in a dispatch. Untouched text is never reformatted,
-so docs converge on the standard as they are touched.
+It binds only the prose you write or rewrite. Untouched text is never reformatted, so docs converge on the
+standard as they are touched.
 
 ## Audit set
 
-Optional. `/superdev:document audit` reads a default tree — the `AGENTS.md` hierarchy, `README.md`,
-`CONTEXT.md`, and the local knowledge-base pages when the knowledge base is a local `docs/kb/` — plus
-every glob listed here:
+Optional, and used only by the automated workflow's documentation audit. The audit reads a default tree — the
+`AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, and the local knowledge-base pages when the knowledge base is
+a local `docs/kb/` — plus every glob listed here:
 
 - `<repo-relative glob>`
 
@@ -62,12 +63,11 @@ List the documentation that default tree does not reach: a `docs/` guide tree, a
 that is itself the product. Nothing outside the default tree → the section is absent, and the audit reads
 the default tree alone and says so in its report.
 
-superdev usage:
+## Where decisions are recorded
 
-- `/superdev:plan` records the glossary (`CONTEXT.md`), ADRs (`docs/adr/`), any invariants (the
-  register, `docs/invariants.md`), and the target architecture (`docs/architecture.md`) in their
-  conventional locations; the `AGENTS.md` tree indexes and points to them.
-- `/superdev:document` runs the **documentation pass**: it brings the affected `AGENTS.md` (and other
-  in-repo docs) up to the current state and removes stale text. It is the third command of the implement
-  chain (`/superdev:implement` → `/superdev:review` → `/superdev:document` → `/superdev:submit-pr`), and
-  it also runs on demand at any time.
+- The glossary is `CONTEXT.md`, decision records are under `docs/adr/`, invariants are in the register
+  `docs/invariants.md`, and the target architecture is `docs/architecture.md`. The `AGENTS.md` tree indexes and
+  points to them.
+- A documentation pass brings the affected `AGENTS.md` and other in-repo docs up to the current state and
+  removes stale text. It follows the review of a change and comes before its pull request, and it also runs on
+  demand.
