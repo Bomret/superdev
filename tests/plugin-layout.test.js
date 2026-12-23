@@ -322,3 +322,11 @@ test('No shipped file, README.md, or docs/architecture.md names the old target a
     assert.ok(!/superdev:\s*architecture/.test(fs.readFileSync(file, 'utf8')), `${path.relative(repo, file)} names the old marker`);
   }
 });
+
+test('A target is marked by document: target-architecture alone, so a file with any other frontmatter or none is unmarked (ADR 0348).', () => {
+  const marker = block('references/target-architecture.md', '**The marker.**');
+  assert.ok(marker.includes('`document: target-architecture` with that exact value'), 'the reference states the marker');
+  assert.match(shipped('references/target-architecture.md'), /```markdown\n---\ndocument: target-architecture\n---\n```/, 'the form shows the marker');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
+  assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
+});
