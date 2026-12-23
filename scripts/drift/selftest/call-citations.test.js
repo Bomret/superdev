@@ -98,6 +98,24 @@ module.exports = ({ assert, fixture, realRoot }) => {
   assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the **Frobnicate it** call.\n' }, withNew).length, 1, 'call-citations: a new seed call is checked');
   assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the `## Fresh` **Frobnicate it** call.\n' }, withNew).length, 0, 'call-citations: and passes under its heading');
 
+  // --- a contract's **Moved rule name:** line is a second source of call names, held under its `## ` heading ---
+  const claims = {
+    ...SEEDS,
+    'plugin/references/contract.md':
+      '# C\n\n## Scope anchor\n\n### Lines\n\n**Moved rule name:** Read a line\n\n**Moved rule name:** Read a slice\n\n' +
+      '```\n**Moved rule name:** Fenced claim\n```\n',
+  };
+  assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the **Read a line** call.\n' }, claims).length, 1, 'call-citations: a claimed name no seed defines needs its heading');
+  assert.deepEqual(scan({ 'plugin/skills/x/SKILL.md': 'Make the `## Scope anchor` **Read a line** call.\n' }, claims), [], 'call-citations: the claiming contract heading passes');
+  assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the `## Triage record` **Read a line** call.\n' }, claims).length, 1, 'call-citations: a wrong heading on a claimed name is flagged');
+  assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the **Fenced claim** call.\n' }, claims).length, 0, 'call-citations: a fenced claim line claims nothing');
+  // One seed states a claimed name under the contract's heading and the other leaves it to the contract: still judged.
+  const half = { ...claims, 'plugin/references/issue-tracker-alpha.md': SEEDS['plugin/references/issue-tracker-alpha.md'] + '\n## Scope anchor\n\n- **Read a line:** a backend detail.\n' };
+  assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the **Read a line** call.\n' }, half).length, 1, 'call-citations: a claimed name one seed lacks stays judged');
+  assert.deepEqual(scan({ 'plugin/skills/x/SKILL.md': 'Make the `## Scope anchor` **Read a line** call.\n' }, half), [], 'call-citations: and passes under the contract heading');
+  // A seed that states a claimed name under another heading than the contract's keeps the name exempt.
+  assert.equal(scan({ 'plugin/skills/x/SKILL.md': 'Make the **Read a slice** call.\n' }, claims).length, 0, 'call-citations: a claimed name the seeds hold apart stays exempt');
+
   // --- the seeds themselves are never read as citing prose ---
   assert.equal(scan({ 'plugin/references/issue-tracker-alpha.md': SEEDS['plugin/references/issue-tracker-alpha.md'] + '\nUse the **List the records** call.\n' }).length, 0, 'call-citations: a seed is no citing document');
 
