@@ -468,6 +468,11 @@ test('Each heredoc a slice-store seed shows is quoted and closed by its own word
   }
 });
 
+test('A command that resolves a store rule is led to the rules a slice-store seed leaves to the plugin (ADR 0348).', () => {
+  const rules = shipped('references/plan-contract.md').split(/^(?=## )/m).find((s) => s.startsWith('## Cited store rules\n'));
+  for (const target of ['`## Store calls`', '`## Plan writes`', '**The tick call.**', "`assignee.md`'s `## Assignee`"]) assert.ok(rules.includes(target), target);
+});
+
 test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
   const step = (lead) => block('agents/ship-step.md', lead);
   assert.match(step('**The merge.**'), /as `refs\/remotes\/<remote>\/HEAD` holds it/);

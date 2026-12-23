@@ -23,6 +23,15 @@ A name no heading claims is the store document's own call, and the body's fallba
 - **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
   `/superdev:setup`.
 
+**The rules no seed repeats.** Applies to every store call a command makes. A store seed cites no contract, so apply
+these with the store document's calls:
+
+- **A list, a body edit, a close, and loading slices** → `## Store calls`.
+- **A write `/superdev:plan` makes**, the tag rewrite included → `## Plan writes`.
+- **A tick of the anchor's Definition of Done** → `## Definition of Done ticks`, whose **The tick call.** names the
+  producer.
+- **The assignee of a create** → `assignee.md`'s `## Assignee`.
+
 ## Fields
 
 **The slice fields.** Applies to every slice a plan writes. Each slice carries the fields in this table. Each issue backend
