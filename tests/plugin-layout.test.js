@@ -374,7 +374,9 @@ test('A topic with no owning document, suite, or knowledge base reads as none or
 
 test('A remote URL that carries a login is written without it, in the block and in every document setup writes.', () => {
   assert.ok(block(BLOCK_REF, '**A remote URL.**').includes('`https://<host>/<owner>/<repo>`'), 'the block strips the login');
-  assert.ok(block('skills/setup/SKILL.md', '**Secrets.**').includes('A remote URL that carries a login is written without it'), 'setup strips it too');
+  const secrets = block('skills/setup/SKILL.md', '**Secrets.**');
+  assert.ok(secrets.includes('Applies to every write. '), 'the rule covers every file setup writes, the verify skill included');
+  assert.ok(secrets.includes('A remote URL that carries a login is written without it'), 'setup strips it too');
 });
 
 test('Setup writes the block from its owner, updates a topic in the run that changes its document, and keeps an unchanged one byte for byte.', () => {
