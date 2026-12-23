@@ -58,6 +58,8 @@ The reader grounds each page's claims against the code at that ref, read through
 
 Applies to every refusal outside §2. Relay the script's stderr reason and stop, asking nothing back.
 
+**The local operator configuration.** Applies to a reason that names it, such as one from a backend command. It is `.superdev/info.json` in the main working tree, and a `knowledge-base.` key stands under its `knowledge-base` section. Name the file in your relay.
+
 - No knowledge-base configuration, or a `local`/`none` backend — nothing to publish.
 - `docs/agents/knowledge-base.md` carries no `## Commands` section — relay the refusal and its `/superdev:setup` pointer.
 - A run root or ledger the script cannot read, a dangling symlink on the run root's path included — the refusal names the read error and ends with `— nothing published` alone, and `--allow-unmerged` does not lift it.
