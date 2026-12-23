@@ -314,3 +314,11 @@ test('The exception is decidable for superdev\'s own repository, a product that 
   const literal = block('references/neutral-text.md', '**A literal value.**');
   for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
 });
+
+test('No shipped file, README.md, or docs/architecture.md names the old target architecture marker (ADR 0348).', () => {
+  const repo = path.join(__dirname, '..');
+  const files = fs.readdirSync(plugin, { recursive: true }).map((n) => path.join(plugin, n)).filter((f) => fs.statSync(f).isFile());
+  for (const file of [...files, path.join(repo, 'README.md'), path.join(repo, 'docs', 'architecture.md')]) {
+    assert.ok(!/superdev:\s*architecture/.test(fs.readFileSync(file, 'utf8')), `${path.relative(repo, file)} names the old marker`);
+  }
+});
