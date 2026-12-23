@@ -353,7 +353,7 @@ test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings
   assert.ok(contract.includes('`--tag-file <path> --component <component>`'), 'the tick of a shared anchor\'s line');
 });
 
-test('Every command that reads store rules resolves a cited rule through the contract, and no sentence about a claimed rule says what happens when the store document lacks it (ADR 0348, INV-0262).', () => {
+test('Every command that reads store rules resolves a cited rule through the contract, and no listed lacking-document phrasing stands on a claimed name or on a cited reference section that holds one (ADR 0348, INV-0262).', () => {
   const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
     .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));
   const bodies = [
@@ -373,16 +373,22 @@ test('Every command that reads store rules resolves a cited rule through the con
   assert.ok(rule.includes('neither stops nor names `/superdev:setup`'), 'a lacking document is no gap');
 
   const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
-  // A sentence about a lacking document is about the names it holds, else about the last bold name before it.
+  // A sentence about a lacking document is about the names it holds. One that holds no bold name is about the last bold
+  // name before it in its block, and about every reference section that block has cited up to it.
   const lacking = /document (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
   const fallbacks = [];
   for (const rel of files) {
     for (const part of shipped(rel).split(/\n(?=\s*(?:- |\d+\. |\||#)|\s*\n)/)) {
       let last = '';
+      let cited = '';
       for (const sentence of part.replace(/\s+/g, ' ').split(/(?<=[.!?]) (?=[A-Z*`])/)) {
         const bold = [...sentence.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
+        for (const [, file, heading] of sentence.matchAll(/([\w-]+\.md)`'s `## ([^`]+)`/g)) {
+          if (!fs.existsSync(path.join(plugin, 'references', file))) continue;
+          cited += shipped(`references/${file}`).split(/^(?=## )/m).find((s) => s.startsWith(`## ${heading}\n`)) ?? '';
+        }
         if (lacking.test(sentence)) {
-          const about = bold.length ? sentence : last;
+          const about = bold.length ? sentence : `${last}\n${cited}`;
           if (names.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
         }
         if (bold.length) last = bold.at(-1);

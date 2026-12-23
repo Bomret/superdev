@@ -33,6 +33,7 @@ Applies to every start. You are the **afk driver** (`CONTEXT.md`'s **Afk run**):
 Applies before anything else. Each refusal names its reason, starts no session, and writes nothing to the record.
 
 **The argument.** Applies to `$ARGUMENTS`. At most one token is the argument, a filter. `--unattended` and `--conducted` refuse: the driver asks the operator and runs attended only. The filter is a bare change type from `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s list, matched on the `<type>` segment of each anchor's Scope name, or an anchor reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. A reference is normalised there to the store's short form (`#<n>`, an upper-case Jira key) before any shell use, and the short form passes **A value in a shell command**. A `<type>/<slug>` filter refuses by that section's step 2, and so does any other filter.
+
 **The store.** Read the store document. Absent → refuse, naming `/superdev:setup`.
 
 **The record.** Run `scope.js afk get`.
