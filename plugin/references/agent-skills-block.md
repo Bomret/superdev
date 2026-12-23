@@ -18,8 +18,8 @@ level-2 heading outside a fence, or at the end of the file. Its topics are level
 **The full interview.** Applies to the full `/superdev:setup` interview in a repository with no block. Write the whole
 block from the documents as they stand once every other write is done.
 
-**A changed topic.** Applies to a run that changes a document under `docs/agents/`, a block already standing. In the
-same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
+**A changed topic.** Applies to a `/superdev:setup` run that changes a document under `docs/agents/`, a block already
+standing. In the same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
 names the document. Change the statements whose fact the document changed, and keep every other line, text the operator
 added included. A topic with no such section goes at the block's end. Show the topic's current text beside the proposed
 one with the document change it follows from, so the operator's choice covers both.
@@ -51,8 +51,9 @@ reaches.
 
 ## The content
 
-**The wording.** Applies to every sentence of the block. Use plain words that a reader new to the team understands. Explain a workflow term where you use one. State the rule, and leave
-each call recipe in the document that holds it. Name a credential by its variable name alone.
+**The wording.** Applies to every sentence of the block. Use plain words that a reader new to the team understands.
+Explain a workflow term where you use one. State the rule, and leave each call recipe in the document that holds it.
+Name a credential by its variable name alone.
 
 **The form.** Applies to a block you write. Keep the headings, their order, and the fixed sentences, and fill each
 `<…>` from the owning document.
