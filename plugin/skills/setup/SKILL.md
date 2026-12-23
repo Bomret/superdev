@@ -632,7 +632,7 @@ npx vitest related --passWithNoTests {paths}
 - Where §2 asks none, the seed section names the fill-in: the triage label, a repository filter for a store shared across repositories, a `(fill in at setup)` section such as `## Definition of Done ticks` or the status workflow.
 - Applying a seed's `## Assignee` writes no assignee into a tracked document; the answer goes to the operator file.
 
-**The `.gitignore` line on re-run.** Applies to a re-run where `.superdev/` is not ignored, before any step that would add it to `.gitignore`. Ask before the line goes in. A no skips that step.
+**The `.gitignore` line on re-run.** Applies to a re-run where `.superdev/` is not ignored, before any step that would add it to `.gitignore`. Ask before the line goes in. A no writes neither the line nor what needs it: the operator-file write, or the probe worktree and any command it was to try. The report names what was skipped.
 
 **The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question.
 

@@ -635,7 +635,9 @@ test('A plan document a re-run writes is compared in the same run, before the bl
 test('A re-run asks before any step adds the `.gitignore` line, so leaving every offer leaves every file byte-identical.', () => {
   const line = block(SETUP, '**The `.gitignore` line on re-run.**');
   assert.ok(line.includes('before any step that would add it'), 'every such step, the probe worktree included');
-  assert.ok(line.includes('Ask before the line goes in') && line.includes('A no skips that step'), 'no unasked `.gitignore` line');
+  assert.ok(line.includes('Ask before the line goes in'), 'no unasked `.gitignore` line');
+  assert.ok(line.includes('A no writes neither the line nor what needs it: the operator-file write, or the probe worktree'), 'nothing lands in an unignored path');
+  assert.ok(line.includes('The report names what was skipped'), 'the operator learns of it');
 });
 
 test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
