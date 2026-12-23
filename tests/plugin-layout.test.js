@@ -632,6 +632,11 @@ test('A plan document a re-run writes is compared in the same run, before the bl
   assert.ok(absent.includes('before **The block on re-run**'), 'the block comes last');
 });
 
+test('A re-run makes no unasked operator-file write that would add the `.gitignore` line, so leaving every offer leaves every file byte-identical.', () => {
+  const file = block(SETUP, '**The operator file on re-run.**');
+  assert.ok(file.includes('Where `.superdev/` is not ignored, skip this write'), 'no unasked `.gitignore` line');
+});
+
 test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
   const kept = block(BLOCK_REF, '**Operator text.**');
   assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
