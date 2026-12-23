@@ -74,9 +74,13 @@ const BLOCKER = (name) =>
       `mark('${name}.pid'); fs.writeFileSync(path.join(R, '${name}.gc'), String(gc.pid)); console.log('${name}-secret'); mark('${name}.started'); setInterval(() => {}, 1000);`,
   );
 
+// A step killed while it wrote its pid file leaves the file empty. That reads as pid 0, which names the caller's own
+// process group and always answers, so an empty file counts as dead, as a missing one does.
 const alive = (file) => {
   try {
-    process.kill(Number(fs.readFileSync(file, 'utf8')), 0);
+    const pid = Number(fs.readFileSync(file, 'utf8'));
+    if (!pid) return false;
+    process.kill(pid, 0);
     return true;
   } catch {
     return false;
