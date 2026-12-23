@@ -2070,7 +2070,7 @@ Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record
 Statement: This rule covers text superdev writes to the slice store (a record's title, body, or comment) or to a pull request. It covers the pull request's title, body, and comments. It covers every repository document superdev writes in a consumer repository, an accepted ADR's standing text excepted. Such text names neither superdev nor its commands, scripts, or paths, unless superdev is the subject of the work. The fixed texts carry no tool name. The run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`. Forgejo's abandoned signal is the comment `Closed as abandoned.`. A shared anchor's abandoned note is `accepted: abandoned in <component>`. A triage record carries no plan command line (ADR 0343, ADR 0348).
 Breaks: silently
-Check: `scripts/drift-check.js` `no-tool-named-store-text` keeps the removed fixed forms out of `plugin/`. tests/scope-publish-adopt.test.js pins the markers. tests/scope-after-step-check.test.js pins the after-step check's bullets. final-reviewer's invariant compliance judges composed text
+Check: `scripts/drift-check.js` `no-tool-named-store-text` keeps the removed fixed forms out of `plugin/`. `scripts/drift-check.js` `no-tool-named-template` keeps tool names out of the backend seeds and the fenced document templates. tests/scope-publish-adopt.test.js pins the markers. tests/scope-after-step-check.test.js pins the after-step check's bullets. final-reviewer's invariant compliance judges composed text
 Paths: plugin/references/neutral-text.md, plugin/lib/run-state.js, plugin/lib/after-step-check.js, plugin/references/**, plugin/skills/**, plugin/agents/**
 
 ### INV-0270

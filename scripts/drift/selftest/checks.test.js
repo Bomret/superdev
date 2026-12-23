@@ -150,7 +150,17 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
       { source: 'plugin/references/x.md', line: 4 },
       'plugin/references/x.md:4 holds a removed store text that names superdev — write the tool-neutral text `references/neutral-text.md` states (INV-0269)',
     ],
+    'no-tool-named-template': [
+      { source: 'plugin/references/x.md', line: 4, name: 'scope.js' },
+      'plugin/references/x.md:4 names `scope.js` in a document template — write the tool-neutral text `references/neutral-text.md` states (INV-0269)',
+    ],
   };
+  const empty_seeds = { source: 'references/AGENTS.md', noSeeds: true };
+  assert.equal(
+    formatGap(byId('no-tool-named-template'), empty_seeds),
+    'references/AGENTS.md leaves no backend seed — the `no-tool-named-template` check would read none',
+    'no-tool-named-template: an empty seed set prints its own message',
+  );
   for (const [id, [gap, line]] of Object.entries(OWN_LINES)) {
     assert.ok(byId(id), `${id} is a registered check`);
     assert.equal(formatGap(byId(id), gap), line, `${id}: a gap prints the check's own message`);

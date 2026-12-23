@@ -62,6 +62,7 @@ const {
   scanNoFailToPass,
   scanNoRetiredTrace,
   scanNoToolNamedStoreText,
+  scanNoToolNamedTemplate,
 } = require('./scanners');
 const {
   ADR_STATUSES,
@@ -414,5 +415,13 @@ module.exports = [
     ok: 'no file under plugin/ holds a removed store text that names superdev (INV-0269)',
     run: scanNoToolNamedStoreText,
     format: (g) => `${g.source}:${g.line} holds a removed store text that names superdev — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`,
+  },
+  {
+    id: 'no-tool-named-template',
+    ok: 'no backend seed and no document template setup writes names superdev, its scripts or plugin files, or its decision records (INV-0269)',
+    run: scanNoToolNamedTemplate,
+    format: (g) => (g.noSeeds
+      ? `${g.source} leaves no backend seed — the \`no-tool-named-template\` check would read none`
+      : `${g.source}:${g.line} names \`${g.name}\` in a document template — write the tool-neutral text \`references/neutral-text.md\` states (INV-0269)`),
   },
 ];

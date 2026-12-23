@@ -35,7 +35,7 @@ function toolName(root, references) {
     ...references.filter((n) => n !== 'AGENTS.md' && !OWN_KIND.includes(n)),
     ...OWN_KIND.map((n) => `references/${n}`),
   ].map((n) => n.replace(/[.]/g, '\\.'));
-  return new RegExp(`superdev|CLAUDE_PLUGIN|\\b(?:ADR|INV)[ -]?\\d{3,}|(?<![\\w.-])(?:${files.join('|')})(?![\\w-])`, 'i');
+  return new RegExp(`superdev|CLAUDE_PLUGIN\\w*|\\b(?:ADR|INV)[ -]?\\d{3,}|(?<![\\w.-])(?:${files.join('|')})(?![\\w-])`, 'i');
 }
 
 function scanNoToolNamedTemplate(root) {
