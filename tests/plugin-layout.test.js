@@ -393,7 +393,7 @@ test('Setup writes the block from its owner, updates a topic in the run that cha
   assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
   const stable = block(BLOCK_REF, '**Stable text.**');
   assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
-  assert.ok(block(BLOCK_REF, '**Operator text.**').includes('keep every other line'), 'operator text stays');
+  assert.ok(block(BLOCK_REF, '**Operator text.**').includes('keep every other sentence and line'), 'operator text stays');
   const offer = block('skills/setup/SKILL.md', '**The push offer.**');
   assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
   assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
@@ -621,7 +621,7 @@ test('A re-run offers the block per part, after the documents, and only a part t
 test('A changed topic takes what it keeps and changes from **Operator text** alone, so an operator sentence with a tool name gets one instruction.', () => {
   const changed = block(BLOCK_REF, '**A changed topic.**');
   assert.ok(changed.includes('the proposed text **Operator text** gives'), 'one owner of the proposed text');
-  assert.ok(!changed.includes('keep every other line'), 'no second rule on what stays');
+  assert.ok(!changed.includes('keep every other'), 'no second rule on what stays');
   assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** names departs from this'), 'a topic with a tool name is still offered');
 });
 
@@ -642,7 +642,8 @@ test('An applied block upgrade keeps the operator\'s text, extra sections, and r
   const kept = block(BLOCK_REF, '**Operator text.**');
   assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
   assert.ok(kept.includes('plain words in place of a tool name'), 'another sentence is reworded, never dropped');
-  assert.ok(kept.includes('keep every other line') && kept.includes('a renamed one included'), 'text and heading stay');
+  assert.ok(kept.includes('keep every other sentence and line') && kept.includes('a renamed one included'), 'text and heading stay');
+  assert.ok(kept.includes('what a replaced one says beside that fact'), 'operator text sharing a sentence with a fact stays');
   assert.ok(block(BLOCK_REF, '**What differs.**').includes('A section that does no topic\'s job is no part, and it stays as it is.'), 'an extra section stays');
 });
 
@@ -655,8 +656,10 @@ test('A block moves or merges only on the operator\'s yes, into a file Claude re
   const merge = block(BLOCK_REF, '**A merge.**');
   assert.ok(merge.includes('into `AGENTS.md`\'s') && merge.includes('remove the other'), 'both blocks become one');
   assert.ok(merge.includes('A no leaves both'), 'a no changes nothing');
-  assert.ok(merge.includes('every line'), 'no line is lost');
-  assert.ok(merge.includes('only where that block lacks the fact, whatever the wording'), 'no fact stands twice');
+  assert.ok(merge.includes('every sentence of the other that it lacks'), 'no sentence is lost');
+  assert.ok(merge.includes('such as a list item or a fence, whole'), 'a line that is no prose stays whole');
+  assert.ok(merge.includes('only where that block lacks the fact, whatever the wording or the value'), 'no fact stands twice');
+  assert.ok(merge.includes('says beside the fact') && merge.includes('**Operator text**'), 'operator text sharing a sentence with a fact survives');
   assert.ok(merge.includes('The two opening paragraphs match each other'), 'the opening has its place');
   const rerun = block(SETUP, '**The block on re-run.**');
   assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');

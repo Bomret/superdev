@@ -33,8 +33,9 @@ with, or holds a tool name (`neutral-text.md`'s `## The rule`, with the departur
 lacks nothing. A section that does no topic's job is no part, and it stays as it is.
 
 **Operator text.** Applies to the proposed text of a part. Replace only the sentences that state a fact **The form** or
-**The topics** gives the part. Write plain words in place of a tool name in any other sentence, and keep every other line
-as it stands, the section's heading, a renamed one included, among them.
+**The topics** gives the part, and keep, as its own sentence, what a replaced one says beside that fact. Write plain
+words in place of a tool name in any sentence you keep, and keep every other sentence and line as it stands, the
+section's heading, a renamed one included, among them.
 
 **Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
 nothing leaves the block as it is. A re-run's offer for a difference **What differs** names departs from this.
@@ -69,10 +70,12 @@ import line leaves the block where it is.
 
 **A merge.** Applies on a re-run where `AGENTS.md` and a Claude file that is not one file with it each hold a block.
 Offer to merge the topics into `AGENTS.md`'s block and remove the other, on **A move**'s import line condition. Put into
-the matching section of `AGENTS.md`'s block every line of the other that it lacks, and a section with no match at its
-end. A line that states a fact **The form** or **The topics** gives counts as lacked only where that block lacks the
-fact, whatever the wording. The two opening paragraphs match each other. Show the merged block before the operator
-answers. A no leaves both.
+the matching section of `AGENTS.md`'s block every sentence of the other that it lacks, and a section with no match at
+its end. A sentence that states a fact **The form** or **The topics** gives counts as lacked only where that block lacks
+the fact, whatever the wording or the value. What such a sentence says beside the fact is carried even where that block
+states the fact, as **Operator text** keeps it. Carry a line that is no prose, such as a list item or a fence, whole
+where it says anything that block lacks. The two opening paragraphs match each other. Show the merged block before the
+operator answers. A no leaves both.
 
 ## The content
 
