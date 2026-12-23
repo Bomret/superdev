@@ -638,3 +638,13 @@ test('A block moves or merges only on the operator\'s yes, into a file Claude re
   const rerun = block(SETUP, '**The block on re-run.**');
   assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');
 });
+
+test('A re-run\'s report and push offer cover every file it changed, both root files after a move and one left out of the commit included (ADR 0348).', () => {
+  assert.ok(block(SETUP, '**The report.** Applies at the end of the full interview').includes('and of a re-run'), 'a re-run reports too');
+  const report = block(SETUP, '- Every file this run changed');
+  assert.ok(report.includes('each root file the block left or entered') && report.includes('`docs/architecture.md`'), 'every changed file');
+  assert.ok(report.includes('left out of the commit'), 'a file left out is named');
+  const offer = block(SETUP, '**The push offer.**');
+  assert.ok(offer.includes('each root file the block left or entered') && offer.includes('`docs/architecture.md`'), 'the offer paths');
+  assert.ok(block(SETUP, '- **A file setup wrote only part of**').includes('each root file the block left or entered'), 'partly written files are checked');
+});
