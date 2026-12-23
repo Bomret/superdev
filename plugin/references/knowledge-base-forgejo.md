@@ -245,5 +245,5 @@ case "$code" in 2??) ;; *) exit 1 ;; esac
 
 No `tea`, no login for `<host>`, or a disabled or external wiki → the publishing step leaves every page
 staged, reports why, and deletes nothing; a later run retries exactly the pages that did not land. The
-in-repo docs are the record meanwhile. To move to a different knowledge base later, run setup again and pick
-a different one.
+in-repo docs are the record meanwhile. To move to a different knowledge base later, choose the knowledge base
+again and replace this document with one for the new choice.

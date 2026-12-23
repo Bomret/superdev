@@ -196,5 +196,5 @@ Human-consumption first: shape pages around the audience, write in the language 
 
 No `gh`, no `gh` login for `<host>`, or a wiki that cannot be cloned → the publishing step leaves every
 page staged, reports why, and deletes nothing; a later run retries exactly the pages that did not land. The
-in-repo docs are the record meanwhile. To move to a different knowledge base later, run setup again and pick
-a different one.
+in-repo docs are the record meanwhile. To move to a different knowledge base later, choose the knowledge base
+again and replace this document with one for the new choice.

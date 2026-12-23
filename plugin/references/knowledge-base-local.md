@@ -43,4 +43,4 @@ to publish here. The documentation pass of the automated workflow reconciles and
 
 ## Switching later
 
-To move to an external wiki, run setup again and pick a knowledge-base software backend.
+To move to an external wiki, choose the knowledge base again and replace this document with one for that wiki.

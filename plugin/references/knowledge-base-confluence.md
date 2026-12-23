@@ -214,4 +214,5 @@ curl -sf -u "$CONFLUENCE_EMAIL:$CONFLUENCE_API_TOKEN" \
 
 No token or unreachable → the publishing step leaves every page staged, reports why, and deletes
 nothing; a later run retries exactly the pages that did not land. The in-repo docs are the record
-meanwhile. To move to a different wiki later, run setup again and pick a different knowledge base.
+meanwhile. To move to a different wiki later, choose the knowledge base again and replace this document with one for
+the new choice.
