@@ -376,3 +376,16 @@ test('A remote URL that carries a login is written without it, in the block and 
   assert.ok(block(BLOCK_REF, '**A remote URL.**').includes('`https://<host>/<owner>/<repo>`'), 'the block strips the login');
   assert.ok(block('skills/setup/SKILL.md', '**Secrets.**').includes('A remote URL that carries a login is written without it'), 'setup strips it too');
 });
+
+test('Setup writes the block from its owner, updates a topic in the run that changes its document, and keeps an unchanged one byte for byte.', () => {
+  const setup = block('skills/setup/SKILL.md', '**The Agent skills block.**');
+  assert.ok(setup.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'setup reads the owner');
+  assert.ok(setup.includes('every run that changes a document under `docs/agents/`'), 'a changed document updates the block');
+  assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
+  const stable = block(BLOCK_REF, '**Stable text.**');
+  assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
+  assert.ok(block(BLOCK_REF, '**A changed topic.**').includes('keep every other line'), 'operator text stays');
+  const offer = block('skills/setup/SKILL.md', '**The push offer.**');
+  assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
+  assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
+});

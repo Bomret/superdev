@@ -129,7 +129,7 @@ Applies to the full interview. Scan these before any decision:
 
 - `git remote -v` and `.git/config`: GitHub, GitLab, or a self-hosted host (Forgejo/Gitea).
 - `docs/agents/`: prior superdev config. If present, offer to update rather than duplicate, by §3's re-run.
-- `CLAUDE.md` / `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
+- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, whether a Claude file imports `AGENTS.md` or is a symlink to it, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
 - **Toolchain**, feeding decision **F**:
   - **build and package manifests**, giving the package manager and its scripts: `package.json` (with its lockfile or `packageManager` field → npm/pnpm/yarn/bun), `*.sln`/`*.csproj`/`nuget.config`, `pom.xml`, `build.gradle(.kts)` (with `gradlew`/`mvnw` wrappers), `pyproject.toml`/`poetry.lock`/`uv.lock`, `Cargo.toml`, `go.mod`, a `Makefile`, …
   - **formatter and linter configs**: `.editorconfig`, `.prettierrc*`, `.eslintrc*`, `rustfmt.toml`, `.clang-format`, `.rubocop.yml`, …
@@ -564,32 +564,7 @@ npx vitest related --passWithNoTests {paths}
 - `test (windows-latest)`
 ````
 
-**The Agent skills block.** Applies to the root instruction file. Add the block to whichever of `CLAUDE.md` / `AGENTS.md` already exists, and create no other. Duplicate no existing block. If neither exists, ask the user which to create.
-
-```markdown
-## Agent skills
-
-### Slice store
-[one-line summary]. See `docs/agents/issue-tracker.md`.
-
-### Code host
-[one-line summary, incl. default PR posture]. See `docs/agents/code-management.md`.
-
-### Documentation
-[one-line summary — in-repo docs or the project's convention]. See `docs/agents/documentation.md`.
-
-### Knowledge base
-[one-line summary — software / local file / none]. See `docs/agents/knowledge-base.md`.
-
-### Toolchain
-[one-line summary — package manager + key commands, or "none detected"]. See `docs/agents/toolchain.md`.
-
-### Verification
-[the test commands, or "none"]. See `docs/agents/verification.md`.
-
-### Deployment
-[the posture — none / manual / auto — and target count]. See `docs/agents/deployment.md`.
-```
+**The Agent skills block.** Applies to the full interview, and to every run that changes a document under `docs/agents/`. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, and write or update the block as it states.
 
 ### Re-run: reconcile each document with its seed
 
@@ -633,7 +608,7 @@ npx vitest related --passWithNoTests {paths}
 - A re-run switches backends or picks up what a newer release added, by reconciling each document with its seed (§3).
 - The operator file is theirs alone and travels with no clone, so a fresh checkout configures it again or falls back to the API token's own identity.
 
-**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
+**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, the Claude file given the import line, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
 
 - **Push to a new branch** `(Recommended)`. Run `git fetch <remote> <base>`, then cut `superdev-setup` from `<remote>/<base>` in a temporary worktree outside the checkout: `git worktree add "$(mktemp -d)/wt" -b superdev-setup <remote>/<base>`, with a numeric suffix on the branch when that name exists locally or on `<remote>`. Copy each offer path into the worktree, commit there, push with `-u <remote> <branch>`, then `git worktree remove` it once the commit stands. The invoking checkout is never switched, and the files stay in its working tree. Say that `/superdev:implement` reads the configuration from the remote base, so the branch lands there through the operator's usual route, such as a pull request, before the first run.
 - **Push to the current branch.** Offered only when `HEAD` is a branch. Commit in the invoking checkout and push with `-u <remote> <branch>`, the base branch included (INV-0001, ADR 0282). When that branch is not the base branch decision B confirmed, say the same as for a new branch.
@@ -641,7 +616,7 @@ npx vitest related --passWithNoTests {paths}
 
 **The commit.** Applies to both push choices. The commit holds the offer paths alone, and the operator file stays out of it. Its message follows the commit convention `references/commit-messages.md` reads from the `code-management.md` setup just wrote: the worktree's copy on a new branch, the checkout's on the current branch. Commit with the message file that reference states and an explicit pathspec, `git commit -F <file> -- <paths>`, so nothing the index already holds joins it.
 
-- **A file setup wrote only part of** (the root file holding the `## Agent skills` block, `.gitignore`) → diff it against the commit's parent: `git diff HEAD -- <path>` for the current branch, `git diff <remote>/<base> -- <path>` for a new branch. A hunk setup did not write is named to the operator, and the file joins the commit only on the operator's yes. Otherwise it stays out, and the report says so.
+- **A file setup wrote only part of** (the root file holding the `## Agent skills` block, the Claude file given the import line, `.gitignore`) → diff it against the commit's parent: `git diff HEAD -- <path>` for the current branch, `git diff <remote>/<base> -- <path>` for a new branch. A hunk setup did not write is named to the operator, and the file joins the commit only on the operator's yes. Otherwise it stays out, and the report says so.
 - **The push** runs as `GIT_TERMINAL_PROMPT=0 git push …`, so a credential prompt fails at once. Pass the Bash tool's `timeout` set to `code-host.pushTimeoutMs` of the operator file, or 60000 milliseconds when unset, and at most the Bash tool's ceiling, 600000 milliseconds unless `BASH_MAX_TIMEOUT_MS` raises it.
 - **A refused commit**, a hook whose tooling the fresh worktree lacks included, is reported with git's output per `references/commit-messages.md`'s `## A refused commit or merge`. The files stay uncommitted: in the checkout on the current branch, and in the worktree on a new branch, which is kept, not removed, with its path and the files in it named to the operator.
 - **A failed push** is reported with git's output. The commit stays local, and a new branch's worktree is removed with the branch kept.

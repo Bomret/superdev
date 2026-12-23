@@ -13,6 +13,19 @@ never the document to match the block.
 **The extent.** Applies to finding the block. It opens at the heading `## Agent skills` and ends at the next level-1 or
 level-2 heading outside a fence, or at the end of the file. Its topics are level-3 headings.
 
+## Writing it
+
+**The full interview.** Applies to the full `/superdev:setup` interview in a repository with no block. Write the whole
+block from the documents as they stand once every other write is done.
+
+**A changed topic.** Applies to a run that changes a document under `docs/agents/`, a block already standing. In the
+same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
+names the document. Change the statements whose fact the document changed, and keep every other line, text the operator
+added included. A topic with no such section goes at the block's end.
+
+**Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
+nothing leaves the block as it is.
+
 ## Where it stands
 
 **The root files.** Applies to every placement question. A **Claude file** is `CLAUDE.md` or `.claude/CLAUDE.md` at the
