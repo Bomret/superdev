@@ -6,6 +6,8 @@
 
 **Amended by:** [ADR 0280](0280-ship-waits-for-the-named-checks-through-one-bounded-verb.md), whose ship waits on CI.
 
+**Amended by:** [ADR 0349](0349-the-operator-can-waive-the-local-suite-for-one-commit.md), whose suite waiver lets the operator accept a local result that is not green.
+
 **Supersedes:** [ADR 0254](0254-the-scope-review-runs-its-full-suite-at-the-exit-alone.md), whose exit run is withdrawn.
 
 **Amends:** [ADR 0025](0025-the-scope-review-owns-the-full-suite-run.md) and
