@@ -23,4 +23,5 @@ module.exports = {
   ...require('./no-fail-to-pass'),
   ...require('./no-retired-trace'),
   ...require('./no-tool-named-store-text'),
+  ...require('./no-tool-named-template'),
 };
