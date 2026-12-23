@@ -2071,4 +2071,4 @@ Concepts: Scopetree, Slicetree, Invoking checkout, Base branch
 Statement: An agent doing a run's work runs a repository's release tool, a dry run included, only in a separate clone, never in a worktree linked to the operator's repository. Linked worktrees share their refs, so a release tool that force-fetches the base branch in one moves the branch the main checkout has checked out and leaves that checkout's index and files behind. A deploy target's command, which the operator recorded and only ship runs, is outside this rule.
 Breaks: silently
 Check: none — the rule lives in prose; final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/agents/implementer.md
+Paths: plugin/references/scope-mode.md, plugin/references/implement-lite.md, plugin/agents/implementer.md
