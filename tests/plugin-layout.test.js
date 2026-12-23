@@ -293,7 +293,7 @@ test('Each writer of a repository document reaches neutral-text.md where it comp
     ['agents/doc-writer.md', '- **Word what you seed**'],
     ['references/document-procedure.md', '- **A denied `doc-writer`**'],
     ['skills/setup/SKILL.md', '**The wording of a repository document.**'],
-    ['agents/implementer.md', '- **A repository document you edit**'],
+    ['agents/implementer.md', '- **Word a repository document you edit**'],
     ['references/implement-lite.md', '- **A repository document the slice edits.**'],
     ['references/review-scope-denials.md', '- **Attended** → apply the fix inline yourself'],
   ];
