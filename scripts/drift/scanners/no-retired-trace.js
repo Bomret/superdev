@@ -12,24 +12,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PRUNED = new Set(['node_modules', '.git']);
+const { filesUnder } = require('./walkers');
+
 const KNOWN_ISSUES = 'docs/known-issues.md';
 const FORBIDDEN = /run-trace\.js|shell-write-note|tree-snapshot\b|untraced-writes\.md|scope\.js untraced|scope\.js windows|--window\b|dispatch-end|Implementer suite run/;
-
-// Every file at any depth below dir, as absolute paths, a pruned directory never entered. An absent dir holds none.
-function filesUnder(dir) {
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch (err) {
-    if (err.code === 'ENOENT') return [];
-    throw err;
-  }
-  return entries.flatMap((entry) => {
-    if (entry.isDirectory()) return PRUNED.has(entry.name) ? [] : filesUnder(path.join(dir, entry.name));
-    return entry.isFile() ? [path.join(dir, entry.name)] : [];
-  });
-}
 
 function scanNoRetiredTrace(root) {
   const gaps = [];

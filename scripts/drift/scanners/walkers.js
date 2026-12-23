@@ -97,8 +97,25 @@ function walkFiles(dir) {
     .sort();
 }
 
+const PRUNED = new Set(['node_modules', '.git']);
+
+// Every file at any depth below dir, as absolute paths, a pruned directory never entered. An absent dir holds none.
+function filesUnder(dir) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return entries.flatMap((entry) => {
+    if (entry.isDirectory()) return PRUNED.has(entry.name) ? [] : filesUnder(path.join(dir, entry.name));
+    return entry.isFile() ? [path.join(dir, entry.name)] : [];
+  });
+}
+
 // How far ahead of a match a `never` still reads as that match's own caution, in characters. The
 // force-merge and base-branch scanners share it.
 const NEVER_NEGATION_WINDOW = 20;
 
-module.exports = { skillEntries, proseDocuments, scanPatternHits, scanDocsAvoid, walkFiles, NEVER_NEGATION_WINDOW };
+module.exports = { skillEntries, proseDocuments, scanPatternHits, scanDocsAvoid, walkFiles, filesUnder, NEVER_NEGATION_WINDOW };

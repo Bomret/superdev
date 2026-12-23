@@ -10,24 +10,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ROOTS = ['plugin', path.join('mods', 'superdev-view')];
-const PRUNED = new Set(['node_modules', '.git']);
-const FORBIDDEN = /fail[-_ ]?to[-_ ]?pass|pass[-_ ]?to[-_ ]?pass|\bf2p\b/i;
+const { filesUnder } = require('./walkers');
 
-// Every file at any depth below dir, as absolute paths, a pruned directory never entered. An absent dir holds none.
-function filesUnder(dir) {
-  let entries;
-  try {
-    entries = fs.readdirSync(dir, { withFileTypes: true });
-  } catch (err) {
-    if (err.code === 'ENOENT') return [];
-    throw err;
-  }
-  return entries.flatMap((entry) => {
-    if (entry.isDirectory()) return PRUNED.has(entry.name) ? [] : filesUnder(path.join(dir, entry.name));
-    return entry.isFile() ? [path.join(dir, entry.name)] : [];
-  });
-}
+const ROOTS = ['plugin', path.join('mods', 'superdev-view')];
+const FORBIDDEN = /fail[-_ ]?to[-_ ]?pass|pass[-_ ]?to[-_ ]?pass|\bf2p\b/i;
 
 function scanNoFailToPass(root) {
   const gaps = [];
