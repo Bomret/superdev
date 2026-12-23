@@ -126,7 +126,8 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
   anchor, or the missing `Reachable:` or `Release risk:` line. A line naming several repositories' slices takes one of
   two fixes, picked by `plan-contract.md` → *A shared anchor*'s split test: split a line each repository can verify
   alone into one line per repository, and tag any other with its integrating repository's slices, which `scope.js
-  dod-check` names. Stop run init, print its lines and fixes, and write nothing to `dod.md`. On a resume with the implement step standing, end with `scope.js step block`. **`--unattended`
+  dod-check` names. Stop run init, print the verb's lines and fixes, name the picked fix beside each line that names
+  several repositories' slices, and write nothing to `dod.md`. On a resume with the implement step standing, end with `scope.js step block`. **`--unattended`
   → block**, per `scope-mode.md`'s `## Unattended`, naming the lines; **`--conducted` → relayed stop**, per its
   `## Conducted`, naming the lines.
 

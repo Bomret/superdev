@@ -23,10 +23,12 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   anchor**.
 - **The append.** Append this repository's slices under its own component, and its Definition-of-Done lines, every
   `scope` and `docs` tag qualified with this repository's component, its own `Reachable:` and `Release risk:` lines
-  included. Leave every other repository's line as it is.
-- **The split.** Before the ownership check, apply the split test per `skills/plan/SKILL.md` §6's **The split**. A
-  sibling repository's existing line that the test would split stays as it stands, because a live run there pairs its
-  `dod.md` with the anchor by text and tag. Name each unsettled one to the operator.
+  included. Leave every other repository's line as it is. The one new line for a sibling repository is one **The
+  split** writes.
+- **The split.** Before the ownership check, apply the split test per `skills/plan/SKILL.md` §6's **The split**, which
+  writes a sibling repository's new line only where the test allows it. A sibling repository's existing line that the
+  test would split stays as it stands, because a live run there pairs its `dod.md` with the anchor by text and tag.
+  Name each unsettled one to the operator.
 - **The qualify step.** When the join makes the anchor shared (every slice before it carried one component), qualify
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
   --qualify <first repository's component>` as its producer, per paragraph with `--line` on Jira, through the store's

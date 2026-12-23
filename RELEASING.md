@@ -65,7 +65,8 @@ GH_TOKEN=$(gh auth token) bun run release
 - Pushing the release commit and tag uses your normal git auth (SSH).
 - `bun run release` passes `--no-ci`, so it runs outside a CI environment.
 
-Dry run (computes the next version and notes, changes nothing):
+Dry run (computes the next version and notes and publishes nothing). It fetches branches and tags into the local
+repository, so run it from a feature branch only in a separate clone:
 
 ```
 GH_TOKEN=$(gh auth token) bunx semantic-release --no-ci --dry-run

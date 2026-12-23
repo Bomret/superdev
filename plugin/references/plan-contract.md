@@ -388,8 +388,10 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   own checkout, with no other repository's work present?
   - **Yes**, such as "the suites of all four repositories are green" → write one line per repository the criterion
     applies to, worded about that repository alone and owned by it (ADR 0344). A repository it does not apply to gets
-    no line. A repository with no slice on the anchor gets no line either, and `/superdev:plan` names that repository
-    to the operator as uncovered.
+    no line. A repository with no slice on the anchor gets no line either. A sibling repository gets its line only
+    while every slice it holds on the anchor reads `todo` through the store document's **Read a slice**, because its
+    run then reads the anchor again before it builds. `/superdev:plan` names every repository it applies to that gets
+    no line to the operator as uncovered.
   - **No** → the criterion belongs to its **integrating repository**, the one whose tagged slice waits, over its own
     repository's blockers and gates, on the criterion's slices in every other repository: it stays whole and carries
     only that repository's slices (ADR 0311). `scope.js dod-check --slices-file` names that repository at plan time for

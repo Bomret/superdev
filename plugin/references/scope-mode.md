@@ -181,7 +181,11 @@ worktree linked to the operator's repository (INV-0270).
 
 - **The clone.** Put it outside every working tree of the repository, with its remote set to the real host's URL and
   never to the local checkout. Remove it afterwards.
-- **No clone possible** → report the check as not run. No worktree stands in for the clone.
+- **An unpushed commit** → fetch its branch into the clone from the local checkout by path, `git -C <clone> fetch
+  <checkout path> <branch>`, then `git -C <clone> switch -C <branch> FETCH_HEAD`. The clone's remote stays the real
+  host.
+- **No clone possible**, or a commit under test that cannot reach the clone → report the check as not run. No
+  worktree stands in for the clone.
 - **A real release** → this rule permits none, in a clone too. Publishing stays an outward-facing change for the
   operator.
 - **A deploy target's recorded command** → outside this rule. Ship alone runs it, where `agents/ship-step.md`'s **The

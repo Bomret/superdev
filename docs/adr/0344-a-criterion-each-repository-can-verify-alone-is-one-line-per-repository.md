@@ -11,8 +11,11 @@ of them. That repository's run could verify its own suite alone, so the operator
 
 **Decision.** `/superdev:plan` asks of each such criterion whether each repository's run can verify its part from its own
 checkout, with no other repository's work present. Where it can, the criterion is written once per participating
-repository it applies to, each line worded about that repository and owned by it. Where it cannot, ADR 0311 holds. A
-criterion holding both kinds is split into both.
+repository it applies to, each line worded about that repository and owned by it. A repository with no slice on the
+anchor gets no line, and a sibling repository gets one only while every slice it holds there reads `todo`: a run that
+has not started reads the anchor again before it builds, and one further on may never read a new line. Plan names each
+repository left without a line to the operator. Where a repository cannot verify its part alone, ADR 0311 holds. A criterion holding both kinds is
+split into both.
 
 **Considered options.**
 
