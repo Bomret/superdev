@@ -262,7 +262,8 @@ when the subagent's run ends. It offers no tool that blocks until a background c
 `tools` list holds neither `TaskStop` nor `Monitor`.
 
 **Mitigation (implemented):** a subagent writes each test run's exit status into the run's output file, and
-waits for that line with repeated Bash calls of under 180 s before it reads the outcome. It starts no second copy
+waits for that line with repeated Bash calls of under 180 s before it reads the outcome. Each wait call sets the Bash
+tool's `timeout` to 175000, because the default of 120000 ms is shorter than the wait. It starts no second copy
 of a moved run and ends no turn while the run lasts (`plugin/references/test-selection.md`'s
 `## The two commands`, ADR 0264).
 
@@ -283,6 +284,11 @@ outlasted it was moved to the background at that timeout ("Command did not compl
 moved to the background"). ADR 0291 extends the mitigation to the main session: every test run
 and `scope.js prepare` call runs in the background and is waited out this way, since a run may first wait for a
 test slot.
+
+Verified 2026-12-23, from the local transcripts of the 32 days before it, in 449 `implementer` transcripts on plugin
+0.127.0 or later. 259 foreground Bash calls were moved to the background, and 178 of them were waits. A wait of the form
+`timeout <seconds> sh -c '… exit= …'` was moved in 0 of 301 calls that set the tool's `timeout`, and in 13 of 251 that
+left it unset. Waits of any other form made up the other 165.
 
 ## No alert on a pending AskUserQuestion
 
