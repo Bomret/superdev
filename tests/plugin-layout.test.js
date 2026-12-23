@@ -698,3 +698,50 @@ test('A re-run offers the old target-architecture marker\'s replacement the same
   assert.ok(marker.includes('seed gap'), 'check lists it');
   assert.ok(block(SETUP, '**The reconcile.**').includes('**The old target-architecture marker**'), 'the same three choices');
 });
+
+test('`check` reports a block part that disagrees with its owner with both values, a missing block where `docs/agents/` exists, and a second block (ADR 0348, INV-0273).', () => {
+  const check = block(SETUP, '**The block check.**');
+  assert.ok(check.includes('**What differs**'), 'the re-run\'s measure');
+  assert.ok(check.includes('give both values') && check.includes('what the block states') && check.includes('what the owner states'), 'both values');
+  assert.ok(check.includes('in a repository with a `docs/agents/` directory'), 'only where the documents exist');
+  assert.ok(check.includes('**A missing block**') && check.includes('**A second block**'), 'both block findings');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('in `check`'), 'the measure reaches check');
+});
+
+test('`check` adds no finding for a clean repository, superdev\'s own, or a literal value that holds the name, and lists a recorded decline as recorded (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('**A tool-name difference**'), 'the term and its exemptions have one owner here');
+  assert.ok(names.includes('what makes no finding, in the block too'), 'the exemptions hold for the block');
+  assert.ok(block(SETUP, '- **superdev as the subject**').includes('superdev\'s own repository'), 'no finding there');
+  assert.ok(block(SETUP, '- **What stays.**').includes('every literal value stays'), 'a literal value stays');
+  assert.ok(block('references/neutral-text.md', '**A literal value.**').includes('Keep the value as it is'), 'a value that holds the name stays');
+  assert.ok(names.includes('gets no line of its own'), 'a gap\'s name stands once');
+  const recorded = block(SETUP, '**A recorded decline.**');
+  for (const name of ['`Agent skills block: <topic>`', '`Agent skills block: opening`', '`Tool-name removal`']) assert.ok(recorded.includes(name), name);
+  assert.ok(recorded.includes('`recorded`'), 'listed as recorded');
+  assert.ok(block(SETUP, '**The report.** Applies at the end of `check`.').includes('**The block and tool names**'), 'the report carries the findings');
+});
+
+test('`check` scans a document with no seed for tool names, and states that it scans no other file, naming the documentation audit (ADR 0348).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('a document with no seed included'), 'every document under docs/agents/');
+  const other = block(SETUP, '**Other files.**');
+  assert.ok(other.includes('every `check` report'), 'always stated');
+  assert.ok(other.includes('`docs/agents/` and the block alone'), 'the scan\'s limit');
+  assert.ok(other.includes('`/superdev:document audit`'), 'names the audit');
+});
+
+test('A check changes no file, a root file and the target architecture included (ADR 0348).', () => {
+  const posture = block(SETUP, '**The posture.** Applies to `check`.');
+  assert.ok(posture.includes('Write no file'), 'no write');
+  assert.ok(posture.includes('a root file and `docs/architecture.md` included'), 'the files the new findings read');
+});
+
+test('A sweep shows a disagreeing block as a fact, once, and sorts the config leg\'s block and tool-name findings (ADR 0348).', () => {
+  const SWEEP = 'skills/sweep/SKILL.md';
+  assert.match(shipped(SWEEP), /^\| Config \|[^|]*every finding on the Agent skills block or a tool name[^|]*\| every seed gap \|$/m, 'the block and tool names are facts');
+  const once = block(SWEEP, '**One block finding.**');
+  assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
+  assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
+  assert.ok(once.includes('except where the config leg lists it as `recorded`') && once.includes('carry it as no fact'), 'a recorded decline is no fact (INV-0107)');
+});

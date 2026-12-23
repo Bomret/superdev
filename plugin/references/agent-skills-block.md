@@ -26,7 +26,7 @@ section goes at the block's end.
 standing. In the same run, update each topic that document owns, with the proposed text **Operator text** gives. Show the
 topic's current text beside the proposed one, with the document change it follows from.
 
-**What differs.** Applies to a standing block on a re-run, part by part. The parts are the opening paragraph and each
+**What differs.** Applies to a standing block on a re-run and in `check`, part by part. The parts are the opening paragraph and each
 topic. A part differs when it lacks a statement **The form** or **The topics** gives it, states one its owner disagrees
 with, or holds a tool name (`neutral-text.md`'s `## The rule`, with the departures of its
 `## Work about superdev itself`). Other wording is no difference. A topic **A topic with nothing to state** leaves out
