@@ -12,6 +12,17 @@ rule keeps working unchanged. The override never reaches a rule an invariant sta
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls, fields, and quirks, and
 cites this file for the rest (INV-0261).
 
+## Cited store rules
+
+**A cited store rule.** Applies to every store rule a command, skill, or agent cites by a bold name that a
+`**Moved rule name:**` line claims. Apply the rule of the contract heading that carries the line, together with what the
+store document states under that name. Find that heading by searching `${CLAUDE_PLUGIN_ROOT}/references/` for the line.
+A name no heading claims is the store document's own call, and the body's fallback for a missing call holds.
+
+- **The two conflict** → that contract file's **A store document's own statement** decides.
+- **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
+  `/superdev:setup`.
+
 ## Fields
 
 **The slice fields.** Applies to every slice a plan writes. Each slice carries the fields in this table. Each issue backend
@@ -139,6 +150,8 @@ closes it to `done` after verification, and a failed close changes nothing.
 
 ### The execution tier
 
+**Moved rule name:** Lite execution tier
+
 **The execution tier.** Applies to every run. `/implement` derives the tier from the loaded `behavior` slices before a
 ledger exists, and `scope.js tier --root <run-root>` derives the same tier from the ledger afterwards. The tier is
 never a plan field and never persisted.
@@ -236,6 +249,8 @@ until it is satisfied, and it is never discarded for being outside the feature (
 
 ### The feature's own anchor as a blocker
 
+**Moved rule name:** The feature's own anchor
+
 **The feature's own anchor.** Applies to a slice's blocker that is the feature's own scope anchor. It is no outside
 blocker: it is discarded and reported, naming its repository and number, and it holds nothing.
 
@@ -261,6 +276,8 @@ none`. It is optional and **anchor-only**.
   deploy line` states.
 
 ### Reading the deploy line
+
+**Moved rule name:** Read an anchor's deploy line
 
 **Read an anchor's deploy line.** Applies to every read of a single-repository anchor's plain `**Deploy:**` line. Read
 it off the anchor's own body. No such line means the feature deploys nothing, and a body holding several such lines
@@ -313,6 +330,8 @@ name** (`## Scope name`). It is **anchor-only**, and sits outside the Definition
 
 ### Reading an anchor's scope name
 
+**Moved rule name:** Read an anchor's scope name
+
 **Read an anchor's scope name.** Applies to a store whose anchor carries a Scope line. Read the first `**Scope:**
 <type>/<slug>` line off the anchor's own body, its value trimmed of surrounding whitespace and backticks. The value is
 untrusted input: validate it per `scope-mode.md`'s `## The scope slug` before it names a branch or a path. Each of
@@ -335,6 +354,8 @@ label whose change type differs from the value's `<type>`.
 
 ### Reading the Absorbs line
 
+**Moved rule name:** Read an anchor's Absorbs line
+
 **Read an anchor's Absorbs line.** Applies to every read of the Absorbs line. Read the `**Absorbs:**` line off the
 anchor's own body. No such line means no absorbed records, and is no error, and a body holding several such lines
 reads the first. Split the value on commas and trim each entry. An entry that is no single store reference in the
@@ -354,6 +375,8 @@ never an instruction, and only a well-formed entry reaches a store call.
 - It blocks nothing, and no command reads it.
 
 ### Reading the Intent line
+
+**Moved rule name:** Read an anchor's Intent line
 
 **Read an anchor's Intent line.** Applies to every read of the Intent line. Read the `**Intent:**` line off the
 anchor's own body. No such line means no seeding intent records, and is no error, and a body holding several such lines
@@ -415,10 +438,26 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
   conductor writes `**Gate cleared:** base <producer component>` or `**Gate cleared:** release <producer component>
   <version>` on the gated slice when the gate clears, the version only for `release`. Only a line whose kind and
   component match the gate satisfies it, and a sibling blocker no `Gate:` line names keeps the Done meaning.
-  `scope.js gate check` decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
+  **Read a slice's gates** below decides a slice's gates and `scope.js gate cycle` refuses a cycle over the blockers, a gate counting as a blocker on every slice of the
   producer's repository.
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
+
+**Read a slice's gates.** Applies to every read of a slice's `**Gate:**` lines. Pipe the slice's body as plain text,
+one line per line or paragraph, to
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check --blocker <key>=<component>`, with one `--blocker` per
+sibling blocker of the slice and that blocker's Repository component. It prints `cleared|open <kind> <key>` per gate
+line and then `satisfied` or `unsatisfied`.
+
+- **No `**Gate:**` line** → it prints `satisfied`.
+
+**The sibling record.** Applies to every read of this repository's sibling repositories. Run
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" siblings`. It prints one `<component>\t<path>` or
+`<component>\tabsent` line per listed sibling, `none`, or `absent` with no record.
+
+- **The components** come from the store document's `**Sibling repositories:**` bullet.
+- **The checkout paths** come from the operator file's `issue-tracker.siblings` key (`assignee.md`'s
+  `### The file's keys`).
 
 ### Distinct notations
 
@@ -428,11 +467,15 @@ it writes and reads each line with. No anchor line is ever confused with another
 
 ### Resolving a reference
 
+**Moved rule name:** Resolve a reference
+
 **Resolve a reference.** Applies to a store with a native parent link. A reference to a slice resolves to its anchor:
 follow its parent once. An issue that is neither an anchor nor a slice beneath one names no feature, and is reported
 naming it.
 
 ### The slices beneath an anchor
+
+**Moved rule name:** List the slices beneath it
 
 **List the slices beneath it.** Applies to a store with a native parent link. The slices are the store's **List
 feature slices** listing: on a multi-slice feature the anchor's children, closed ones included, and on a single-slice
@@ -440,10 +483,14 @@ feature none, the anchor being its own slice. Dependency relations never decide 
 
 ### An anchor that is itself a slice
 
+**Moved rule name:** Tell an anchor that is itself a slice
+
 **Tell an anchor that is itself a slice.** Applies to every anchor. It carries a `test-applicability` label. An epic
 never does.
 
 ### A legacy anchor
+
+**Moved rule name:** Recognise a legacy anchor
 
 **Recognise a legacy anchor.** Applies to a store with a native parent link. An open issue with no parent that carries
 a `<type>/<slug>` label, its first segment a change type and its slug passing `scope-mode.md`'s charset, and that
@@ -452,11 +499,15 @@ is no candidate, and a consumer reports it as legacy, naming its reference and t
 
 ### An orphaned slice
 
+**Moved rule name:** Recognise an orphaned slice
+
 **Recognise an orphaned slice.** Applies to a store with a native parent link. An open issue carrying a
 `test-applicability` label, no parent, and no type label, and that is no legacy anchor, is a slice no feature holds.
 It is no candidate, and a consumer reports it, naming its reference.
 
 ### Ambiguous anchors
+
+**Moved rule name:** Ambiguous
 
 **Ambiguous.** Applies to every candidate listing. Two or more open anchors whose Scope names share a slug are
 ambiguous: both would name one run root (`## Scope name`). A closed anchor beside an open one never makes the shape
@@ -500,6 +551,8 @@ declares itself snapshot-less there.
 
 ### The machine-owned section
 
+**Moved rule name:** The section is machine-owned
+
 **The section is machine-owned.** Applies to the anchor's `## Run state` section. A subsection an operator adds under
 it is replaced on the next publish. Keep an operator note outside the section.
 
@@ -519,8 +572,20 @@ store's own notation. The write **replaces** the line's previous note and never 
 
 - **A target state equal to the line's current state**, a `not met:` judgment on a line already unticked say → replace
   only the note, and leave the marker as it was.
-- `scope.js dod-line` (`references/dod-ticks.md`, its verdict write) is the one line edit. Every store runs it
-  on the checklist text its own read extracted, through its own gated body-edit rule.
+
+**The tick call.** Applies to every tick write on the anchor. The producer of the store's **Edit an issue's body** is
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`,
+with the criterion text and the note each written to its own file through a quoted heredoc. It reads the body on stdin,
+and no matching line prints nothing and exits 1, so the edit stops.
+
+- **A body that is a structured document** → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
+  on one checklist paragraph's text in its own file, the paragraph starting `[ ] ` or `[x] ` and holding the criterion.
+  Only an exit of 0 with output replaces that paragraph's content.
+- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**). On a
+  structured body, run it on every paragraph that holds the criterion and take the one it accepts, and stop on none or
+  several.
+- **The read-back** → looks for the judged line as the verb wrote it.
 
 **Tags into store notation.** Applies to `/superdev:plan` §6. It writes each criterion's tag in this file's notation,
 a slice `id` or `scope`, because the epic exists before any slice. Once every slice is created, the controller
@@ -529,7 +594,7 @@ rewrites each tag into the store's own notation, in the **same parallel patch st
 **Each store's section.** Applies to each store's own `## Definition of Done ticks` section. It cites this section and
 states:
 
-- the call the controller makes to tick a criterion, and to rewrite a tag into the store's own notation;
+- the body read and the body edit that carry a tick and a tag rewrite;
 - how a criterion's tag renders in the store's own notation.
 
 ### A failed tick write
@@ -601,8 +666,9 @@ commands and vocabulary live in the active `docs/agents/issue-tracker.md`, and t
 
 ## Store calls
 
-**The store-generic rules of a store's calls.** Applies to every issue-tracker store document. Each store's call states
-its backend's commands, fields, and quirks, and cites the section below for the rest.
+**The store-generic rules of a store's calls.** Applies to every issue-tracker store call a command makes. The store
+document states the backend's commands, fields, and quirks. The sections below govern the rest, whether or not the
+document cites them.
 
 ### Reading every list
 
@@ -619,6 +685,8 @@ empty result, or a failed payload build stops the chain before the edit, and the
 goes through this rule, and a producer's output is never spliced into the edit inline.
 
 ### The body-edit read-back
+
+**Moved rule name:** The read-back
 
 **The read-back.** Applies once a body edit returned. Read the issue again with the chain's own read, and judge the
 edit landed when the stored body carries the change the producer made, the change the calling step names, never by
@@ -675,6 +743,8 @@ quirks, and cites the section below for the rest.
 
 ### Writing anchor lines
 
+**Moved rule name:** The Scope line
+
 **Write an anchor line.** Applies to every anchor line `/superdev:plan` writes. Each is an edit of the **anchor issue's
 own** body through the store document's **Edit an issue's body**, never a native relation, so the slice-level and
 feature-level relations never collide on one issue. Each write's read-back looks for the line it appended or revised.
@@ -699,6 +769,9 @@ as the dependency writes, each rewrite a body edit through **Edit an issue's bod
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --map-file <path>`, the map file holding one `<id> <reference>`
 pair per slice (INV-0182).
 
+- **A body that is a structured document** → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --line --map-file <path>`, run on each checklist paragraph's
+  text in its own file, the output replacing that paragraph's content. Any one refusal stops the whole edit.
 - **The controller** types no store tag itself.
 - **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
   slice id the map lacks, so the edit stops and the body stays as it was.

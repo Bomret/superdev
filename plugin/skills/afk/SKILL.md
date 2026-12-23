@@ -24,13 +24,15 @@ Applies to every start. You are the **afk driver** (`CONTEXT.md`'s **Afk run**):
 - **A value in a shell command**: a session id, a key, a Scope name, a reference, or a path reaches a shell command only single-quoted, and only when it holds no single quote and no newline. A free-text reason has each such character replaced by a space first. Any other value is refused, naming it.
 - **Where it runs**: `<main>`. The driver writes the afk record through `scope.js afk`, and the store's blocked status and comment for an anchor its child failed to close. It writes no run root, ledger, `dod.md`, scopetree, or trace (INV-0220).
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A store document an older seed wrote can lack a cited call, and `section` then refuses: find the call by its bold name in that document, and name `/superdev:setup` in the report, whose re-run offers the missing section.
 
 ## 1. Entry
 
 Applies before anything else. Each refusal names its reason, starts no session, and writes nothing to the record.
 
-**The argument.** Applies to `$ARGUMENTS`. At most one token is the argument, a filter. `--unattended` and `--conducted` refuse: the driver asks the operator and runs attended only. The filter is a bare change type from `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s list, matched on the `<type>` segment of each anchor's Scope name, or an anchor reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. A reference is normalised there to the store's short form (`#<n>`, an upper-case Jira key) before any shell use, and the short form passes **A value in a shell command**. A `<type>/<slug>` filter refuses by that section's step 2, and so does any other filter. A store document that lacks **Resolve a reference** or **Read an anchor's scope name** refuses, naming `/superdev:setup`.
+**The argument.** Applies to `$ARGUMENTS`. At most one token is the argument, a filter. `--unattended` and `--conducted` refuse: the driver asks the operator and runs attended only. The filter is a bare change type from `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s list, matched on the `<type>` segment of each anchor's Scope name, or an anchor reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference` accepts. A reference is normalised there to the store's short form (`#<n>`, an upper-case Jira key) before any shell use, and the short form passes **A value in a shell command**. A `<type>/<slug>` filter refuses by that section's step 2, and so does any other filter.
 
 **The store.** Read the store document. Absent → refuse, naming `/superdev:setup`.
 

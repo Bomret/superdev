@@ -8,6 +8,8 @@ argument-hint: "[<anchor reference> | <scope>  (empty = the only shipped run in 
 
 Check that a shipped scope is fully settled, then close its anchor and take the run down. The `superdev:wrap-up-step` agent does the work: this entry resolves the scope, then dispatches the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`. Read that file whole, and read no other part of the work here. The agent's own body states every gate, ask, and exit, and the main loop acts on its marker as `step-dispatch.md` states.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
 
 **A `--conducted` argument.** Applies before anything else in this file. Take it out of `$ARGUMENTS`, wherever it sits, and refuse `--conducted` together with the unattended token before any write, naming both. Under `--conducted`, read `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Conducted** section and follow it at every stop this command reaches. The token is never part of the scope slug. The session id is `${CLAUDE_SESSION_ID}`.

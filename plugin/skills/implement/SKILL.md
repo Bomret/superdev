@@ -16,6 +16,8 @@ Applies to every start. You are the **controller**: you drive a plan's slices to
 - **The publish**: the snapshot publish, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section. It runs twice: right after the entry's write of `**Stage:** implementing` (`init` or `stage set`), and as the last act of the exit that ends the run, after run handoff's `merged` stage write, or after the `step clear` or `step block` of an earlier exit. No other write site publishes.
 - **A block**: a stop under `--unattended`, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Unattended** section. Under `--conducted` the same point is a relayed stop, per its **Conducted** section.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 ## The closing message
@@ -97,7 +99,6 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - Anchor `#12` whose Scope line reads `fix/lite-perf` gives scope `lite-perf`, branch `fix/lite-perf`, and run root `.superdev/scopes/lite-perf/`. Run init skips its scope-naming step.
 - **A checkout with no run root for it** → run init and the playbook cut or adopt the branch the Scope name names.
 - **A Scope value that fails** `scope-mode.md`'s `## The scope slug` → name the anchor and the failed segment, stop, create no run root, and cut no branch.
-- **A store document with no Read an anchor's scope name** → stop, naming `/superdev:setup`, per that section. Under `--unattended`, block.
 
 **A reference given.** Applies to a reference that resolves. Load the scope anchor and every slice beneath it through the store document's **List feature slices**. On a single-slice plan the anchor is the slice: load that one issue once.
 

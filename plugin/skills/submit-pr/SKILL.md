@@ -10,6 +10,8 @@ argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this rep
 
 Applies to every start. This command runs as the `superdev:submit-pr-step` agent (ADR 0333). You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `submit-pr`, and act on its step marker. The agent's own body states the step. Read no part of it here.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 ## The closing message

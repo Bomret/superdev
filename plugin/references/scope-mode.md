@@ -135,17 +135,12 @@ path, or a `scope.js` call. Run these steps in order, before any store or git ca
    root holds it, report it as unknown and stop.
 4. **Both.** An argument that reads both as a store reference and as a slug whose run root holds a ledger (a bare
    Jira-key-shaped slug, say) stops, naming both readings, and the operator names the one meant.
-5. **The anchor.** Resolve a store reference through the store document's `## Scope anchor` **Resolve a reference**
-   where it has one, so a slice's reference resolves to its anchor, and read the Scope name through its **Read an
-   anchor's scope name**. That call validates the value per `## The scope slug`, and a value that fails stops the
+5. **The anchor.** Resolve a store reference through the store document's `## Scope anchor` **Resolve a reference**,
+   so a slice's reference resolves to its anchor, and read the Scope name through its **Read an anchor's scope name**. That call validates the value per `## The scope slug`, and a value that fails stops the
    command, naming the anchor.
 6. **The Scope name.** The Scope name's slug names the run root, `.superdev/scopes/<slug>/`, and the Scope name
    itself is what the command hands `scope.js` wherever a verb takes `<type>/<slug>`. A local ledger whose
    `**Branch:**` line differs from the Scope name stops the command, naming both.
-
-**A store document that lacks the calls.** Applies to a store document whose `## Scope anchor` section has no **Read
-an anchor's scope name**. A command handed a store reference stops, naming `/superdev:setup`, whose re-run offers the
-call (ADR 0107). A bare slug a local run root resolves still works without it.
 
 ## The scope branch
 
