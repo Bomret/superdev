@@ -45,7 +45,7 @@ only the prose an agent writes or rewrites in a dispatch. Untouched text is neve
 converge on the standard as they are touched.
 
 `README.md`'s hero is voiced prose, and is exempt by the standard's own
-scope rule. The reference material below them is not exempt.
+scope rule. The reference material below it is not exempt.
 
 The plugin's own prompt prose in `plugin/skills/`, `plugin/agents/`, and the non-`AGENTS.md` files in
 `plugin/references/` sits outside the standard's `## Scope` list. Root `AGENTS.md`'s prompt-architecture

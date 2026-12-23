@@ -71,9 +71,9 @@ and writing anchor lines, live in `docs/agents/issue-tracker-plan.md`, written f
       blocker in another repository is no moved issue), a stub with no `html_url` or no `repository`, or
       a failed comment read: `unreadable`, reported naming the blocker and the read that failed. This store
       reports no deletion apart from that `404`, so no deleted blocker satisfies the wait.
-  - **The close-reason limit.** An issue closed as won't-fix without that comment satisfies the wait, and a
-    person's comment with exactly that body reads as abandoned. The comment survives a reopen, so a blocker reopened
-    and later closed as completed still reads abandoned.
+  - **The close-reason limit.** An issue closed as won't-fix without the `Closed as abandoned.` comment satisfies
+    the wait, and a person's comment with exactly that body reads as abandoned. The comment survives a reopen, so a
+    blocker reopened and later closed as completed still reads abandoned.
 - **Anchor lines** (each optional) ↔ body lines in the **anchor's own** body, the epic on a multi-slice
   feature, the lone slice on a single-slice one. Each names one relation, never confused with another
   anchor line or with `**Depends on:** #<n>`:
