@@ -45,7 +45,7 @@ function usage() {
     '  deploy set <target> pending|deployed|failed [--exit <n>]   --root <run-root>',
     '  deploy get   --root <run-root>      one line per recorded target, first-recorded order, or "absent"',
     '  suite set <green|red|denied|none> <sha>   --root <run-root>',
-    '  suite reusable --branch <b>   --root <run-root>   exits 0 (reusable) or 1; a green record carries across a Markdown, test-file, or selector-covered delta (ADR 0313); a red record is reusable on its recorded rerun (ADR 0172)',
+    '  suite reusable --branch <b>   --root <run-root>   exits 0 (reusable) or 1; a green record carries across a Markdown, test-file, or selector-covered delta (ADR 0313); a red record is reusable on its recorded rerun (ADR 0172); a ship waiver holds for the tip it names (ADR 0349)',
     '  suite rerun <test-file> <triage-ref>   --root <run-root>   records the one rerun for HEAD (ADR 0172)',
     '  suite failed <test-file>...           --root <run-root>   records the test files a full run at HEAD failed in (ADR 0237)',
     '  suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...   --root <run-root>',
