@@ -56,7 +56,8 @@ configurable and never `none`**.
 ## Tool-neutral text
 
 **The wording of a document.** Applies to every repository document either pass writes or rewrites, a comment in code
-excepted. Read `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md` before the first edit, and word the document as its `## The rule` states.
+excepted. Read `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md` before the first edit, and word the document as its
+`## The rule` states.
 
 ## Writing standard
 
