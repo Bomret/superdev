@@ -400,3 +400,13 @@ test('The documentation pass and its reader treat the block as a derived copy of
   assert.ok(reader.includes('derived copy') && reader.includes('no duplication finding'), 'the reader flags no duplicate');
   assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');
 });
+
+test('Setup\'s own templates for the verification, toolchain, and wiki documents and for the verify skill name no tool.', () => {
+  const tool = /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i;
+  const fences = (rel) => [...shipped(rel).matchAll(/^(`{3,})markdown\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]);
+  const templates = [...fences('skills/setup/SKILL.md'), ...fences('references/verify-skill.md')];
+  for (const title of ['# Toolchain', '# Verification', '# Verify']) assert.ok(templates.some((t) => t.includes(title)), `${title} is checked`);
+  for (const template of templates) assert.doesNotMatch(template, tool);
+  const staging = block('skills/setup/SKILL.md', '**Other wiki.**').split('`## Staging`')[1];
+  assert.doesNotMatch(staging.split(' - ')[0], tool, 'the Other wiki staging text');
+});

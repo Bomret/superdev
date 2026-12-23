@@ -305,7 +305,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 - Ask again for a parent id neither call finds.
 - The seed's `- **Body format:** storage` bullet needs no question.
 
-**Other wiki.** Applies to a different wiki. Capture the backend command contract below. Ask whether its page bodies are markdown, and record `- **Body format:** <value>` only when they are not. Record a `## Staging` section stating that `/superdev:publish-kb` is the only caller of this backend, and that `/superdev:document` stages its pages.
+**Other wiki.** Applies to a different wiki. Capture the backend command contract below. Ask whether its page bodies are markdown, and record `- **Body format:** <value>` only when they are not. Record a `## Staging` section stating that pages reach the remote through the publishing step alone, and that the documentation pass stages them.
 
 - Tell the operator that a backend declaring no `delete` template leaves every `action: delete` staged page unpublishable.
 
