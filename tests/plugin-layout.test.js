@@ -654,6 +654,8 @@ test('A block moves or merges only on the operator\'s yes, into a file Claude re
   assert.ok(merge.includes('into `AGENTS.md`\'s') && merge.includes('remove the other'), 'both blocks become one');
   assert.ok(merge.includes('A no leaves both'), 'a no changes nothing');
   assert.ok(merge.includes('every line'), 'no line is lost');
+  assert.ok(merge.includes('only where that block lacks the fact, whatever the wording'), 'no fact stands twice');
+  assert.ok(merge.includes('The two opening paragraphs match each other'), 'the opening has its place');
   const rerun = block(SETUP, '**The block on re-run.**');
   assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');
 });

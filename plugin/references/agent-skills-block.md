@@ -70,7 +70,9 @@ refused import line leaves the block where it is.
 **A merge.** Applies on a re-run where `AGENTS.md` and a Claude file that is not one file with it each hold a block.
 Offer to merge the topics into `AGENTS.md`'s block and remove the other, on **A move**'s import line condition. Put into
 the matching section of `AGENTS.md`'s block every line of the other that it lacks, and a section with no match at its
-end. Show the merged block before the operator answers. A no leaves both.
+end. A line that states a fact **The form** or **The topics** gives counts as lacked only where that block lacks the
+fact, whatever the wording. The two opening paragraphs match each other. Show the merged block before the operator
+answers. A no leaves both.
 
 ## The content
 
