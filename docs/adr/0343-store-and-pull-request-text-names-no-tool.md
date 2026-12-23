@@ -2,6 +2,17 @@
 
 **Status:** Accepted
 
+**Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose snapshot sits between
+`<!-- superdev:run-state -->` markers.
+
+**Amends:** [ADR 0046](0046-a-deferred-finding-becomes-a-triage-record.md), whose record body carries a plan command line.
+
+**Amends:** [ADR 0326](0326-an-abandoned-prerequisite-keeps-its-dependents-waiting.md), whose Forgejo abandoned signal
+is the comment `Abandoned via /superdev:abandon`.
+
+**Amends:** [ADR 0337](0337-plan-absorbs-the-triage-record-its-argument-names.md), whose argument also matches the plan
+line of a record's body.
+
 **Context.** A team shares one slice store, and only some of its members run superdev. The issues and pull request
 bodies superdev writes named the tool: the run-state markers `<!-- superdev:run-state -->` …
 `<!-- /superdev:run-state -->` in the scope anchor body (ADR 0042), Forgejo's abandoned signal comment

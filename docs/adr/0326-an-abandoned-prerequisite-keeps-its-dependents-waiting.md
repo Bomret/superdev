@@ -5,6 +5,9 @@
 **Amends:** [ADR 0106](0106-verifying-and-closing-a-shipped-scope-are-separate-human-only-commands.md), whose anchor
 dependency was satisfied by any close of the anchor it names.
 
+**Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which makes Forgejo's abandoned signal
+the comment `Closed as abandoned.`.
+
 ## Context
 
 An anchor dependency (`**Blocked by feature:**`) records that a feature cannot be built until another one has

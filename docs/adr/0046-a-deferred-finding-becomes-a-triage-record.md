@@ -11,6 +11,9 @@ needs its scope to ship before it reaches any listing.
 0145](0145-a-triage-write-comments-on-a-matching-open-record.md), which has every writer comment on a
 matching open record instead of creating one.
 
+**Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which takes the plan command line out of
+the record's body.
+
 ## Context
 
 ADR 0035 gave a deferred finding two homes: the review's own report, and the run's ledger, from where
