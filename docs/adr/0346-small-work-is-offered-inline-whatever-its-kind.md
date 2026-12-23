@@ -18,12 +18,15 @@ invariant, and no target-architecture change. One revert undoes it.
   at the code shows that all four hold. They offer it at the later point when only the interview shows it. A declined
   offer is not repeated in that run.
 - **The proof.** Inline work that repairs a defect or changes behavior starts with a test that fails without the
-  change. It ends with one run of the repository's complete selector.
+  change. It ends with one run of the repository's complete selector. The changed test files run instead where the
+  repository has no usable selector. A repository with no test command records that no test ran.
 - **The second look.** The four conditions are judged again against the real diff before the exit report. Work that
   breaks one stops, keeps its branch, and offers `/superdev:plan` with that branch as input. The seeded intent and the
   drafts are settled at the exit report, so a stop loses neither.
 - **The review.** An ad-hoc review's inline fix takes Critical and Important findings too, when they all meet the four
-  conditions. It keeps its one cycle and its reviewed tip as the base.
+  conditions. It keeps its one cycle and its reviewed tip as the base. Its closing run follows **The proof**, and the
+  second look runs before the re-review. A kept fix branch names `/superdev:plan` while the re-review still lists any
+  item, a Minor included.
 - **A triage record.** Inline work that started from one leaves a comment naming the branch. The record stays open,
   because the work is not merged yet.
 
@@ -31,8 +34,8 @@ invariant, and no target-architecture change. One revert undoes it.
 
 - *A threshold of files or lines.* Deferred: nobody knows those numbers before the work.
 - *An offer on every scope.* Deferred: on large work the question is noise.
-- *The off-ramp instead of the inline fix after a review.* Deferred: it cuts from the main working tree's `HEAD`, which
-  can differ from the reviewed code.
+- *The off-ramp instead of the inline fix after a review.* Deferred: it cuts from the main working tree's `HEAD`. That
+  commit can differ from the reviewed code.
 
 **Consequences.** The early offer rests on a forecast, so a wrong one surfaces at the second look, after work was
 spent. Inline work gets no scope review. The failing test and the selector run stand in for it, and the exit report

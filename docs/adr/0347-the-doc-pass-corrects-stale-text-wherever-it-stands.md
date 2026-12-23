@@ -15,15 +15,15 @@ correction.
 repository. It searches the repository for the names and rules the range changed, and corrects what it meets on the
 way. A run over an area path covers the comments in that area. A full reconcile edits no comment.
 
-- **Prescriptive text stays.** The target's module responsibilities, rules, and seams, an ADR's decision, and an
-  invariant's statement can be right where the code is wrong. The pass reports such a contradiction and names
+- **Prescriptive text stays.** The target's module responsibilities, rules, and seams can be right where the code is
+  wrong. So can an ADR's decision and an invariant's statement. The pass reports such a contradiction and names
   `/superdev:plan`.
-- **In the target architecture** the pass corrects paths that resolve to nothing and the Divergences table: the
-  code-today cells, a Where cell narrowed to what still diverges, and the removal of a row that is false or already
-  resolved. A row whose Migrate-by cell is filled belongs to its migration slice.
+- **In the target architecture** the pass corrects dead paths and the Divergences table. It corrects code-today cells and
+  narrows a Where cell to what still diverges. It removes a row that is false or already resolved. A row whose
+  Migrate-by cell is filled belongs to its migration slice.
 - **Comments a tool interprets stay.** A lint suppression, a type directive, a build tag, and a doctest are code.
-- **Same branch, own commit.** Corrections the scope did not cause land on the scope branch in a commit of their own,
-  except in a file that also holds a correction the scope caused. The report lists them apart.
+- **Same branch, own commit.** Corrections the scope did not cause land on the scope branch in their own commit. A file
+  that also holds a correction the scope caused is the exception. The report lists them apart.
 
 **Considered options.**
 
@@ -32,6 +32,6 @@ way. A run over an area path covers the comments in that area. A full reconcile 
 - *Correct only what the pass happens to open.* Deferred: it misses comments in files the pass never reads, which the
   scope itself made stale.
 
-**Consequences.** A squash merge folds the corrections into the feature's commit, so a revert of the feature brings the
+**Consequences.** A squash merge folds the corrections into the feature's commit. A revert of the feature then brings the
 stale text back, and a later doc pass corrects it again. A scope's diff can hold doc edits in files the feature does not
 touch.
