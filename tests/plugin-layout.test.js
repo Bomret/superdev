@@ -296,6 +296,7 @@ test('Each writer of a repository document reaches neutral-text.md where it comp
     ['agents/implementer.md', '- **Word a repository document you edit**'],
     ['references/implement-lite.md', '- **A repository document the slice edits.**'],
     ['references/review-scope-denials.md', '- **Attended** → apply the fix inline yourself'],
+    ['references/inline-offramp.md', '**A repository document you edit.**'],
   ];
   for (const [rel, lead] of writers) assert.ok(block(rel, lead).includes('neutral-text.md'), `${rel} ${lead} names neutral-text.md`);
 });

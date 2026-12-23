@@ -47,6 +47,8 @@
 
 **Work in the worktree.** Applies to every edit, git call, and command of the inline work. The session never switches into `<tree>`. Edit every file by its absolute path under `<tree>`, run every git call as `git -C <tree>`, and run every other command in a subshell, `(cd <tree> && <command>)`, so the session's own working directory stays where it was.
 
+**A repository document you edit.** Applies to each document the inline work edits under `<tree>`. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+
 **Prepare the worktree.** Applies before the first test run in `<tree>`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prepare <tree>`, as `test-selection.md`'s **The background wait** states.
 
 - **A failed preparation** → run no test in `<tree>`. Record `not run: <the command and its reason>` as the closing run's result.
