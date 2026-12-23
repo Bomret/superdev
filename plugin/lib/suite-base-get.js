@@ -1,6 +1,6 @@
 'use strict';
 
-// suite-base-get.js: the ledger's `**Suite:**` and `**Base:**` records, their reuse and range-base reads, and the `get` read verb.
+// suite-base-get.js: the ledger's `**Suite:**`, `**Waived:**`, and `**Base:**` records, their reuse and range-base reads, and the `get` read verb.
 
 const path = require('path');
 const { fail } = require('./refusal.js');
