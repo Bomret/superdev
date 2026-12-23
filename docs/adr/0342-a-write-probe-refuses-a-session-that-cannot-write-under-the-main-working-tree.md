@@ -18,6 +18,9 @@ implement's slicetrees, review's fix loop, and document on a live run.
   the slice store, and removes the file with Bash. Writes through Bash, git, and the store pass the hook, so a probe
   made only before the first `Edit` would leave a claimed, half-opened run behind. A refused probe, whatever refused
   it, means the command cannot write there.
+- **Bookkeeping comes before the probe.** Plan and brainstorm write their pre-run lock first, so other
+  sessions see the start, and the main loop records the after-step baseline before it dispatches a step agent on a live
+  run. Both go through `scope.js`, which the hook lets pass. Neither claims an anchor or opens a run.
 - **A refused probe stops the command** before any such write, quoting the refusal and naming a session whose working
   directory is the main working tree as where to run it.
 - **A command that writes there only on a branch drops that branch.** The ad-hoc review is read-only, so a refused
