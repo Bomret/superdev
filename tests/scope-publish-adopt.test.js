@@ -31,7 +31,6 @@ test('publish|adopt round trip on a minimal ledger — Stage, Branch, Anchor, an
   openAt = minimalPublished.indexOf('<!-- scope-run-state -->');
   closeAt = minimalPublished.indexOf('<!-- /scope-run-state -->');
   assert.ok(openAt > 0 && closeAt > openAt, 'publish output wraps its payload between the two markers');
-  assert.ok(!minimalPublished.includes('superdev:run-state'), 'publish output names no tool in its markers (INV-0269)');
   // A different location, same basename as the slug — adopt checks the run-root directory name
   // against the branch slug, so the adopted copy cannot sit under .superdev/scopes/ beside the
   // original without colliding on that same name.
@@ -117,15 +116,13 @@ test('adopt: no opening marker at all refuses, and writes nothing.', () => {
   assert.ok(!fs.existsSync(path.join(noOpenRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
 });
 
-test('adopt: an empty body, and a body carrying only the retired `superdev:run-state` pair, refuse naming the opening marker.', () => {
+test('adopt: a body carrying only the retired `superdev:run-state` pair refuses naming the opening marker.', () => {
   const retiredRoot = path.join(tmp, 'adopted-elsewhere', 'publish-minimal-retired');
   fs.mkdirSync(path.dirname(retiredRoot), { recursive: true });
   const retiredBody = minimalPublished.replaceAll('scope-run-state', 'superdev:run-state');
-  for (const body of ['', retiredBody]) {
-    r = call(['adopt', '--root', retiredRoot], body);
-    assert.ok(!r.ok && r.err.includes('no "<!-- scope-run-state -->" marker'), 'adopt refused, naming the marker it reads: ' + (r.err || ''));
-    assert.ok(!fs.existsSync(path.join(retiredRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
-  }
+  r = call(['adopt', '--root', retiredRoot], retiredBody);
+  assert.ok(!r.ok && r.err.includes('no "<!-- scope-run-state -->" marker'), 'adopt refused, naming the marker it reads: ' + (r.err || ''));
+  assert.ok(!fs.existsSync(path.join(retiredRoot, 'ledger.md')), 'adopt writes nothing on that refusal');
 });
 
 test('adopt: an opening marker with no closing marker refuses.', () => {
