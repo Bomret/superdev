@@ -21,9 +21,9 @@ Applies to every start. You turn a vague idea into an intent sharp enough for `/
 
 ## What you write
 
-Applies to every start. Write only these: the session's pre-run lock (**The pre-run lock** below), the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, the design sketch `<page>` and its source `<src>` when the operator keeps one, and on §6's inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it, and the write probe's file, removed again. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
+Applies to every start. Write only these: the session's pre-run lock (**The pre-run lock** below), the intent file as the interview runs, `.superdev/` in `.gitignore` when absent, §6's intent record with the deletion of the file it replaces, a prototype in the worktree and on the `prototype/<slug>` branch `${CLAUDE_PLUGIN_ROOT}/references/prototype.md` states, which the intent names as local to the planner's clone and which brainstorm pushes nowhere, the design sketch `<page>` and its source `<src>` when the operator keeps one, on an inline off-ramp the worktree `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md` cuts with the work inside it and the comment its successful exit leaves on a source triage record, and the write probe's file, removed again. Write no slice, no Definition of Done, no glossary entry, and no ADR. Durable capture is `/superdev:plan`'s job.
 
-**The write probe.** Applies to the first chosen branch that writes under the main working tree: a yes to §1's **The design sketch question** or a kept page of a resumed draft, a prototype detour cross-exam.md's **Prototype what must be seen or run** builds, and §6's **"inline here"** before its cut. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `brainstorm` before that branch's first write. Its one verdict holds for every later branch of the run. A refused probe drops the branch as that file's **A dropped branch** states, with no page line written and a dropped off-ramp going on to **A ready intent**.
+**The write probe.** Applies to the first chosen branch that writes under the main working tree: a yes to §1's **The design sketch question** or a kept page of a resumed draft, a prototype detour cross-exam.md's **Prototype what must be seen or run** builds, and an **"inline here"** before its cut, at §0's **The early offer** or §6's **The off-ramp check**. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `brainstorm` before that branch's first write. Its one verdict holds for every later branch of the run. A refused probe drops the branch as that file's **A dropped branch** states, with no page line written. A dropped off-ramp goes on to §1 from §0 and to **A ready intent** from §6, and a refused probe leaves no off-ramp to offer in §6.
 
 ## The pre-run lock
 
@@ -37,7 +37,7 @@ Applies to every start. Write only these: the session's pre-run lock (**The pre-
 
 **Removing the lock.** Applies to every message this command ends on with a Next block. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prerun remove --session ${CLAUDE_SESSION_ID}` before the Next block, so every exit removes the pre-run lock.
 
-**Closing.** Applies to every message this command ends on with a Next block: the intent is ready, the operator takes the inline off-ramp, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
+**Closing.** Applies to every message this command ends on with a Next block: the intent is ready, inline work ends at either of its exits, the operator stops before the intent is ready, §6's intent record fails to write, and any other end. Close it per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` and `## The chain start`. An interview turn that ends on a question to the operator is no exit: end it on the question, with no Next block and no next command.
 
 **Asking.** Applies to every question this command asks the operator. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
 
@@ -57,14 +57,26 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 
 ## 0. Offer the drafts
 
-**The scan.** Applies to every start. Glob `.superdev/brainstorm/*.md` and read each file's YAML frontmatter. No draft, or no directory → start at §1.
+**The scan.** Applies to every start. Glob `.superdev/brainstorm/*.md` and read each file's YAML frontmatter. No draft, or no directory → go on to **The early offer** below.
 
 **The ask.** Applies when any draft exists. Ask one question per `${CLAUDE_PLUGIN_ROOT}/references/question-form.md`: a **resume** option per draft, its description carrying the draft's problem-statement line, then **start fresh**. Select none yourself, `$ARGUMENTS` matching a draft included.
 
 - **More drafts than one card holds** → a card holds 2–4 options. Ask in prose with every draft listed.
 - **Resume** → re-read the file, summarize where it stands, skip §1, and continue at the first still-open decision. Ask no point the file records as settled.
 - **A resumed draft with a page line** → read design-sketch.md and keep that page through this session. The question of §1's **The design sketch question** stays asked.
-- **Start fresh** → continue at §1, and leave every existing draft in place.
+- **Start fresh** → go on to **The early offer** below, and leave every existing draft in place.
+
+**The early offer.** Applies once to a start with no resumed draft, before §1's first question and before any intent file. Take the look of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion` at the request in `$ARGUMENTS`. When its conditions hold and **A named triage record** below allows the offer, ask that reference's question.
+
+- **"continue superdev"**, or no question asked → continue at §1.
+- **"inline here"** → follow the reference from its `## 3. The worktree` to one of its two exits. The command ends there.
+
+**A named triage record.** Applies to a start with an argument, before **The early offer** and §6's **The off-ramp check** ask their question. Recognize a triage record the argument names by `${CLAUDE_PLUGIN_ROOT}/skills/plan/SKILL.md` §1's **The named triage record**, and read whether an open anchor absorbs it by that section's **Absorbed records**. Make each read once per run.
+
+- **An open anchor absorbs the record** → make no early and no later off-ramp offer. Name the anchor in one line.
+- **A read that fails, or that the store document does not describe** → make no early and no later off-ramp offer when the argument names a triage record, or when no listing could tell whether it does.
+- **A record no open anchor absorbs** → the offer may be made, and the record is one of the reference's `<sources>`.
+- **An argument that names no triage record** → this concept bars no offer.
 
 **Keep the file current.** Applies once the intent file exists. Edit each point into its section in the turn it settles: the problem, a direction, a success criterion, a scope line, a commitment, or a dropped direction. You own the file during the interview, and the operator steers through the conversation.
 
@@ -140,10 +152,10 @@ Applies once the space has been explored. Bring the intent file to its final for
 
 **The readiness test.** Applies to the intent file. It passes once the intent has a clear problem, a stated goal, checkable success criteria, and a bounded scope, even with decisions still open. An intent with no **Goal** line fails it.
 
-**The off-ramp check.** Applies once the readiness test passes, before `status: ready` is set. Check the criterion of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion` against the agreed scope. When it holds, ask that reference's question in place of the hand-off.
+**The off-ramp check.** Applies once the readiness test passes, before `status: ready` is set, in a run whose operator declined no early offer. Check the conditions of `${CLAUDE_PLUGIN_ROOT}/references/inline-offramp.md`'s `## 1. The criterion` against the agreed scope. When they hold and §0's **A named triage record** allows the offer, ask that reference's question in place of the hand-off.
 
 - **"continue superdev"**, or no question asked → **A ready intent** below.
-- **"inline here"** → follow the reference from its `## 3. The worktree` to its exit report. After a successful cut, skip the intent record, and delete the intent file when this session created it, with the `<page>` and the `<src>` its page line names. A resumed draft stays, keeps `status: draft`, and keeps its page.
+- **"inline here"** → follow the reference from its `## 3. The worktree` to one of its two exits. After a successful cut, write no intent record. The reference's exits decide what happens to the intent file and its page, a resumed draft's included.
 
 **A ready intent.** Applies once the readiness test passes and the operator did not take the inline off-ramp. Set `status: ready` in the frontmatter, then hand the intent off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`. The record replaces the file.
 
@@ -160,4 +172,4 @@ Applies once the space has been explored. Bring the intent file to its final for
 
 **The report.** Applies to every exit. Close with the brainstorm report per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The brainstorm report` section.
 
-- **The inline exit after a successful worktree cut** → close per that file's `## The inline exit` section.
+- **An exit after a successful worktree cut** → close per that file's `## The inline exit` or `## The stopped inline exit` section, whichever exit the inline work reached.
