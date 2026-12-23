@@ -76,6 +76,7 @@ Applies to the whole conversation. Run it with these core moves of cross-exam.md
 - **An open anchor absorbs the record** → make no early and no later off-ramp offer. Name the anchor in one line.
 - **A read that fails, or that the store document does not describe** → make no early and no later off-ramp offer when the argument names a triage record, or when no listing could tell whether it does.
 - **A record no open anchor absorbs** → the offer may be made, and the record is one of the reference's `<sources>`.
+
 **Keep the file current.** Applies once the intent file exists. Edit each point into its section in the turn it settles: the problem, a direction, a success criterion, a scope line, a commitment, or a dropped direction. You own the file during the interview, and the operator steers through the conversation.
 
 - A direction still under discussion sits under the still-open decisions.

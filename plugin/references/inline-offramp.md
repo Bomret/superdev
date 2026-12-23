@@ -121,7 +121,7 @@
 
 **The next command.** Applies to every stop after the cut. Name `/superdev:plan "<what the work is> (inline branch <branch> from <cut>)"`, with `<what the work is>` as one line that holds no double quote. `/superdev:plan` reads the branch, the worktree, and the commit the branch was cut from in that form.
 
-- **`<sources>` holds a record** → `<what the work is>` is the first record's reference alone, which `/superdev:plan`'s **The named triage record** reads.
+- **The run's own argument named a record of `<sources>`** → `<what the work is>` is that record's reference alone, which `/superdev:plan`'s **The named triage record** reads.
 
 **The report.** Applies to every stop after the cut. Close per `response-shapes.md`'s `## The stopped inline exit` with these items.
 
