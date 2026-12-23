@@ -646,6 +646,6 @@ npx vitest related --passWithNoTests {paths}
 - **A refused commit**, a hook whose tooling the fresh worktree lacks included, is reported with git's output per `references/commit-messages.md`'s `## A refused commit or merge`. The files stay uncommitted: in the checkout on the current branch, and in the worktree on a new branch, which is kept, not removed, with its path and the files in it named to the operator.
 - **A failed push** is reported with git's output. The commit stays local, and a new branch's worktree is removed with the branch kept.
 
-**Secrets.** Applies to every write. Record only env-var **names** for secrets, never token values. The operator file holds identifiers, display names, time bounds, and the test-slot count only.
+**Secrets.** Applies to every write. Record only env-var **names** for secrets, never token values. A remote URL that carries a login is written without it. The operator file holds identifiers, display names, time bounds, and the test-slot count only.
 
 **No hierarchy.** Applies when §1 found no `AGENTS.md` hierarchy. Point the user at `/superdev:document`, whose bootstrap mode seeds the initial hierarchy and glossary from the existing code.

@@ -371,3 +371,8 @@ test('A topic with no owning document, suite, or knowledge base reads as none or
   for (const what of ['no knowledge base', 'no toolchain document', 'no test command', '"Other"']) assert.ok(none.includes(what), `${what} is covered`);
   assert.ok(none.includes('Name a document only where the file exists'), 'no dead link');
 });
+
+test('A remote URL that carries a login is written without it, in the block and in every document setup writes.', () => {
+  assert.ok(block(BLOCK_REF, '**A remote URL.**').includes('`https://<host>/<owner>/<repo>`'), 'the block strips the login');
+  assert.ok(block('skills/setup/SKILL.md', '**Secrets.**').includes('A remote URL that carries a login is written without it'), 'setup strips it too');
+});

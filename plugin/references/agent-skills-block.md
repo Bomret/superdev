@@ -107,6 +107,9 @@ requires>. Add no label and set no status, because those mark planned work. See 
   where it says nothing.
 - **The document reference.** Name a document only where the file exists, so every reference in the block resolves.
 
+**A remote URL.** Applies to a URL the block states. Write it without any login: `git remote -v` can print
+`https://user:TOKEN@<host>/<owner>/<repo>`, and the block states `https://<host>/<owner>/<repo>`.
+
 **Tickets.** Applies to the Tickets topic. A plain issue is one the tracker's status survey lists as untriaged: it
 carries no workflow label or status, and no `[triage] ` or `[intent] ` title prefix.
 
