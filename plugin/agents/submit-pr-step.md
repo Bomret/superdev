@@ -112,7 +112,7 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 - **Named checks, and no `none`** → the full suite runs in those checks, which this body lists in the pull request body and the report.
 - **None** (no document, no section, or a section reading `none`) → the full suite runs locally at ship: the full command.
-- **Both `none` and a name** → a configuration error that `scope.js ci` cannot judge and ship refuses. Report it in the body's `## Full suite` section and the report, point at `/superdev:setup`, and ask no ship question.
+- **Both `none` and a name** → a configuration error that `scope.js ci` cannot judge and ship refuses. Report it in the body's `## Full suite` section and the report, point at `/superdev:setup` in the report alone, and ask no ship question.
 
 ## 5. Pull request
 
@@ -128,11 +128,13 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 | Heading | Content |
 |---|---|
-| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run at ship, or the `## CI` configuration error |
+| `## Full suite` | where the full suite runs, per §4: the named checks, listed, a local run before the merge, or the error in the `## CI` section of `docs/agents/verification.md` and that a person corrects it before the merge |
 | `## Degraded passes` | every bullet of the `degraded` field, one per line (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Degraded passes`) |
 | `## Unresolved defects` | every bullet of the `unresolved` field, one per line (`scope-findings.md`'s `## Unresolved defects`) |
 | `## Deferred to a plan` | every bullet of the `deferred` field, one per line (`scope-findings.md`'s `## Deferred findings`) |
 | `## Post-merge checklist` | every `dod.md` line carrying `— ceiling: <partial evidence>`, as a checkbox; the note format is `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s note rule |
+
+**The wording.** Applies to the title and every section of the body. Word the text you compose as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. Copy each ledger bullet and each `dod.md` line as recorded.
 
 **No tick.** Applies to the post-merge checklist. Copy what an earlier step recorded. Write no tick anywhere.
 
@@ -151,7 +153,7 @@ Register the question per **A question for the operator**, put the yes option `Y
 
 - **`none`, or a refusal of the call (read as `none`)** → take **No ship question**, as an unattended run without afk does.
 - **`consent`, §4 found no configuration error, and the open recorded a pull request number** → end `step: next ship <scope> --unattended`, where `scope.js afk consent` printed `consent`: afk consent is the merge consent, and the ship step asks `scope.js afk consent` again itself.
-- **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why no ship started. The stage write has ended the step, so the stop runs no `step block`. End `step: done submitted`.
+- **`consent`, and §4 found the configuration error, or no number was recorded** (the `push-only` posture, or an open degraded to the compare URL) → start nothing. Block the scope anchor per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **Blocking** steps 1 and 2, the comment naming why the merge did not start, under `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`. The stage write has ended the step, so the stop runs no `step block`. End `step: done submitted`.
 
 **No ship question.** Applies where §4 found the configuration error, where no pull request number was recorded, and to an unattended run without afk consent. Ask nothing, start nothing, print the next command below, and end `step: done submitted`.
 

@@ -190,9 +190,9 @@ for (const [where, line] of [['criterion', '- [ ] The gate\u2028counts — 07\n'
 
 function ADOPT(stage) {
   return (
-    `## Run state\n\n<!-- superdev:run-state -->\n\n**Stage:** ${stage}\n**Branch:** feat/gate\n**Anchor:** #1 — anchor\n\n` +
+    `## Run state\n\n<!-- scope-run-state -->\n\n**Stage:** ${stage}\n**Branch:** feat/gate\n**Anchor:** #1 — anchor\n\n` +
     '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
-    '<!-- /superdev:run-state -->\n'
+    '<!-- /scope-run-state -->\n'
   );
 }
 

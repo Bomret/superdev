@@ -9,6 +9,9 @@
 a run's trace, reports, and interface file on a git ref, so the rest of the run's machine state moves with
 the snapshot's ledger.
 
+**Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which renames the markers to
+`<!-- scope-run-state -->` and `<!-- /scope-run-state -->`.
+
 ## Context
 
 A run's state lives only in the invoking checkout. The run root is git-ignored, and

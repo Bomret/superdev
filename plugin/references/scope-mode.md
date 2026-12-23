@@ -332,9 +332,11 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
 
 1. Move the slice, where one is in play, and the scope anchor to `blocked`, per the status map in
    `docs/agents/issue-tracker.md`.
-2. Comment on the anchor naming the stop reached and why. A store with no comment concept records the same reason in
-   the anchor's body. **A block at the denial cap names `scope.js degraded reset-denials` in that comment**, beside the
-   quoted refusal (`scope-findings.md`'s `## Degraded passes`).
+2. Comment on the anchor, worded as `neutral-text.md`'s `## The rule` states: the stop reached, why the run stopped,
+   and what the operator does next. A store with no comment concept records the same text in the anchor's body. **A
+   block at the denial cap** quotes the refusal in that comment and says that the operator resets the count of refused
+   dispatches once the cause is fixed. The run's report names the call, `scope.js degraded reset-denials`
+   (`scope-findings.md`'s `## Degraded passes`).
 3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`. A ship that afk consent started runs `scope.js step clear` instead, so carried consent never stands after its refusal (INV-0227).
 4. Stop, leaving the scope branch standing and unshipped.
 

@@ -108,7 +108,7 @@ once the feature has reached the adopters this wiki is written for.
 - **Only `.md` pages count.** A page GitHub renders from another extension, such as `.markdown`,
   `.asciidoc`, or `.rst`, reads as absent, and `create` adds a `.md` page beside it.
 - **The page is absent** only when a clone succeeds and holds no file for the title. That is the only
-  outcome `/superdev:publish-kb` §4 treats as positive absence (ADR 0027). A failed clone could not answer.
+  outcome `publish-kb.js` treats as positive absence, and the only one that may create a page (ADR 0027, ADR 0069). A failed clone could not answer.
 - **The wiki repository exists only once the wiki holds a page.** GitHub creates it when the first page is
   saved in the web editor. Until then every clone fails and every command answers exit 2.
 - **A write that changes nothing lands nothing.** `create` and `update` answer exit 0 without a commit when

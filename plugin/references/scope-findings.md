@@ -46,7 +46,8 @@ unattended alike. A denied authoring dispatch (`doc-writer`) follows its skill's
 **Recording a denial.** Applies to a denied verification dispatch on a live run. Pipe the bullet through a quoted
 heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add-denial - --root
 <run-root>`, which prefixes it `denied: `, before asking for the verdict. The bullet quotes the classifier's refusal
-text beside the name of the pass, newlines flattened to spaces, cut at about 200 characters with an ellipsis.
+text beside the name of the pass, newlines flattened to spaces, cut at about 200 characters with an ellipsis, worded
+as `neutral-text.md`'s `## The rule` states.
 
 - `add-denial` refuses a newline.
 - A refusal text that never reached you is stated as unavailable.
@@ -62,7 +63,7 @@ marker, and every bullet stays.
 **The entry.** Applies to every degraded pass on a live run. Write a bullet to the `**Degraded:**` line of
 `<run-root>/ledger.md`: pipe the text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`, which creates the line or appends to
-it. The text names the pass and why it degraded. The verb writes the bullet marker and appends the date, and a bullet
+it. The text names the pass and why it degraded, worded as `neutral-text.md`'s `## The rule` states. The verb writes the bullet marker and appends the date, and a bullet
 already on the line is recorded once:
 
 ```markdown
@@ -78,7 +79,7 @@ already on the line is recorded once:
 
 **The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on the full tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, a sweep fix dispatch, and a scope review's fix dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --session <main session> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --session <main session> --root <run-root>` once the agent has returned. `<main session>` is the term `step-dispatch.md` defines, and a step agent passes the one its dispatch carries. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `sweep-<n>`, `review-fix-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
 
-- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on.
+- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on. The line it prints gives the exact path and session name where the bullet words them (`neutral-text.md`'s `## The rule`).
 - A `not checked <reason>` line also becomes a bullet. It is no clean verdict.
 
 ## Unresolved defects
@@ -96,7 +97,7 @@ block or a conducted relayed stop reached at that cap, a Definition-of-Done crit
 run gives up on it, never where the defect first appears. Pipe each bullet through a quoted heredoc
 (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" unresolved add - --root <run-root>`, which
 creates the `**Unresolved:**` line when absent and appends when present. Each bullet names the defect, where it stands,
-and the date:
+and the date, worded as `neutral-text.md`'s `## The rule` states:
 
 ```markdown
 **Stage:** merged
@@ -146,7 +147,7 @@ capability the Definition of Done never named is a **deferred finding** (INV-025
 4. **Write the bullet.** Pipe it through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" deferred add - --root <run-root>`, which creates the `**Deferred:**` line in
    `<run-root>/ledger.md` or appends to it. The bullet names the finding, why no criterion covers it, the triage
-   record's reference, and the date:
+   record's reference, and the date, worded as `neutral-text.md`'s `## The rule` states:
 
 ```markdown
 **Stage:** reviewed
@@ -266,7 +267,8 @@ both steps the moment you meet it, never at a handoff.
    create body names it a related defect the run fixes (`store-records.md`'s `## Triage record`).
 2. **The ledger bullet.** Pipe one line through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node
    "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" related add - --root <run-root>`. It names the defect, the clause of the
-   relation test it meets, where it stands, the record's reference, and the date. Write the bullet whatever step 1
+   relation test it meets, where it stands, the record's reference, and the date, worded as `neutral-text.md`'s
+   `## The rule` states. Write the bullet whatever step 1
    gave:
    - a created record → its reference;
    - a matched older record → that record's reference;
@@ -319,8 +321,8 @@ to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same c
 rule of this section applies. The record carries the provenance that exists at that moment.
 
 **The triage record is the only artifact.** Applies to every observation. Write no ledger line and no pull-request
-body text for it. The record carries the finding, the conditions, the date, the scope branch, the
-anchor reference, and a copy-pasteable `/superdev:plan` line.
+body text for it. The record carries the finding, the conditions, the date, the scope branch, and
+the anchor reference, worded as `neutral-text.md`'s `## The rule` states.
 
 **An observation is recorded, never judged.** Applies to every observation. It carries no severity, holds no stage,
 enters no fix loop, and blocks no run.

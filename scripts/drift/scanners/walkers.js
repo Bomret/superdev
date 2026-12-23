@@ -1,13 +1,14 @@
 'use strict';
 
-// The document walkers and the shared absence-check shape every bespoke scanner reads its documents through.
+// The document walkers, the pruned file-tree walk, and the shared absence-check shape the bespoke scanners read through.
 
 const fs = require('node:fs');
 const path = require('node:path');
 
 const { docPath, readDoc, missingDoc } = require('../lib');
 
-// A doc pass edits every `AGENTS.md` (ADR 0189), so no walker over shipped prose reads one, at any depth.
+// A doc pass edits every `AGENTS.md` (ADR 0189), so the walkers that filter by this name read none, at any depth.
+// `filesUnder` applies no name filter.
 const AGENTS_DOC = 'AGENTS.md';
 
 // skillEntries(): every skill surface under a root, as `[<name>, absolute SKILL.md path]` pairs. An
@@ -97,8 +98,25 @@ function walkFiles(dir) {
     .sort();
 }
 
+const PRUNED = new Set(['node_modules', '.git']);
+
+// Every file at any depth below dir, as absolute paths, a pruned directory never entered. An absent dir holds none.
+function filesUnder(dir) {
+  let entries;
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true });
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+  return entries.flatMap((entry) => {
+    if (entry.isDirectory()) return PRUNED.has(entry.name) ? [] : filesUnder(path.join(dir, entry.name));
+    return entry.isFile() ? [path.join(dir, entry.name)] : [];
+  });
+}
+
 // How far ahead of a match a `never` still reads as that match's own caution, in characters. The
 // force-merge and base-branch scanners share it.
 const NEVER_NEGATION_WINDOW = 20;
 
-module.exports = { skillEntries, proseDocuments, scanPatternHits, scanDocsAvoid, walkFiles, NEVER_NEGATION_WINDOW };
+module.exports = { skillEntries, proseDocuments, scanPatternHits, scanDocsAvoid, walkFiles, filesUnder, NEVER_NEGATION_WINDOW };

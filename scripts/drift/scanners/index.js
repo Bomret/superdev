@@ -22,4 +22,5 @@ module.exports = {
   ...require('./call-citations'),
   ...require('./no-fail-to-pass'),
   ...require('./no-retired-trace'),
+  ...require('./no-tool-named-store-text'),
 };

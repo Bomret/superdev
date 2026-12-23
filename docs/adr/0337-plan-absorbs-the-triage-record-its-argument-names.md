@@ -5,6 +5,9 @@
 **Amends:** [ADR 0144](0144-plan-absorbs-open-triage-records.md), whose plan absorbs only a record the operator picks
 from the triage check's offer.
 
+**Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which drops the plan line from the
+record body and from the exact keys, so an argument names a record by its reference or its title.
+
 **Context.** `/superdev:status` recommends `/superdev:plan "<record title>"` for a triage record in its `needs
 planning` bucket, and every triage record body carries a copy-pasteable `/superdev:plan "<the finding>"` line.
 `/superdev:plan` read its argument only as intent text. Its triage check then matched every open triage record against

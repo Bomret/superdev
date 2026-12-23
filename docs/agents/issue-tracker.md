@@ -251,9 +251,9 @@ and nothing else: no type label, no `ready` label, and no sub-issue link.
   unrelated observation (no ledger bullet) — why it needed a record — for a deferred enhancement, why no
   Definition of Done criterion covered it; for a related defect, the relation-test clause it meets and that
   the run fixes it before the pull request opens; for an observation, that no slice of the scope covers it
-  and the relation test finds it unrelated to the scope — the date, the scope branch, the scope anchor's
-  reference, and a copy-pasteable /superdev:plan "<the finding>" line. The body names
-  no pull-request URL. Then read the label back (*gh conventions*). Pass no `--assignee`: a triage record
+  and the relation test finds it unrelated to the scope — the date, the scope branch, and the scope
+  anchor's reference, worded as `references/neutral-text.md`'s `## The rule` states. The body names no
+  pull-request URL. Then read the label back (*gh conventions*). Pass no `--assignee`: a triage record
   is created **unassigned**. A read-back that lacks the triage label is a **failed write**: close the
   created issue with `gh issue close <n> --repo Bomret/superdev --reason "not planned"` and report the
   failure with `<n>`. That `<n>` reaches no ledger bullet: the caller takes the failed-write branch of

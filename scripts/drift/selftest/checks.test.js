@@ -41,6 +41,7 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'call-citations',
     'no-fail-to-pass',
     'no-retired-trace',
+    'no-tool-named-store-text',
   ]);
   const empty = fixture({ '.keep': '' });
   for (const check of CHECKS) {
@@ -144,6 +145,10 @@ module.exports = ({ assert, fs, path, fixture, realRoot }) => {
     'no-retired-trace': [
       { source: 'plugin/lib/x.js', line: 3 },
       'plugin/lib/x.js:3 names a retired run-trace hook, module, reference, verb, flag, record kind, or finding — the hook-written half of the run trace is gone (ADR 0328)',
+    ],
+    'no-tool-named-store-text': [
+      { source: 'plugin/references/x.md', line: 4 },
+      'plugin/references/x.md:4 holds a removed store text that names superdev — write the tool-neutral text `references/neutral-text.md` states (INV-0269)',
     ],
   };
   for (const [id, [gap, line]] of Object.entries(OWN_LINES)) {

@@ -142,7 +142,8 @@ repository.
 
 A ticked line's note names the evidence. An unticked line's note names why the criterion is not met, that only a
 deploy can verify it (`ceiling:`), or that an attended operator accepted it as unmet (`accepted:`), with any partial
-evidence the report gathered. A bare tick with no note is invalid, and a writer never writes one.
+evidence the report gathered. The anchor's checklist carries the same note, so word it as `neutral-text.md`'s `## The
+rule` states. A bare tick with no note is invalid, and a writer never writes one.
 
 **A line's state is read from its note, never from its checkbox** (ADR 0247, INV-0190). Applies to every command that
 judges a line open or settled, from `dod.md` or from the scope anchor's lines. The note's label is the text right
@@ -177,8 +178,8 @@ relay`, as review's criterion question and document's accept question do. An ans
 conducted session received verbatim from the operator through a relayed stop (`scope-mode.md`'s `## Conducted`) counts
 as that operator's own attended decision, and a conducted run with no such answer writes none.
 
-- **`/superdev:abandon`'s confirm is such a decision.** Its note reads `accepted: abandoned in <component> via
-  /superdev:abandon`. On a shared anchor it ticks only the lines `scope.js dod-own` gives this repository. These ticks
+- **`/superdev:abandon`'s confirm is such a decision.** Its note reads `accepted: abandoned in
+  <component>`. On a shared anchor it ticks only the lines `scope.js dod-own` gives this repository. These ticks
   are the one exception to `## Only a controller ticks`: abandon has no run left to hold `dod.md`, so it writes each
   line straight to the anchor through the store document's `## Definition of Done ticks` call, which is what a
   sibling's wrap-up reads.

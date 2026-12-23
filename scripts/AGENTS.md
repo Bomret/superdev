@@ -117,6 +117,7 @@ The test paths come from the tip commit's `verification.md`. `isTestPath` of `li
 3. The **selector carry** (ADR 0175) judges any other range. The tip's `docs/agents/verification.md` declares the selector in a
    `## Complete selector` section: its first fence is the selector's command, each list item names one selector file in
    backticks, and a listed directory covers every path under it. `completeSelector` of `lib/verification.js` reads the section.
+   The rung reads `selector` run records, which `scope.js test selector --since <ref>` writes.
    Without the declaration the path that fits no earlier rung is the refusal. With it, the carry holds where no changed path is a
    selector file, the command carries `{paths}`, no run at the tip failed, the latest `selector` run there passed on a clean
    tree, and one passing clean `selector` run after the last failed one recorded a path set that names every changed path
@@ -345,14 +346,10 @@ file, so a new file inside an untracked directory it recorded as one entry count
 install, every source file for a build (ADR 0238). A call that runs the command removes the stamp first, so a failed run
 leaves none.
 
-`scope.js` has one suite per topic, so a test-first step on one verb runs only that verb's cases (ADR 0139, ADR 0151). `tests/scope-setup.js`
-holds the setup they share and is no suite. The `test` verb's cases split over `scope-test-verb-<topic>` (dirty, first-moment-kill,
-first-moment-term, install, kill, late-fork, record, refusals, slots, tree) and the `prepare` verb's over `scope-prepare` and
-`scope-prepare-slots`. The rest: `scope-ledger` (init, stage, step, slice, the bullet and header records, get, status, and the ledger-fixtures pin),
-`scope-ledger-header` (`readLedgerHeader`), `scope-suite` (the suite and base records), `scope-dod-line` (the `dod-line` verb and the dod-fixtures pin), `scope-dod-tags` (the `dod-tags` verb), `scope-dod-check` (the `dod-check` verb), `scope-dod-merge` (the `dod-merge` verb), `scope-publish-adopt` (`publish`, `adopt`, and the
-`maskFencedLines` pin), `scope-trace` (the run trace, `appendTrace`, its `run.lock` refresh, and the `trace` filters), `scope-digest` (the digest check), `scope-section`, `scope-moved-rules`, `scope-tier`, `scope-dod-open`, `scope-contained`, `scope-red-evidence`, `scope-branch`, `scope-checkout`, `scope-lock`, `scope-denial`, `scope-consent` (and `scope-consent-record` for `consent pending` and `consent record`), `scope-route`, `scope-candidates`, and `scope-siblings` (the verb of each name), `scope-staging` (`staging` and its `--count`, `--line`, and `--stamp` forms), `scope-dod-gate` (the Definition-of-Done checks on entering `implementing` and on `closed`), `scope-bullets` (the bullet adds' marker, date, and repeat rules, and the `--range` form), `scope-root-base` (`root`, `staging`, `base` from a linked worktree),
-`scope-containment`, `scope-citations-collisions`, `scope-source-set`, `scope-ci`, `scope-push`, `scope-open`, `scope-help`, and `scope-stdin` (every verb that reads piped input receives it through the CLI). A `--related` run for `scope.js`, or for a module it requires, selects
-every suite that reaches it (`run-tests.js`, below).
+`scope.js` has one suite per topic, named `tests/scope-<topic>.test.js`, so a test-first step on one verb runs only that
+verb's cases (ADR 0139, ADR 0151). `tests/scope-setup.js` holds the setup they share and is no suite. Each suite's header
+comment states what it covers. A `--related` run for `scope.js`, or for a module it requires, selects every suite that
+reaches it (`run-tests.js`, below).
 
 `source-set [<path>]` prints the gap audit's source set and touches no ledger and no run root (ADR 0162). It prints one
 repository-relative path per line: every file `git ls-files` lists, under `<path>` when given, that is no test path, no
@@ -486,7 +483,7 @@ printing one outcome line per item. A run lock younger than its bound refuses bo
 
 `run-digest.js` keeps `<run-root>/digest.json`, the size and sha256 of `ledger.md`, `trace.jsonl`, and `dod.md` as
 `scope.js` last wrote them, under `digest.lock`, a lock created exclusively whose holder removes it. A waiter breaks `digest.lock` when the process its
-token names is dead. A waiter also breaks `digest.lock` when the lock is older than `LOCK_STALE_MS` (30 s). A waiter waits for a live holder without a budget. A process that
+token names is dead. A waiter also breaks `digest.lock` when the lock is older than `LOCK_STALE_MS` (30 s), a live holder's lock included. A waiter sets no budget of its own for its wait. A process that
 holds a root's lock and takes it again runs inside its own hold. Neither the sidecar nor its lock is pushed with the run
 state. `run-check.js`'s `checkRun(root)` compares each of the three files with the digest before a verb writes to the
 run. `scope.js` calls it once from `writtenRoot` for every verb that names `--root` and writes. Those verbs are `stage`,
@@ -668,7 +665,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   <change>, observed during dispatch <id>; <session clause>`. `baseline` reads `claude agents --json` once (`plugin/lib/agent-sessions.js`)
   and `after` at most once, only when it found a change. The clause names every other live session whose `cwd` lies in a worktree of the repository at either moment, and every one whose row has no `cwd` (shown as `an unknown directory`), in code spans sorted
   by session id, or `no other session live in this repository`, or the moment whose listing was not read and why, beside `no other session live at the
-  baseline` or `at the check` for the readable moment that named nobody. A listing that fails or lacks the `--session` row (an empty listing
+  baseline` or `at the check` for the readable moment that named nobody. A bullet describes a path under `.superdev/` instead of naming it, and records a session name holding `superdev` as `another session` (INV-0269). The printed line gives both exactly. A listing that fails or lacks the `--session` row (an empty listing
   included) counts as not read. `--session` must match the session id form. A missing baseline, or a git call
   that fails or outlasts its bound, reads `not checked <reason>`, never clean (INV-0009), and its bullet carries no session clause. The
   code lives in `plugin/lib/after-step-check.js`.
@@ -928,7 +925,7 @@ otherwise. A `planned` re-init keeps the open step. Each chain skill writes and 
 neither performs store I/O: slice-store I/O stays in-agent (ADR 0022). `publish --root <run-root>`
 prints the ledger on stdout as a single `## Run state` section: that heading, then the ledger — its
 `# Ledger — <slug>` title line dropped, every other byte untouched — wrapped between a
-`<!-- superdev:run-state -->` line and a `<!-- /superdev:run-state -->` line. `adopt --root <run-root>`
+`<!-- scope-run-state -->` line and a `<!-- /scope-run-state -->` line. `adopt --root <run-root>`
 reads a whole anchor body on stdin, takes the payload between those two markers, reconstructs the title
 from the payload's own `**Branch:**` line, validates the result against the same schema (`Stage` against
 the known set, every table row's 7 columns), and writes `<run-root>/ledger.md`.
@@ -1048,7 +1045,7 @@ tag-balance check on every output.
 
 ### publish-kb.js, the backend-independent knowledge-base publish (ADR 0069)
 
-`publish-kb.js` is the fourth shipped CLI. `skills/publish-kb/SKILL.md` invokes it and relays its
+`skills/publish-kb/SKILL.md` invokes `publish-kb.js` and relays its
 report, and keeps no publishing mechanics of its own. It resolves the main checkout from any current
 directory, a scopetree or a submodule included, through `mainWorkTree` from `plugin/lib/main-work-tree.js`
 (`lib/kb-staging.js`). `publish-kb.js` is the CLI: it reads the arguments, wires the `lib/kb-*.js` modules together, and prints the report.
@@ -1430,9 +1427,9 @@ other `path.dirname(...)` names its literal tail, which matches that tail at any
 it may select a suite for a directory the suite does not scan and never misses one it does. A call whose leading
 directory is any other computed value (a variable, `os.tmpdir()`) builds a path in a fixture tree and names nothing. A directory built from
 computed expressions with no literal segment names nothing. The directory rule never applies to a code path. A `.md` path no
-suite names, directly or by directory, reaches no suite. A code path no rule places runs every suite, except a deleted one no suite names, which reaches no suite, except the repository-root release tooling
-(`release.config.cjs`, `package.json`, `bun.lock`, the `RELEASE_TOOLING` list), which reaches only the suites that name it,
-because semantic-release and Bun read it and no suite's code under test does. An empty list runs the tail alone and exits 0. A path under
+suite names, directly or by directory, reaches no suite. A code path no rule places runs every suite, with two exceptions. A deleted code path that no suite names reaches no
+suite. The repository-root release tooling (`release.config.cjs`, `package.json`, `bun.lock`, the `RELEASE_TOOLING` list)
+reaches only the suites that name it, because semantic-release and Bun read it and no suite's code under test does. An empty list runs the tail alone and exits 0. A path under
 `mods/superdev-view/` places itself: it adds `claude plugin test mods/superdev-view` before the tail, and runs no
 other suite unless one names it. A `--related` run with no path under `mods/superdev-view/` runs no mod suite. The
 `require` scan is a regex over relative `require` calls, wherever the call sits. It follows the edges from the
@@ -1564,7 +1561,7 @@ other argument exits 2 with the usage on stderr, running no check and no selftes
 | `drift-check.js` | the CLI: `runChecks(checks, root)` (the per-check walk, catching a thrown `run()` as that check's own `threw` result instead of letting it crash the walk), `formatGap` (a missing-document gap printed by path, every other gap by its check's own format), `main()`, the ok line, the exit code, and the `--selftest` handoff. Guards its CLI dispatch with `require.main === module`, so a `require` of the file (the selftest's own import) runs neither branch |
 | `drift/checks.js` | the **registry**, one entry per check: `id`, `run`, its `ok` phrase, and how one gap prints, plus `contracts` on a table-driven check |
 | `drift/contracts.js` | the contract tables and patterns. Data only |
-| `drift/scanners/` | the bespoke scanners, every check whose assertion is more than one pattern over one document. `index.js` is the barrel `checks.js` and the selftest require. One file per topic holds the scanners: `references.js`, `adr.js`, `prose-avoid.js`, `shell-spawn.js`, `base-branch-ship.js`, `marketplace-readme.js`, `register-join.js`, `root-inventory.js`, `test-seams.js`, `unterminated-fence.js`, `call-citations.js`, `no-fail-to-pass.js`, and `no-retired-trace.js`. `walkers.js` holds the document walks and the absence-check shape they share |
+| `drift/scanners/` | the bespoke scanners, every check whose assertion is more than one pattern over one document. `index.js` is the barrel `checks.js` and the selftest require. One file per topic holds the scanners: `references.js`, `adr.js`, `prose-avoid.js`, `shell-spawn.js`, `base-branch-ship.js`, `marketplace-readme.js`, `register-join.js`, `root-inventory.js`, `test-seams.js`, `unterminated-fence.js`, `call-citations.js`, `no-fail-to-pass.js`, `no-retired-trace.js`, and `no-tool-named-store-text.js`. `walkers.js` holds the document walks, the pruned file-tree walk, and the absence-check shape they share |
 | `drift/lib.js` | what they share: `maskFences`, `fenceLines`, `maskedSentences`, `normalizeWhitespace`, `docPath`, `readDoc`, `missingDoc`, `observeContracts`, `scanContract`, and `stripComments`. `fenceLines` tags every line `text`, `open`, `body`, or `close`. `maskFences` blanks every fenced block to spaces, keeping each line's length, and both read fences only through `plugin/lib/md-sections.js`'s `fenceOpener` and `fenceCloses`. An unclosed fence masks to end of file. `scanContract` runs a table of `[document, pattern, expectation]` rows against fence-masked text. A row carrying a fourth element `{ fenced: true }` tests the unmasked text, for a heading that exists only inside a fenced template. `stripComments` removes `//` and `/* … */` comments wherever they sit, and an unclosed block comment runs to end of file. It keeps a comment marker inside a string, a template literal, or a regular-expression literal |
 | `drift/selftest/` | `index.js` (the `fixture` helper, `found`, `realRoot`, temp-dir cleanup, and the coverage assertion) plus one suite per scanner topic, named for its file in `drift/scanners/`. Further suites are `lib.test.js` (the shared helpers), `contracts` (the table-driven checks), `checks` (every registered check against an empty tree, and the exact line `formatGap` prints for each gap shape of every registered check), `observation` (the coverage observation itself), and `drift-check` (`runChecks` and the registry wiring). `coverage.js` is the coverage verdict helper |
 
@@ -1574,7 +1571,7 @@ No check asserts how a positive clause is worded. A check that reads a named doc
 path, when that document is missing. The exception is a check whose own table row says an absent named document
 holds nothing. A check that walks a directory reads whatever the directory holds. The exception is a skip of
 every `AGENTS.md` at any depth, which `walkFiles`, `proseDocuments`, and `agent-tool-agnostic` apply (ADR 0189). No check reads a
-`README.md`, and no walk reads an `AGENTS.md` outside `plugin/`. A check over `plugin/` may read its `AGENTS.md` files,
+`README.md`, and no walk reads an `AGENTS.md` outside `plugin/`, except `no-fail-to-pass` over `mods/superdev-view/`. A check over `plugin/` may read its `AGENTS.md` files,
 and its own table row then says so. An `AGENTS.md` outside `plugin/` is read only by a check that names it as its
 document, and that check's row names it.
 
@@ -1632,8 +1629,9 @@ document, and that check's row names it.
 | `root-no-inventory` | the root `AGENTS.md`, read whole and unmasked so its fenced Structure tree counts, names no `plugin/lib/` module and no `tests/*.test.js` suite as a whole path segment, and no `plugin/agents/` agent: a hyphenated agent name as a whole segment, bare prose included, and an unhyphenated one backticked or as `superdev:<agent>`; each name set is read from disk at scan time, so a module, suite, or agent added later is caught with no edit to the check; a missing root is the missing-document finding, and a name directory that cannot be read or holds no name is a finding. Ceiling: an unhyphenated agent name outside backticks and outside `superdev:<agent>`, hook, skill, reference, and suite-topic names, and abbreviated forms, are not matched; hand review holds them | prohibition |
 | `unterminated-fence` | every fenced code block closes. The check reads each `.md` file at any depth below `plugin/` but a `README.md`, `plugin/`'s `AGENTS.md` files included. It reads each `.md` file at any depth below `docs/adr/` but a `README.md`. It also reads `docs/invariants.md` and `CONTEXT.md`. Fences are read through `lib.js`'s `fenceLines`, the rule every fence-masking check reads by. A gap names the file and the 1-based line of the opener, from which those checks read nothing to end of file. The check reports one gap per file, sorted by path. The walk enters no `node_modules/` or `.git/` directory and follows no symlink. An absent named document (`docs/invariants.md`, `CONTEXT.md`) or directory holds nothing, and a file or directory the walk cannot read fails the check. Ceiling: a fence in a non-Markdown document a contract row masks, such as `lib/ledger.js`, is outside the read set | structural |
 | `call-citations` | every citation of a store or code-host call names the `## ` heading that holds it (ADR 0153). The check collects the call names the seeds in `references/` define, outside fences. A definition is a bullet under a `## ` or `### ` heading. The check records it with its containing `## ` heading. The bullet leads with `**Name**:`, `**Name:**`, `**Name.**`, `**Name** (context):`, or `**A** and **B:**`. The seed families are the store seeds (`issue-tracker-<backend>.md`), the store plan seeds (`issue-tracker-<backend>-plan.md`), and the code-host seeds (`code-management-<backend>.md`), each judged on its own. It reads every `.md` file at any depth below `skills/` and `agents/`, and every `.md` file in `references/` but those seeds, and flags a unit that cites a collected name as `**<name>** call` or within `**<A>** and **<B>** calls`. It flags the unit when the unit names no backtick `## ` heading span that holds the name in every seed of some family defining it. A sentence is a unit, with hard-wrapped lines joined by one space. The split falls after a `.`, `?`, or `!` followed by whitespace. It falls never inside a code span, at a period that closes a bold label, or after `e.g.`. A table cell is its own unit. A list item with its indented continuation lines is its own unit. Fenced text is skipped. A name is exempt where a family defining it holds it under different headings in different seeds, or not in every seed; the exempt set is derived from the seeds. A gap names the file, the line of the citation, the call, and the headings the unit named. An absent directory holds nothing, and the walk follows no symlink | prohibition |
-| `no-fail-to-pass` | no file at any depth under `plugin/` or `mods/superdev-view/`, `node_modules` and `.git` pruned, names the removed fail-to-pass run (INV-0237). A line is a gap when it holds `fail-to-pass`, `pass-to-pass`, or `failToPass`, case-insensitive with a hyphen, underscore, space, or nothing between the words, or the word `f2p`. Each gap names its file and line. No line is exempt. A file holding a NUL byte reads as binary and is skipped. The superdev-view mod reads an old line through its handling of an unknown kind and names none, so its tests build the old kind's name from parts. The check reads `plugin/` and the mod alone, so a document under `docs/` or a test under `tests/` may name the run. |
-| `no-retired-trace` | no file at any depth under `plugin/`, `node_modules` and `.git` pruned, and no line of `docs/known-issues.md`, names the retired hook-written half of the run trace (ADR 0328). A line is a gap when it holds `run-trace.js`, `shell-write-note`, `tree-snapshot` as a whole word, `untraced-writes.md`, `scope.js untraced`, `scope.js windows`, `--window` as a whole word, `dispatch-end`, or `Implementer suite run`, each matched case-sensitively. Each gap names its file and line. A file holding a NUL byte reads as binary and is skipped, and a paraphrase walks past. |
+| `no-fail-to-pass` | no file at any depth under `plugin/` or `mods/superdev-view/`, `AGENTS.md` files included, `node_modules` and `.git` pruned, names the removed fail-to-pass run (INV-0237). A line is a gap when it holds `fail-to-pass`, `pass-to-pass`, or `failToPass`, case-insensitive with a hyphen, underscore, space, or nothing between the words, or the word `f2p`. Each gap names its file and line. No line is exempt. A file holding a NUL byte reads as binary and is skipped. The superdev-view mod reads an old line through its handling of an unknown kind and names none, so its tests build the old kind's name from parts. The check reads `plugin/` and the mod alone, so a document under `docs/` or a test under `tests/` may name the run. |
+| `no-retired-trace` | no file at any depth under `plugin/`, `AGENTS.md` files included, `node_modules` and `.git` pruned, and no line of `docs/known-issues.md`, names the retired hook-written half of the run trace (ADR 0328). A line is a gap when it holds `run-trace.js`, `shell-write-note`, `tree-snapshot` as a whole word, `untraced-writes.md`, `scope.js untraced`, `scope.js windows`, `--window` as a whole word, `dispatch-end`, or `Implementer suite run`, each matched case-sensitively. Each gap names its file and line. A file holding a NUL byte reads as binary and is skipped, and a paraphrase walks past. |
+| `no-tool-named-store-text` | no file at any depth under `plugin/`, `AGENTS.md` files included, `node_modules` and `.git` pruned, holds a removed store text that names superdev (INV-0269, ADR 0343). The forms are `superdev:run-state`, `via /superdev:abandon`, `/superdev:plan "<the finding>"`, the backticked `/superdev:plan "…"` followed by `line`, and `copy-pasteable /superdev:plan`, a backtick before the slash optional. Any run of whitespace, a line break included, separates the words, and matching is case-sensitive. Each gap names its file and the line the form starts on. A file holding a NUL byte reads as binary and is skipped. The check misses a paraphrase, and a form that a comment or quote marker splits across lines. |
 
 ## Work Guidance
 
