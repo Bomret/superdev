@@ -1,7 +1,8 @@
 'use strict';
 
-// moved-rules.js: the `moved-rules` verb, the rules a store document still carries in full under the name of a seed's rule
-// stub, listed, or replaced by the stubs on stdout (ADR 0339, INV-0262, INV-0263). It reads two files and writes nothing.
+// moved-rules.js: the `moved-rules` verb, the rules a store document still carries under a moved rule name a generic
+// contract claims, listed, or removed from the document on stdout (ADR 0339, ADR 0348, INV-0262, INV-0263). It reads the
+// two files it is handed and the shipped references, and writes nothing.
 
 const fs = require('fs');
 const path = require('path');
@@ -12,7 +13,7 @@ const { maskFencedLines, headingLevel } = require('./md-sections.js');
 const RULE_LEAD = /^( *)((?:[-*+]|\d+[.)]) +)?\*\*([^*]+?)\*\*(.*)$/;
 // The second half of the pair form `**A** and **B:**`.
 const PAIR_TAIL = /^ and \*\*([^*]+?)\*\*(.*)$/;
-// A rule stub's whole text after its name: one citation of a contract heading, optionally ending in a period.
+// A rule that states nothing: its whole text after its name is one citation of a contract heading.
 const STUB_TEXT = /^[:.]?\s*`[^`]+\.md`'s `### [^`]+`\.?$/;
 // A line that ends a sentence, after any closing marks: a bold lead after it opens a rule of its own.
 const SENTENCE_END = /[.:][)`*_"']*$/;
@@ -110,61 +111,29 @@ function deviationNames(doc) {
   return names;
 }
 
-// The rule names of each `##` section of a parsed text.
-function namesBySection(parsed) {
-  const bySection = new Map();
-  for (const r of parsed.rules) {
-    if (!bySection.has(r.section)) bySection.set(r.section, new Set());
-    bySection.get(r.section).add(r.name);
+// The moved rule names the generic contracts claim: each `**Moved rule name:**` line of a shipped reference.
+function contractNames() {
+  const dir = path.join(__dirname, '..', 'references');
+  const names = new Set();
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    const lines = fs.readFileSync(path.join(dir, file), 'utf8').split(/\r?\n/);
+    for (const line of maskFencedLines(lines, file, 'read')) {
+      const m = /^\*\*Moved rule name:\*\* (.+)$/.exec(line);
+      if (m) names.add(m[1]);
+    }
   }
-  return bySection;
+  return names;
 }
 
-// Pairs each document section with a seed section: the same key, else the seed section sharing the most rule names with it,
-// at least one; a tie pairs nothing.
-function pairSections(seed, doc) {
-  const seedNames = namesBySection(seed);
-  const docNames = namesBySection(doc);
-  const paired = new Map();
-  for (const [section, names] of docNames) {
-    if (seedNames.has(section)) {
-      paired.set(section, section);
-      continue;
-    }
-    let best = null;
-    let bestCount = 0;
-    let tie = false;
-    for (const [seedSection, sNames] of seedNames) {
-      const count = [...names].filter((n) => sNames.has(n)).length;
-      if (count > bestCount) {
-        best = seedSection;
-        bestCount = count;
-        tie = false;
-      } else if (count === bestCount && count > 0) tie = true;
-    }
-    if (best && !tie) paired.set(section, best);
-  }
-  return paired;
-}
-
-// Each document rule paired with a seed stub whose text it does not already carry, in document order.
+// Each document rule under a claimed name the seed does not state itself, in document order. A seed rule that only cites
+// its contract states nothing.
 function findMoved(seed, doc) {
-  const stubs = new Map();
-  for (const r of seed.rules) {
-    if (STUB_TEXT.test(r.after)) stubs.set(`${r.section} :: ${r.name}`, r);
-  }
-  const paired = pairSections(seed, doc);
+  const claimed = contractNames();
+  const stated = new Set(seed.rules.filter((r) => !STUB_TEXT.test(r.after)).map((r) => r.name));
   const recorded = deviationNames(doc);
-  const out = [];
-  for (const r of doc.rules) {
-    const seedSection = paired.get(r.section);
-    if (!seedSection) continue;
-    const key = `${seedSection} :: ${r.name}`;
-    const stub = stubs.get(key);
-    if (!stub || stub.text === r.text) continue;
-    out.push({ ...r, key, stub, recorded: recorded.has(normName(r.name)) });
-  }
-  return out;
+  return doc.rules
+    .filter((r) => claimed.has(r.name) && !stated.has(r.name))
+    .map((r) => ({ ...r, key: `${r.section} :: ${r.name}`, recorded: recorded.has(normName(r.name)) }));
 }
 
 function readDoc(file) {
@@ -179,8 +148,8 @@ function readDoc(file) {
 }
 
 // `moved-rules <seed> <document>` prints `moved <key>` or `recorded <key>` per moved rule in document order, or `none`.
-// `moved-rules <seed> <document> --apply <key>…` prints the document with each keyed moved rule's extent replaced by the
-// seed's stub at the rule's indent, every other byte unchanged, and refuses a recorded rule, a key two rules carry, or a key that is no moved rule.
+// `moved-rules <seed> <document> --apply <key>…` prints the document without each keyed moved rule's extent, every other
+// byte unchanged, and refuses a recorded rule, a rule holding one, a key two rules carry, or a key that is no moved rule.
 function verbMovedRules(cwd, args) {
   const [seedFile, docFile, flag, ...keys] = args;
   if (!seedFile || !docFile) fail('moved-rules needs <seed> <document>');
@@ -197,17 +166,14 @@ function verbMovedRules(cwd, args) {
     const hits = found.filter((r) => r.key === key);
     if (hits.length === 0) fail(`moved-rules: "${key}" is no moved rule of ${docFile}`);
     if (hits.length > 1) fail(`moved-rules: "${key}" names two rules of ${docFile}, so it replaces neither`);
-    if (hits.some((r) => r.recorded)) fail(`moved-rules: "${key}" is recorded by a seed deviation, so it stays`);
+    const holdsRecorded = found.some((r) => r.recorded && r.start >= hits[0].start && r.end <= hits[0].end);
+    if (holdsRecorded) fail(`moved-rules: "${key}" is or holds a rule a seed deviation has recorded, so it stays`);
   }
-  const chosen = found.filter((r) => keys.includes(r.key));
-  const outer = chosen.filter((r) => !chosen.some((o) => o !== r && o.start <= r.start && r.end <= o.end));
-  const raw = doc.raw.slice();
-  for (const r of outer.sort((a, b) => b.start - a.start)) {
-    const eol = raw[r.start].endsWith('\r') ? '\r' : '';
-    const stubLine = ' '.repeat(r.indent) + r.stub.text + eol;
-    raw.splice(r.start, r.end - r.start, stubLine);
+  const gone = new Set();
+  for (const r of found.filter((f) => keys.includes(f.key))) {
+    for (let i = r.start; i < r.end; i += 1) gone.add(i);
   }
-  process.stdout.write(raw.join('\n'));
+  process.stdout.write(doc.raw.filter((_, i) => !gone.has(i)).join('\n'));
 }
 
 module.exports = { verbMovedRules };
