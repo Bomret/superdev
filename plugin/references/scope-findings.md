@@ -78,16 +78,8 @@ already on the line is recorded once:
 **A suite waiver's bullet.** Applies to every **Suite waiver** (CONTEXT.md) the operator gives. `scope.js suite waive`
 writes one `**Degraded:**` bullet beside the waiver line (`run-state.md`'s **The waiver line**), and no gate reads it.
 You hand the verb how the run ended, each failed test file you know, and the operator's words as they typed them, after
-you replace each name `neutral-text.md`'s **The wording** rules out in a quoted text.
-
-- The bullet opens with `ship suite waiver for <commit>` or `review suite waiver for <commit>`. It then states how the
-  run ended, the failed test files or `none known`, and the words in quotation marks or `no reason given`.
-- The verb folds line breaks in the words and appends the date. The bullet never counts as a refused dispatch.
-
-```markdown
-**Degraded:**
-- ship suite waiver for 3f1c0a9e5b7d2468ace013579bdf02468ace1357: the local full suite ended red; failed test files: tests/feed.test.js; the operator's words: "the package feed limits us today" (2026-12-24)
-```
+you replace each name `neutral-text.md`'s **The wording** rules out in a quoted text. The bullet never
+counts as a refused dispatch.
 
 ## The after-step check
 

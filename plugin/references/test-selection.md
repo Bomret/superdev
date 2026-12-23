@@ -314,10 +314,6 @@ per tip. A full run at T that failed in exactly one test file counts green once 
 failure, with no wider run. A full run that names no failing file stays red, and step 1 records the failing test
 files of every attributable failed full run, which review's red evidence reads.
 
-**The failing-run exit.** Applies wherever a step below names the exit a failing full run takes. Ship's gates take
-`agents/ship-step.md`'s **The suite waiver**, which can ask the operator to let exactly that commit merge. Every other
-gate states its own exit.
-
 1. **Attribute the failure.** Read the failed run's own output.
    - **It ran to its end**, closing on a summary that covers the whole suite, and names one or more test files and no
      failure outside them → after `scope.js suite set red <tip> --root <run-root>`, record them with
