@@ -262,3 +262,24 @@ test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL
     }
   }
 });
+
+// ADR 0348, INV-0269: the tool-neutral rule covers the repository documents too, and every writer reaches it.
+const shipped = (rel) => fs.readFileSync(path.join(plugin, rel), 'utf8');
+// The text of the concept or bullet in `rel` that opens with `lead`, up to the next blank line.
+const block = (rel, lead) => {
+  const text = shipped(rel);
+  const at = text.indexOf(lead);
+  assert.ok(at >= 0, `${rel} holds ${lead}`);
+  const end = text.indexOf('\n\n', at);
+  return text.slice(at, end < 0 ? text.length : end);
+};
+
+test('neutral-text.md governs every repository document superdev writes, and its leave-alone clause exempts none of them (ADR 0348).', () => {
+  const governs = block('references/neutral-text.md', '**What it governs.**');
+  const listed = block('references/neutral-text.md', '**The repository documents.**');
+  for (const doc of ['`docs/agents/`', '`AGENTS.md` hierarchy', '`CONTEXT.md`', 'ADR', 'invariant register', 'target architecture', 'verify skill', '`.out-of-scope/`']) {
+    assert.ok(listed.includes(doc), `The repository documents lists ${doc}`);
+  }
+  assert.ok(governs.includes('repository document'), 'What it governs names the repository documents');
+  assert.ok(block('references/neutral-text.md', '**What it leaves alone.**').includes('no pull request, and no repository document'), 'a repository document is not left alone');
+});
