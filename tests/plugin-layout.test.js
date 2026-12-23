@@ -354,3 +354,14 @@ test('The Agent skills block has one owner that states each topic, its owning do
   assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
   assert.ok(block(BLOCK_REF, '**Tickets.**').includes('untriaged'), 'a plain issue lands untriaged');
 });
+
+test('The block stands once, in AGENTS.md unless a Claude file is the only root file, and stays within Claude\'s reach.', () => {
+  const place = block(BLOCK_REF, '**Where it stands.**');
+  assert.ok(place.includes('`AGENTS.md` alone, or both files → `AGENTS.md`'), 'AGENTS.md wins');
+  assert.ok(place.includes('a Claude file alone → that file'), 'a sole Claude file takes it');
+  assert.ok(place.includes('neither → ask which to create, `AGENTS.md` `(Recommended)`'), 'neither asks');
+  assert.ok(place.includes('Create no Claude file beside an `AGENTS.md`'), 'no Claude file beside AGENTS.md');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('operator\'s choice'), 'a block moves or merges by choice alone');
+  const reach = block(BLOCK_REF, '**Claude\'s reach.**');
+  assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('symlink') && reach.includes('offer'), 'the import line is offered');
+});

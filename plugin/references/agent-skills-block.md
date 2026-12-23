@@ -13,6 +13,28 @@ never the document to match the block.
 **The extent.** Applies to finding the block. It opens at the heading `## Agent skills` and ends at the next level-1 or
 level-2 heading outside a fence, or at the end of the file. Its topics are level-3 headings.
 
+## Where it stands
+
+**The root files.** Applies to every placement question. A **Claude file** is `CLAUDE.md` or `.claude/CLAUDE.md` at the
+repository root. A Claude file that is a symlink to `AGENTS.md` is `AGENTS.md`, and you write that file.
+
+**Where it stands.** Applies to a repository with no block.
+
+- `AGENTS.md` alone, or both files → `AGENTS.md`.
+- a Claude file alone → that file.
+- neither → ask which to create, `AGENTS.md` `(Recommended)`.
+- Create no Claude file beside an `AGENTS.md`, because Claude Code reads `AGENTS.md` itself where no Claude file exists
+  (Claude Code memory docs, https://code.claude.com/docs/en/memory.md, checked 2026-12-23).
+
+**One block.** Applies to a repository that holds a block. It stays in its file, and you write no second one. A block
+moves to another file, or two blocks merge, on the operator's choice alone.
+
+**Claude's reach.** Applies to a block in `AGENTS.md` beside a Claude file that neither imports `AGENTS.md` nor is a
+symlink to it. Claude Code reads the Claude file and skips `AGENTS.md`, so offer to add the import line to the Claude
+file: `@AGENTS.md` in `CLAUDE.md`, `@../AGENTS.md` in `.claude/CLAUDE.md`, because a relative import resolves against
+the file that holds it (the same page). Write it on the operator's yes. A block moves or merges only into a file Claude
+reaches.
+
 ## The content
 
 **The wording.** Applies to every sentence of the block. Word it as `neutral-text.md`'s `## The rule` states, in plain
