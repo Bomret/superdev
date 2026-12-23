@@ -393,9 +393,10 @@ test('Setup writes the block from its owner, updates a topic in the run that cha
 test('The documentation pass and its reader treat the block as a derived copy of docs/agents/.', () => {
   const pass = block('references/doc-pass.md', '**The Agent skills block is a copy.**');
   assert.ok(pass.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'the pass reads the owner');
-  assert.ok(pass.includes('from its owning document, never the document from the block'), 'the direction');
-  assert.ok(pass.includes('Shorten none of it'), 'no shortening as a duplicate');
-  assert.ok(pass.includes('agrees with its owner stays as it is'), 'an unchanged fact leaves it alone');
+  assert.ok(pass.includes('**A derived copy**'), 'the direction');
+  assert.ok(block(BLOCK_REF, '**A derived copy.**').includes('never the document to match the block'), 'the block is corrected from its owner');
+  assert.ok(pass.includes('Shorten none of the block'), 'no shortening as a duplicate');
+  assert.ok(pass.includes('**Stable text**'), 'an unchanged fact leaves it alone');
   const reader = block('agents/doc-reader.md', '**The Agent skills block.**');
   assert.ok(reader.includes('derived copy') && reader.includes('no duplication finding'), 'the reader flags no duplicate');
   assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');

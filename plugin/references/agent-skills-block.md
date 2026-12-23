@@ -21,7 +21,8 @@ block from the documents as they stand once every other write is done.
 **A changed topic.** Applies to a run that changes a document under `docs/agents/`, a block already standing. In the
 same run, update each topic that document owns. A topic's section is the one under its heading, or else the one that
 names the document. Change the statements whose fact the document changed, and keep every other line, text the operator
-added included. A topic with no such section goes at the block's end.
+added included. A topic with no such section goes at the block's end. Show the topic's current text beside the proposed
+one with the document change it follows from, so the operator's choice covers both.
 
 **Stable text.** Applies to a topic whose statements agree with its owner. Leave it byte for byte, so a run that changes
 nothing leaves the block as it is.
@@ -50,8 +51,7 @@ reaches.
 
 ## The content
 
-**The wording.** Applies to every sentence of the block. Word it as `neutral-text.md`'s `## The rule` states, in plain
-words that a reader new to the team understands. Explain a workflow term where you use one. State the rule, and leave
+**The wording.** Applies to every sentence of the block. Use plain words that a reader new to the team understands. Explain a workflow term where you use one. State the rule, and leave
 each call recipe in the document that holds it. Name a credential by its variable name alone.
 
 **The form.** Applies to a block you write. Keep the headings, their order, and the fixed sentences, and fill each
@@ -87,7 +87,7 @@ requires>. Add no label and set no status, because those mark planned work. See 
 
 ### Knowledge base
 
-<Where it is, or "None.">  See `docs/agents/knowledge-base.md`.
+<Where it is, or "None."> See `docs/agents/knowledge-base.md`.
 
 ### Toolchain
 

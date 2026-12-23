@@ -2089,4 +2089,4 @@ Concepts: Agent skills block, Seed
 Statement: `docs/agents/` owns every project rule, and the **Agent skills block** is a derived copy. A setup run or a documentation pass corrects the block from the owning document, never the document from the block. No project fact leaves `docs/agents/` because the block states it (ADR 0348).
 Breaks: silently
 Check: none — setup and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/setup/SKILL.md, plugin/references/doc-pass.md
+Paths: plugin/skills/setup/SKILL.md, plugin/references/doc-pass.md, plugin/references/agent-skills-block.md, plugin/agents/doc-reader.md
