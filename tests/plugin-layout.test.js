@@ -311,6 +311,7 @@ test('The exception is decidable for superdev\'s own repository, a product that 
   const text = block('references/neutral-text.md', '**The test.**');
   assert.ok(text.includes('superdev\'s own'), 'superdev\'s own repository');
   assert.ok(text.includes('integrates with superdev'), 'a product that integrates with superdev');
+  assert.ok(text.includes('meets none of these on its own'), 'building such a product with superdev still meets the test');
   const literal = block('references/neutral-text.md', '**A literal value.**');
   for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
 });

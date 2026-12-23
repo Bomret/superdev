@@ -60,8 +60,8 @@ commands, its scripts, and its paths wherever the subject needs them.
 - the text describes how superdev behaves, such as a defect in one of its commands;
 - the text describes a product that integrates with superdev, where it says what the product connects to.
 
-A run that uses superdev to build something else meets none of these, whatever step it reports. You apply the test
-yourself, because no script reads the text.
+That a run uses superdev to build something meets none of these on its own, whatever step it reports. You apply the
+test yourself, because no script reads the text.
 
 **A literal value.** Applies to a value that contains the name, stated exactly as the repository holds it, such as the
 repository `Bomret/superdev` or a `.superdev` entry in a file list. Keep the value as it is, in every governed text.
