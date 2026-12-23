@@ -67,8 +67,8 @@ below holds for the wait:
 - **An acknowledgement is no report.** The `Agent` call's launch stub and the `SendMessage` call's `Resuming agent …`
   result acknowledge the start alone.
 - **Wait in the foreground.** The report reaches you at a later tool round. Wait with foreground Bash calls, one
-  short `sleep` each, every call ending well within 170 s, because a subagent's foreground Bash call moves to the
-  background after about 180 s.
+  short `sleep` each, every call ending well within 120 s, because the Bash tool's default `timeout` of 120000 ms moves
+  a longer call to the background.
 - **Background work keeps its own rules.** Run a test run, a `scope.js prepare` call, and the CI wait in the
   background, as `test-selection.md`'s **The background wait** and `agents/ship-step.md`'s `### Waits` state, and
   run every other wait in the foreground.
