@@ -707,3 +707,14 @@ test('`check` reports a block part that disagrees with its owner with both value
   assert.ok(check.includes('**A missing block**') && check.includes('**A second block**'), 'both block findings');
   assert.ok(block(BLOCK_REF, '**What differs.**').includes('in `check`'), 'the measure reaches check');
 });
+
+test('`check` adds no finding for a clean repository, superdev\'s own, or a literal value that holds the name, and lists a recorded decline as recorded (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('**A tool-name difference**'), 'the term and its exemptions have one owner here');
+  assert.ok(names.includes('superdev\'s own repository') && names.includes('repository name or a wiki address that contains the name'), 'no finding');
+  assert.ok(names.includes('gets no line of its own'), 'a gap\'s name stands once');
+  const recorded = block(SETUP, '**A recorded decline.**');
+  for (const name of ['`Agent skills block: <topic>`', '`Agent skills block: opening`', '`Tool-name removal`']) assert.ok(recorded.includes(name), name);
+  assert.ok(recorded.includes('`recorded`'), 'listed as recorded');
+  assert.ok(block(SETUP, '**The report.** Applies at the end of `check`.').includes('**The block and tool names**'), 'the report carries the findings');
+});

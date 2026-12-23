@@ -150,7 +150,16 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - **A second block**: two `## Agent skills` sections, in one root file or in two. Name each place, and judge the parts of each.
 - A tool name in a part is no disagreement. **Tool names left** reports it.
 
-**The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
+**Tool names left.** Applies to `check`. Read each block and the files under `docs/agents/`, and report each **tool name** left there with its file and line. **A tool-name difference** gives the term and what makes no finding: text whose subject is superdev, superdev's own repository, and a literal value, such as a repository name or a wiki address that contains the name.
+
+- A name in text that a listed seed gap or moved rule replaces is named on that line, and gets no line of its own.
+- The `## Seed deviations` section is the record itself, and gets no line.
+
+**A recorded decline.** Applies to a finding of this subsection whose offer a `## Seed deviations` bullet names, by **An offer's name**: `Agent skills block: <topic>` or `Agent skills block: opening` for that part, and `Tool-name removal` for a name that document's tool-name diff takes. List it as `recorded`, with the bullet's reason.
+
+- A missing block is recorded when bullets name every part it would hold.
+
+**The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
 - A plain `/superdev:setup` re-run offers each gap (§3).
 
