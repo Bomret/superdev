@@ -111,15 +111,17 @@ function deviationNames(doc) {
   return names;
 }
 
-// The moved rule names the generic contracts claim: each `**Moved rule name:**` line of a shipped reference.
+// The lead of a contract's line claiming a moved rule name.
+const CLAIM = '**Moved rule name:** ';
+
+// The moved rule names the generic contracts claim: each such line of a shipped reference.
 function contractNames() {
   const dir = path.join(__dirname, '..', 'references');
   const names = new Set();
   for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.md'))) {
     const lines = fs.readFileSync(path.join(dir, file), 'utf8').split(/\r?\n/);
     for (const line of maskFencedLines(lines, file, 'read')) {
-      const m = /^\*\*Moved rule name:\*\* (.+)$/.exec(line);
-      if (m) names.add(m[1]);
+      if (line.startsWith(CLAIM)) names.add(line.slice(CLAIM.length).trim());
     }
   }
   return names;
