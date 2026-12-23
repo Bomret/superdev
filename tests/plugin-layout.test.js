@@ -389,3 +389,14 @@ test('Setup writes the block from its owner, updates a topic in the run that cha
   assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
   assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
 });
+
+test('The documentation pass and its reader treat the block as a derived copy of docs/agents/.', () => {
+  const pass = block('references/doc-pass.md', '**The Agent skills block is a copy.**');
+  assert.ok(pass.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'the pass reads the owner');
+  assert.ok(pass.includes('from its owning document, never the document from the block'), 'the direction');
+  assert.ok(pass.includes('Shorten none of it'), 'no shortening as a duplicate');
+  assert.ok(pass.includes('agrees with its owner stays as it is'), 'an unchanged fact leaves it alone');
+  const reader = block('agents/doc-reader.md', '**The Agent skills block.**');
+  assert.ok(reader.includes('derived copy') && reader.includes('no duplication finding'), 'the reader flags no duplicate');
+  assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');
+});

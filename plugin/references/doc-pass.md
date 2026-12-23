@@ -109,6 +109,13 @@ touched, or the whole tree for a full reconcile. For each affected `AGENTS.md`:
   history ("previously…", "used to…"). Keep it concise and operational: broad rules in parent docs, concrete detail in
   child docs.
 
+**The Agent skills block is a copy.** Applies to each pass over a repository whose `AGENTS.md`, `CLAUDE.md`, or
+`.claude/CLAUDE.md` holds an `## Agent skills` block, whatever the range changed. Read
+`${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, and compare each topic with its owner under `docs/agents/`.
+Correct a statement that disagrees from its owning document, never the document from the block. Shorten none of it: the
+block restates its owners on purpose, so it is no **Duplicated fact**. A topic that agrees with its owner stays as it
+is.
+
 **Write every `docs` target.** Applies to each `docs` target the pass was handed. Write the `AGENTS.md` text it names
 where the hierarchy owns it. Every target is part of the pass's work, never an option.
 
