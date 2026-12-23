@@ -44,7 +44,7 @@ nothing leaves the block as it is. A re-run's offer for a difference **What diff
 
 **The root files.** Applies to every placement question. A **Claude file** is `CLAUDE.md` or `.claude/CLAUDE.md` at the
 repository root. `AGENTS.md` and a Claude file where either is a symlink to the other are one file under two names:
-write the link's target, and offer no import line between them.
+write the link's target.
 
 **Where it stands.** Applies to a repository with no block.
 

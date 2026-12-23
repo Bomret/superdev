@@ -41,9 +41,9 @@ such name with its plain words in square brackets.
 **The next act.** Applies to a governed text that reports a stop. State why the run stopped and what a person does
 next, each in plain words. The exact command stays in the command's terminal output and its Next block.
 
-**Standing text.** Applies to a repository document that holds a tool name before your edit. Rewrite a name that
-**The wording** rules out in plain words in every paragraph you edit. An untouched paragraph stands as it is. An accepted
-ADR's standing text stays byte-identical: a changed decision takes a new ADR, and only the pointer and status lines that
+**Standing text.** Applies to a repository document that holds a tool name before your edit. In every paragraph you
+edit, replace each name that **The wording** rules out with plain words. An untouched paragraph stands as it is. An
+accepted ADR's standing text stays byte-identical: a changed decision takes a new ADR, and only the pointer and status lines that
 record it are added or changed.
 
 **What it leaves alone.** Applies to every other text. Terminal output, a report to the operator, a local file that

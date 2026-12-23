@@ -703,6 +703,7 @@ test('`check` reports a block part that disagrees with its owner with both value
   const check = block(SETUP, '**The block check.**');
   assert.ok(check.includes('**What differs**'), 'the re-run\'s measure');
   assert.ok(check.includes('give both values') && check.includes('what the block states') && check.includes('what the owner states'), 'both values');
+  assert.ok(check.includes('reported as lacking') && check.includes('the text **The form** gives'), 'a lacked statement no document owns');
   assert.ok(check.includes('in a repository with a `docs/agents/` directory'), 'only where the documents exist');
   assert.ok(check.includes('**A missing block**') && check.includes('**A second block**'), 'both block findings');
   assert.ok(block(BLOCK_REF, '**What differs.**').includes('in `check`'), 'the measure reaches check');
@@ -743,5 +744,5 @@ test('A sweep shows a disagreeing block as a fact, once, and sorts the config le
   const once = block(SWEEP, '**One block finding.**');
   assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
   assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
-  assert.ok(once.includes('except where the config leg lists it as `recorded`') && once.includes('carry it as no fact'), 'a recorded decline is no fact (INV-0107)');
+  assert.match(shipped(SWEEP), /^A finding the config leg lists as `recorded` is a recorded seed deviation and is neither\.$/m, 'a recorded decline is no fact (INV-0107)');
 });

@@ -15,6 +15,7 @@ Applies to every start. You send a scope's **staged pages**, the knowledge-base 
 - **A staleness stop**: the script's refusal because the base moved past the scope's **Merge stamp**, or because it could not compare the stamp with the base (ADR 0302).
 - **`parent-section`**: an ATX heading of the parent, a line opened by `#`; a setext heading is not read.
 - **`sub_url`**: an optional key a `find` template may emit (the backend command contract).
+- **The local operator configuration**: `.superdev/info.json` in the main working tree. A `knowledge-base.` key stands under its `knowledge-base` section. Name the file when you relay a reason that names this configuration, a refusal's or a staged page's.
 
 ## No unattended run
 
@@ -57,8 +58,6 @@ The reader grounds each page's claims against the code at that ref, read through
 ## 3. Every other refusal
 
 Applies to every refusal outside §2. Relay the script's stderr reason and stop, asking nothing back.
-
-**The local operator configuration.** Applies to a reason that names it, such as one from a backend command. It is `.superdev/info.json` in the main working tree, and a `knowledge-base.` key stands under its `knowledge-base` section. Name the file in your relay.
 
 - No knowledge-base configuration, or a `local`/`none` backend — nothing to publish.
 - `docs/agents/knowledge-base.md` carries no `## Commands` section — relay the refusal and its `/superdev:setup` pointer.

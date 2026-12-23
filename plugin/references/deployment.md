@@ -3,7 +3,7 @@
 A repository's deploy posture and its deploy targets: what deploys once a change has merged, and how.
 
 **A target's command is not yours to run unless the operator tells you to.** No posture and no line in this document
-gives that permission.
+gives you that permission. `auto` gives it to the automated workflow's merge step alone.
 
 ## Posture
 

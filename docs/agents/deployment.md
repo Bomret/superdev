@@ -6,7 +6,7 @@ a feature deploys to; `/superdev:ship` reads the posture and runs (or prints) th
 anchor lists.
 
 **A target's command is not yours to run unless the operator tells you to.** No posture and no line in this document
-gives that permission.
+gives you that permission. `auto` gives it to `/superdev:ship` alone.
 
 ## Posture
 

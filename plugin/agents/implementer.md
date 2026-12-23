@@ -315,7 +315,7 @@ Applies to every dispatch.
 - A `docs` slice edits the documents its `spec` names. Its `AGENTS.md`-hierarchy text follows the last item below.
 - A fix dispatch follows `### Sibling surfaces`.
 - Every other dispatch edits code comments only.
-- **Word a repository document you edit**, one of those `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s **The repository documents** lists, as that file's `## The rule` states.
+- **Word a repository document you edit** as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states. That file's **The repository documents** lists them.
 - **The `AGENTS.md` hierarchy and the knowledge base.** Report both unedited: `/superdev:document` (the `doc-writer`) reconciles them once at the end of the scope, so a later slice's change never churns them. The one exception is a `docs` slice whose `spec` names `AGENTS.md`-hierarchy text as its deliverable, such as a restructuring of the hierarchy: edit exactly the text the `spec` names and nothing else in the hierarchy. A fix dispatch never takes this exception.
 
 ## Progress log
