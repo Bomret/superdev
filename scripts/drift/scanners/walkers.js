@@ -1,6 +1,6 @@
 'use strict';
 
-// The document walkers and the shared absence-check shape every bespoke scanner reads its documents through.
+// The document walkers, the pruned file-tree walk, and the shared absence-check shape the bespoke scanners read through.
 
 const fs = require('node:fs');
 const path = require('node:path');
