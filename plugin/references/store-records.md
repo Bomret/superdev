@@ -8,7 +8,7 @@ the generic contract, and the active `docs/agents/issue-tracker.md` specialises 
 store document's statement overrides this file's for that store, so a document written before this file stated the
 rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and cites this file for the rest (INV-0261).
+fields, and quirks, and leaves the rest to this file (INV-0261).
 
 ## Triage record
 

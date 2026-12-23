@@ -10,7 +10,7 @@ lifecycle, and the scope anchor these rules write into.
 store document's statement overrides this file's for that store, so a document written before this file stated the
 rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and cites this file for the rest (INV-0261).
+fields, and quirks, and leaves the rest to this file (INV-0261).
 
 ## Writing a criterion
 
@@ -266,8 +266,7 @@ the full playbook merges every slice into that branch, which keeps the scope bra
 ## Append mode
 
 **Append mode.** Applies to `/superdev:plan` extending a feature that already has slices. Every backend renders each
-invariant of this section, and its plan document's `## Append mode` states the calls and cites the rule each one
-serves.
+invariant of this section, and its plan document's `## Append mode` states the calls.
 
 ### Merged slices are immutable
 

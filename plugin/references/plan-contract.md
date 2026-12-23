@@ -10,7 +10,7 @@ The **logical schema** every superdev slice carries, and the generic contracts e
 store document's statement overrides this file's for that store, so a document written before this file stated the
 rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls, fields, and quirks, and
-cites this file for the rest (INV-0261).
+leaves the rest to this file (INV-0261).
 
 ## Cited store rules
 
@@ -22,6 +22,20 @@ A name no heading claims is the store document's own call, and the body's fallba
 - **The two conflict** → that contract file's **A store document's own statement** decides.
 - **The document states nothing under the name** → apply the contract's rule. The command neither stops nor names
   `/superdev:setup`.
+
+**The rules no seed repeats.** Applies to every store call a command makes. A store seed cites no contract, so apply
+these with the store document's calls:
+
+- **A list, a body edit, a close, and loading slices** → `## Store calls`.
+- **A read of a scope anchor**, its slices, blockers, and body lines included, and a write of the `repair` label →
+  `## Scope anchor`.
+- **A status move** of a slice or of the anchor → `## Slice lifecycle & status`.
+- **A triage or intent record call** (create, list, comment, read comments, close) → `store-records.md`'s
+  `## Triage record` and `## Intent record`.
+- **A write `/superdev:plan` makes**, the tag rewrite included → `## Plan writes`.
+- **A tick of the anchor's Definition of Done** → `## Definition of Done ticks`, whose **The tick call.** names the
+  producer.
+- **The assignee of a create** → `assignee.md`'s `## Assignee`.
 
 ## Fields
 
@@ -297,6 +311,8 @@ notation, naming the scope anchor of the shipped feature this one repairs. It is
   anchor` **List the repair anchors** call, never through **List the candidates**, which lists live features alone.
 
 ### Reading the Repairs line
+
+**Moved rule name:** Read an anchor's Repairs line
 
 **Read an anchor's Repairs line.** Applies to every read of the Repairs line. Read the `**Repairs:**` line off the
 anchor's own body. No such line means no repair link, and a body holding several such lines reads the first. A value
@@ -591,8 +607,7 @@ and no matching line prints nothing and exits 1, so the edit stops.
 a slice `id` or `scope`, because the epic exists before any slice. Once every slice is created, the controller
 rewrites each tag into the store's own notation, in the **same parallel patch step** that records `depends-on`.
 
-**Each store's section.** Applies to each store's own `## Definition of Done ticks` section. It cites this section and
-states:
+**Each store's section.** Applies to each store's own `## Definition of Done ticks` section. It states:
 
 - the body read and the body edit that carry a tick and a tag rewrite;
 - how a criterion's tag renders in the store's own notation.
@@ -725,7 +740,7 @@ slice issue's own `acceptance` as its global Definition of Done.
 
 **The store-generic rules of a plan's writes.** Applies to every issue-tracker plan document, the
 `docs/agents/issue-tracker-plan.md` its `-plan` seed writes. Each plan call states its backend's commands, fields, and
-quirks, and cites the section below for the rest.
+quirks, and leaves the rest to the sections below.
 
 ### Writing slices
 

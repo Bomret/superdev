@@ -437,6 +437,46 @@ test('The code-host, deployment, and documentation seeds hold no tool name (ADR 
   }
 });
 
+const STORE_SEEDS = ['github', 'forgejo', 'jira'].flatMap((b) => [`issue-tracker-${b}.md`, `issue-tracker-${b}-plan.md`]);
+// What names a tool in a store seed beyond TOOL_NAME: a bare command, a contract or run file, and superdev's glossary.
+const STORE_TOOL_NAME = /(?<![\w.-])\/(?:plan|implement)\b|\b(?:plan-contract|plan-authoring|store-records|assignee|run-state|dod-ticks|scope-mode|CONTEXT|dod)\.md\b/;
+
+test('The slice-store seeds hold no tool name, in prose, a call, a heredoc, or a comment (ADR 0348).', () => {
+  for (const seed of STORE_SEEDS) {
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => TOOL_NAME.test(line) || STORE_TOOL_NAME.test(line));
+    assert.deepStrictEqual(named, [], `references/${seed}`);
+  }
+});
+
+test('Each slice-store section only the automated workflow uses says so without permitting the reader to run it, and so does each plan document (ADR 0348).', () => {
+  const NOTE = /\nOnly the automated workflow uses this (section|document),\s+and\s+it\s+gives\s+no\s+permission\s+to\s+[^.]+\s+unasked\./;
+  for (const backend of ['github', 'forgejo', 'jira']) {
+    const sections = shipped(`references/issue-tracker-${backend}.md`).split(/^(?=## )/m);
+    for (const name of ['Claim', 'Release', 'Triage record', 'Intent record', 'Untriaged item', 'Run state', 'Definition of Done ticks', 'Status workflow', 'When a skill says']) {
+      const section = sections.find((s) => s.startsWith(`## ${name}`));
+      assert.match(section, NOTE, `issue-tracker-${backend}.md ## ${name}`);
+    }
+    assert.match(shipped(`references/issue-tracker-${backend}-plan.md`).split(/^## /m)[0], NOTE, `issue-tracker-${backend}-plan.md`);
+  }
+});
+
+test('Each heredoc a slice-store seed shows is quoted and closed by its own word, so a title reaches the store as data (ADR 0348).', () => {
+  for (const seed of STORE_SEEDS) {
+    const text = shipped(`references/${seed}`);
+    assert.doesNotMatch(text, /<<-?\s*[A-Za-z_]/, `${seed}: an unquoted heredoc`);
+    for (const [, word, rest] of text.matchAll(/<<'([A-Za-z_]+)'([^`]*? … [^`]*)/g)) assert.ok(rest.includes(` … ${word}`), `${seed}: ${word} closes its heredoc`);
+  }
+});
+
+test('A command that resolves a store rule is led to the rules a slice-store seed leaves to the plugin (ADR 0348).', () => {
+  const rules = shipped('references/plan-contract.md').split(/^(?=## )/m).find((s) => s.startsWith('## Cited store rules\n'));
+  const targets = [
+    '`## Store calls`', '`## Plan writes`', '**The tick call.**', "`assignee.md`'s `## Assignee`",
+    '`## Scope anchor`', '`## Slice lifecycle & status`', "`store-records.md`'s `## Triage record` and `## Intent record`",
+  ];
+  for (const target of targets) assert.ok(rules.replace(/\s+/g, ' ').includes(target), target);
+});
+
 test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
   const step = (lead) => block('agents/ship-step.md', lead);
   assert.match(step('**The merge.**'), /as `refs\/remotes\/<remote>\/HEAD` holds it/);
@@ -495,7 +535,10 @@ test('Every command that reads store rules resolves a cited rule through the con
   const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
   // A sentence about a lacking document is about the names it holds. One that holds no bold name is about the last bold
   // name before it in its block, and about every reference section that block has cited up to it.
-  const lacking = /document (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  // The document is named by the word or by its path.
+  const lacking = /(document|issue-tracker(-plan)?\.md`) (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  // A claimed name that reads or writes one anchor line is also named by that line's marker.
+  const markers = names.flatMap((n) => [...n.matchAll(/^(?:Read an anchor's|The) (\w+) line$/g)].map(([, w]) => `**${w[0].toUpperCase()}${w.slice(1)}:**`));
   const fallbacks = [];
   for (const rel of files) {
     for (const part of shipped(rel).split(/\n(?=\s*(?:- |\d+\. |\||#)|\s*\n)/)) {
@@ -509,7 +552,9 @@ test('Every command that reads store rules resolves a cited rule through the con
         }
         if (lacking.test(sentence)) {
           const about = bold.length ? sentence : `${last}\n${cited}`;
-          if (names.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
+          // Setup applies no store rule: it offers a document the anchor lines it lacks.
+          const ruled = rel === 'skills/setup/SKILL.md' ? names : [...names, ...markers];
+          if (ruled.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
         }
         if (bold.length) last = bold.at(-1);
       }

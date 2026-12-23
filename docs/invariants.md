@@ -1996,7 +1996,7 @@ Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plug
 
 Class: architecture
 Concepts: Store-generic rule, Seed, Slice store
-Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and cites that contract for the rest. A generic contract states no backend's call (ADR 0339).
+Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and leaves the rest to that contract, which it never cites. A generic contract states no backend's call (ADR 0339, ADR 0348).
 Breaks: silently
 Check: none — telling a generic sentence from a backend one is judgment; a review's **No overlap** lens judges it
 Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md
