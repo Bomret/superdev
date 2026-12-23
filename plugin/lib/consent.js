@@ -68,16 +68,21 @@ function standingKinds(records) {
   return kinds.length || lifted || (ship !== 'running' && ship !== 'blocked') ? kinds : ['carried'];
 }
 
-// Whether a quoted consent stands, and `endedAt`, the time of the last event that withdrew consent, or null (INV-0271). It reads the whole trace: a
+// Whether a quoted consent stands, `endedAt`, the time of the last event that withdrew consent, or null, and `terms`, those of the last quoted
+// record (INV-0271). It reads the whole trace: a
 // quote counts from its record on, before the submit step and while a ship step runs included, and a ship step that ends in anything but its own
 // block withdraws it, as a `withdraw` record does. A ship step set again over a running one is that step again.
 function quotedState(records) {
   let running = false;
   let standing = false;
   let endedAt = null;
+  let terms;
   for (const r of records) {
     if (r.kind === 'consent') {
-      if (r.op === 'record' && r.source === 'quoted') standing = true;
+      if (r.op === 'record' && r.source === 'quoted') {
+        standing = true;
+        terms = r.terms;
+      }
       if (r.op === 'withdraw') {
         standing = false;
         endedAt = r.ts;
@@ -92,7 +97,7 @@ function quotedState(records) {
     }
     running = setsShip;
   }
-  return { standing, endedAt };
+  return { standing, endedAt, terms };
 }
 
 // The relayed yes a conducted ship step starts on (INV-0221): `yes` where the last `consent` record after the last submit step is a `yes` and no

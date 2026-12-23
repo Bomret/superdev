@@ -9,13 +9,12 @@ const fs = require('fs');
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
-const { readConfigDoc } = require('./config-doc.js');
+const { readPosture } = require('./deployment-doc.js');
 const { parseDodLineReadings, dodCriterionLines, collapseWhitespace } = require('./dod-line.js');
 const { readCriterion } = require('./dod-open.js');
 const { readDeployRecord } = require('./ledger-records.js');
 
 const CONTROL_RE = new RegExp('[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]');
-const POSTURE_RE = /^Posture:\s*`?(none|manual|auto)`?\s*$/m;
 
 // A key or target name: one non-empty line with no control character, and no option-shaped word that is a missing value.
 function checkName(flag, value) {
@@ -43,16 +42,6 @@ function parseFlags(args) {
     } else fail(`route: unrecognized argument "${flag}"`);
   }
   return out;
-}
-
-// The deploy posture of `docs/agents/deployment.md`, the value of its first valid `Posture:` line anywhere in the document, at `at`
-// where given and at the working tree's top level otherwise, or null where the document or the line is absent. `route`'s posture at
-// the merge commit and the `config posture` verb share this one reader, so both refuse the same commit and the same document
-// (`lib/config-doc.js`, INV-0213).
-function readPosture(cwd, at, verb) {
-  const text = readConfigDoc(cwd, 'deployment.md', at, verb);
-  const m = text === null ? null : POSTURE_RE.exec(text);
-  return m ? m[1] : null;
 }
 
 // The posture at the merge commit: `none` with no commit, no deployment.md there, or no `Posture:` line. A commit git does not hold is

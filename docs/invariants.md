@@ -1593,7 +1593,7 @@ Concepts: No verdict
 Statement: A read of a configuration value of `docs/agents/` reads as absent only where the document, line, or bullet is missing. A document that exists but cannot be read, a commit the repository does not hold, or a document git cannot read at a held commit is a reported failure, never an absent value. This holds for the `config` verb, for every library reader of the `Remote:` value of `code-management.md`, and for `route`'s read of the deploy posture at a commit.
 Breaks: silently
 Check: tests named for the `config` verb and for `run-state-ref.js` — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`
-Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/remote.js, plugin/lib/route.js, plugin/lib/run-state-ref.js, plugin/scripts/scope.js
+Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc.js, plugin/lib/remote.js, plugin/lib/route.js, plugin/lib/run-state-ref.js, plugin/scripts/scope.js
 
 ### INV-0215
 
@@ -2088,5 +2088,5 @@ Class: safety
 Concepts: Quoted consent, Recorded consent, Run trace
 Statement: `scope.js` records a quoted consent only where a message or a card answer the operator typed in the named session's transcript equals the whole message the main loop hands it. A message from another agent, a notification, a picked card option, any other tool result, app-injected text, a message already used for a consent, and a message older than the last event that withdrew consent record nothing. Neither does any message for a run under a conducted lock. The record holds the entry's id and time, and neither the operator's text nor a hash of it, because the run trace is pushed to the remote. A withdrawal removes every standing consent in every ship state and needs no proof (ADR 0345).
 Breaks: silently
-Check: tests/scope-consent-quote.test.js — the quote verb's suite: each accepted and refused transcript entry, a used message, an older message, a conducted lock, and the record's fields; tests/scope-consent-withdraw.test.js — the withdraw verb's suite: each kind in each ship state, a later block, an older message, a late hook record, and a failed write; tests/scope-merge.test.js — a merge on a quoted consent, and its refusal unattended and under a conducted lock; final-reviewer's invariant compliance judges how the main loop reads a message as an approval
+Check: tests/scope-consent-quote.test.js — the quote verb's suite: each accepted and refused transcript entry, a used message, an older message, a conducted lock, and the record's fields; tests/scope-consent-terms.test.js — the terms a quote records, and each change `consent terms` prints; tests/scope-consent-withdraw.test.js — the withdraw verb's suite: each kind in each ship state, a later block, an older message, a late hook record, and a failed write; tests/scope-merge.test.js — a merge on a quoted consent, and its refusal unattended and under a conducted lock; final-reviewer's invariant compliance judges how the main loop reads a message as an approval
 Paths: plugin/lib/consent*.js, plugin/lib/merge.js

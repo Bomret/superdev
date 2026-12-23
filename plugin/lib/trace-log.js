@@ -27,7 +27,8 @@ const { readBytes, stateOf, sameState, readSide, writeSide, withRunLock } = requ
 //   consent       `op` (pending|record|withdraw|merging|unmerged) and, for `pending`, `question` (the ship question's exact text), `yes` (its yes label), and
 //                 `session` (the lowercased id of the session the question is asked in; a record an earlier release wrote has none);
 //                 for `record`, `source` (typed|yes|quoted), and for `quoted` also `entry` and `at`, the id and time of the transcript
-//                 entry the operator typed, and no text of it (INV-0271). Written only by `scope.js consent pending` and `scope.js consent
+//                 entry the operator typed, and no text of it (INV-0271), and `terms`, the deploy and CI terms it covers (`posture`, `targets` as
+//                 `[name, command]` pairs, `deploy`, `checks`; lib/consent-terms.js). Written only by `scope.js consent pending` and `scope.js consent
 //                 record` (lib/consent-record.js), which writes it only from what the `consent` hook handed it (ADR 0334), and by `scope.js
 //                 consent quote` (lib/consent-quote.js, ADR 0345). `withdraw` ends every consent before it, written only by `scope.js consent withdraw`
 //                 (lib/consent-withdraw.js), the one event its caller chooses (INV-0117). `merging`, a merge script's start, and `unmerged`, its

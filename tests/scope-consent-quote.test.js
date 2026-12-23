@@ -21,13 +21,17 @@ const SESSION = '11111111-2222-4333-8444-555555555555';
 const APPROVAL = 'Yes, ship PR #1081 sobald full-suite grün ist';
 let n = 0;
 
-// A repository holding one run root per `[slug, stage]` pair.
+// A repository holding one run root and scope branch per `[slug, stage]` pair.
 function repo(...runs) {
   const top = path.join(dir, 'repo' + n++);
   fs.mkdirSync(top);
   cp.execFileSync('git', ['init', '-q'], { cwd: top });
+  cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: top });
   const roots = {};
-  for (const [slug, stage] of runs) roots[slug] = runRoot(top, slug, stage);
+  for (const [slug, stage] of runs) {
+    cp.execFileSync('git', ['branch', `feat/${slug}`], { cwd: top });
+    roots[slug] = runRoot(top, slug, stage);
+  }
   return { top, roots, root: Object.values(roots)[0] };
 }
 function runRoot(top, slug, stage) {
@@ -67,10 +71,10 @@ function messageFile(text) {
   return file;
 }
 const quote = (root, message = APPROVAL, session = SESSION) =>
-  call(['consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message)], '', dir);
+  call(['consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message), '--deploy', 'none'], '', dir);
 // `quote` in a process of its own, for the refusals that wait: several of them wait at the same time.
 const quoteApart = (root, message = APPROVAL, session = SESSION) => new Promise((resolve) => {
-  const argv = [scopePath, 'consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message)];
+  const argv = [scopePath, 'consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message), '--deploy', 'none'];
   cp.execFile(process.execPath, argv, { cwd: dir }, (e, out, err) => resolve({ ok: !e, code: e ? e.code : 0, out, err }));
 });
 const verdict = (root, extra = []) => {
@@ -138,7 +142,6 @@ test('The transcript counts under an ancestor and a checkout of the repository, 
   transcript(dir, [user('ship from above')], ancestor);
   assert.ok(quote(roots.beta, 'ship from above', ancestor).ok);
   const tree = path.join(dir, `tree${n++}`);
-  cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: top });
   cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', tree], { cwd: top, stdio: 'pipe' });
   const checkout = 'cccccccc-2222-4333-8444-555555555555';
   transcript(tree, [user('ship from a checkout')], checkout);
@@ -153,8 +156,9 @@ test('Refused before any transcript is judged: a malformed session, a missing or
     assert.match(r.err, why);
   };
   refused(quote(root, APPROVAL, '../../etc'), /--session needs/);
-  refused(call(['consent', 'quote', '--root', root, '--session', SESSION], '', dir), /--message-file/);
-  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', path.join(dir, 'absent')], '', dir), /does not exist/);
+  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--deploy', 'none'], '', dir), /--message-file/);
+  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', path.join(dir, 'absent'), '--deploy', 'none'], '', dir), /does not exist/);
+  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', messageFile(APPROVAL)], '', dir), /needs --deploy/);
   refused(quote(root, ' \n'), /empty/);
   const broken = 'dddddddd-2222-4333-8444-555555555555';
   fs.mkdirSync(transcriptPath(top, broken));
@@ -230,7 +234,7 @@ test('No file of the run root holds the message or a hash of it, and the printed
   assert.ok(r.ok, r.err);
   assert.ok(!r.out.includes('\u001b'), 'the escape is printed escaped');
   const record = JSON.parse(quotedRecords(root)[0]);
-  assert.deepStrictEqual(Object.keys(record).sort(), ['at', 'entry', 'kind', 'op', 'slice', 'source', 'ts']);
+  assert.deepStrictEqual(Object.keys(record).sort(), ['at', 'entry', 'kind', 'op', 'slice', 'source', 'terms', 'ts']);
   for (const f of fs.readdirSync(root)) assert.ok(!fs.readFileSync(path.join(root, f), 'utf8').includes('all green'), f);
 });
 
@@ -245,7 +249,7 @@ test('A run trace that cannot be written refuses, and the message stays usable.'
 
 test('`scope.js consent quote --help` prints the verb\'s entry.', () => {
   const help = cp.execFileSync(process.execPath, [scopePath, 'consent', 'quote', '--help'], { cwd: dir, encoding: 'utf8' });
-  assert.match(help, /^\s+consent quote --root <run-root> --session <uuid> --message-file <path>/m);
+  assert.match(help, /^\s+consent quote --root <run-root> --session <uuid> --message-file <path> --deploy <value>/m);
 });
 
 test('Refusals that wait for a transcript that lags.', { concurrency: true }, async (t) => {

@@ -72,6 +72,7 @@ const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
 const libConsentRecord = () => require('../lib/consent-record.js');
 const libConsentQuote = () => require('../lib/consent-quote.js');
+const libConsentTerms = () => require('../lib/consent-terms.js');
 const libConsentWithdraw = () => require('../lib/consent-withdraw.js');
 const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
@@ -574,6 +575,7 @@ function run(argv, cwd, stdinJson) {
     // `consent pending` writes one `consent` trace record registering a ship question as pending. `consent record` reads the `consent` hook's input on stdin and, only for an answer
     // or typed command the session's transcript shows (looking again for `--wait` seconds, as Claude Code writes the transcript after the hook), writes one `consent` trace record under the run lock; it fails silent and exits 0 (ADR 0334).
     // `consent quote` writes one `consent` trace record for a message the session's transcript shows the operator typed, and refuses otherwise (ADR 0345, INV-0271).
+    // `consent terms` compares the deploy and CI terms at the scope branch's tip with those of the standing quoted consent and writes nothing (INV-0196).
     // `consent withdraw` writes one `consent` trace record that ends every consent standing on the run (ADR 0345, INV-0117, INV-0271).
     case 'consent': {
       if (args[0] === 'record') {
@@ -583,12 +585,13 @@ function run(argv, cwd, stdinJson) {
         libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
         break;
       }
-      const sub = ['pending', 'quote', 'withdraw'].includes(args[0]) ? args.shift() : null;
+      const sub = ['pending', 'quote', 'withdraw', 'terms'].includes(args[0]) ? args.shift() : null;
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
       if (sub === 'pending') libConsentRecord().verbConsentPending(root, args);
       else if (sub === 'quote') libConsentQuote().verbConsentQuote(root, args);
       else if (sub === 'withdraw') libConsentWithdraw().verbConsentWithdraw(cwd, root, args);
+      else if (sub === 'terms') libConsentTerms().verbConsentTerms(cwd, root, args);
       else libConsent().verbConsent(cwd, root, args);
       break;
     }
@@ -668,7 +671,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.

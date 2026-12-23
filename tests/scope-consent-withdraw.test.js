@@ -28,6 +28,8 @@ function repo(stage = 'submitted') {
   const root = path.join(top, '.superdev', 'scopes', 'alpha');
   fs.mkdirSync(root, { recursive: true });
   cp.execFileSync('git', ['init', '-q'], { cwd: top });
+  cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: top });
+  cp.execFileSync('git', ['branch', 'feat/alpha'], { cwd: top });
   fs.writeFileSync(path.join(top, '.gitignore'), '.superdev/\n');
   fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — alpha\n\n**Stage:** ${stage}\n**Branch:** feat/alpha\n**Anchor:** #7 — Title\n`);
   return { top, root };
@@ -55,7 +57,7 @@ function typed(s, content, { at = new Date().toISOString(), ...extra } = {}) {
 const hook = (s, input) => ok(call(['consent', 'record'], JSON.stringify({ session_id: SESSION, cwd: s.top, ...input }), s.top));
 const quote = (s) => {
   typed(s, APPROVAL);
-  return call(['consent', 'quote', '--root', s.root, '--session', SESSION, '--message-file', file(APPROVAL)], '', s.top);
+  return call(['consent', 'quote', '--root', s.root, '--session', SESSION, '--message-file', file(APPROVAL), '--deploy', 'none'], '', s.top);
 };
 const typeShip = (s, options) => typed(s, '<command-message>superdev:ship</command-message>\n<command-name>/superdev:ship</command-name>', options);
 const hookShip = (s, transcript) => hook(s, { hook_event_name: 'UserPromptSubmit', prompt: '/superdev:ship', transcript_path: transcript });
@@ -147,7 +149,7 @@ test('An approval typed before the withdrawal can no longer be quoted.', () => {
   const s = repo('implementing');
   typed(s, APPROVAL);
   ok(withdraw(s));
-  const r = call(['consent', 'quote', '--root', s.root, '--session', SESSION, '--message-file', file(APPROVAL)], '', s.top);
+  const r = call(['consent', 'quote', '--root', s.root, '--session', SESSION, '--message-file', file(APPROVAL), '--deploy', 'none'], '', s.top);
   assert.strictEqual(r.ok, false);
   assert.match(r.err, /older than the last event/);
 });

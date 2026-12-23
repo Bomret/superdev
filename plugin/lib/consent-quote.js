@@ -2,7 +2,8 @@
 
 // consent-quote.js: `consent quote`, the verb that records a **Quoted consent** (CONTEXT.md, ADR 0345, INV-0271). The main loop hands it the operator's
 // whole message in a file, and it writes one `consent` trace record only where the named session's transcript, which Claude Code writes, holds a message
-// or an own-words card answer the operator typed that equals it. The record names the entry by its id and time and holds no message text and no hash.
+// or an own-words card answer the operator typed that equals it. The record names the entry by its id and time, holds the terms the
+// approval covers (consent-terms.js), and holds no message text and no hash.
 
 const fs = require('fs');
 const path = require('path');
@@ -18,6 +19,7 @@ const { appendTrace, readRunTrace, jsonLine } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { conductorHolds, quotedState, sealedTrace } = require('./consent.js');
+const { takeDeploy, readTerms, termLines } = require('./consent-terms.js');
 
 // The ship question's fixed yes label. The consent hook records it, as it does a typed `/superdev:ship`.
 const SHIP_YES = 'Yes, ship it';
@@ -162,7 +164,7 @@ function checkTakesQuote(root) {
 // Records the consent for the newest entry of `equal` that may still give one, and returns null, or the reason none may. It runs under the lock of the
 // used-message memory and then the run's lock, so two calls that claim one entry settle on one. Every equal entry is used up first and given back
 // where the trace write fails.
-function claim(root, usedFile, equal) {
+function claim(root, usedFile, equal, terms) {
   return withRunLock(path.dirname(usedFile), () => withRunLock(root, () => {
     checkRun(root);
     checkTakesQuote(root);
@@ -178,7 +180,7 @@ function claim(root, usedFile, equal) {
     if (!current.length) return 'that message is older than the last event that ended this run\'s consent, or has no readable time';
     const entry = current.reduce((a, b) => (Date.parse(b.at) >= Date.parse(a.at) ? b : a));
     writeFileAtomic(usedFile, JSON.stringify({ used: [...used, ...fresh] }) + '\n');
-    if (!appendTrace(root, { kind: 'consent', op: 'record', source: 'quoted', entry: entry.id, at: entry.at })) {
+    if (!appendTrace(root, { kind: 'consent', op: 'record', source: 'quoted', entry: entry.id, at: entry.at, terms })) {
       writeFileAtomic(usedFile, JSON.stringify({ used }) + '\n');
       fail('consent quote: the run trace cannot be written; nothing recorded');
     }
@@ -187,10 +189,11 @@ function claim(root, usedFile, equal) {
   }));
 }
 
-// `consent quote --root <run-root> --session <uuid> --message-file <path>`.
+// `consent quote --root <run-root> --session <uuid> --message-file <path> --deploy <value>`.
 function verbConsentQuote(root, args) {
   const session = takeOption(args, '--session', 'consent quote: ');
   const file = takeOption(args, '--message-file', 'consent quote: ');
+  const deploy = takeDeploy(args, 'consent quote');
   if (args.length) fail(`consent quote: unrecognized argument "${args[0]}"`);
   if (session === undefined || !SESSION_ID_RE.test(session)) fail('consent quote: --session needs the id of the session the operator typed the message in');
   if (file === undefined) fail('consent quote needs --message-file <path>');
@@ -202,6 +205,7 @@ function verbConsentQuote(root, args) {
   checkTakesQuote(root);
   const main = mainWorkTree(root);
   if (main === null) fail(`consent quote: ${root} stands in no git repository`);
+  const terms = readTerms(main, root, deploy, 'consent quote');
   const usedFile = path.join(main, '.superdev', 'consent', 'used.json');
 
   const deadline = Date.now() + WAIT_MS;
@@ -210,13 +214,14 @@ function verbConsentQuote(root, args) {
     let reason = `session ${session} holds no message the operator typed that equals the whole message`;
     if (entries.length) {
       try { fs.mkdirSync(path.dirname(usedFile), { recursive: true }); } catch (e) { fail(`consent quote: ${path.dirname(usedFile)} cannot be created (${e.code}); nothing recorded`); }
-      reason = claim(root, usedFile, { entries, message });
+      reason = claim(root, usedFile, { entries, message }, terms);
       if (reason === null) break;
     }
     if (Date.now() >= deadline) fail(`consent quote: ${reason}; nothing recorded`);
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, POLL_MS);
   }
   console.log(`consent quote: recorded for scope ${path.basename(root)}: ${jsonLine(message)}`);
+  for (const line of termLines(terms)) console.log(`  ${line}`);
 }
 
 module.exports = { verbConsentQuote };
