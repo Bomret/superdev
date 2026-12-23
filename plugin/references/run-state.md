@@ -11,7 +11,7 @@ edits or parses the file directly.
 
 - `init` creates the document.
 - `stage`, `step`, `slice`, `degraded add|add-denial|reset-denials`, `unresolved add|clear`, `deferred
-  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite set|rerun|failed`, `suite reusable` where it records a run at the tip, and
+  add|resolve`, `minors add|clear`, `docs set|clear`, `pr set|clear`, `reviewed set|clear`, `deploy set`, `suite set|rerun|failed|waive`, `suite reusable` where it records a run at the tip, and
   `base set` move it.
 - `get`, `state`, `status`, `deploy get`, `reviewed check`, and `docs fresh` read it back.
 
@@ -65,6 +65,8 @@ title, `test-applicability` type, dependencies, `plan-contract.md` status, and c
   (`test-selection.md`'s `## The recorded rerun`). Its rules are in **The suite record**.
 - **`**Failed:** <test-file>... @ <sha>`** — the test files a failed full run at `<sha>` failed in
   (`test-selection.md`'s `## The recorded rerun`, step 1). Its rules are in **The suite record**.
+- **`**Waived:** ship <commit>, review <commit>`** — the run's **Suite waiver**s (CONTEXT.md), each kind present only
+  where the operator gave it. Its rules are in **The waiver line**.
 - **`**Base:** <sha>`** — the remote base tip the base step last merged into the scope branch (`scope-branch.md`'s
   `## Bringing the scope branch to base`), as a full commit. Written with `base set <sha>`, which refuses a sha that
   does not resolve to a commit. Read only through `base resolve` (`scope-mode.md`'s `## The scope's range base`). A
@@ -168,9 +170,23 @@ stopped.
   failed` prints `<test-file>... @ <sha>`, or nothing on a ledger with no record. Review's red evidence reads it
   (`review-scope-mode.md`'s `### 4.2 Red evidence`).
 
+**The waiver line.** Applies to `**Waived:**` (ADR 0349, INV-0274).
+
+- **Writing it.** `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]... --root
+  <run-root>` writes it, with the operator's words on stdin through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), or
+  `< /dev/null` where they gave none. It refuses a commit that does not resolve, and stores the full commit. A new
+  waiver of one kind replaces the old one of that kind. The same write adds the bullet of `scope-findings.md`'s **A
+  suite waiver's bullet**.
+- **Reading it.** `get waived` prints the value, or nothing on a ledger with no waiver.
+- **A ship waiver.** `suite reusable` accepts it at exactly the commit it names, prints `reusable: ship suite waiver for
+  <commit>, no passing run`, and writes no suite record. No carry extends it to a later commit. The verb refuses it
+  while the suite record reads `none` at that commit and an `**Unresolved:**` bullet stands.
+- **A review waiver.** `red-evidence` prints `waived <commit>` in place of the `red` line of a record at that commit.
+- `adopt` drops the line from a snapshot, so an adopted run holds no waiver.
+
 **An older ledger.** Applies to a ledger written before a header line existed. It carries none of that line, and
 `scope.js` parses it unchanged. `get` reports an absent header line as a value and never as a parse error: `none` for
-`step`, `0` for `denials`, nothing for `suite`, `failed`, `slices`, and the bullet lists (`unresolved`, `degraded`,
+`step`, `0` for `denials`, nothing for `suite`, `failed`, `waived`, `slices`, and the bullet lists (`unresolved`, `degraded`,
 `deferred`, `minors`), and `absent` for every other field. `state` prints what `get` prints for each field.
 
 ## Publishing run state
@@ -178,7 +194,7 @@ stopped.
 **A command publishes once, at its end.** Applies to every command that made one of these ledger writes: `init`'s
 first write of `**Stage:**`, `stage set`, `degraded add`, `degraded add-denial`, `degraded reset-denials`,
 `unresolved add`, `unresolved clear`, `deferred add`, `deferred resolve`, `related add`, `related resolve`, `minors add`, `minors clear`, `docs set`,
-`docs clear`, `pr set`, `pr clear`, `reviewed set`, `reviewed clear`, `suite set`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
+`docs clear`, `pr set`, `pr clear`, `reviewed set`, `reviewed clear`, `suite set`, `suite waive`, every `suite reusable` that exits 0, `deploy set`, and every `prototype push` that records a branch. It publishes the snapshot once, as the last act of
 the exit that ends it: after the exit's closer (`## The ledger`'s **The step closer**) and after any ledger write the
 exit makes past that closer. A write site records its write and goes on, and the one publish carries every write the
 command made.

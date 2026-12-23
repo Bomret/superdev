@@ -17,7 +17,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived'];
 const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
 const spawnState = (args, env) => {

@@ -41,10 +41,17 @@ function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', d
   if (!raw) fail(`${verb} needs the ${noun}`);
   if (raw.includes('\n')) fail(`${verb} text must not contain a newline`);
   if (/^\s*[-*+]\s/.test(raw)) fail(`${verb} text must not start with a bullet marker ("- ", "* ", "+ ") — the verb writes the marker itself`);
-  let text = prefix + raw;
-  if (dated && !TRAILING_DATE_RE.test(text)) text += ` (${today()})`;
+  const text = dated ? withDate(prefix + raw) : prefix + raw;
   const lines = readLines(root);
   if (dedupe && readBullets(lines, name).some((b) => withoutDate(b) === withoutDate(text))) return;
+  writeLines(root, insertBullet(lines, name, text));
+}
+
+// `text` with the date it is added, unless it already ends in one.
+const withDate = (text) => (TRAILING_DATE_RE.test(text) ? text : `${text} (${today()})`);
+
+// `lines` with `- <text>` after the last bullet under `**<name>:**`, that line created below `**Stage:**` where it is absent.
+function insertBullet(lines, name, text) {
   let at = lines.findIndex((l) => headerRe(name).test(l));
   if (at < 0) {
     const stageAt = lines.findIndex((l) => headerRe('Stage').test(l));
@@ -55,7 +62,7 @@ function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', d
   let end = at + 1;
   while (end < lines.length && lines[end].startsWith('- ')) end++;
   lines.splice(end, 0, `- ${text}`);
-  writeLines(root, lines);
+  return lines;
 }
 
 // A denied verification dispatch and a pass that could not reach what it needed share the `**Degraded:**`
@@ -334,7 +341,7 @@ function verbDeployGet(root) {
 }
 
 module.exports = {
-  BULLET_STDIN_SUBS, DENIAL_PREFIX, RESET_PREFIX, denialCount,
+  BULLET_STDIN_SUBS, DENIAL_PREFIX, RESET_PREFIX, denialCount, withDate, insertBullet,
   resolveBulletText, verbDeployGet, readDeployRecord, checkDocsValue, checkPrValue, checkDeployValue,
   verbDegraded: underRunLock(verbDegraded), verbUnresolved: underRunLock(verbUnresolved), verbDeferred: underRunLock(verbDeferred),
   verbRelated: underRunLock(verbRelated), verbMinors: underRunLock(verbMinors), verbDocs: underRunLock(verbDocs), verbPr: underRunLock(verbPr), verbDeploySet: underRunLock(verbDeploySet),

@@ -11,7 +11,7 @@ const {
 const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths } = require('./verification.js');
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
 const { readRunTrace } = require('./trace-log.js');
-const { denialCount } = require('./ledger-records.js');
+const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
 
 const VERIFICATION = 'docs/agents/verification.md';
@@ -117,15 +117,16 @@ function verbSuite(cwd, root, sub, result, sha) {
 
 // Writes `value` as the ledger's one `**<name>:**` record, in place or as a new header line.
 const upsertHeader = underRunLock(function upsertHeader(root, name, value) {
-  const lines = readLines(root);
-  const at = lines.findIndex((l) => headerRe(name).test(l));
-  if (at >= 0) {
-    lines[at] = `**${name}:** ${value}`;
-    writeLines(root, lines);
-    return;
-  }
-  writeLines(root, insertHeader(lines, name, value));
+  writeLines(root, withHeader(readLines(root), name, value));
 });
+
+// `lines` with `value` as the one `**<name>:**` record.
+function withHeader(lines, name, value) {
+  const at = lines.findIndex((l) => headerRe(name).test(l));
+  if (at < 0) return insertHeader(lines, name, value);
+  lines[at] = `**${name}:** ${value}`;
+  return lines;
+}
 
 // `file` as typed (`./x`, relative to a subdirectory, absolute), reduced to a root-relative path that is a blob at `tip`;
 // refuses a file the tip does not hold. The path is read literally: `:foo` is that file and never pathspec magic, and `a*` is
@@ -136,6 +137,34 @@ function tipBlob(cwd, file, tip) {
   if (!listed || listed.status !== 0 || !/^\d+ blob /.test(listed.stdout)) fail(`${file} is not a file at the tip ${tip}`);
   return rel;
 }
+
+// The **Suite waiver** (ADR 0349, INV-0274): its kinds, in the order the `**Waived:**` line holds them, and how the waived run ended.
+const WAIVER_KINDS = ['ship', 'review'];
+const WAIVER_ENDINGS = ['red', 'denied', 'unfinished'];
+
+// The full commit each kind of waiver in `lines` names, as `{ ship?, review? }`. An entry in any other form waives nothing.
+function readWaivers(lines) {
+  const entries = (getHeader(lines, 'Waived') || '').split(', ').map((e) => e.match(/^(ship|review) ([0-9a-f]{40,64})$/));
+  return Object.fromEntries(entries.filter(Boolean).map((m) => [m[1], m[2]]));
+}
+
+// `suite waive <ship|review> <commit>`: the ledger's one waiver of `kind`, beside the `**Degraded:**` bullet that tells people of it, in one
+// ledger write. `words` are the operator's own, line breaks folded, and may be blank. The suite record stays as it is.
+const verbSuiteWaive = underRunLock(function verbSuiteWaive(root, cwd, kind, sha, { ending, failed, words }) {
+  if (!WAIVER_KINDS.includes(kind)) fail(`unknown waiver kind "${kind || ''}" — use ${WAIVER_KINDS.join('|')}`);
+  if (!WAIVER_ENDINGS.includes(ending)) fail(`unknown ending "${ending || ''}" — --ending takes ${WAIVER_ENDINGS.join('|')}`);
+  if (!sha) fail('suite waive needs a <commit>');
+  if (failed.some((file) => /[\r\n]/.test(file))) fail('suite waive: a --failed file must not contain a line break');
+  const commit = resolveCommit(sha, cwd);
+  if (!commit) fail(`commit "${sha}" does not resolve to a commit in this repository`);
+  const lines = readLines(root);
+  const waivers = { ...readWaivers(lines), [kind]: commit };
+  const value = WAIVER_KINDS.filter((k) => waivers[k]).map((k) => `${k} ${waivers[k]}`).join(', ');
+  const said = words.trim().replace(/[\r\n]+/g, ' ');
+  const bullet = `${kind} suite waiver for ${commit}: the local full suite ended ${ending}; failed test files: ${failed.join(', ') || 'none known'}; `
+    + (said ? `the operator's words: "${said}"` : 'no reason given');
+  writeLines(root, insertBullet(withHeader(lines, 'Waived', value), 'Degraded', withDate(bullet)));
+});
 
 // The commit `branch` resolves to; refuses a branch that resolves to none.
 function tipOf(g, branch) {
@@ -158,9 +187,32 @@ const redRefusal = (why) => `suite record is red, not green (${why}) — not reu
 // ancestor of it followed by Markdown-only commits, is the rerun's (ADR 0172, ADR 0189): see `reusableOnRerun`. Every reader refuses where a
 // failed run whose commit could not be read stands after the record (triage #265). Reads via `fail()` (a thrown refusal, exit 1) for
 // "not reusable" — the same channel every other verb already uses to report a no — and prints `reusable` (exit 0) when it is.
-// Returns whether it wrote the `Suite` header.
+// Where no route accepts, a ship **Suite waiver** for exactly the tip does (`shipWaiverHolds`): the printed line names it as the reason, and
+// nothing is written. Returns whether it wrote the `Suite` header.
 function verbSuiteReusable(cwd, root, branch) {
   const g = gitReads(cwd);
+  try {
+    return reusableEvidence(g, root, branch);
+  } catch (e) {
+    const tip = e.isRefusal ? g.commit(branch) : null;
+    if (!tip || !shipWaiverHolds(root, tip)) throw e;
+    console.log(`reusable: ship suite waiver for ${tip}, no passing run`);
+  }
+}
+
+// Whether a ship waiver stands in for the evidence the suite record at `tip` lacks (ADR 0349, INV-0274): the waiver names exactly
+// `tip`, the record is readable, and it is no record review invalidated for an unresolved defect that still stands.
+function shipWaiverHolds(root, tip) {
+  const lines = readLines(root);
+  if (readWaivers(lines).ship !== tip) return false;
+  const raw = getHeader(lines, 'Suite');
+  if (!raw) return true;
+  const m = parseSuiteRecord(raw);
+  return Boolean(m) && !(m.result === 'none' && m.sha === tip && readBullets(lines, 'Unresolved').length);
+}
+
+// The routes a passing run takes to `reusable`, as `verbSuiteReusable` states them.
+function reusableEvidence(g, root, branch) {
   const raw = getHeader(readLines(root), 'Suite');
   const m = parseSuiteRecord(raw);
   if (raw && !m) fail(`unreadable suite record: ${raw}`);
@@ -523,6 +575,12 @@ function verbGet(root, field) {
     if (rec) console.log(`${rec.files.join(' ')} @ ${rec.sha}`);
     return;
   }
+  if (field === 'waived') {
+    // The read half of `suite waive`: the line's value, or nothing on a ledger with no waiver, as `get suite` prints.
+    const v = getHeader(readLines(root), 'Waived');
+    if (v !== null) console.log(v);
+    return;
+  }
   if (field === 'step') {
     console.log(getHeader(readLines(root), 'Step') || 'none');
     return;
@@ -538,7 +596,7 @@ function verbGet(root, field) {
 // `verbGet` itself, so the two cannot drift. A slice row that does not carry the 7 columns is named under `malformed`
 // and every other row and field still prints. List fields stay arrays in `--json`, `failed` as the failed test files; the others are one string.
 // `GET_FIELDS` is the one field list: `get`'s refusal names it and `state` reads each member.
-const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed'];
+const GET_FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived'];
 const STATE_LISTS = ['unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 function verbState(root, json) {
   const read = (field) => {
@@ -582,6 +640,6 @@ function verbState(root, json) {
 }
 
 module.exports = {
-  verbState, verbSuite, verbSuiteRerun, verbSuiteFailed, verbSuiteReusable, verbBaseSet, verbBaseResolve, verbGet,
+  verbState, verbSuite, verbSuiteWaive, readWaivers, verbSuiteRerun, verbSuiteFailed, verbSuiteReusable, verbBaseSet, verbBaseResolve, verbGet,
   VERIFICATION, RUN_KINDS, gitReads, runEvents, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
 };
