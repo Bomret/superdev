@@ -11,7 +11,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { drivePath } = require('./drive-path.js');
 const { writeFileAtomic } = require('./atomic-write.js');
-const { SESSION_ID_RE, configDir, findTranscript } = require('./session-transcript.js');
+const { SESSION_ID_RE, configDir, findTranscripts } = require('./session-transcript.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -146,7 +146,7 @@ function startedIn(main, file) {
 }
 
 // The transcripts of `session` that belong to this repository: those under the project of its main working tree, of an ancestor of it, or of one of
-// its checkouts, and else the one of a session started in a subdirectory of a checkout. A project directory is named by its path with every character
+// its checkouts, and else those of a session started in a subdirectory of a checkout. A project directory is named by its path with every character
 // outside `[A-Za-z0-9]` written as `-`. Refuses where none exists.
 function sessionTranscripts(main, session) {
   const listed = listWorktrees(main);
@@ -159,9 +159,9 @@ function sessionTranscripts(main, session) {
   const names = new Set(projects.map(projectName));
   const files = [...names].map((name) => path.join(configDir(), 'projects', name, `${session}.jsonl`)).filter((f) => fs.existsSync(f));
   if (files.length) return files;
-  const found = findTranscript(session);
-  if (found === null || !startedIn(main, found)) fail(`consent quote: session ${session} has no transcript in a project of this repository; nothing recorded`);
-  return [found];
+  const started = findTranscripts(session).filter((f) => startedIn(main, f));
+  if (!started.length) fail(`consent quote: session ${session} has no transcript in a project of this repository; nothing recorded`);
+  return started;
 }
 
 // The memory of used messages, `<main working tree>/.superdev/consent/used.json`: `{ "used": [{ id, at }] }`. It stands outside the run roots, so it

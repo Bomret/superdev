@@ -229,7 +229,7 @@ test('The yes label typed while a ship question of the session stands is the hoo
   step(root, 'set', 'submit');
   step(root, 'clear');
   ask(root, SESSION, 'Merge now');
-  const f = transcript(top, [later('Merge now')]);
+  const f = transcript(top, [user('Merge now')]); // typed after the registration, before the hook's record
   for (const r of [root, roots.beta]) assert.match(quote(r, 'Merge now').err, /yes label of scope alpha.*consent hook records/);
   ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Merge now', session_id: SESSION, cwd: top, transcript_path: f }), top));
   assert.strictEqual(verdict(root), 'yes');
@@ -239,7 +239,7 @@ test('The yes label typed while a ship question of the session stands is the hoo
 
 test('A quote whose digest cannot be written is cancelled: it never counts, another consent stays, and the message stays usable.', () => {
   const { top, root } = repo(['alpha', 'implementing']);
-  transcript(top, [user(APPROVAL), user('merge it too')]);
+  transcript(top, [user(APPROVAL), user('merge it too', { ...HUMAN, timestamp: new Date(Date.now() + 1000).toISOString() })]);
   const sidecar = path.join(root, 'digest.json');
   const refusedUnsealed = () => {
     fs.rmSync(sidecar, { force: true });
