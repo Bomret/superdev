@@ -535,7 +535,10 @@ test('Every command that reads store rules resolves a cited rule through the con
   const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
   // A sentence about a lacking document is about the names it holds. One that holds no bold name is about the last bold
   // name before it in its block, and about every reference section that block has cited up to it.
-  const lacking = /document (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  // The document is named by the word or by its path.
+  const lacking = /(document|issue-tracker(-plan)?\.md`) (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  // A claimed name that reads or writes one anchor line is also named by that line's marker.
+  const markers = names.flatMap((n) => [...n.matchAll(/^(?:Read an anchor's|The) (\w+) line$/g)].map(([, w]) => `**${w[0].toUpperCase()}${w.slice(1)}:**`));
   const fallbacks = [];
   for (const rel of files) {
     for (const part of shipped(rel).split(/\n(?=\s*(?:- |\d+\. |\||#)|\s*\n)/)) {
@@ -549,7 +552,9 @@ test('Every command that reads store rules resolves a cited rule through the con
         }
         if (lacking.test(sentence)) {
           const about = bold.length ? sentence : `${last}\n${cited}`;
-          if (names.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
+          // Setup applies no store rule: it offers a document the anchor lines it lacks.
+          const ruled = rel === 'skills/setup/SKILL.md' ? names : [...names, ...markers];
+          if (ruled.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
         }
         if (bold.length) last = bold.at(-1);
       }

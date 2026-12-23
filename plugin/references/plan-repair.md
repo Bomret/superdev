@@ -7,12 +7,12 @@ line observed false. `skills/plan/SKILL.md` §0 reads this only when the operato
 
 ## The store gate
 
-**The Repairs line gate.** Applies first, before the interview. The active `docs/agents/issue-tracker.md` describes no
-`**Repairs:**` line → stop, write nothing, and name **`/superdev:setup`**, whose seed-gap pass offers the missing
-section.
+**The repair write gate.** Applies first, before the interview. The repair needs the **Record the Repairs line** call
+of `docs/agents/issue-tracker-plan.md`'s `## Anchor lines`. No such call → stop, write nothing, and name
+**`/superdev:setup`**, whose seed-gap pass offers it.
 
-- **A backend with no seed** → the operator describes the line by hand in `docs/agents/issue-tracker.md`, from one of
-  the shipped `references/issue-tracker-*.md` seeds.
+- **A backend with no seed** → the operator describes the call by hand in `docs/agents/issue-tracker-plan.md`, from
+  one of the shipped `references/issue-tracker-*-plan.md` seeds.
 
 ## Candidates
 
