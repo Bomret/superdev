@@ -617,3 +617,11 @@ test('A re-run offers the block per part, after the documents, and only a part t
   assert.ok(rerun.includes('apply, record as a seed deviation, or leave for later'), 'the three choices');
   assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
 });
+
+test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
+  const kept = block(BLOCK_REF, '**Operator text.**');
+  assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
+  assert.ok(kept.includes('plain words in place of a tool name'), 'another sentence is reworded, never dropped');
+  assert.ok(kept.includes('keep every other line') && kept.includes('a renamed one included'), 'text and heading stay');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('A section that does no topic\'s job is no part, and it stays as it is.'), 'an extra section stays');
+});
