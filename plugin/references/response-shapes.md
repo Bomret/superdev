@@ -55,12 +55,12 @@ next, and the block carries that answer.
 most one successor, from the list below. Its own skill names the exit that starts.
 
 - implement starts review, review starts document, and document starts submit-pr.
-- document starts review once per run, on its untick exit, when its own doc commit broke a line a scope review had met or it recorded a related defect (INV-0229, INV-0249). At `submitted` that review start takes precedence over the ship start.
-- submit-pr and a document pass at `submitted` start ship on the yes to their ship question, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
+- document starts review once per run, on its untick exit, when a doc commit of its own broke a line a scope review had met or it recorded a related defect (INV-0229, INV-0249). At `submitted` that review start takes precedence over the ship start.
+- submit-pr and a document pass at `submitted` start ship on the yes to their ship question, or with no question where `scope.js consent` reads `quoted` on an attended run, and submit-pr also starts it with `--unattended` where `scope.js afk consent` covers its scope.
 - ship starts verify-ship or wrap-up on those routes, and verify-ship starts wrap-up at its settled exit.
 
 **The repair loop at `submitted`.** Applies to a scope at `submitted`, after a ship refusal. Each start of ship there
-asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, or `yes` in
+asks `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>` first, and starts only on `carried`, `typed`, `quoted`, or `yes` in
 an attended run. Under `--conducted` the loop starts no ship and relays the ship question as a relayed stop instead
 (INV-0221).
 
@@ -109,8 +109,8 @@ section headings, and one-line bullets, in this order. It carries no paragraph o
 1. **One opening line.** The verdict, then the intent record's store reference after a store handoff
    (`references/intent-handoff.md`), or the path of the intent file for a draft or the handoff's fallback, where the
    line also says the intent exists only in this checkout and names the cause. A discovery that wrote no intent file
-   gives the verdict alone, with no path. On the inline exit the line is the opening line of
-   `## The inline exit`.
+   gives the verdict alone, with no path. On an inline exit the line is the opening line of `## The inline exit` or
+   `## The stopped inline exit`.
 2. **`### Settled`.** One bullet per settled decision, as `- **<decision>:** <one line>`.
 3. **`### Dropped`.** One bullet per dropped direction, led by its horizon, as `- **Deferred:** <direction> — <one
    line>` or `- **Rejected:** <direction> — <durable reason>`, the plan's one line shape.
@@ -125,12 +125,26 @@ always has a bullet once the brainstorm reached §4, and the Next block is alway
 
 ## The inline exit
 
-**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after the operator chose
-"inline here" (`references/inline-offramp.md`) and the worktree cut succeeded. Close with these parts, in this order.
+**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after inline work reached
+`references/inline-offramp.md`'s `## 7. The successful exit`. Close with these parts, in this order.
 
-1. **One opening line.** The verdict, the worktree path, and the branch, plus the path of a resumed brainstorm draft
-   that stays.
-2. **The exit report.** One one-line bullet per item of `inline-offramp.md`'s `## 6. The exit report`. On
-   `/superdev:brainstorm`, sections 2 to 6 of `## The brainstorm report` come first, between the opening line and the
-   exit report.
+1. **One opening line.** The verdict, the worktree path, and the branch.
+2. **The exit report.** One one-line bullet per item of that section's report. **The brainstorm part** below comes
+   first.
 3. **The Next block**, per `## The Next block`, in its no-successor variant. It names no superdev command.
+
+**The brainstorm part.** Applies to an inline exit and a stopped inline exit of `/superdev:brainstorm`, between the
+opening line and the report.
+
+- **An offer taken at its §6** → sections 2 to 6 of `## The brainstorm report`.
+- **An offer taken before its §1** → one line in their place: no interview, no intent file, and no intent challenge.
+
+## The stopped inline exit
+
+**The exit.** Applies to the closing message of `/superdev:brainstorm` and `/superdev:plan` after inline work reached
+`references/inline-offramp.md`'s `## 8. The stopped exit`. Close with these parts, in this order.
+
+1. **One opening line.** That the work stopped and is not done, what stopped it, the worktree path, and the branch.
+2. **The stop report.** One one-line bullet per item of that section's report. **The brainstorm part** above comes
+   first.
+3. **The Next block**, per `## The Next block`. The fence holds the command that section's **The next command** names.

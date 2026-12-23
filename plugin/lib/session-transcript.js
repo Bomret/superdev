@@ -14,19 +14,18 @@ function configDir() {
   return process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
 }
 
-// The absolute path of `<config>/projects/<dir>/<id>.jsonl`, or null where the id is outside the form or no project holds it.
+// Every `<config>/projects/<dir>/<id>.jsonl`, as absolute paths, empty where the id is outside the form or no project holds it.
 // It lists directories and stats files, and opens nothing.
-function findTranscript(id) {
-  if (typeof id !== 'string' || !SESSION_ID_RE.test(id)) return null;
+function findTranscripts(id) {
+  if (typeof id !== 'string' || !SESSION_ID_RE.test(id)) return [];
   const projects = path.join(configDir(), 'projects');
   let dirs = [];
-  try { dirs = fs.readdirSync(projects, { withFileTypes: true }); } catch { return null; }
-  for (const d of dirs) {
-    if (!d.isDirectory()) continue;
-    const file = path.join(projects, d.name, `${id.toLowerCase()}.jsonl`);
-    try { if (fs.statSync(file).isFile()) return file; } catch { /* not in this project */ }
-  }
-  return null;
+  try { dirs = fs.readdirSync(projects, { withFileTypes: true }); } catch { return []; }
+  return dirs.filter((d) => d.isDirectory()).map((d) => path.join(projects, d.name, `${id.toLowerCase()}.jsonl`))
+    .filter((file) => { try { return fs.statSync(file).isFile(); } catch { return false; } });
 }
 
-module.exports = { SESSION_ID_RE, findTranscript, configDir };
+// The first of them, or null.
+const findTranscript = (id) => findTranscripts(id)[0] || null;
+
+module.exports = { SESSION_ID_RE, findTranscript, findTranscripts, configDir };

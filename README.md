@@ -36,7 +36,8 @@ docs to a knowledge base. It needs no other plugin.
   when a red result names no failed test file.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
-  submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
+  submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of
+  time. A yes runs on through ship,
   verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green. Where
   `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them.
   Without that script, ship refuses while a check is pending, and you run `/superdev:ship <slug>` again once
@@ -50,8 +51,10 @@ docs to a knowledge base. It needs no other plugin.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base
   branch only through `scope.js merge`, which refuses without a recorded consent: your typed `/superdev:ship`,
-  your yes to the ship question, carried consent, or afk consent. A hook on your answers and typed commands
-  hands them to `scope.js consent record`. The main loop compares your main checkout's HEAD, status, git
+  your yes to the ship question, your approval in your own words, carried consent, or afk consent. A hook on your
+  answers and typed commands hands them to `scope.js consent record`. The main loop hands an approval in your own
+  words to `scope.js consent quote`. That verb records it only where the session transcript shows that you typed it.
+  The main loop compares your main checkout's HEAD, status, git
   configuration, refs, and worktree list before and after each step agent, and the pull request lists every
   difference as degraded. `scope.js` warns when a run's ledger, trace, or Definition-of-Done checklist was edited outside it. An agent that
   calls the code host's merge directly is not stopped, so branch protection on the host is the backstop.
@@ -92,7 +95,7 @@ flowchart LR
 ```
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
-ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
+ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
 Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
 under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
@@ -137,9 +140,16 @@ conduct record and writes no repository's run root.
 then closes the pull request and records as abandoned and deletes the branches, worktrees, and run root. It covers a run from `planned`
 through `submitted`, and a merged pull request goes to `/superdev:wrap-up` instead.
 
-Work that would carry no `behavior` slice, such as a rename or a prose fix, can leave the chain: brainstorm at its
-hand-off and plan on a new plan offer to do it inline, in its own worktree on an `inline/<slug>` branch, with no
-slice store record, scope branch, or pull request.
+Small work of any kind, a bug fix included, can leave the chain. Work is small when nothing about it is undecided and one
+review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm
+and a new plan offer to do such work inline before the interview starts, or later when only the interview shows it. The
+work runs in its own worktree on an `inline/<slug>` branch, with no slice store record, scope branch, or pull request.
+An ad-hoc review offers to fix its findings inline, on a `review-fix/` branch, when the fix of each Critical and
+Important one is small work.
+
+Over a commit range, `/superdev:document` corrects stale docs and code comments anywhere in the repository. It lists the
+corrections your scope did not cause apart. It gives them their own commit, unless their file also holds a correction the
+scope caused.
 
 ### Questions in prose
 
@@ -162,9 +172,39 @@ project alone. The rule removes the card from all of Claude Code: from superdev,
 Claude Code's own questions.
 
 In prose, the ship question names `Yes, ship it` as the reply to type. A typed `/superdev:ship <slug>` also
-merges. The typed yes option counts in the session that asked the question. A typed "yes" or any other wording merges
-nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
+merges. The typed yes option counts in the session that asked the question. A sentence of your own that approves the merge
+counts too ([Approving a merge](#approving-a-merge)). In a conductor session, type the participant's yes
 option exactly as the question shows it.
+
+### Approving a merge
+
+A scope's pull request merges only after you approve it. On an attended run you can approve in each of these ways:
+
+- Answer the ship question with `Yes, ship it`, on its card or typed.
+- Type `/superdev:ship <slug>` once the pull request is open.
+- Say it in your own words, from `/superdev:implement` on. For example, type `/superdev:implement #12 and ship it once CI is
+  green`, or `yes, ship it when the review is clean` while a step runs.
+
+superdev records an approval in your own words at once. An approval in the message that starts
+`/superdev:implement` is recorded once the run exists. superdev shows you the message it recorded, the run, the
+deploy posture, the deploy targets, the anchor's deploy line, and the named CI checks. The run then asks no ship
+question. An approval given before the pull request opens lets `/superdev:submit-pr` start ship. An approval that
+answers a ship question, or asks for ship in plain words, starts it then. The pull request merges after its gates.
+Ship asks once more when one of those terms has changed, and when an unresolved defect stands.
+
+An approval counts only when it is clear. A question, a plan for later, pasted text, or a condition that superdev does not
+check records nothing. superdev says so when it is in doubt, and the ship question then comes. The conditions superdev checks
+are a green review, a named CI check, and the full test suite where ship takes it. One message approves one run
+once.
+
+To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every
+approval of that run, and a new approval counts again. The consent `/superdev:afk` gives stays, and superdev tells
+you so. A run under a conductor is stopped in the conductor. While a step runs in the foreground, your message can
+reach superdev only after the step returns. Interrupt the run to stop a merge at that moment. superdev tells you
+when the merge may already have landed.
+
+An unattended run and a conducted run do not read an approval in your own words. A superdev release without this feature
+ignores a withdrawal, so do not continue a run on such a release after you withdrew an approval.
 
 ### Running afk
 

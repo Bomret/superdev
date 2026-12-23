@@ -6,8 +6,9 @@
 # Target architecture — the form and the deep-module vocabulary
 
 A repository's **Target architecture** (`CONTEXT.md`) lives in `docs/architecture.md`. This file states its form and
-the vocabulary its readers share. `/superdev:plan` writes the file by this form, and every other reader judges a file
-by it (ADR 0323).
+the vocabulary its readers share. `/superdev:plan` writes the file by this form, the doc pass corrects its dead paths and
+its Divergences part (`doc-pass.md`'s **The target architecture**), and every other reader judges a file by it (ADR
+0323, ADR 0347).
 
 ## The form
 

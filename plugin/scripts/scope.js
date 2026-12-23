@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent pending` and `consent record` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -71,6 +71,9 @@ const libScopeCheckout = () => require('../lib/scope-checkout.js');
 const libDenial = () => require('../lib/denial.js');
 const libConsent = () => require('../lib/consent.js');
 const libConsentRecord = () => require('../lib/consent-record.js');
+const libConsentQuote = () => require('../lib/consent-quote.js');
+const libConsentTerms = () => require('../lib/consent-terms.js');
+const libConsentWithdraw = () => require('../lib/consent-withdraw.js');
 const libMerge = () => require('../lib/merge.js');
 const libOptions = () => require('../lib/options.js');
 const libRunLock = () => require('../lib/run-lock.js');
@@ -159,7 +162,7 @@ function writtenRoot(verb, args) {
   const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
-    || (verb === 'consent' && rest[0] === 'pending')
+    || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
     || (verb === 'check' && rest[0] === 'after')
     || (verb === 'reviewed' && (rest[0] === 'set' || rest[0] === 'clear'))
     || (verb === 'covered' && (rest[0] === 'set' || rest[0] === 'advance'))
@@ -568,9 +571,12 @@ function run(argv, cwd, stdinJson) {
       libDenial().verbDenial(root, args);
       break;
     }
-    // `consent --root` reads the run trace, its digest, and the afk record and writes nothing: the merge consent kind, `typed`, `yes`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334, INV-0196).
+    // `consent --root` reads the run trace, its digest, and the afk record and writes nothing: the merge consent kind, `typed`, `yes`, `quoted`, `carried`, `afk`, or `none` (ADR 0268, ADR 0334, INV-0196).
     // `consent pending` writes one `consent` trace record registering a ship question as pending. `consent record` reads the `consent` hook's input on stdin and, only for an answer
     // or typed command the session's transcript shows (looking again for `--wait` seconds, as Claude Code writes the transcript after the hook), writes one `consent` trace record under the run lock; it fails silent and exits 0 (ADR 0334).
+    // `consent quote` writes one `consent` trace record for a message the session's transcript shows the operator typed, and refuses otherwise (ADR 0345, INV-0271).
+    // `consent terms` compares the deploy and CI terms at the scope branch's tip with those of the standing quoted consent and writes nothing (INV-0196).
+    // `consent withdraw` writes one `consent` trace record that ends every consent standing on the run (ADR 0345, INV-0117, INV-0271).
     case 'consent': {
       if (args[0] === 'record') {
         args.shift();
@@ -579,15 +585,17 @@ function run(argv, cwd, stdinJson) {
         libConsentRecord().verbConsentRecord(stdinJson, Number.isFinite(wait) ? wait : 0);
         break;
       }
-      const pending = args[0] === 'pending';
-      if (pending) args.shift();
+      const sub = ['pending', 'quote', 'withdraw', 'terms'].includes(args[0]) ? args.shift() : null;
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`consent: --root "${root}" is not a directory`);
-      if (pending) libConsentRecord().verbConsentPending(root, args);
+      if (sub === 'pending') libConsentRecord().verbConsentPending(root, args);
+      else if (sub === 'quote') libConsentQuote().verbConsentQuote(root, args);
+      else if (sub === 'withdraw') libConsentWithdraw().verbConsentWithdraw(cwd, root, args);
+      else if (sub === 'terms') libConsentTerms().verbConsentTerms(cwd, root, args);
       else libConsent().verbConsent(cwd, root, args);
       break;
     }
-    // `merge` is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254): it reads the scope's consent and runs the base branch's pinned-merge script under `sh`, and writes no run file.
+    // `merge` is the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254): it reads the scope's consent and runs the base branch's pinned-merge script under `sh`, and marks the script's start in the run trace.
     case 'merge': {
       const root = path.resolve(cwd, takeRoot(args));
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`merge: --root "${root}" is not a directory`, { exitCode: 2 });
@@ -663,7 +671,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--yes', '--wait', '--title-file', '--deadline'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.

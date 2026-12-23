@@ -1,6 +1,6 @@
 ---
 name: ship
-description: Start only when the operator typed it, asked for it, said yes to a ship question, a clean review or document pass at `submitted` started it under carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the merge verb — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
+description: Start only when the operator typed it, asked for it, said yes to a ship question, submit-pr or a clean review or document pass at `submitted` started it under quoted or carried consent, or submit-pr started it under afk consent with `--unattended`: merge a superdev scope's pull request, pinned to the tested head, through the merge verb — apply the repository's deploy posture to the merge, then hand off to `/superdev:verify-ship`, to `/superdev:wrap-up` when nothing is left to verify, or to `/superdev:plan` when a criterion needs a repair. Run it once `/superdev:submit-pr` has opened the pull request and it has been reviewed.
 argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this repo)]  [--unattended | --conducted]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "[<anchor reference> | <scope>  (empty = the only run in this rep
 
 ## Role and terms
 
-Applies to every start. This command runs as the `superdev:ship-step` agent (ADR 0333). You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `ship`, and act on its step marker. The agent's own body states the step: its consent check, its gates, its merge through `scope.js merge`, and its waits. Read no part of it here. The consent decides every merge, so a start the operator did not type, ask for, or answer a ship question for merges nothing.
+Applies to every start. This command runs as the `superdev:ship-step` agent (ADR 0333). You are the main loop: you resolve the scope, dispatch the agent through `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md` with `step` `ship`, and act on its step marker. The agent's own body states the step: its consent check, its gates, its merge through `scope.js merge`, and its waits. Read no part of it here. The consent decides every merge, so a start with no recorded consent merges nothing.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
 
@@ -31,5 +31,6 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 **The dispatch.** Applies once one run root is resolved. Capture `<run-root>`, and dispatch `superdev:ship-step` per `step-dispatch.md`'s `## The dispatch`, with the scope reference as `arguments:`, the posture, and `start:`: `typed` where the operator typed `/superdev:ship`, `asked` where the operator asked for it in plain words or another session's brief started it, and `chained` for every other start. Pass no brief text on.
 
-- **The ship question.** The agent ends `step: ship-question <line>` where it holds no consent on an `asked` start, and on a conducted start. The step agent registers it before the marker, with the yes label `Yes, ship it`. `step-dispatch.md`'s `## The ship question` asks it, and its **The answer** states how the operator's yes, on its card or typed, reaches the merge.
+- **An `asked` start in the operator's plain words.** On an attended run, take `${CLAUDE_PLUGIN_ROOT}/references/merge-approval.md`'s **A ship start in plain words** before the dispatch.
+- **The ship question.** The agent ends `step: ship-question <line>` where it holds no consent on an `asked` start, and on a conducted start. The step agent registers it before the marker, with the yes label `Yes, ship it`. `step-dispatch.md`'s `## The ship question` asks it, and its **The answer** states how the operator's yes, on its card, typed, or in their own words, reaches the merge.
 - **The routes.** The agent ends `step: next verify-ship <scope>` or `step: next wrap-up <scope>`, which **A next** dispatches, or prints `/superdev:plan` and ends `step: done shipped`.

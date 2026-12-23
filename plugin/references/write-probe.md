@@ -7,8 +7,16 @@ the steps in order, and act on the outcome as the sections below state.
 ## When it runs
 
 **Once, before the first write.** Applies to every citing command. Probe once per invocation, at its start, before any
-write under the main working tree through `Edit`, `Write`, `node`, or `git`, and before any slice-store write. The
-citing skill names the exact point.
+write under the main working tree through `Edit`, `Write`, `node`, or `git` other than **The earlier bookkeeping**, and
+before any slice-store write. The citing skill names the exact point.
+
+**The earlier bookkeeping.** Applies to the writes `scope.js` makes under the main working tree before the probe. A
+refused probe leaves each to its own rule:
+
+- **The pre-run lock** of `/superdev:plan` and `/superdev:brainstorm`, with the `.superdev/` line its `prerun write` adds
+  to `.gitignore` when absent.
+- **The after-step baseline** the main loop records in the run root before it dispatches a step agent on a live run
+  (`step-dispatch.md`'s **The after-step pair**).
 
 **A branch that writes.** Applies to a command that writes under the main working tree only on a branch. Probe when the
 operator or the run chooses that branch, before its first write. One verdict holds for every later branch of the same
@@ -43,8 +51,9 @@ guard, the permission mode, the classifier, a hook, or the operator means this s
 working tree. Quote the refusal's reason, name the resolved `<main>`, and name the command with its arguments to run
 from a session whose working directory is `<main>`. Name no desktop-app menu or setting.
 
-**The stop.** Applies to a command that probes at its start. Stop before any write under the main working tree, run no
-step closer, and write no status, label, claim, or comment to the slice store. End the stop by its posture:
+**The stop.** Applies to a command that probes at its start. Make no further write under the main working tree except
+the removal of the pre-run lock, run no step closer, and write no status, label, claim, or comment to the slice store.
+End the stop by its posture:
 
 - **Attended and chained** → end on the Next block (`response-shapes.md`'s `## The Next block`) with a `Blocked:`
   line carrying the refusal. The fence holds the same command, to run from `<main>`.

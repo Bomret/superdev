@@ -7,7 +7,7 @@
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { bulletValue, parseRemote } = require('./remote.js');
-const { readPosture } = require('./route.js');
+const { readPosture } = require('./deployment-doc.js');
 const { verificationCommandsOf } = require('./verification.js');
 
 // The `Base branch:` bullet's value: a leading backtick span, trimmed, or else the whole value where it is one bare token once

@@ -1,7 +1,8 @@
 'use strict';
 
-// merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it reads the
-// operator's consent for the scope, refuses under a conductor's stop, and runs the pinned-merge script of the base branch's
+// merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it refuses
+// a run that is not at `submitted` or is under a conductor's stop. It reads the operator's consent for the scope as its last check. It marks
+// in the run trace that its script starts (`merging`), and that an exit surely merged nothing (`unmerged`). It runs the pinned-merge script of the base branch's
 // (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
 // `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
 // message); 4 no answer (the script's exit 4, or a run a signal ended); 1 any other failure; 2 refused before the script ran.
@@ -13,7 +14,10 @@ const { fail } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { drivePath } = require('./drive-path.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
-const { consentKind, conductedBy } = require('./consent.js');
+const { consentKind, conductedBy, conductorHolds } = require('./consent.js');
+const { withRunLock } = require('./run-digest.js');
+const { checkRun } = require('./run-check.js');
+const { appendTrace } = require('./trace-log.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
@@ -78,8 +82,10 @@ function stopInForce() {
   }
 }
 
-// `merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path>`.
+// `merge --root <run-root> --session <uuid> --sha <tested-tip> --title-file <path> [--unattended]`. `--unattended` reads no quoted consent (ADR 0345).
 function verbMerge(cwd, root, args) {
+  const unattended = args.includes('--unattended');
+  if (unattended) args.splice(args.indexOf('--unattended'), 1);
   const session = takeOption(args, '--session', 'merge: ');
   const sha = takeOption(args, '--sha', 'merge: ');
   const titleFile = takeOption(args, '--title-file', 'merge: ');
@@ -89,18 +95,12 @@ function verbMerge(cwd, root, args) {
   if (titleFile === undefined) refuse('--title-file needs the path of the pull request title');
   const scope = path.basename(root);
 
-  const kind = consentKind(cwd, root, session);
-  if (kind === 'none') {
-    refuse(`no recorded consent for scope ${scope}; nothing merged. Give consent with /superdev:ship ${scope}`);
-  }
-  // Residual (INV-0221): this judges the kind alone. That the yes is one no earlier ship step used rests on the ship step's `consent --conducted` read.
-  if (kind !== 'yes' && conductedBy(root, session)) {
-    refuse(`a conducted run merges only on the operator's relayed yes to its ship question, and scope ${scope} reads ${kind}; nothing merged`);
-  }
   if (stopInForce()) refuse(`a conductor's stop is in force for scope ${scope}; nothing merged`);
 
   let ledger;
   try { ledger = fs.readFileSync(path.join(root, 'ledger.md'), 'utf8'); } catch { refuse(`${root} holds no readable ledger`); }
+  const stage = readLedgerHeader(ledger, 'Stage');
+  if (stage !== 'submitted') refuse(`scope ${scope} is at stage ${stage || 'none'}, and a pull request merges only at submitted; nothing merged`);
   const branch = readLedgerHeader(ledger, 'Branch');
   const pr = /^#?(\d+)$/.exec(readLedgerHeader(ledger, 'PR') || '');
   if (!branch) refuse('the ledger names no scope branch');
@@ -125,18 +125,41 @@ function verbMerge(cwd, root, args) {
   try { title = fs.readFileSync(path.resolve(cwd, drivePath(titleFile)), 'utf8').replace(/\r?\n$/, ''); } catch { refuse(`--title-file "${titleFile}" cannot be read`); }
   if (title.includes('\0')) refuse('the title holds a NUL byte');
 
+  // The consent read and the mark that the script starts share one hold of the run lock, which a withdrawal takes too. A withdrawal that lands
+  // before the read makes this refuse. One that lands after the mark says that the merge may have landed.
+  withRunLock(root, () => {
+    const kind = consentKind(cwd, root, session, { quoted: !unattended });
+    if (kind === 'none') {
+      refuse(`no recorded consent for scope ${scope}; nothing merged. Give consent with /superdev:ship ${scope}`);
+    }
+    // Residual (INV-0221): this judges the kind alone. That the yes is one no earlier ship step used rests on the ship step's `consent --conducted` read.
+    if (kind !== 'yes' && (conductedBy(root, session) || (kind === 'quoted' && conductorHolds(root)))) {
+      refuse(`a conducted run merges only on the operator's relayed yes to its ship question, and scope ${scope} reads ${kind}; nothing merged`);
+    }
+    // The digest check reseals an edited trace, so it follows the consent read, which gives an edited trace no consent.
+    checkRun(root);
+    if (!appendTrace(root, { kind: 'consent', op: 'merging' })) refuse('the run trace cannot be written; nothing merged');
+  });
+  const unmerged = () => appendTrace(root, { kind: 'consent', op: 'unmerged' });
+
   const ran = spawnSync('sh', ['-c', script, 'sh', pr[1], sha, title], {
     cwd: main, stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8', timeout: SCRIPT_BOUND_MS, maxBuffer: OUTPUT_BOUND, killSignal: 'SIGKILL', windowsHide: true,
   });
   // A child that started and was ended (timeout, output past the bound) carries no verdict: it reads as no answer below.
-  if (ran.error && !ran.pid) fail(`merge: failed: the script could not start (${ran.error.code || ran.error.message})`, { exitCode: 1 });
+  if (ran.error && !ran.pid) {
+    unmerged();
+    fail(`merge: failed: the script could not start (${ran.error.code || ran.error.message})`, { exitCode: 1 });
+  }
   const said = oneLine(ran.stdout || '');
   const err = oneLine(ran.stderr || '');
   if (ran.status === 0) {
     console.log(`merge: merged #${pr[1]} at ${sha}`);
     return;
   }
-  if (ran.status === 3) fail(`merge: host-refused #${pr[1]}: ${said || err || 'no message'}`, { exitCode: 3 });
+  if (ran.status === 3) {
+    unmerged();
+    fail(`merge: host-refused #${pr[1]}: ${said || err || 'no message'}`, { exitCode: 3 });
+  }
   if (ran.status === null || ran.status === 4) fail(`merge: no-answer for #${pr[1]}: the host did not answer; read the pull request's merged state${said ? ` (${said})` : ''}`, { exitCode: 4 });
   fail(`merge: failed #${pr[1]}: the script exited ${ran.status}${said || err ? `: ${said || err}` : ''}`, { exitCode: 1 });
 }

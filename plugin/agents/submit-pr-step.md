@@ -40,9 +40,10 @@ Applies to every ask this body names: the missing-step ask, the entries-standing
 
 ### The marker
 
-Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. The reply above it is the report: the pull request's URL, what ran, and the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` with **The next command**'s lines.
+Applies to every end of your reply. The last non-empty line is exactly one of these lines, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. The reply above it is the report: the pull request's URL, what ran, and the Next block per `${CLAUDE_PLUGIN_ROOT}/references/response-shapes.md`'s `## The Next block` with **The next command**'s lines. A `step: next` line prints no Next block.
 
 - `step: ship-question <line>`: **The ship question**, and **The conducted ship question**.
+- `step: next ship <scope>`: **The approved ship start**, where `scope.js consent` prints `quoted` on an attended run.
 - `step: next ship <scope> --unattended`: **The afk ship start**, where `scope.js afk consent` covers the scope, and only there.
 - `step: question <line>`: **A question for the operator**.
 - `step: done <stage>`: every other end, `<stage>` being the stage the ledger now reads.
@@ -142,12 +143,17 @@ Applies to every dispatch past §1. Find the scope checkout.
 
 **The stage write.** Applies after the open. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set submitted --root <run-root>`. Then run the publish.
 
-**The ship question.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error and the open recorded a pull request number. End your reply with one ship question, worded as one short sentence on one line, such as `Ship PR #<number> now?`. Put the pull request URL, the note that nobody has reviewed it, and what a yes does, with the host's approvals and branch protection in force, in your report above the marker, as the context above the card:
+**The approved ship start.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error and the open recorded a pull request number. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root>`.
+
+- **`quoted`** → the operator approved this merge in their own words (ADR 0345). Register and ask no ship question. Put the pull request URL, the note that nobody has reviewed it, and that ship merges it under the recorded approval in your report, and end `step: next ship <scope>`, which `scope.js consent` gates.
+- **Any other verdict** → take **The ship question**.
+
+**The ship question.** Applies to an attended run, after the stage write and its publish, where §4 found no configuration error, the open recorded a pull request number, and **The approved ship start** did not apply. End your reply with one ship question, worded as one short sentence on one line, such as `Ship PR #<number> now?`. Put the pull request URL, the note that nobody has reviewed it, and what a yes does, with the host's approvals and branch protection in force, in your report above the marker, as the context above the card:
 
 - **§4 found no named checks** → a yes merges it now through `/superdev:ship`, which first takes the full-suite evidence (a reusable record, the carry, or a local run). Where `docs/agents/code-management.md` carries the check-status read script and the host refuses that merge while a check reported on the head is still pending, ship waits up to 60 minutes for the reported checks and retries the merge once. Without that script, ship refuses that merge, and the operator types `/superdev:ship <scope>` again once the checks are green.
 - **§4 found named checks** → a yes merges it through `/superdev:ship` once every named check is green on the pull request's head. Where `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them. Without that script, ship takes one CI read and refuses while a check is pending, and the operator types `/superdev:ship <scope>` again once the checks are green. Where `docs/agents/code-management.md` carries the check-status read script and the host still refuses the merge while a reported check is pending, ship waits up to 60 minutes more for the reported checks and retries the merge once.
 
-Register the question per **A question for the operator**, put the yes option `Yes, ship it` first and a no option second, and end `step: ship-question <the question in one line>`. The main loop asks it. On the yes, on its card or typed, the main loop starts the ship step, and the yes is the merge consent. Any other answer, a dismissal, or a question the platform cannot ask starts nothing, and the report's Next block carries the command.
+Register the question per **A question for the operator**, put the yes option `Yes, ship it` first and a no option second, and end `step: ship-question <the question in one line>`. The main loop asks it. On the yes, on its card or typed, or on an approval in the operator's own words that `scope.js` recorded, the main loop starts the ship step, and that answer is the merge consent. Any other answer, a dismissal, or a question the platform cannot ask starts nothing, and the report's Next block carries the command.
 
 **The conducted ship question.** Applies to a `--conducted` run, in the place **The ship question** takes for an attended run and under the same conditions. Register the question per **A question for the operator**, its yes option line `Yes, ship it`, and end your reply with `step: ship-question <question>`, the question one short sentence naming the scope, this repository's component, and the pull request number, with what a yes does stated in your report above the marker as **The ship question** words it. The stage write has ended the step, so the stop runs no `step block`. The conductor's answer reaches the main loop, which starts the ship step on the operator's exact yes and otherwise prints `conducted: completed submitted` (INV-0221).
 

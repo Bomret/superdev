@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0345](0345-a-merge-approval-in-the-operators-own-words-is-recorded-with-transcript-proof.md),
+which adds an approval in the operator's own words beside the fixed label.
+
 **Amends:** [ADR 0338](0338-a-question-goes-on-the-card-only-when-it-fits-a-click.md), whose decision 5 has the ship
 question name a typed `/superdev:ship <slug>` as the yes and records no typed reply equal to a yes label: the ship
 question's registered yes label `Yes, ship it` now counts typed. [ADR 0334](0334-the-merge-is-the-one-enforced-act-and-no-hook-reads-command-text.md),

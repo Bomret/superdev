@@ -81,6 +81,9 @@ without the marker its **The marker** states as no target.
 **Target contradiction.** Applies to every review dispatch whose subject holds a marked target. Flag added or changed
 code that contradicts the target as an Important finding naming the target's row: a dependency edge the target lacks,
 logic in a module whose responsibility excludes it, a seam bypassed, changed code inside a divergence that keeps the
-code-today pattern, or a divergence row removed by a slice its Migrate-by cell does not name. A seam with one adapter
-stays the **Single-adapter seam** smell's one finding, never a second one here. A subject with no marked target draws
-no target finding.
+code-today pattern, or a divergence row removed by a slice its Migrate-by cell does not name. A subject with no marked
+target draws no target finding.
+
+- **A removed row whose Migrate-by cell was empty** → no finding where the row was false or the code no longer diverges
+  there (INV-0246).
+- **A seam with one adapter** → the **Single-adapter seam** smell's one finding, never a second one here.

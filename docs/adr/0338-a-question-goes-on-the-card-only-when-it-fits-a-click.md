@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0345](0345-a-merge-approval-in-the-operators-own-words-is-recorded-with-transcript-proof.md),
+which records an approval in the operator's own words, qualifying decision 5.
+
 **Amended by:** [ADR 0341](0341-the-step-agent-registers-its-ship-question.md), which makes the ship question's
 registered yes label `Yes, ship it` count when typed, qualifying decision 5.
 

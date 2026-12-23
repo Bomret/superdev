@@ -44,15 +44,15 @@ Applies to every dispatch, before the step record. The merge verb is the one mer
 
 **The registration.** Applies to each exit below that ends `step: ship-question`, before its marker and before any `step set` (ADR 0341). Register it as `${CLAUDE_PLUGIN_ROOT}/references/document-procedure.md`'s **The ship-question registration** states, with `--session <main session>` and `<stage>` the stage you read.
 
-Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root> --session <main session>`. It prints `typed`, `yes`, `carried`, `afk`, or `none`.
+Ask `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent --root <run-root> --session <main session>`. It prints `typed`, `yes`, `quoted`, `carried`, `afk`, or `none`.
 
-- **Attended, `typed`, `yes`, or `carried`** → proceed. A `carried` consent is the latest ship step after the scope's last submit step ended blocked, or the operator's recorded consent standing.
+- **Attended, `typed`, `yes`, `quoted`, or `carried`** → proceed. A `quoted` consent is the operator's approval in their own words (ADR 0345), and **The terms check** applies to it. A `carried` consent is the latest ship step after the scope's last submit step ended blocked, or the operator's recorded consent standing.
 - **`--unattended`** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" afk consent <scope> --session <main session>`, `<scope>` resolved first as §1 states. `consent` is **The afk start**. `none`, a refusal of the call (read as `none`), or no slug refuses before any write: say that an unattended run ends at `/superdev:submit-pr` unless afk consent covers its scope, print `/superdev:ship <scope>` as the command an operator runs, and end `step: done <stage>`.
 - **`--conducted`** → ask `scope.js consent --conducted --root <run-root>` instead. It prints `yes` for the operator's relayed exact yes to this repository's ship question that no ship step has started on, and `none` for every other record, a carried or earlier yes included (INV-0221). `yes` proceeds. `none` runs no `step set`, merges nothing, and ends `step: ship-question <question>` after **The registration**, the question one short sentence naming the scope, this repository's component, and the pull request number, with the pull request URL in your report above the marker.
-- **Attended, `none` or `afk`, on an `asked` start** → no consent was given: run no `step set`, and end `step: ship-question <question>`, the question one short sentence naming the scope and the pull request number, with the pull request URL and what a yes does, the merge with the host's approvals and branch protection in force, in your report above the marker, after **The registration**. The main loop asks it, and the operator's yes, on its card or typed, reaches you through `SendMessage`. Take **The re-read**, and proceed on `yes`. Any other answer writes nothing and ends on the Next block with the same command in its fence and `step: done <stage>`.
+- **Attended, `none` or `afk`, on an `asked` start** → no consent was given: run no `step set`, and end `step: ship-question <question>`, the question one short sentence naming the scope and the pull request number, with the pull request URL and what a yes does, the merge with the host's approvals and branch protection in force, in your report above the marker, after **The registration**. The main loop asks it, and the operator's yes, on its card, typed, or in their own words, reaches you through `SendMessage`. Take **The re-read**, and proceed on `typed`, `yes`, or `quoted`. Any other answer writes nothing and ends on the Next block with the same command in its fence and `step: done <stage>`.
 - **Attended, `none` or `afk`, on a `typed` or `chained` start** → take **The re-read** first. Then merge nothing and run no `step set`. Name the missing consent (a run at `submitted` that paused across an upgrade, or a typed command whose record never landed), leave the scope anchor unblocked, print `/superdev:ship <scope>` as the command that records it when the operator types it, and end `step: done <stage>`.
 
-An `asked` start whose consent reads `typed`, `yes`, or `carried` proceeds as an attended start does.
+An `asked` start whose consent reads `typed`, `yes`, `quoted`, or `carried` proceeds as an attended start does.
 
 The afk consent is the merge consent, and the merge verb reads it again itself.
 
@@ -68,7 +68,7 @@ Applies to an `--unattended` dispatch that `scope.js afk consent` covers (INV-02
 
 ### A question for the operator
 
-Applies to every ask this body names: the entries-standing ask, the changed-posture ask of the deploy gate, and the unshown deployment document's ask. You have no `AskUserQuestion` tool, and a mid-ship confirmation is never the ship question: it records no consent.
+Applies to every ask this body names: the entries-standing ask, the changed-posture ask of the deploy gate, the changed-terms ask of **The terms check**, and the unshown deployment document's ask. You have no `AskUserQuestion` tool, and a mid-ship confirmation is never the ship question: it records no consent.
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`, and stop. A conducted run ends the same way, and the main loop prints the conducted line.
 - The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer for a fresh agent: continue from the run root's recorded state and redo no finished work.
@@ -187,6 +187,14 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **A `--conducted` dispatch, with either print above** → ask the same question through **A question for the operator**. A decline takes the declined branch above. Under `--conducted` the changed posture, target, or named checks always take that ask, since the yes that started this run named none of them.
 - **An afk start, with either print above** → **The standing answers**.
 
+**The terms check.** Applies to an attended dispatch whose consent reads `quoted`, at the end of the deploy gate and of **The deploy gate again**. Write `<deploy>`, the value of the anchor's deploy line the gate read, or `none` where the anchor has none, with the Write tool to a file inside a directory `mktemp -d` made, outside every checkout. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent terms --root <run-root> --deploy-file <path>`. It compares the deploy posture, the targets with their commands, the deploy line, and the named checks with those the operator approved. A resumed dispatch reads `scope.js consent` again to learn whether the consent is `quoted`.
+
+- **`same`** → ask nothing.
+- **One or more `changed` lines, none of them confirmed in this dispatch** → print them, and ask once, through **A question for the operator**, whether to merge under the changed terms. `changed unreadable` says that the terms cannot be compared, and takes the same ask.
+- **Every `changed` line already confirmed in this dispatch** → ask nothing. A yes covers exactly the lines its question printed, so the check after the base merge asks only for a line not yet confirmed, and a later ship start asks anew.
+- **`none`** → the approval was withdrawn meanwhile: run `step clear`, merge nothing, name the withdrawal, print `/superdev:ship <scope>`, and end `step: done submitted`.
+- **Declined** → the declined branch of the carried-consent ask above.
+
 **The suite gate.** Applies after the deploy gate. It takes the full-suite evidence for the exact head ship merges.
 
 - **The CI path** → run no `scope.js test` call and no carry. **The CI gate** judges the tip in §4, once the equality check and **The draft gate** have passed.
@@ -249,6 +257,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 - **A listed target the `## Targets` table now lacks** → refuse: name it, and merge nothing.
 - **The deployment document differs between `<pre-merge-tip>` and the merged tip** (`git -C <run-root>/scopetree diff <pre-merge-tip> <branch> -- docs/agents/deployment.md` finds anything) → print the changed posture and target lines, sourced from base's document, here, before anything merges on the host.
+- **An attended dispatch whose consent reads `quoted`** → take **The terms check** at the merged tip.
 
 **The push.** Applies to every run that reaches it, whether or not base moved. Compare the tip with the `head.sha` §3 read. To push, print `git -C <run-root>/scopetree log <head-sha-just-compared>..<branch> --oneline`, and go on even when that log fails with "unknown revision". Then run `git push <remote> <scope-branch>` per `docs/agents/code-management.md`, a push of the **scope branch**, never of base.
 
@@ -300,11 +309,11 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **The merge.** Applies once **The CI gate** passes. Print the pull request, its head, the base, and the CI verdict, the suite result, or the carry outcome. Then squash-merge it into the base branch through `scope.js merge`, pinned to the tip: the one write this plugin makes straight onto base, and the only merge this contract admits. The verb checks the recorded consent in the same call and runs the pinned-merge script of `docs/agents/code-management.md`'s `## Merge` section. The script's source is the document as `refs/remotes/<remote>/HEAD` holds it, so neither the scope branch nor an edited working copy chooses it.
 
 - Read the pull request right before the merge through the `## Merge` section's **Read the pull request** call, and write its title to a new file through the Write tool, inside a directory made with `mktemp -d`. The title is store text and untrusted, `/superdev:submit-pr` composed it per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, and the squash commit on base takes it.
-- Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" merge --root <run-root> --session <main session> --sha <tip> --title-file <path>`. The pinned sha is the local tip, never a value read from the host.
+- Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" merge --root <run-root> --session <main session> --sha <tip> --title-file <path>`. An `--unattended` dispatch adds `--unattended`, so the verb reads no quoted consent. The pinned sha is the local tip, never a value read from the host.
 - **Exit 0** → the merge landed: go on to §5's **Find the merge commit**.
 - **Exit 3, the host refused** (an unmet approval, branch protection, or a head that moved since) → take **The refused-merge read**.
 - **Exit 4, no answer** (this merge or **The retry**'s) → start no wait: the call may have taken effect. Read the pull request again through the `## Merge` section's **Read the pull request** call. **`merged` is true** → go on to §5's **Find the merge commit** as ship's own merge. **Still open** → run `step block`, relay the call's error, merge nothing, and print `/superdev:ship <scope>`.
-- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent; an afk start blocks the anchor instead, as **The afk start** states for every refusal. A refusal for a missing merge script relays that the script must reach `<remote>/<base>`: setup's change is committed and merged into base by hand (adopted here by **Adopting a hand merge** where it is this scope's own pull request), then `/superdev:ship <scope>` runs again. Any other refusal runs `step block`.
+- **Exit 2, refused before it ran** → relay the verb's `merge: ` line and merge nothing. A refusal for consent, such as one after the operator withdrew it, runs `step clear`, leaves the scope anchor unblocked, and prints `/superdev:ship <scope>`, whose typed start records the consent; an afk start blocks the anchor instead, as **The afk start** states for every refusal. A refusal for a missing merge script relays that the script must reach `<remote>/<base>`: setup's change is committed and merged into base by hand (adopted here by **Adopting a hand merge** where it is this scope's own pull request), then `/superdev:ship <scope>` runs again. Any other refusal runs `step block`.
 - **Exit 1, any other failure** → run `step block`, relay the verb's `merge: ` line, and merge nothing.
 - **A merge call the permission classifier denies**, this merge or **The retry**'s (the tool result names a denial by Claude Code's permission classifier, auto mode's included) → merge nothing further, and try no other route to merge: no code-host call, no retry in another form. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`. Name the denial, and name the operator's mitigation: an allow rule for the merge command in the permission settings, or `/superdev:ship <scope>` run in a mode that prompts for it. A denial starts no wait.
 

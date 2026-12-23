@@ -282,6 +282,32 @@ test('A pending record with no session records nothing for a typed yes and yes f
   assert.strictEqual(verdict(roots.alpha), 'yes', 'its card answer');
 });
 
+test('A shipped run\'s pending question takes no card answer and no conducted yes.', () => {
+  const { top, roots } = repo([['alpha', 'shipped'], ['beta', 'closed']]);
+  pending(roots.alpha);
+  answered(top, { [QUESTION]: YES });
+  fs.writeFileSync(path.join(roots.beta, 'run.lock'), `conducted ${MAIN}\n`);
+  pending(roots.beta);
+  prompted(top, YES, [typedText(YES)]);
+  assert.strictEqual(verdict(roots.alpha), 'none', 'card');
+  assert.strictEqual(verdict(roots.beta), 'none', 'conducted');
+});
+
+test('A damaged or unwritable used-message memory records no yes, typed or card, and a typed ship still records.', () => {
+  for (const damage of [(file) => fs.writeFileSync(file, '{'), (file) => fs.mkdirSync(file)]) {
+    const { top, roots } = attended(['alpha']);
+    const used = path.join(top, '.superdev', 'consent', 'used.json');
+    fs.mkdirSync(path.dirname(used), { recursive: true });
+    damage(used);
+    pending(roots.alpha);
+    prompted(top, YES, [typedText(YES)], { session_id: SESSION });
+    answered(top, { [QUESTION]: YES });
+    assert.strictEqual(verdict(roots.alpha), 'none');
+    prompted(top, '/superdev:ship alpha', [typedEntry('/superdev:ship', 'alpha')]);
+    assert.strictEqual(verdict(roots.alpha), 'typed');
+  }
+});
+
 test('The exact yes label typed outside a conducted run from another session records nothing.', () => {
   const { top, roots } = attended(['alpha']);
   pending(roots.alpha);
@@ -455,6 +481,73 @@ test('The consent record kind is a trace kind `trace --kind consent` filters.', 
   pending(roots.alpha);
   const r = call(['trace', '--kind', 'consent', '--root', roots.alpha]);
   assert.match(r.out, /"kind":"consent","op":"pending","question":"Ship #12 now\? Nobody has reviewed it\.","yes":"Yes, merge it"/);
+});
+
+// Preloaded into a spawned `consent record`: writes the file `FIRST_READ_MARK` names once the verb has read the transcript `FIRST_READ_OF` the first time.
+const tap = path.join(dir, 'first-read.js');
+fs.writeFileSync(tap, `const fs = require('fs');
+const { openSync, closeSync } = fs;
+let seen;
+fs.openSync = (file, ...rest) => { const fd = openSync(file, ...rest); if (file === process.env.FIRST_READ_OF) seen = fd; return fd; };
+fs.closeSync = (fd) => { closeSync(fd); if (fd === seen) fs.writeFileSync(process.env.FIRST_READ_MARK, ''); };
+`);
+
+// A typed yes label as the hook meets it: the verb starts on a transcript holding `before`, and the prompt's own entry is written after the verb's first read.
+async function promptedLate(top, before) {
+  const file = transcript(top, SESSION, ...before);
+  const mark = path.join(dir, `mark${n++}`);
+  const child = cp.spawn(process.execPath, ['--require', tap, require('./scope-setup').scopePath, 'consent', 'record', '--wait', '60'],
+    { cwd: top, stdio: ['pipe', 'ignore', 'ignore'], env: { ...process.env, FIRST_READ_OF: file, FIRST_READ_MARK: mark } });
+  const ended = new Promise((resolve) => child.on('exit', resolve));
+  child.stdin.end(JSON.stringify({ session_id: SESSION, cwd: top, hook_event_name: 'UserPromptSubmit', prompt: YES, transcript_path: file }));
+  while (!fs.existsSync(mark) && child.exitCode === null) await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.ok(fs.existsSync(mark), 'the verb read the transcript');
+  // A later millisecond than every entry before: the used-message memory matches an entry by its time too.
+  for (const t = Date.now(); Date.now() === t;);
+  const own = typedYes(`u${n++}`);
+  fs.appendFileSync(file, own + '\n');
+  assert.strictEqual(await ended, 0);
+  return own;
+}
+const typedYes = (uuid) => entry({ content: YES }, { uuid, timestamp: new Date().toISOString() });
+
+test('Two runs pending in one session, each answered in turn: the second yes records though the first is the newest entry when the hook starts.', async () => {
+  const { top, roots } = attended(['alpha', 'beta']);
+  pending(roots.alpha);
+  for (const t = Date.now(); Date.now() === t;);
+  pending(roots.beta);
+  const first = await promptedLate(top, []);
+  assert.strictEqual(verdict(roots.beta), 'yes');
+  assert.strictEqual(verdict(roots.alpha), 'none');
+  await promptedLate(top, [first]);
+  assert.strictEqual(verdict(roots.alpha), 'yes');
+});
+
+test('A conducted run\'s second ship question takes its yes though the earlier yes is the newest entry when the hook starts.', async () => {
+  const { top, roots } = repo([['alpha', 'submitted']]);
+  fs.writeFileSync(path.join(roots.alpha, 'run.lock'), `conducted ${SESSION}\n`);
+  pending(roots.alpha);
+  const first = await promptedLate(top, []);
+  assert.strictEqual(verdict(roots.alpha, ['--conducted']), 'yes');
+  // The ship step that started on the first yes blocks, and ship asks again.
+  for (const argv of [['step', 'set', 'ship'], ['step', 'block']]) assert.ok(call([...argv, '--root', roots.alpha], '', top).ok);
+  pending(roots.alpha);
+  assert.strictEqual(verdict(roots.alpha, ['--conducted']), 'none');
+  await promptedLate(top, [first]);
+  assert.strictEqual(verdict(roots.alpha, ['--conducted']), 'yes');
+});
+
+test('A used newest yes lets no older unused yes prove the answer.', () => {
+  const { top, roots } = attended(['alpha']);
+  pending(roots.alpha);
+  const older = typedYes('older');
+  for (const t = Date.now(); Date.now() === t;);
+  const newer = typedYes('newer');
+  const used = path.join(top, '.superdev', 'consent', 'used.json');
+  fs.mkdirSync(path.dirname(used), { recursive: true });
+  fs.writeFileSync(used, JSON.stringify({ used: [{ id: 'newer', at: JSON.parse(newer).timestamp }] }));
+  prompted(top, YES, [older, newer], { session_id: SESSION });
+  assert.strictEqual(verdict(roots.alpha), 'none');
 });
 
 // Claude Code runs a UserPromptSubmit hook before it writes the prompt to the transcript: `--wait` makes the check look again until the transcript shows it.

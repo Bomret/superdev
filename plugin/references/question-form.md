@@ -18,7 +18,7 @@
 
 **Context above the card.** Applies to every card. Put the context and the evidence in prose above the card, in the same message. The card carries the question and its options alone.
 
-**A registered question.** Applies to a question whose text a verb recorded before it is asked: the ship question, which the step agent registers with `scope.js consent pending` before its marker (ADR 0341). Ask that text unchanged, and use the recorded yes label `Yes, ship it` unchanged. The question is one short sentence and its labels are short, so it always fits a card. Asked in prose, where `AskUserQuestion` is absent or denied, its yes is `Yes, ship it` typed as the reply.
+**A registered question.** Applies to a question whose text a verb recorded before it is asked: the ship question, which the step agent registers with `scope.js consent pending` before its marker (ADR 0341). Ask that text unchanged, and use the recorded yes label `Yes, ship it` unchanged. The question is one short sentence and its labels are short, so it always fits a card. Asked in prose, where `AskUserQuestion` is absent or denied, its yes is `Yes, ship it` typed as the reply. On an attended run, read an answer in other words by `merge-approval.md` before it counts as a no.
 
 ## No card
 
