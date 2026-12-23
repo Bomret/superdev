@@ -650,34 +650,35 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   session, is a prompt equal to the pending yes label after the same trim, from the session that pending record names, where that record
   is the newest active one naming the session and the transcript shows the prompt as a typed entry written since it (INV-0266). A pending
   record with no session names none. A pending question of a run at `shipped` or `closed` takes no answer. A `yes` lists its transcript entry
-  in the used-message memory before it is written, under that memory's lock and then the run's, and is not written where the memory is
+  in the used-message memory before it is written, under that memory's lock and then the run's. It is not written where the memory is
   damaged or cannot be written. A `typed` record leaves the memory alone. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
   again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009). For a `yes`, the newest
   matching entry alone proves it. Where that entry is already listed as used, the verb keeps looking for the prompt's own
   entry, and an older matching entry proves nothing. That read takes no lock, and the check under the lock decides.
 - **`consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>`** writes a `consent` record of `op` `record` and source
   `quoted` (ADR 0345, INV-0271). The file holds the operator's whole message. The verb records it only where the session's transcript
-  holds an equal message or own-words card answer the operator typed, and looks again for up to 3 seconds. It finds the transcript by
+  holds an equal message or own-words card answer the operator typed. It looks again for up to 3 seconds. It finds the transcript by
   session id under the projects of the main working tree, its ancestors, and its worktrees. A session started in a subdirectory of a checkout
   counts where the `cwd` its entries record names that project and lies in this repository. The record holds the entry's id and time, the
-  terms the approval covers, and no message text. It refuses a run a conductor holds, a stage outside `implementing` to `submitted`, a typed `/superdev:ship`, the yes label of a
-  ship question that stood in that session when it was typed on a run that is neither `shipped` nor `closed`, a message already used, and one older than the last withdrawing event. A used message is listed in
+  terms the approval covers, and no message text. It refuses a run a conductor holds and a stage outside `implementing` to `submitted`.
+  It refuses a typed `/superdev:ship`. It refuses the yes label typed in that session while a ship question stood on a run that is
+  neither `shipped` nor `closed`. It refuses a message already used and one older than the last withdrawing event. A used message is listed in
   `<main working tree>/.superdev/consent/used.json`, by id and time, and stays listed after the run closes. The verb takes that
   directory's lock before the run lock. Where the digest cannot be written after the append, the verb appends a `void` record, which cancels
   that quoted record and no other consent, and refuses.
 - **`consent terms --root <run-root> --deploy-file <path>`** compares the terms at the scope branch's tip with those of the standing quoted
   consent. The terms are the deploy posture, each deploy target with its command, the anchor's deploy line (the text of the `--deploy-file`
   file, store text that stays off the command line: the line, `none`, or `missing`), and the named CI checks. It prints `none` with no quoted consent standing, `same`, one `changed
-  <posture|targets|deploy|checks>` line per difference with the value before and after, or `changed unreadable`. It compares terms, so an
-  absent `deployment.md` is posture `absent` with no target, an absent `## CI` section is no named check, and the order of targets and
+  <posture|targets|deploy|checks>` line per difference with the value before and after, or `changed unreadable`. It compares terms. An
+  absent `deployment.md` is posture `absent` with no target, and an absent `## CI` section is no named check. The order of targets and
   checks changes nothing. `consent quote` reads the same terms, refuses where they cannot be read, records them, and prints them. The
   code lives in `plugin/lib/consent-terms.js`, over `deployment-doc.js`'s `postureOf` and `targetsOf` and `verification.js`'s `namedChecksOf`.
 - **`consent withdraw --root <run-root> --session <uuid>`** writes a `consent` record of `op` `withdraw`, which ends every `typed`, `yes`,
   `quoted`, and `carried` consent of the run in any ship state (ADR 0345, INV-0117, INV-0271). It asks for no transcript proof. A message
-  or answer counts again only where its own time is newer, `consent record`'s included, and no later `step block` or `step set ship`
+  or answer counts again only where its own time is newer, `consent record`'s included. No later `step block` or `step set ship`
   carries a consent the withdrawal ended. A pending ship question has to be registered again. The verb prints the kinds it ended, or that
-  none stood. It says that the merge may have landed where the stage reads `shipped` or `closed`, and where a `merging` record has no
-  `unmerged` record right after it. It says so where afk consent covers the run for `--session`, which it leaves standing. It refuses a run
+  none stood. It says that the merge may have landed where the stage reads `shipped` or `closed`. It
+  says the same where a `merging` record has no `unmerged` record right after it. It says so where afk consent covers the run for `--session`, which it leaves standing. It refuses a run
   a conductor holds and a trace that cannot be written.
 - `consent pending` and `consent record` live in `plugin/lib/consent-record.js`, `consent quote` in `plugin/lib/consent-quote.js`, and
   `consent withdraw` in `plugin/lib/consent-withdraw.js`. `plugin/lib/consent-used.js` holds the used-message memory `consent record` and

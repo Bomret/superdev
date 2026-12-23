@@ -36,7 +36,8 @@ docs to a knowledge base. It needs no other plugin.
   when a red result names no failed test file.
 - The chain continues through docs, pull request, merge, deploy, and verification. Each chain command starts
   the next one in the same turn at its clean exit. Implement runs on through review and document to
-  submit-pr. On an attended run, submit-pr asks once whether to ship. A yes runs on through ship,
+  submit-pr. On an attended run, submit-pr asks once whether to ship, unless you approved the merge ahead of
+  time. A yes runs on through ship,
   verify-ship, and wrap-up. Where CI checks are named, a yes merges once every named check is green. Where
   `docs/agents/code-management.md` carries the check-status read script, ship waits up to 60 minutes for them.
   Without that script, ship refuses while a check is pending, and you run `/superdev:ship <slug>` again once
@@ -52,7 +53,8 @@ docs to a knowledge base. It needs no other plugin.
   branch only through `scope.js merge`, which refuses without a recorded consent: your typed `/superdev:ship`,
   your yes to the ship question, your approval in your own words, carried consent, or afk consent. A hook on your
   answers and typed commands hands them to `scope.js consent record`. The main loop hands an approval in your own
-  words to `scope.js consent quote`, which records it only where the session transcript shows that you typed it. The main loop compares your main checkout's HEAD, status, git
+  words to `scope.js consent quote`. That verb records it only where the session transcript shows that you typed it.
+  The main loop compares your main checkout's HEAD, status, git
   configuration, refs, and worktree list before and after each step agent, and the pull request lists every
   difference as degraded. `scope.js` warns when a run's ledger, trace, or Definition-of-Done checklist was edited outside it. An agent that
   calls the code host's merge directly is not stopped, so branch protection on the host is the backstop.
@@ -183,19 +185,23 @@ A scope's pull request merges only after you approve it. On an attended run you 
 - Say it in your own words, from `/superdev:implement` on. For example, type `/superdev:implement #12 and ship it once CI is
   green`, or `yes, ship it when the review is clean` while a step runs.
 
-An approval in your own words is recorded at once. superdev shows you the message it recorded, the run, the deploy
-posture, the deploy targets, the anchor's deploy line, and the named CI checks. The run then merges after its gates and asks no ship question. It
-asks once more when one of those terms has changed, and when an unresolved defect stands.
+superdev records an approval in your own words at once. An approval in the message that starts
+`/superdev:implement` is recorded once the run exists. superdev shows you the message it recorded, the run, the
+deploy posture, the deploy targets, the anchor's deploy line, and the named CI checks. The run then asks no ship
+question. An approval given before the pull request opens lets `/superdev:submit-pr` start ship. An approval that
+answers a ship question, or asks for ship in plain words, starts it then. The pull request merges after its gates.
+Ship asks once more when one of those terms has changed, and when an unresolved defect stands.
 
 An approval counts only when it is clear. A question, a plan for later, pasted text, or a condition that superdev does not
 check records nothing. superdev says so when it is in doubt, and the ship question then comes. The conditions superdev checks
 are a green review, a named CI check, and the full test suite where ship takes it. One message approves one run
 once.
 
-To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every approval
-of that run, and a new approval counts again. While a step runs in the foreground, your message can reach superdev only
-after the step returns. Interrupt the run to stop a merge at that moment. superdev tells you when the merge may already have
-landed.
+To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every
+approval of that run, and a new approval counts again. The consent `/superdev:afk` gives stays, and superdev tells
+you so. A run under a conductor is stopped in the conductor. While a step runs in the foreground, your message can
+reach superdev only after the step returns. Interrupt the run to stop a merge at that moment. superdev tells you
+when the merge may already have landed.
 
 An unattended run and a conducted run do not read an approval in your own words. A superdev release without this feature
 ignores a withdrawal, so do not continue a run on such a release after you withdrew an approval.

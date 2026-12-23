@@ -22,18 +22,21 @@ writes the session transcript, so a verb can check there that the operator typed
 ## Decision
 
 1. **The main loop quotes, the verb proves.** The main loop reads a message as an explicit approval to merge and hands
-   `scope.js` the whole message. `scope.js` records a **Quoted consent** only where a message the operator typed in the
-   named session, or an own-words answer on a question card, equals it. The whole message is compared, so no approval can be cut out of a refusal.
+   `scope.js` the whole message. `scope.js` records a **Quoted consent** only where the operator's own text equals it. That
+   text is a message typed in the named session, or an own-words answer on a question card. The whole message is compared, so
+   no approval can be cut out of a refusal.
 2. **It stands from any point of an attended run.** Quoted consent outlives the submit step. The other kinds keep their
    cutoff there.
 3. **One message, one consent.** A message counts once, for one run, and only when it is newer than the last event that
-   withdrew consent. A yes the consent hook records counts as that once: its entry is listed as used, and where it cannot
-   be listed the yes is not recorded and ship asks. The hook can run before the new prompt is in the transcript, so a
-   used entry proves no new yes, and the record waits for an unused one.
-4. **It covers the terms standing when it was given.** The record holds the deploy posture, the deploy targets, and the
-   named CI checks. Ship asks once more only where one of them differs, or where an unresolved entry stands.
-5. **A withdrawal needs no proof.** The main loop withdraws every standing consent on the operator's words, in every
-   ship state. A wrong withdrawal costs one question. A missed one would merge.
+   withdrew consent. A yes the consent hook records counts as that once. Its entry is listed as used. Where the entry
+   cannot be listed, the yes is not recorded and ship asks. The hook can run before the new prompt is in the transcript.
+   A used entry therefore proves no new yes, and the record waits for an unused one.
+4. **It covers the terms standing when it was given.** The record holds the deploy posture, the deploy targets, the
+   anchor's deploy line, and the named CI checks. Ship asks once more only where one of them differs, or where an
+   unresolved entry stands.
+5. **A withdrawal needs no proof.** The main loop withdraws consent on the operator's words. It ends every typed, card,
+   quoted, and carried consent of the run, in every ship state. Afk consent stays standing, and the verb says so. The verb
+   refuses a run a conductor holds. A wrong withdrawal costs one question. A missed one would merge.
 6. **The record holds no operator text.** The run trace is pushed to the remote as run state. The record names the
    transcript entry by its id and time. It holds no hash, because a hash of a short message can be guessed.
 

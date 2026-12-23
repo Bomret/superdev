@@ -89,8 +89,8 @@ esac
   approval or protection rule, or a pull request already merged or closed; 409: the head moved since, or a conflict
   exists), its stdout carrying the host's message. Exit 4 means the host gave no answer, so `/superdev:ship` reads the
   pull request's `merged` state again. Any other status is a failure. `scope.js merge` answers those with exits 0, 3, 4,
-  and 1, and with exit 2 when it refused before it ran the script (no consent, no script, a conductor's stop, or a sha
-  that is not the local tip).
+  and 1, and with exit 2 when it refused before it ran the script (no consent, a stage other than `submitted`, no
+  script, a conductor's stop, or a sha that is not the local tip).
 - **A refusal names the reason**: on exit 3, `/superdev:ship` reads every check reported on the pinned sha once
   (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and runs the same
   pinned merge exactly once more. Otherwise it relays the host's own message, and merges nothing.

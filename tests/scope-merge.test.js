@@ -1,10 +1,10 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254): the consent read, the stage and stop refusals, a merge
-// that meets a withdrawal (ADR 0345), the base branch's pinned-merge script run with the pull request, the tested tip, and
-// the title as data, and the exit status of each script outcome. Each case copies one fixture repository whose `main` holds
-// a code-management document with a merge script and whose scope branch holds another; the script writes the arguments it
-// received to `args.out` in the checkout.
+// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254). It covers the consent read, the stage and stop
+// refusals, and a merge that meets a withdrawal (ADR 0345). It covers the base branch's pinned-merge script, run with the pull request,
+// the tested tip, and the title as data, and the exit status of each script outcome. Each case copies one fixture repository. Its `main`
+// holds a code-management document with a merge script, and its scope branch holds another. The script writes the arguments it received
+// to `args.out` in the checkout.
 
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { test, after } = require('node:test');
@@ -340,7 +340,7 @@ test('a host refusal after a call with no answer leaves the merge open: the host
 });
 
 test('a withdrawal while the merge script runs says that the merge may have landed', async () => {
-  // The script says it runs, then waits for the case to release it; the bound only turns a hang into a failure.
+  // The script says it runs, then waits for the case to release it. The bound only turns a hang into a failure.
   const s = setup({ mainDoc: doc('touch args.out\ni=0\nwhile [ ! -f release ] && [ $i -lt 600 ]; do sleep 0.1; i=$((i+1)); done\nexit 0') });
   const merging = mergeApart(s);
   for (let i = 0; i < 600 && !ran(s); i++) await new Promise((resolve) => setTimeout(resolve, 100));
