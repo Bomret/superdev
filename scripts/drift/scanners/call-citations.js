@@ -3,7 +3,9 @@
 // The scanner for a store or code-host call cited with no section heading. A skill, a non-seed reference, or an agent
 // cites a seed call as "**<name>** call" or within "**<A>** and **<B>** calls", and the controller fetches it with
 // `scope.js section` only when the same unit names the `## ` heading that holds it. The call names come from the seeds
-// themselves, so a call a seed adds is checked with no edit here. Its read set, its unit rule, and its exemption rule
+// themselves and from the `**Moved rule name:**` lines of the contracts in `references/`, so a call a seed or a contract
+// adds is checked with no edit here. A seed that lacks a claimed name leaves it to the contract, and holds it under the
+// claiming contract's `## ` heading. Its read set, its unit rule, and its exemption rule
 // are its `call-citations` row in `scripts/AGENTS.md`.
 
 const fs = require('node:fs');
@@ -92,12 +94,37 @@ function seedCalls(refs) {
   return { calls, seeds };
 }
 
+const CLAIM = '**Moved rule name:** ';
+
+// name -> Set of the `## ` headings under which a contract claims it, read outside fences.
+function contractClaims(refs) {
+  const claims = new Map();
+  for (const file of markdownFiles(refs).filter((f) => path.dirname(f) === refs && !familyOf(path.basename(f)))) {
+    let h2 = null;
+    for (const { line, role } of fenceLines(fs.readFileSync(file, 'utf8'))) {
+      if (role !== 'text') continue;
+      const bare = line.replace(/\r$/, '');
+      const h = /^##\s+(.+?)\s*#*\s*$/.exec(bare);
+      if (h) h2 = norm(h[1]);
+      else if (h2 !== null && bare.startsWith(CLAIM)) {
+        const name = norm(bare.slice(CLAIM.length));
+        if (!claims.has(name)) claims.set(name, new Set());
+        claims.get(name).add(h2);
+      }
+    }
+  }
+  return claims;
+}
+
 // The headings a citation of `name` may name, or null where the name is exempt: some family defining it holds it under
 // different headings in different seeds, or not in every seed. A valid heading holds the name in every seed of a family.
-function validHeadings(name, calls, seeds) {
+// A seed that lacks a claimed name holds it under the claim's headings, and a name no seed defines is judged by them alone.
+function validHeadings(name, calls, seeds, claims) {
+  const claimed = claims.get(name);
+  if (!calls.has(name)) return claimed;
   const valid = new Set();
   for (const [family, bySeed] of calls.get(name)) {
-    const all = seeds.get(family).map((f) => bySeed.get(f) || new Set());
+    const all = seeds.get(family).map((f) => bySeed.get(f) || claimed || new Set());
     const key = (set) => [...set].sort().join('\n');
     if (all.some((set) => key(set) !== key(all[0]))) return null;
     for (const h of all[0]) valid.add(h);
@@ -193,6 +220,7 @@ const lineAt = (block, offset) => block.lines.filter((l) => l.at <= offset).pop(
 function scanCallCitations(root) {
   const refs = docPath(root, 'references');
   const { calls, seeds } = seedCalls(refs);
+  const claims = contractClaims(refs);
   const citing = [
     ...markdownFiles(docPath(root, 'skills')),
     ...markdownFiles(refs).filter((f) => !(path.dirname(f) === refs && familyOf(path.basename(f)))),
@@ -208,8 +236,8 @@ function scanCallCitations(root) {
         for (const m of unit.matchAll(CITATION)) {
           for (const raw of [m[1], m[2]].filter(Boolean)) {
             const call = norm(raw);
-            if (!calls.has(call)) continue;
-            const valid = validHeadings(call, calls, seeds);
+            if (!calls.has(call) && !claims.has(call)) continue;
+            const valid = validHeadings(call, calls, seeds, claims);
             if (valid === null || named.some((h) => valid.has(h))) continue;
             gaps.push({ source, line: lineAt(block, from + m.index), call, named });
           }

@@ -30,6 +30,8 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - **A remote backend**: a knowledge base on software (Confluence, a Forgejo, Gitea, or GitHub wiki, an "other" wiki). A local `docs/kb/` and none are not remote.
 - **A seed gap** and **`## Seed deviations`**: as §0's **Seed gaps** defines them.
 
+**The wording of a repository document.** Applies to every text this command composes for a file in the repository, on a first run and a re-run: a config document, the `## Agent skills` block, and the drafted verify skill. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 **Asking.** Applies to every question this command asks the operator. Read `${CLAUDE_PLUGIN_ROOT}/references/question-form.md` before the first, and ask each in the form it gives.
@@ -40,7 +42,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - The operator names the mode. The command sniffs nothing.
 
-**The posture.** Applies to `check`. Write no file, make no slice-store or code-host call, and start no interview. Check each present document's facts against the repository alone.
+**The posture.** Applies to `check`. Write no file, a root file and `docs/architecture.md` included, make no slice-store or code-host call, and start no interview. Check each present document's facts against the repository alone.
 
 **The verdicts.** Applies to each config document. Report one of three verdicts:
 
@@ -90,17 +92,28 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **A moved rule.** Applies to every present document with a seed, `issue-tracker-plan.md` against its `-plan` seed included. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document>` with the seed's path and the document's. The verb writes nothing, so `check` runs it too.
 
-- **A `moved <key>` line** → a seed gap, listed by the seed's name for the rule with the document section it sits in: the document still carries in full a rule the seed holds as a rule stub (`CONTEXT.md` → *Rule stub*).
+- **A `moved <key>` line** → a seed gap, listed by its **Moved rule name** (`CONTEXT.md`) with the document section it sits in: the document carries a rule under a name a generic contract claims, and the seed does not state it.
 - **A `recorded <key>` line** → listed as recorded, with the reason of the seed-deviation bullet that names it.
 - **`none`** → no moved rule.
 - **A refusal** → report it with the verb's message, naming the document, and compare the rest.
-- **A rule a stub stands for** → compared through this verb alone. The document's full text under the stub's name is no contradicted rule.
+- **A rule under a claimed name the seed does not state** → compared through this verb alone. The document's text is no contradicted rule.
 - A Jira store document whose `## Status workflow` table records transition ids, or whose **Perform a transition** posts a recorded id, contradicts the seed's status-name rule: offer the seed's status-name table, filled with the status names the document's table already carries, and its **Perform a transition**.
-- A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks (**List feature slices** by parent, and `## Scope anchor`'s **Resolve a reference**, **Read an anchor's scope name**, **Recognise a legacy anchor**, and **Recognise an orphaned slice**) are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
+- A GitHub or Jira store document whose configuration carries a **Feature label** bullet, or that defines a **Delete a feature label** call, contradicts the seed, which groups slices by parent under an anchor carrying one fixed **Type label** and keeps no per-feature label (ADR 0332). Offer the seed's **Type label** bullet, asking **Type-label prefix**, and the removal of the delete call. The seed's newer calls the document lacks, such as **List feature slices** by parent, are seed gaps under their seed names, and so are the plan document's type label and `**Scope:**` line on the anchor create.
 - A Jira store document carrying a `Repository component` bullet and no `Sibling repositories` sub-bullet lacks the seed's sibling record. Offer it through **Jira sibling repositories**. A store with no `Repository component` bullet is offered nothing.
-- A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the seed's **A refusal names the reason** rule: ship reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296).
+- A code-management `## Merge` refusal rule that relays the host's message at once, or forbids a retry, contradicts the ship step, which reads the check status once, waits on a pending reported check, and retries the pinned merge once (ADR 0296). Offer the removal of that rule.
 - A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses (ADR 0334). Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
+
+**A tool-name difference.** Applies to each rule and sentence under `docs/agents/` that holds a **tool name**. `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` defines the term. Removing a tool name means dropping it or writing plain words in its place. Every other word, value, and fence stays as it was.
+
+- **A rule a seed rule pairs with** differs by tool names alone when removing them makes it equal to the current seed's rule with the document's own values filled in. It is no seed gap. The re-run takes it in the file's tool-name diff (§3's **The tool-name diff**).
+- **Any other differing rule that holds a tool name**, an undecidable one included, is a seed gap of its own, listed by the seed's name, and never joins the diff. That covers a rule with an operator's edit beside the name, and one with changed content.
+- **A moved rule** (**A moved rule**) goes through the verb alone and never joins the diff.
+- **A document with no seed** (`toolchain.md`, `verification.md`, an "Other" backend's) takes every sentence whose only change is plain words in place of a tool name into its diff. So does text of a document with a seed that no seed rule pairs with.
+- **superdev as the subject** (`neutral-text.md`'s `## Work about superdev itself`, its **The test**) makes no tool-name difference: that text, and every document of superdev's own repository, keeps its names.
+- **What stays.** Every heading, bullet, and fence a command reads stays in place under its name, and every literal value stays. A rule a `## Seed deviations` bullet names, and that section itself, join no diff.
+
+**The old target-architecture marker.** Applies to a `docs/architecture.md` whose frontmatter holds the key `superdev` with the value `architecture`. It is one seed gap. The gap replaces that line with `document: target-architecture`, and every other byte stays. `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** owns the form.
 
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
 
@@ -115,9 +128,40 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A bullet never takes a configuration-key shape (`- **Backend:**`, `- **Body format:**`), because `scripts/publish-kb.js` matches those anywhere in `knowledge-base.md`.
 - The section itself is a section only the document carries.
 
-**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is (a rule the seed holds as a rule stub is one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+**An offer's name.** Applies to a `## Seed deviations` bullet for a declined offer that is no seed rule. The bullet takes the offer's name in place of the seed's, and each such name is recorded and no stale deviation.
 
-**The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
+| Declined offer | Name | Document that records it |
+|---|---|---|
+| a file's tool-name diff | `Tool-name removal` | that file |
+| a topic of the `## Agent skills` block | `Agent skills block: <topic>`, the topic as `agent-skills-block.md`'s **The topics** names it | the topic's owner |
+| the block's opening paragraph | `Agent skills block: opening` | `documentation.md` |
+| the old target-architecture marker's replacement | `Target-architecture marker` | `documentation.md` |
+
+- A topic with no document to own it is recorded in `documentation.md`.
+
+**A stale deviation.** Applies to a bullet that names no rule in the current seed and none of the names **An offer's name** gives, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+
+### The block and tool names
+
+**The block check.** Applies to `check` in a repository with a `docs/agents/` directory. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, find the block in the root files **The root files** names, and judge it against the documents part by part, as **What differs** states.
+
+- **A disagreeing part** states a fact its owner disagrees with, or lacks one. Name the part and give both values, each with its file and line: what the block states, `nothing` for a lacked fact, and what the owner states. A lacked opening paragraph or fixed sentence of **The form** that no document owns is reported as lacking, with the text **The form** gives as the second value.
+- **A missing block**: no root file holds one.
+- **A second block**: two `## Agent skills` sections, in one root file or in two. Name each place, and judge the parts of each.
+- A tool name in a part is no disagreement. **Tool names left** reports it.
+
+**Tool names left.** Applies to `check`. Read each block and every file under `docs/agents/`, a document with no seed included, and report each **tool name** left there with its file and line. **A tool-name difference** gives the term and what makes no finding, in the block too.
+
+- A name in text that a listed seed gap or moved rule replaces is named on that line, and gets no line of its own.
+- The `## Seed deviations` section is the record itself, and gets no line.
+
+**A recorded decline.** Applies to a finding of this subsection whose offer a `## Seed deviations` bullet names, by **An offer's name**: `Agent skills block: <topic>` or `Agent skills block: opening` for that part, and `Tool-name removal` for a name that document's tool-name diff takes. List it as `recorded`, with the bullet's reason.
+
+- A missing block is recorded when bullets name every part it would hold.
+
+**Other files.** Applies to every `check` report. State that tool names were looked for in `docs/agents/` and the block alone, and name `/superdev:document audit` as the check of the other documents against the code.
+
+**The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
 - A plain `/superdev:setup` re-run offers each gap (§3).
 
@@ -127,7 +171,7 @@ Applies to the full interview. Scan these before any decision:
 
 - `git remote -v` and `.git/config`: GitHub, GitLab, or a self-hosted host (Forgejo/Gitea).
 - `docs/agents/`: prior superdev config. If present, offer to update rather than duplicate, by §3's re-run.
-- `CLAUDE.md` / `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
+- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md` at the root: which exists, whether it holds an `## Agent skills` section, whether a Claude file imports `AGENTS.md`, whether either is a symlink to the other, and whether an `AGENTS.md` hierarchy is present (child `AGENTS.md` files in subdirectories).
 - **Toolchain**, feeding decision **F**:
   - **build and package manifests**, giving the package manager and its scripts: `package.json` (with its lockfile or `packageManager` field → npm/pnpm/yarn/bun), `*.sln`/`*.csproj`/`nuget.config`, `pom.xml`, `build.gradle(.kts)` (with `gradlew`/`mvnw` wrappers), `pyproject.toml`/`poetry.lock`/`uv.lock`, `Cargo.toml`, `go.mod`, a `Makefile`, …
   - **formatter and linter configs**: `.editorconfig`, `.prettierrc*`, `.eslintrc*`, `rustfmt.toml`, `.clang-format`, `.rubocop.yml`, …
@@ -303,7 +347,7 @@ hook. A shallow clone, or one with fewer commits, works from what it has.
 - Ask again for a parent id neither call finds.
 - The seed's `- **Body format:** storage` bullet needs no question.
 
-**Other wiki.** Applies to a different wiki. Capture the backend command contract below. Ask whether its page bodies are markdown, and record `- **Body format:** <value>` only when they are not. Record a `## Staging` section stating that `/superdev:publish-kb` is the only caller of this backend, and that `/superdev:document` stages its pages.
+**Other wiki.** Applies to a different wiki. Capture the backend command contract below. Ask whether its page bodies are markdown, and record `- **Body format:** <value>` only when they are not. Record a `## Staging` section stating in plain words that pages reach this backend through the publishing step alone, and that the documentation pass stages them.
 
 - Tell the operator that a backend declaring no `delete` template leaves every `action: delete` staged page unpublishable.
 
@@ -403,7 +447,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 
 **The named CI checks.** Applies to decision E, in every repository. Read `references/test-selection.md`'s `## CI`, which owns the contract. Look for CI workflow files under `.github/workflows/`, `.forgejo/workflows/`, and `.gitea/workflows/`.
 
-- **Workflow files found** → read the head commit of the most recent pull request on the code host decision B configured, and take `docs/agents/code-management.md`'s `## Check status` read for that commit. Propose the check names it reports, each once. With no pull request, a document with no `## Check status` section, or a read that fails, propose names derived from the workflow files (the jobs' names, or the workflow's own name where a job names none) and label them **unverified**: the code host reports a check under its own name, which only a read of a real commit confirms.
+- **Workflow files found** → read the head commit of the most recent pull request on the code host decision B configured, and take `docs/agents/code-management.md`'s `## Check status` read for that commit, running its script with `<sha>` replaced by the commit. Propose the check names it reports, each once. With no pull request, a document with no `## Check status` section, or a read that fails, propose names derived from the workflow files (the jobs' names, or the workflow's own name where a job names none) and label them **unverified**: the code host reports a check under its own name, which only a read of a real commit confirms.
 - **No workflow file found** → ask whether CI covers the whole suite on every pull request. "No CI" writes `none`; names typed by hand are written as typed.
 - **A CI that runs only part of the suite** (one job, one platform's subset, a lint-only workflow) records `none`: the named checks together stand in for the full suite at ship (ADR 0255). A note on why goes outside the section, or carries no backtick span, because every span in it reads as a check name.
 - **Write the section only on the operator's confirmation**, edits to the proposed names included. A declined proposal writes nothing, and ship takes its local path.
@@ -467,6 +511,7 @@ Name each framework by its runner (`bats`, `vitest`, `pytest`, `go test`), the n
 **The posture.** Applies to decision G, seed `references/deployment.md`. Ask for one posture for the whole repository: `none` (nothing deploys), `manual` (the operator deploys outside superdev; `/superdev:ship` prints each target's command and records it pending), or `auto` (`/superdev:ship` runs each target's command after the merge, in a tree checked out at the merge commit, and only then). Propose `manual`, and list `auto` as opt-in only.
 
 - Write `auto` only when the operator picks it.
+- Leave the opt-in line reading `Unattended deploy: allowed` to the operator: write it on no run, and keep one the document holds.
 
 **The targets.** Applies to `manual` and `auto`. Offer §1's scan as candidates. For each one the operator confirms, ask its name, the command that deploys it, and a **read-only** way to reach it (a URL, a health check, a status command). Zero confirmed targets writes the posture with an empty targets table.
 
@@ -562,50 +607,42 @@ npx vitest related --passWithNoTests {paths}
 - `test (windows-latest)`
 ````
 
-**The Agent skills block.** Applies to the root instruction file. Add the block to whichever of `CLAUDE.md` / `AGENTS.md` already exists, and create no other. Duplicate no existing block. If neither exists, ask the user which to create.
-
-```markdown
-## Agent skills
-
-### Slice store
-[one-line summary]. See `docs/agents/issue-tracker.md`.
-
-### Code host
-[one-line summary, incl. default PR posture]. See `docs/agents/code-management.md`.
-
-### Documentation
-[one-line summary — in-repo docs or the project's convention]. See `docs/agents/documentation.md`.
-
-### Knowledge base
-[one-line summary — software / local file / none]. See `docs/agents/knowledge-base.md`.
-
-### Toolchain
-[one-line summary — package manager + key commands, or "none detected"]. See `docs/agents/toolchain.md`.
-
-### Verification
-[the test commands, or "none"]. See `docs/agents/verification.md`.
-
-### Deployment
-[the posture — none / manual / auto — and target count]. See `docs/agents/deployment.md`.
-```
+**The Agent skills block.** Applies to the full interview, and to every run that changes a document under `docs/agents/`. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, and write or update the block as it states. On a re-run, write it through the offers of **The block on re-run** alone.
 
 ### Re-run: reconcile each document with its seed
 
-**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's and three choices.
+**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same, and for the gap of §0's **The old target-architecture marker**. Offer each file's tool-name differences as **The tool-name diff** states. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's, or beside the marker's new line, and three choices.
 
 - `toolchain.md`, the knowledge base's `## Commands`, and `deployment.md`'s targets keep their re-run rules above.
 - **Apply.** A missing section goes in at its seed position relative to the matched neighbours. A missing or contradicted rule replaces or joins only that rule inside its section, and no old rule stays beside the new one. Every other section keeps the operator's text.
 - **Record as a seed deviation.** Ask for the operator's reason and require one. Write §0's bullet into `## Seed deviations`, creating the section at the end of the document when absent. Change no other line.
 - **Leave for later.** Write nothing. The gap is offered again next time.
 
-**The operator's choice.** Applies to every gap and stale deviation. Write nothing without the operator's choice. List a recorded gap as recorded, and never offer it again.
+**The tool-name diff.** Applies to each document under `docs/agents/` on a re-run, before that document's other offers. Compose one diff per file of every change §0's **A tool-name difference** gives it. Show it and offer it as a whole, with **The reconcile**'s three choices.
 
-- A re-run with no seed gaps asks nothing.
+- A rule or sentence in the diff gets no offer of its own, whatever the answer.
+- A file with no such change gets no diff.
+- Each later offer reads the document as it stands then.
 
-**A moved rule on re-run.** Applies to each `moved` line §0's **A moved rule** lists. Offer it on its own, showing the document's text of the rule beside the contract section the seed's stub cites, read with `scope.js section`, so a rule the operator customised is visible before it goes. The three choices hold:
+**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with **The reconcile**'s three choices.
+
+- Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.
+- This offer is the topic update **A changed topic** asks of the run.
+- A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
+
+**A `## Commands` change.** Applies to a diff or a gap that changes the knowledge-base document's `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
+
+**A merge script change.** Applies to a diff or a gap that changes a pinned-merge script the code-host document already holds. Tell the operator that the change takes effect from the remote base, because only that copy of the script runs.
+
+**The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
+
+- A re-run writes a tracked file only through these offers and the re-run rules this section names, so leaving every offer leaves every file byte-identical.
+- A re-run with nothing to offer asks nothing about its documents or the block.
+
+**A moved rule on re-run.** Applies to each `moved` line §0's **A moved rule** lists. Offer it on its own, showing the document's text of the rule beside the contract section that claims its name (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s **A cited store rule**), read with `scope.js section`, so a rule the operator customised is visible before it goes. The three choices hold:
 
 - **Apply** → set the key from a quoted heredoc (`k=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`), run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" moved-rules <seed> <document> --apply "$k"` with its output redirected to a `mktemp` file, and move that file over the document only when the verb exited 0 and the file is non-empty. Any other outcome writes nothing and reports the rule with the verb's message.
-- **Record as a seed deviation** → the bullet names the rule by the seed's name for it. The document keeps the rule in full, and its own statement overrides the contract's, up to an invariant (INV-0263).
+- **Record as a seed deviation** → the bullet names the rule by its **Moved rule name**. The document keeps the rule in full, and its own statement overrides the contract's, up to an invariant (INV-0263).
 - **A `recorded` line** → never offered for removal (INV-0107).
 
 **A stale deviation on re-run.** Applies to each stale deviation (§0). Offer **Drop** the bullet or **Keep** it. A kept one is offered again on every later re-run.
@@ -613,25 +650,27 @@ npx vitest related --passWithNoTests {paths}
 **A gap with a repository value.** Applies to a gap whose seed text carries a repository-specific value. Ask the question §2 asks for it, and write the answer, never the seed's placeholder.
 
 - Where §2 asks none, the seed section names the fill-in: the triage label, a repository filter for a store shared across repositories, a `(fill in at setup)` section such as `## Definition of Done ticks` or the status workflow.
-- Applying a knowledge-base gap writes `## Commands` only after §2's **The probes** pass.
 - Applying a seed's `## Assignee` writes no assignee into a tracked document; the answer goes to the operator file.
+
+**The `.gitignore` line on re-run.** Applies to a re-run where `.superdev/` is not ignored, before any step that would add it to `.gitignore`. Ask before the line goes in. A no writes neither the line nor what needs it: the operator-file write, or the probe worktree and any command it was to try. The report names what was skipped.
 
 **The operator file on re-run.** Applies to every re-run. Read the operator file. An `issue-tracker.assignee` other than `none` with no `displayName` gets the display name looked up and written per decision A, with no question.
 
-**An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it. A carried section keeps the operator's text where the `-plan` seed holds a rule stub, and §0's **A moved rule** offers each such rule on the next comparison.
+**An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it. A carried section keeps the operator's text where the `-plan` seed does not state the rule. After the write, compare the new document in the same run and make its offers before **The block on re-run**: **The tool-name diff**, then each gap, each moved rule of §0's **A moved rule** included.
 
 **A backend switch.** Applies to a re-run that changes a document's backend. Write the new seed fresh and carry no seed deviation over.
 
 ## 4. Done
 
-**The report.** Applies at the end of the full interview. Tell the user these things:
+**The report.** Applies at the end of the full interview and of a re-run. Tell the user these things:
 
 - Setup is complete, and `/superdev:plan` and `/superdev:implement` now read these files.
+- Every file this run changed, the root file holding the `## Agent skills` block, each root file the block left or entered, the Claude file given the import line, and `docs/architecture.md` included. A changed file left out of the commit is named as left out.
 - They can edit `docs/agents/*.md` directly.
 - A re-run switches backends or picks up what a newer release added, by reconciling each document with its seed (§3).
 - The operator file is theirs alone and travels with no clone, so a fresh checkout configures it again or falls back to the API token's own identity.
 
-**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
+**The push offer.** Applies at the end of every run where `git status --porcelain --untracked-files=all` lists at least one path setup wrote this run: a `docs/agents/*.md` document, the root file holding the `## Agent skills` block, each root file the block left or entered, the Claude file given the import line, `docs/architecture.md`, `.gitignore`, or the verify skill. Those listed paths are the **offer paths**. Ask per `question-form.md`, listing each offer path, and offer the choices below. A push choice acts only on an unambiguous pick of it (its **An acting question**), and any other reply is **Leave uncommitted**. `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints. `absent` → offer only **Leave uncommitted** and say no remote is configured.
 
 - **Push to a new branch** `(Recommended)`. Run `git fetch <remote> <base>`, then cut `superdev-setup` from `<remote>/<base>` in a temporary worktree outside the checkout: `git worktree add "$(mktemp -d)/wt" -b superdev-setup <remote>/<base>`, with a numeric suffix on the branch when that name exists locally or on `<remote>`. Copy each offer path into the worktree, commit there, push with `-u <remote> <branch>`, then `git worktree remove` it once the commit stands. The invoking checkout is never switched, and the files stay in its working tree. Say that `/superdev:implement` reads the configuration from the remote base, so the branch lands there through the operator's usual route, such as a pull request, before the first run.
 - **Push to the current branch.** Offered only when `HEAD` is a branch. Commit in the invoking checkout and push with `-u <remote> <branch>`, the base branch included (INV-0001, ADR 0282). When that branch is not the base branch decision B confirmed, say the same as for a new branch.
@@ -639,11 +678,11 @@ npx vitest related --passWithNoTests {paths}
 
 **The commit.** Applies to both push choices. The commit holds the offer paths alone, and the operator file stays out of it. Its message follows the commit convention `references/commit-messages.md` reads from the `code-management.md` setup just wrote: the worktree's copy on a new branch, the checkout's on the current branch. Commit with the message file that reference states and an explicit pathspec, `git commit -F <file> -- <paths>`, so nothing the index already holds joins it.
 
-- **A file setup wrote only part of** (the root file holding the `## Agent skills` block, `.gitignore`) → diff it against the commit's parent: `git diff HEAD -- <path>` for the current branch, `git diff <remote>/<base> -- <path>` for a new branch. A hunk setup did not write is named to the operator, and the file joins the commit only on the operator's yes. Otherwise it stays out, and the report says so.
+- **A file setup wrote only part of** (the root file holding the `## Agent skills` block, each root file the block left or entered, the Claude file given the import line, `docs/architecture.md`, `.gitignore`) → diff it against the commit's parent: `git diff HEAD -- <path>` for the current branch, `git diff <remote>/<base> -- <path>` for a new branch. A hunk setup did not write is named to the operator, and the file joins the commit only on the operator's yes. Otherwise it stays out, and the report says so. The two root files of **A move** or **A merge** take one answer: both join the commit, or both stay out.
 - **The push** runs as `GIT_TERMINAL_PROMPT=0 git push …`, so a credential prompt fails at once. Pass the Bash tool's `timeout` set to `code-host.pushTimeoutMs` of the operator file, or 60000 milliseconds when unset, and at most the Bash tool's ceiling, 600000 milliseconds unless `BASH_MAX_TIMEOUT_MS` raises it.
 - **A refused commit**, a hook whose tooling the fresh worktree lacks included, is reported with git's output per `references/commit-messages.md`'s `## A refused commit or merge`. The files stay uncommitted: in the checkout on the current branch, and in the worktree on a new branch, which is kept, not removed, with its path and the files in it named to the operator.
 - **A failed push** is reported with git's output. The commit stays local, and a new branch's worktree is removed with the branch kept.
 
-**Secrets.** Applies to every write. Record only env-var **names** for secrets, never token values. The operator file holds identifiers, display names, time bounds, and the test-slot count only.
+**Secrets.** Applies to every write. Record only env-var **names** for secrets, never token values. A remote URL that carries a login is written without it. The operator file holds identifiers, display names, time bounds, and the test-slot count only.
 
 **No hierarchy.** Applies when §1 found no `AGENTS.md` hierarchy. Point the user at `/superdev:document`, whose bootstrap mode seeds the initial hierarchy and glossary from the existing code.

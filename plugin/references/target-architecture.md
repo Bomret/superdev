@@ -13,12 +13,12 @@ its Divergences part (`doc-pass.md`'s **The target architecture**), and every ot
 ## The form
 
 **The marker.** Applies to every reader of a file at `docs/architecture.md`. The file is a target only when it opens
-with a well-formed frontmatter block that holds the key `superdev: architecture` with that exact value. Plan writes no
-other key. Another key a person added changes no verdict.
+with a well-formed frontmatter block that holds the key `document: target-architecture` with that exact value. Plan
+writes no other key. Another key a person added changes no verdict.
 
 ```markdown
 ---
-superdev: architecture
+document: target-architecture
 ---
 ```
 

@@ -266,6 +266,7 @@ function pinForgejoTemplates(realDoc, HOST) {
     assert.equal(sent.status, 0, sent.stderr);
     const payload = JSON.parse(fs.readFileSync(stdin, 'utf8'));
     assert.equal(payload.title, hostileTitle, `${verb} always sends the staged title, byte for byte`);
+    assert.equal(payload.message, 'publish', `${verb} sends a wiki commit message that names no tool`);
     assert.equal(Buffer.from(payload.content_base64, 'base64').toString(), '# hi\n', `${verb} sends the body file's content`);
   }
   assert.doesNotMatch(realDoc, /GITEA_TOKEN|Authorization|curl/, 'the knowledge-base config names no token env var, header, or curl');
@@ -387,6 +388,8 @@ function pinGithubWikiTemplates(realDoc, HOST, REPO) {
   const same = run('update', { title: page, bodyFile: body, found: {} });
   assert.equal(same.status, 0, `update with an unchanged body exits 0: ${same.stderr}`);
   assert.equal(commits(), before, 'update with an unchanged body commits nothing');
+  const subject = spawnDecided('git', ['-C', bare, 'log', '-1', '--format=%s'], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(subject, 'publish', 'the wiki commit message names no tool');
 
   // The login check, the user lookup, and every clone URL name the host; no call can wait on a prompt.
   fs.rmSync(ghLog, { force: true });
@@ -451,6 +454,32 @@ test('this repository\'s own GitHub wiki templates clone, change, and push the w
   assert.ok(seed.includes('https://<host>/<owner>/<repo>/wiki/{sub_url}'), 'the seed carries the link line form under the wiki URL');
   assert.ok(filled.includes('https://git.example.org/acme/widgets/wiki/{sub_url}'), 'the filled seed link line names the host and repository');
   assert.doesNotMatch(seed, /GH_TOKEN|GITHUB_TOKEN|Authorization|curl/, 'the seed names no token env var, header, or curl');
+});
+
+// The seeds are copied into a consumer repository, so neither their prose, their templates, nor the messages and wiki
+// commits those templates write may hold a tool name (INV-0269). The `no-tool-named-template` drift check holds the
+// others; it passes these names written without a file extension.
+const TOOL_NAME = /publish-kb|kb-patch|md-to-storage|doc-writer/i;
+
+test('no knowledge-base seed holds a tool name, and each still declares what the publishing step reads', () => {
+  const expected = {
+    'knowledge-base-local.md': { kind: 'local' },
+    'knowledge-base-github-wiki.md': { kind: 'remote', hierarchy: 'links', bodyFormat: 'markdown' },
+    'knowledge-base-forgejo.md': { kind: 'remote', hierarchy: 'links', bodyFormat: 'markdown' },
+    'knowledge-base-confluence.md': { kind: 'remote', hierarchy: 'nested', bodyFormat: 'storage' },
+  };
+  for (const [name, want] of Object.entries(expected)) {
+    const seed = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', name), 'utf8');
+    const named = seed.split('\n').flatMap((line, i) => (TOOL_NAME.test(line) ? [`${i + 1}: ${line.slice(0, 120)}`] : []));
+    assert.deepStrictEqual(named, [], `${name} holds no tool name`);
+    const { kind, templates } = classifyBackend(seed);
+    assert.equal(kind, want.kind, `${name} classifies as ${want.kind}`);
+    if (kind !== 'remote') continue;
+    assert.equal(templates.hierarchy, want.hierarchy, `${name} hierarchy`);
+    assert.equal(templates.bodyFormat, want.bodyFormat, `${name} body format`);
+    for (const verb of ['find', 'read', 'create', 'update', 'delete']) assert.ok(templates[verb], `${name} declares ${verb}`);
+    assert.match(seed, /through the publishing step alone/, `${name} says how pages reach the remote`);
+  }
 });
 
 test('the filled Forgejo seed names its host and repository only through the placeholders and pins its templates', () => {

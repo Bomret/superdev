@@ -1,5 +1,5 @@
 ---
-superdev: architecture
+document: target-architecture
 ---
 
 # Target architecture

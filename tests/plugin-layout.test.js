@@ -262,3 +262,500 @@ test('Each step agent has an entry skill that dispatches it: skills/<step>/SKILL
     }
   }
 });
+
+// ADR 0348, INV-0269: the tool-neutral rule covers the repository documents too, and every writer reaches it.
+const shipped = (rel) => fs.readFileSync(path.join(plugin, rel), 'utf8');
+// The text of the concept or bullet in `rel` that opens with `lead`. A bullet ends at the next bullet or blank line,
+// and a concept, its list included, at the next concept or heading.
+const block = (rel, lead) => {
+  const text = shipped(rel);
+  const at = text.indexOf(lead);
+  assert.ok(at >= 0, `${rel} holds ${lead}`);
+  const rest = text.slice(at);
+  const end = rest.search(lead.startsWith('- ') ? /\n(- |\n)/ : /\n\n(\*\*|#)/);
+  return (end < 0 ? rest : rest.slice(0, end)).replace(/\s+/g, ' ');
+};
+
+test('neutral-text.md governs every repository document superdev writes, and its leave-alone clause exempts none of them (ADR 0348).', () => {
+  const governs = block('references/neutral-text.md', '**What it governs.**');
+  const listed = block('references/neutral-text.md', '**The repository documents.**');
+  for (const doc of ['`docs/agents/`', '`AGENTS.md` hierarchy', '`CONTEXT.md`', 'ADR', 'invariant register', 'target architecture', 'verify skill', '`.out-of-scope/`']) {
+    assert.ok(listed.includes(doc), `The repository documents lists ${doc}`);
+  }
+  assert.ok(governs.includes('repository document'), 'What it governs names the repository documents');
+  assert.ok(block('references/neutral-text.md', '**What it leaves alone.**').includes('no pull request, and no repository document'), 'a repository document is not left alone');
+});
+
+test('Each writer of a repository document reaches neutral-text.md where it composes: plan captures, the doc pass on every route, setup, and a builder (ADR 0348).', () => {
+  const writers = [
+    ['skills/plan/SKILL.md', '**The wording of a capture.**'],
+    ['references/doc-pass.md', '**The wording of a document.**'],
+    ['agents/doc-writer.md', '- **Word what you seed**'],
+    ['references/document-procedure.md', '- **A denied `doc-writer`**'],
+    ['skills/setup/SKILL.md', '**The wording of a repository document.**'],
+    ['agents/implementer.md', '- **Word a repository document you edit**'],
+    ['references/implement-lite.md', '- **A repository document the slice edits.**'],
+    ['references/review-scope-denials.md', '- **Attended** → apply the fix inline yourself'],
+    ['references/inline-offramp.md', '**A repository document you edit.**'],
+  ];
+  for (const [rel, lead] of writers) assert.ok(block(rel, lead).includes('neutral-text.md'), `${rel} ${lead} names neutral-text.md`);
+});
+
+test('A writer rewrites a tool name in text it touches and leaves untouched text and an accepted ADR as they stand (ADR 0348).', () => {
+  const standing = block('references/neutral-text.md', '**Standing text.**');
+  assert.ok(/paragraph you edit/.test(standing) && standing.includes('with plain words'), 'a touched paragraph is rewritten in plain words');
+  assert.ok(/untouched paragraph/.test(standing), 'an untouched paragraph stands');
+  assert.ok(standing.includes('accepted ADR') && standing.includes('byte-identical'), 'an accepted ADR stays byte-identical');
+});
+
+test('The exception is decidable for superdev\'s own repository, a product that integrates with it, and a literal value that holds the name (ADR 0348).', () => {
+  const text = block('references/neutral-text.md', '**The test.**');
+  assert.ok(text.includes('superdev\'s own'), 'superdev\'s own repository');
+  assert.ok(text.includes('integrates with superdev'), 'a product that integrates with superdev');
+  assert.ok(text.includes('meets none of these on its own'), 'building such a product with superdev still meets the test');
+  const literal = block('references/neutral-text.md', '**A literal value.**');
+  for (const value of ['`Bomret/superdev`', '`.superdev`']) assert.ok(literal.includes(value), `a literal value such as ${value} keeps the name`);
+});
+
+test('A writer that reads `## The rule` alone is sent to the departures from its ban (ADR 0348).', () => {
+  const wording = block('references/neutral-text.md', '**The wording.**');
+  assert.ok(wording.includes('except where `## Work about superdev itself` keeps the name'), 'the ban states its departures');
+  assert.ok(wording.includes('Read that section'), 'the reader is sent to the section');
+});
+
+test('No shipped file, README.md, or docs/architecture.md names the old target architecture marker (ADR 0348).', () => {
+  const repo = path.join(__dirname, '..');
+  const files = fs.readdirSync(plugin, { recursive: true }).map((n) => path.join(plugin, n)).filter((f) => fs.statSync(f).isFile());
+  for (const file of [...files, path.join(repo, 'README.md'), path.join(repo, 'docs', 'architecture.md')]) {
+    assert.ok(!/superdev:\s*architecture/.test(fs.readFileSync(file, 'utf8')), `${path.relative(repo, file)} names the old marker`);
+  }
+});
+
+test('A target is marked by document: target-architecture alone, so a file with any other frontmatter or none is unmarked (ADR 0348).', () => {
+  const marker = block('references/target-architecture.md', '**The marker.**');
+  assert.ok(marker.includes('`document: target-architecture` with that exact value'), 'the reference states the marker');
+  assert.match(shipped('references/target-architecture.md'), /```markdown\n---\ndocument: target-architecture\n---\n```/, 'the form shows the marker');
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'docs', 'architecture.md'), 'utf8'), /^---\ndocument: target-architecture\n---\n/, 'this repository\'s target carries it');
+  assert.ok(block('skills/plan/SKILL.md', '- **A marked target**').includes('A file there without it is an **unmarked file**'), 'plan treats every other file as unmarked');
+});
+
+const BLOCK_REF = 'references/agent-skills-block.md';
+// The fenced form of the block the reference shows.
+const blockForm = () => shipped(BLOCK_REF).match(/```markdown\n(## Agent skills\n[\s\S]*?)\n```/)[1];
+
+test('The Agent skills block has one owner that states each topic, its owning document, and the precedence line (ADR 0348).', () => {
+  const owners = block(BLOCK_REF, '**The topics.**');
+  for (const [topic, doc] of [['Branches and pull requests', 'code-management.md'], ['Commit messages', 'code-management.md'], ['Tickets', 'issue-tracker.md'], ['Tests', 'verification.md'], ['Documentation', 'documentation.md'], ['Knowledge base', 'knowledge-base.md'], ['Toolchain', 'toolchain.md'], ['Deployment', 'deployment.md']]) {
+    assert.ok(owners.includes(`| ${topic} | \`docs/agents/${doc}\``), `${topic} is owned by ${doc}`);
+    assert.ok(blockForm().includes(`### ${topic}\n`), `the form holds ${topic}`);
+  }
+  assert.ok(blockForm().includes('An automated workflow with its own steps follows the linked documents where the two differ.'), 'the precedence line');
+  assert.ok(block(BLOCK_REF, '**The extent.**').includes('next level-1 or level-2 heading outside a fence'), 'the extent');
+  assert.ok(block(BLOCK_REF, '**The wording.**').includes('variable name'), 'a credential is named by its variable');
+  const tickets = blockForm().split('### Tickets\n')[1].split('### ')[0];
+  assert.match(tickets, /<[^<>]*credential's variable[^<>]*>/, 'the form holds a place for the variable name');
+  assert.ok(block(BLOCK_REF, '**Tickets.**').includes('untriaged'), 'a plain issue lands untriaged');
+});
+
+test('The block stands once, in AGENTS.md unless a Claude file is the only root file, and stays within Claude\'s reach.', () => {
+  const place = block(BLOCK_REF, '**Where it stands.**');
+  assert.ok(place.includes('`AGENTS.md` alone, or both files → `AGENTS.md`'), 'AGENTS.md wins');
+  assert.ok(place.includes('a Claude file alone → that file'), 'a sole Claude file takes it');
+  assert.ok(place.includes('neither → ask which to create, `AGENTS.md` `(Recommended)`'), 'neither asks');
+  assert.ok(place.includes('Create no Claude file beside an `AGENTS.md`'), 'no Claude file beside AGENTS.md');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('operator\'s choice'), 'a block moves or merges by choice alone');
+  const reach = block(BLOCK_REF, '**Claude\'s reach.**');
+  assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('offer'), 'the import line is offered');
+  assert.ok(reach.includes('not one file with it'), 'no import is offered between two names of one file');
+  const files = block(BLOCK_REF, '**The root files.**');
+  assert.ok(files.includes('either is a symlink to the other'), 'the link counts in both directions');
+  assert.ok(files.includes('write the link\'s target'), 'the target is written, never the link');
+  assert.ok(block('skills/setup/SKILL.md', '- `CLAUDE.md`, `.claude/CLAUDE.md`, and `AGENTS.md`').includes('either is a symlink to the other'), 'the scan notes the link in both directions');
+});
+
+test('A topic with no owning document, suite, or knowledge base reads as none or is left out, with no dead link.', () => {
+  const none = block(BLOCK_REF, '**A topic with nothing to state.**');
+  for (const what of ['no knowledge base', 'no toolchain document', 'no test command', '"Other"']) assert.ok(none.includes(what), `${what} is covered`);
+  assert.ok(none.includes('Name a document only where the file exists'), 'no dead link');
+});
+
+test('A remote URL that carries a login is written without it, in the block and in every document setup writes.', () => {
+  assert.ok(block(BLOCK_REF, '**A remote URL.**').includes('`https://<host>/<owner>/<repo>`'), 'the block strips the login');
+  const secrets = block('skills/setup/SKILL.md', '**Secrets.**');
+  assert.ok(secrets.includes('Applies to every write. '), 'the rule covers every file setup writes, the verify skill included');
+  assert.ok(secrets.includes('A remote URL that carries a login is written without it'), 'setup strips it too');
+});
+
+test('Setup writes the block from its owner, updates a topic in the run that changes its document, and keeps an unchanged one byte for byte.', () => {
+  const setup = block('skills/setup/SKILL.md', '**The Agent skills block.**');
+  assert.ok(setup.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'setup reads the owner');
+  assert.ok(setup.includes('every run that changes a document under `docs/agents/`'), 'a changed document updates the block');
+  assert.doesNotMatch(shipped('skills/setup/SKILL.md'), /```markdown\n## Agent skills/, 'setup restates no form of the block');
+  const stable = block(BLOCK_REF, '**Stable text.**');
+  assert.ok(stable.includes('byte for byte'), 'an unchanged topic stays');
+  assert.ok(block(BLOCK_REF, '**Operator text.**').includes('keep every other sentence and line'), 'operator text stays');
+  const offer = block('skills/setup/SKILL.md', '**The push offer.**');
+  assert.ok(offer.includes('the root file holding the `## Agent skills` block') && offer.includes('the Claude file given the import line'), 'the offer covers every changed file');
+  assert.ok(block('skills/setup/SKILL.md', '- **A file setup wrote only part of**').includes('the Claude file given the import line'), 'a partly written Claude file is checked');
+});
+
+test('The documentation pass and its reader treat the block as a derived copy of docs/agents/.', () => {
+  const pass = block('references/doc-pass.md', '**The Agent skills block is a copy.**');
+  assert.ok(pass.includes('${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md'), 'the pass reads the owner');
+  assert.ok(pass.includes('**A derived copy**'), 'the direction');
+  assert.ok(block(BLOCK_REF, '**A derived copy.**').includes('never the document to match the block'), 'the block is corrected from its owner');
+  assert.ok(pass.includes('Shorten none of the block'), 'no shortening as a duplicate');
+  assert.ok(pass.includes('**Stable text**'), 'an unchanged fact leaves it alone');
+  const reader = block('agents/doc-reader.md', '**The Agent skills block.**');
+  assert.ok(reader.includes('derived copy') && reader.includes('no duplication finding'), 'the reader flags no duplicate');
+  assert.ok(reader.includes('`stale:`'), 'a wrong value is stale');
+});
+
+test('Setup carries fenced toolchain, verification, and verify-skill templates, and its Other wiki staging text names no tool.', () => {
+  const fences = (rel) => [...shipped(rel).matchAll(/^(`{3,})markdown\n([\s\S]*?)\n\1$/gm)].map((m) => m[2]);
+  const templates = [...fences('skills/setup/SKILL.md'), ...fences('references/verify-skill.md')];
+  for (const title of ['# Toolchain', '# Verification', '# Verify']) assert.ok(templates.some((t) => t.includes(title)), `${title} is fenced`);
+  const staging = block('skills/setup/SKILL.md', '**Other wiki.**').split('`## Staging`')[1];
+  assert.doesNotMatch(staging.split(' - ')[0], /superdev|scope\.js|CLAUDE_PLUGIN_ROOT|INV-\d|ADR \d/i, 'the Other wiki staging text');
+});
+
+test('Setup\'s closing report names every file the run changed, the block\'s root file and an imported-into Claude file included.', () => {
+  const report = block('skills/setup/SKILL.md', '- Every file this run changed');
+  assert.ok(report.includes('the root file holding the `## Agent skills` block') && report.includes('the Claude file given the import line'), 'the report covers both');
+});
+
+// ADR 0348: the code-host, deployment, and documentation seeds name no tool. The `no-tool-named-template` drift check
+// holds most tool names, so these scans match only names it passes.
+const NEUTRAL_SEEDS = ['code-management-github.md', 'code-management-forgejo.md', 'deployment.md', 'documentation.md'];
+const UNSCANNED_NAME = /CLAUDE_|\bClaude\b|references\/|scripts\/|\bplugin\b/i;
+
+test('The code-host, deployment, and documentation seeds hold no tool name (ADR 0348).', () => {
+  for (const seed of NEUTRAL_SEEDS) {
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => UNSCANNED_NAME.test(line));
+    assert.deepStrictEqual(named, [], `references/${seed}`);
+  }
+});
+
+const STORE_SEEDS = ['github', 'forgejo', 'jira'].flatMap((b) => [`issue-tracker-${b}.md`, `issue-tracker-${b}-plan.md`]);
+// What names a tool in a store seed beyond UNSCANNED_NAME: a bare command, a run file, and superdev's glossary.
+const STORE_TOOL_NAME = /(?<![\w.-])\/(?:plan|implement)\b|\b(?:CONTEXT|dod)\.md\b/;
+
+test('The slice-store seeds hold no tool name, in prose, a call, a heredoc, or a comment (ADR 0348).', () => {
+  for (const seed of STORE_SEEDS) {
+    const named = shipped(`references/${seed}`).split('\n').filter((line) => UNSCANNED_NAME.test(line) || STORE_TOOL_NAME.test(line));
+    assert.deepStrictEqual(named, [], `references/${seed}`);
+  }
+});
+
+test('Each slice-store section only the automated workflow uses says so without permitting the reader to run it, and so does each plan document (ADR 0348).', () => {
+  const NOTE = /\nOnly the automated workflow uses this (section|document),\s+and\s+it\s+gives\s+no\s+permission\s+to\s+[^.]+\s+unasked\./;
+  for (const backend of ['github', 'forgejo', 'jira']) {
+    const sections = shipped(`references/issue-tracker-${backend}.md`).split(/^(?=## )/m);
+    for (const name of ['Claim', 'Release', 'Triage record', 'Intent record', 'Untriaged item', 'Run state', 'Definition of Done ticks', 'Status workflow', 'When a skill says']) {
+      const section = sections.find((s) => s.startsWith(`## ${name}`));
+      assert.match(section, NOTE, `issue-tracker-${backend}.md ## ${name}`);
+    }
+    assert.match(shipped(`references/issue-tracker-${backend}-plan.md`).split(/^## /m)[0], NOTE, `issue-tracker-${backend}-plan.md`);
+  }
+});
+
+test('Each heredoc a slice-store seed shows is quoted and closed by its own word, so a title reaches the store as data (ADR 0348).', () => {
+  for (const seed of STORE_SEEDS) {
+    const text = shipped(`references/${seed}`);
+    assert.doesNotMatch(text, /<<-?\s*[A-Za-z_]/, `${seed}: an unquoted heredoc`);
+    for (const [, word, rest] of text.matchAll(/<<'([A-Za-z_]+)'([^`]*? … [^`]*)/g)) assert.ok(rest.includes(` … ${word}`), `${seed}: ${word} closes its heredoc`);
+  }
+});
+
+test('A command that resolves a store rule is led to the rules a slice-store seed leaves to the plugin (ADR 0348).', () => {
+  const rules = shipped('references/plan-contract.md').split(/^(?=## )/m).find((s) => s.startsWith('## Cited store rules\n'));
+  const targets = [
+    '`## Store calls`', '`## Plan writes`', '**The tick call.**', "`assignee.md`'s `## Assignee`",
+    '`## Scope anchor`', '`## Slice lifecycle & status`', "`store-records.md`'s `## Triage record` and `## Intent record`",
+  ];
+  for (const target of targets) assert.ok(rules.replace(/\s+/g, ' ').includes(target), target);
+});
+
+test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
+  const step = (lead) => block('agents/ship-step.md', lead);
+  assert.match(step('**The merge.**'), /as `refs\/remotes\/<remote>\/HEAD` holds it/);
+  assert.match(step('**The refused-merge read.**'), /every check reported on the tip once/);
+  assert.match(step('**The retry.**'), /exactly once/);
+  assert.match(step('- **Exit 4, no answer**'), /`merged` is true/);
+  assert.match(step('- **The CI read**'), /with `sh` into a second file.*exit status/);
+  for (const host of ['github', 'forgejo']) {
+    const seed = shipped(`references/code-management-${host}.md`);
+    assert.doesNotMatch(seed, /waits through|exactly once|refused-merge|--wait|--every/, host);
+    assert.match(seed, /the merge may have\s+happened/, `${host} keeps what exit 4 means for a person`);
+  }
+});
+
+test('A reader of the deployment seed learns that a target\'s command runs only on the operator\'s word, and no sentence permits another agent to deploy (INV-0098).', () => {
+  const seed = shipped('references/deployment.md').replace(/\s+/g, ' ');
+  assert.match(seed, /A target's command is not yours to run unless the operator tells you to\./);
+  assert.match(seed, /Only its merge step deploys/);
+  assert.match(seed, /gives no one else that permission/);
+});
+
+test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings each state their full call in the plan contract (ADR 0348).', () => {
+  const contract = shipped('references/plan-contract.md').replace(/\s+/g, ' ');
+  const run = 'node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ';
+  const tick = '--match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>';
+  for (const call of [
+    `dod-line ${tick}`,
+    `dod-line --line ${tick}`,
+    'dod-tags --map-file <path>',
+    'dod-tags --line --map-file <path>',
+    'gate check --blocker <key>=<component>',
+    'siblings',
+  ]) assert.ok(contract.includes(`\`${run}${call}\``), `plan-contract.md states ${call}`);
+  assert.ok(contract.includes('`--tag-file <path> --component <component>`'), 'the tick of a shared anchor\'s line');
+});
+
+test('Each place a run weighs a gated slice names the plan contract for the gate read and the store document for the text it reads (ADR 0348).', () => {
+  const read = "`plan-contract.md`'s **Read a slice's gates**, over the text the store document's";
+  for (const rel of ['references/implement-full.md', 'references/implement-lite.md']) {
+    assert.ok(shipped(rel).replace(/\s+/g, ' ').includes(read), rel);
+  }
+  for (const [rel, lead] of [
+    ['skills/conduct/SKILL.md', '**A cycle.**'],
+    ['skills/conduct/SKILL.md', '**A runnable repository.**'],
+    ['skills/conduct/SKILL.md', '**Writing the line.**'],
+    ['skills/plan/SKILL.md', '- **The line.**'],
+    ['skills/plan/SKILL.md', '- **The edges.**'],
+  ]) assert.ok(block(rel, lead).includes(read), `${rel} ${lead}`);
+});
+
+test('Every command that reads store rules resolves a cited rule through the contract, and no listed lacking-document phrasing stands on a claimed name or on a cited reference section that holds one (ADR 0348, INV-0262).', () => {
+  const names = ['assignee.md', 'plan-authoring.md', 'plan-contract.md']
+    .flatMap((f) => [...shipped(`references/${f}`).matchAll(/^\*\*Moved rule name:\*\* (.+)$/gm)].map((m) => m[1]));
+  const bodies = [
+    ...fs.readdirSync(path.join(plugin, 'skills')).map((d) => `skills/${d}/SKILL.md`),
+    ...fs.readdirSync(path.join(plugin, 'agents')).map((f) => `agents/${f}`),
+  ];
+  // Setup compares a document with its seed and applies no store rule.
+  const citing = bodies.filter((rel) => rel !== 'skills/setup/SKILL.md' && names.some((n) => shipped(rel).includes(`**${n}**`)));
+  const scopeRun = ['implement', 'review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up']
+    .map((s) => `skills/${s}/SKILL.md`)
+    .concat(['review', 'document', 'submit-pr', 'ship', 'verify-ship', 'wrap-up'].map((s) => `agents/${s}-step.md`));
+  for (const rel of new Set([...citing, ...scopeRun])) assert.ok(shipped(rel).includes('## Cited store rules'), `${rel} resolves a cited store rule`);
+
+  const rule = block('references/plan-contract.md', '**A cited store rule.**');
+  assert.ok(rule.includes('together with what the store document states under that name'), 'the document adds to the contract');
+  assert.ok(rule.includes('A store document\'s own statement'), 'a conflict is the document\'s');
+  assert.ok(rule.includes('neither stops nor names `/superdev:setup`'), 'a lacking document is no gap');
+
+  const files = [...bodies, ...fs.readdirSync(path.join(plugin, 'references')).filter((f) => !/^(issue-tracker|AGENTS)/.test(f)).map((f) => `references/${f}`)];
+  // A sentence about a lacking document is about the names it holds. One that holds no bold name is about the last bold
+  // name before it in its block, and about every reference section that block has cited up to it.
+  // The document is named by the word or by its path.
+  const lacking = /(document|issue-tracker(-plan)?\.md`) (that )?(lacks|with no|with neither|without|describing no|describes (none|no)|states no|defines no|has no)\b|lacks (the|those) calls|where it has one/;
+  // A claimed name that reads or writes one anchor line is also named by that line's marker.
+  const markers = names.flatMap((n) => [...n.matchAll(/^(?:Read an anchor's|The) (\w+) line$/g)].map(([, w]) => `**${w[0].toUpperCase()}${w.slice(1)}:**`));
+  const fallbacks = [];
+  for (const rel of files) {
+    for (const part of shipped(rel).split(/\n(?=\s*(?:- |\d+\. |\||#)|\s*\n)/)) {
+      let last = '';
+      let cited = '';
+      for (const sentence of part.replace(/\s+/g, ' ').split(/(?<=[.!?]) (?=[A-Z*`])/)) {
+        const bold = [...sentence.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
+        for (const [, file, heading] of sentence.matchAll(/([\w-]+\.md)`'s `## ([^`]+)`/g)) {
+          if (!fs.existsSync(path.join(plugin, 'references', file))) continue;
+          cited += shipped(`references/${file}`).split(/^(?=## )/m).find((s) => s.startsWith(`## ${heading}\n`)) ?? '';
+        }
+        if (lacking.test(sentence)) {
+          const about = bold.length ? sentence : `${last}\n${cited}`;
+          // Setup applies no store rule: it offers a document the anchor lines it lacks.
+          const ruled = rel === 'skills/setup/SKILL.md' ? names : [...names, ...markers];
+          if (ruled.some((n) => about.includes(n))) fallbacks.push(`${rel}: ${sentence.slice(0, 120)}`);
+        }
+        if (bold.length) last = bold.at(-1);
+      }
+    }
+  }
+  assert.deepEqual(fallbacks, [], 'no fallback for a lacking moved rule');
+  assert.ok(rule.includes('cites by a bold name that a `**Moved rule name:**` line claims'), 'only a claimed name');
+  assert.ok(rule.includes('the body\'s fallback for a missing call holds'), 'an unclaimed call keeps its fallback');
+});
+
+const SETUP = 'skills/setup/SKILL.md';
+
+test('A rule that differs from its seed by tool names alone is offered once, in the file\'s one diff, to apply, record, or leave as a whole (ADR 0348, INV-0107).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.ok(difference.includes('with the document\'s own values filled in'), 'equality with the filled-in seed rule');
+  assert.ok(difference.includes('It is no seed gap'), 'it is no gap beside the diff');
+  const diff = block(SETUP, '**The tool-name diff.**');
+  assert.ok(diff.includes('one diff per file') && diff.includes('as a whole'), 'one diff, one choice');
+  assert.ok(diff.includes('gets no offer of its own'), 'no second offer');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The tool-name diff**'), 'the reconcile reaches it');
+});
+
+test('A differing rule that is more than a tool name, an undecidable one included, is offered on its own and never joins the diff (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.match(difference, /an undecidable one included, is a seed gap of its own/, 'own gap');
+  assert.ok(difference.includes('never joins the diff'), 'absent from the diff');
+  assert.ok(difference.includes('an operator\'s edit') && difference.includes('changed content'), 'both kinds are named');
+  assert.ok(difference.includes('**A moved rule**') && difference.includes('through the verb alone'), 'a moved rule is the verb\'s');
+});
+
+test('toolchain.md, verification.md, and an "Other" backend\'s document take the tool-name diff with no seed, and superdev as subject takes none (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  const bare = difference.slice(difference.indexOf('**A document with no seed**'));
+  for (const doc of ['`toolchain.md`', '`verification.md`', '"Other" backend']) assert.ok(bare.includes(doc), `${doc} is covered`);
+  assert.ok(bare.includes('every sentence whose only change is plain words in place of a tool name'), 'what the diff holds');
+  assert.ok(difference.includes('## Work about superdev itself') && difference.includes('superdev\'s own repository'), 'the exception');
+  assert.ok(difference.includes('literal value'), 'a literal value stays');
+});
+
+test('A declined diff, marker, or block part is recorded under its own name, listed as recorded and never stale, and "leave" writes nothing (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**An offer\'s name.**');
+  for (const name of ['`Tool-name removal`', '`Target-architecture marker`', '`Agent skills block: <topic>`', '`Agent skills block: opening`']) assert.ok(names.includes(name), name);
+  assert.ok(names.includes('`documentation.md`') && names.includes('no document'), 'where a part with no document is recorded');
+  assert.ok(names.includes('no stale deviation'), 'never stale');
+  const choice = block(SETUP, '**The operator\'s choice.**');
+  assert.ok(choice.includes('as recorded') && choice.includes('never offer it again'), 'a recorded decline is listed');
+  assert.ok(choice.includes('leaves every file byte-identical'), 'leave writes nothing');
+  assert.ok(block(SETUP, '- **Leave for later.**').includes('offered again'), 'leave is offered again');
+  assert.ok(block(SETUP, '- **Record as a seed deviation.**').includes('Change no other line.'), 'record adds its bullet alone');
+});
+
+test('A re-run offers the block per part, after the documents, and only a part that disagrees, so applying everything leaves nothing to offer (ADR 0348, INV-0273).', () => {
+  const differs = block(BLOCK_REF, '**What differs.**');
+  assert.ok(differs.includes('lacks a statement') && differs.includes('owner disagrees with') && differs.includes('tool name'), 'the three differences');
+  assert.ok(differs.includes('Other wording is no difference'), 'wording alone is no offer');
+  assert.ok(block(BLOCK_REF, '**Matching a topic.**').includes('does the same job, whatever its heading'), 'matched by job');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('after every document offer'), 'the block follows the documents as they then stand');
+  assert.ok(rerun.includes('one offer per part') && rerun.includes('current text beside the proposed'), 'per topic, side by side');
+  assert.ok(rerun.includes('**The reconcile**\'s three choices'), 'the three choices');
+  assert.ok(block(SETUP, '**The Agent skills block.**').includes('**The block on re-run**'), 'a re-run writes the block through the offers alone');
+});
+
+test('A changed topic takes what it keeps and changes from **Operator text** alone, so an operator sentence with a tool name gets one instruction.', () => {
+  const changed = block(BLOCK_REF, '**A changed topic.**');
+  assert.ok(changed.includes('the proposed text **Operator text** gives'), 'one owner of the proposed text');
+  assert.ok(!changed.includes('keep every other'), 'no second rule on what stays');
+  assert.ok(block(BLOCK_REF, '**Stable text.**').includes('**What differs** names departs from this'), 'a topic with a tool name is still offered');
+});
+
+test('A plan document a re-run writes is compared in the same run, before the block, so applying everything leaves nothing to offer.', () => {
+  const absent = block(SETUP, '**An absent plan document.**');
+  assert.ok(absent.includes('in the same run') && !absent.includes('next comparison'), 'no offer is left for the next run');
+  assert.ok(absent.includes('**The tool-name diff**') && absent.includes('**A moved rule**'), 'both offers follow the write');
+  assert.ok(absent.includes('before **The block on re-run**'), 'the block comes last');
+});
+
+test('A re-run asks before any step adds the `.gitignore` line, so leaving every offer leaves every file byte-identical.', () => {
+  const line = block(SETUP, '**The `.gitignore` line on re-run.**');
+  assert.ok(line.includes('before any step that would add it'), 'every such step, the probe worktree included');
+  assert.ok(line.includes('Ask before the line goes in'), 'no unasked `.gitignore` line');
+  assert.ok(line.includes('A no writes neither the line nor what needs it: the operator-file write, or the probe worktree'), 'nothing lands in an unignored path');
+  assert.ok(line.includes('The report names what was skipped'), 'the operator learns of it');
+});
+
+test('An applied block upgrade keeps the operator\'s text, extra sections, and renamed headings (ADR 0348).', () => {
+  const kept = block(BLOCK_REF, '**Operator text.**');
+  assert.ok(kept.includes('Replace only the sentences that state a fact'), 'only superdev\'s statements are replaced');
+  assert.ok(kept.includes('plain words in place of a tool name'), 'another sentence is reworded, never dropped');
+  assert.ok(kept.includes('keep every other sentence and line') && kept.includes('a renamed one included'), 'text and heading stay');
+  assert.ok(kept.includes('what a replaced one says beside that fact'), 'operator text sharing a sentence with a fact stays');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('A section that does no topic\'s job is no part, and it stays as it is.'), 'an extra section stays');
+});
+
+test('A block moves or merges only on the operator\'s yes, into a file Claude reaches, and a no leaves both (ADR 0348, INV-0107).', () => {
+  const move = block(BLOCK_REF, '**A move.**');
+  assert.ok(move.includes('beside an `AGENTS.md`') && move.includes('Offer to move'), 'a move is an offer');
+  assert.ok(block(BLOCK_REF, '**One block.**').includes('on the operator\'s choice alone'), 'a move is a choice');
+  assert.ok(move.includes('import line') && move.includes('kept') && move.includes('offered in the same question'), 'the import line is kept or offered');
+  assert.ok(move.includes('A refused import line leaves the block where it is'), 'never out of Claude\'s reach');
+  const merge = block(BLOCK_REF, '**A merge.**');
+  assert.ok(merge.includes('into `AGENTS.md`\'s') && merge.includes('remove the other'), 'both blocks become one');
+  assert.ok(merge.includes('A no leaves both'), 'a no changes nothing');
+  assert.ok(merge.includes('every sentence of the other that it lacks'), 'no sentence is lost');
+  assert.ok(merge.includes('such as a list item or a fence, whole'), 'a line that is no prose stays whole');
+  assert.ok(merge.includes('only where that block lacks the fact, whatever the wording or the value'), 'no fact stands twice');
+  assert.ok(merge.includes('says beside the fact') && merge.includes('**Operator text**'), 'operator text sharing a sentence with a fact survives');
+  assert.ok(merge.includes('The two opening paragraphs match each other'), 'the opening has its place');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');
+});
+
+test('A re-run\'s report and push offer cover every file it changed, both root files after a move and one left out of the commit included (ADR 0348).', () => {
+  assert.ok(block(SETUP, '**The report.** Applies at the end of the full interview').includes('and of a re-run'), 'a re-run reports too');
+  const report = block(SETUP, '- Every file this run changed');
+  assert.ok(report.includes('each root file the block left or entered') && report.includes('`docs/architecture.md`'), 'every changed file');
+  assert.ok(report.includes('left out of the commit'), 'a file left out is named');
+  const offer = block(SETUP, '**The push offer.**');
+  assert.ok(offer.includes('each root file the block left or entered') && offer.includes('`docs/architecture.md`'), 'the offer paths');
+  assert.ok(block(SETUP, '- **A file setup wrote only part of**').includes('each root file the block left or entered'), 'partly written files are checked');
+});
+
+test('The two root files of a move or merge join the commit together or stay out together, so the pushed commit holds a block.', () => {
+  const partly = block(SETUP, '- **A file setup wrote only part of**');
+  assert.ok(partly.includes('two root files of **A move** or **A merge** take one answer'), 'one question');
+  assert.ok(partly.includes('both join the commit, or both stay out'), 'never one alone');
+});
+
+test('A diff or gap that touches `## Commands` passes the probes first, and a changed merge script carries its notice (ADR 0348, INV-0072).', () => {
+  const commands = block(SETUP, '**A `## Commands` change.**');
+  assert.ok(commands.includes('diff or a gap') && commands.includes('**The probes**'), 'the probes come first');
+  assert.ok(commands.includes('writes none of that offer'), 'a failed probe writes nothing');
+  const merge = block(SETUP, '**A merge script change.**');
+  assert.ok(merge.includes('diff or a gap') && merge.includes('takes effect from the remote base'), 'the notice');
+});
+
+test('A re-run offers the old target-architecture marker\'s replacement the same way, changing that line alone (ADR 0348, INV-0247).', () => {
+  const marker = block(SETUP, '**The old target-architecture marker.**');
+  assert.ok(marker.includes('`docs/architecture.md`') && marker.includes('the key `superdev` with the value `architecture`'), 'the old marker');
+  assert.ok(marker.includes('`document: target-architecture`') && marker.includes('every other byte'), 'that line alone');
+  assert.ok(marker.includes('seed gap'), 'check lists it');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The old target-architecture marker**'), 'the same three choices');
+});
+
+test('`check` reports a block part that disagrees with its owner with both values, a missing block where `docs/agents/` exists, and a second block (ADR 0348, INV-0273).', () => {
+  const check = block(SETUP, '**The block check.**');
+  assert.ok(check.includes('**What differs**'), 'the re-run\'s measure');
+  assert.ok(check.includes('give both values') && check.includes('what the block states') && check.includes('what the owner states'), 'both values');
+  assert.ok(check.includes('reported as lacking') && check.includes('the text **The form** gives'), 'a lacked statement no document owns');
+  assert.ok(check.includes('in a repository with a `docs/agents/` directory'), 'only where the documents exist');
+  assert.ok(check.includes('**A missing block**') && check.includes('**A second block**'), 'both block findings');
+  assert.ok(block(BLOCK_REF, '**What differs.**').includes('in `check`'), 'the measure reaches check');
+});
+
+test('`check` adds no finding for a clean repository, superdev\'s own, or a literal value that holds the name, and lists a recorded decline as recorded (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('**A tool-name difference**'), 'the term and its exemptions have one owner here');
+  assert.ok(names.includes('what makes no finding, in the block too'), 'the exemptions hold for the block');
+  assert.ok(block(SETUP, '- **superdev as the subject**').includes('superdev\'s own repository'), 'no finding there');
+  assert.ok(block(SETUP, '- **What stays.**').includes('every literal value stays'), 'a literal value stays');
+  assert.ok(block('references/neutral-text.md', '**A literal value.**').includes('Keep the value as it is'), 'a value that holds the name stays');
+  assert.ok(names.includes('gets no line of its own'), 'a gap\'s name stands once');
+  const recorded = block(SETUP, '**A recorded decline.**');
+  for (const name of ['`Agent skills block: <topic>`', '`Agent skills block: opening`', '`Tool-name removal`']) assert.ok(recorded.includes(name), name);
+  assert.ok(recorded.includes('`recorded`'), 'listed as recorded');
+  assert.ok(block(SETUP, '**The report.** Applies at the end of `check`.').includes('**The block and tool names**'), 'the report carries the findings');
+});
+
+test('`check` scans a document with no seed for tool names, and states that it scans no other file, naming the documentation audit (ADR 0348).', () => {
+  const names = block(SETUP, '**Tool names left.**');
+  assert.ok(names.includes('a document with no seed included'), 'every document under docs/agents/');
+  const other = block(SETUP, '**Other files.**');
+  assert.ok(other.includes('every `check` report'), 'always stated');
+  assert.ok(other.includes('`docs/agents/` and the block alone'), 'the scan\'s limit');
+  assert.ok(other.includes('`/superdev:document audit`'), 'names the audit');
+});
+
+test('A check changes no file, a root file and the target architecture included (ADR 0348).', () => {
+  const posture = block(SETUP, '**The posture.** Applies to `check`.');
+  assert.ok(posture.includes('Write no file'), 'no write');
+  assert.ok(posture.includes('a root file and `docs/architecture.md` included'), 'the files the new findings read');
+});
+
+test('A sweep shows a disagreeing block as a fact, once, and sorts the config leg\'s block and tool-name findings (ADR 0348).', () => {
+  const SWEEP = 'skills/sweep/SKILL.md';
+  assert.match(shipped(SWEEP), /^\| Config \|[^|]*every finding on the Agent skills block or a tool name[^|]*\| every seed gap \|$/m, 'the block and tool names are facts');
+  const once = block(SWEEP, '**One block finding.**');
+  assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
+  assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
+  assert.match(shipped(SWEEP), /^A finding the config leg lists as `recorded` is a recorded seed deviation and is neither\.$/m, 'a recorded decline is no fact (INV-0107)');
+});

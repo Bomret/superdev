@@ -22,6 +22,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:verify-ship`: you settle t
 - **Repair citation**: the ending of a `not met:` note, as `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run` defines it.
 - **Equivalent read**: an HTTP GET, a DNS lookup, an ssh read, or a status command.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
 
 **A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.
@@ -97,7 +99,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 
 **The open lines.** Applies after the anchor sync. Read `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s *Verify-ship's case*. Take the open lines from `dod-open --root <run-root>`. With no open line go to §6 before the repairs read.
 
-**The repairs read.** Applies when an open line exists. Read this scope's repairs once before the first observation. Read them through `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run`, step 3, which lists them through the store document's `## Scope anchor` **List the repair anchors** call. A store document without that call cites no repair, and the report names `/superdev:setup`, whose re-run offers it.
+**The repairs read.** Applies when an open line exists. Read this scope's repairs once before the first observation. Read them through `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Routing a shipped run`, step 3, which lists them through the store document's `## Scope anchor` **List the repair anchors** call. A store document without **List the repair anchors** cites no repair, and the report names `/superdev:setup`, whose re-run offers it.
 
 **The observation.** Applies to each open line. Observe it yourself and inline. Observe one line at a time. Reach a target through `docs/agents/deployment.md`'s `Read-only reach` column at the merge commit or through an equivalent read.
 

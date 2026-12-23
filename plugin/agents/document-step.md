@@ -19,6 +19,8 @@ You are the **step agent** (CONTEXT.md) of `/superdev:document`: you reconcile t
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`.
 - **Worker**: `superdev:doc-writer` or `superdev:doc-reader`, dispatched through the `Agent` tool one layer below you.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
 **Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc.
 
 **A denied call.** Applies to every call of yours Claude Code denies. Follow `${CLAUDE_PLUGIN_ROOT}/references/delegation.md`'s **A hook-changed call**.

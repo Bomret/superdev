@@ -44,7 +44,7 @@ built.
 
 **A sibling blocker.** Applies to a slice that carries one (`skills/implement/SKILL.md`'s **The slices**). The slice
 starts only once its sibling blocker reads closed through the store document's **A sibling blocker** rule, a blocker closed as abandoned staying open, read afresh each time
-the loop weighs the slice. A failed read counts as open. A slice carrying a `**Gate:**` line starts only once the store document's **Read a slice's gates** prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
+the loop weighs the slice. A failed read counts as open. A slice carrying a `**Gate:**` line starts only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one. A failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker (**An outside blocker** below), or any mix of them, stop: run
 `scope.js step block --root <run-root>`, name each open sibling blocker and gate with its repository, and name each unsatisfied outside blocker by its repository and number with why it waits: open, abandoned, or unreadable. For an abandoned one, tell the operator to remove the relation on the host. A later
 `/superdev:implement` reads them again. **`--unattended` → block** the same way, per `scope-mode.md`'s
 `## Unattended` (INV-0038). **`--conducted`** → the same `step block`, no store write, and `conducted: waiting` as the
@@ -81,6 +81,8 @@ implementer subagent carries, because no agent body is loaded on this tier:
 - **A divergence's migration.** Migrate a divergence as a whole, and remove its row from the target, only in a slice
   whose `spec` names that migration (INV-0246, INV-0247). Apply a target amendment the `spec` carries, and write
   nothing else in the target (INV-0247).
+- **A repository document the slice edits.** Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s
+  `## The rule` states.
 - **A `mechanical` or `docs` slice** needs no new test: the existing suite is its net.
 - **The verify skill.** On a `behavior` slice, with a skill path the run read (`skills/implement/SKILL.md`'s **The
   config**), follow `verify-skill.md`'s `## Following the skill` before the slice's `merged` write, its **Stop on

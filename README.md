@@ -14,7 +14,7 @@ docs to a knowledge base. It needs no other plugin.
   small **vertical slices**, each one green on its own. Every plan states whether the feature is structural:
   whether it adds or removes a module, moves a seam, or changes a dependency direction. A structural feature
   gets the repository's **target architecture** amended in `docs/architecture.md`. A repository has no marked target
-  when `docs/architecture.md` is absent or lacks the `superdev: architecture` frontmatter. A new plan there writes the
+  when `docs/architecture.md` is absent or lacks the `document: target-architecture` frontmatter. A new plan there writes the
   target for a structural feature, and offers to write it for any other. Implement builds
   toward that file, and review judges the code against it.
 - A new plan too large for one pull request review can be cut into a **chain** at its breakdown. Plan files the

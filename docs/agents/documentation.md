@@ -16,9 +16,13 @@ concern, see `docs/agents/knowledge-base.md`.
   docs, concrete details in child docs. **Delete stale or contradictory text immediately.** Write present-tense, state-of-the-world prose, with no history.
 - **Single-source.** A derivable or shared fact (a name-list, a described behavior) lives in exactly one
   owning place. A directory is the list of its members, and each member's own file states its
-  contract. Every other doc links to the owning place instead of restating the fact.
+  contract. Every other doc links to the owning place instead of restating the fact. The one derived copy is the
+  `## Agent skills` block of the root `AGENTS.md`: it states the project rules of its topics and links the
+  document that owns each. Correct the block from the document, never the document from the block.
 
-superdev usage: `/superdev:plan` records ADRs (`docs/adr/`), the glossary (`CONTEXT.md`), the
+## Where decisions are recorded
+
+`/superdev:plan` records ADRs (`docs/adr/`), the glossary (`CONTEXT.md`), the
 invariant register (`docs/invariants.md`), and the target architecture (`docs/architecture.md`) in their conventional locations, and the `AGENTS.md` tree indexes and points to them. `/superdev:document`
 runs the **documentation pass**: it brings the affected `AGENTS.md` (and other in-repo docs) up to the current
 state and removes stale text. It is the third command of the implement

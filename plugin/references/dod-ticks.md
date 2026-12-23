@@ -213,9 +213,9 @@ dod-line --root <run-root>`, which rewrites the one matched line and refuses no 
   scope anchor through the anchor sync (`## Pairing dod.md with the anchor`).
 - **Every other write also lands on the scope anchor**, with the same note text: review's, the doc pass's, and
   verify-ship's.
-- **The anchor write** goes through the active slice store's own `## Definition of Done ticks` section, which runs
-  `scope.js dod-line` (`plan-contract.md` → *Definition of Done ticks*) through that store's gated **Edit an issue's
-  body** rule. It is best-effort. With a Repository component configured it matches the anchor line by criterion
+- **The anchor write** goes through the active slice store's own `## Definition of Done ticks` section, with
+  `scope.js dod-line` as its producer (`plan-contract.md` → **The tick call.**) through that store's gated **Edit an
+  issue's body** rule. It is best-effort. With a Repository component configured it matches the anchor line by criterion
   text and tag (`## Pairing dod.md with the anchor`).
 
 ## Pairing dod.md with the anchor

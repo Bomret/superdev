@@ -11,15 +11,15 @@ The KB is **human-consumption first**. Recorded at setup:
 - **Audience(s):** `<end-users | internal developers | ops/support | stakeholders | …>`
 - **Language:** `<e.g. English | German>` — all KB prose is written in this language.
 - **Outline** (living skeleton; a top-level section per audience, each topic named by its exact title —
-  `/superdev:document` extends it). Example entries, which setup replaces with the repository's own:
+  the documentation pass extends it). Example entries, which setup replaces with the repository's own:
 
   - `User Guide` → `Getting started`, `Configuration`
   - `Developer Docs` → `Architecture`, `Setup`
 
 **Every outline entry names a topic page**. An entry gives one page's exact title,
 and the page holds one subject a reader looks up, such as `Configuration` or `Architecture`. An entry holding a placeholder (`<...>`)
-names no page, and the doc pass writes no page under it. `/superdev:document`'s doc pass extends the topic page a change touches. Only when no topic fits does it
-add one explicit entry here, in the scope's doc commit, with its reason. A page per feature is no entry.
+names no page, and the documentation pass writes no page under it. That pass extends the topic page a change touches. Only when no topic fits does it
+add one explicit entry here, in that change's documentation commit, with its reason. A page per feature is no entry.
 
 ## Location
 
@@ -35,18 +35,12 @@ Decisions stay in the repository's ADRs: the knowledge base carries no ADR diges
 - **Find/update**: read the file by path; update in place (no versioning beyond git history).
 - **Format**: plain markdown, present-tense state-of-the-world prose.
 
-**This backend stages nothing.** Its pages are repository files, so they ride the scope branch and merge
+**This backend stages nothing.** Its pages are repository files, so they ride the change's branch and merge
 with the code that makes them true — there is no moment where a reader sees a page the code does not back.
-Staging exists for a **remote** backend, whose pages go live the instant they are sent, and
-`/superdev:publish-kb` has nothing to do here.
-
-## superdev usage
-
-- `/superdev:document` — reconcile and extend the affected `docs/kb/` docs (via its doc-writer) after a
-  scope lands, and on demand.
-- `/superdev:implement` — on the `lite` tier, runs the same doc pass inline first and edits the affected
-  `docs/kb/` docs; `/superdev:document`'s doc-writer then extends them.
+Staging exists for a **remote** backend, whose pages go live the instant they are sent, and there is nothing
+to publish here. The documentation pass of the automated workflow reconciles and extends the affected
+`docs/kb/` pages after a change lands, and on demand.
 
 ## Switching later
 
-To move to an external wiki, re-run `/superdev:setup` and pick a knowledge-base software backend.
+To move to an external wiki, choose the knowledge base again and replace this document with one for that wiki.

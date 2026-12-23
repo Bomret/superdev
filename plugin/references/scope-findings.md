@@ -172,8 +172,7 @@ longer lists the finding, resolve it in this order:
    Triage record` **Close it** call, with a comment naming the fixing commit and the scope branch.
    - Close it only when the record's own body names this run's scope anchor in its provenance and no open scope anchor
      absorbs it; a comment never counts. Read the record, and each open anchor's Absorbs line through the store
-     document's `## Scope anchor` **List the candidates** and **Read an anchor's Absorbs line** calls. A store document that describes
-     no Absorbs line has no absorbed record.
+     document's `## Scope anchor` **List the candidates** and **Read an anchor's Absorbs line** calls.
    - On any other record, and whenever one of those reads fails or is denied, post the same comment through **Comment
      on it** and leave the record open, reporting a failed read once per run.
    - A store document with no `## Triage record` **Comment on it** call leaves the record open, reported once per run.

@@ -24,7 +24,7 @@ where one performs the operation, `tea api` where none does.
 - **Push**: `git push -u <remote> <scope-branch>`, `<remote>` the **Remote** value above.
 - **Open PR**: `tea pr create --login <login> --repo <owner>/<repo> --base <base> --head <scope-branch>
   --title "$title" --description-file -`, the body on stdin, `title` set from a quoted heredoc
-  (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`) so a backtick or `$(` in it stays literal. The `draft` posture adds `--draft`, which
+  (`title=$(cat <<'TITLE_TEXT_EOF' … TITLE_TEXT_EOF)`) so a backtick or `$(` in it stays literal. The `draft` posture adds `--draft`, which
   prefixes the title with `WIP:` (Forgejo's draft marker). `tea pr edit <index> --ready` strips that
   prefix.
 - **Read**: `tea pr <index> --login <login> --repo <owner>/<repo> -o json`.
@@ -32,8 +32,8 @@ where one performs the operation, `tea api` where none does.
 
 ## Commit messages
 
-The repository's commit convention, filled in at setup and owned by the operator. Every commit, merge commit, and
-pull-request title superdev writes here follows it (`references/commit-messages.md`).
+The repository's commit convention, filled in once and owned by the maintainers. Every commit, merge commit, and
+pull-request title here follows it.
 
 - **Rule**: Conventional Commits. A header `type(scope): subject`, the type the kind of change, the scope the feature's
   slug where there is a feature (optional otherwise), the subject in the imperative; a body where the change needs one.
@@ -58,16 +58,16 @@ The pull-request close below degrades the same way: print the exact `tea api` ca
 - **Read the draft state**: the same read's `draft` flag (`jq -r .draft`), or a `title` that starts with
   `WIP:` or `[WIP]`, the host's default draft prefixes (`WORK_IN_PROGRESS_PREFIXES`); any one marks a draft.
 - **Mark ready**: `tea pr edit <index> --ready --login <login> --repo <owner>/<repo>` takes a draft pull
-  request out of draft and strips the `WIP:` prefix from its title. `/superdev:ship` calls it before the
-  merge under the merge consent. The merge `title` carries no `WIP:` or `[WIP]` prefix: read it from the
-  pull request after the ready call, and strip a leading `WIP:` or `[WIP]` that still stands.
-- **Merge it, pinned**: `scope.js merge` checks the operator's consent for the scope in the same call and
-  runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`,
-  so `$1`, `$2`, and `$3` carry the pull request index, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. The script strips a
-  leading `WIP:` or `[WIP]` from the title, builds the request body with `jq` so a quote or backtick in the title stays
-  literal in the JSON, and pins the merge with `head_commit_id`: the host answers 409 when the head moved since. The
-  host's merge command carries no head pin, so the script calls the API. It sets no field that overrides branch
-  protection or required approvals. It reads the HTTP status from stderr (`-i`) and ends with one of the exits below.
+  request out of draft and strips the `WIP:` prefix from its title. The merge `title` carries no `WIP:` or
+  `[WIP]` prefix: read it from the pull request after the ready call, and strip a leading `WIP:` or `[WIP]` that
+  still stands.
+- **Merge it, pinned**: merge only when the operator says so: reading this document gives no permission to merge.
+  The automated workflow runs the script below as `sh -c <script> sh <index> <tested-tip-sha> <title>`, so `$1`, `$2`,
+  and `$3` carry the pull request index, the tested tip, and the title as data. The script strips a leading `WIP:` or
+  `[WIP]` from the title, builds the request body with `jq` so a quote or backtick in the title stays literal in the
+  JSON, and pins the merge with `head_commit_id`: the host answers 409 when the head moved since. The host's merge
+  command carries no head pin, so the script calls the API. It sets no field that overrides branch protection or
+  required approvals. It reads the HTTP status from stderr (`-i`) and ends with one of the exits below.
 
 ```sh
 t=$3
@@ -87,13 +87,8 @@ esac
 
 - **The script's exit contract**: exit 0 means merged. Exit 3 means the host refused (405: an unmet required
   approval or protection rule, or a pull request already merged or closed; 409: the head moved since, or a conflict
-  exists), its stdout carrying the host's message. Exit 4 means the host gave no answer, so `/superdev:ship` reads the
-  pull request's `merged` state again. Any other status is a failure. `scope.js merge` answers those with exits 0, 3, 4,
-  and 1, and with exit 2 when it refused before it ran the script (no consent, a stage other than `submitted`, no
-  script, a conductor's stop, or a sha that is not the local tip).
-- **A refusal names the reason**: on exit 3, `/superdev:ship` reads every check reported on the pinned sha once
-  (`## Check status`). Where one is still pending, it waits through `scope.js ci --every --wait` and runs the same
-  pinned merge exactly once more. Otherwise it relays the host's own message, and merges nothing.
+  exists), its stdout carrying the host's message. Exit 4 means the host gave no answer, so the merge may have
+  happened: read the pull request's `merged` state again. Any other status is a failure.
 - **Find an open pull request by its head branch** (a fallback, when no index is on hand):
   `tea pr list --state open -o json --fields index,head --page <p> --limit 50` — the listing carries no
   head filter, so filter the returned array client-side by `head` matching the scope branch. The list
@@ -101,18 +96,12 @@ esac
   a match sitting on a later page reads as zero. Leaving
   `--state open` off would surface closed and merged pull requests too, including an old one left over from
   a reused branch name — never widen the filter to catch one of those.
-- **`<tested-tip-sha>` above is never read from the host.** It is the local scope-branch tip
-  `scope.js suite reusable` just accepted, the carry covered, ship's own local run passed, or whose named checks
-  `scope.js ci` judged green, resolved with `git rev-parse <branch>` in the scope checkout.
-  `/superdev:ship` reads the pull request's own `head.sha` only to decide whether to push and to refuse
-  when it still differs from that tip after pushing, never as the merge's own pin.
+- **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed,
+  resolved with `git rev-parse <branch>`. The host's own head sha is never the merge's pin.
 
 ## Check status
 
-`/superdev:ship`, `/superdev:review`, and `/superdev:setup` read the latest check status of one commit through the
-read script below. `scope.js ci` judges it against the named checks the `## CI` section of
-`docs/agents/verification.md` lists (ADR 0255), or, with `--every` after the host refuses ship's merge, against every
-check the read reports (ADR 0296). The script prints one `name<TAB>state<TAB>link` line per latest
+The read script below prints the latest check status of one commit: one `name<TAB>state<TAB>link` line per latest
 commit-status context, across every page. Forgejo Actions reports its jobs as commit statuses, so the combined status
 covers them. The script writes every line to a temporary file first and prints the file only once every page
 succeeded, so a failed page exits non-zero and prints no line. `<sha>` stays in the script: whoever runs it fills it
@@ -142,20 +131,11 @@ cat "$c"
 - **The state.** A Forgejo commit status names its state `status`, one of `pending`, `success`, `error`, `failure`,
   `warning`, or `skipped`.
 - **Paging.** The script reads from page 1 until a page returns fewer than 50 statuses.
-- **A single read.** Write the script to a file with `<sha>` replaced by the commit, run it with `sh` into a second
-  file, then judge: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> < "$c"`. Judge only when the script
-  exited 0. A pipe drops the read's exit status, so a failed read would reach the verdict as empty input. No `tea` or
-  `jq`, no matching login, a 401, 403, or 404, or a network error ends the read with its error: report it, and pass
-  nothing to `scope.js ci`.
-- **A waiting read.** Write the script, `<sha>` left in place, to a file, and hand it to `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself. After a
-  refused merge, `/superdev:ship` adds `--every`, and the wait ends once no reported check is pending.
-- The only wait is `scope.js ci --wait`, bounded. Nothing here starts, re-runs, or cancels a CI run.
+- Nothing here starts, re-runs, or cancels a CI run.
 
 ## Edit the pull request body
 
-A run that resolves a deferred finding after `/superdev:submit-pr` opened the pull request rebuilds that
-pull request's `## Deferred to a plan` section (`references/scope-findings.md`'s `## Deferred findings`).
+Only the automated workflow uses this section, and it gives no permission to edit a pull request unasked.
 Only an open pull request is edited.
 
 - **Read it**: `tea api '/repos/{owner}/{repo}/pulls/<index>'` with `--login <login> --repo <owner>/<repo>`,
@@ -172,16 +152,10 @@ Only an open pull request is edited.
 
 ## Close the pull request
 
-`/superdev:abandon` closes the scope branch's open pull request unmerged and posts nothing else.
+Close a pull request only when the operator says so. A close leaves it unmerged.
 
 - **Close it**: read it with **Read the pull request** (`state`, `merged`). A `state` of `closed` or a
   `merged` of true reads as that state and needs nothing more. An open one closes with `jq -n '{state:
   "closed"}' > "$j" && tea api -i -X PATCH '/repos/{owner}/{repo}/pulls/<index>' -d @"$j"`, with the same
   `--login` and `--repo`. Read the HTTP status from stderr (`-i`): `tea api` exits 0 on a 4xx or 5xx
   answer. A close that fails stays a failed host call for its caller.
-
-## Compute the base
-
-A scope's BASE for the final-reviewer's BASE..HEAD diff is its range base, computed by `scope.js base resolve`
-per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`. An ad-hoc range with no run
-root uses `git merge-base <base> <scope-branch>`.

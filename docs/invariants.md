@@ -814,7 +814,7 @@ Class: process
 Concepts: Deploy posture, Deploy target, Scope anchor
 Statement: Only `/superdev:ship` runs a deploy target's command. It runs one only under the repository's `auto` deploy posture, only after the pull request has merged, and only in a tree checked out at the merge commit. No other command deploys, and no unattended run deploys, except a ship that afk consent started where the deployment document carries the unattended-deploy opt-in (ADR 0101, ADR 0306, INV-0228).
 Breaks: silently
-Check: scripts/drift-check.js `deploy-runner-exclusivity` — no skill, agent, or reference names a deploy target's command as something it runs, unless ship is the subject running it, and plugin/agents/ship-step.md and plugin/references/deployment.md are excepted; final-reviewer's invariant compliance judges the auto, after-merge, and merge-commit conditions
+Check: scripts/drift-check.js `deploy-runner-exclusivity` — no skill, agent, or reference names a deploy target's command as something it runs, unless ship is the subject running it, and plugin/agents/ship-step.md is excepted; final-reviewer's invariant compliance judges the auto, after-merge, and merge-commit conditions
 Paths: plugin/skills/ship/**, plugin/references/deployment.md, plugin/skills/verify-ship/**, plugin/agents/ship-step.md
 
 ### INV-0099
@@ -856,8 +856,8 @@ Paths: plugin/hooks/scope-prune.js
 ### INV-0107
 
 Class: process
-Concepts: Seed, Seed gap, Seed deviation
-Statement: `/superdev:setup` writes a seed section or seed rule into a configured document only on the operator's explicit choice for that seed gap. A gap the operator records as a seed deviation is never applied, and a recorded seed deviation is never reported as a gap (ADR 0107).
+Concepts: Seed, Seed gap, Seed deviation, Agent skills block
+Statement: `/superdev:setup` writes a seed section or seed rule into a configured document only on the operator's explicit choice for that seed gap, or for the one diff per file that holds the changes that only remove a tool name. The same holds for each section of the **Agent skills block**. A gap the operator records as a seed deviation is never applied, and a recorded seed deviation is never reported as a gap (ADR 0107, ADR 0348).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/setup/SKILL.md
@@ -1870,10 +1870,10 @@ Paths: plugin/agents/implementer.md, plugin/agents/final-reviewer.md, plugin/ref
 
 Class: architecture
 Concepts: Target architecture
-Statement: Only `/superdev:plan` writes a repository's target architecture, apart from the exceptions named here. A slice planned for a divergence's migration removes that divergence's row. A slice applies an amendment plan wrote into its `spec`. A merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`). The doc pass corrects its Divergences table and its paths that resolve to nothing (ADR 0347). The doc pass changes no module responsibility, rule, or seam in it, and a file at its path without the `superdev: architecture` marker is never overwritten without the operator's yes.
+Statement: Only `/superdev:plan` writes a repository's target architecture, apart from the exceptions named here. A slice planned for a divergence's migration removes that divergence's row. A slice applies an amendment plan wrote into its `spec`. `/superdev:setup` replaces an old marker on the operator's yes. A merge resolution of two targets combines them row by row (`plugin/references/merge-conflicts.md`). The doc pass corrects its Divergences table and its paths that resolve to nothing (ADR 0347). The doc pass changes no module responsibility, rule, or seam in it, and a file at its path without the `document: target-architecture` marker is never overwritten without the operator's yes.
 Breaks: silently
 Check: none — plan and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
-Paths: plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/merge-conflicts.md
+Paths: plugin/skills/setup/SKILL.md, plugin/skills/plan/**, plugin/agents/doc-writer.md, plugin/references/doc-pass.md, plugin/agents/implementer.md, plugin/references/implement-lite.md, plugin/agents/doc-reader.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/merge-conflicts.md
 
 ### INV-0248
 
@@ -1996,7 +1996,7 @@ Paths: plugin/references/question-form.md, plugin/references/cross-exam.md, plug
 
 Class: architecture
 Concepts: Store-generic rule, Seed, Slice store
-Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and cites that contract for the rest. A generic contract states no backend's call (ADR 0339).
+Statement: Each **Store-generic rule** is stated once, in the generic contract that owns its concept. A store seed states only its backend's calls, field mapping, and quirks, and leaves the rest to that contract, which it never cites. A generic contract states no backend's call (ADR 0339, ADR 0348).
 Breaks: silently
 Check: none — telling a generic sentence from a backend one is judgment; a review's **No overlap** lens judges it
 Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md
@@ -2004,16 +2004,16 @@ Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md,
 ### INV-0262
 
 Class: compatibility
-Concepts: Rule stub, Seed, Slice store
-Statement: A **Store-generic rule** moved out of a seed leaves a **Rule stub** under the bold name it carried in that seed, and the stub cites a contract heading that exists. A name a consumer cites keeps resolving, and `/superdev:setup` tells a moved rule by that name alone, never by concept (ADR 0339).
+Concepts: Moved rule name, Seed, Slice store
+Statement: A contract heading that states a **Store-generic rule** names the **Moved rule name** the rule carried in the store documents. A name a consumer cites keeps resolving: in the store document where it states the rule, otherwise in the contract. `/superdev:setup` tells a moved rule by that name alone, never by concept, and neither a seed nor a configured document cites a contract (ADR 0339, ADR 0348).
 Breaks: silently
-Check: scripts/drift-check.js `heading-citation` — every stub's cited heading exists; the moved-rule verb's suite in tests/ — a stub pairs with a full rule under the same name only
-Paths: plugin/references/issue-tracker-*.md, plugin/skills/setup/SKILL.md
+Check: the moved-rule verb's suite in tests/ — every moved rule name resolves to one contract heading, and a name pairs with a full rule under the same name only
+Paths: plugin/references/issue-tracker-*.md, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/assignee.md, plugin/references/plan-authoring.md, plugin/lib/moved-rules.js, plugin/skills/setup/SKILL.md
 
 ### INV-0263
 
 Class: compatibility
-Concepts: Slice store, Seed deviation, Rule stub
+Concepts: Slice store, Seed deviation, Moved rule name
 Statement: A store document's own statement of a **Store-generic rule** overrides the generic contract that states it, and each receiving contract says so. `/superdev:setup` never removes a moved rule a `## Seed deviations` bullet names: it lists that rule as recorded (ADR 0339, INV-0107).
 Breaks: silently
 Check: the moved-rule verb's suite in tests/ — its producer refuses a rule a deviation names
@@ -2068,9 +2068,9 @@ Paths: plugin/references/scope-mode.md
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record
-Statement: This rule covers text superdev writes to the slice store (a record's title, body, or comment) or to a pull request. It covers the pull request's title, body, and comments. Such text names neither superdev nor its commands, scripts, or paths, unless superdev is the subject of the work. The fixed texts carry no tool name. The run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`. Forgejo's abandoned signal is the comment `Closed as abandoned.`. A shared anchor's abandoned note is `accepted: abandoned in <component>`. A triage record carries no plan command line (ADR 0343).
+Statement: This rule covers text superdev writes to the slice store (a record's title, body, or comment) or to a pull request. It covers the pull request's title, body, and comments. It covers every repository document superdev writes in a consumer repository, an accepted ADR's standing text excepted. Such text names neither superdev nor its commands, scripts, or paths, unless superdev is the subject of the work. A literal value that holds the name, such as a repository name, stays as the repository holds it. The fixed texts carry no tool name. The run-state markers are `<!-- scope-run-state -->` and `<!-- /scope-run-state -->`. Forgejo's abandoned signal is the comment `Closed as abandoned.`. A shared anchor's abandoned note is `accepted: abandoned in <component>`. A triage record carries no plan command line (ADR 0343, ADR 0348).
 Breaks: silently
-Check: `scripts/drift-check.js` `no-tool-named-store-text` keeps the removed fixed forms out of `plugin/`. tests/scope-publish-adopt.test.js pins the markers. tests/scope-after-step-check.test.js pins the after-step check's bullets. final-reviewer's invariant compliance judges composed text
+Check: `scripts/drift-check.js` `no-tool-named-store-text` keeps the removed fixed forms out of `plugin/`. `scripts/drift-check.js` `no-tool-named-template` keeps the tool names its `scripts/AGENTS.md` row lists out of the backend seeds and the fenced document templates. tests/scope-publish-adopt.test.js pins the markers. tests/scope-after-step-check.test.js pins the after-step check's bullets. final-reviewer's invariant compliance judges composed text
 Paths: plugin/references/neutral-text.md, plugin/lib/run-state.js, plugin/lib/after-step-check.js, plugin/references/**, plugin/skills/**, plugin/agents/**
 
 ### INV-0270
@@ -2099,3 +2099,12 @@ Statement: An inline offer rests on the four conditions of **Small work** and ne
 Breaks: silently
 Check: none — the skills and references are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/references/inline-offramp.md, plugin/references/review-inline-fix.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/review/SKILL.md
+
+### INV-0273
+
+Class: architecture
+Concepts: Agent skills block, Seed
+Statement: `docs/agents/` owns every project rule, and the **Agent skills block** is a derived copy. A setup run or a documentation pass corrects the block from the owning document, never the document from the block. No project fact leaves `docs/agents/` because the block states it (ADR 0348).
+Breaks: silently
+Check: none — setup and the doc agents are prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/setup/SKILL.md, plugin/references/doc-pass.md, plugin/references/agent-skills-block.md, plugin/agents/doc-reader.md

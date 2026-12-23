@@ -198,7 +198,7 @@ module.exports = ({ assert, path, fixture, found, realRoot }) => {
   assert.equal(deployRunnerGaps[0].source, 'skills/document/SKILL.md', 'names the offending document');
   const claim = "This command runs each target's deploy command itself.\n";
   assert.equal(scanDeployRunnerExclusivity(fixture({ 'agents/ship-step.md': claim })).length, 0, 'agents/ship-step.md is exempt');
-  assert.equal(scanDeployRunnerExclusivity(fixture({ 'references/deployment.md': claim })).length, 0, 'references/deployment.md is exempt');
+  assert.equal(scanDeployRunnerExclusivity(fixture({ 'references/deployment.md': claim })).length, 1, 'the deployment seed is scanned like any reference');
   assert.equal(scanDeployRunnerExclusivity(fixture({ 'references/other.md': claim })).length, 1, 'the same text in another reference is flagged');
   assert.equal(scanDeployRunnerExclusivity(fixture({ 'skills/ship/SKILL.md': claim })).length, 1, 'the ship exemption is bound to agents/ship-step.md');
   assert.equal(

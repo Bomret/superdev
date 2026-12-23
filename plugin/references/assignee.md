@@ -9,7 +9,7 @@ the same name.
 store document's statement overrides this file's for that store, so a document written before this file stated the
 rule keeps working unchanged. The override never reaches a rule an invariant states, one this file marks with its
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
-fields, and quirks, and cites this file for the rest (INV-0261).
+fields, and quirks, and leaves the rest to this file (INV-0261).
 
 ## Assignee
 
@@ -73,6 +73,8 @@ inside a submodule. `scope.js root <slug>` prints a run root and resolves no mai
 
 ### Resolving the assignee
 
+**Moved rule name:** No file, no `issue-tracker` key, or no `assignee`
+
 **Resolving the assignee.** Applies to every issue create.
 
 - **No file, no `issue-tracker` key, or no `assignee`** → resolve the API token's own identity, or its CLI login's
@@ -101,7 +103,7 @@ issue is still created, and nothing is retried more than once or rolled back.
 
 **The backend specifics.** Applies to each store. The active store document's own `## Assignee` section owns the
 field name, the identifier format, and which rejection shape the backend fails with. Its `## Claim` section owns the
-whoami call, **Resolve the operator**, which the plan seed's `## Assignee` section and `/superdev:setup` cite.
+whoami call, **Resolve the operator**, which `/superdev:setup` cites.
 
 ## Claim
 

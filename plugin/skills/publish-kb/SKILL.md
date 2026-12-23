@@ -15,6 +15,7 @@ Applies to every start. You send a scope's **staged pages**, the knowledge-base 
 - **A staleness stop**: the script's refusal because the base moved past the scope's **Merge stamp**, or because it could not compare the stamp with the base (ADR 0302).
 - **`parent-section`**: an ATX heading of the parent, a line opened by `#`; a setext heading is not read.
 - **`sub_url`**: an optional key a `find` template may emit (the backend command contract).
+- **The local operator configuration**: `.superdev/info.json` in the main working tree. A `knowledge-base.` key stands under its `knowledge-base` section. Name the file when you relay a reason that names this configuration, a refusal's or a staged page's.
 
 ## No unattended run
 

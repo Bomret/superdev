@@ -314,15 +314,10 @@ const scanTeaOnly = (root) => scanDocsAvoid(root, TEA_ONLY_DOCS, TEA_ONLY_MARKER
 // The GitHub wiki seed and this repository's knowledge-base document authenticate through `gh` and git only.
 const scanGithubWikiGhOnly = (root) => scanDocsAvoid(root, GITHUB_WIKI_GH_ONLY_DOCS, GITHUB_WIKI_GH_ONLY_MARKERS);
 
-// ADR 0101, INV-0098: only `/superdev:ship` ever runs a deploy target's command. `references/
-// deployment.md` states the rule itself, so it is exempt here the way a caution naming the forbidden thing
-// always is; `agents/ship-step.md` is the one surface entitled to claim the run. Every other skill and
-// agent is scanned for the same shape a claim to run one would take — "run(s) … target's … command" —
+// ADR 0101, INV-0098: only `/superdev:ship` ever runs a deploy target's command. `agents/ship-step.md` is the
+// one surface entitled to claim the run. Every other skill, agent, and reference is scanned for the same shape a claim to run one would take — "run(s) … target's … command" —
 // masked against fenced examples first, so an illustrative command block never trips it.
-const DEPLOY_RUNNER_EXEMPT_FILES = new Set([
-  path.join('agents', 'ship-step.md'),
-  path.join('references', 'deployment.md'),
-]);
+const DEPLOY_RUNNER_EXEMPT_FILE = path.join('agents', 'ship-step.md');
 const DEPLOY_RUNNER_PATTERN = /\brun(?:s|ning)?\b[\s\S]{0,40}?\btarget'?s?\b[\s\S]{0,25}?\bcommand\b/gi;
 // A hit whose subject is the ship command — "`/superdev:ship` runs each target's command", "Only ship runs …" —
 // describes ship's own job rather than claiming this document's own, so it is not the shape this check exists to
@@ -346,7 +341,7 @@ function scanDeployRunnerExclusivity(root) {
     }
     for (const rel of files) {
       const source = path.join(dir, rel).split(path.sep).join('/');
-      if (DEPLOY_RUNNER_EXEMPT_FILES.has(path.join(dir, rel))) continue;
+      if (path.join(dir, rel) === DEPLOY_RUNNER_EXEMPT_FILE) continue;
       const text = fs.readFileSync(path.join(dirPath, rel), 'utf8');
       const masked = maskFences(text);
       for (const hit of masked.matchAll(DEPLOY_RUNNER_PATTERN)) {
