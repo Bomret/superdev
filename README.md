@@ -44,8 +44,8 @@ docs to a knowledge base. It needs no other plugin.
   the checks are green.
   `/superdev:ship` takes the full-suite evidence for the head it merges.
   The evidence is every named CI check green. Where no checks are named, it is a local run of the full suite.
-  When that local run ends red, denied, or unfinished, ship asks whether to merge exactly that commit anyway. An
-  unattended ship asks nothing and merges nothing.
+  When that local run ends red, denied, or unfinished, ship asks whether to merge exactly that commit anyway.
+  On such a result, an unattended ship asks nothing and merges nothing.
   A second wait covers a merge the host refuses while a reported check is still pending. With the same read
   script, ship then waits up to 60 minutes for the reported checks, separate from the named-check wait above,
   and retries the same merge once.

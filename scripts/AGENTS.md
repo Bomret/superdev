@@ -89,8 +89,8 @@ repository; `get suite` prints `<result> <sha>` back, or nothing on a ledger wit
 `suite reusable` is the reuse half of that same rule. It exits 0 and prints `reusable`, or it refuses with exit 1.
 An unrecognized argument is a refusal. No slice store commits its own records on the scope branch (ADR 0110), so a
 commit since the record counts. Four routes on test evidence reach exit 0. Where all four refuse, a **ship waiver**
-(CONTEXT.md, INV-0274) at exactly the tip reaches exit 0 as well. It prints `reusable: ship suite waiver for <tip>, no passing run` and writes
-nothing. It is refused where the suite record is unreadable, or reads `none` at the tip while an `**Unresolved:**` bullet stands.
+(CONTEXT.md, INV-0274) at exactly the tip reaches exit 0 as well. The verb then prints `reusable: ship suite waiver for <tip>, no passing run` and writes
+nothing. It refuses the waiver where the suite record is unreadable, or reads `none` at the tip while an `**Unresolved:**` bullet stands.
 `suite waive` writes that waiver, or the review waiver `red-evidence` reads, as the `**Waived:**` header, with one `**Degraded:**`
 bullet in the same ledger write.
 

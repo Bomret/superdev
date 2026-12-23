@@ -12,15 +12,15 @@ ends red, denied, or without a verdict merges nothing. The cause can lie outside
 requests, a missing `docker`, a suite the machine cannot finish. The operator's only way past it was a merge by hand on
 the code host.
 
-A red run at implement's run handoff stopped the scope earlier. The scope review took it as a Critical finding, used its
+A red run at implement's run handoff also stopped the scope before ship. The scope review took it as a Critical finding, used its
 three fix cycles on a failure no code change could repair, and never reached ship.
 
 ## Decision
 
 1. **A Suite waiver is the operator's answer, for one commit.** Ship and the scope review each ask for one, and neither
    answer stands for the other.
-2. **Ship asks after a run, never before one.** It asks once its local run or failing carry run at a tip ended red,
-   denied, or without a verdict, and after the recorded rerun of a one-file failure. A yes lets that exact commit merge.
+2. **Ship asks after a run, never before one.** It asks after its local run or failing carry run at a tip ended red,
+   denied, or without a verdict. A one-file failure gets its recorded rerun first. A yes lets that exact commit merge.
    Any new commit voids it, a Markdown-only one included.
 3. **The scope review asks before its first reviewer dispatch.** A yes sets the red local record at the named commit
    aside, so it raises no finding. It approves no merge, and ship still takes its own evidence.
@@ -46,5 +46,5 @@ three fix cycles on a failure no code change could repair, and never reached shi
 
 - A squash commit on base can carry a red, denied, or unfinished local suite. The published run state says so.
 - One ship can ask the waiver question more than once, when a base merge makes a new commit whose run also fails.
-- The operator's words reach the issue. Those of a review waiver given before the pull request opens reach its text too. ADR 0345 keeps such words out of
-  the consent record, because a yes needs no reason and a waiver's reader does.
+- The operator's words reach the issue. Those of a review waiver given before the pull request opens reach the pull request's
+  text too. ADR 0345 keeps such words out of the consent record, because a yes needs no reason and a waiver's reader does.
