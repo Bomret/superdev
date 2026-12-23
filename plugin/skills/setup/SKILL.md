@@ -126,7 +126,18 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A bullet never takes a configuration-key shape (`- **Backend:**`, `- **Body format:**`), because `scripts/publish-kb.js` matches those anywhere in `knowledge-base.md`.
 - The section itself is a section only the document carries.
 
-**A stale deviation.** Applies to a bullet that names no rule in the current seed, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+**An offer's name.** Applies to a `## Seed deviations` bullet for a declined offer that is no seed rule. The bullet takes the offer's name in place of the seed's, and each such name is recorded and no stale deviation.
+
+| Declined offer | Name | Document that records it |
+|---|---|---|
+| a file's tool-name diff | `Tool-name removal` | that file |
+| a topic of the `## Agent skills` block | `Agent skills block: <topic>`, the topic as `agent-skills-block.md`'s **The topics** names it | the topic's owner |
+| the block's opening paragraph | `Agent skills block: opening` | `documentation.md` |
+| the old target-architecture marker's replacement | `Target-architecture marker` | `documentation.md` |
+
+- A topic with no document to own it is recorded in `documentation.md`.
+
+**A stale deviation.** Applies to a bullet that names no rule in the current seed and none of the names **An offer's name** gives, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
 
 **The report.** Applies at the end of `check`. Report the verdicts and seed gaps. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
@@ -591,9 +602,10 @@ npx vitest related --passWithNoTests {paths}
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
 
-**The operator's choice.** Applies to every gap and stale deviation. Write nothing without the operator's choice. List a recorded gap as recorded, and never offer it again.
+**The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 
-- A re-run with no seed gaps asks nothing.
+- A re-run writes a tracked file only through these offers and the re-run rules this section names, so leaving every offer leaves every file byte-identical.
+- A re-run with nothing to offer asks nothing about its documents or the block.
 
 **A moved rule on re-run.** Applies to each `moved` line §0's **A moved rule** lists. Offer it on its own, showing the document's text of the rule beside the contract section that claims its name (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s **A cited store rule**), read with `scope.js section`, so a rule the operator customised is visible before it goes. The three choices hold:
 

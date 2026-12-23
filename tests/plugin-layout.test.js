@@ -593,3 +593,15 @@ test('toolchain.md, verification.md, and an "Other" backend\'s document take the
   assert.ok(difference.includes('## Work about superdev itself') && difference.includes('superdev\'s own repository'), 'the exception');
   assert.ok(difference.includes('literal value'), 'a literal value stays');
 });
+
+test('A declined diff, marker, or block part is recorded under its own name, listed as recorded and never stale, and "leave" writes nothing (ADR 0348, INV-0107).', () => {
+  const names = block(SETUP, '**An offer\'s name.**');
+  for (const name of ['`Tool-name removal`', '`Target-architecture marker`', '`Agent skills block: <topic>`', '`Agent skills block: opening`']) assert.ok(names.includes(name), name);
+  assert.ok(names.includes('`documentation.md`') && names.includes('no document'), 'where a part with no document is recorded');
+  assert.ok(names.includes('no stale deviation'), 'never stale');
+  const choice = block(SETUP, '**The operator\'s choice.**');
+  assert.ok(choice.includes('as recorded') && choice.includes('never offer it again'), 'a recorded decline is listed');
+  assert.ok(choice.includes('leaves every file byte-identical'), 'leave writes nothing');
+  assert.ok(block(SETUP, '- **Leave for later.**').includes('offered again'), 'leave is offered again');
+  assert.ok(block(SETUP, '- **Record as a seed deviation.**').includes('Change no other line.'), 'record adds its bullet alone');
+});
