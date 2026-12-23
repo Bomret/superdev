@@ -656,3 +656,11 @@ test('A diff or gap that touches `## Commands` passes the probes first, and a ch
   const merge = block(SETUP, '**A merge script change.**');
   assert.ok(merge.includes('diff or a gap') && merge.includes('remote\'s base branch'), 'the notice');
 });
+
+test('A re-run offers the old target-architecture marker\'s replacement the same way, changing that line alone (ADR 0348, INV-0247).', () => {
+  const marker = block(SETUP, '**The old target-architecture marker.**');
+  assert.ok(marker.includes('`docs/architecture.md`') && marker.includes('the key `superdev` with the value `architecture`'), 'the old marker');
+  assert.ok(marker.includes('`document: target-architecture`') && marker.includes('every other byte'), 'that line alone');
+  assert.ok(marker.includes('seed gap'), 'check lists it');
+  assert.ok(block(SETUP, '**The marker on re-run.**').includes('apply, record as a seed deviation, or leave for later'), 'the same three choices');
+});

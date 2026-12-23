@@ -113,6 +113,8 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - **superdev as the subject** (`neutral-text.md`'s `## Work about superdev itself`, its **The test**) makes no tool-name difference: that text, and every document of superdev's own repository, keeps its names.
 - **What stays.** Every heading, bullet, and fence a command reads, every literal value, and the `## Seed deviations` section stand as they are.
 
+**The old target-architecture marker.** Applies to a `docs/architecture.md` whose frontmatter holds the key `superdev` with the value `architecture`. It is one seed gap: that line reads `document: target-architecture` instead (`${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker**), and every other byte stays.
+
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
 
 - The rule and examples under a code-management document's `## Commit messages` are filled-in values: the operator owns them, and no seed rule there is compared word for word.
@@ -611,6 +613,8 @@ npx vitest related --passWithNoTests {paths}
 **A `## Commands` change.** Applies to a diff or a gap that changes `knowledge-base.md`'s `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
 
 **A merge script change.** Applies to a diff or a gap that changes the pinned-merge script of `code-management.md`'s `## Merge`. Tell the operator that the merge reads the script from the remote's base branch alone, so the change takes effect once it has landed there.
+
+**The marker on re-run.** Applies to the gap of §0's **The old target-architecture marker**. Offer it with the line's current text beside the new one and three choices: apply, record as a seed deviation, or leave for later.
 
 **The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 
