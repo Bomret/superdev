@@ -648,3 +648,11 @@ test('A re-run\'s report and push offer cover every file it changed, both root f
   assert.ok(offer.includes('each root file the block left or entered') && offer.includes('`docs/architecture.md`'), 'the offer paths');
   assert.ok(block(SETUP, '- **A file setup wrote only part of**').includes('each root file the block left or entered'), 'partly written files are checked');
 });
+
+test('A diff or gap that touches `## Commands` passes the probes first, and a changed merge script carries its notice (ADR 0348, INV-0072).', () => {
+  const commands = block(SETUP, '**A `## Commands` change.**');
+  assert.ok(commands.includes('diff or a gap') && commands.includes('**The probes**'), 'the probes come first');
+  assert.ok(commands.includes('writes none of that offer'), 'a failed probe writes nothing');
+  const merge = block(SETUP, '**A merge script change.**');
+  assert.ok(merge.includes('diff or a gap') && merge.includes('remote\'s base branch'), 'the notice');
+});

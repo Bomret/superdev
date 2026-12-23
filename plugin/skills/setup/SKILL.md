@@ -608,6 +608,10 @@ npx vitest related --passWithNoTests {paths}
 - This offer is the topic update **A changed topic** asks of the run.
 - A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
 
+**A `## Commands` change.** Applies to a diff or a gap that changes `knowledge-base.md`'s `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
+
+**A merge script change.** Applies to a diff or a gap that changes the pinned-merge script of `code-management.md`'s `## Merge`. Tell the operator that the merge reads the script from the remote's base branch alone, so the change takes effect once it has landed there.
+
 **The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 
 - A re-run writes a tracked file only through these offers and the re-run rules this section names, so leaving every offer leaves every file byte-identical.
