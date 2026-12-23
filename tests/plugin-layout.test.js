@@ -352,7 +352,7 @@ test('The code-host, deployment, and documentation seeds hold no tool name (ADR 
 test('A refused merge, an unanswered merge, and a pending check are handled by the ship step, and no seed describes that handling (INV-0092, INV-0192).', () => {
   const step = (lead) => block('agents/ship-step.md', lead);
   assert.match(step('**The merge.**'), /from the base branch's copy of/);
-  assert.match(step('**The refused-merge read.**'), /a pending check/i);
+  assert.match(step('**The refused-merge read.**'), /every check reported on the tip once/);
   assert.match(step('**The retry.**'), /exactly once/);
   assert.match(step('- **Exit 4, no answer**'), /`merged` is true/);
   assert.match(step('- **The CI read**'), /with `sh` into a second file.*exit status/);
@@ -361,4 +361,11 @@ test('A refused merge, an unanswered merge, and a pending check are handled by t
     assert.doesNotMatch(seed, /waits through|exactly once|refused-merge|--wait|--every/, host);
     assert.match(seed, /the merge may have\s+happened/, `${host} keeps what exit 4 means for a person`);
   }
+});
+
+test('A reader of the deployment seed learns that a target\'s command runs only on the operator\'s word, and no sentence permits another agent to deploy (INV-0098).', () => {
+  const seed = shipped('references/deployment.md').replace(/\s+/g, ' ');
+  assert.match(seed, /A target's command is not yours to run unless the operator tells you to\./);
+  assert.match(seed, /Only its merge step deploys/);
+  assert.match(seed, /gives no one else that permission/);
 });
