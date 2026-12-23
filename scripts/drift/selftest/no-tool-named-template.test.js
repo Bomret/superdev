@@ -36,6 +36,7 @@ module.exports = ({ assert, fixture, realRoot }) => {
     ['INV-0001', 'INV-0001'],
     ['SuperDev', 'SuperDev'],
     ['references/deployment.md', 'references/deployment.md'],
+    ['references/AGENTS.md', 'references/AGENTS.md'],
     ['steer.js', 'steer.js'],
     ['hooks/hooks.json', 'hooks.json'],
     ['agents/implementer.md', 'implementer.md'],
@@ -58,7 +59,7 @@ module.exports = ({ assert, fixture, realRoot }) => {
   );
   assert.deepEqual(
     scanNoToolNamedTemplate(tree({ 'plugin/references/code-management-x.md': [
-      'See `docs/agents/deployment.md` and `documentation.md`, my-scope.js, scope.json, ADR 7.',
+      'See `docs/agents/deployment.md`, `documentation.md`, and `AGENTS.md`, my-scope.js, scope.json, ADR 7.',
       'Keep `scripts/`, `package.json`, `config.js`, `src/lib/config.js`, and `.claude/skills/setup/SKILL.md`.',
     ].join('\n') })),
     [],

@@ -7,8 +7,8 @@
 // plugin-root variable, a plugin file, or a decision or invariant id. The plugin's file names are read from the tree.
 // A script, hook, agent, or reference file counts by its name, and so does `hooks.json` and a hyphenated module name.
 // A name a consumer's repository may hold counts only by its plugin path: a one-word module (`lib/`), a reference in
-// OWN_KIND (`references/`), a skill file (`skills/<name>/SKILL.md`), and `plugin/package.json`. Each gap names the
-// file, the 1-based line, and the first name on it. A missing index or named file is a `missing` gap. An index that
+// OWN_KIND or the reference index `AGENTS.md` (`references/`), a skill file (`skills/<name>/SKILL.md`), and
+// `plugin/package.json`. Each gap names the file, the 1-based line, and the first name on it. A missing index or named file is a `missing` gap. An index that
 // leaves no backend seed is a gap, and so is a FENCED file with no fenced line.
 // ceiling: a command written without superdev's name (`/plan`) passes, and so does a template outside a fence. So do
 // the plugin manifest `plugin.json`, the license files, and `vendor/`.
@@ -35,7 +35,7 @@ function toolName(root, references) {
     ...shipped('agents', '.md'),
     ...modules.filter((n) => n.includes('-')),
     ...references.filter((n) => n !== 'AGENTS.md' && !OWN_KIND.includes(n)),
-    ...OWN_KIND.map((n) => `references/${n}`),
+    ...[...OWN_KIND, 'AGENTS.md'].map((n) => `references/${n}`),
   ]);
   const paths = alternatives([
     ...modules.map((n) => `lib/${n}`),
