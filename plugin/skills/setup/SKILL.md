@@ -107,8 +107,11 @@ Applies to every start. You write the per-repo config documents the superdev ski
 **A tool-name difference.** Applies to each rule and sentence of a document under `docs/agents/` that holds a **tool name** (`${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`). Removing a tool name means dropping it or writing plain words in its place, with every other word, value, and fence as it was.
 
 - **A rule a seed rule pairs with** differs by tool names alone when removing them makes it equal to the current seed's rule with the document's own values filled in. It is no seed gap: the re-run takes it in the file's tool-name diff (§3's **The tool-name diff**).
-- **Any other differing rule that holds a tool name**, an undecidable one included, is a seed gap of its own, listed by the seed's name, and never joins the diff. An operator's edit beside the name, or changed content, makes a rule one of these.
+- **Any other differing rule that holds a tool name**, an undecidable one included, is a seed gap of its own, listed by the seed's name, and never joins the diff. So does an operator's edit beside the name, or changed content.
 - **A moved rule** (**A moved rule**) goes through the verb alone and never joins the diff.
+- **A document with no seed** (`toolchain.md`, `verification.md`, an "Other" backend's) takes every sentence whose only change is plain words in place of a tool name into its diff. So does text of a document with a seed that no seed rule pairs with.
+- **superdev as the subject** (`neutral-text.md`'s `## Work about superdev itself`, its **The test**) makes no tool-name difference: that text, and every document of superdev's own repository, keeps its names.
+- **What stays.** Every heading, bullet, and fence a command reads, every literal value, and the `## Seed deviations` section stand as they are.
 
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
 

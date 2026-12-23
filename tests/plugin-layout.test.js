@@ -584,3 +584,12 @@ test('A differing rule that is more than a tool name, an undecidable one include
   assert.ok(difference.includes('an operator\'s edit') && difference.includes('changed content'), 'both kinds are named');
   assert.ok(difference.includes('**A moved rule**') && difference.includes('through the verb alone'), 'a moved rule is the verb\'s');
 });
+
+test('toolchain.md, verification.md, and an "Other" backend\'s document take the tool-name diff with no seed, and superdev as subject takes none (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  const bare = difference.slice(difference.indexOf('**A document with no seed**'));
+  for (const doc of ['`toolchain.md`', '`verification.md`', '"Other" backend']) assert.ok(bare.includes(doc), `${doc} is covered`);
+  assert.ok(bare.includes('every sentence whose only change is plain words in place of a tool name'), 'what the diff holds');
+  assert.ok(difference.includes('## Work about superdev itself') && difference.includes('superdev\'s own repository'), 'the exception');
+  assert.ok(difference.includes('literal value'), 'a literal value stays');
+});
