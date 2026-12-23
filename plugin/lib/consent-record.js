@@ -48,14 +48,30 @@ function verbConsentPending(root, args) {
 }
 
 // The pending record standing in `records`: the last `pending` after the last submit step, with no `record` after it but a quoted one, which answers
-// no question, and no `withdraw`. A merge's marks leave it standing. Null where there is none.
+// no question, and no `withdraw`. A merge's marks and a `void` leave it standing. Null where there is none.
 function activePending(records) {
   let pending = null;
   for (const r of records.slice(lastSubmit(records) + 1)) {
-    if (r.kind !== 'consent' || r.source === 'quoted' || r.op === 'merging' || r.op === 'unmerged') continue;
+    if (r.kind !== 'consent' || r.source === 'quoted' || r.op === 'merging' || r.op === 'unmerged' || r.op === 'void') continue;
     pending = r.op === 'pending' && typeof r.question === 'string' && typeof r.yes === 'string' ? r : null;
   }
   return pending;
+}
+
+// Whether a question of `session` with the yes label `label` stood in `records` at the time `at`: a `pending` record written by then that no later
+// pending, record of a card or typed consent, withdrawal, or submit step had ended.
+function questionStoodAt(records, session, label, at) {
+  const time = Date.parse(at);
+  let open = false;
+  for (const r of records) {
+    const ends = r.kind === 'consent' ? ['pending', 'record', 'withdraw'].includes(r.op) && r.source !== 'quoted' : r.kind === 'step' && r.op === 'set' && r.name === 'submit';
+    if (open && ends) {
+      if (time <= Date.parse(r.ts)) return true;
+      open = false;
+    }
+    if (r.kind === 'consent' && r.op === 'pending' && r.session === session && typeof r.yes === 'string' && r.yes.trim() === label) open = time >= Date.parse(r.ts);
+  }
+  return open;
 }
 
 // The run roots of the repository `cwd` stands in, each as `{ root, slug, lines }` (its ledger lines). A run whose ledger cannot be read is left out.
@@ -270,4 +286,4 @@ function verbConsentRecord(raw, waitSeconds = 0) {
   }
 }
 
-module.exports = { verbConsentPending, verbConsentRecord };
+module.exports = { verbConsentPending, verbConsentRecord, runsOf, questionStoodAt };

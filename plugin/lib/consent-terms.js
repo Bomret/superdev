@@ -3,8 +3,9 @@
 // consent-terms.js: the terms a quoted consent covers, read from the scope branch's tip, and `consent terms`, the read-only verb that compares them with
 // those of the standing quoted consent (ADR 0345, INV-0196, INV-0271). The comparison is of terms, never of documents.
 
-const { fail } = require('./refusal.js');
+const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
+const { drivePath } = require('./drive-path.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { postureOf, targetsOf } = require('./deployment-doc.js');
 const { namedChecksOf } = require('./verification.js');
@@ -13,11 +14,14 @@ const { readLines, getHeader } = require('./ledger.js');
 const { jsonLine } = require('./trace-log.js');
 const { quotedState, sealedTrace } = require('./consent.js');
 
-// The anchor's deploy line as `--deploy` hands it, on one line: `none` for an anchor with no line, `missing` for a shared anchor that lacks this
-// repository's own.
+// The anchor's deploy line from the file `--deploy-file` names, on one line: `none` for an anchor with no line, `missing` for a shared anchor that
+// lacks this repository's own. The line is store text, so it arrives in a file and never on a command line.
 function takeDeploy(args, verb) {
-  const value = takeOption(args, '--deploy', `${verb}: `);
-  if (value === undefined || value.trim() === '') fail(`${verb} needs --deploy <value>, the anchor's deploy line, none, or missing`);
+  const file = takeOption(args, '--deploy-file', `${verb}: `);
+  if (file === undefined) fail(`${verb} needs --deploy-file <path>, a file holding the anchor's deploy line, none, or missing`);
+  const value = readPresent(drivePath(file), 'utf8');
+  if (value === null) fail(`${verb}: --deploy-file "${file}" does not exist`);
+  if (value.trim() === '') fail(`${verb}: --deploy-file "${file}" is empty`);
   return value.trim().replace(/\s+/g, ' ');
 }
 
@@ -72,7 +76,7 @@ function changes(before, after) {
   return out;
 }
 
-// `consent terms --root <run-root> --deploy <value>`: `none` with no quoted consent standing, `same`, one `changed` line per difference, or
+// `consent terms --root <run-root> --deploy-file <path>`: `none` with no quoted consent standing, `same`, one `changed` line per difference, or
 // `changed unreadable` where either side cannot be read.
 function verbConsentTerms(cwd, root, args) {
   const deploy = takeDeploy(args, 'consent terms');

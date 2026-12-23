@@ -11,7 +11,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption } = require('./options.js');
 const { drivePath } = require('./drive-path.js');
 const { writeFileAtomic } = require('./atomic-write.js');
-const { SESSION_ID_RE, configDir } = require('./session-transcript.js');
+const { SESSION_ID_RE, configDir, findTranscript } = require('./session-transcript.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -19,10 +19,9 @@ const { appendTrace, readRunTrace, jsonLine } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { checkRun } = require('./run-check.js');
 const { conductorHolds, quotedState, sealedTrace } = require('./consent.js');
+const { runsOf, questionStoodAt } = require('./consent-record.js');
 const { takeDeploy, readTerms, termLines } = require('./consent-terms.js');
 
-// The ship question's fixed yes label. The consent hook records it, as it does a typed `/superdev:ship`.
-const SHIP_YES = 'Yes, ship it';
 // The stages a run accepts a quote at.
 const QUOTE_STAGES = ['implementing', 'merged', 'reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 // How long the verb looks again for a message the transcript does not show yet.
@@ -103,30 +102,52 @@ function isMessage(text, message) {
   return Boolean(rendered && typed) && rendered[1].trim() === typed[1] && (rendered[2] || '').trim() === (typed[2] || '').trim();
 }
 
-// Every typed entry of the transcript `file` that equals `message`, as `{ id, at }`, oldest first. A torn line is skipped.
-function equalEntries(file, message) {
+// The entries of the transcript `file`, oldest first. A torn line is skipped.
+function* transcriptEntries(file) {
   let buf;
   try { buf = fs.readFileSync(file); } catch (e) { fail(`consent quote: the transcript ${file} cannot be read (${e.code || e.message}); nothing recorded`); }
-  const asked = new Set();
-  const out = [];
   for (let from = 0; from < buf.length; ) {
     const end = buf.indexOf(10, from);
     const line = buf.toString('utf8', from, end < 0 ? buf.length : end);
     from = end < 0 ? buf.length : end + 1;
     let o;
     try { o = JSON.parse(line); } catch { continue; }
-    if (!o || typeof o !== 'object') continue;
+    if (o && typeof o === 'object') yield o;
+  }
+}
+
+// Every typed entry of the transcript `file` that equals `message`, as `{ id, at, prompt }`, oldest first. `prompt` is true for a user entry holding
+// the typed text itself, the one form the consent hook reads a typed yes from.
+function equalEntries(file, message) {
+  const asked = new Set();
+  const out = [];
+  for (const o of transcriptEntries(file)) {
     if (o.type === 'assistant' && o.message && Array.isArray(o.message.content)) {
       for (const b of o.message.content) if (b && b.type === 'tool_use' && b.name === 'AskUserQuestion') asked.add(b.id);
     } else if (typeof o.uuid === 'string' && typedTexts(o, asked).some((t) => isMessage(t, message))) {
-      out.push({ id: o.uuid, at: typeof o.timestamp === 'string' ? o.timestamp : '' });
+      out.push({ id: o.uuid, at: typeof o.timestamp === 'string' ? o.timestamp : '', prompt: o.type === 'user' && !o.toolUseResult });
     }
   }
   return out;
 }
 
-// The transcripts of `session` under the projects this repository's sessions run in: its main working tree, an ancestor of it, or one of its
-// checkouts. A project directory is named by its path with every character outside `[A-Za-z0-9]` written as `-`. Refuses where none exists.
+const projectName = (dir) => dir.replace(/[^a-zA-Z0-9]/g, '-');
+
+// Whether the session of the transcript `file` was started inside a checkout of the repository at `main`: an entry's `cwd` that names the
+// transcript's project directory is the directory the session was started in, and git places it in this repository.
+function startedIn(main, file) {
+  const name = path.basename(path.dirname(file));
+  for (const o of transcriptEntries(file)) {
+    if (typeof o.cwd !== 'string' || projectName(o.cwd) !== name) continue;
+    const tree = fs.existsSync(o.cwd) ? mainWorkTree(o.cwd) : null;
+    return tree !== null && fs.realpathSync(tree) === fs.realpathSync(main);
+  }
+  return false;
+}
+
+// The transcripts of `session` that belong to this repository: those under the project of its main working tree, of an ancestor of it, or of one of
+// its checkouts, and else the one of a session started in a subdirectory of a checkout. A project directory is named by its path with every character
+// outside `[A-Za-z0-9]` written as `-`. Refuses where none exists.
 function sessionTranscripts(main, session) {
   const listed = listWorktrees(main);
   if (listed.failure) fail(`consent quote: ${listed.failure}; nothing recorded`);
@@ -135,10 +156,12 @@ function sessionTranscripts(main, session) {
     projects.push(dir);
     if (path.dirname(dir) === dir) break;
   }
-  const names = new Set(projects.map((p) => p.replace(/[^a-zA-Z0-9]/g, '-')));
+  const names = new Set(projects.map(projectName));
   const files = [...names].map((name) => path.join(configDir(), 'projects', name, `${session}.jsonl`)).filter((f) => fs.existsSync(f));
-  if (!files.length) fail(`consent quote: session ${session} has no transcript in a project of this repository; nothing recorded`);
-  return files;
+  if (files.length) return files;
+  const found = findTranscript(session);
+  if (found === null || !startedIn(main, found)) fail(`consent quote: session ${session} has no transcript in a project of this repository; nothing recorded`);
+  return [found];
 }
 
 // The memory of used messages, `<main working tree>/.superdev/consent/used.json`: `{ "used": [{ id, at }] }`. It stands outside the run roots, so it
@@ -161,17 +184,22 @@ function checkTakesQuote(root) {
   if (!QUOTE_STAGES.includes(stage)) fail(`consent quote: the run is at stage ${stage || 'none'}, and a quote counts from implementing to submitted; nothing recorded`);
 }
 
+// Refuses an entry that is the typed yes to a ship question of `session`: the question's yes label, typed while the question stood on any run. The
+// consent hook records that one, so a quote of it would give one message two consents.
+function checkNoShipYes(main, session, message, entry) {
+  if (!entry.prompt) return;
+  const asked = runsOf(main).find((r) => questionStoodAt(readRunTrace(r.root), session, message, entry.at));
+  if (asked) fail(`consent quote: "${message}" is the yes label of scope ${asked.slug}'s ship question, which the consent hook records; nothing recorded`);
+}
+
 // Records the consent for the newest entry of `equal` that may still give one, and returns null, or the reason none may. It runs under the lock of the
 // used-message memory and then the run's lock, so two calls that claim one entry settle on one. Every equal entry is used up first and given back
-// where the trace write fails.
-function claim(root, usedFile, equal, terms) {
+// where the trace write fails or the record is voided.
+function claim(main, root, usedFile, equal, terms) {
   return withRunLock(path.dirname(usedFile), () => withRunLock(root, () => {
     checkRun(root);
     checkTakesQuote(root);
     const records = readRunTrace(root);
-    if (records.some((r) => r.kind === 'consent' && r.op === 'pending' && typeof r.yes === 'string' && r.yes.trim() === equal.message)) {
-      fail(`consent quote: "${equal.message}" is the ship question's yes label, which the consent hook records; nothing recorded`);
-    }
     const used = readUsed(usedFile);
     const fresh = equal.entries.filter((e) => !used.some((u) => u.id === e.id || (e.at !== '' && u.at === e.at)));
     if (!fresh.length) return 'that message already gave a consent';
@@ -179,17 +207,23 @@ function claim(root, usedFile, equal, terms) {
     const current = fresh.filter((e) => Date.parse(e.at) > (endedAt === null ? -Infinity : Date.parse(endedAt)));
     if (!current.length) return 'that message is older than the last event that ended this run\'s consent, or has no readable time';
     const entry = current.reduce((a, b) => (Date.parse(b.at) >= Date.parse(a.at) ? b : a));
+    checkNoShipYes(main, equal.session, equal.message, entry);
     writeFileAtomic(usedFile, JSON.stringify({ used: [...used, ...fresh] }) + '\n');
     if (!appendTrace(root, { kind: 'consent', op: 'record', source: 'quoted', entry: entry.id, at: entry.at, terms })) {
       writeFileAtomic(usedFile, JSON.stringify({ used }) + '\n');
       fail('consent quote: the run trace cannot be written; nothing recorded');
     }
-    if (sealedTrace(root) === null) fail('consent quote: the run\'s digest cannot be written, so no merge reads this consent');
+    if (sealedTrace(root) === null) {
+      // The line stands in the trace, and the next writing verb would seal it: a `void` record cancels this one record and no other consent.
+      appendTrace(root, { kind: 'consent', op: 'void', entry: entry.id });
+      writeFileAtomic(usedFile, JSON.stringify({ used }) + '\n');
+      fail('consent quote: the run\'s digest cannot be written, so this approval is cancelled; nothing recorded');
+    }
     return null;
   }));
 }
 
-// `consent quote --root <run-root> --session <uuid> --message-file <path> --deploy <value>`.
+// `consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>`.
 function verbConsentQuote(root, args) {
   const session = takeOption(args, '--session', 'consent quote: ');
   const file = takeOption(args, '--message-file', 'consent quote: ');
@@ -201,7 +235,9 @@ function verbConsentQuote(root, args) {
   if (text === null) fail(`consent quote: --message-file "${file}" does not exist`);
   const message = text.trim();
   if (message === '') fail('consent quote: the message file is empty');
-  if (message === SHIP_YES || message.split(/\s/)[0] === '/superdev:ship') fail(`consent quote: "${message}" is recorded by the consent hook; nothing recorded`);
+  if (message.split(/\s/)[0] === '/superdev:ship') {
+    fail(`consent quote: "${message}" is a typed ship command, which is never quoted: the consent hook records it only where, as it is typed, it names one run at stage submitted; nothing recorded`);
+  }
   checkTakesQuote(root);
   const main = mainWorkTree(root);
   if (main === null) fail(`consent quote: ${root} stands in no git repository`);
@@ -214,7 +250,7 @@ function verbConsentQuote(root, args) {
     let reason = `session ${session} holds no message the operator typed that equals the whole message`;
     if (entries.length) {
       try { fs.mkdirSync(path.dirname(usedFile), { recursive: true }); } catch (e) { fail(`consent quote: ${path.dirname(usedFile)} cannot be created (${e.code}); nothing recorded`); }
-      reason = claim(root, usedFile, { entries, message }, terms);
+      reason = claim(main, root, usedFile, { entries, message, session: session.toLowerCase() }, terms);
       if (reason === null) break;
     }
     if (Date.now() >= deadline) fail(`consent quote: ${reason}; nothing recorded`);

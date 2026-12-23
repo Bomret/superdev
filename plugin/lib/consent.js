@@ -68,6 +68,9 @@ function standingKinds(records) {
   return kinds.length || lifted || (ship !== 'running' && ship !== 'blocked') ? kinds : ['carried'];
 }
 
+// Whether a later `void` record cancels the quoted record at `i`: the one `consent quote` wrote for that entry and then refused.
+const voided = (records, i) => records.slice(i + 1).some((v) => v.kind === 'consent' && v.op === 'void' && v.entry === records[i].entry);
+
 // Whether a quoted consent stands, `endedAt`, the time of the last event that withdrew consent, or null, and `terms`, those of the last quoted
 // record (INV-0271). It reads the whole trace: a
 // quote counts from its record on, before the submit step and while a ship step runs included, and a ship step that ends in anything but its own
@@ -77,9 +80,9 @@ function quotedState(records) {
   let standing = false;
   let endedAt = null;
   let terms;
-  for (const r of records) {
+  for (const [i, r] of records.entries()) {
     if (r.kind === 'consent') {
-      if (r.op === 'record' && r.source === 'quoted') {
+      if (r.op === 'record' && r.source === 'quoted' && !voided(records, i)) {
         standing = true;
         terms = r.terms;
       }

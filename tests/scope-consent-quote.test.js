@@ -4,52 +4,40 @@
 // roots in a temporary git repository, writes the session's transcript where and in the form Claude Code writes it, and reads the verdict back
 // through `consent --root`, the interface a merge reads. A refusal waits for a transcript that lags, so a case puts every shape it refuses into one call.
 
-require('./fixture-git');
-const { test, after } = require('node:test');
+const { dir, SESSION, next, git, runRoot, transcriptPath, file, quoteArgs, ok } = require('./scope-consent-setup');
+const { test } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const { call, scopePath } = require('./scope-setup');
 
-const dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-consent-quote-')));
-process.env.CLAUDE_CONFIG_DIR = path.join(dir, 'claude-config');
-after(() => fs.rmSync(dir, { recursive: true, force: true }));
-
-const SESSION = '11111111-2222-4333-8444-555555555555';
 const APPROVAL = 'Yes, ship PR #1081 sobald full-suite grün ist';
-let n = 0;
+const YES = 'Yes, ship it';
 
 // A repository holding one run root and scope branch per `[slug, stage]` pair.
 function repo(...runs) {
-  const top = path.join(dir, 'repo' + n++);
+  const top = path.join(dir, 'repo' + next());
   fs.mkdirSync(top);
-  cp.execFileSync('git', ['init', '-q'], { cwd: top });
-  cp.execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-q', '--allow-empty', '-m', 'init'], { cwd: top });
+  git(top, 'init', '-q');
+  git(top, 'commit', '-q', '--allow-empty', '-m', 'init');
   const roots = {};
   for (const [slug, stage] of runs) {
-    cp.execFileSync('git', ['branch', `feat/${slug}`], { cwd: top });
+    git(top, 'branch', `feat/${slug}`);
     roots[slug] = runRoot(top, slug, stage);
   }
   return { top, roots, root: Object.values(roots)[0] };
 }
-function runRoot(top, slug, stage) {
-  const root = path.join(top, '.superdev', 'scopes', slug);
-  fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — ${slug}\n\n**Stage:** ${stage}\n**Branch:** feat/${slug}\n**Anchor:** #7 — Title\n`);
-  return root;
-}
 
 const HUMAN = { origin: { kind: 'human' } };
 const now = () => new Date().toISOString();
-const entry = (type, fields) => JSON.stringify({ type, uuid: `entry-${n++}`, isSidechain: false, timestamp: now(), ...fields });
+const entry = (type, fields) => JSON.stringify({ type, uuid: `entry-${next()}`, isSidechain: false, timestamp: now(), ...fields });
 const user = (content, extra = HUMAN) => entry('user', { message: { role: 'user', content }, ...extra });
 const queued = (prompt, extra = {}) => entry('attachment', { attachment: { type: 'queued_command', commandMode: 'prompt', prompt, ...HUMAN, ...extra } });
 const command = (name, args) => user(`<command-message>${name.slice(1)}</command-message>\n<command-name>${name}</command-name>${args === undefined ? '' : `\n<command-args>${args}</command-args>`}`);
 // An `AskUserQuestion` call and its result entry, the answer beside the option labels it was asked with.
 const card = (answer, { multiSelect = false, tool = 'AskUserQuestion' } = {}) => {
-  const id = `toolu_${n++}`;
+  const id = `toolu_${next()}`;
   const question = 'Which way?';
   return [
     entry('assistant', { message: { role: 'assistant', content: [{ type: 'tool_use', id, name: tool, input: {} }] } }),
@@ -57,24 +45,16 @@ const card = (answer, { multiSelect = false, tool = 'AskUserQuestion' } = {}) =>
   ].join('\n');
 };
 
-const slugOf = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
-const transcriptPath = (project, session = SESSION) => path.join(process.env.CLAUDE_CONFIG_DIR, 'projects', slugOf(project), `${session}.jsonl`);
 function transcript(project, lines, session = SESSION) {
-  const file = transcriptPath(project, session);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.writeFileSync(file, lines.join('\n') + '\n');
-  return file;
+  const f = transcriptPath(project, session);
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, lines.join('\n') + '\n');
+  return f;
 }
-function messageFile(text) {
-  const file = path.join(dir, `message${n++}.txt`);
-  fs.writeFileSync(file, text);
-  return file;
-}
-const quote = (root, message = APPROVAL, session = SESSION) =>
-  call(['consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message), '--deploy', 'none'], '', dir);
+const quote = (root, message = APPROVAL, session = SESSION) => call(quoteArgs(root, message, { session }), '', dir);
 // `quote` in a process of its own, for the refusals that wait: several of them wait at the same time.
 const quoteApart = (root, message = APPROVAL, session = SESSION) => new Promise((resolve) => {
-  const argv = [scopePath, 'consent', 'quote', '--root', root, '--session', session, '--message-file', messageFile(message), '--deploy', 'none'];
+  const argv = [scopePath, ...quoteArgs(root, message, { session })];
   cp.execFile(process.execPath, argv, { cwd: dir }, (e, out, err) => resolve({ ok: !e, code: e ? e.code : 0, out, err }));
 });
 const verdict = (root, extra = []) => {
@@ -123,9 +103,9 @@ for (const [name, [line, message]] of Object.entries(TYPED)) {
 
 test('A match far from the end of a long transcript, beside a torn last line, is found.', () => {
   const { top, root } = repo(['alpha', 'implementing']);
-  const file = transcript(top, [user(APPROVAL), ...Array.from({ length: 30 }, () => user('x'.repeat(100000)))]);
-  fs.appendFileSync(file, '{"type":"user","message":{"role":"us');
-  assert.ok(fs.statSync(file).size > 2 * 1024 * 1024);
+  const f = transcript(top, [user(APPROVAL), ...Array.from({ length: 30 }, () => user('x'.repeat(100000)))]);
+  fs.appendFileSync(f, '{"type":"user","message":{"role":"us');
+  assert.ok(fs.statSync(f).size > 2 * 1024 * 1024);
   const r = quote(root);
   assert.ok(r.ok, r.err);
 });
@@ -141,7 +121,7 @@ test('The transcript counts under an ancestor and a checkout of the repository, 
   const ancestor = 'bbbbbbbb-2222-4333-8444-555555555555';
   transcript(dir, [user('ship from above')], ancestor);
   assert.ok(quote(roots.beta, 'ship from above', ancestor).ok);
-  const tree = path.join(dir, `tree${n++}`);
+  const tree = path.join(dir, `tree${next()}`);
   cp.execFileSync('git', ['worktree', 'add', '-q', '--detach', tree], { cwd: top, stdio: 'pipe' });
   const checkout = 'cccccccc-2222-4333-8444-555555555555';
   transcript(tree, [user('ship from a checkout')], checkout);
@@ -156,9 +136,12 @@ test('Refused before any transcript is judged: a malformed session, a missing or
     assert.match(r.err, why);
   };
   refused(quote(root, APPROVAL, '../../etc'), /--session needs/);
-  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--deploy', 'none'], '', dir), /--message-file/);
-  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', path.join(dir, 'absent'), '--deploy', 'none'], '', dir), /does not exist/);
-  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', messageFile(APPROVAL)], '', dir), /needs --deploy/);
+  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--deploy-file', file('none')], '', dir), /--message-file/);
+  refused(call(['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', path.join(dir, 'absent'), '--deploy-file', file('none')], '', dir), /does not exist/);
+  const bare = ['consent', 'quote', '--root', root, '--session', SESSION, '--message-file', file(APPROVAL)];
+  refused(call(bare, '', dir), /needs --deploy-file/);
+  refused(call([...bare, '--deploy-file', path.join(dir, 'absent')], '', dir), /does not exist/);
+  refused(call([...bare, '--deploy-file', file(' \n')], '', dir), /is empty/);
   refused(quote(root, ' \n'), /empty/);
   const broken = 'dddddddd-2222-4333-8444-555555555555';
   fs.mkdirSync(transcriptPath(top, broken));
@@ -201,29 +184,93 @@ test('A quote recorded while a ship step runs counts.', () => {
 test('A quote leaves a pending ship question standing.', () => {
   const { top, root } = repo(['alpha', 'submitted']);
   const at = ['--root', root, '--session', SESSION];
-  assert.ok(call(['consent', 'pending', ...at, '--question-file', messageFile('Ship #7 now?'), '--yes', 'Yes, ship it']).ok);
-  const file = transcript(top, [user(APPROVAL)]);
+  assert.ok(call(['consent', 'pending', ...at, '--question-file', file('Ship #7 now?'), '--yes', 'Yes, ship it']).ok);
+  const f = transcript(top, [user(APPROVAL)]);
   assert.ok(quote(root).ok);
   const later = new Date(Date.now() + 1000).toISOString();
-  fs.appendFileSync(file, user('Yes, ship it', { ...HUMAN, timestamp: later }) + '\n');
-  assert.ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Yes, ship it', session_id: SESSION, cwd: top, transcript_path: file }), top).ok);
+  fs.appendFileSync(f, user('Yes, ship it', { ...HUMAN, timestamp: later }) + '\n');
+  assert.ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Yes, ship it', session_id: SESSION, cwd: top, transcript_path: f }), top).ok);
   step(root, 'set', 'submit');
   assert.strictEqual(verdict(root), 'quoted', 'the yes ends at the submit step, and the quoted consent stays');
   assert.strictEqual(fs.readFileSync(path.join(root, 'trace.jsonl'), 'utf8').split('\n').filter((l) => l.includes('"source":"yes"')).length, 1);
 });
 
-test('A run at planned, shipped, or closed, the ship labels, a typed ship command, and a conducted run each refuse the quote.', () => {
+test('A run at planned, shipped, or closed, a typed ship command, and a conducted run each refuse the quote.', () => {
   const { top, root, roots } = repo(['alpha', 'implementing'], ['p', 'planned'], ['s', 'shipped'], ['c', 'closed'], ['held', 'submitted']);
-  transcript(top, [user(APPROVAL), user('Yes, ship it'), user('Merge now'), command('/superdev:ship', 'alpha')]);
+  transcript(top, [user(APPROVAL), command('/superdev:ship', 'alpha')]);
   for (const slug of ['p', 's', 'c']) assert.match(quote(roots[slug]).err, /is at stage/);
-  assert.match(quote(root, 'Yes, ship it').err, /consent hook/);
-  assert.match(quote(root, '/superdev:ship alpha').err, /consent hook/);
-  assert.ok(call(['consent', 'pending', '--root', root, '--session', SESSION, '--question-file', messageFile('Ship?'), '--yes', 'Merge now']).ok);
-  assert.match(quote(root, 'Merge now').err, /yes label/);
+  assert.match(quote(root, '/superdev:ship alpha').err, /typed ship command.*only where.*one run at stage submitted/);
   fs.writeFileSync(path.join(roots.held, 'run.lock'), `conducted ${SESSION}\n`);
   assert.match(quote(roots.held).err, /conductor/);
   for (const r of Object.values(roots)) assert.deepStrictEqual(quotedRecords(r), []);
   assert.strictEqual(verdict(roots.held, ['--conducted']), 'none');
+});
+
+const ask = (root, session = SESSION, yes = YES) =>
+  ok(call(['consent', 'pending', '--root', root, '--session', session, '--question-file', file('Ship?'), '--yes', yes]));
+const later = (content) => user(content, { ...HUMAN, timestamp: new Date(Date.now() + 1000).toISOString() });
+
+test('The yes label is quoted where no ship question of the session stands: none registered, one of another session, or typed before it.', () => {
+  const { top, root, roots } = repo(['alpha', 'implementing'], ['beta', 'submitted'], ['gamma', 'submitted']);
+  transcript(top, [user(YES)]);
+  ok(quote(root, YES));
+  assert.strictEqual(verdict(root), 'quoted');
+  ask(roots.beta, 'ffffffff-2222-4333-8444-555555555555');
+  transcript(top, [later(YES)]);
+  ok(quote(roots.beta, YES));
+  const typedAhead = user(YES, { ...HUMAN, timestamp: new Date(Date.now() - 1000).toISOString() });
+  ask(roots.gamma, '22222222-2222-4333-8444-555555555555');
+  transcript(top, [typedAhead], '22222222-2222-4333-8444-555555555555');
+  ok(quote(roots.gamma, YES, '22222222-2222-4333-8444-555555555555'));
+});
+
+test('The yes label typed while a ship question of the session stands is the hook\'s, for that run and every other, answered or not.', () => {
+  const { top, root, roots } = repo(['alpha', 'submitted'], ['beta', 'implementing']);
+  step(root, 'set', 'submit');
+  step(root, 'clear');
+  ask(root, SESSION, 'Merge now');
+  const f = transcript(top, [later('Merge now')]);
+  for (const r of [root, roots.beta]) assert.match(quote(r, 'Merge now').err, /yes label of scope alpha.*consent hook records/);
+  ok(call(['consent', 'record'], JSON.stringify({ hook_event_name: 'UserPromptSubmit', prompt: 'Merge now', session_id: SESSION, cwd: top, transcript_path: f }), top));
+  assert.strictEqual(verdict(root), 'yes');
+  assert.match(quote(roots.beta, 'Merge now').err, /consent hook records/);
+  for (const r of Object.values(roots)) assert.deepStrictEqual(quotedRecords(r), []);
+});
+
+test('A quote whose digest cannot be written is cancelled: it never counts, another consent stays, and the message stays usable.', () => {
+  const { top, root } = repo(['alpha', 'implementing']);
+  transcript(top, [user(APPROVAL), user('merge it too')]);
+  const sidecar = path.join(root, 'digest.json');
+  const refusedUnsealed = () => {
+    fs.rmSync(sidecar, { force: true });
+    fs.mkdirSync(sidecar);
+    assert.match(quote(root).err, /digest cannot be written.*nothing recorded/);
+    fs.rmdirSync(sidecar);
+    step(root, 'set', 'implement'); // the writing verb seals the trace again
+    step(root, 'clear');
+  };
+  refusedUnsealed();
+  assert.strictEqual(verdict(root), 'none');
+  ok(quote(root, 'merge it too'));
+  refusedUnsealed();
+  assert.strictEqual(verdict(root), 'quoted', 'the other consent stands');
+  ok(quote(root));
+});
+
+test('A session started in a subdirectory of the repository records; one of a sibling directory, or one that only moved in, does not.', () => {
+  const { top, root } = repo(['alpha', 'implementing']);
+  const sub = path.join(top, 'sub', 'deeper');
+  fs.mkdirSync(sub, { recursive: true });
+  const sibling = `${top}-other`;
+  fs.mkdirSync(sibling);
+  git(sibling, 'init', '-q');
+  const [other, moved] = ['99999999-2222-4333-8444-555555555555', '88888888-2222-4333-8444-555555555555'];
+  transcript(sibling, [user(APPROVAL, { ...HUMAN, cwd: sibling })], other);
+  transcript(sibling, [user('hello', { ...HUMAN, cwd: sibling }), user(APPROVAL, { ...HUMAN, cwd: top })], moved);
+  for (const session of [other, moved]) assert.match(quote(root, APPROVAL, session).err, /no transcript in a project of this repository/);
+  transcript(sub, [user(APPROVAL, { ...HUMAN, cwd: sub })]);
+  ok(quote(root));
+  assert.strictEqual(verdict(root), 'quoted');
 });
 
 test('No file of the run root holds the message or a hash of it, and the printed message carries no raw control character.', () => {
@@ -249,7 +296,7 @@ test('A run trace that cannot be written refuses, and the message stays usable.'
 
 test('`scope.js consent quote --help` prints the verb\'s entry.', () => {
   const help = cp.execFileSync(process.execPath, [scopePath, 'consent', 'quote', '--help'], { cwd: dir, encoding: 'utf8' });
-  assert.match(help, /^\s+consent quote --root <run-root> --session <uuid> --message-file <path> --deploy <value>/m);
+  assert.match(help, /^\s+consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>/m);
 });
 
 test('Refusals that wait for a transcript that lags.', { concurrency: true }, async (t) => {
@@ -314,13 +361,13 @@ test('Refusals that wait for a transcript that lags.', { concurrency: true }, as
     }),
     t.test('A message older than an ended ship step, or with no readable time, refuses; the same words typed again record a new consent.', async () => {
       const { top, root } = repo(['alpha', 'submitted']);
-      const file = transcript(top, [user(APPROVAL, { ...HUMAN, timestamp: '2026-01-01T00:00:00.000Z' }), user(APPROVAL, { ...HUMAN, timestamp: 'never' })]);
+      const f = transcript(top, [user(APPROVAL, { ...HUMAN, timestamp: '2026-01-01T00:00:00.000Z' }), user(APPROVAL, { ...HUMAN, timestamp: 'never' })]);
       step(root, 'set', 'ship');
       step(root, 'clear');
       const old = await quoteApart(root);
       assert.strictEqual(old.ok, false);
       assert.match(old.err, /older than the last event/);
-      fs.appendFileSync(file, user(APPROVAL, { ...HUMAN, timestamp: new Date(Date.now() + 1000).toISOString() }) + '\n');
+      fs.appendFileSync(f, user(APPROVAL, { ...HUMAN, timestamp: new Date(Date.now() + 1000).toISOString() }) + '\n');
       assert.ok(quote(root).ok);
       assert.strictEqual(verdict(root), 'quoted');
     }),

@@ -14,7 +14,7 @@ Applies to the main loop of an attended live run, from `/superdev:implement` on.
 
 **The main loop alone.** Applies to every recording and every withdrawal. The main loop runs the verb itself, because the operator's messages reach only the main conversation. A step agent and a worker read the consent and write none.
 
-**Attended runs alone.** Applies to the posture. A run under `--unattended` or `--conducted` takes no part of this file. Its consent stays what its own rules name.
+**Attended runs alone.** Applies to every run's posture. A run under `--unattended` or `--conducted` takes no part of this file. Its consent stays what its own rules name.
 
 ## An approval
 
@@ -35,7 +35,7 @@ Applies to the main loop of an attended live run, from `/superdev:implement` on.
 - A message that names a pull request this run has not recorded.
 - A message that fits several live runs.
 
-**The hook's forms.** Applies to the exact label `Yes, ship it` and to a typed `/superdev:ship`. The consent hook records both. Run no verb of this file for them.
+**The hook's forms.** Applies to the exact label `Yes, ship it` and to a typed `/superdev:ship`. Run no verb of this file for a typed `/superdev:ship`, or for the label given while this session's ship question is registered and unanswered. The consent hook records the label then. It records a typed `/superdev:ship` only where the command, as it is typed, names one run at `submitted`. An earlier one records nothing: tell the operator so. A `Yes, ship it` typed while no ship question is registered is an approval in the operator's own words.
 
 **In doubt.** Applies to a message you cannot place with certainty. Record nothing and say so in one line. The ship question then comes as it does without an approval.
 
@@ -46,8 +46,8 @@ Applies to the main loop of an attended live run, from `/superdev:implement` on.
 **The recording.** Applies to one approval. Follow the steps in order.
 
 1. Copy the operator's whole message from the conversation, character for character. Take it from the message itself, never from a summary. A typed slash command is the command with its arguments, and a card answer is the operator's own words alone.
-2. Write it with the Write tool to a file inside a directory `mktemp -d` made, outside every checkout.
-3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent quote --root <run-root> --session <main session> --message-file <path> --deploy '<deploy>'`.
+2. Write it with the Write tool to a file inside a directory `mktemp -d` made, outside every checkout. Write `<deploy>` to a second file there the same way.
+3. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent quote --root <run-root> --session <main session> --message-file <path> --deploy-file <deploy-path>`.
 
 A message that a compaction removed from the conversation cannot be copied, so it records nothing.
 

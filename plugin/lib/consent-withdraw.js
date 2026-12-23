@@ -18,7 +18,7 @@ const { conductorHolds, standingKinds, afkCovers } = require('./consent.js');
 function mayHaveLanded(root, records) {
   if (['shipped', 'closed'].includes(getHeader(readLines(root), 'Stage'))) return true;
   const marks = records.filter((r) => r.kind === 'consent' && (r.op === 'merging' || r.op === 'unmerged'));
-  return marks.some((r, i) => r.op === 'merging' && (i + 1 === marks.length || marks[i + 1].op === 'merging'));
+  return marks.some((r, i) => r.op === 'merging' && marks[i + 1]?.op !== 'unmerged');
 }
 
 // `consent withdraw --root <run-root> --session <uuid>`.

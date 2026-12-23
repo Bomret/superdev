@@ -119,4 +119,4 @@ function verbRoute(cwd, root, args, anchorText) {
   console.log(out.join('\n'));
 }
 
-module.exports = { verbRoute, readPosture };
+module.exports = { verbRoute };
