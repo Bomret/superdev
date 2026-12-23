@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0348](0348-repository-documents-superdev-writes-name-no-tool.md),
+whose rule also covers the repository documents superdev writes.
+
 **Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose snapshot sits between
 `<!-- superdev:run-state -->` markers.
 

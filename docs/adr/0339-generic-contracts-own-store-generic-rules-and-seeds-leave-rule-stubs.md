@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0348](0348-repository-documents-superdev-writes-name-no-tool.md),
+which removes the rule stubs.
+
 **Amends:** [ADR 0107](0107-setup-reconciles-a-config-document-with-its-seed.md), whose seed-gap pass stays agent
 judgment except for the moved rule, which a verb decides.
 

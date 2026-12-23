@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0348](0348-repository-documents-superdev-writes-name-no-tool.md),
+which offers wording-only changes once per file.
+
 **Amended by:** [ADR 0339](0339-generic-contracts-own-store-generic-rules-and-seeds-leave-rule-stubs.md), which lets a verb decide the moved-rule gap.
 
 **Context.** `/superdev:setup` writes `docs/agents/issue-tracker.md` and `docs/agents/code-management.md`
