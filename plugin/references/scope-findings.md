@@ -46,7 +46,8 @@ unattended alike. A denied authoring dispatch (`doc-writer`) follows its skill's
 **Recording a denial.** Applies to a denied verification dispatch on a live run. Pipe the bullet through a quoted
 heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add-denial - --root
 <run-root>`, which prefixes it `denied: `, before asking for the verdict. The bullet quotes the classifier's refusal
-text beside the name of the pass, newlines flattened to spaces, cut at about 200 characters with an ellipsis.
+text beside the name of the pass, newlines flattened to spaces, cut at about 200 characters with an ellipsis, worded
+as `neutral-text.md`'s `## The rule` states.
 
 - `add-denial` refuses a newline.
 - A refusal text that never reached you is stated as unavailable.
@@ -78,7 +79,7 @@ already on the line is recorded once:
 
 **The pair.** Applies to every `superdev:implementer` dispatch the main loop or a step agent makes on the full tier, and to every resume message that continues one: a slice dispatch, a slice fix dispatch, a sweep fix dispatch, and a scope review's fix dispatch (INV-0256, ADR 0334). It applies as well to every step agent dispatch the main loop makes (`step-dispatch.md`'s `## The dispatch`), whose id is `<step>-step`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check baseline --dispatch <id> --session <main session> --root <run-root>` before the dispatch, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" check after --dispatch <id> --session <main session> --root <run-root>` once the agent has returned. `<main session>` is the term `step-dispatch.md` defines, and a step agent passes the one its dispatch carries. `<id>` is unique to the dispatch, such as `<slice id>-build`, `<slice id>-fix-<n>`, `sweep-<n>`, `review-fix-<n>`, or `<step>-step`, with `-<n>` after it on the `n`th resumed dispatch of that step. Parallel dispatches each take a pair of their own.
 
-- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on.
+- Each change to the main checkout, its git configuration or hooks, its refs, or its worktree list that no live run made becomes one `**Degraded:**` bullet that reads as observed during the dispatch. The bullet names every other live Claude Code session working in a worktree of the repository at the baseline or at the check, or whose listing row has no working directory, or states that none was live, or names the moment whose session list could not be read, stating that none was live at the readable moment that named nobody. A tag added since the baseline is no change. The verb writes the bullet and exits 0, and the chain goes on. The line it prints gives the exact path and session name where the bullet words them (`neutral-text.md`'s `## The rule`).
 - A `not checked <reason>` line also becomes a bullet. It is no clean verdict.
 
 ## Unresolved defects

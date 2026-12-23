@@ -9,7 +9,8 @@
 // check: the other live Claude Code sessions whose working directory lies in a worktree of the repository, read through
 // `claude agents --json` at the baseline and at the check, or the moment whose listing could not be read.
 // The run state publishes a bullet and the pull request body copies it, so a bullet names no superdev path or script (INV-0269).
-// The terminal prints each bullet's line with the exact path where the bullet words it.
+// A session name holding `superdev` is recorded as `another session`. The terminal prints each bullet's line with the exact
+// path and session name where the bullet words them.
 
 const fs = require('fs');
 const path = require('path');
@@ -183,16 +184,18 @@ function readSessions(session, worktrees) {
 // A value inside a code span: one line, with no backtick to close the span early.
 const span = (v) => '`' + oneLine(v).replace(/`/g, "'") + '`';
 
-// The session clause of one check, from the baseline's read and the check's.
-function sessionClause(atBase, atCheck) {
+// The session clause of one check, from the baseline's read and the check's. The bullet's form words a name holding `superdev`
+// and a directory in the local records; the `printed` form gives both exactly.
+function sessionClause(atBase, atCheck, printed = false) {
   const byId = new Map();
   for (const read of [atBase, atCheck]) for (const s of read.named || []) byId.set(s.id, s);
   const parts = [];
   if (byId.size) {
     const list = [...byId.keys()].sort().map((id) => byId.get(id))
       .map((s) => {
-        const where = s.cwd === null ? 'an unknown directory' : inRunRecords(s.cwd) ? 'a directory of the local run records' : span(s.cwd);
-        return `${span(s.name)} in ${where}`;
+        const name = !printed && /superdev/i.test(s.name) ? 'another session' : span(s.name);
+        const where = s.cwd === null ? 'an unknown directory' : !printed && inRunRecords(s.cwd) ? 'a directory of the local run records' : span(s.cwd);
+        return `${name} in ${where}`;
       });
     parts.push(`other sessions live in this repository: ${list.join(', ')}`);
   }
@@ -320,20 +323,21 @@ function verbAfter(root, dispatch, session) {
     const found = differences(base, now, runs, ownBranch, main, baseBranchOf(main));
     if (found.length) {
       const atBase = base.sessions || { error: 'the baseline record holds no session read' };
-      const clause = sessionClause(atBase, readSessions(session, now.worktrees));
-      const line = (f) => `after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`;
+      const atCheck = readSessions(session, now.worktrees);
+      const line = (f, clause) => `after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`;
+      const recorded = sessionClause(atBase, atCheck);
+      const exact = sessionClause(atBase, atCheck, true);
       for (const f of found) {
         const [record, shown = record] = [].concat(f);
-        bullets.push(line(record));
-        printed.push(line(shown));
+        bullets.push(line(record, recorded));
+        printed.push(line(shown, exact));
       }
     }
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;
     notChecked = oneLine(e.message);
     bullets.push(`after-step check: not checked during dispatch ${dispatch}: ${notChecked}`);
-  }
-  for (const b of bullets) verbDegraded(root, 'add', b);
+  }  for (const b of bullets) verbDegraded(root, 'add', b);
   if (notChecked !== null) console.log(`not checked ${notChecked}`);
   else if (!bullets.length) console.log(`clean ${dispatch}`);
   else console.log(printed.join('\n'));

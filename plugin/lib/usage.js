@@ -24,7 +24,7 @@ function usage() {
     '  step block   --root <run-root>   a stop with the step standing: recorded as a step block naming it, the ledger unchanged; nothing when no step stands',
     '  slice <id> <status> [--range <base>..<tip>]   --root <run-root>   <base> and <tip> full commit ids of one length',
     '  check baseline --dispatch <id> --session <main session id>   --root <run-root>   records the main checkout\'s HEAD, status, .git/config, .git/hooks, refs, worktree list, and the other live sessions in them before a dispatch (INV-0256)',
-    '  check after --dispatch <id> --session <main session id>   --root <run-root>   consumes that baseline, adds one Degraded bullet per change no live run made, observed during the dispatch and naming the other live sessions, prints them (or clean, or not checked <reason>), and exits 0',
+    '  check after --dispatch <id> --session <main session id>   --root <run-root>   consumes that baseline, adds one Degraded bullet per change no live run made, observed during the dispatch and naming the other live sessions, prints each with the exact paths and session names the bullet words (or clean, or not checked <reason>), and exits 0',
     '  degraded add|add-denial|reset-denials <text>   --root <run-root>   a bullet add writes the "- " marker and a trailing (YYYY-MM-DD) itself',
     '  unresolved add <text>|clear   --root <run-root>',
     '  deferred add <text>   --root <run-root>',

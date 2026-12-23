@@ -564,9 +564,20 @@ test('a session working in the local run records is named without its directory'
   f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, dir, 'inliner')]);
   f.baseline('t4');
   stray(f);
-  f.after('t4');
+  const out = f.after('t4').stdout.replace(/\\/g, '/');
   neutral(f.bullets());
   assert.strictEqual(clauseOf(f), 'other sessions live in this repository: `inliner` in a directory of the local run records');
+  assert.match(out, /`inliner` in `[^`]+\/\.superdev\/inline\/x`/);
+});
+
+test('a session named after a superdev command is recorded as another session and printed by its name', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, '/SuperDev:implement #9')]);
+  f.baseline('t6');
+  stray(f);
+  const r = f.after('t6');
+  assert.match(clauseOf(f), /^other sessions live in this repository: another session in `[^`]+`$/);
+  assert.match(r.stdout, /`\/SuperDev:implement #9` in `/);
 });
 
 // On win32 the fake `claude` is a copy of node, which runs the `agents` script from the case's working directory.

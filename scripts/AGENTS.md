@@ -668,7 +668,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   <change>, observed during dispatch <id>; <session clause>`. `baseline` reads `claude agents --json` once (`plugin/lib/agent-sessions.js`)
   and `after` at most once, only when it found a change. The clause names every other live session whose `cwd` lies in a worktree of the repository at either moment, and every one whose row has no `cwd` (shown as `an unknown directory`), in code spans sorted
   by session id, or `no other session live in this repository`, or the moment whose listing was not read and why, beside `no other session live at the
-  baseline` or `at the check` for the readable moment that named nobody. A listing that fails or lacks the `--session` row (an empty listing
+  baseline` or `at the check` for the readable moment that named nobody. A bullet words a path in the local records, and records a session name holding `superdev` as `another session` (INV-0269). The printed line gives both exactly. A listing that fails or lacks the `--session` row (an empty listing
   included) counts as not read. `--session` must match the session id form. A missing baseline, or a git call
   that fails or outlasts its bound, reads `not checked <reason>`, never clean (INV-0009), and its bullet carries no session clause. The
   code lives in `plugin/lib/after-step-check.js`.

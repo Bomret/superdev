@@ -14,7 +14,8 @@ a text an agent composes alike:
 - a ledger bullet, because the run state publishes it and the pull request body copies it.
 
 **The wording.** Applies to each governed text. Describe the step and the behaviour in plain words. The text names
-neither superdev nor any of its commands, scripts, or paths.
+neither superdev nor any of its commands, scripts, or paths. In a quoted text, such as a permission refusal, replace
+each such name with its plain words in square brackets.
 
 | Instead of | Write |
 |---|---|
