@@ -105,6 +105,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 A finding the config leg lists as `recorded` is a recorded seed deviation and is neither.
 
 **One block finding.** Applies to a disagreement between the Agent skills block and its document that the Docs and the Config leg both report. It is one finding: list it once, under Config, with both values, and leave it out of the Docs section and of §5's Docs facts.
+
 **Observations.** Applies to every observation a leg returns with its findings, a defect outside that leg's audit. It is neither a fact nor a judgment, and §4 puts none of them to the operator. §5 carries each one into the intent.
 
 **The ranking.** Applies to the merged judgments. Rank them highest-impact first across all legs: a Critical code finding outranks a minor test-cost one, and an untested trust boundary outranks an untested internal helper. Where two are comparably severe, say so instead of forcing an order.
