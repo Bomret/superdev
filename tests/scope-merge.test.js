@@ -1,9 +1,10 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254): the consent read, the stop refusal, the
-// base branch's pinned-merge script run with the pull request, the tested tip, and the title as data, and the exit status of
-// each script outcome. Each case copies one fixture repository whose `main` holds a code-management document with a merge
-// script and whose scope branch holds another; the script writes the arguments it received to `args.out` in the checkout.
+// Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254): the consent read, the stage and stop refusals, a merge
+// that meets a withdrawal (ADR 0345), the base branch's pinned-merge script run with the pull request, the tested tip, and
+// the title as data, and the exit status of each script outcome. Each case copies one fixture repository whose `main` holds
+// a code-management document with a merge script and whose scope branch holds another; the script writes the arguments it
+// received to `args.out` in the checkout.
 
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { test, after } = require('node:test');

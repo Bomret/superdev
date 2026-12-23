@@ -1,7 +1,8 @@
 'use strict';
 
-// merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it reads the
-// operator's consent for the scope as its last check, marks in the run trace that its script starts (`merging`) and that an exit surely merged nothing (`unmerged`), refuses a run that is not at `submitted` or under a conductor's stop, and runs the pinned-merge script of the base branch's
+// merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it refuses
+// a run that is not at `submitted` or is under a conductor's stop, reads the operator's consent for the scope as its last check, marks in the run
+// trace that its script starts (`merging`) and that an exit surely merged nothing (`unmerged`), and runs the pinned-merge script of the base branch's
 // (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
 // `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
 // message); 4 no answer (the script's exit 4, or a run a signal ended); 1 any other failure; 2 refused before the script ran.

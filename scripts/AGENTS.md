@@ -170,7 +170,8 @@ these subcommands' own arguments keeps joining its
 positional words with spaces as it always has.
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs
 (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
-verbs (`consent` records) append, and no verb takes a caller-chosen record. Every other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
+verbs and `merge` (`consent` records) append. No verb takes a caller-chosen record, except `consent withdraw` (INV-0117). Every
+other ledger write appends none. Each record `appendTrace` writes also sets the run root's `run.lock` mtime to now when the lock is a regular file, so a
 working run stays live (ADR 0220, INV-0186). It creates no lock, changes no content, follows no symlink, and a failed
 refresh leaves the append's result as it was.
 `scope.js` exports only the names a requirer uses, among them
@@ -631,7 +632,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   last `step` record setting submit. `typed` and `yes` are a `consent` record of that source written before the current ship step began.
   `carried` means the latest ship step there ended in a `step` record blocking `ship`. A ship step ends at the first `step` record after it,
   and any end but that block withdraws a recorded consent as it withdraws carried consent. A ship step that blocks and is set again is one
-  ship step. `quoted` is a `consent` record of that source with no withdrawing event after it and no `void` record of its entry. It counts from its record on, before the
+  ship step. A `withdraw` record ends every kind. After one, `carried` needs a new recorded consent, and a `typed` or `yes` record counts even
+  where it is written while a ship step runs. `quoted` is a `consent` record of that source with no `void` record of its entry. No `withdraw`
+  record and no ship step that ended other than by its own block follows it. It counts from its record on, before the
   submit step and while a ship step runs included (ADR 0345, INV-0271). `typed` and `yes` win over it, and it wins over `carried`. `afk` is `afk consent`'s verdict for the run's own slug, read only where `--session` names a session id. A trace that differs
   from the digest sidecar prints `none`. Read-only verbs skip `checkRun`, so the verb compares the trace with its digest itself and
   records nothing. `/superdev:review` and `/superdev:document` ask it before they start `/superdev:ship` on a scope at `submitted`. The code
@@ -690,7 +693,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   and writes a `consent` record of `op` `merging` in one hold of the run lock, right before the script starts. It writes one of `op`
   `unmerged` after exit 3 and after a script that could not start. It writes no other run file. Exit 0 is merged. Exit 3 is a host refusal, with the host's message on stdout.
   Exit 4 is no answer. Exit 1 is any other failure, and exit 2 a refusal before the script ran. The code lives in `plugin/lib/merge.js`,
-  over `consent.js`'s `consentKind` and `conductedBy`. `agents/ship-step.md` is the one agent body that instructs it (the
+  over `consent.js`'s `consentKind`, `conductedBy`, and `conductorHolds`. `agents/ship-step.md` is the one agent body that instructs it (the
   `no-base-branch-commit` drift check).
 - **`check baseline|after --root <run-root> --dispatch <id> --session <main session id>`** is the after-step check (ADR 0334, INV-0256).
   `baseline` records the main checkout's HEAD, status, `.git/config`, `.git/hooks/`, refs, and worktree list, with the run roots live at
