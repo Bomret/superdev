@@ -6,9 +6,7 @@
 one qualified Deploy line per repository. [ADR 0310](0310-a-repository-records-its-sibling-repositories.md) amends it
 too: conduct and status also see a shared anchor through the repository's recorded siblings. Under
 [ADR 0311](0311-a-cross-repository-criterion-belongs-to-its-integrating-repository.md), a criterion that needs several
-repositories together belongs to its integrating repository and carries only its slices. Under
-[ADR 0344](0344-a-criterion-each-repository-can-verify-alone-is-one-line-per-repository.md), a criterion each repository
-can verify alone is written once per repository.
+repositories together belongs to its integrating repository and carries only its slices.
 
 **Context.** A slice store several repositories share marks each issue with its repository's Repository component,
 and every query a repository's run makes filters by it. Adopters plan one epic with slices for three or four
