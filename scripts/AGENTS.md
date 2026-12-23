@@ -649,7 +649,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   record with no session names none. A pending question of a run at `shipped` or `closed` takes no answer. A `yes` lists its transcript entry
   in the used-message memory before it is written, under that memory's lock and then the run's, and is not written where the memory is
   damaged or cannot be written. A `typed` record leaves the memory alone. Extra text or a prefix is still no yes. The verb records only what the session's transcript shows. It looks
-  again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009).
+  again for up to `--wait` seconds, and exits 0 with nothing written for every failure (INV-0009). For a `yes`, the newest
+  matching entry alone proves it. Where that entry is already listed as used, the verb keeps looking for the prompt's own
+  entry, and an older matching entry proves nothing. That read takes no lock, and the check under the lock decides.
 - **`consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>`** writes a `consent` record of `op` `record` and source
   `quoted` (ADR 0345, INV-0271). The file holds the operator's whole message. The verb records it only where the session's transcript
   holds an equal message or own-words card answer the operator typed, and looks again for up to 3 seconds. It finds the transcript by

@@ -322,7 +322,7 @@ function usage() {
     '                                     registers the ship question in the file as pending for the run, with its yes label and the session',
     '                                     it is asked in, whose typed yes label then counts; refuses a missing or malformed session; grants nothing',
     '  consent record [--wait <seconds>]  stdin: the consent hook\'s input; writes one consent record for an answer or typed command the',
-    '                                     session\'s transcript shows (looking again for up to --wait seconds, at most 60), a yes only once its message is listed as used, silently exits 0 and writes nothing otherwise',
+    '                                     session\'s transcript shows (looking again for up to --wait seconds, at most 60, past a yes already listed as used), a yes only once its message is listed as used, silently exits 0 and writes nothing otherwise',
     '  consent quote --root <run-root> --session <uuid> --message-file <path> --deploy-file <path>',
     '                                     records the operator\'s approval in their own words as quoted consent, only where the whole message in',
     '                                     the file equals one the operator typed in that session\'s transcript (looking again for a few seconds) that',

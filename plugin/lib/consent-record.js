@@ -267,7 +267,8 @@ const POLL_MS = 250;
 // A `yes` is written only once its entry is listed as used, so a used-message memory that is damaged or cannot be written records no yes. A typed
 // ship command is never quoted, so it needs no listing and records whatever the memory holds.
 // Claude Code runs the hook before it writes the prompt, and may run it before it writes an answer, to the transcript, so `waitSeconds` lets the
-// check look again until the transcript shows what the input says; the hook passes it and runs the verb detached, so the operator's prompt never waits.
+// check look again until the transcript shows what the input says, for a `yes` in an entry not yet listed as used; the hook passes it and runs the verb
+// detached, so the operator's prompt never waits.
 function verbConsentRecord(raw, waitSeconds = 0) {
   try {
     const input = JSON.parse(raw);
@@ -278,16 +279,20 @@ function verbConsentRecord(raw, waitSeconds = 0) {
     input.transcript_path = own;
     const decision = decide(input, runsOf(cwd));
     if (decision === null) return;
+    const main = mainWorkTree(decision.root);
+    if (main === null) return;
+    const usedFile = usedPath(main);
+    const proofOf = (e) => ({ id: typeof e.uuid === 'string' ? e.uuid : '', at: typeof e.timestamp === 'string' ? e.timestamp : '' });
+    // Until the prompt is written, its newest match is an earlier yes. A used one shows nothing yet, and no older entry stands in
+    // for it. This read takes no lock: it only keeps the wait going, and the check under the lock decides.
+    const spent = (e) => decision.source !== 'typed' && isUsed(readUsed(usedFile), proofOf(e));
     const deadline = Date.now() + Math.min(Math.max(waitSeconds, 0), MAX_WAIT_S) * 1000;
     let shown;
-    while (!(shown = decision.show())) {
+    while (!(shown = decision.show()) || spent(shown)) {
       if (Date.now() >= deadline) return;
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, POLL_MS);
     }
     checkRun(decision.root);
-    const main = mainWorkTree(decision.root);
-    if (main === null) return;
-    const usedFile = usedPath(main);
     const write = () => withRunLock(decision.root, () => {
       // The pending question and the run's stage are read again under the lock, so a racing record writes one line. A message or answer older than
       // the last withdrawal, or one with no readable time after a withdrawal, gives no consent (INV-0271).
@@ -301,7 +306,7 @@ function verbConsentRecord(raw, waitSeconds = 0) {
         return;
       }
       const used = readUsed(usedFile);
-      const proof = { id: typeof shown.uuid === 'string' ? shown.uuid : '', at: typeof shown.timestamp === 'string' ? shown.timestamp : '' };
+      const proof = proofOf(shown);
       if (isUsed(used, proof)) return;
       writeUsed(usedFile, [...used, proof]);
       if (!append()) writeUsed(usedFile, used);
