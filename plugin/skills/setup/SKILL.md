@@ -104,6 +104,10 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses (ADR 0334). Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
 
+**A tool-name difference.** Applies to each rule and sentence of a document under `docs/agents/` that holds a **tool name** (`${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`). Removing a tool name means dropping it or writing plain words in its place, with every other word, value, and fence as it was.
+
+- **A rule a seed rule pairs with** differs by tool names alone when removing them makes it equal to the current seed's rule with the document's own values filled in. It is no seed gap: the re-run takes it in the file's tool-name diff (§3's **The tool-name diff**).
+
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
 
 - The rule and examples under a code-management document's `## Commit messages` are filled-in values: the operator owns them, and no seed rule there is compared word for word.
@@ -569,12 +573,18 @@ npx vitest related --passWithNoTests {paths}
 
 ### Re-run: reconcile each document with its seed
 
-**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's and three choices.
+**The reconcile.** Applies to a plain re-run on a configured repository, for every document whose backend stays the same. Offer each file's tool-name differences as **The tool-name diff** states. Show each document's seed gaps. Offer each gap on its own, with the document's current text beside the seed's and three choices.
 
 - `toolchain.md`, the knowledge base's `## Commands`, and `deployment.md`'s targets keep their re-run rules above.
 - **Apply.** A missing section goes in at its seed position relative to the matched neighbours. A missing or contradicted rule replaces or joins only that rule inside its section, and no old rule stays beside the new one. Every other section keeps the operator's text.
 - **Record as a seed deviation.** Ask for the operator's reason and require one. Write §0's bullet into `## Seed deviations`, creating the section at the end of the document when absent. Change no other line.
 - **Leave for later.** Write nothing. The gap is offered again next time.
+
+**The tool-name diff.** Applies to each document under `docs/agents/` on a re-run, before that document's other offers. Compose one diff per file of every change §0's **A tool-name difference** gives it. Show it and offer it as a whole, with **The reconcile**'s three choices: apply, record as a seed deviation, or leave for later.
+
+- A rule or sentence in the diff gets no offer of its own, whatever the answer.
+- A file with no such change gets no diff.
+- Each later offer reads the document as it stands then.
 
 **The operator's choice.** Applies to every gap and stale deviation. Write nothing without the operator's choice. List a recorded gap as recorded, and never offer it again.
 

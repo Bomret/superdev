@@ -564,3 +564,15 @@ test('Every command that reads store rules resolves a cited rule through the con
   assert.ok(rule.includes('cites by a bold name that a `**Moved rule name:**` line claims'), 'only a claimed name');
   assert.ok(rule.includes('the body\'s fallback for a missing call holds'), 'an unclaimed call keeps its fallback');
 });
+
+const SETUP = 'skills/setup/SKILL.md';
+
+test('A rule that differs from its seed by tool names alone is offered once, in the file\'s one diff, to apply, record, or leave as a whole (ADR 0348, INV-0107).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.ok(difference.includes('with the document\'s own values filled in'), 'equality with the filled-in seed rule');
+  assert.ok(difference.includes('It is no seed gap'), 'it is no gap beside the diff');
+  const diff = block(SETUP, '**The tool-name diff.**');
+  assert.ok(diff.includes('one diff per file') && diff.includes('as a whole'), 'one diff, one choice');
+  assert.ok(diff.includes('gets no offer of its own'), 'no second offer');
+  assert.ok(block(SETUP, '**The reconcile.**').includes('**The tool-name diff**'), 'the reconcile reaches it');
+});
