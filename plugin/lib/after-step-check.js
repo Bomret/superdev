@@ -337,7 +337,8 @@ function verbAfter(root, dispatch, session) {
     if (!(e instanceof NotChecked)) throw e;
     notChecked = oneLine(e.message);
     bullets.push(`after-step check: not checked during dispatch ${dispatch}: ${notChecked}`);
-  }  for (const b of bullets) verbDegraded(root, 'add', b);
+  }
+  for (const b of bullets) verbDegraded(root, 'add', b);
   if (notChecked !== null) console.log(`not checked ${notChecked}`);
   else if (!bullets.length) console.log(`clean ${dispatch}`);
   else console.log(printed.join('\n'));
