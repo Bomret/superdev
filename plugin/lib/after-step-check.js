@@ -9,6 +9,7 @@
 // check: the other live Claude Code sessions whose working directory lies in a worktree of the repository, read through
 // `claude agents --json` at the baseline and at the check, or the moment whose listing could not be read.
 // The run state publishes a bullet and the pull request body copies it, so a bullet names no superdev path or script (INV-0269).
+// The terminal prints each bullet's line with the exact path where the bullet words it.
 
 const fs = require('fs');
 const path = require('path');
@@ -152,11 +153,13 @@ const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + 
 // Whether a canonical path lies in superdev's local records, which a bullet words instead of naming.
 const inRunRecords = (p) => p.split('/').includes('.superdev');
 
-// A worktree as a bullet names it: its path, or for one in the local records its branch (null: detached; omitted: neither).
-function worktreeName(p, branch) {
-  if (!inRunRecords(p)) return `worktree ${p}`;
+// A worktree change as `[recorded, printed]`. Both name the path, except that for a worktree in the local records the bullet
+// records its branch instead (null: detached; omitted: neither), and only the terminal prints the path.
+function worktreeChange(p, change, branch) {
+  const printed = `worktree ${p} ${change}`;
+  if (!inRunRecords(p)) return [printed, printed];
   const state = branch === undefined ? '' : branch ? ` on branch ${branch}` : ' with a detached HEAD';
-  return `worktree in the local run records${state}`;
+  return [`worktree in the local run records${state} ${change}`, printed];
 }
 
 // The other live sessions working in one of `worktrees` (canonical paths), read once: `{ named: [{ id, name, cwd }] }`, `cwd` null
@@ -234,7 +237,7 @@ function baseBranchOf(main) {
   return v === 'absent' || v === '' ? 'main' : v;
 }
 
-// The differences between the baseline and the state now, one string each.
+// The differences between the baseline and the state now, one string each, or `[recorded, printed]` for a worktree.
 function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
   const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
@@ -281,12 +284,12 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   const after = new Map(now.worktrees.filter((t) => !underRun(t)).map((t) => [t.path, t]));
   for (const [p, t] of after) {
     const old = before.get(p);
-    if (!old) found.push(`${worktreeName(p, t.branch)} added`);
+    if (!old) found.push(worktreeChange(p, 'added', t.branch));
     else if (old.branch !== t.branch || old.detached !== t.detached) {
-      found.push(`${worktreeName(p)} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
+      found.push(worktreeChange(p, `switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`));
     }
   }
-  for (const [p, t] of before) if (!after.has(p) && !now.worktrees.some((n) => n.path === p)) found.push(`${worktreeName(p, t.branch)} removed`);
+  for (const [p, t] of before) if (!after.has(p) && !now.worktrees.some((n) => n.path === p)) found.push(worktreeChange(p, 'removed', t.branch));
   return found;
 }
 
@@ -296,6 +299,7 @@ function verbAfter(root, dispatch, session) {
   checkedSession(session);
   const file = baselinePath(root, dispatch);
   const bullets = [];
+  const printed = [];
   let notChecked = null;
   try {
     let raw;
@@ -317,7 +321,12 @@ function verbAfter(root, dispatch, session) {
     if (found.length) {
       const atBase = base.sessions || { error: 'the baseline record holds no session read' };
       const clause = sessionClause(atBase, readSessions(session, now.worktrees));
-      for (const f of found) bullets.push(`after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`);
+      const line = (f) => `after-step check: ${oneLine(f)}, observed during dispatch ${dispatch}; ${clause}`;
+      for (const f of found) {
+        const [record, shown = record] = [].concat(f);
+        bullets.push(line(record));
+        printed.push(line(shown));
+      }
     }
   } catch (e) {
     if (!(e instanceof NotChecked)) throw e;
@@ -327,7 +336,7 @@ function verbAfter(root, dispatch, session) {
   for (const b of bullets) verbDegraded(root, 'add', b);
   if (notChecked !== null) console.log(`not checked ${notChecked}`);
   else if (!bullets.length) console.log(`clean ${dispatch}`);
-  else console.log(bullets.join('\n'));
+  else console.log(printed.join('\n'));
 }
 
 module.exports = { verbBaseline, verbAfter, oneLine };

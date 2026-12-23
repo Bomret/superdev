@@ -546,6 +546,17 @@ test('a worktree in the local run records is named by its branch, not its path',
   assert.match(b, /worktree in the local run records switched from proto-from to proto-to/);
 });
 
+test('worktrees in the local run records that word alike are each printed with their path', () => {
+  const f = fresh();
+  const proto = (name) => path.join(f.repo, '.superdev', 'prototypes', name);
+  f.baseline('t5');
+  for (const name of ['one', 'two']) git(f.repo, 'worktree', 'add', '-q', '--detach', proto(name));
+  const out = f.after('t5').stdout.replace(/\\/g, '/');
+  for (const name of ['one', 'two']) assert.ok(out.includes(`/.superdev/prototypes/${name} added, observed during dispatch t5`), out);
+  assert.match(neutral(f.bullets()), /worktree in the local run records with a detached HEAD added/);
+  assert.strictEqual(f.bullets().filter((b) => /worktree/.test(b)).length, 1);
+});
+
 test('a session working in the local run records is named without its directory', () => {
   const f = fresh();
   const dir = path.join(f.repo, '.superdev', 'inline', 'x');
