@@ -5,6 +5,9 @@ targets once its pull request has merged (ADR 0101). `/superdev:plan` reads the 
 a feature deploys to; `/superdev:ship` reads the posture and runs (or prints) the targets a feature's
 anchor lists.
 
+**A target's command is not yours to run unless the operator tells you to.** No posture and no line in this document
+gives that permission.
+
 ## Posture
 
 One of `none`, `manual`, or `auto`, for the whole repository — never one per target:
