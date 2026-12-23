@@ -705,8 +705,11 @@ _Avoid: "step skill" (the skill is the thin entry that dispatches it), "chain su
 **Step marker**: the one `step:` line a **Step agent** ends its reply on: `next <step> <args>`, `question <line>`, `ship-question <line>`, `stopped`, or `done <stage>`. It names the successor or the stop, and it is never a consent (ADR 0333).
 _Avoid: "conducted marker" (the `conducted:` line a conducted session prints, onto which the main loop maps a step marker)_
 
-**Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Carried consent**, or **Afk consent** (ADR 0334).
+**Recorded consent**: the merge consent `scope.js merge` reads for a scope before it merges: a typed `/superdev:ship` or a yes to the ship question, each written by `scope.js` from what a hook received from Claude Code, or **Quoted consent**, or **Carried consent**, or **Afk consent** (ADR 0334, ADR 0345).
 _Avoid: "ship yes" (one source of it), "merge permission" (a platform permission prompt)_
+
+**Quoted consent**: the merge consent an operator gives in their own words at any point of an attended run. `scope.js` records it only where the session transcript shows that the operator typed the whole message the main loop quotes. It outlives the submit step, and it covers the deploy posture, deploy targets, and named CI checks standing when it was given (ADR 0345).
+_Avoid: "free-text consent" (names the form, not the proof), "pre-approval" (it also counts after the ship question), "advance consent"_
 
 **Card**: a question asked through Claude Code's `AskUserQuestion` tool, answered with a click. It carries only a **Required question** whose question fits one line and whose labels are one to five words (ADR 0338).
 _Avoid: "popup", "dialog", "click question"_
