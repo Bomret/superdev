@@ -99,6 +99,14 @@ requires>. Add no label and set no status, because those mark planned work. See 
 | Toolchain | `docs/agents/toolchain.md` | one or two lines: the package manager and the key commands |
 | Deployment | `docs/agents/deployment.md` | one or two lines: what deploys and who runs it |
 
+**A topic with nothing to state.** Applies to a topic whose facts the repository does not record.
+
+- **A thing the repository does not have** reads as none: no knowledge base reads `None.`, no toolchain document reads
+  `None recorded.`, and no test command reads `This repository has no test command.`
+- **An "Other" backend** → state what its prose document says, and leave out what it does not say, the whole topic
+  where it says nothing.
+- **The document reference.** Name a document only where the file exists, so every reference in the block resolves.
+
 **Tickets.** Applies to the Tickets topic. A plain issue is one the tracker's status survey lists as untriaged: it
 carries no workflow label or status, and no `[triage] ` or `[intent] ` title prefix.
 

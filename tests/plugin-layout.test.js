@@ -365,3 +365,9 @@ test('The block stands once, in AGENTS.md unless a Claude file is the only root 
   const reach = block(BLOCK_REF, '**Claude\'s reach.**');
   assert.ok(reach.includes('`@AGENTS.md`') && reach.includes('symlink') && reach.includes('offer'), 'the import line is offered');
 });
+
+test('A topic with no owning document, suite, or knowledge base reads as none or is left out, with no dead link.', () => {
+  const none = block(BLOCK_REF, '**A topic with nothing to state.**');
+  for (const what of ['no knowledge base', 'no toolchain document', 'no test command', '"Other"']) assert.ok(none.includes(what), `${what} is covered`);
+  assert.ok(none.includes('Name a document only where the file exists'), 'no dead link');
+});
