@@ -118,7 +118,8 @@ once the feature has reached the adopters this wiki is written for.
 
 ## Commands
 
-The **backend command contract** (ADR 0069) `scripts/publish-kb.js` runs. Each command runs as
+Only the automated workflow runs these commands: its documentation pass reads pages through them, and
+`/superdev:publish-kb` writes. This is the **backend command contract** (ADR 0069) `scripts/publish-kb.js` runs. Each command runs as
 `sh -c <template> sh <path>`: `$1` names a JSON file holding `title`, `bodyFile` (`create` and `update`),
 the `find` result's fields under `found` (`read`, `update`, and `delete`), and the `knowledge-base`
 section of `.superdev/info.json` under `operator` (ADR 0207). Every command reads its values from that

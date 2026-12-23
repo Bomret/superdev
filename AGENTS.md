@@ -287,28 +287,56 @@ never that saying it helps.
 
 ## Agent skills
 
-### Slice store
-GitHub Issues (`Bomret/superdev`). Slices as sub-issues of a scope anchor that carries a `type:<type>` label and a `**Scope:**` line. See `docs/agents/issue-tracker.md`, and `docs/agents/issue-tracker-plan.md` for the calls only `/superdev:plan` makes.
+The project's rules for everyone who works in this repository, coding agents included. Each section names the document
+its rules come from. An automated workflow with its own steps follows the linked documents where the two differ.
 
-### Code host
-GitHub. Push scope branch, open ready PR against `main`, squash-merge with Conventional Commits title. See `docs/agents/code-management.md`.
+### Branches and pull requests
+
+Cut each branch from `main`. Push it to `origin` and open a ready-for-review pull request against `main` on GitHub
+(`Bomret/superdev`), through the `gh` CLI. Pull requests are squash-merged, and a person decides when one merges. See
+`docs/agents/code-management.md`.
+
+### Commit messages
+
+Conventional Commits: a header `type(scope): subject`, where the type is the kind of change, the scope is the feature's
+short name where there is one, and the subject is in the imperative. Add a body where the change needs one. The
+pull-request title follows the same rule, because it becomes the commit message on `main` and decides the version bump.
+Example: `test(merge): cover a merge refused by the commit-msg hook`. See `docs/agents/code-management.md`.
+
+### Tickets
+
+Tickets live in the GitHub issues of `Bomret/superdev`. To file one, open a plain issue with a title and a description.
+Add no label and set no status, because those mark planned work. See `docs/agents/issue-tracker.md`, and
+`docs/agents/issue-tracker-plan.md` for the calls only `/superdev:plan` makes.
+
+### Tests
+
+While you work, run one test file: `node tests/<suite>.test.js`. Before you hand a change over, run
+`node scripts/run-tests.js --related <path>...` with the changed paths: it runs the repository's checks and every test
+file those paths reach. The full command is `node scripts/run-tests.js`. Run it at most once per branch, and only when
+the change touches code a `--related` run cannot reach. A fresh checkout needs no preparation. See
+`docs/agents/verification.md`.
 
 ### Documentation
-`AGENTS.md` hierarchy (root + `scripts/AGENTS.md` + `plugin/references/AGENTS.md` + `mods/superdev-view/AGENTS.md`). `controlled` writing standard, American English. See `docs/agents/documentation.md`.
+
+A hierarchy of `AGENTS.md` files: read each one from the root down to the area you change, and update the nearest one
+when a rule it states changes. Prose follows the `controlled` writing standard, in American English. See
+`docs/agents/documentation.md`.
 
 ### Knowledge base
-GitHub repo Wiki, published by git push. Adopters first, maintainers second, English. Topic pages and Guide pages sit under Home, each named in the outline. The `(aggregate)` page is Concepts. See `docs/agents/knowledge-base.md`.
+
+The wiki of the GitHub repository, in English, for the people who use the plugin first and its maintainers second. Only
+`/superdev:publish-kb` writes to it. See `docs/agents/knowledge-base.md`.
 
 ### Toolchain
-Bun dev toolchain, Node runtime for hooks. `node scripts/run-tests.js`, `bun run release`. No linter or formatter. See `docs/agents/toolchain.md`.
 
-### Verification
-`node scripts/run-tests.js` in the fence (the full command, about 90 s on the maintainer's 8-core machine), and `node scripts/run-tests.js --related {paths}`
-under `## Complete selector` (the selector, about 2 s for a change set whose `.md` paths no suite names). See `docs/agents/verification.md`.
+Bun installs the development dependencies (`bun install`) and runs the release. Node runs the hooks and the tests. There
+is no build step, no linter, and no formatter. See `docs/agents/toolchain.md`.
 
 ### Deployment
-`none`. A release (`bun run release`) is repository-wide and batches every merged feature, so it is no
-feature's deploy target. See `docs/agents/deployment.md`.
+
+Nothing deploys with a change. A release (`bun run release`) covers every merged change at once, and you run it only when
+a person asks for it. See `docs/agents/deployment.md`.
 
 # DOX framework
 

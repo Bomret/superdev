@@ -22,7 +22,7 @@ authenticated through its own login (`gh auth status`): a subcommand where one p
 - **Push the scope branch:** `git push -u origin <scope-branch>`.
 - **Open the PR:** `gh pr create --repo Bomret/superdev --base main --head <scope-branch> --title "$title"
   --body-file "$f"`, the body in the file `$f`, `title` set from a quoted heredoc
-  (`title=$(cat <<'SUPERDEV_TEXT_EOF' … SUPERDEV_TEXT_EOF)`) so a backtick or `$(` in it stays literal. The
+  (`title=$(cat <<'TITLE_TEXT_EOF' … TITLE_TEXT_EOF)`) so a backtick or `$(` in it stays literal. The
   `draft` override adds `--draft`. The body is built per `/superdev:submit-pr`'s body rules.
 - **Never interpolate a store-derived value into a shell string.** The title is composed per
   `plugin/references/commit-messages.md` from the scope anchor's title, which a multi-writer slice store makes
@@ -67,7 +67,8 @@ judge nothing. The pull-request close below degrades the same way: print the exa
   `true` for a draft.
 - **Mark ready:** `gh pr ready <number> --repo Bomret/superdev` takes a draft pull request out of draft.
   `/superdev:ship` calls it before the merge under the merge consent.
-- **Merge it, pinned:** `scope.js merge` checks the operator's consent for the scope in the same call and
+- **Merge it, pinned:** merge only when the operator says so: reading this document gives no permission to merge.
+  `scope.js merge` checks the operator's consent for the scope in the same call and
   runs the script below as `sh -c <script> sh <number> <tested-tip-sha> <title>`,
   so `$1`, `$2`, and `$3` carry the pull request number, the tested tip, and the title as data. It reads the script from the base branch's copy of this document, the base being the remote's default branch (`refs/remotes/<remote>/HEAD`, `<remote>` from the `Remote:` bullet), read at `refs/remotes/<remote>/<base>`: neither the scope branch's copy nor an edited working copy chooses it, and a remote with no default branch refuses the merge. The `Remote:` bullet is read from the working copy: with several remotes it selects among the configured ones only. `<title>` is the pull
   request's title read right before the merge. The sha pins the merge: GitHub refuses it when the head moved since.
@@ -128,18 +129,11 @@ cat "$c"
 - **Check runs.** The endpoint's default `filter=latest` keeps the latest run per name, and `--paginate` follows
   every page.
 - **Commit statuses.** The combined status holds the latest status per context.
-- **A single read.** Write the script to a file with `<sha>` replaced by the commit, run it with `sh` into a second
-  file, then judge: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> < "$c"`. Judge only when the script
-  exited 0. A pipe drops the read's exit status, so a failed read would reach the verdict as empty input. No `gh`, no
-  login, a 401, 403, or 404, or a network error ends the read with its error: report it, and pass nothing to
-  `scope.js ci`.
-- **A waiting read.** Write the script, `<sha>` left in place, to a file, and hand it to `node
-  "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" ci --sha <sha> --wait --read <file>`, which fills `<sha>` itself. After a
-  refused merge, `/superdev:ship` adds `--every`, and the wait ends once no reported check is pending.
-- The only wait is `scope.js ci --wait`, bounded. Nothing here starts, re-runs, or cancels a CI run.
+- Nothing here starts, re-runs, or cancels a CI run.
 
 ## Edit the pull request body
 
+Only the automated workflow uses this section, and it gives no permission to edit a pull request unasked.
 A run that resolves a deferred finding after `/superdev:submit-pr` opened the pull request rebuilds that
 pull request's `## Deferred to a plan` section (`references/scope-findings.md`'s `## Deferred findings`,
 ADR 0121). Only an open pull request is edited.
@@ -158,7 +152,8 @@ ADR 0121). Only an open pull request is edited.
 
 ## Close the pull request
 
-`/superdev:abandon` closes the scope branch's open pull request unmerged and posts nothing else.
+Close a pull request only when the operator says so. A close leaves it unmerged. `/superdev:abandon` closes the
+scope branch's open pull request and posts nothing else.
 
 - **Close it**: read it with `gh pr view <number> --repo Bomret/superdev --json state`. A `state` of `CLOSED`
   or `MERGED` reads as that state and needs nothing more. An `OPEN` one closes with `gh pr close <number>
