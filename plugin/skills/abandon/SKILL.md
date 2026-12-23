@@ -98,7 +98,7 @@ Applies after yes. The order exists so an interruption leaves the run findable: 
 
 **A run.** In order:
 
-1. Close the pull request through **Close the pull request**.
+1. Close the pull request through **Close the pull request**, and post nothing else on it.
 2. **Close as abandoned** each open slice of this repository, then the anchor, skipping a record already closed. On a shared anchor, close no anchor: write each own line's `accepted: abandoned in <component>` note straight to the anchor through the store document's `## Definition of Done ticks` call, as `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule` states, and leave the anchor open.
 3. Comment on each absorbed record and each intent record through **Comment on it**, in the form `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids` states for abandon. Absorbed records stay open. The store's skip rule posts no second comment. Then, where §3 listed a grouping label for deletion, delete it through **Delete a feature label**, and only that label. The decision reads the store alone, never the run root (INV-0243), and the call is a store call outside `abandon apply`'s local inventory (INV-0211). A label already gone reads as deleted. A refusal for an open issue, or a failed delete, is a failed backend call (§7), named with the open issue or the error.
 4. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prototype push --delete --root <run-root>` for the recorded branches, with no `--remote`. Print its lines. A kept or failed branch is reported with the hand command the verb printed, and does not stop the command. A local name §3 kept for its detour worktree reads kept here, and step 5 deletes it.
