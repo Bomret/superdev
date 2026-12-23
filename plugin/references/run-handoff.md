@@ -22,9 +22,9 @@ at the tip (`git show <tip>:docs/agents/verification.md`) and decide:
 - **A run a signal ended, or one that never started** → it carries no verdict (INV-0009): write no record and name
   the stop in the report.
 
-A red result never blocks this handoff: the scope review reads it as red evidence and its fix loop closes it. A
-failing test a slice did not cause, named in an implementer's report or met in your own loop, goes to that fix loop
-too.
+A red result never blocks this handoff: the scope review reads it as red evidence, and its fix loop closes it unless
+the operator sets it aside there. A failing test a slice did not cause, named in an implementer's report or met in
+your own loop, goes to that fix loop too.
 
 **Defects no slice covers.** Applies to a defect an implementer's report surfaces, or one you meet, that no slice of
 this scope covers. Apply `scope-findings.md`'s `## Related defects` relation test, and capture it now: a related or

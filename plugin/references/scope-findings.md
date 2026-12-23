@@ -335,7 +335,8 @@ dispatched agent reports what it met, and the controller decides.
 
 - The controller's own observations are in scope too, from the merges it runs and the reports it reads.
 - A failing test in red evidence the scope review reads is that review's Critical finding and joins its fix list, even
-  when the scope did not cause it. It is no observation.
+  when the scope did not cause it. A red suite record the operator set aside with a review **Suite waiver** (CONTEXT.md)
+  raises no finding. Neither is an observation.
 
 **`/superdev:plan` writes one too.** Applies to a defect plan's interview finds that the relation test finds unrelated
 to this scope, whose fix goes **later** (`skills/plan/SKILL.md` §1). The same coverage test holds, and every capture

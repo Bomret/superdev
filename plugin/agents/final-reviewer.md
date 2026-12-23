@@ -87,7 +87,7 @@ Applies to every review dispatch.
 
 Run no test. Review against the suite result the controller hands you, and judge whether it covers the changed code. The controller says which run it is.
 
-- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
+- On a scope dispatch: no run. A scope dispatch handed no run is no gap in the change's testing: the scope review starts no full-suite run, and the scope's full-run evidence is implement's run handoff record or the named CI checks. The controller hands any red evidence it found, a red suite record or a failed named check, as Critical findings already in the fix list. A red suite record the operator set aside is no such finding, and the controller hands you none for it. A re-review inside a fix cycle gets no run: read the cycle implementer's recorded runs in the run trace.
 - On an ad-hoc dispatch: the file run of the range's changed test files that exist at its tip, or `not run: no test file`, or no run with its reason. An inline-fix re-review gets the closing run over the fix range, made in the fix worktree: the complete selector's, or a file run of the changed test files.
 - On a standing-code dispatch: no run.
 - The Assessment's `Test run` line reports the handed run. A dispatch that hands no run reads `not run`.

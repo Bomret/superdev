@@ -38,7 +38,7 @@ Run the review in the order below. The shared sections state the review's common
 
 ### A question for the operator
 
-Applies to every point where the review would call `AskUserQuestion`, which is the criterion question of `review-scope-mode.md`'s §4.6. You have no such tool.
+Applies to every point where the review would call `AskUserQuestion`: **The review waiver** of `review-scope-mode.md`'s §4.2, and the criterion question of its §4.6. You have no such tool.
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`.
 - Stop there. The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives.
