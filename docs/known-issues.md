@@ -734,9 +734,10 @@ run from such a session fails late, at its first edit, after it may already have
 (triage record #1045).
 
 **Mitigation (implemented):** the **Write probe** (ADR 0342, `references/write-probe.md`). Each command that edits
-under the main working tree makes one `Write` of a probe file under `<main>/.superdev/` at its start, before any other
-write there or to the slice store. A refused probe stops the command, or drops a branch that writes, and names a
-session on the main working tree as where to run it.
+under the main working tree makes one `Write` of a probe file under `<main>/.superdev/` at its start, before any
+write to the slice store and any other write there except the pre-run lock and the after-step baseline. A refused
+probe stops the command, or drops a branch that writes, and names a session on the main working tree as where to run
+it.
 
 **Fix required at:** none in superdev. The guard is the desktop app's isolation, and the probe works within it.
 
