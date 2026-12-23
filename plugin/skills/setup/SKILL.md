@@ -145,12 +145,12 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **The block check.** Applies to `check` in a repository with a `docs/agents/` directory. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md`, find the block in the root files **The root files** names, and judge it against the documents part by part, as **What differs** states.
 
-- **A disagreeing part** states a fact its owner disagrees with, or lacks one. Name the part and give both values, each with its file and line: what the block states, `nothing` for a lacked fact, and what the owner states.
+- **A disagreeing part** states a fact its owner disagrees with, or lacks one. Name the part and give both values, each with its file and line: what the block states, `nothing` for a lacked fact, and what the owner states. A lacked opening paragraph or fixed sentence of **The form** that no document owns is reported as lacking, with the text **The form** gives as the second value.
 - **A missing block**: no root file holds one.
 - **A second block**: two `## Agent skills` sections, in one root file or in two. Name each place, and judge the parts of each.
 - A tool name in a part is no disagreement. **Tool names left** reports it.
 
-**Tool names left.** Applies to `check`. Read each block and every file under `docs/agents/`, a document with no seed included, and report each **tool name** left there with its file and line. **A tool-name difference** gives the term and what makes no finding: text whose subject is superdev, superdev's own repository, and a literal value, such as a repository name or a wiki address that contains the name.
+**Tool names left.** Applies to `check`. Read each block and every file under `docs/agents/`, a document with no seed included, and report each **tool name** left there with its file and line. **A tool-name difference** gives the term and what makes no finding, in the block too.
 
 - A name in text that a listed seed gap or moved rule replaces is named on that line, and gets no line of its own.
 - The `## Seed deviations` section is the record itself, and gets no line.
@@ -159,7 +159,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - A missing block is recorded when bullets name every part it would hold.
 
-**Other files.** Applies to every `check` report. State that tool names were looked for in `docs/agents/` and the block alone, and name `/superdev:document audit` as the pass for every other file.
+**Other files.** Applies to every `check` report. State that tool names were looked for in `docs/agents/` and the block alone, and name `/superdev:document audit` as the check of the other documents against the code.
 
 **The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 

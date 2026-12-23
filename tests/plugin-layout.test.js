@@ -711,7 +711,10 @@ test('`check` reports a block part that disagrees with its owner with both value
 test('`check` adds no finding for a clean repository, superdev\'s own, or a literal value that holds the name, and lists a recorded decline as recorded (ADR 0348, INV-0107).', () => {
   const names = block(SETUP, '**Tool names left.**');
   assert.ok(names.includes('**A tool-name difference**'), 'the term and its exemptions have one owner here');
-  assert.ok(names.includes('superdev\'s own repository') && names.includes('repository name or a wiki address that contains the name'), 'no finding');
+  assert.ok(names.includes('what makes no finding, in the block too'), 'the exemptions hold for the block');
+  assert.ok(block(SETUP, '- **superdev as the subject**').includes('superdev\'s own repository'), 'no finding there');
+  assert.ok(block(SETUP, '- **What stays.**').includes('every literal value stays'), 'a literal value stays');
+  assert.ok(block('references/neutral-text.md', '**A literal value.**').includes('Keep the value as it is'), 'a value that holds the name stays');
   assert.ok(names.includes('gets no line of its own'), 'a gap\'s name stands once');
   const recorded = block(SETUP, '**A recorded decline.**');
   for (const name of ['`Agent skills block: <topic>`', '`Agent skills block: opening`', '`Tool-name removal`']) assert.ok(recorded.includes(name), name);
@@ -740,4 +743,5 @@ test('A sweep shows a disagreeing block as a fact, once, and sorts the config le
   const once = block(SWEEP, '**One block finding.**');
   assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
   assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
+  assert.ok(once.includes('except where the config leg lists it as `recorded`') && once.includes('carry it as no fact'), 'a recorded decline is no fact (INV-0107)');
 });
