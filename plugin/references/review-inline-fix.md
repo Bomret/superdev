@@ -9,7 +9,9 @@
 - `<branch>`: `review-fix/<short>`.
 - `<main>`: the main working tree, resolved as `lib/main-work-tree.js` resolves it. Take the parent of `git rev-parse --path-format=absolute --git-common-dir`, or the `core.worktree` that git directory's own config names (a submodule). Normalize the path before you compose with it.
 - `<tree>`: `<main>/.superdev/review-fixes/<short>`, the **Fix worktree** (CONTEXT.md).
-- `<list>`: every Minor finding of the review and every warranted cut, each as quoted data.
+- `<list>`: every finding of the review, whatever its severity, and every warranted cut, each as quoted data.
+
+**The borrowed sections.** Applies to each `inline-offramp.md` concept a step below names. Read it with this file's `<main>`, `<tree>`, and `<branch>`, and with `<tip>` as its `<cut>`.
 
 **No step writes to the operator's checkout.** Applies to every step. The checkout's `HEAD`, index, working tree, and branch tips stay as they are, and so does the tracked `.gitignore`. Review merges, pushes, and opens nothing at any step.
 
@@ -49,18 +51,24 @@
 - **`<branch>` still points at `<tip>`** (the implementer committed nothing) → stop. Run `## The early-exit cleanup` and say so.
 - **A report with no checked-and-changed list of sibling surfaces** → send it back to the implementer once, as a report defect.
 
-## 5. The file run
+## 5. The closing checks
 
-**One file run.** Applies once the fix report is accepted. With `<tree>` as the working directory, list the test files changed since `<tip>` that exist at the fix tip with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test files --since <tip>` in the foreground from the tree root, and run the listed files once from the tree root as `test-selection.md`'s **A run over the changed test files** states, with `<tip>` as the ref. A refusal is recorded as `not run: <its stderr>`.
+**The closing run.** Applies once the fix report is accepted. Make one run as `inline-offramp.md`'s `## 5. The closing checks` states in its **The closing run**. One item of `<list>` that names failing behavior puts the whole fix in the row for a defect.
 
-- **An empty listing, or no test command configured** → run no test and record `not run: no test file`, or `not run: <reason>` for no command.
-- Every test run runs in the background, its exit status written into its output file, and you wait for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
+- **Every failing test is inherited**, by that section's **An inherited failure** → the run is green.
+- **Any other failing test, or a run that was killed, stopped before its end, or gave no verdict** → the run is red. Repair nothing, and go to `## 7. The cleanup`.
+- **A `not run: <reason>` record** → no failure. Go on to the second look.
+
+**The second look.** Applies once the closing run is green or recorded as `not run`. Judge the fix diff as `inline-offramp.md`'s `## 6. The second look` states.
+
+- **All four conditions hold** → `## 6. The warm re-review`.
+- **One fails** → go to `## 7. The cleanup`.
 
 ## 6. The warm re-review
 
-**Continue the reviewer.** Applies once the file run ended. Continue the review's own `final-reviewer` through SendMessage. Its subject is the fix range `<tip>..<fix-tip>` as full commits, `<fix-tip>` being `git -C <tree> rev-parse HEAD`.
+**Continue the reviewer.** Applies once the second look passed. Continue the review's own `final-reviewer` through SendMessage. Its subject is the fix range `<tip>..<fix-tip>` as full commits, `<fix-tip>` being `git -C <tree> rev-parse HEAD`.
 
-- Hand it the step 5 result, and `<list>` as quoted data.
+- Hand it the closing run's result with each inherited failure, and `<list>` as quoted data.
 - Its instruction: close or keep each listed item, a warranted cut it did not raise included, check each same-defect instance the fix report names, report any defect the fix introduced, and end with its `Unread:` line over the fix range's changed files. §8's report relays no Unread line.
 - Hand it no implementer report text. It reads the code and the range.
 - **The resume fails, is denied, or ends other than `completed`** → dispatch a fresh `superdev:final-reviewer` with the same subject and inputs.
@@ -69,21 +77,29 @@
 
 ## 7. The cleanup
 
-**Remove the worktree.** Applies once the re-review returned. Run `git -C <main> worktree remove <tree>`, never with `--force`.
+**Remove the worktree.** Applies once the re-review returned, or `## 5. The closing checks` skipped it. Run `git -C <main> worktree remove <tree>`, never with `--force`.
 
 - **Git refuses because the worktree is dirty** → keep it and name it in the report.
 - Keep `<branch>` in every case.
 
 ## 8. The report
 
-**The report.** Applies at the end. Report each item in the list. Then close per the skill's closing-message concept.
+**The report.** Applies after the cleanup. Report each item in the list. Then close per the skill's closing-message concept.
 
 - `<branch>` and its commits, `git -C <main> log --oneline <tip>..<branch>`.
-- What changed, one line per item of `<list>`.
-- The step 5 result.
-- What the re-review still lists, by severity.
-- How the operator brings the branch in: `git merge -m "<message>" <branch>`, the operator writing the message, or `git cherry-pick <tip>..<branch>`.
+- What changed, one line per item of `<list>`. Call an item fixed only where the re-review closed it.
+- For each item that names failing behavior, the test seen failing, or the reason no test can hold the behavior.
+- The closing run and its result, the reason a selector run was replaced, or the `not run: <reason>` record.
+- Each inherited failure.
+- What the re-review still lists, by severity. Where it was skipped, the red run or the condition that failed and why, and that the fix is not done.
+- On a fix the re-review closed whole, how the operator brings the branch in: `git merge -m "<message>" <branch>`, the operator writing the message, or `git cherry-pick <tip>..<branch>`.
 - A kept dirty worktree, by path.
+
+**The next command.** Applies to the Next block of every inline fix, one that stopped early included.
+
+- **`<branch>` is kept, and the re-review still lists an item, was skipped, or was never reached** → `/superdev:plan` in the form `inline-offramp.md`'s `## 8. The stopped exit` states in its **The next command**, with what still stands as the work.
+- **No `<branch>` of this run is left, and a Critical or Important finding stands** → `/superdev:plan`.
+- **Anything else** → no command follows. The block names `<branch>` where it is kept.
 
 ## The early-exit cleanup
 
