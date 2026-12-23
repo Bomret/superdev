@@ -576,3 +576,11 @@ test('A rule that differs from its seed by tool names alone is offered once, in 
   assert.ok(diff.includes('gets no offer of its own'), 'no second offer');
   assert.ok(block(SETUP, '**The reconcile.**').includes('**The tool-name diff**'), 'the reconcile reaches it');
 });
+
+test('A differing rule that is more than a tool name, an undecidable one included, is offered on its own and never joins the diff (ADR 0348).', () => {
+  const difference = block(SETUP, '**A tool-name difference.**');
+  assert.match(difference, /an undecidable one included, is a seed gap of its own/, 'own gap');
+  assert.ok(difference.includes('never joins the diff'), 'absent from the diff');
+  assert.ok(difference.includes('an operator\'s edit') && difference.includes('changed content'), 'both kinds are named');
+  assert.ok(difference.includes('**A moved rule**') && difference.includes('through the verb alone'), 'a moved rule is the verb\'s');
+});
