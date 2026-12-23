@@ -7,7 +7,8 @@ const path = require('node:path');
 
 const { docPath, readDoc, missingDoc } = require('../lib');
 
-// A doc pass edits every `AGENTS.md` (ADR 0189), so no walker over shipped prose reads one, at any depth.
+// A doc pass edits every `AGENTS.md` (ADR 0189), so the walkers that filter by this name read none, at any depth.
+// `filesUnder` applies no name filter.
 const AGENTS_DOC = 'AGENTS.md';
 
 // skillEntries(): every skill surface under a root, as `[<name>, absolute SKILL.md path]` pairs. An

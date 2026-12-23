@@ -4,6 +4,9 @@
 
 **Amends:** [ADR 0041](0041-the-unattended-run-caps-its-own-denials-at-two.md)
 
+**Amended by:** [ADR 0343](0343-store-and-pull-request-text-names-no-tool.md), which takes the reset command out of the
+block comment. The run's report names it.
+
 ## Context
 
 ADR 0041 stops an unattended run on its second denied verification dispatch, counting the `denied: `

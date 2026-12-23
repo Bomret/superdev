@@ -44,7 +44,7 @@ The doc agents write prose to `${CLAUDE_PLUGIN_ROOT}/references/controlled-prose
 only the prose an agent writes or rewrites in a dispatch. Untouched text is never reformatted, so docs
 converge on the standard as they are touched.
 
-`README.md`'s hero and its before-and-after section are voiced prose, and are exempt by the standard's own
+`README.md`'s hero is voiced prose, and is exempt by the standard's own
 scope rule. The reference material below them is not exempt.
 
 The plugin's own prompt prose in `plugin/skills/`, `plugin/agents/`, and the non-`AGENTS.md` files in

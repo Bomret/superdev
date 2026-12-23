@@ -5,6 +5,9 @@
 **Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose snapshot sits between
 `<!-- superdev:run-state -->` markers.
 
+**Amends:** [ADR 0044](0044-a-denial-reset-returns-the-budget-and-keeps-the-record.md), whose block comment names the
+reset command.
+
 **Amends:** [ADR 0046](0046-a-deferred-finding-becomes-a-triage-record.md), whose record body carries a plan command line.
 
 **Amends:** [ADR 0326](0326-an-abandoned-prerequisite-keeps-its-dependents-waiting.md), whose Forgejo abandoned signal
