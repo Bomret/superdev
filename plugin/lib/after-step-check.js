@@ -8,6 +8,7 @@
 // Each difference reads as observed during the dispatch, never as the dispatched step's act, and carries one session clause per
 // check: the other live Claude Code sessions whose working directory lies in a worktree of the repository, read through
 // `claude agents --json` at the baseline and at the check, or the moment whose listing could not be read.
+// The run state publishes a bullet and the pull request body copies it, so a bullet names no superdev path or script (INV-0269).
 
 const fs = require('fs');
 const path = require('path');
@@ -148,6 +149,16 @@ function checkedSession(session) {
 
 const underRoot = (p, rootCanon) => p === rootCanon || p.startsWith(rootCanon + '/');
 
+// Whether a canonical path lies in superdev's local records, which a bullet words instead of naming.
+const inRunRecords = (p) => p.split('/').includes('.superdev');
+
+// A worktree as a bullet names it: its path, or for one in the local records its branch (null: detached; omitted: neither).
+function worktreeName(p, branch) {
+  if (!inRunRecords(p)) return `worktree ${p}`;
+  const state = branch === undefined ? '' : branch ? ` on branch ${branch}` : ' with a detached HEAD';
+  return `worktree in the local run records${state}`;
+}
+
 // The other live sessions working in one of `worktrees` (canonical paths), read once: `{ named: [{ id, name, cwd }] }`, `cwd` null
 // where the row gives none, or `{ error }` where the listing is unreadable or names no row for `session` (INV-0009).
 function readSessions(session, worktrees) {
@@ -176,7 +187,10 @@ function sessionClause(atBase, atCheck) {
   const parts = [];
   if (byId.size) {
     const list = [...byId.keys()].sort().map((id) => byId.get(id))
-      .map((s) => `${span(s.name)} in ${s.cwd === null ? 'an unknown directory' : span(s.cwd)}`);
+      .map((s) => {
+        const where = s.cwd === null ? 'an unknown directory' : inRunRecords(s.cwd) ? 'a directory of the local run records' : span(s.cwd);
+        return `${span(s.name)} in ${where}`;
+      });
     parts.push(`other sessions live in this repository: ${list.join(', ')}`);
   }
   else if (!atBase.error !== !atCheck.error) parts.push(`no other session live at the ${atBase.error ? 'check' : 'baseline'}`);
@@ -187,7 +201,7 @@ function sessionClause(atBase, atCheck) {
 
 function mainOf(root) {
   const main = mainWorkTree(root);
-  if (main === null) throw new NotChecked(`the run root ${oneLine(root)} is inside no git repository`);
+  if (main === null) throw new NotChecked("the run's local record is inside no git repository");
   return main;
 }
 
@@ -213,9 +227,9 @@ function verbBaseline(root, dispatch, session) {
 // The base branch: `scope.js config base`, absent reading as `main`. A read that fails is not checked.
 function baseBranchOf(main) {
   const r = spawnSync(process.execPath, [SCOPE_JS, 'config', 'base'], { cwd: main, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
-  if (r.signal != null) throw new NotChecked(`the base branch could not be read (scope.js config base was ended by signal ${r.signal})`);
-  if (r.error) throw new NotChecked(`the base branch could not be read (scope.js config base could not run: ${r.error.code || r.error.message})`);
-  if (r.status !== 0) throw new NotChecked(`the base branch could not be read (scope.js config base exited with status ${r.status})`);
+  if (r.signal != null) throw new NotChecked(`the base branch could not be read (the lookup was ended by signal ${r.signal})`);
+  if (r.error) throw new NotChecked(`the base branch could not be read (the lookup could not run: ${r.error.code || r.error.message})`);
+  if (r.status !== 0) throw new NotChecked(`the base branch could not be read (the lookup exited with status ${r.status})`);
   const v = r.stdout.trim();
   return v === 'absent' || v === '' ? 'main' : v;
 }
@@ -244,7 +258,7 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   if (head.ref !== base.head.ref || (head.ref === null && head.oid !== base.head.oid)) {
     found.push(`main checkout HEAD moved from ${base.head.ref || short(base.head.oid)} to ${head.ref || short(head.oid)}`);
   }
-  if (now.status !== base.status) found.push('main checkout status changed (a file written or removed outside .superdev/)');
+  if (now.status !== base.status) found.push('main checkout status changed (a file written or removed outside the local run records)');
 
   for (const h of new Set([...Object.keys(base.config), ...Object.keys(now.config)])) {
     const m = /^\[branch "(.*)"\]$/.exec(h);
@@ -267,12 +281,12 @@ function differences(base, now, runs, ownBranch, main, baseBranch) {
   const after = new Map(now.worktrees.filter((t) => !underRun(t)).map((t) => [t.path, t]));
   for (const [p, t] of after) {
     const old = before.get(p);
-    if (!old) found.push(`worktree ${p} added`);
+    if (!old) found.push(`${worktreeName(p, t.branch)} added`);
     else if (old.branch !== t.branch || old.detached !== t.detached) {
-      found.push(`worktree ${p} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
+      found.push(`${worktreeName(p)} switched from ${old.branch || 'detached'} to ${t.branch || 'detached'}`);
     }
   }
-  for (const [p, t] of before) if (!after.has(p) && !now.worktrees.some((n) => n.path === p)) found.push(`worktree ${p} removed`);
+  for (const [p, t] of before) if (!after.has(p) && !now.worktrees.some((n) => n.path === p)) found.push(`${worktreeName(p, t.branch)} removed`);
   return found;
 }
 

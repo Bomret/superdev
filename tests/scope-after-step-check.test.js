@@ -503,6 +503,61 @@ test('a report whose session clause differs records a second bullet; a not check
   assert.doesNotMatch(nc[0], /session/);
 });
 
+// The run state publishes a bullet and the pull request body copies it, so no bullet names a superdev path or script (INV-0269).
+const toolNamed = /\.superdev|scope\.js/;
+const neutral = (bullets) => {
+  for (const b of bullets) assert.doesNotMatch(b, toolNamed);
+  return bullets.join('\n');
+};
+
+test('the stray-file bullet names no superdev path', () => {
+  const f = fresh();
+  f.baseline('t1');
+  stray(f);
+  f.after('t1');
+  assert.match(neutral(f.bullets()), /main checkout status changed \(a file written or removed outside the local run records\)/);
+});
+
+test('a base branch that cannot be read is a not checked bullet naming no script', () => {
+  const f = fresh();
+  fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `-x`.\n');
+  f.baseline('t2');
+  f.after('t2');
+  assert.match(neutral(f.bullets()), /not checked during dispatch t2: the base branch could not be read \(the lookup exited with status \d+\)/);
+});
+
+test('a worktree in the local run records is named by its branch, not its path', () => {
+  const f = fresh();
+  const proto = (name) => path.join(f.repo, '.superdev', 'prototypes', name);
+  git(f.repo, 'worktree', 'add', '-q', '-b', 'proto-gone', proto('gone'));
+  git(f.repo, 'worktree', 'add', '-q', '-b', 'proto-from', proto('moved'));
+  git(f.repo, 'branch', 'proto-to');
+  f.baseline('t3');
+  git(f.repo, 'worktree', 'remove', proto('gone'));
+  git(proto('moved'), 'switch', '-q', 'proto-to');
+  git(f.repo, 'worktree', 'add', '-q', '-b', 'proto-new', proto('new'));
+  git(f.repo, 'worktree', 'add', '-q', '--detach', proto('loose'));
+  f.after('t3');
+  const b = neutral(f.bullets());
+  assert.match(b, /worktree in the local run records on branch proto-new added/);
+  assert.match(b, /worktree in the local run records with a detached HEAD added/);
+  assert.match(b, /worktree in the local run records on branch proto-gone removed/);
+  assert.match(b, /worktree in the local run records switched from proto-from to proto-to/);
+});
+
+test('a session working in the local run records is named without its directory', () => {
+  const f = fresh();
+  const dir = path.join(f.repo, '.superdev', 'inline', 'x');
+  fs.mkdirSync(dir, { recursive: true });
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, dir, 'inliner')]);
+  f.baseline('t4');
+  stray(f);
+  f.after('t4');
+  neutral(f.bullets());
+  assert.strictEqual(clauseOf(f), 'other sessions live in this repository: `inliner` in a directory of the local run records');
+});
+
 // On win32 the fake `claude` is a copy of node, which runs the `agents` script from the case's working directory.
 test('an MSYS-spelled cwd matches its worktree on win32', { skip: process.platform !== 'win32' }, () => {
   const f = fresh();
