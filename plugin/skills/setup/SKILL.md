@@ -104,16 +104,16 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - A code-management document whose `## Merge` section holds no pinned-merge script (an `sh` fence) lacks the seed's script, which `scope.js merge` runs and without which it refuses (ADR 0334). Offer the seed's script, filled in with the document's host values. The verb reads the script only from the remote's base branch, so name the follow-up: the change lands there through the operator's own pull request, then `/superdev:ship <scope>` runs again.
 - A Forgejo, Codeberg, or Gitea knowledge-base `### find` that ends paging on a page holding fewer than 50 entries contradicts the seed's **Find an existing page** rule. Offer the seed's current `### find`, whatever placeholders the adopter filled in. A `### find` that reads the `X-Total-Count` header is no gap.
 
-**A tool-name difference.** Applies to each rule and sentence of a document under `docs/agents/` that holds a **tool name** (`${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule`). Removing a tool name means dropping it or writing plain words in its place, with every other word, value, and fence as it was.
+**A tool-name difference.** Applies to each rule and sentence under `docs/agents/` that holds a **tool name**. `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` defines the term. Removing a tool name means dropping it or writing plain words in its place. Every other word, value, and fence stays as it was.
 
-- **A rule a seed rule pairs with** differs by tool names alone when removing them makes it equal to the current seed's rule with the document's own values filled in. It is no seed gap: the re-run takes it in the file's tool-name diff (§3's **The tool-name diff**).
-- **Any other differing rule that holds a tool name**, an undecidable one included, is a seed gap of its own, listed by the seed's name, and never joins the diff. So does an operator's edit beside the name, or changed content.
+- **A rule a seed rule pairs with** differs by tool names alone when removing them makes it equal to the current seed's rule with the document's own values filled in. It is no seed gap. The re-run takes it in the file's tool-name diff (§3's **The tool-name diff**).
+- **Any other differing rule that holds a tool name**, an undecidable one included, is a seed gap of its own, listed by the seed's name, and never joins the diff. That covers a rule with an operator's edit beside the name, and one with changed content.
 - **A moved rule** (**A moved rule**) goes through the verb alone and never joins the diff.
 - **A document with no seed** (`toolchain.md`, `verification.md`, an "Other" backend's) takes every sentence whose only change is plain words in place of a tool name into its diff. So does text of a document with a seed that no seed rule pairs with.
 - **superdev as the subject** (`neutral-text.md`'s `## Work about superdev itself`, its **The test**) makes no tool-name difference: that text, and every document of superdev's own repository, keeps its names.
-- **What stays.** Every heading, bullet, and fence a command reads, every literal value, and the `## Seed deviations` section stand as they are.
+- **What stays.** Every heading, bullet, and fence a command reads stays in place under its name, and every literal value stays. A rule a `## Seed deviations` bullet names, and that section itself, join no diff.
 
-**The old target-architecture marker.** Applies to a `docs/architecture.md` whose frontmatter holds the key `superdev` with the value `architecture`. It is one seed gap: that line reads `document: target-architecture` instead (`${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker**), and every other byte stays.
+**The old target-architecture marker.** Applies to a `docs/architecture.md` whose frontmatter holds the key `superdev` with the value `architecture`. It is one seed gap. The gap replaces that line with `document: target-architecture`, and every other byte stays. `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** owns the form.
 
 **No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
 
@@ -604,15 +604,15 @@ npx vitest related --passWithNoTests {paths}
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
 
-**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names, with the part's current text beside the proposed one and the document change of this run it follows from, if any. Offer each with three choices: apply, record as a seed deviation, or leave for later.
+**The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with three choices: apply, record as a seed deviation, or leave for later.
 
 - Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.
 - This offer is the topic update **A changed topic** asks of the run.
 - A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
 
-**A `## Commands` change.** Applies to a diff or a gap that changes `knowledge-base.md`'s `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
+**A `## Commands` change.** Applies to a diff or a gap that changes the knowledge-base document's `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
 
-**A merge script change.** Applies to a diff or a gap that changes the pinned-merge script of `code-management.md`'s `## Merge`. Tell the operator that the merge reads the script from the remote's base branch alone, so the change takes effect once it has landed there.
+**A merge script change.** Applies to a diff or a gap that changes a pinned-merge script the code-host document already holds. Tell the operator that the change takes effect from the remote base, because only that copy of the script runs.
 
 **The marker on re-run.** Applies to the gap of §0's **The old target-architecture marker**. Offer it with the line's current text beside the new one and three choices: apply, record as a seed deviation, or leave for later.
 

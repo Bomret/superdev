@@ -654,7 +654,7 @@ test('A diff or gap that touches `## Commands` passes the probes first, and a ch
   assert.ok(commands.includes('diff or a gap') && commands.includes('**The probes**'), 'the probes come first');
   assert.ok(commands.includes('writes none of that offer'), 'a failed probe writes nothing');
   const merge = block(SETUP, '**A merge script change.**');
-  assert.ok(merge.includes('diff or a gap') && merge.includes('remote\'s base branch'), 'the notice');
+  assert.ok(merge.includes('diff or a gap') && merge.includes('takes effect from the remote base'), 'the notice');
 });
 
 test('A re-run offers the old target-architecture marker\'s replacement the same way, changing that line alone (ADR 0348, INV-0247).', () => {
