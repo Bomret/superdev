@@ -50,8 +50,9 @@ docs to a knowledge base. It needs no other plugin.
   Every other exit prints the next command for you to type.
 - Few rules sit in code, because a prompt alone cannot hold them. A scope's pull request reaches the base
   branch only through `scope.js merge`, which refuses without a recorded consent: your typed `/superdev:ship`,
-  your yes to the ship question, carried consent, or afk consent. A hook on your answers and typed commands
-  hands them to `scope.js consent record`. The main loop compares your main checkout's HEAD, status, git
+  your yes to the ship question, your approval in your own words, carried consent, or afk consent. A hook on your
+  answers and typed commands hands them to `scope.js consent record`. The main loop hands an approval in your own
+  words to `scope.js consent quote`, which records it only where the session transcript shows that you typed it. The main loop compares your main checkout's HEAD, status, git
   configuration, refs, and worktree list before and after each step agent, and the pull request lists every
   difference as degraded. `scope.js` warns when a run's ledger, trace, or Definition-of-Done checklist was edited outside it. An agent that
   calls the code host's merge directly is not stopped, so branch protection on the host is the backstop.
@@ -92,7 +93,7 @@ flowchart LR
 ```
 
 `/superdev:ship`, `/superdev:verify-ship`, and `/superdev:wrap-up` start only when you type the command,
-ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
+ask for it, or the command before them starts them. Ship also starts on your yes to a ship question. Submit-pr asks one once on an attended run, and a document pass on a submitted scope with no consent recorded asks one too. Neither asks when you approved the merge ahead of time ([Approving a merge](#approving-a-merge)). Ship also starts on carried consent: after a ship refusal you typed, a clean review or document pass on the submitted scope starts ship again.
 Ship also starts when you type `/superdev:afk`. Submit-pr starts it for each anchor in the set the afk run printed,
 under the consent you gave for that set.
 When verify-ship settles every Definition-of-Done line, it starts `/superdev:wrap-up` itself in the same
@@ -162,9 +163,35 @@ project alone. The rule removes the card from all of Claude Code: from superdev,
 Claude Code's own questions.
 
 In prose, the ship question names `Yes, ship it` as the reply to type. A typed `/superdev:ship <slug>` also
-merges. The typed yes option counts in the session that asked the question. A typed "yes" or any other wording merges
-nothing, and superdev answers it with the command to type. In a conductor session, type the participant's yes
+merges. The typed yes option counts in the session that asked the question. A sentence of your own that approves the merge
+counts too ([Approving a merge](#approving-a-merge)). In a conductor session, type the participant's yes
 option exactly as the question shows it.
+
+### Approving a merge
+
+A scope's pull request merges only after you approve it. On an attended run you can approve in each of these ways:
+
+- Answer the ship question with `Yes, ship it`, on its card or typed.
+- Type `/superdev:ship <slug>` once the pull request is open.
+- Say it in your own words, from `/superdev:implement` on. For example, type `/superdev:implement #12 and ship it once CI is
+  green`, or `yes, ship it when the review is clean` while a step runs.
+
+An approval in your own words is recorded at once. superdev shows you the message it recorded, the run, the deploy
+posture, the deploy targets, and the named CI checks. The run then merges after its gates and asks no ship question. It
+asks once more when one of those terms has changed, and when an unresolved defect stands.
+
+An approval counts only when it is clear. A question, a plan for later, pasted text, or a condition that superdev does not
+check records nothing. superdev says so when it is in doubt, and the ship question then comes. The conditions superdev checks
+are a green review, a named CI check, and the full test suite where ship takes it. One message approves one run
+once.
+
+To withdraw an approval, say so in your own words, for example `wait, do not merge yet`. The withdrawal ends every approval
+of that run, and a new approval counts again. While a step runs in the foreground, your message can reach superdev only
+after the step returns. Interrupt the run to stop a merge at that moment. superdev tells you when the merge may already have
+landed.
+
+An unattended run and a conducted run do not read an approval in your own words. A superdev release without this feature
+ignores a withdrawal, so do not continue a run on such a release after you withdrew an approval.
 
 ### Running afk
 

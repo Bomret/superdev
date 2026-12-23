@@ -99,6 +99,10 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **A Scope value that fails** `scope-mode.md`'s `## The scope slug` → name the anchor and the failed segment, stop, create no run root, and cut no branch.
 - **A store document with no Read an anchor's scope name** → stop, naming `/superdev:setup`, per that section. Under `--unattended`, block.
 
+**Words beside the reference.** Applies to an argument that holds more than one anchor reference and the posture tokens. The words are no part of the reference: resolve the reference alone, and read the words as the operator's message.
+
+**A merge approval.** Applies to an attended run, to every operator message from the one that started this command on. Read `${CLAUDE_PLUGIN_ROOT}/references/merge-approval.md` once run init has created the ledger and the playbook has the scope branch, before the first slice, and weigh the starting message and every later one by it. It records an approval to merge given ahead of time, and it withdraws one.
+
 **A reference given.** Applies to a reference that resolves. Load the scope anchor and every slice beneath it through the store document's **List feature slices**. On a single-slice plan the anchor is the slice: load that one issue once.
 
 - **Reference unknown to the store** → say so and stop, creating no run root.
