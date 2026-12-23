@@ -27,6 +27,11 @@ A name no heading claims is the store document's own call, and the body's fallba
 these with the store document's calls:
 
 - **A list, a body edit, a close, and loading slices** → `## Store calls`.
+- **A read of a scope anchor**, its slices, blockers, and body lines included, and a write of the `repair` label →
+  `## Scope anchor`.
+- **A status move** of a slice or of the anchor → `## Slice lifecycle & status`.
+- **A triage or intent record call** (create, list, comment, read comments, close) → `store-records.md`'s
+  `## Triage record` and `## Intent record`.
 - **A write `/superdev:plan` makes**, the tag rewrite included → `## Plan writes`.
 - **A tick of the anchor's Definition of Done** → `## Definition of Done ticks`, whose **The tick call.** names the
   producer.
