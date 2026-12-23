@@ -625,3 +625,16 @@ test('An applied block upgrade keeps the operator\'s text, extra sections, and r
   assert.ok(kept.includes('keep every other line') && kept.includes('a renamed one included'), 'text and heading stay');
   assert.ok(block(BLOCK_REF, '**What differs.**').includes('A section that does no topic\'s job is no part, and it stays as it is.'), 'an extra section stays');
 });
+
+test('A block moves or merges only on the operator\'s yes, into a file Claude reaches, and a no leaves both (ADR 0348, INV-0107).', () => {
+  const move = block(BLOCK_REF, '**A move.**');
+  assert.ok(move.includes('beside an `AGENTS.md`') && move.includes('on the operator\'s yes alone'), 'a move is a choice');
+  assert.ok(move.includes('import line') && move.includes('kept') && move.includes('offered in the same question'), 'the import line is kept or offered');
+  assert.ok(move.includes('A refused import line leaves the block where it is'), 'never out of Claude\'s reach');
+  const merge = block(BLOCK_REF, '**A merge.**');
+  assert.ok(merge.includes('into `AGENTS.md`\'s') && merge.includes('remove the other'), 'both blocks become one');
+  assert.ok(merge.includes('A no leaves both'), 'a no changes nothing');
+  assert.ok(merge.includes('every line'), 'no line is lost');
+  const rerun = block(SETUP, '**The block on re-run.**');
+  assert.ok(rerun.includes('**A move**') && rerun.includes('**A merge**'), 'the re-run offers both');
+});

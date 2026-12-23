@@ -63,6 +63,16 @@ file: `@AGENTS.md` in `CLAUDE.md`, `@../AGENTS.md` in `.claude/CLAUDE.md`, becau
 the file that holds it (the same page). Write it on the operator's yes. A block moves or merges only into a file Claude
 reaches.
 
+**A move.** Applies on a re-run to a block in a Claude file beside an `AGENTS.md` that is not one file with it, where
+`AGENTS.md` holds no block. Offer to move the whole extent into `AGENTS.md`. It moves on the operator's yes alone. The
+import line of **Claude's reach** is kept where the Claude file holds it, and otherwise offered in the same question. A
+refused import line leaves the block where it is.
+
+**A merge.** Applies on a re-run where `AGENTS.md` and a Claude file that is not one file with it each hold a block.
+Offer to merge the topics into `AGENTS.md`'s block and remove the other, on **A move**'s import line condition. Put into
+the matching section of `AGENTS.md`'s block every line of the other that it lacks, and a section with no match at its
+end. Show the merged block before the operator answers. A no leaves both.
+
 ## The content
 
 **The wording.** Applies to every sentence of the block. Use plain words that a reader new to the team understands.

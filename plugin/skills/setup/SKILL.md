@@ -604,6 +604,7 @@ npx vitest related --passWithNoTests {paths}
 
 **The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names, with the part's current text beside the proposed one and the document change of this run it follows from, if any. Offer each with three choices: apply, record as a seed deviation, or leave for later.
 
+- Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.
 - This offer is the topic update **A changed topic** asks of the run.
 - A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
 
