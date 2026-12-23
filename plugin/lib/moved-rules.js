@@ -81,7 +81,7 @@ function parse(text, source) {
       end = j + 1;
     }
     const after = flatten([rule.rest, ...lines.slice(i + 1, end)]);
-    rules.push({ ...rule, section, start: i, end, after, text: flatten(lines.slice(i, end)) });
+    rules.push({ ...rule, section, start: i, end, after });
   }
   return { raw, lines, masked, rules };
 }
