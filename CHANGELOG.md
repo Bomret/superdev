@@ -1,3 +1,15 @@
+# [0.145.0](https://github.com/Bomret/superdev/compare/v0.144.0...v0.145.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **test-selection:** set the Bash tool timeout on every wait call ([082484b](https://github.com/Bomret/superdev/commit/082484b26cf3e58b497cb7c38d6b0ad4460d4a87)), closes [#307](https://github.com/Bomret/superdev/issues/307)
+
+
+### Features
+
+* **suite-waiver:** let the operator accept a suite result that is not green, for one commit [#1115](https://github.com/Bomret/superdev/issues/1115) ([#1119](https://github.com/Bomret/superdev/issues/1119)) ([5b7a778](https://github.com/Bomret/superdev/commit/5b7a778b7b89f8cc7ed8d0000d856b5c3d189558)), closes [#1116](https://github.com/Bomret/superdev/issues/1116) [#1116](https://github.com/Bomret/superdev/issues/1116) [#1116](https://github.com/Bomret/superdev/issues/1116) [#1117](https://github.com/Bomret/superdev/issues/1117) [#1118](https://github.com/Bomret/superdev/issues/1118) [#1116](https://github.com/Bomret/superdev/issues/1116)
+
 # [0.144.0](https://github.com/Bomret/superdev/compare/v0.143.0...v0.144.0) (2026-12-23)
 
 
