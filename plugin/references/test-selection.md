@@ -293,14 +293,16 @@ the gate runs the full command or refuses. Ship's CI path takes no carry, and im
    run: go to step 5.
 4. **Judge it.**
    - **It fails** → the gate's red result. Record it with `scope.js suite set red <tip> --root <run-root>`, and the
-     gate takes the exit a failing full run takes. A failing carry run takes no `## The recorded rerun`.
+     gate goes on as `agents/ship-step.md`'s **A failing carry** states. A failing carry run takes no `## The recorded
+     rerun`.
    - **It passes** → call `scope.js suite reusable` again. Exit 0 → the tip is carried, and the gate runs no full
      command.
 5. **No carry.** A missing precondition (such as a record at the tip itself), a refused second call, a killed or
    `unknown` carry run, a changed run configuration, or a path set too large: the gate takes its own no-carry exit.
    - **Ship's moved-base gate** runs the full command and records its result as the gate states.
    - **Ship's local suite gate** runs the full command after its standing-finding check.
-   - **Ship's push gate** takes the local full run on the tip, and pushes nothing on a failing carry or a red, denied, or unfinished run.
+   - **Ship's push gate** takes the local full run on the tip. On a red, denied, or unfinished run it pushes only under a
+     ship **Suite waiver** (CONTEXT.md) for the tip.
 
 **The record stays.** Applies to a tip reached by carry. Write no suite record for it: the record stays at A, and the
 next gate judges its own tip from A.
@@ -327,7 +329,7 @@ files of every attributable failed full run, which review's red evidence reads.
 4. **Run the file alone.** Run `scope.js test path <file> -- <command running only that file>` at the tip on a clean
    tree, from the tree root, through the runner. A failing or dirty rerun stays red.
 5. **Check reuse.** Run `scope.js suite reusable --branch <branch> --root <run-root>`. Exit 0 → the gate takes its
-   green exit, and the suite record stays `red` at T. Exit 1 → the gate takes the failing-run exit.
+   green exit, and the suite record stays `red` at T. Exit 1 → the gate takes the exit a failing full run takes.
 
 **What `scope.js` checks.** Applies to the rerun's reuse decision. It checks the ledger and the run trace for all of
 these:

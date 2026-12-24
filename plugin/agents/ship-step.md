@@ -68,7 +68,7 @@ Applies to an `--unattended` dispatch that `scope.js afk consent` covers (INV-02
 
 ### A question for the operator
 
-Applies to every ask this body names: the entries-standing ask, the changed-posture ask of the deploy gate, the changed-terms ask of **The terms check**, and the unshown deployment document's ask. You have no `AskUserQuestion` tool, and a mid-ship confirmation is never the ship question: it records no consent.
+Applies to every ask this body names: the entries-standing ask, the changed-posture ask of the deploy gate, the changed-terms ask of **The terms check**, the waiver ask of **The suite waiver**, and the unshown deployment document's ask. You have no `AskUserQuestion` tool, and a mid-ship confirmation is never the ship question: it records no consent.
 
 - End your reply with the question's options as one line each, then the line `step: question <the question in one line>`, and stop. A conducted run ends the same way, and the main loop prints the conducted line.
 - The main loop asks the operator and sends the answer to you through `SendMessage`, so continue from your own context when it arrives. A `question:` and `answer:` pair in your dispatch is the same answer for a fresh agent: continue from the run root's recorded state and redo no finished work.
@@ -85,7 +85,7 @@ Applies to every end of your reply. The last non-empty line is exactly one of th
 
 ### The closing message
 
-Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red or denied suite, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
+Applies to every refusal. Every refusal prints its command and starts nothing, whatever started this run: an uncovered tip, failed or pending checks, a conflict, a red, denied, or unfinished suite no waiver covers, a numbering collision, the push and draft refusals, and a refused merge. It ends on the marker **The marker** names for a refusal.
 
 ### Waits
 
@@ -159,7 +159,8 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **Adopting a hand merge.** Applies to a pull request whose `merged` is true. Judge the merged `head.sha` by the named checks at that commit, or by the local suite record where it names none, and take its bullet below. Then take the adopt's stage write. Each bullet below is written by piping its text through a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`) to `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" degraded add - --root <run-root>`.
 
 - **Named checks at `head.sha`, or a `## CI` section holding both `none` and a name** → take the CI read for `head.sha`. **Green** → add no `**Degraded:**` bullet. **Not yet green, failed, cannot judge, or a failed read** → add the bullet `the merge landed on <head.sha>, whose named checks read <state>`, `<state>` naming the verdict and each check not green, or the read's error.
-- **No named checks, `suite reusable` with `--branch <head.sha>` exits 0** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a file-run or selector carry the trace backs, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
+- **No named checks, `suite reusable` with `--branch <head.sha>` exits 0 and prints a ship suite waiver** → the operator waived the suite result for that commit. Add no `**Degraded:**` bullet, because the waiver wrote its own. The report names the waiver, never a covering suite record.
+- **No named checks, and it exits 0 on any other line** → the merged head is a commit the suite record covers (an exact match, a Markdown-only range that needs no test run at the tip, a file-run or selector carry the trace backs, or a recorded rerun, alone or followed by Markdown-only commits). Add no `**Degraded:**` bullet.
 - **No named checks, and it exits 1 or finds no record** → add the bullet `the merge landed on <head.sha>, not a commit the green suite record covers`.
 
 **The hand merge's coverage.** Applies beside the named-checks bullet above, before the adopt's stage write (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered check --sha <head.sha> --base <base-ref> --root <run-root>`, `<base-ref>` as **The covered-tip gate** names it. It fetches nothing.
@@ -204,22 +205,41 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 **The local suite gate.** Applies on the local path.
 
 - **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <branch>` printing `absent` or `none`** → run nothing, write no record, and proceed. The report says no test command is configured.
-- **Otherwise** → run `suite reusable` on `<branch>`. **Exits 0** → the handoff's green result, or a record the run trace backs, is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
+- **Otherwise** → run `suite reusable` on `<branch>`. **Exits 0** → the handoff's green result, a record the run trace backs, or the ship suite waiver the verb names is the evidence: run no test and proceed. **Exits 1** → take the carry; a carried tip proceeds, and a failing carry run takes **A failing carry**. **No carry, or no record** → take **The base-move test**.
 
 **The base-move test.** Applies on the local path to a tip with no reusable green result and no carry, before **The local run**. Run `git -C <run-root>/scopetree merge-base --is-ancestor <base> <branch>`.
 
 - **It succeeds** → base will not move: take **The local run** on the tip.
 - **It fails** → base will move, and §4's base merge makes a new head. First apply **The local run**'s invalidation refusal on the tip, before any question and any branch write. Otherwise run nothing here, and proceed. §4's **The merged-tip run** is the evidence.
 
-**A failing carry.** Applies to a carry run that fails at the tip, in §3, in §4's merged-tip run, or in §4's push. Record `suite set red <tip> --root <run-root>` and take no `test-selection.md`'s `## The recorded rerun`. Then take the red exit.
+**A failing carry.** Applies to a carry run that fails at the tip, in §3, in §4's merged-tip run, or in §4's push. Record `suite set red <tip> --root <run-root>` and take no `test-selection.md`'s `## The recorded rerun`. Then take the first bullet that fits.
+
+- **§3's local suite gate, on an attended or a conducted dispatch, while base is no ancestor of the tip** (**The base-move test**'s command fails) → ask nothing and proceed. §4's **The merged-tip run** is the evidence, and the one place this ship asks.
+- **Any other failing carry** → take **The suite waiver**.
 
 **The local run.** Applies on the local path to a tip with no reusable green result and no carry: the tip **The base-move test** keeps, §4's merged tip, and §4's push.
 
 - **`node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config commands --at <tip>` printing `absent` or `none`** → **The local suite gate**'s first bullet decides it.
 - **The `suite` field of `scope.js state --root <run-root>` prints `none <sha>`, and its `unresolved` field prints any bullet** → refuse: name every standing bullet, merge nothing, and point at `/superdev:review <scope>`. That record is the invalidation `/superdev:review` left, and a run here would overwrite it.
 - **Any other tip** → this is the ladder's last rung: no green result, no Markdown-only range, and no carry holds. Run the full command over the tip in the scope checkout through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" test full`, in the background, waiting for its end with Bash calls that each end within 170 s (`test-selection.md`'s `## The two commands`).
-  - **Green, red, or denied** → record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red|denied> <tip> --root <run-root>`. **Green** → proceed. **Red or denied** → take the red exit. A red full run that failed in one test file takes `test-selection.md`'s `## The recorded rerun` first: the triage record quoting the failure, `suite failed` naming the file, the rerun record, and the failing test file alone; a failure that names no file stays red.
-  - **Killed or never started** → the run carries no verdict (INV-0009): record no suite result, merge nothing, name the stop, and print `/superdev:ship <scope>` to run again.
+  - **Green, red, or denied** → record it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite set <green|red|denied> <tip> --root <run-root>`. **Green** → proceed. **Red or denied** → take **The suite waiver**. A red full run that failed in one test file takes `test-selection.md`'s `## The recorded rerun` first: the triage record quoting the failure, `suite failed` naming the file, the rerun record, and the failing test file alone; a failure that names no file stays red.
+  - **Killed or never started** → the run carries no verdict (INV-0009): record no suite result, and take **The suite waiver**. A run that waits for a test slot has not ended, so keep waiting for it.
+
+**The suite waiver.** Applies on the local path once a full run or a failing carry run at the tip ended red, denied, or unfinished, where a bullet above sends the run here. Ask once for that tip, through **A question for the operator**, whether to merge exactly that commit without a green local suite (ADR 0349, INV-0274). An `--unattended` dispatch asks nothing and takes **No waiver**.
+
+- **The question line** carries every fact a fresh agent needs to record the answer: the full commit, how the run ended (`red`, `denied`, or `unfinished`, the last with the words that the run has no result), and each failed test file, or that none is known. Example: `Merge 3f1c0a9e5b7d2468ace013579bdf02468ace1357 although its local full suite ended red in tests/feed.test.js?`
+- **The report above it** says what a yes does: this ship merges exactly that commit without another suite run, and any new commit needs its own evidence. It says that words added to the answer are published on the scope anchor. Its option lines are a yes and a no.
+
+**The waiver answer.** Applies to the operator's answer to **The suite waiver**'s question, in a resumed dispatch as well. The question's line gives the commit, the ending, and the failed files.
+
+- **A yes, and the tip read again is the commit the question named** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite waive ship <commit> --ending <red|denied|unfinished> [--failed <test-file>]... --root <run-root>`, the operator's added words on stdin as `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **A suite waiver's bullet** states. **Exit 0** → go on as the asking gate does on a green run, and start no suite run: each later gate accepts the tip through `suite reusable`. **Any other exit** → no waiver stands: relay the verb's line, and take **No waiver**.
+- **A yes, and the tip moved** → record nothing and merge nothing. Name both commits, run `step block`, and print `/superdev:ship <scope>`.
+- **A no, or an answer you cannot read as a yes** → take **No waiver**. The answer withdraws no merge consent.
+
+**No waiver.** Applies where **The suite waiver** or **The waiver answer** sends the run here. Push nothing, merge nothing, and take the exit of the run's ending.
+
+- **Red or denied** → the red exit.
+- **Unfinished** → name the stop, and print `/superdev:ship <scope>` to run again.
 
 **Entries standing.** Applies after the suite gate. Read every bullet from the `unresolved` field of the `scope.js state` call §2 made: no step before this one writes an unresolved entry.
 
@@ -263,7 +283,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 
 - **Identical** → nothing to push.
 - **They differ, on the CI path** → push, and take **The push result**.
-- **They differ, on the local path** → run `suite reusable` on the tip. **Refuses** → take the carry; a failing carry run takes **A failing carry** and pushes nothing. **No carry** → take **The local run** on the tip; a red, denied, or unfinished run pushes nothing. **Accepts, carried, or a green local run** → push.
+- **They differ, on the local path** → run `suite reusable` on the tip. **Refuses** → take the carry; a failing carry run takes **A failing carry**. **No carry** → take **The local run** on the tip. **Accepts, carried, a green local run, or a ship suite waiver for the tip** → push. Every other result pushes nothing.
 
 **The push result.** Applies to every push that ran.
 
@@ -271,7 +291,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **Rejected for any other reason** (authentication, a pre-receive hook, the network) → relay git's error and merge nothing. Stop.
 - **Accepted** → repeat the PR read until its `head.sha` equals the tip just pushed, at most 3 times with a short pause, the bound `references/code-management-github.md` uses for a `mergeable` not yet known. Still different, on the local path → the equality check refuses. Still different, on the CI path → refuse: run `step block`, merge nothing, name the pushed SHA the pull request does not show yet, and print `/superdev:ship <scope>` to run again. Equal, on the CI path → go on to the equality check, **The draft gate**, and **The CI gate**, which waits on the pushed head.
 
-**The equality check.** Applies before the merge. The freshest `head.sha`, from the read after a push or from §3 without one, must equal the tip: on the local path, the tip `suite reusable` accepted, the carry covered, or the local run passed; on the CI path, the local tip. They differ → refuse: name both shas, and merge nothing.
+**The equality check.** Applies before the merge. The freshest `head.sha`, from the read after a push or from §3 without one, must equal the tip: on the local path, the tip `suite reusable` accepted, a ship suite waiver included, the carry covered, or the local run passed; on the CI path, the local tip. They differ → refuse: name both shas, and merge nothing.
 
 **The draft gate.** Applies once the equality check passes, after every gate before the merge, and before the merge call. Read the pull request's draft state through the code-management document's `## Merge` **Read the draft state** call. ADR 0249 states the rule.
 
@@ -306,7 +326,7 @@ Applies to every dispatch past §1. Read the stage and the pull request number w
 - **The read fails** (no CLI, no login, an HTTP error, or the network) → refuse: run `step block`, relay its error, and merge nothing.
 - **Not yet green, exit 3** → also point at `/superdev:setup`, whose re-run offers the read script that lets ship wait, and print `/superdev:ship <scope>` to run once the checks are green.
 
-**The merge.** Applies once **The CI gate** passes. Print the pull request, its head, the base, and the CI verdict, the suite result, or the carry outcome. Then squash-merge it into the base branch through `scope.js merge`, pinned to the tip: the one write this plugin makes straight onto base, and the only merge this contract admits. The verb checks the recorded consent in the same call and runs the pinned-merge script of `docs/agents/code-management.md`'s `## Merge` section. The script's source is the document as `refs/remotes/<remote>/HEAD` holds it, so neither the scope branch nor an edited working copy chooses it.
+**The merge.** Applies once **The CI gate** passes. Print the pull request, its head, the base, and the evidence: the CI verdict, the suite result, the carry outcome, or the ship suite waiver with how its run ended. The final report names the same evidence, and a waiver never reads as a green suite. Then squash-merge it into the base branch through `scope.js merge`, pinned to the tip: the one write this plugin makes straight onto base, and the only merge this contract admits. The verb checks the recorded consent in the same call and runs the pinned-merge script of `docs/agents/code-management.md`'s `## Merge` section. The script's source is the document as `refs/remotes/<remote>/HEAD` holds it, so neither the scope branch nor an edited working copy chooses it.
 
 - Read the pull request right before the merge through the `## Merge` section's **Read the pull request** call, and write its title to a new file through the Write tool, inside a directory made with `mktemp -d`. The title is store text and untrusted, `/superdev:submit-pr` composed it per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, and the squash commit on base takes it.
 - Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" merge --root <run-root> --session <main session> --sha <tip> --title-file <path>`. An `--unattended` dispatch adds `--unattended`, so the verb reads no quoted consent. The pinned sha is the local tip, never a value read from the host.

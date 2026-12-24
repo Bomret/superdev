@@ -12,7 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
 const { traceFlags } = require('./trace-log.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { RUN_KINDS, gitReads, runEvents, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse } = require('./suite-base-get.js');
+const { RUN_KINDS, gitReads, runEvents, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, readWaivers, ancestorOrRefuse } = require('./suite-base-get.js');
 
 // The ledger's suite record as `{ result, sha }`, or null where the ledger holds none; refuses an unreadable record.
 function suiteRecord(root) {
@@ -41,7 +41,8 @@ function covers(g, events, c, files) {
 
 // The lines the local suite record raises: `red <sha> files=<failed files>` where the record reads red at the tip or at an ancestor
 // of it, or `covered <sha> by <commit>` where a later commit on the tip's ancestry holds the passing runs that close it. The
-// `Failed` record names files only where it carries the record's own full SHA.
+// `Failed` record names files only where it carries the record's own full SHA. A review waiver for the record's commit prints
+// `waived <sha>` in place of the `red` line, which is no finding (ADR 0349, INV-0274).
 function localLines(ctx, record) {
   const { g, root, tip } = ctx;
   if (record.result !== 'red') return [];
@@ -49,7 +50,8 @@ function localLines(ctx, record) {
   const failed = failedRecord(root);
   const files = failed && failed.sha === record.sha ? failed.files : [];
   const closer = closerOf(ctx, record.sha, files);
-  return [closer ? coveredLine(record.sha, closer) : `red ${record.sha} files=${files.join(' ')}`];
+  if (closer) return [coveredLine(record.sha, closer)];
+  return [readWaivers(readLines(root)).review === record.sha ? `waived ${record.sha}` : `red ${record.sha} files=${files.join(' ')}`];
 }
 
 // `covered <sha> by <commit>`.

@@ -96,8 +96,9 @@ esac
   a match sitting on a later page reads as zero. Leaving
   `--state open` off would surface closed and merged pull requests too, including an old one left over from
   a reused branch name — never widen the filter to catch one of those.
-- **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed,
-  resolved with `git rev-parse <branch>`. The host's own head sha is never the merge's pin.
+- **`<tested-tip-sha>` above is never read from the host.** It is the local tip of the branch whose tests passed, or whose
+  local suite result the operator waived for that commit, resolved with `git rev-parse <branch>`. The host's own head
+  sha is never the merge's pin.
 
 ## Check status
 

@@ -25,8 +25,8 @@ process.env.CLAUDE_CONFIG_DIR = path.join(tmp, 'claude-config');
 
 // One CLI spawn. `input` is piped and its end closes stdin; `stdin: 'open'` instead hands a pipe nobody ever
 // writes to or closes, so a verb waiting on it is killed by the loose, qualitative bound.
-const cli = (argv, input) => {
-  const opts = { cwd: tmp, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' };
+const cli = (argv, input, cwd = tmp) => {
+  const opts = { cwd, encoding: 'utf8', timeout: SPAWN_CEILING_MS, killSignal: 'SIGKILL' };
   let res;
   if (input === undefined) {
     const child = cp.spawnSync(process.execPath, ['-e', `
@@ -64,7 +64,7 @@ const root = path.join(tmp, '.superdev', 'scopes', 'demo');
 writeDod(root);
 const ledger = () => fs.readFileSync(path.join(root, 'ledger.md'), 'utf8');
 
-// Each stdin verb's cases: argv, piped input, and the check that the verb acted on that input.
+// Each stdin verb's cases: argv, piped input, the check that the verb acted on that input, and a working directory other than `tmp`.
 const cases = {
   init: [[['init', 'feat/demo', 'implementing'], sliceJson, () => assert.match(ledger(), /ledger-guard hook/, 'init wrote the piped slices')]],
   degraded: [
@@ -136,6 +136,13 @@ test('ci reads a commit of a repository of its own, named by --root, and judges 
     assert.strictEqual(r.status, 0, r.stderr);
   }
   cases.ci = [[['ci', '--sha', 'HEAD', '--root', ciRepo], 'lint\tsuccess\n', () => assert.match(pipedOut, /^ci: green /, 'ci judged the piped status')]];
+
+  // suite waive resolves its commit in the working directory, so it runs in this repository, on a run root of its own.
+  const waiveRoot = path.join(tmp, 'waive-root');
+  fs.mkdirSync(waiveRoot);
+  fs.writeFileSync(path.join(waiveRoot, 'ledger.md'), '# Ledger\n\n**Stage:** submitted\n');
+  cases.suite = [[['suite', 'waive', 'ship', 'HEAD', '--ending', 'red', '--root', waiveRoot], 'piped waiver words\n',
+    () => assert.match(fs.readFileSync(path.join(waiveRoot, 'ledger.md'), 'utf8'), /the operator's words: "piped waiver words"/, 'suite waive wrote the piped words'), ciRepo]];
 });
 
 // section prints the piped heading's section of the file it names.
@@ -183,8 +190,8 @@ test('Every stdin verb, run through the CLI with piped input, reads it: init fir
       writeDod(adoptRoot);
       cases.adopt.push([['adopt', '--root', adoptRoot], published.stdout, () => assert.strictEqual(fs.readFileSync(path.join(adoptRoot, 'ledger.md'), 'utf8'), ledger(), 'adopt rebuilt the piped ledger')]);
     }
-    for (const [argv, input, check] of cases[verb]) {
-      const res = cli(argv, input);
+    for (const [argv, input, check, cwd] of cases[verb]) {
+      const res = cli(argv, input, cwd);
       assert.strictEqual(res.status, 0, argv.join(' ') + ': ' + res.stderr);
       pipedOut = res.stdout;
       check();

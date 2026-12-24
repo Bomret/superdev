@@ -17,7 +17,7 @@ after(() => {
   for (const d of made) fs.rmSync(d, { recursive: true, force: true });
 });
 
-const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed'];
+const FIELDS = ['stage', 'step', 'branch', 'anchor', 'docs', 'pr', 'reviewed', 'covered', 'slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'denials', 'suite', 'failed', 'waived'];
 const LISTS = ['slices', 'unresolved', 'degraded', 'deferred', 'related', 'minors', 'failed'];
 
 const spawnState = (args, env) => {
@@ -48,11 +48,11 @@ test('A run fixture carrying every ledger field initialises', () => {
     const [verb, ...rest] = a;
     assert.ok(call([verb, ...(verb === 'step' ? [...R, ...rest] : [...rest, ...R])]).ok, a.join(' '));
   }
-  // `suite set` and `suite failed` need a git repository, so the two header lines are written into the fixture ledger.
+  // `suite set`, `suite failed`, and `suite waive` need a git repository, so the three header lines are written into the fixture ledger.
   ledger = path.join(root, 'ledger.md');
   text = fs.readFileSync(ledger, 'utf8');
   at = text.indexOf('**Stage:**');
-  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n' + text.slice(at));
+  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n' + text.slice(at));
 });
 
 let get;
@@ -119,7 +119,7 @@ test('A malformed slice row is named; every other field and row still prints.', 
   assert.deepStrictEqual(broken.unresolved, [dated('first, with a comma'), dated('second')]);
   assert.match(call(['state', ...R]).out, /malformed slice row: \| 02 \| #189 \| broken row \|/, 'text names the bad row');
   assert.ok(!get('slices').ok, 'get slices still refuses the same ledger');
-  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n' + text.slice(at));
+  fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n' + text.slice(at));
 });
 
 test('Read-only: the run root is byte-identical afterwards, and no git process starts (a git shim on PATH records each call).', () => {

@@ -66,9 +66,19 @@ A message that a compaction removed from the conversation cannot be copied, so i
 
 **A ship start in plain words.** Applies to an operator who asks for `/superdev:ship` in plain words. Read that message by `## An approval`, and record an approval before the dispatch.
 
+## An answer to a waiver question
+
+**The waiver's answer.** Applies to the operator's answer to a **Suite waiver** (CONTEXT.md) question, the ship step's or the scope review's. Words that decide the waiver are neither an approval nor a withdrawal, so run no verb of this file for them, and send the answer to the step agent through `step-dispatch.md`'s **The relay**. Words that go past the question and end the merge approval itself are a withdrawal as well, and `## A withdrawal` applies to them first.
+
+| Answer | What it is |
+|---|---|
+| `No, don't merge it` | a no to the waiver, and no withdrawal |
+| `Yes, merge it anyway` | a yes to the waiver, and no approval |
+| `No, and I take back my approval to merge this pull request` | a no to the waiver, and a withdrawal |
+
 ## A withdrawal
 
-**The withdrawal.** Applies to words of the operator that take an approval back or stop the merge, at any point of the run. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent withdraw --root <run-root> --session <main session>` at once, before any other act, and show its output. It ends every typed, card, quoted, and carried consent, and only a newer message or answer gives consent again.
+**The withdrawal.** Applies to words of the operator that take an approval back or stop the merge, at any point of the run, except the words `## An answer to a waiver question` assigns to a waiver. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" consent withdraw --root <run-root> --session <main session>` at once, before any other act, and show its output. It ends every typed, card, quoted, and carried consent, and only a newer message or answer gives consent again.
 
 - **In doubt** → withdraw. A wrong withdrawal costs one question.
 - **It prints that the merge may have landed** → read the pull request's merged state per `docs/agents/code-management.md`'s `## Merge`, and tell the operator.

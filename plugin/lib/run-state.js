@@ -135,8 +135,9 @@ function adoptLines(root, body, shipped = false) {
   }
   checkPrototypeRecord(payload, slug, 'run-state payload');
   // A covered tip is never adopted: a run adopted on another machine takes one scope review there before ship merges
-  // it, whatever the snapshot claims (ADR 0299, INV-0215).
-  return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('Covered').test(l))];
+  // it, whatever the snapshot claims (ADR 0299, INV-0215). A suite waiver is never adopted either: an edit to the anchor's
+  // body would open a merge (ADR 0349, INV-0274).
+  return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('(Covered|Waived)').test(l))];
 }
 
 function verbAdopt(root, body, shipped) {

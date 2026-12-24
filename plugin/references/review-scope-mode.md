@@ -147,10 +147,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.2 Red evidence
 
-**The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first `final-reviewer` dispatch. Run no test. Each red the reading finds is a Critical finding in the fix list, even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches neither.
+**The red evidence.** Applies once per invocation, in the scope checkout, after §4.1 and before the first `final-reviewer` dispatch. Run no test. Each red the reading finds, and no review waiver sets aside, is a Critical finding in the fix list, even when `final-reviewer` returns none. §2's dispatches and the `simplicity-reviewer` dispatch go out at once after the reading, except on §4.1's **The reviewed-tip check** `unchanged` route, which dispatches neither.
 
 - **The call.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" red-evidence --root <run-root> --branch <branch>` in the scope checkout. It reads the ledger's suite and failed records and the run trace, and writes nothing. Where the `## CI` section of `docs/agents/verification.md` at the tip names a check, and the `pr` field records a pull request, read that pull request per `docs/agents/code-management.md`'s `## Merge` section for its `head.sha`, and take that document's `## Check status` read for `head.sha`. Write the read script, with `<sha>` replaced by `head.sha`, to a file, and run it with `sh` into a second file. A section without a read script gives its read call, taken into that second file. Only when the read's exit status is 0, add `--ci-head <head.sha> --ci-file <second file>`.
-- **A line `red <sha> files=<files>`** → a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty.
+- **A line `red <sha> files=<files>`** → take **The review waiver** first. Without a waiver it is a red-evidence finding naming that commit and those test files. A record that names no test file leaves `files=` empty.
+- **A line `waived <sha>`** → no finding and no question. The operator set the red record at that commit aside. Say once that the result was set aside, and that ship takes its own full-suite evidence.
 - **A line `covered <sha> by <commit>`** → no finding. A later run on a clean tree closed that red record. Say once that a later run closed it, naming that commit.
 - **A line `ci: <verdict> <sha>`** → state that verdict for that SHA, as the head's state and never as the tip's.
 - **A line `ci-failed <check> <link> <sha>`** → one red-evidence finding naming the check, its link, and that SHA. A failed check names no test file. Where a later commit's runs cover it, the verb prints `covered <sha> by <commit>` after the `ci:` line in place of the `ci-failed` lines, and that line is no finding.
@@ -158,6 +159,18 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 - **A line `none`** → the verb read and found no finding. It never follows a `red`, `ci-failed`, or `ci-malformed` line. **A line `nothing-to-read`** → no suite record and no CI input existed, so the review states that nothing was read.
 - **A refusal** → print its reason and continue, with the red evidence unread. An unread source is never `none`.
 - **A CI read that fails** (the pull request read, the check-status read, or a document with no `## Check status` section) → print `CI status unreadable: <reason>` once, and continue without the CI flags. It never holds the review.
+
+**The review waiver.** Applies to a `red` line of the reading, before the first reviewer dispatch of this review. Ask once, as a `step: question` line, whether to set that local suite result aside (ADR 0349, INV-0274). **`--unattended`** → ask nothing: the line is a finding.
+
+- **The question line** carries the full commit and each failed test file, or that none is known, so a fresh agent can record the answer from it alone. Example: `Set aside the red local full suite at 3f1c0a9e5b7d2468ace013579bdf02468ace1357, which failed in tests/feed.test.js?`
+- **The report above it** says that a yes raises no finding for that result and approves no merge, because ship takes its own full-suite evidence. It says that words added to the answer are published on the scope anchor, and also in the pull request's text while no pull request is open. Its option lines are a yes and a no.
+- **`--conducted`** → ask it as a relayed stop, per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s **The relayed stop**.
+
+**The review waiver's answer.** Applies to the operator's answer to **The review waiver**'s question, in a resumed dispatch as well.
+
+- **A yes** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" suite waive review <commit> --ending red [--failed <test-file>]... --root <run-root>` with the commit the question named, the operator's added words on stdin as `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s **A suite waiver's bullet** states. Then make **The call** again. Every later step of this review acts on that second reading, which prints `waived` for the commit.
+- **A yes whose `suite waive` call fails** → no waiver stands. Relay the verb's line, and keep the finding.
+- **A no, or an answer you cannot read as a yes** → the `red` line is a finding.
 
 **The judgment the review keeps.** Applies to every line the verb prints. The verb reads the records and the trace, so the review keeps the severity of each finding (Critical), its place in the fix list, and the report line that ship takes the full-suite evidence again.
 
