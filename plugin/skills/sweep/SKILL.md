@@ -102,7 +102,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 | Tests | every dead-or-ignored-test finding | every other finding, every gap finding included |
 | Config | every verdict that names a **drift** or an **absent** document, and every finding on the Agent skills block or a tool name | every seed gap, extra section, retired file, and named directory |
 
-A finding the config leg lists as `recorded`, a kept section included, is a recorded seed deviation and is neither.
+A finding the config leg lists as `recorded` is a recorded seed deviation and is neither.
 
 **The route of a config judgment.** Applies to each judgment below in the report. Name its route beside it.
 

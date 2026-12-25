@@ -757,7 +757,7 @@ test('A sweep shows a disagreeing block as a fact, once, and sorts the config le
   const once = block(SWEEP, '**One block finding.**');
   assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
   assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
-  assert.match(shipped(SWEEP), /^A finding the config leg lists as `recorded`, a kept section included, is a recorded seed deviation and is neither\.$/m, 'a recorded decline is no fact (INV-0107)');
+  assert.match(shipped(SWEEP), /^A finding the config leg lists as `recorded` is a recorded seed deviation and is neither\.$/m, 'a recorded decline is no fact (INV-0107)');
 });
 
 test('A sweep takes an extra section, the retired file, and a named directory as judgments, names each one\'s route in the report, and says in the intent in plain words that the configuration step runs again (ADR 0350).', () => {
@@ -779,7 +779,6 @@ test('An extra section is a `##` section that matches no seed section by concept
   assert.ok(extra.includes('matches no section of that seed') && extra.includes('**Matching**'), 'matched as a seed gap is');
   assert.ok(extra.includes('a renamed heading or a match in doubt is a match'), 'doubt counts as matched');
   assert.ok(extra.includes('A `##` line inside a fence starts no section'), 'a fenced heading starts none');
-  assert.doesNotMatch(shipped(SETUP), /section only the document carries/, 'no sentence states the old rule');
 });
 
 test('Setup withholds a section it writes, one an installed file cites, one holding a recorded rule, and one the absent plan document takes (ADR 0350).', () => {
@@ -806,7 +805,8 @@ test('Each extra section gets its own offer on a re-run, with its whole text and
   assert.ok(offer.includes('as it then stands'), 'read after the diff');
   assert.ok(offer.includes('its own offer') && offer.includes('whole text') && offer.includes('`scope.js section`'), 'one section, its text');
   assert.ok(offer.includes('the current seed does not hold it'), 'what the comparison shows');
-  assert.ok(offer.includes('no origin') && offer.includes('never calls the section outdated'), 'what it does not show');
+  const wording = block(SETUP, '**The wording of an extra-section offer.**');
+  assert.ok(wording.includes('State no origin') && wording.includes('never call the section outdated'), 'what it does not show');
   for (const choice of ['**Delete.**', '**Keep.**', '**Leave for later.**']) assert.ok(offer.includes(choice), choice);
   assert.ok(offer.includes('dismissed question') && offer.includes('unclear reply'), 'neither one deletes');
 });
@@ -835,7 +835,6 @@ test('A keep writes one bullet with the full heading and no reason asked, hides 
   assert.ok(kept.includes('as `recorded`') && kept.includes('while it stands'), 'listed, not offered');
   for (const other of ['seed gap', 'moved rule', 'tool-name difference']) assert.ok(kept.includes(other), `${other} is still offered`);
   assert.ok(block(SETUP, '**A stale deviation.**').includes('A `Kept section:` bullet is stale only once the document lacks the section'), 'the stale rule');
-  assert.ok(block(SETUP, '**The operator\'s choice.**').includes('kept section'), 'recorded on a re-run');
 });
 
 test('A top-level `Kept section:` bullet declines no moved rule, under a `Seed deviation:` bullet too (ADR 0350, INV-0263).', () => {
@@ -865,8 +864,8 @@ test('A backend switch judges the old document against its old seed, before the 
 test('A backend switch carries a kept, left, withheld, or unreadable section into the new document, and names the last two in the report (ADR 0350).', () => {
   const carried = block(SETUP, '**A carried section.**');
   assert.ok(carried.includes('at the end of the new document, before `## Seed deviations`'), 'its place');
-  assert.ok(carried.includes('**An already kept section** moves with its bullet and gets no question'), 'a keep holds');
-  assert.ok(carried.includes('left for later') && carried.includes('no bullet'), 'offered again next time');
+  assert.ok(carried.includes('**An already kept section** moves with its bullet'), 'a keep holds');
+  assert.ok(carried.includes('kept or left for later'), 'both are carried');
   assert.ok(carried.includes('withheld') && carried.includes('unreadable') && carried.includes('Name it in the report'), 'no text vanishes unnamed');
   assert.ok(carried.includes('A switch to no document writes the file'), 'the text has a home');
 });

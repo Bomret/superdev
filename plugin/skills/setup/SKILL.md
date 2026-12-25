@@ -75,12 +75,9 @@ Applies to every start. You write the per-repo config documents the superdev ski
 | `.claude/rules/` | at least one `.md` file | `docs/invariants.md` |
 | `docs/plans/` | a `<type>/<slug>/` directory, `<type>` a change type of `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The change type`, or a `triage/` directory | the slice store |
 
-- Any other state of either directory gets no line.
-
 **The retired file.** Applies in `check` and on a re-run to the one path `<main>/.superdev/afk-blocks`. `<main>` is the main working tree, also from a linked worktree, as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. Report a plain file there as a retired bookkeeping file that no command reads.
 
 - A directory or a symbolic link at that path is reported and left alone.
-- An absent path gets no line.
 
 ### Seed gaps
 
@@ -136,7 +133,6 @@ Applies to every start. You write the per-repo config documents the superdev ski
 **An extra section.** Applies to each present document with a seed. List each **extra section** (CONTEXT.md), a `##` section of the document that matches no section of that seed by **Matching**. Here a renamed heading or a match in doubt is a match.
 
 - A `##` line inside a fence starts no section.
-- A section **A withheld section** names is left out.
 
 **A withheld section.** Applies to a section that matches no seed section and is one of these kinds. It is no finding, and no re-run offers it.
 
@@ -654,13 +650,13 @@ npx vitest related --passWithNoTests {paths}
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
 
-**An extra section on re-run.** Applies to a document with an extra section (§0), after its tool-name diff (**The tool-name diff**) and before its other offers. Give each extra section of the document as it then stands its own offer. Show the section's whole text as `scope.js section` prints it, called with the document's absolute path, and say that the current seed does not hold it. The three choices are:
+**An extra section on re-run.** Applies to a document with an extra section (§0), after its tool-name diff (**The tool-name diff**) and before its other offers. Give each extra section of the document as it then stands its own offer, with the three choices below. Show the section's whole text as `scope.js section` prints it, called with the document's absolute path, and say that the current seed does not hold it.
 
 - **Delete.** Remove the section from its heading through the last line before the next heading of its level or above, or through the end of the document, blank lines included. Every other line stays as it was, its line end included. `scope.js section` prints LF line ends and no trailing blank line, so take both from the document.
 - **Keep.** Write §0's **A kept section** bullet into `## Seed deviations`, at the section's top level and on one line, creating the section at the end of the document when absent. Ask for no reason. Change no other line.
 - **Leave for later.** Write nothing. A dismissed question and an unclear reply are this choice.
 
-The offer states no origin and never calls the section outdated.
+**The wording of an extra-section offer.** Applies to each offer of **An extra section on re-run**. State no origin, and never call the section outdated.
 
 **What git can restore.** Applies to each offer of **An extra section on re-run**, judged when the offer is made. Git cannot restore the text where the document is untracked or ignored, or where the section differs from its text in `HEAD`. Say so in the offer.
 
@@ -670,15 +666,16 @@ The offer states no origin and never calls the section outdated.
 - This offer is the topic update **A changed topic** asks of the run.
 - A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
 
-**The retired file on re-run.** Applies to a re-run where §0's **The retired file** finds a plain file. Offer to delete that exact path, and say that git cannot restore it. Delete it only on an unambiguous yes, by `question-form.md`'s **An acting question**. Record a no nowhere, so the next re-run offers it again.
+**The retired file on re-run.** Applies to a re-run where §0's **The retired file** finds a plain file. Offer to delete that exact path, and say that git cannot restore it. Delete it only on an unambiguous yes, by `question-form.md`'s **An acting question**.
 
+- Record a no nowhere, so the next re-run offers it again.
 - Touch no other entry under `.superdev/`, `.superdev/afk/` included.
 
 **A `## Commands` change.** Applies to a diff or a gap that changes the knowledge-base document's `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
 
 **A merge script change.** Applies to a diff or a gap that changes a pinned-merge script the code-host document already holds. Tell the operator that the change takes effect from the remote base, because only that copy of the script runs.
 
-**The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, marker, or kept section as recorded, and never offer it again.
+**The operator's choice.** Applies to every offer of a re-run and to every stale deviation. Write nothing without the operator's choice. List a recorded gap, diff, block part, or marker as recorded, and never offer it again.
 
 - A re-run writes a tracked file only through these offers and the re-run rules this section names, so leaving every offer leaves every file byte-identical.
 - A re-run with nothing to offer asks nothing about its documents or the block.
@@ -710,8 +707,7 @@ The offer states no origin and never calls the section outdated.
 
 **A carried section.** Applies on a backend switch to each section of the old document that the operator kept or left for later, and to each unreadable or withheld one other than a section setup writes. Put it with its text unchanged at the end of the new document, before `## Seed deviations`.
 
-- **An already kept section** moves with its bullet and gets no question.
-- **A section left for later** gets no bullet, so the next re-run offers it again.
+- **An already kept section** moves with its bullet.
 - **A withheld or an unreadable section** gets no bullet. Name it in the report. An unreadable one runs through the last line before the next `##` heading outside a fence, or through the end of the document.
 - **No new document.** A switch to no document writes the file, with the one line decision D's **None** gives it, where a carried section needs it.
 
