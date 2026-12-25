@@ -715,7 +715,7 @@ The offer states no origin and never calls the section outdated.
 - **A withheld or an unreadable section** gets no bullet. Name it in the report. An unreadable one runs through the last line before the next `##` heading outside a fence, or through the end of the document.
 - **No new document.** A switch to no document writes the file, with the one line decision D's **None** gives it, where a carried section needs it.
 
-**A covered carried section.** Applies to a carried section whose heading or job a section of the new document already covers, one already kept included. Show it beside the new text and ask which one stays, by `question-form.md`'s **Every option acts**. Write no `Kept section:` bullet for it.
+**A covered carried section.** Applies to a carried section, one already kept included, whose heading or job a section of the new document already covers, and to a carried store-document section whose heading or job a section of the new plan document covers. Show it beside the new text and ask which one stays, by `question-form.md`'s **Every option acts**. Write no `Kept section:` bullet for it.
 
 - **The carried text stays** → it takes that section's place.
 - **The new text stays** → the carried section is left out.

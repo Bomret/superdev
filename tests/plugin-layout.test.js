@@ -872,6 +872,7 @@ test('A backend switch carries a kept, left, withheld, or unreadable section int
 test('A carried section the new document already covers is shown beside the new text, and the operator picks the one that stays (ADR 0350, INV-0275).', () => {
   const pick = block(SETUP, '**A covered carried section.**');
   assert.ok(pick.includes('whose heading or job') && pick.includes('one already kept included'), 'which sections');
+  assert.ok(pick.includes('store-document section') && pick.includes('a section of the new plan document covers'), 'the plan document covers one too');
   assert.ok(pick.includes('beside the new text') && pick.includes('which one stays'), 'one question');
   assert.ok(pick.includes('takes that section\'s place') && pick.includes('no `Kept section:` bullet'), 'it matches a seed section');
   assert.ok(pick.includes('**Every option acts**'), 'an unclear reply drops neither text');
