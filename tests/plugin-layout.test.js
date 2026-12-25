@@ -2,7 +2,8 @@
 
 // Suite for the shipped tree's layout (ADR 0151): the CommonJS anchor covers plugin/lib/, every entry point under
 // plugin/hooks/ and plugin/scripts/ exports exactly the names a requirer uses, and a name it
-// re-exports from a module is that module's own.
+// re-exports from a module is that module's own. It also pins contracts that shipped prose and seeds state, such as
+// tool-neutral text and what setup and a sweep offer.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
