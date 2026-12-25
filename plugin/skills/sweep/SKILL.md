@@ -106,8 +106,9 @@ A finding the config leg lists as `recorded`, a kept section included, is a reco
 
 **The route of a config judgment.** Applies to each judgment below in the report. Name its route beside it.
 
-- **A seed gap, an extra section, or a retired file** → a `/superdev:setup` re-run, which offers it.
+- **A seed gap, an offered extra section, or a retired file** → a `/superdev:setup` re-run, which offers it.
 - **A named directory** → the move by hand to the place the config leg names.
+- **An unreadable extra section, or a directory or symbolic link at `.superdev/afk-blocks`** → a fix by hand. The config leg reports it without an offer.
 
 **One block finding.** Applies to a disagreement between the Agent skills block and its document that the Docs and the Config leg both report. It is one finding: list it once, under Config, with both values, and leave it out of the Docs section and of §5's Docs facts.
 
@@ -140,7 +141,7 @@ A finding the config leg lists as `recorded`, a kept section included, is a reco
 - Carry §3's reconciled swept-set statement, and each narrowing pointer as the narrower path a further sweep would cover, the command itself staying in the report.
 - Carry each fact with its leg and location.
 - Carry each surviving judgment with its leg and location, each `unanswered` one labelled as such, and each with any free-text answer §4 got for it.
-- Carry each surviving config judgment with its route in plain words: the configuration step has to run again, the command itself staying in the report, or the directory's content has to move by hand.
+- Carry each surviving config judgment with its route in plain words: the configuration step has to run again, the command itself staying in the report, the directory's content has to move by hand, or the finding has to be fixed by hand.
 - Carry every observation with its leg under a labelled `Observations` group.
 - Name the degraded and empty legs as such.
 - Give every finding and observation the intent carries, the tests leg's included, its finding id by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`.

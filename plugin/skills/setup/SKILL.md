@@ -193,7 +193,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, the extra sections, the kept sections as recorded, the retired file, the named directories, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
-- A plain `/superdev:setup` re-run offers each gap, each extra section, and the retired file (§3).
+- A plain `/superdev:setup` re-run offers each gap, each readable extra section, and the retired file (§3).
 
 ## 1. Explore
 

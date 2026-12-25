@@ -13,11 +13,12 @@ tells the operator that either one has no owner.
 
 1. An **Extra section** is a `##` section of a document with a seed that matches no section of that seed by concept. A
    match in doubt counts as matched. A section that setup writes or a command reads is no extra section.
-2. A re-run offers each extra section with its text and three choices: delete, keep, or leave for later. The offer says
-   that the current seed does not hold the section. It states no origin and never calls the section outdated.
+2. A section whose end is unknown, or whose heading stands twice, is reported and gets no offer. A re-run offers each
+   other extra section with its text and three choices: delete, keep, or leave for later. The offer says that the current
+   seed does not hold the section. It states no origin and never calls the section outdated.
 3. A keep is recorded as a `Kept section:` bullet in the document's `## Seed deviations`, without a reason from the
    operator. The section is not offered again. A seed gap of a later seed is still offered.
-4. A backend switch offers each extra section, judged against the old seed, before it writes the new seed. A section the
+4. A backend switch makes the same offers, judged against the old seed, before it writes the new seed. A section the
    operator keeps or leaves for later moves into the new document. A kept section moves with its bullet.
 5. A re-run offers to delete `.superdev/afk-blocks`, named by its exact path. A path that can hold the operator's work is
    named and never offered for deletion.

@@ -766,9 +766,11 @@ test('A sweep takes an extra section, the retired file, and a named directory as
   const route = block(SWEEP, '**The route of a config judgment.**');
   assert.ok(route.includes('a `/superdev:setup` re-run') && route.includes('extra section') && route.includes('retired file'), 'the re-run');
   assert.ok(route.includes('named directory') && route.includes('the move by hand'), 'the directory');
+  assert.ok(route.includes('unreadable extra section') && route.includes('a directory or symbolic link at `.superdev/afk-blocks`') && route.includes('a fix by hand'), 'no offer, no re-run');
   const carried = block(SWEEP, '- Carry each surviving config judgment');
   assert.ok(carried.includes('in plain words') && carried.includes('the configuration step has to run again'), 'the intent names no command');
   assert.ok(carried.includes('the command itself staying in the report'), 'the command stays out');
+  assert.ok(carried.includes('has to be fixed by hand'), 'a finding with no offer');
 });
 
 test('An extra section is a `##` section that matches no seed section by concept, a match in doubt counts as matched, and a document with no seed has none (ADR 0350).', () => {
@@ -901,7 +903,7 @@ test('`check` and a re-run name `.claude/rules/` and a removed store\'s `docs/pl
 test('`check` lists extra sections, the retired file, and the named directories, writes nothing, and names the re-run that offers them (ADR 0350).', () => {
   const report = block(SETUP, '**The report.** Applies at the end of `check`.');
   for (const part of ['extra sections', 'kept', 'retired file', 'named directories']) assert.ok(report.includes(part), part);
-  assert.ok(report.includes('offers each gap, each extra section, and the retired file'), 'the way on');
+  assert.ok(report.includes('offers each gap, each readable extra section, and the retired file'), 'the way on');
 });
 
 test('The re-run\'s report names what became of each extra section and of the retired file, and when a deletion reaches implement (ADR 0350).', () => {
