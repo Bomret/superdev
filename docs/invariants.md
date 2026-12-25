@@ -326,7 +326,7 @@ Paths: plugin/references/content-types.md, plugin/agents/doc-writer.md, plugin/a
 
 Class: architecture
 Concepts: Unattended token, Run root
-Statement: `--unattended` is an argument of one invocation and is never written to a run root. After an interrupted sweep, the next command a maintainer types asks its questions as usual.
+Statement: `--unattended` is an argument of one invocation and is never written to a run root. After an interrupted unattended run, the next command a maintainer types asks its questions as usual.
 Breaks: silently
 Check: none — an absence with no scan
 Paths: plugin/references/scope-mode.md
@@ -2122,7 +2122,7 @@ Paths: plugin/scripts/scope.js, plugin/lib/suite-base-get.js, plugin/lib/red-evi
 
 Class: safety
 Concepts: Extra section, Seed deviation, Seed
-Statement: `/superdev:setup` deletes an **Extra section** or a retired bookkeeping file only on the operator's explicit choice for that one item, on a backend switch too. The offer says where git cannot restore the text. Setup names a path that can hold the operator's work and never offers to delete it. An extra section the operator kept is not offered again while its `Kept section:` bullet stands (ADR 0350).
+Statement: `/superdev:setup` deletes an **Extra section** or a retired bookkeeping file only on the operator's explicit choice for that one item, on a backend switch too. The offer says where git cannot restore the text. Setup names a path that can hold the operator's work and never offers to delete it. While the `Kept section:` bullet of a kept extra section stands, setup does not offer that section again (ADR 0350).
 Breaks: silently
 Check: none — setup is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/setup/SKILL.md
