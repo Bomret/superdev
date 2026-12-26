@@ -326,7 +326,7 @@ Paths: plugin/references/content-types.md, plugin/agents/doc-writer.md, plugin/a
 
 Class: architecture
 Concepts: Unattended token, Run root
-Statement: `--unattended` is an argument of one invocation and is never written to a run root. After an interrupted sweep, the next command a maintainer types asks its questions as usual.
+Statement: `--unattended` is an argument of one invocation and is never written to a run root. After an interrupted unattended run, the next command a maintainer types asks its questions as usual.
 Breaks: silently
 Check: none — an absence with no scan
 Paths: plugin/references/scope-mode.md
@@ -2117,3 +2117,12 @@ Statement: Only the operator's own answer to a suite-waiver question, asked on a
 Breaks: silently
 Check: tests/scope-suite-waive.test.js — the waiver line, and what `suite reusable`, `red-evidence`, and `adopt` make of it; tests/scope-suite-record.test.js — `suite reusable` and the ledger's suite records; final-reviewer's invariant compliance judges who asks and when
 Paths: plugin/scripts/scope.js, plugin/lib/suite-base-get.js, plugin/lib/red-evidence.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/agents/ship-step.md, plugin/agents/review-step.md, plugin/references/review-scope-mode.md, plugin/references/run-state.md
+
+### INV-0275
+
+Class: safety
+Concepts: Extra section, Seed deviation, Seed
+Statement: `/superdev:setup` deletes an **Extra section** or a retired bookkeeping file only on the operator's explicit choice for that one item, on a backend switch too. The offer says where git cannot restore the text. Setup names a path that can hold the operator's work and never offers to delete it. While the `Kept section:` bullet of a kept extra section stands, setup does not offer that section again (ADR 0350).
+Breaks: silently
+Check: none — setup is prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/setup/SKILL.md

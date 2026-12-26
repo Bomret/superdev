@@ -86,7 +86,8 @@ Every other file here is a backend seed: a slice store, a code host, or a knowle
 `documentation.md` above are seeds of their own kind, one shape each for every repository rather than a per-backend
 choice.
 `/superdev:setup` reads each seed twice: to write a document on a first run or a backend switch, and to
-compare a configured document with it, listing and offering its seed gaps (ADR 0107).
+compare a configured document with it. The comparison lists and offers the document's seed gaps (ADR 0107) and its
+extra sections (ADR 0350).
 A slice-store backend has two seeds: `issue-tracker-<backend>.md` becomes `docs/agents/issue-tracker.md`, the store
 document every command reads, and `issue-tracker-<backend>-plan.md` becomes `docs/agents/issue-tracker-plan.md`, the
 calls only `/superdev:plan` makes (issue creation, the anchor-line writes, the absorbed-record connect, the assignee, the tag rewrite, append mode).

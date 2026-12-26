@@ -7,6 +7,8 @@ which offers wording-only changes once per file.
 
 **Amended by:** [ADR 0339](0339-generic-contracts-own-store-generic-rules-and-seeds-leave-rule-stubs.md), which lets a verb decide the moved-rule gap.
 
+**Amended by:** [ADR 0350](0350-setup-offers-to-delete-a-section-its-seed-does-not-hold.md), which offers to delete a section the seed does not hold.
+
 **Context.** `/superdev:setup` writes `docs/agents/issue-tracker.md` and `docs/agents/code-management.md`
 from a seed only on a backend switch. A re-run reconciles `toolchain.md`, the knowledge base's
 `## Commands`, and `deployment.md`, and no other document. `/superdev:setup check` compares each document's

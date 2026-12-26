@@ -2,7 +2,8 @@
 
 // Suite for the shipped tree's layout (ADR 0151): the CommonJS anchor covers plugin/lib/, every entry point under
 // plugin/hooks/ and plugin/scripts/ exports exactly the names a requirer uses, and a name it
-// re-exports from a module is that module's own.
+// re-exports from a module is that module's own. It also pins contracts that shipped prose and seeds state, such as
+// tool-neutral text and what setup and a sweep offer.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -753,9 +754,160 @@ test('A check changes no file, a root file and the target architecture included 
 
 test('A sweep shows a disagreeing block as a fact, once, and sorts the config leg\'s block and tool-name findings (ADR 0348).', () => {
   const SWEEP = 'skills/sweep/SKILL.md';
-  assert.match(shipped(SWEEP), /^\| Config \|[^|]*every finding on the Agent skills block or a tool name[^|]*\| every seed gap \|$/m, 'the block and tool names are facts');
+  assert.match(shipped(SWEEP), /^\| Config \|[^|]*every finding on the Agent skills block or a tool name[^|]*\| every seed gap[^|]*\|$/m, 'the block and tool names are facts');
   const once = block(SWEEP, '**One block finding.**');
   assert.ok(once.includes('Docs and the Config leg both report'), 'the shared finding');
   assert.ok(once.includes('list it once, under Config') && once.includes('leave it out of the Docs section'), 'once');
   assert.match(shipped(SWEEP), /^A finding the config leg lists as `recorded` is a recorded seed deviation and is neither\.$/m, 'a recorded decline is no fact (INV-0107)');
+});
+
+test('A sweep takes an extra section, the retired file, and a named directory as judgments, names each one\'s route in the report, and says in the intent in plain words that the configuration step runs again (ADR 0350).', () => {
+  const SWEEP = 'skills/sweep/SKILL.md';
+  assert.match(shipped(SWEEP), /^\| Config \|[^|]*\| every seed gap, extra section, retired file, and named directory \|$/m, 'judgments, never facts');
+  const route = block(SWEEP, '**The route of a config judgment.**');
+  assert.ok(route.includes('a `/superdev:setup` re-run') && route.includes('extra section') && route.includes('retired file'), 'the re-run');
+  assert.ok(route.includes('named directory') && route.includes('the move by hand'), 'the directory');
+  assert.ok(route.includes('unreadable extra section') && route.includes('a directory or symbolic link at `.superdev/afk-blocks`') && route.includes('a fix by hand'), 'no offer, no re-run');
+  const carried = block(SWEEP, '- Carry each surviving config judgment');
+  assert.ok(carried.includes('in plain words') && carried.includes('the configuration step has to run again'), 'the intent names no command');
+  assert.ok(carried.includes('the command itself staying in the report'), 'the command stays out');
+  assert.ok(carried.includes('has to be fixed by hand'), 'a finding with no offer');
+});
+
+test('An extra section is a `##` section that matches no seed section by concept, a match in doubt counts as matched, and a document with no seed has none (ADR 0350).', () => {
+  const extra = block(SETUP, '**An extra section.**');
+  assert.ok(extra.includes('Applies to each present document with a seed'), 'no seed, no extra section');
+  assert.ok(extra.includes('matches no section of that seed') && extra.includes('**Matching**'), 'matched as a seed gap is');
+  assert.ok(extra.includes('a renamed heading or a match in doubt is a match'), 'doubt counts as matched');
+  assert.ok(extra.includes('A `##` line inside a fence starts no section'), 'a fenced heading starts none');
+});
+
+test('Setup withholds a section it writes, one an installed file cites, one holding a recorded rule, and one the absent plan document takes (ADR 0350).', () => {
+  const withheld = block(SETUP, '**A withheld section.**');
+  assert.ok(withheld.includes('is no finding'), 'neither check nor a re-run lists it');
+  assert.ok(withheld.includes('`## Seed deviations` included'), 'the record itself');
+  assert.ok(withheld.includes('the bold name of each call') && withheld.includes('for that document'), 'heading and call names, per document');
+  assert.ok(withheld.includes('outside the seeds'), 'a seed cites its own sections');
+  for (const kind of ['command', 'agent', 'reference', 'script']) assert.ok(withheld.includes(kind), kind);
+  assert.ok(withheld.includes('`Seed deviation:` bullet'), 'a recorded rule');
+  assert.ok(withheld.includes('While `issue-tracker-plan.md` is absent') && withheld.includes('**An absent plan document**'), 'the move wins');
+});
+
+test('A section `scope.js section` refuses is reported in one line and offered nowhere (ADR 0350).', () => {
+  const unread = block(SETUP, '**An unreadable extra section.**');
+  assert.ok(unread.includes('`check`') && unread.includes('re-run'), 'both modes');
+  assert.ok(unread.includes('end is unknown') && unread.includes('stands twice'), 'both causes');
+  assert.ok(unread.includes('one line') && unread.includes('no offer'), 'reported, never offered');
+});
+
+test('Each extra section gets its own offer on a re-run, with its whole text and three choices, after the tool-name diff and before the other offers (ADR 0350, INV-0275).', () => {
+  const offer = block(SETUP, '**An extra section on re-run.**');
+  assert.ok(offer.includes('after its tool-name diff (**The tool-name diff**) and before its other offers'), 'a deleted section gets no further offer');
+  assert.ok(offer.includes('as it then stands'), 'read after the diff');
+  assert.ok(offer.includes('its own offer') && offer.includes('whole text') && offer.includes('`scope.js section`'), 'one section, its text');
+  assert.ok(offer.includes('the current seed does not hold it'), 'what the comparison shows');
+  const wording = block(SETUP, '**The wording of an extra-section offer.**');
+  assert.ok(wording.includes('State no origin') && wording.includes('never call the section outdated'), 'what it does not show');
+  for (const choice of ['**Delete.**', '**Keep.**', '**Leave for later.**']) assert.ok(offer.includes(choice), choice);
+  assert.ok(offer.includes('dismissed question') && offer.includes('unclear reply'), 'neither one deletes');
+});
+
+test('The extra-section offer says where git cannot restore the current text, judged when the offer is made (ADR 0350, INV-0275).', () => {
+  const git = block(SETUP, '**What git can restore.**');
+  assert.ok(git.includes('when the offer is made'), 'after the edits this run already made');
+  assert.ok(git.includes('untracked') && git.includes('ignored') && git.includes('differs from its text in `HEAD`'), 'the three causes');
+  assert.ok(git.includes('Say so in the offer'), 'the operator reads it before the choice');
+});
+
+test('Delete removes the section with its trailing blank lines and changes no other line, its line end included (ADR 0350).', () => {
+  const del = block(SETUP, '- **Delete.**');
+  assert.ok(del.includes('from its heading through the last line before the next heading of its level or above'), 'the extent');
+  assert.ok(del.includes('blank lines included'), 'the verb leaves them out');
+  assert.ok(del.includes('Every other line stays as it was, its line end included'), 'the rest');
+});
+
+test('A keep writes one bullet with the full heading and no reason asked, hides no other offer, and goes stale only with its section (ADR 0350, INV-0107).', () => {
+  const keep = block(SETUP, '- **Keep.**');
+  assert.ok(keep.includes('Ask for no reason') && keep.includes('Change no other line'), 'the bullet alone');
+  assert.ok(keep.includes('top level') && keep.includes('one line'), 'an indented bullet would join a `Seed deviation:` name above it');
+  const kept = block(SETUP, '**A kept section.**');
+  assert.ok(kept.includes('`- Kept section: <heading text> — kept by the operator (<YYYY-MM-DD>)`'), 'the form');
+  assert.ok(kept.includes('the last ` — kept by the operator (`'), 'a dash in the heading cuts nothing');
+  assert.ok(kept.includes('as `recorded`') && kept.includes('while it stands'), 'listed, not offered');
+  for (const other of ['seed gap', 'moved rule', 'tool-name difference']) assert.ok(kept.includes(other), `${other} is still offered`);
+  assert.ok(block(SETUP, '**A stale deviation.**').includes('A `Kept section:` bullet is stale only once the document lacks the section'), 'the stale rule');
+});
+
+test('A top-level `Kept section:` bullet declines no moved rule, under a `Seed deviation:` bullet too (ADR 0350, INV-0263).', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'plugin-layout-kept-'));
+  made.push(dir);
+  const [seed, doc] = ['seed.md', 'doc.md'].map((n) => path.join(dir, n));
+  fs.writeFileSync(seed, '# S\n\n## Scope anchor\n\ntext\n');
+  const body = '# S\n\n## Scope anchor\n\n- **Read an anchor\'s deploy line** — the text.\n\n## Seed deviations\n\n';
+  const listed = (bullets) => {
+    fs.writeFileSync(doc, body + bullets);
+    return cp.execFileSync(process.execPath, [path.join(plugin, 'scripts', 'scope.js'), 'moved-rules', seed, doc], { encoding: 'utf8' });
+  };
+  const name = 'Read an anchor\'s deploy line';
+  assert.match(listed(`- Seed deviation: ${name} — kept (2026-12-25)\n`), /^recorded /m, 'the control: a deviation bullet records the rule');
+  assert.match(listed(`- Seed deviation: other — why (2026-12-25)\n- Kept section: ${name} — kept by the operator (2026-12-25)\n`), /^moved /m, 'a kept section does not');
+});
+
+test('A backend switch judges the old document against its old seed, before the new seed is written, and drops every other seed deviation (ADR 0350, INV-0275).', () => {
+  const sw = block(SETUP, '**A backend switch.**');
+  assert.ok(sw.includes('against the seed of the old backend') && sw.includes('before you write the new seed'), 'the old seed, first');
+  assert.ok(sw.includes('the store document and the plan document each against its own'), 'two documents, two seeds');
+  assert.ok(sw.includes('**An extra section on re-run**'), 'the same offer');
+  assert.ok(sw.includes('Carry no `Seed deviation:` bullet over'), 'the other deviations go');
+  assert.ok(sw.includes('A document with no old seed has nothing to judge'), 'a switch away from prose stays as it is');
+});
+
+test('A backend switch carries a kept, left, withheld, or unreadable section into the new document, and names the last two in the report (ADR 0350).', () => {
+  const carried = block(SETUP, '**A carried section.**');
+  assert.ok(carried.includes('at the end of the new document, before `## Seed deviations`'), 'its place');
+  assert.ok(carried.includes('**An already kept section** moves with its bullet'), 'a keep holds');
+  assert.ok(carried.includes('kept or left for later'), 'both are carried');
+  assert.ok(carried.includes('withheld') && carried.includes('unreadable') && carried.includes('Name it in the report'), 'no text vanishes unnamed');
+  assert.ok(carried.includes('A switch to no document writes the file'), 'the text has a home');
+});
+
+test('A carried section the new document already covers is shown beside the new text, and the operator picks the one that stays (ADR 0350, INV-0275).', () => {
+  const pick = block(SETUP, '**A covered carried section.**');
+  assert.ok(pick.includes('whose heading or job') && pick.includes('one already kept included'), 'which sections');
+  assert.ok(pick.includes('store-document section') && pick.includes('a section of the new plan document covers'), 'the plan document covers one too');
+  assert.ok(pick.includes('beside the new text') && pick.includes('which one stays'), 'one question');
+  assert.ok(pick.includes('takes that section\'s place') && pick.includes('no `Kept section:` bullet'), 'it matches a seed section');
+  assert.ok(pick.includes('**Every option acts**'), 'an unclear reply drops neither text');
+});
+
+test('A re-run deletes `.superdev/afk-blocks` of the main working tree only on an explicit yes, and leaves a directory, a link, and `.superdev/afk/` alone (ADR 0350, INV-0275).', () => {
+  const file = block(SETUP, '**The retired file.**');
+  assert.ok(file.includes('`check`') && file.includes('re-run'), 'both find it');
+  assert.ok(file.includes('`<main>/.superdev/afk-blocks`') && file.includes('main working tree') && file.includes('linked worktree'), 'the one path');
+  assert.ok(file.includes('plain file') && file.includes('A directory or a symbolic link') && file.includes('left alone'), 'the kind');
+  const offer = block(SETUP, '**The retired file on re-run.**');
+  assert.ok(offer.includes('that exact path') && offer.includes('git cannot restore it'), 'what the operator reads');
+  assert.ok(offer.includes('**An acting question**') && offer.includes('unambiguous yes'), 'an explicit yes');
+  assert.ok(offer.includes('Record a no nowhere') && offer.includes('offers it again'), 'a no writes nothing');
+  assert.ok(offer.includes('`.superdev/afk/`') && offer.includes('Touch no other entry'), 'nothing beside it');
+});
+
+test('`check` and a re-run name `.claude/rules/` and a removed store\'s `docs/plans/`, and offer no deletion of either (ADR 0350, INV-0275).', () => {
+  const named = block(SETUP, '**A named directory.**');
+  assert.ok(named.includes('`check`') && named.includes('re-run'), 'both modes');
+  assert.match(named, /`\.claude\/rules\/` \| at least one `\.md` file \| `docs\/invariants\.md`/, 'the rules directory');
+  assert.match(named, /`docs\/plans\/` \|[^|]*`<type>\/<slug>\/`[^|]*`triage\/`[^|]*\| the slice store/, 'the plans directory, by its layout');
+  assert.ok(named.includes('the move is by hand') && named.includes('Offer no deletion'), 'the operator\'s work');
+});
+
+test('`check` lists extra sections, the retired file, and the named directories, writes nothing, and names the re-run that offers them (ADR 0350).', () => {
+  const report = block(SETUP, '**The report.** Applies at the end of `check`.');
+  for (const part of ['extra sections', 'kept', 'retired file', 'named directories']) assert.ok(report.includes(part), part);
+  assert.ok(report.includes('offers each gap, each readable extra section, and the retired file'), 'the way on');
+});
+
+test('The re-run\'s report names what became of each extra section and of the retired file, and when a deletion reaches implement (ADR 0350).', () => {
+  const outcome = block(SETUP, '- Each extra section deleted, kept, or left');
+  assert.ok(outcome.includes('the retired file\'s outcome'), 'the file too');
+  assert.ok(outcome.includes('reaches `/superdev:implement` once it lands on the remote base'), 'when it takes effect');
 });

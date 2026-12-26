@@ -28,7 +28,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 - **The operator file**: `.superdev/info.json`, the **operator configuration** (`CONTEXT.md`). It is no config document. It holds the slice store's assignee, display name, and sibling checkout paths under `issue-tracker`, a Forgejo knowledge base's tea login under `knowledge-base`, and the time bounds and test-slot count an operator sets (`assignee.md` → *Assignee* lists every key). It is git-ignored.
 - **An operator-file write**: merge into the operator file and keep each key already there. First ensure `.superdev/` is in `.gitignore`, adding it when absent.
 - **A remote backend**: a knowledge base on software (Confluence, a Forgejo, Gitea, or GitHub wiki, an "other" wiki). A local `docs/kb/` and none are not remote.
-- **A seed gap** and **`## Seed deviations`**: as §0's **Seed gaps** defines them.
+- **A seed gap**, **an extra section**, and **`## Seed deviations`**: as §0's **Seed gaps** defines them.
 
 **The wording of a repository document.** Applies to every text this command composes for a file in the repository, on a first run and a re-run: a config document, the `## Agent skills` block, and the drafted verify skill. Word it as `${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
 
@@ -68,9 +68,16 @@ Applies to every start. You write the per-repo config documents the superdev ski
 | `documentation.md` | A `## Writing standard` naming a repo-relative path still resolves to a file, and each `## Audit set` glob still matches at least one file. |
 | `knowledge-base.md` | A local `docs/kb/` path still exists. A configuration carrying `- **Body format:** storage` whose `### create` template never reads `parentId` is drift: name the Confluence seed's `### create` template (`references/knowledge-base-confluence.md`) as its replacement. A software backend records no other local fact, and reports consistent once confirmed present. A `## Commands` command naming an environment variable that starts with `SUPERDEV` and `_KB_` joined is a seed gap: name it and offer the seed's current command for that verb. |
 
-**A leftover rules directory.** Applies to a `.claude/rules/` directory holding at least one `.md` file. Report its path and how many `.md` files it holds. Name `docs/invariants.md` as where the content belongs. State that the move is by hand.
+**A named directory.** Applies in `check` and on a re-run to each directory below that holds what its row states. Report its path, how many `.md` files it holds, and where the content belongs. State that the move is by hand. Offer no deletion.
 
-- An absent `.claude/rules/`, or one holding no `.md` file, gets no line.
+| Directory | Reported when it holds | The content belongs in |
+|---|---|---|
+| `.claude/rules/` | at least one `.md` file | `docs/invariants.md` |
+| `docs/plans/` | a `<type>/<slug>/` directory, `<type>` a change type of `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The change type`, or a `triage/` directory | the slice store |
+
+**The retired file.** Applies in `check` and on a re-run to the one path `<main>/.superdev/afk-blocks`. `<main>` is the main working tree, also from a linked worktree, as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. Report a plain file there as a retired bookkeeping file that no command reads.
+
+- A directory or a symbolic link at that path is reported and left alone.
 
 ### Seed gaps
 
@@ -85,7 +92,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - A document's `## Outline` matches the Confluence seed's `## Audience, language & outline`.
 
-**A replaced rule.** Applies to a rule the current seed replaced. Such a rule is a contradicted rule. List it as a seed gap under the seed rule it contradicts, never as a stale deviation or a section only the document carries.
+**A replaced rule.** Applies to a rule the current seed replaced. Such a rule is a contradicted rule. List it as a seed gap under the seed rule it contradicts, never as a stale deviation or an extra section.
 
 - A knowledge-base outline entry holding a placeholder (`<...>`, such as `How it works: <mechanism>`), or an outline lacking the rule, contradicts the seed's **Every outline entry names a topic page** rule. Explicit entries that differ from the seed's example entries are filled-in values, no gap.
 - A slice-store close that strips no status label contradicts the seed's **Close an issue** rule: a bare `tea issues close <index>` (Forgejo), a bare close `PATCH` (GitHub), or a bare `merged` transition where the ready marker is a label (Jira). An abandoned record's close follows **Close as abandoned**: a plain `completed` close of it (GitHub), a close with no abandoned comment (Forgejo), or a done transition with no **Abandoned resolution** (Jira) contradicts it. The `## Triage record` **Close it** call is no such close. Both checks judge the backend call, which each seed's rule still carries beside its contract citation.
@@ -115,7 +122,7 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **The old target-architecture marker.** Applies to a `docs/architecture.md` whose frontmatter holds the key `superdev` with the value `architecture`. It is one seed gap. The gap replaces that line with `document: target-architecture`, and every other byte stays. `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** owns the form.
 
-**No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and a section only the document carries. List none of them as a gap. A document with no seed gap says so.
+**No gap.** Applies to a difference of these kinds: a renamed heading, a filled-in value where the seed carries a placeholder, setup-facing instruction text, and an extra section (**An extra section**). List none of them as a gap. A document with no seed gap says so.
 
 - The rule and examples under a code-management document's `## Commit messages` are filled-in values: the operator owns them, and no seed rule there is compared word for word.
 
@@ -123,10 +130,27 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - An "Other" host's `code-management.md`, which has no seed to compare, still gets this one gap where it lacks the literal `## Commit messages` heading. A commit rule it records under another heading is offered for the move, and a document with none gets the section through **The commit convention**.
 
-**`## Seed deviations`.** Applies to a document carrying the section, the document's record of a gap the operator declined. Each bullet is `- Seed deviation: <seed section or rule, as the seed names it> — <the operator's reason> (<YYYY-MM-DD>)`. List a gap a bullet names as `recorded`, with the bullet's reason.
+**An extra section.** Applies to each present document with a seed. List each **extra section** (CONTEXT.md), a `##` section of the document that matches no section of that seed by **Matching**. Here a renamed heading or a match in doubt is a match.
+
+- A `##` line inside a fence starts no section.
+
+**A withheld section.** Applies to a section that matches no seed section and is one of these kinds. It is no finding, and no re-run offers it.
+
+- **A section setup writes**, `## Seed deviations` included.
+- **A section an installed file cites.** Search the installed plugin outside the seeds for the section's heading and for the bold name of each call the section holds. A hit in a command, an agent, a reference, or a script that cites either one for that document withholds the section.
+- **A section holding a rule** that a `Seed deviation:` bullet names.
+- **A section the plan document takes.** While `issue-tracker-plan.md` is absent, a store-document section that matches a section of the `-plan` seed moves by **An absent plan document**. Once that file exists, such a section is an extra section.
+
+**An unreadable extra section.** Applies in `check` and on a re-run to an extra section `scope.js section` refuses, because its end is unknown or its heading stands twice in the document. Report it in one line with the verb's reason. It gets no offer.
+
+**`## Seed deviations`.** Applies to a document carrying the section, the document's record of what the operator declined or kept. The bullet of a declined gap is `- Seed deviation: <seed section or rule, as the seed names it> — <the operator's reason> (<YYYY-MM-DD>)`. List a gap a bullet names as `recorded`, with the bullet's reason.
 
 - A bullet never takes a configuration-key shape (`- **Backend:**`, `- **Body format:**`), because `scripts/publish-kb.js` matches those anywhere in `knowledge-base.md`.
-- The section itself is a section only the document carries.
+
+**A kept section.** Applies to a bullet of the form `- Kept section: <heading text> — kept by the operator (<YYYY-MM-DD>)`. List the extra section it names as `recorded`, and offer it no more while it stands.
+
+- The heading text is everything between `Kept section: ` and the last ` — kept by the operator (`, without the `##`.
+- The bullet records that one offer alone. A seed gap, a moved rule, and a tool-name difference are listed and offered as if it were absent.
 
 **An offer's name.** Applies to a `## Seed deviations` bullet for a declined offer that is no seed rule. The bullet takes the offer's name in place of the seed's, and each such name is recorded and no stale deviation.
 
@@ -139,7 +163,9 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 - A topic with no document to own it is recorded in `documentation.md`.
 
-**A stale deviation.** Applies to a bullet that names no rule in the current seed and none of the names **An offer's name** gives, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+**A stale deviation.** Applies to a `Seed deviation:` bullet that names no rule in the current seed and none of the names **An offer's name** gives, matched by concept as a gap is (a **Moved rule name** counts as one of its rules). List it per document as a **stale deviation**, by bullet text, never as a gap. Delete no bullet.
+
+- A `Kept section:` bullet is stale only once the document lacks the section.
 
 ### The block and tool names
 
@@ -161,9 +187,9 @@ Applies to every start. You write the per-repo config documents the superdev ski
 
 **Other files.** Applies to every `check` report. State that tool names were looked for in `docs/agents/` and the block alone, and name `/superdev:document audit` as the check of the other documents against the code.
 
-**The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
+**The report.** Applies at the end of `check`. Report the verdicts, the seed gaps, the extra sections, the kept sections as recorded, the retired file, the named directories, and what **The block and tool names** finds. Name at the end the plugin version compared against, the `version` in `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`. Then stop.
 
-- A plain `/superdev:setup` re-run offers each gap (§3).
+- A plain `/superdev:setup` re-run offers each gap, each readable extra section, and the retired file (§3).
 
 ## 1. Explore
 
@@ -624,11 +650,26 @@ npx vitest related --passWithNoTests {paths}
 - A file with no such change gets no diff.
 - Each later offer reads the document as it stands then.
 
+**An extra section on re-run.** Applies to a document with an extra section (§0), after its tool-name diff (**The tool-name diff**) and before its other offers. Give each extra section of the document as it then stands its own offer, with the three choices below. Show the section's whole text as `scope.js section` prints it, called with the document's absolute path, and say that the current seed does not hold it.
+
+- **Delete.** Remove the section from its heading through the last line before the next heading of its level or above, or through the end of the document, blank lines included. Every other line stays as it was, its line end included. `scope.js section` prints LF line ends and no trailing blank line, so take both from the document.
+- **Keep.** Write §0's **A kept section** bullet into `## Seed deviations`, at the section's top level and on one line, creating the section at the end of the document when absent. Ask for no reason. Change no other line.
+- **Leave for later.** Write nothing. A dismissed question and an unclear reply are this choice.
+
+**The wording of an extra-section offer.** Applies to each offer of **An extra section on re-run**. State no origin, and never call the section outdated.
+
+**What git can restore.** Applies to each offer of **An extra section on re-run**, judged when the offer is made. Git cannot restore the text where the document is untracked or ignored, or where the section differs from its text in `HEAD`. Say so in the offer.
+
 **The block on re-run.** Applies to every re-run, after every document offer is answered. Read `${CLAUDE_PLUGIN_ROOT}/references/agent-skills-block.md` and judge the block against the documents as they then stand. Make one offer per part its **What differs** names. Show the part's current text beside the proposed one. Name the document change of this run it follows from, if any. Offer each with **The reconcile**'s three choices.
 
 - Where its **A move** or **A merge** applies, ask that first, as a yes or a no. Then offer the parts of the block or blocks that stand. Where two still stand, one offer and its answer cover a part in both.
 - This offer is the topic update **A changed topic** asks of the run.
 - A repository with no block gets each part offered the same way, and the first one applied creates the section where **Where it stands** states.
+
+**The retired file on re-run.** Applies to a re-run where §0's **The retired file** finds a plain file. Offer to delete that exact path, and say that git cannot restore it. Delete it only on an unambiguous yes, by `question-form.md`'s **An acting question**.
+
+- Record a no nowhere, so the next re-run offers it again.
+- Touch no other entry under `.superdev/`, `.superdev/afk/` included.
 
 **A `## Commands` change.** Applies to a diff or a gap that changes the knowledge-base document's `## Commands`. Before the write, run §2's **The probes** with the proposed templates. A failed probe writes none of that offer and is reported.
 
@@ -658,7 +699,22 @@ npx vitest related --passWithNoTests {paths}
 
 **An absent plan document.** Applies to a re-run where `issue-tracker.md` is present and `issue-tracker-plan.md` is absent. Offer it as one seed gap. **Apply** writes `issue-tracker-plan.md` from the `-plan` seed, filled in with the store document's values, carries over the operator's text of every store-document section that matches a `-plan` seed section (append mode, the assignee, issue creation, the anchor-line writes, the tag rewrite, writing slices), and removes those sections from `issue-tracker.md`. Every store-document `## Seed deviations` bullet naming a moved rule moves with it. A carried section keeps the operator's text where the `-plan` seed does not state the rule. After the write, compare the new document in the same run and make its offers before **The block on re-run**: **The tool-name diff**, then each gap, each moved rule of §0's **A moved rule** included.
 
-**A backend switch.** Applies to a re-run that changes a document's backend. Write the new seed fresh and carry no seed deviation over.
+**A backend switch.** Applies to a re-run that changes a document's backend. Judge the old document against the seed of the old backend, the store document and the plan document each against its own. Offer each extra section as **An extra section on re-run** states, before you write the new seed. Then write the new seed fresh.
+
+- A document with no old seed has nothing to judge, and nothing of it is carried over.
+- Carry no `Seed deviation:` bullet over.
+- **Delete** leaves the section out of the new document, and **Keep** writes its bullet there.
+
+**A carried section.** Applies on a backend switch to each section of the old document that the operator kept or left for later, and to each unreadable or withheld one other than a section setup writes. Put it with its text unchanged at the end of the new document, before `## Seed deviations`.
+
+- **An already kept section** moves with its bullet.
+- **A withheld or an unreadable section** gets no bullet. Name it in the report. An unreadable one runs through the last line before the next `##` heading outside a fence, or through the end of the document.
+- **No new document.** A switch to no document writes the file, with the one line decision D's **None** gives it, where a carried section needs it.
+
+**A covered carried section.** Applies to a carried section, one already kept included, whose heading or job a section of the new document already covers, and to a carried store-document section whose heading or job a section of the new plan document covers. Show it beside the new text and ask which one stays, by `question-form.md`'s **Every option acts**. Write no `Kept section:` bullet for it.
+
+- **The carried text stays** → it takes that section's place.
+- **The new text stays** → the carried section is left out.
 
 ## 4. Done
 
@@ -666,6 +722,7 @@ npx vitest related --passWithNoTests {paths}
 
 - Setup is complete, and `/superdev:plan` and `/superdev:implement` now read these files.
 - Every file this run changed, the root file holding the `## Agent skills` block, each root file the block left or entered, the Claude file given the import line, and `docs/architecture.md` included. A changed file left out of the commit is named as left out.
+- Each extra section deleted, kept, or left, with its document, and the retired file's outcome. A deletion in a document reaches `/superdev:implement` once it lands on the remote base.
 - They can edit `docs/agents/*.md` directly.
 - A re-run switches backends or picks up what a newer release added, by reconciling each document with its seed (§3).
 - The operator file is theirs alone and travels with no clone, so a fresh checkout configures it again or falls back to the API token's own identity.

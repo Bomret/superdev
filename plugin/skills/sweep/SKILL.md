@@ -41,7 +41,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 | Code | The swept path as standing code, the whole tree at `HEAD`, on a **clean** path. A path carrying commits against base, or uncommitted changes on it, makes `/superdev:review` review that diff instead; say so when it applies. |
 | Tests | The swept path narrows the cost audit's test set and the gap audit's source set. The gap audit still searches the repository's whole test-file list. |
 | Docs | Its own fixed set, the doc tree, whatever the path. |
-| Config | Its own fixed set, `docs/agents/*.md` and the root files' Agent skills block, whatever the path, small and read whole: it is `exempt` from the size caution and from §3's reconciliation. |
+| Config | Its own fixed set, `docs/agents/*.md`, the root files' Agent skills block, and the retired file and directories `check` names, whatever the path, small and read whole: it is `exempt` from the size caution and from §3's reconciliation. |
 
 **Size caution.** Applies before any dispatch. Glance at the file count under the swept path (`git ls-files -- <path>`, or the whole tree for `.`). Where one pass over any leg would likely miss things, a judgment call and no line count, say so beside the swept-set statement, name per leg what likely goes unread (which subtrees, roughly how much), and point at the path argument for a narrower sweep next time. Proceed with the sweep either way. The caution is a forecast: §3's reconciled swept-set statement checks it against what each leg reports.
 
@@ -75,7 +75,7 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 [the cost findings and the gap findings, each ranked and fact/judgment labelled, then the observations, or "(none)" / "(no finding in what was read)" / "(degraded — <reason>)"]
 
 ### Config — /superdev:setup check
-[the per-document verdicts, seed gaps, block findings, and tool names left, or "(none)" / "(degraded — <reason>)"]
+[the per-document verdicts, seed gaps, extra sections, retired file, named directories, block findings, and tool names left, or "(none)" / "(degraded — <reason>)"]
 
 ### Swept set, reconciled
 | Leg | Its set | Forecast | Reported unread | Unread, not forecast | Forecast, but read |
@@ -100,9 +100,15 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 | Code | none | every finding |
 | Docs | every finding | none |
 | Tests | every dead-or-ignored-test finding | every other finding, every gap finding included |
-| Config | every verdict that names a **drift** or an **absent** document, and every finding on the Agent skills block or a tool name | every seed gap |
+| Config | every verdict that names a **drift** or an **absent** document, and every finding on the Agent skills block or a tool name | every seed gap, extra section, retired file, and named directory |
 
 A finding the config leg lists as `recorded` is a recorded seed deviation and is neither.
+
+**The route of a config judgment.** Applies to each judgment below in the report. Name its route beside it.
+
+- **A seed gap, an offered extra section, or a retired file** → a `/superdev:setup` re-run, which offers it.
+- **A named directory** → the move by hand to the place the config leg names.
+- **An unreadable extra section, or a directory or symbolic link at `.superdev/afk-blocks`** → a fix by hand. The config leg reports it without an offer.
 
 **One block finding.** Applies to a disagreement between the Agent skills block and its document that the Docs and the Config leg both report. It is one finding: list it once, under Config, with both values, and leave it out of the Docs section and of §5's Docs facts.
 
@@ -135,6 +141,7 @@ A finding the config leg lists as `recorded` is a recorded seed deviation and is
 - Carry §3's reconciled swept-set statement, and each narrowing pointer as the narrower path a further sweep would cover, the command itself staying in the report.
 - Carry each fact with its leg and location.
 - Carry each surviving judgment with its leg and location, each `unanswered` one labelled as such, and each with any free-text answer §4 got for it.
+- Carry each surviving config judgment with its route in plain words: the configuration step has to run again, the command itself staying in the report, the directory's content has to move by hand, or the finding has to be fixed by hand.
 - Carry every observation with its leg under a labelled `Observations` group.
 - Name the degraded and empty legs as such.
 - Give every finding and observation the intent carries, the tests leg's included, its finding id by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`.
