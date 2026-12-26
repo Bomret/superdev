@@ -19,7 +19,9 @@ also left `.superdev/afk-blocks` behind. Nothing tells the operator that either 
 3. Setup records a keep as a `Kept section:` bullet in the document's `## Seed deviations`, without a reason from the
    operator. It does not offer that section again. It still offers a seed gap of a later seed.
 4. A backend switch makes the same offers, judged against the old seed, before it writes the new seed. A section the
-   operator keeps or leaves for later moves into the new document. A kept section moves with its bullet.
+   operator keeps or leaves for later moves into the new document. A kept section moves with its bullet. Where the new
+   document or its plan document already covers the heading or job of such a section, setup shows both texts and asks
+   which one stays. It writes no `Kept section:` bullet for that section.
 5. A re-run offers to delete `.superdev/afk-blocks`, named by its exact path. Setup names a path that can hold the
    operator's work and never offers to delete it.
 6. `check` lists the same items and writes nothing. `/superdev:sweep` reports each one as a judgment.
