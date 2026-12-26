@@ -1,3 +1,15 @@
+# [0.146.0](https://github.com/Bomret/superdev/compare/v0.145.0...v0.146.0) (2026-12-26)
+
+
+### Bug Fixes
+
+* **wrap-up:** cite contract-owned store rules by name ([#1120](https://github.com/Bomret/superdev/issues/1120)) ([99f34a1](https://github.com/Bomret/superdev/commit/99f34a1357dfaa971f59563a327bf61ebd095333))
+
+
+### Features
+
+* **setup-offers-leftovers:** offer to delete extra sections and the retired bookkeeping file ([#1124](https://github.com/Bomret/superdev/issues/1124)) ([c1a0adb](https://github.com/Bomret/superdev/commit/c1a0adbd40c19a015b81009d413fe96f299defb7)), closes [#1122](https://github.com/Bomret/superdev/issues/1122) [#1122](https://github.com/Bomret/superdev/issues/1122) [#1122](https://github.com/Bomret/superdev/issues/1122)
+
 # [0.145.0](https://github.com/Bomret/superdev/compare/v0.144.0...v0.145.0) (2026-12-24)
 
 
