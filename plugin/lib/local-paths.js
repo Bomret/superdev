@@ -12,8 +12,11 @@ const paths = () => (windows() ? path.win32 : path.posix);
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // What a file name goes on with, so a path ending before one of these is another path's prefix.
 const NAME = '\\p{L}\\p{M}\\p{N}_~+@-';
-// A path starts the text or follows no part of a longer path. A `file://` URL and a glued flag such as `-I` still start one.
-const START = `(?<=^|[^.\\\\/${NAME}]|file:///?|(?:^|\\s)-\\p{L})`;
+// What a longer path goes on with into the next part of it.
+const LONGER = '\\p{L}\\p{M}\\p{N}.\\\\/-';
+// A path starts the text or follows no part of a longer path. A literal `\n`, `\r`, or `\t` escape, a `file://` URL, and a
+// glued flag such as `-I` still start one.
+const START = `(?<=^|[^${LONGER}]|\\\\[nrt]|file:///?|(?:^|[^${LONGER}])-\\p{L})`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
 
 function resolved(dir) {

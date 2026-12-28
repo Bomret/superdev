@@ -121,6 +121,13 @@ test('a path is replaced at a path boundary only', () => {
   assert.strictEqual(recordedFor(`file://${home}/x and -I${home}/inc`), 'file://[home]/x and -I[home]/inc');
 });
 
+test('a path glued to a character that continues no path is replaced', () => {
+  assert.strictEqual(recordedFor(`body=@${home}/b.md and @${checkout}/x`), 'body=@[home]/b.md and @[checkout]/x');
+  assert.strictEqual(recordedFor(`_${home}/x_ +${home} ~${home}`), '_[home]/x_ +[home] ~[home]');
+  assert.strictEqual(recordedFor(`\\n${home}/a \\r${home} \\t${checkout}`), '\\n[home]/a \\r[home] \\t[checkout]');
+  assert.strictEqual(recordedFor(`"-I${home}/inc" (-L${home})`), '"-I[home]/inc" (-L[home])');
+});
+
 test('a home that is empty, unset, relative, or a filesystem root replaces nothing', () => {
   const text = `see ${home}/x and /usr/lib`;
   for (const value of ['', undefined, '/', 'ann']) {
