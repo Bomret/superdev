@@ -46,6 +46,10 @@ table below, each line of the dependency diagram counting as a row keyed by the 
 Applies to every resolved conflict. Stage the resolution first. The merge's own `-F <file>` message waits in
 `MERGE_MSG`, and the scissors cleanup keeps every line of it while dropping git's `# Conflicts:` block.
 
+**Correct the interface block before you conclude.** Applies to a slice merge whose resolution changed an interface
+the slice decided. Edit the block (`commit-messages.md`'s `## A slice merge's body`) in the file
+`git -C <run-root>/scopetree rev-parse --git-path MERGE_MSG` prints, so it names the merged interface.
+
 **A failed merge with no `MERGE_HEAD`.** Applies to a controller's merge in the scopetree that exited non-zero and
 left no `MERGE_HEAD` (`git -C <run-root>/scopetree rev-parse -q --verify MERGE_HEAD` finds none). It recorded
 nothing. Relay git's output, check that `git -C <run-root>/scopetree status --porcelain` shows the scopetree
