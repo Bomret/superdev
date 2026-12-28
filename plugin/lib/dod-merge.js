@@ -1,7 +1,7 @@
 'use strict';
 
 // dod-merge.js: the merge of two copies of one Definition of Done, line by line, and the `dod-merge` verb that
-// writes `<run-root>/dod.md` through it (references/dod-ticks.md, ADR 0206).
+// writes `<run-root>/dod.md` through it (references/dod-ticks.md, ADR 0206, ADR 0353).
 
 const fs = require('fs');
 const path = require('path');

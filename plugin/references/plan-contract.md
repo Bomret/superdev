@@ -579,6 +579,8 @@ store with no snapshot still ticks its anchor's own checklist. `<run-root>/dod.m
 an anchor tick lands, and the anchor edit is a best-effort mirror of it.
 
 - Implement and run handoff write `dod.md` alone. Every other writer also writes the anchor.
+- Implement's anchor sync copies their ticks when the run ends or stops (`skills/implement/SKILL.md`'s **The tick
+  sync**).
 - The scope review's anchor sync copies their ticks at entry and again before each stage write (`dod-ticks.md` →
   *Only a controller ticks*).
 

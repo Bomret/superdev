@@ -209,8 +209,8 @@ check on a pass with no dispatched worker, never batched from an assumption abou
 write lands in `<run-root>/dod.md`, the run's own working copy, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 dod-line --root <run-root>`, which rewrites the one matched line and refuses no match or several.
 
-- **Implement's case and run handoff's pass write `dod.md` alone.** The scope review copies their ticks onto the
-  scope anchor through the anchor sync (`## Pairing dod.md with the anchor`).
+- **Implement's case and run handoff's pass write `dod.md` alone.** The anchor sync copies their ticks onto the
+  scope anchor (`## Pairing dod.md with the anchor`).
 - **Every other write also lands on the scope anchor**, with the same note text: review's, the doc pass's, and
   verify-ship's.
 - **The anchor write** goes through the active slice store's own `## Definition of Done ticks` section, with
@@ -235,8 +235,9 @@ stays exactly as it was, its note included (INV-0004, INV-0015).
 **The anchor sync.** Applies to a paired line whose verdict on the anchor differs from `dod.md`. Rewrite each such
 anchor line from `dod.md` through the store's `## Definition of Done ticks` section (`scope.js dod-line`), one line at
 a time, and leave a paired line whose verdict agrees untouched. A failed anchor call is reported once and stops
-nothing.
+nothing. The sync writes no stage and no step.
 
+- **`/superdev:implement`** runs it when it ends or stops (`skills/implement/SKILL.md`'s **The tick sync**).
 - **The scope review** runs it at entry, before its first dispatch of `final-reviewer`, at every stage it accepts,
   whatever its verdict (`review-scope-mode.md`'s `### 4.1 The scope checkout and the base`), and again before each
   stage write (`### 4.10 The clean verdict and the handoff`).
@@ -244,7 +245,7 @@ nothing.
 
 **An unpaired line.** Applies to a `dod.md` line with no text-matching line on the anchor. It is never counted as a
 verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion text to
-`dod.md`'s, and the scope review's report names it.
+`dod.md`'s, and the report of the command that ran the sync names it.
 
 ## Reading the report
 
