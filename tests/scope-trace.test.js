@@ -76,6 +76,7 @@ test('Every writing verb the usage text lists, other than step, appends no recor
   git('init', '-q');
   git('commit', '-q', '--allow-empty', '-m', 'x');
   git('branch', 'prototype/x');
+  git('branch', 'feat/g-interfaces'); // `interfaces` reads the branch its ledger names.
   const protoRemote = path.join(dir, 'proto-remote.git');
   git('init', '-q', '--bare', protoRemote);
   const usageText = require('../plugin/lib/usage.js').usage();
@@ -105,6 +106,7 @@ test('Every writing verb the usage text lists, other than step, appends no recor
     suite: ['suite', 'set', 'green', 'HEAD'],
     base: ['base', 'set', 'HEAD'],
     adopt: ['adopt'],
+    interfaces: ['interfaces', '--base', 'HEAD'],
     prototype: ['prototype', 'push', '--remote', protoRemote, 'prototype/x'],
   };
   for (const v of usageVerbs) {

@@ -25,19 +25,13 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 
 const template = templateOnce((dir) => {
   const repo = path.join(dir, 'repo');
-  const origin = path.join(dir, 'origin');
   fs.mkdirSync(repo);
-  fs.mkdirSync(origin);
-  git(['init', '-q', '--bare', '-b', 'main'], origin);
   git(['init', '-q', '-b', 'main'], repo);
   git(['config', 'user.email', 'test@example.com'], repo);
   git(['config', 'user.name', 'test'], repo);
-  fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'code-management.md'), '# CM\n\n- **Remote:** `origin`. Confirm.\n');
   fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
   git(['add', '.'], repo);
   git(['commit', '-q', '-m', 'init'], repo);
-  git(['remote', 'add', 'origin', origin], repo);
 }, 'scope-digest-template-');
 
 // A repository with a run `demo` at `implementing`, made by the real `init` verb.
@@ -45,8 +39,7 @@ function fixture(stage = 'implementing') {
   const copy = copyFixture(template(), 'scope-digest-');
   made.push(copy);
   const repo = path.join(copy, 'repo');
-  git(['remote', 'set-url', 'origin', path.join(copy, 'origin')], repo);
-  const f = { repo, origin: path.join(copy, 'origin'), root: path.join(repo, '.superdev', 'scopes', 'demo') };
+  const f = { repo, root: path.join(repo, '.superdev', 'scopes', 'demo') };
   if (stage !== 'planned') writeDod(f.root);
   const r = sc(f, ['init', 'feat/demo', stage], sliceJson);
   assert.strictEqual(r.status, 0, 'init: ' + r.stderr);
@@ -235,7 +228,7 @@ for (const [label, garble] of [['absent', null], ['unreadable', '{not json']]) {
   });
 }
 
-test('#sanctioned: no outside edit across ledger verbs, hook appends, parallel appenders, rotation, discard, and push then adopt.', async () => {
+test('#sanctioned: no outside edit across ledger verbs and parallel trace appends.', async () => {
   const f = fixture();
   for (let i = 0; i < 4; i++) assert.strictEqual(write(f).stderr, '');
   sc(f, ['slice', '01', 'in-progress', '--root', f.root]);
