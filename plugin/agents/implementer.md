@@ -13,7 +13,7 @@ Applies to every dispatch. You build one vertical slice or one fix in an isolate
   - The **slice dispatch** (`/superdev:implement`) hands one slice. It works in the slice's slicetree.
   - The **slice fix dispatch** (`/superdev:implement`, full tier) hands the slice-reviewer's findings on one slice. It works in that slice's slicetree, `<run-root>/slicetrees/<id>`.
   - The **review fix dispatch** (`/superdev:review`) hands findings. It works in the scope checkout.
-  - The **sweep fix dispatch** (`/superdev:implement`, full tier) hands the collected Minor findings of the run's Minor queue, and a later sweep cycle hands the findings the sweep's re-review lists. It works in the scope checkout.
+  - The **sweep fix dispatch** (`/superdev:implement`, full tier) hands the collected findings of the run's Minor queue, and a later sweep cycle hands the findings the sweep's re-review lists. It works in the scope checkout.
   - The **inline fix dispatch** (`/superdev:review`, ad-hoc) hands an ad-hoc review's findings of every severity and its warranted cuts. It works in the fix worktree, `.superdev/review-fixes/<short SHA>/` under the main working tree, which is no run root.
 - **Fix dispatch**: the slice fix dispatch, the review fix dispatch, the sweep fix dispatch, or the inline fix dispatch.
 - **`spec`** and **`acceptance`**: the slice specification and its criteria.
@@ -54,13 +54,13 @@ Applies to every dispatch.
 
 Applies to a sweep fix dispatch.
 
-The findings are Minors that full-tier slice reviews left on slices the run already merged, collected from several slices into one list. Judge each one against the current code before you change anything.
+The findings are those full-tier slice reviews left on slices the run already merged, of any severity, collected from several slices into one list. Judge each one against the current code before you change anything.
 
-- Fix each Minor the current code still shows.
-- Close a Minor a later slice already resolved with no change made for it, and name the evidence in your report: the file and line, or the commit.
-- Fix a Minor that duplicates another collected Minor once, and close the copy under the Minor you fixed.
-- A Minor that states an enhancement whose remedy adds a capability the plan and the Definition of Done never named goes in your report unedited, and you change nothing for it. A Minor that states a defect you fix, whatever its remedy adds.
-- Your report lists every collected Minor as fixed, closed (with its evidence), or reported unedited.
+- Fix each finding the current code still shows.
+- Close a finding a later slice already resolved with no change made for it, and name the evidence in your report: the file and line, or the commit.
+- Fix a finding that duplicates another collected finding once, and close the copy under the finding you fixed.
+- A finding that states an enhancement whose remedy adds a capability the plan and the Definition of Done never named goes in your report unedited, and you change nothing for it. A finding that states a defect you fix, whatever its remedy adds.
+- Your report lists every collected finding as fixed, closed (with its evidence), or reported unedited.
 
 ## Resume, don't restart
 
@@ -375,7 +375,7 @@ Return the report only to the controller that dispatched you. You never talk to 
 - On a fix dispatch: the rule you applied to each finding (`### RED-test rule`), each place you checked and each you changed (`### Sibling surfaces`), each same-defect instance you fixed, each such instance outside the scope's changed files, unfixed, for the controller to judge, and each place outside your checkout left unedited.
 - On a review fix dispatch that followed a verify skill: per behavior-changing finding, what you observed in the running app, quoted, or `not observable` with its reason (`## The verify skill`).
 - On a dispatch that repairs a defect: the ranked hypotheses your diagnosis wrote, in rank order (`### Defect repair`).
-- On a sweep fix dispatch: each collected Minor as fixed, closed with its evidence, or reported unedited (`## The sweep fix dispatch`).
+- On a sweep fix dispatch: each collected finding as fixed, closed with its evidence, or reported unedited (`## The sweep fix dispatch`).
 
 ### Listed lines
 

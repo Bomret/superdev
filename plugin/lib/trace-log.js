@@ -108,6 +108,15 @@ function readRunTrace(root) {
   return readTrace(raw);
 }
 
+// The `run` records that count as test evidence. On a run whose ledger `adopt` wrote (the sidecar's `adopted` count, ADR 0353),
+// a pass recorded before the adopt is left out. A failure recorded before it still stands, marked `beforeAdopt`.
+function readEvidenceRuns(root) {
+  const { adopted = 0 } = readSide(root);
+  return readRunTrace(root)
+    .map((e, i) => (i < adopted ? { ...e, beforeAdopt: true } : e))
+    .filter((e) => e.kind === 'run' && !(e.beforeAdopt && e.outcome === 'pass'));
+}
+
 // A record as the one JSON line `trace` prints: `JSON.stringify`, with DEL, every C1 control character, U+2028, and U+2029
 // also written as `\uXXXX`, so the line holds no raw control character and no line separator.
 const jsonLine = (record) => JSON.stringify(record).replace(/[\x7f-\x9f\u2028\u2029]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
@@ -127,4 +136,4 @@ function traceFlags(verb, args, names) {
   return { flags };
 }
 
-module.exports = { TRACE_KINDS, TRACE_FILE, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags };
+module.exports = { TRACE_KINDS, TRACE_FILE, appendTrace, readTrace, readRunTrace, readEvidenceRuns, jsonLine, traceFlags };

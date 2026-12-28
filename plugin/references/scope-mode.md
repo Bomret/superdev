@@ -12,7 +12,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
   argument`, `## What a reference names`, `## Resolving an anchor reference`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
   `## Unattended`, `## Conducted`, `## Verification ceiling`, and `## The stage never moves backwards`.
 - **`scope-branch.md`** — `## Containment`, `## Cutting the scope branch`, `## Preparing a worktree`,
-  `## Pushing the scope branch`, and `## Bringing the scope branch to base`.
+  `## Pushing the scope branch`, `## Merged slices the branch lacks`, and `## Bringing the scope branch to base`.
 - **`run-state.md`** — `## The ledger` and `## Publishing run state`.
 - **`scope-findings.md`** — `## Degraded passes`, `## Unresolved defects`, `## Deferred findings`,
   `## Warm cycles`, and `## Observations`.
@@ -24,7 +24,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
 
 | Reader | Sections |
 |---|---|
-| `/superdev:implement` and both execution playbooks | `scope-mode.md`'s `## Unattended`, `## The run lock`, `## The scope checkout`, `## The scope's range base`, and `## The scope slug` with `## The change type`; `scope-findings.md`'s `## Degraded passes`; `scope-branch.md`'s `## Bringing the scope branch to base` |
+| `/superdev:implement` and both execution playbooks | `scope-mode.md`'s `## Unattended`, `## The run lock`, `## The scope checkout`, `## The scope's range base`, and `## The scope slug` with `## The change type`; `scope-findings.md`'s `## Degraded passes`; `scope-branch.md`'s `## Merged slices the branch lacks` and `## Bringing the scope branch to base` |
 | `/superdev:review` | also `scope-branch.md`'s `## Bringing the scope branch to base` |
 | `/superdev:implement`, `/superdev:status`, `/superdev:submit-pr`, `/superdev:review` | `run-state.md`'s `## The ledger` |
 | `/superdev:implement`, `/superdev:review`, `/superdev:submit-pr`, on an empty argument | `scope-mode.md`'s `## Resolving an empty argument` |

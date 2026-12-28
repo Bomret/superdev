@@ -10,9 +10,9 @@ const { ciJudgment } = require('./ci.js');
 const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
-const { traceFlags } = require('./trace-log.js');
+const { traceFlags, readEvidenceRuns } = require('./trace-log.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { RUN_KINDS, gitReads, runEvents, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, readWaivers, ancestorOrRefuse } = require('./suite-base-get.js');
+const { RUN_KINDS, gitReads, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, readWaivers, ancestorOrRefuse } = require('./suite-base-get.js');
 
 // The ledger's suite record as `{ result, sha }`, or null where the ledger holds none; refuses an unreadable record.
 function suiteRecord(root) {
@@ -108,7 +108,7 @@ function verbRedEvidence(cwd, args) {
     console.log('nothing-to-read');
     return;
   }
-  const ctx = { g, root, tip, events: runEvents(root) };
+  const ctx = { g, root, tip, events: readEvidenceRuns(root) };
   const lines = [
     ...(record ? localLines(ctx, record) : []),
     ...(flags['--ci-head'] ? ciLines(ctx, flags['--ci-head'], flags['--ci-file']) : []),

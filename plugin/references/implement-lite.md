@@ -193,6 +193,8 @@ scopetree (`<range-base>` per `scope-mode.md`'s `## The scope's range base`; `<b
 rebuilt as `<type>/<scope>`). A slice the ledger marks `merged` is done; pick up at the next `todo` slice in
 `depends-on` order.
 
+- A `merged` row whose commits the branch lacks stops the run before this step, per `scope-branch.md`'s `## Merged
+  slices the branch lacks`.
 - A `malformed` entry names a slice row the ledger cannot read: resolve it first.
 - Make no lock read of your own: `scope-mode.md`'s `## The run lock` owns that rule.
 - An interrupted `in-progress` slice may have left uncommitted changes in the scopetree. Run `git status` and `git

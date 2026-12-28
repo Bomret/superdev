@@ -7,7 +7,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { gitSpawn } = require('./git-spawn.js');
 const { verificationCommands, completeSelector } = require('./verification.js');
-const { appendTrace, readRunTrace } = require('./trace-log.js');
+const { appendTrace, readEvidenceRuns } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { drivePath } = require('./drive-path.js');
@@ -82,7 +82,7 @@ function changedSince(ref, top, verb) {
 // of those files or a failing full run. A record without `hash`, or with `-` or `unknown` for it, matches no pass.
 function reusablePass(runRoot, key) {
   let all;
-  try { all = readRunTrace(runRoot).filter((e) => e.kind === 'run'); } catch { return null; }
+  try { all = readEvidenceRuns(runRoot); } catch { return null; }
   const sameFiles = (e) => Array.isArray(e.files) && e.files.length === key.files.length && e.files.every((f, i) => f === key.files[i]);
   const same = (e) => e.run === key.kind && sameFiles(e) && e.command === key.command && e.dir === key.dir;
   const events = all.filter((e) => e.hash === key.hash);
