@@ -60,3 +60,33 @@ test('every bullet verb stores a path in the checkout as [checkout] and one in t
   assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated(stored), dated('denied: ' + stored), dated('denials reset: ' + stored)]);
   for (const name of ['Unresolved', 'Deferred', 'Related']) assert.deepStrictEqual(bulletsUnder(R, name), [dated(stored)], name);
 });
+
+test('suite waive stores its bullet with placeholders for the failed files and the operator\'s words', () => {
+  const R = freshRun();
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'c'], { cwd: checkout });
+  const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: checkout, encoding: 'utf8' }).trim();
+  ok(['suite', 'waive', 'ship', sha, '--ending', 'red', '--failed', `${checkout}/tests/a.test.js`, ...R], raw());
+  assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated(`ship suite waiver for ${sha}: the local full suite ended red; `
+    + `failed test files: [checkout]/tests/a.test.js; the operator's words: "${stored}"`)]);
+});
+
+// A fake `claude` first on PATH answers `agents --json` for the after-step check, which reads the session list.
+const SESSION = '11111111-2222-4333-8444-555555555555';
+const bin = path.join(base, 'bin');
+fs.mkdirSync(bin);
+fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho '[{"sessionId":"${SESSION}","pid":1,"kind":"interactive","status":"busy"}]'\n`, { mode: 0o755 });
+process.env.PATH = bin + path.delimiter + process.env.PATH;
+
+test('check after records a worktree added in the home directory with [home], and prints its exact path', () => {
+  const R = freshRun();
+  const dispatch = ['--dispatch', 'd1', '--session', SESSION, ...R];
+  ok(['check', 'baseline', ...dispatch]);
+  const outside = path.join(home, 'outside');
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', outside], { cwd: checkout });
+  const printed = ok(['check', 'after', ...dispatch]);
+  execFileSync('git', ['worktree', 'remove', '--force', outside], { cwd: checkout });
+  assert.ok(printed.includes(outside), printed);
+  const recorded = bulletsUnder(R, 'Degraded').join('\n');
+  assert.match(recorded, /worktree \[home\]\/outside added/);
+  assert.ok(!recorded.includes(base), recorded);
+});
