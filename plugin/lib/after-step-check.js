@@ -10,7 +10,7 @@
 // `claude agents --json` at the baseline and at the check, or the moment whose listing could not be read.
 // The run state publishes a bullet and the pull request body copies it, so a bullet names no superdev path or script (INV-0269).
 // A session name holding `superdev` is recorded as `another session`. The terminal prints each bullet's line with the exact
-// path and session name where the bullet words them.
+// path and session name where the bullet words them, as `verbDegraded` stores a placeholder for a local path (INV-0276).
 
 const fs = require('fs');
 const path = require('path');
