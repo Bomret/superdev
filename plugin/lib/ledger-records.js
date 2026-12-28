@@ -4,6 +4,7 @@
 
 const { fail } = require('./refusal.js');
 const { underRunLock } = require('./run-digest.js');
+const { localPathScrubber } = require('./local-paths.js');
 const { checkSliceId, ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
 
 // The write half of `readBullets`: append one bullet under `**<name>:**`, creating that line beside
@@ -41,7 +42,8 @@ function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', d
   if (!raw) fail(`${verb} needs the ${noun}`);
   if (raw.includes('\n')) fail(`${verb} text must not contain a newline`);
   if (/^\s*[-*+]\s/.test(raw)) fail(`${verb} text must not start with a bullet marker ("- ", "* ", "+ ") — the verb writes the marker itself`);
-  const text = dated ? withDate(prefix + raw) : prefix + raw;
+  const scrubbed = localPathScrubber(root)(prefix + raw);
+  const text = dated ? withDate(scrubbed) : scrubbed;
   const lines = readLines(root);
   if (dedupe && readBullets(lines, name).some((b) => withoutDate(b) === withoutDate(text))) return;
   writeLines(root, insertBullet(lines, name, text));

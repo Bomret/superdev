@@ -1,0 +1,62 @@
+'use strict';
+
+// Suite for the local paths in the notes a run writes (plugin/lib/local-paths.js, INV-0276): every ledger note and
+// Definition-of-Done note `scope.js` writes holds `[checkout]` in place of the main checkout's path and of a run's own
+// worktrees, and `[home]` in place of the home directory. The fixture is a repository and a home directory of the
+// suite's own; `HOME` and `USERPROFILE` name that home for this process.
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
+require('./fixture-git');
+const { call, sliceJson, writeDod, scopeRoot, dated } = require('./scope-setup');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'local-paths-'));
+process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+const base = fs.realpathSync(tmp);
+const home = path.join(base, 'ann');
+const checkout = path.join(base, 'repo');
+fs.mkdirSync(home);
+fs.mkdirSync(checkout);
+process.env.HOME = home;
+process.env.USERPROFILE = home;
+execFileSync('git', ['init', '-q'], { cwd: checkout });
+
+let n = 0;
+// A run of its own under the fixture checkout; returns its `--root` pair.
+const freshRun = () => {
+  const slug = `paths-${++n}`;
+  const root = writeDod(scopeRoot(slug, checkout));
+  const r = call(['init', `feat/${slug}`, 'implementing'], sliceJson, checkout);
+  assert.ok(r.ok, 'init: ' + r.err);
+  return ['--root', root];
+};
+const ok = (argv, stdin, cwd) => {
+  const r = call(argv, stdin, cwd || checkout);
+  assert.ok(r.ok, `${argv.join(' ')}: ${r.err}`);
+  return r.out;
+};
+const bulletsUnder = (R, name) => {
+  const lines = fs.readFileSync(path.join(R[1], 'ledger.md'), 'utf8').split('\n');
+  const at = lines.indexOf(`**${name}:**`);
+  const out = [];
+  for (let i = at + 1; at >= 0 && i < lines.length && lines[i].startsWith('- '); i++) out.push(lines[i].slice(2));
+  return out;
+};
+const raw = () => `saw ${checkout}/src/a.js and ${home}/notes.txt`;
+const stored = 'saw [checkout]/src/a.js and [home]/notes.txt';
+
+test('every bullet verb stores a path in the checkout as [checkout] and one in the home directory as [home]', () => {
+  const R = freshRun();
+  ok(['degraded', 'add', raw(), ...R]);
+  ok(['degraded', 'add-denial', raw(), ...R]);
+  ok(['degraded', 'reset-denials', '-', ...R], raw() + '\n');
+  ok(['unresolved', 'add', raw(), ...R]);
+  ok(['deferred', 'add', raw(), ...R]);
+  ok(['related', 'add', raw(), ...R]);
+  assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated(stored), dated('denied: ' + stored), dated('denials reset: ' + stored)]);
+  for (const name of ['Unresolved', 'Deferred', 'Related']) assert.deepStrictEqual(bulletsUnder(R, name), [dated(stored)], name);
+});
