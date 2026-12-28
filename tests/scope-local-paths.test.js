@@ -5,17 +5,17 @@
 // worktrees, and `[home]` in place of the home directory. The fixture is a repository and a home directory of the
 // suite's own; `HOME` and `USERPROFILE` name that home for this process.
 
-const { test } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { execFileSync } = require('node:child_process');
 require('./fixture-git');
-const { call, sliceJson, writeDod, scopeRoot, dated } = require('./scope-setup');
+const { call, sliceJson, writeDod, scopeRoot, scopePath, dated } = require('./scope-setup');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'local-paths-'));
-process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
+after(() => fs.rmSync(tmp, { recursive: true, force: true }));
 const base = fs.realpathSync(tmp);
 const home = path.join(base, 'ann');
 const checkout = path.join(base, 'repo');
@@ -237,19 +237,28 @@ test('a symlinked home and checkout are replaced in the given spelling and in th
   assert.deepStrictEqual(bulletsUnder(R, 'Unresolved'), [dated('[home]/a [home]/b [checkout]/c [checkout]/d')]);
 });
 
+// A Windows `scope.js` process on any platform: it reads `win32` as its platform, and local-paths.js gets the `path` it has
+// there.
+const windowsPreload = path.join(base, 'windows.js');
+fs.writeFileSync(windowsPreload, `
+const path = require('path');
+const Module = require('module');
+const load = Module._load;
+Object.defineProperty(process, 'platform', { value: 'win32' });
+Module._load = function (request, parent, ...rest) {
+  return request === 'path' && parent && parent.filename.endsWith('local-paths.js') ? path.win32 : load.call(this, request, parent, ...rest);
+};
+`);
+
 test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with either drive-letter case', () => {
-  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
   const matchFile = path.join(base, 'win-match.txt');
   const noteFile = path.join(base, 'win-note.txt');
   fs.writeFileSync(matchFile, 'A');
-  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d C:\\Users\\anna D:\\Users\\ann');
-  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' });
-  try {
-    for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
-      const out = withHome(spelling, () => ok(['dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'], '- [ ] A'));
-      assert.strictEqual(out, '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d C:\\Users\\anna D:\\Users\\ann', spelling);
-    }
-  } finally {
-    Object.defineProperty(process, 'platform', platform);
+  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann');
+  const argv = [scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
+  for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
+    const env = { ...process.env, HOME: spelling, USERPROFILE: spelling };
+    const out = execFileSync(process.execPath, ['-r', windowsPreload, ...argv], { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });
+    assert.strictEqual(out.trim(), '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d @[home] \\n[home] C:\\Users\\anna D:\\Users\\ann', spelling);
   }
 });
