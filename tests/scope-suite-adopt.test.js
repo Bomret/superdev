@@ -71,3 +71,20 @@ test('A failed full run made before the adopt takes no rerun route after it, tho
     f.end();
   }
 });
+
+test('An adopt whose trace cannot be read is refused and writes no ledger.', () => {
+  const f = ranFull('true', 'green');
+  try {
+    const body = f.cli(['publish', '--root', f.root]).stdout;
+    fs.rmSync(path.join(f.root, 'ledger.md'));
+    fs.rmSync(f.traceFile);
+    fs.mkdirSync(f.traceFile);
+    const r = spawnDecided(process.execPath, [scopePath, 'adopt', '--root', f.root], { cwd: f.S, input: body, encoding: 'utf8' }, 'scope.js adopt');
+    assert.strictEqual(r.status, 1, r.stdout);
+    assert.match(r.stderr, /trace\.jsonl .*cannot be read|cannot read trace\.jsonl/);
+    assert.doesNotMatch(r.stderr, /\n\s+at /, 'no stack trace');
+    assert.strictEqual(fs.existsSync(path.join(f.root, 'ledger.md')), false);
+  } finally {
+    f.end();
+  }
+});
