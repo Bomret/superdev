@@ -139,16 +139,11 @@ function readDodLine(line) {
   return [{ prefix, criterion: rest.trimEnd(), tag: '', verdict: '', note: '' }];
 }
 
-function renderDodLine(prefix, criterion, tag, verdict) {
-  const v = DOD_VERDICTS[verdict];
-  const tagSuffix = tag ? ` — ${tag}` : '';
-  return `${prefix}[${v.marker}] ${criterion}${tagSuffix}`;
-}
-
 // A judged line: the box, the criterion, the tag, and the note under the verdict's own `label` (`met`, `not met`, …).
 function renderJudgedLine(prefix, criterion, tag, label, note) {
-  const verdict = Object.keys(DOD_VERDICTS).find((k) => DOD_VERDICTS[k].label === label);
-  return `${renderDodLine(prefix, criterion, tag, verdict)} — ${label}: ${note}`;
+  const v = Object.values(DOD_VERDICTS).find((x) => x.label === label);
+  const tagSuffix = tag ? ` — ${tag}` : '';
+  return `${prefix}[${v.marker}] ${criterion}${tagSuffix} — ${label}: ${note}`;
 }
 
 // The `## Definition of Done` section's line range in a fence-masked body: from the heading whose text

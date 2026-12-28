@@ -69,3 +69,11 @@ test('#ambiguous: two local lines pair with one anchor line; the anchor line sta
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [ ] works — 01\n');
 });
 
+test('#ambiguous-noteless: a noteless local line counts among the lines that pair; every anchor line stays.', () => {
+  fs.writeFileSync(dod, '- [x] works — 01 — met: a\n- [ ] works — 02\n');
+  const anchor = '- [x] works — 01 — met: a\n- [ ] works — 02 — not met: b\n';
+  const r = merge(anchor);
+  assert.ok(r.ok, r.err);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), anchor);
+});
+

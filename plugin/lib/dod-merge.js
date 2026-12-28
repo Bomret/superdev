@@ -11,16 +11,17 @@ const { fail, readPresent } = require('./refusal.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line takes the verdict and note of the
-// line of `other` it pairs with by criterion text, when exactly one noted line pairs. Every other base line stays.
+// line of `other` it pairs with by criterion text, when exactly one line pairs and it carries a note. Every other base
+// line stays.
 // Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
-  const noted = splitLines(other).filter(dodLineHasNote);
+  const others = splitLines(other);
   let kept = 0;
   const lines = splitLines(base).map((line) => {
     const readings = parseDodLineReadings(line);
     const keys = new Set(readings.map((r) => collapseWhitespace(r.criterion)));
-    const hits = noted.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
-    if (hits.length !== 1) return line;
+    const hits = others.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
+    if (hits.length !== 1 || !dodLineHasNote(hits[0])) return line;
     const theirs = parseDodLineReadings(hits[0]);
     const pairs = (r) => (t) => collapseWhitespace(t.criterion) === collapseWhitespace(r.criterion);
     const own = readings.find((r) => theirs.some(pairs(r)));

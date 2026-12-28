@@ -34,7 +34,7 @@ Observations`.
 **The handoff pass.** Applies to `<run-root>/dod.md`, inline, at both tiers, with no dispatch and no wait on a suite
 record. Judge the lines below against the integrated scope branch, one at a time, by `dod-ticks.md`'s note rule and its
 controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root
-<run-root>`; an anchor sync carries each tick to the anchor (`dod-ticks.md`'s `## Pairing dod.md with the anchor`).
+<run-root>`. An anchor sync carries each tick to the anchor (`dod-ticks.md`'s `## Pairing dod.md with the anchor`).
 
 - **`docs`-tagged lines** → leave unjudged, with no tick and no note. The doc pass settles them.
 - **The lines this pass settles** → every `scope`-tagged line, every line `dod-ticks.md`'s `## The mapping gate`
