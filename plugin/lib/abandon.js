@@ -36,7 +36,6 @@ const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
-const { configuredRemote, refName, seenRef } = require('./run-state-ref.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
@@ -335,7 +334,7 @@ function checkRun(cwd, rootArg, base, given, session) {
   return { mwt, root, scope, stage, branch, remote, lock };
 }
 
-// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, stateRemote, mainTree, stage }`. A refusal throws
+// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
 function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designSketches = [], session }) {
   if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches });
@@ -416,23 +415,6 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
     else if (read.tip) items.push(makeItem('scope-remote', subject, read.tip, containmentMarks(mwt, base, read.tip), { remote, ref }));
   }
 
-  // The run-state ref on the remote the run-state push uses, and its local seen ref. A code-management.md that cannot be read
-  // names no remote to read it on, so the ref is listed unknown with the failure, never left out (INV-0213).
-  const configured = configuredRemote(mwt);
-  const stateRemote = configured.remote || null;
-  const stateRef = refName(scope);
-  if (configured.unreadable && stateRef) items.push(makeItem('run-state-ref', stateRef, null, [unknown(configured.note)], { ref: stateRef }));
-  if (stateRemote && stateRef) {
-    const read = readRemoteRef(mwt, stateRemote, stateRef);
-    const subject = `${shownRemote(stateRemote)} ${stateRef}`;
-    if (read.why) items.push(makeItem('run-state-ref', subject, null, [unknown(read.why)], { remote: stateRemote, ref: stateRef }));
-    else if (read.tip) items.push(makeItem('run-state-ref', subject, read.tip, [], { remote: stateRemote, ref: stateRef }));
-    const seen = seenRef(stateRemote, scope);
-    const seenTip = readTip(mwt, seen);
-    if (seenTip.tip) items.push(makeItem('run-state-seen', seen, seenTip.tip));
-    else if (seenTip.why) items.push(makeItem('run-state-seen', seen, null, [unknown(seenTip.why)]));
-  }
-
   // Drafts, captures, staged pages, the design sketch and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
   for (const f of [`dod-draft-${scope}.md`, `slice-draft-${scope}.md`, `captures-${scope}.patch`]) {
@@ -449,7 +431,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
 
   const lines = items.map((i) => i.line);
   const token = sha(`${lines.join('\n')}\n`);
-  return { items, lines, token, root, scope, branch, remote, stateRemote, mainTree: mwt, stage };
+  return { items, lines, token, root, scope, branch, remote, mainTree: mwt, stage };
 }
 
 function verbAbandon(cwd, args) {

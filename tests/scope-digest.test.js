@@ -405,38 +405,6 @@ test('#lock-owner: a holder whose lock was broken after the stale bound removes 
   }
 });
 
-// The test holds the lock and watches whether the trace appears under it: adopt that moves the trace outside the lock
-// exposes the gap, and the append made in it is what the digest must still match.
-test('#adopt-race: a hook append that lands while adopt moves the trace into place is no outside edit, however the two interleave.', async () => {
-  const f = fixture();
-  write(f);
-  sc(f, ['step', 'set', 'implement', '--root', f.root]);
-  assert.match(sc(f, ['step', 'clear', '--root', f.root]).stdout, /run-state: sent/);
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  const lock = path.join(f.root, 'digest.lock');
-  fs.closeSync(fs.openSync(lock, 'wx'));
-  const stateRefPath = require.resolve('../plugin/lib/run-state-ref.js');
-  const adopt = spawn(process.execPath, ['-e', `console.log(require(${JSON.stringify(stateRefPath)}).fetchRunState(${JSON.stringify(f.root)}, ${JSON.stringify(f.repo)}))`], { stdio: ['ignore', 'pipe', 'ignore'] });
-  const done = new Promise((resolve) => adopt.on('exit', resolve));
-  const until = Date.now() + 1200;
-  let exposed = false;
-  while (Date.now() < until) {
-    if (fs.existsSync(traceFile(f))) { exposed = true; break; }
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  if (exposed) fs.appendFileSync(traceFile(f), '{"ts":"2026-01-01T00:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"raced"}\n');
-  fs.rmSync(lock, { force: true });
-  await done;
-  assert.ok(fs.existsSync(traceFile(f)), 'adopt unpacked the trace');
-  if (!exposed) {
-    const code = `process.exit(${stepAppend(f.root, "'raced'")} ? 0 : 3);`;
-    const late = spawnDecided(process.execPath, ['-e', code], {}, 'append after adopt');
-    assert.strictEqual(late.status, 0);
-  }
-  assert.ok(records(f).some((r) => r.name === 'raced'), 'the raced append is in the trace');
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).journal, sealOf(traceFile(f)), 'the digest matches the trace with the append');
-});
-
 test('#read-only: status, get, and trace leave every file of the run, its sidecar included, byte for byte, even over an outside edit.', () => {
   const f = fixture();
   write(f);

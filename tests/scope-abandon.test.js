@@ -52,7 +52,8 @@ const template = templateOnce((dir) => {
 }, 'scope-abandon-template-');
 
 // A run at `implementing`: a scopetree on the scope branch pushed to origin and advanced past main, two slicetrees (the
-// first with an untracked file), two slice branches, staged pages, and the run-state ref on origin.
+// first with an untracked file), two slice branches, staged pages, and on origin a `refs/superdev/<scope>` ref such as an
+// earlier release sent, which abandon leaves alone (ADR 0353).
 function fixture({ stage = 'implementing', ledger } = {}) {
   const copy = copyFixture(template(), 'scope-abandon-');
   made.push(copy);
@@ -117,7 +118,7 @@ test('the inventory lists every item with its tip and marks the dirty tree, the 
   assert.deepStrictEqual(find(r, 'scope-branch').slice(2), [scopeTip, 'uncontained 1']);
   assert.deepStrictEqual(find(r, 'scope-tracking').slice(2), [scopeTip, 'uncontained 1']);
   assert.deepStrictEqual(find(r, 'scope-remote').slice(1), ['origin refs/heads/feat/demo', scopeTip, 'uncontained 1']);
-  assert.ok(find(r, 'run-state-ref', `refs/superdev/${SCOPE}`));
+  assert.ok(!r.out.includes('run-state') && !r.out.includes('refs/superdev'), r.out);
   assert.deepStrictEqual(find(r, 'kb-pending').slice(3), ['pages=1', 'loss']);
   assert.deepStrictEqual(r.items[r.items.length - 1].slice(0, 2), ['run-root', fs.realpathSync(f.root)]);
   assert.ok(r.items.findIndex((i) => i[0] === 'worktree') < r.items.findIndex((i) => i[0] === 'slice-branch'), 'worktrees print first');
@@ -196,20 +197,16 @@ test('a deleted tracked file is inventoried as dirty', () => {
   assert.ok(find(r, 'worktree', 'slicetrees/01').includes('dirty'));
 });
 
-test('drafts, the capture patch, and the local seen ref are listed with their content hash or tip', () => {
+test('drafts and the capture patch are listed with their content hash', () => {
   const f = fixture();
   const sd = path.join(f.repo, '.superdev');
   for (const n of [`dod-draft-${SCOPE}.md`, `slice-draft-${SCOPE}.md`, `captures-${SCOPE}.patch`]) fs.writeFileSync(path.join(sd, n), `${n}\n`);
-  const tip = git(['rev-parse', `refs/heads/${BRANCH}`], f.repo);
-  const seen = `refs/superdev-seen/${crypto.createHash('sha1').update('origin').digest('hex').slice(0, 12)}/${SCOPE}`;
-  git(['update-ref', seen, tip], f.repo);
   const r = inv(f);
   for (const n of [`dod-draft-${SCOPE}.md`, `slice-draft-${SCOPE}.md`, `captures-${SCOPE}.patch`]) {
     const item = find(r, 'file', n);
     assert.ok(item, n);
     assert.strictEqual(item[2], crypto.createHash('sha256').update(`${n}\n`).digest('hex').slice(0, 16));
   }
-  assert.deepStrictEqual(find(r, 'run-state-seen').slice(1, 3), [seen, tip]);
 });
 
 test('the scope branch checked out in the main working tree is listed kept-checked-out', () => {
@@ -313,13 +310,12 @@ test('a **Branch:** line naming base, or not <type>/<scope>, refuses', () => {
   assert.match(odd.err, /not <type>\/demo/);
 });
 
-test('an unreachable remote marks the remote branch and the run-state ref unknown, and the inventory completes', () => {
+test('an unreachable remote marks the remote branch unknown, and the inventory completes', () => {
   const f = fixture();
   git(['remote', 'set-url', 'origin', path.join(f.copy, 'no-such-remote')], f.repo);
   const r = inv(f);
   assert.strictEqual(r.status, 0, r.err);
   assert.match(find(r, 'scope-remote')[3], /^unknown /);
-  assert.match(find(r, 'run-state-ref')[3], /^unknown /);
   assert.ok(r.token);
 });
 
@@ -575,7 +571,7 @@ test('apply with the inventory token removes every item, names each deleted bran
   assert.ok(r.lines.includes(`local deleted ${BRANCH} was ${scopeTip}`));
   assert.ok(r.lines.includes(`remote deleted origin ${BRANCH} was ${scopeTip}`));
   assert.ok(lineFor(r, `tracking deleted refs/remotes/origin/${BRANCH}`) || lineFor(r, `tracking gone refs/remotes/origin/${BRANCH}`), r.out); // the remote delete may clear the tracking ref first
-  assert.ok(lineFor(r, 'run-state deleted origin'));
+  assert.ok(!r.out.includes('run-state'), r.out);
   assert.ok(!r.out.includes(f.origin), 'no line prints the remote URL');
   assert.ok(!fs.existsSync(f.root));
   assert.ok(!fs.existsSync(path.join(f.repo, '.superdev', 'kb-pending', SCOPE)));
@@ -583,7 +579,7 @@ test('apply with the inventory token removes every item, names each deleted bran
   assert.strictEqual(git(['worktree', 'list'], f.repo).split('\n').length, 1);
   for (const ref of [`refs/heads/${BRANCH}`, `refs/remotes/origin/${BRANCH}`, `refs/heads/slice/${SCOPE}/01`, `refs/heads/slice/${SCOPE}/02`]) assert.ok(!refExists(f.repo, ref), ref);
   assert.ok(!remoteHas(f, `refs/heads/${BRANCH}`));
-  assert.ok(!remoteHas(f, `refs/superdev/${SCOPE}`));
+  assert.ok(remoteHas(f, `refs/superdev/${SCOPE}`), 'a ref an earlier release sent stays');
   const cand = spawnSync(process.execPath, [scopePath, 'candidates'], { cwd: f.repo, encoding: 'utf8' });
   assert.ok(!cand.stdout.includes(SCOPE), cand.stdout);
 });
@@ -670,7 +666,6 @@ test('with no remote configured every local item and the run root go, the remote
   const r = apply(f, inv(f, { extra: [] }).token, { extra: [] });
   assert.strictEqual(r.status, 0, r.out + r.err);
   assert.ok(lineFor(r, 'remote not-reached'));
-  assert.ok(lineFor(r, 'run-state not-reached'));
   assert.ok(!fs.existsSync(f.root));
   assert.ok(!refExists(f.repo, `refs/heads/${BRANCH}`));
 });
@@ -876,14 +871,11 @@ function shimEnv(f, body) {
   return { ...process.env, PATH: `${shim}${path.delimiter}${process.env.PATH}` };
 }
 
-test('a local seen ref whose read fails with a non-1 exit is listed unknown, not dropped', () => {
+test('a local scope branch whose read fails with a non-1 exit is listed unknown, not dropped', () => {
   const f = fixture();
-  const tip = git(['rev-parse', `refs/heads/${BRANCH}`], f.repo);
-  const seen = `refs/superdev-seen/${crypto.createHash('sha1').update('origin').digest('hex').slice(0, 12)}/${SCOPE}`;
-  git(['update-ref', seen, tip], f.repo);
-  const env = shimEnv(f, `case "$*" in *superdev-seen*) echo corrupt >&2; exit 128;; esac`);
+  const env = shimEnv(f, `case "$*" in rev-parse*"refs/heads/${BRANCH}"*) echo corrupt >&2; exit 128;; esac`);
   const r = abandonCall(f, 'inventory', ['--root', f.root, '--base', 'main', '--remote', 'origin'], { env });
-  const item = find(r, 'run-state-seen');
+  const item = find(r, 'scope-branch');
   assert.ok(item, r.out);
   assert.ok(item.slice(3).some((m) => m.startsWith('unknown')), r.out);
 });
@@ -1090,7 +1082,6 @@ test('an unreadable code-management.md with no --remote refuses the inventory an
   assert.strictEqual(a.status, 1, a.out);
   assert.match(a.err, /cannot be read \(EISDIR\)/);
   assert.ok(fs.existsSync(f.root) && fs.existsSync(f.scopetree), 'the run root and its scopetree stay');
-  assert.strictEqual(git(['ls-remote', 'origin', `refs/superdev/${SCOPE}`], f.repo).length > 0, true, 'the run-state ref stays on the remote');
   const d = detour(f);
   const t = abandonCall(f, 'inventory', ['--base', 'main', '--intent-file', '.superdev/brainstorm/x.md', '--prototype', 'prototype/y']);
   assert.strictEqual(t.status, 1, t.out);
@@ -1098,22 +1089,19 @@ test('an unreadable code-management.md with no --remote refuses the inventory an
   assert.ok(fs.existsSync(d.intent), 'the intent file stays');
 });
 
-test('with an explicit --remote an unreadable code-management.md still inventories, and lists the run-state ref unknown naming the failure', () => {
+test('with an explicit --remote an unreadable code-management.md still inventories, and reports nothing about the document', () => {
   const f = fixture();
   unreadableDoc(f);
   const r = inv(f);
   assert.strictEqual(r.status, 0, r.err);
   assert.ok(find(r, 'scope-remote', 'origin'), 'the explicit remote is read');
-  const state = find(r, 'run-state-ref');
-  assert.ok(state, 'the run-state ref is listed, never dropped');
-  assert.match(state[3], /^unknown docs\/agents\/code-management\.md cannot be read \(EISDIR\)$/);
+  assert.doesNotMatch(r.out, /code-management|run-state/, r.out);
 });
 
-test('no code-management.md and no --remote keeps the no-remote inventory: no remote branch and no run-state ref', () => {
+test('no code-management.md and no --remote keeps the no-remote inventory: no remote branch', () => {
   const f = fixture();
   fs.rmSync(path.join(f.repo, 'docs'), { recursive: true });
   const r = inv(f, { extra: [] });
   assert.strictEqual(r.status, 0, r.err);
   assert.strictEqual(find(r, 'scope-remote'), undefined);
-  assert.strictEqual(find(r, 'run-state-ref'), undefined);
 });
