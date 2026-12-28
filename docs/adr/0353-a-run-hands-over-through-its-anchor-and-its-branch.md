@@ -19,7 +19,8 @@ published run state on the scope anchor carried local paths too, in the notes of
    local run root. A run adopted on another machine starts a new trace.
 2. Implement copies its Definition-of-Done ticks to the anchor when it ends or stops, through the anchor sync. A slice
    merge writes `dod.md` alone, as under ADR 0206. On a line that both copies note, the local `dod.md` wins at a
-   resume, because the anchor can hold the note of an earlier stop.
+   resume, because the anchor can hold the note of an earlier stop. Where several local lines carry an anchor line's
+   criterion, the one with its tag decides.
 3. The interfaces a merged slice decided are written in the body of that slice's merge commit. A resume rebuilds
    `interfaces.md` from the log of the scope branch.
 4. `scope.js` replaces the checkout's path and the home directory with a placeholder in every ledger note and

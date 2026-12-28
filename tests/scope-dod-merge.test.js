@@ -77,3 +77,10 @@ test('#ambiguous-noteless: a noteless local line counts among the lines that pai
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), anchor);
 });
 
+
+test('#own-tag: of two local lines with one criterion, the one with the anchor line\'s tag decides, noted or not.', () => {
+  fs.writeFileSync(dod, '- [x] works — 01 — met: a\n- [ ] works — 02\n');
+  const r = merge('- [ ] works — 01\n- [ ] works — 02\n');
+  assert.ok(r.ok, r.err);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — 01 — met: a\n- [ ] works — 02\n');
+});
