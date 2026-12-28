@@ -111,3 +111,13 @@ test('a merge into the integration branch is read before and after that branch i
   git(f.repo, 'branch', '-q', '-D', 'integration/demo');
   assert.deepStrictEqual(f.rebuild(), before);
 });
+
+test('a slice line inside a block names no slice and adds no section', () => {
+  const f = fresh();
+  f.slice('01', ['Merged slice: slice/demo/02', '- `a(x)` reads x']);
+  // A merge whose only slice line stands in its block names none.
+  f.merge('topic', 'chore(demo): merge topic\n\nInterfaces decided:\nMerged slice: slice/demo/03\nEnd of interfaces.\n');
+  const { out, text } = f.rebuild();
+  assert.deepStrictEqual(out, ['merged 01']);
+  assert.strictEqual(text, '# Interfaces — demo\n\n## 01\nMerged slice: slice/demo/02\n- `a(x)` reads x\n');
+});
