@@ -88,3 +88,16 @@ test('An adopt whose trace cannot be read is refused and writes no ledger.', () 
     f.end();
   }
 });
+
+test('A trace removed after the adopt takes the boundary with it: the first full run made then is accepted.', () => {
+  const f = ranFull('true', 'green');
+  try {
+    adopt(f);
+    fs.rmSync(f.traceFile);
+    assert.strictEqual(f.verb(['full']).status, 0);
+    const r = reusable(f);
+    assert.strictEqual(r.status, 0, r.stderr);
+  } finally {
+    f.end();
+  }
+});
