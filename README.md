@@ -143,7 +143,7 @@ then closes the pull request and records as abandoned and deletes the branches, 
 through `submitted`, and a merged pull request goes to `/superdev:wrap-up` instead. An issue outside any planned feature is closed as abandoned, and nothing else changes.
 
 A command that takes an issue accepts `#12`, `12`, `owner/repo#12`, an issue URL, or a Jira key in any case. Give
-`/superdev:plan` or `/superdev:brainstorm` an ordinary issue to start from its text.
+`/superdev:plan` or `/superdev:brainstorm` an ordinary issue to start from its text. `/superdev:wrap-up` closes that issue once the feature has shipped.
 
 Small work of any kind, a bug fix included, can leave the chain. Work is small when nothing about it is undecided and one
 review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm

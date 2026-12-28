@@ -39,7 +39,7 @@ step makes, creating issues and writing anchor lines, live in `docs/agents/issue
   - `**Blocked by feature:** #<n>`, the anchor dependency: another feature's scope anchor.
   - `**Deploy:** <target>[, <target>]` or `**Deploy:** none`: `docs/agents/deployment.md`'s targets.
   - `**Repairs:** #<n>`: the scope anchor of the feature this one repairs. It blocks nothing.
-  - `**Absorbs:** #<n>[, #<n>]`: every open triage record the scope absorbed. It blocks nothing.
+  - `**Absorbs:** #<n>[, #<n>]`: every open record the scope absorbed. It blocks nothing.
   - `**Intent:** #<n>[, #<n>]`: every intent record a plan of this feature was seeded from. It blocks nothing.
   - `**Structural:** yes — <reason>` or `**Structural:** no — <reason>`: the plan's structural verdict. Every plan
     writes it, an anchor without it reads as unjudged, and it blocks nothing.

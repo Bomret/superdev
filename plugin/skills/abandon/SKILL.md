@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Applies to every start. You drop one target the operator no longer wants: you resolve it, show the whole inventory, ask once, run the backend half, then the local verb. You dispatch no subagent and commit nothing to base. The operator typed the command, and no other start exists: the skill carries `disable-model-invocation: true`, so the Skill tool cannot reach it.
 
-- **Abandon**, **Scope anchor**, **Intent record**, **Absorbed triage record**, **Prototype detour**: `CONTEXT.md`. ADR 0288 owns why abandon is built this way.
+- **Abandon**, **Scope anchor**, **Intent record**, **Absorbed record**, **Prototype detour**: `CONTEXT.md`. ADR 0288 owns why abandon is built this way.
 - **A lone record**: a triage record or a plain issue, by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names` (ADR 0351).
 - **Run root**: `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`.
 - **The verb**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon`. Its `inventory` and `apply` subverbs own the local items, the item lines and marks, the outcome lines, and the exits (INV-0211, `lib/abandon.js`'s header). Print what it prints and restate none of it.
@@ -52,7 +52,7 @@ Applies once the target resolved. Build the whole inventory and show it in full 
 - **A parent in the text** (`scope-mode.md`'s rule of that name) → the text, with a line saying that the record it names stays as it is.
 - **Children**, on a store with a native parent link → each open record **List feature slices** returns for it, listed as staying open.
 - **A live run of its own**, for one reported as legacy → where the slug of the label that rule names holds a run root with a `ledger.md`, stop before the question, name `/superdev:abandon <slug>`, and change nothing.
-- **An open anchor absorbs it**, a triage record alone → the anchor whose **Read an anchor's Absorbs line** names it, found through **List the candidates**. A listing or a line that cannot be read is said in one line.
+- **An open anchor absorbs it** → the anchor whose **Read an anchor's Absorbs line** names it, found through **List the candidates**. A listing or a line that cannot be read is said in one line.
 
 **The backend items, for a run.**
 

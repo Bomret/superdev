@@ -6,6 +6,9 @@
 intent file, an intent record, or a run, and
 [ADR 0332](0332-a-feature-is-identified-by-its-scope-anchors-reference.md), whose reference rule covered features alone.
 
+**Amended by:** [ADR 0352](0352-plan-absorbs-a-plain-issue.md), which has plan absorb a plain issue as it absorbs a
+triage record.
+
 **Context.** `/superdev:abandon #35` refused an open issue. A migration had left its parent as text, so the issue
 carried no type label, no Scope line, and no parent link. The other commands differed too. Plan compared a reference
 only with open triage and intent records, in one spelling. Status and publish-kb took a slug alone, and document took

@@ -542,7 +542,7 @@ Paths: plugin/skills/status/SKILL.md
 
 Class: process
 Concepts: Untriaged item, Backlog survey
-Statement: No superdev surface acts on an untriaged item. The backlog survey lists it, and only a human turns it into a plan or closes it.
+Statement: No superdev surface acts on an untriaged item a human did not choose. The backlog survey lists it. `/superdev:plan` absorbs one only as INV-0151 states, and `/superdev:abandon` closes one only when the operator names it.
 Breaks: silently
 Check: none — no pin exists today
 Paths: plugin/skills/status/SKILL.md
@@ -1118,8 +1118,8 @@ Paths: plugin/references/store-records.md, plugin/references/scope-mode.md, plug
 ### INV-0151
 
 Class: process
-Concepts: Absorbed triage record, Triage record, Scope anchor
-Statement: `/superdev:plan` absorbs a triage record only when the operator picks it or the plan's argument names it exactly (ADR 0337). Only `/superdev:wrap-up` closes an absorbed record, and only once its citing criterion's verdict is met or the operator chose to close it. On a shared anchor, a repository's wrap-up closes an absorbed record only when its citing criterion is that repository's own line. The wrap-up that closes the anchor closes every absorbed record still open by the same verdict rule and reads a sibling's line from the anchor body (ADR 0285). A run that resolves a deferred finding closes only a record whose provenance names its own scope anchor and that no open scope anchor absorbs. A run that resolves a related defect closes the record its `**Related:**` bullet names, whatever that record's provenance, unless an open scope anchor absorbs it. In both cases a read of the record or of an Absorbs line that fails or is denied leaves the record open (ADR 0144, ADR 0145, ADR 0325, ADR 0337).
+Concepts: Absorbed record, Triage record, Scope anchor
+Statement: `/superdev:plan` absorbs a triage record or a plain issue only when the operator picks it, or the plan's argument or its picked intent's source line names it exactly (ADR 0337, ADR 0352). Only `/superdev:wrap-up` closes an absorbed record, and only once its citing criterion's verdict is met or the operator chose to close it. On a shared anchor, a repository's wrap-up closes an absorbed record only when its citing criterion is that repository's own line. The wrap-up that closes the anchor closes every absorbed record still open by the same verdict rule and reads a sibling's line from the anchor body (ADR 0285). A run that resolves a deferred finding closes only a record whose provenance names its own scope anchor and that no open scope anchor absorbs. A run that resolves a related defect closes the record its `**Related:**` bullet names, whatever that record's provenance, unless an open scope anchor absorbs it. In both cases a read of the record or of an Absorbs line that fails or is denied leaves the record open (ADR 0144, ADR 0145, ADR 0325, ADR 0337).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/skills/plan/SKILL.md, plugin/skills/wrap-up/SKILL.md, plugin/skills/review/SKILL.md, plugin/references/review-scope-*.md, plugin/references/implement-full.md, plugin/references/implement-full-fix-cycle.md
@@ -1379,7 +1379,7 @@ Paths: plugin/references/doc-pass.md, plugin/agents/doc-writer.md, plugin/skills
 ### INV-0189
 
 Class: process
-Concepts: Absorbed triage record, Scope anchor, Definition of Done (DoD), Release-risk criterion
+Concepts: Absorbed record, Scope anchor, Definition of Done (DoD), Release-risk criterion
 Statement: Before ship, every entry on a scope anchor's Absorbs line is cited as `(triage <reference>)` by exactly one Definition-of-Done criterion, and every such citation names an entry on that line. The Definition of Done carries a `Reachable:` criterion and `Release risk:` criteria naming all four release-risk categories. `/superdev:plan` refuses to write an anchor that breaks this, and a scope review of one holds the stage with an `**Unresolved:**` entry per problem. Both read it through `scope.js dod-check`, never by their own judgement (ADR 0233). `/superdev:plan` also refuses to write an anchor without exactly one Structural line, outside the checklist, reading yes or no with a reason, through `scope.js dod-check --plan`. The scope review never requires that line, so an anchor planned before it existed passes (ADR 0331).
 Breaks: silently
 Check: the `scope.js dod-check` suite

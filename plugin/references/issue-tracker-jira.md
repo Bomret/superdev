@@ -168,7 +168,7 @@ Each names one relation, never mixed with another or with the "is blocked by" is
 | `**Blocked by feature:**` | `<blocker-key>` | the feature this one waits for |
 | `**Deploy:**` | `<target>[, <target>]` in the operator's answer order, or `none`; on a shared anchor `**Deploy (<component>):**`, one line per repository | `docs/agents/deployment.md`'s targets |
 | `**Repairs:**` | `<original-key>` | the scope anchor of the feature this one repairs; blocks nothing |
-| `**Absorbs:**` | `<key>[, <key>]` | every open triage record the scope absorbed; blocks nothing |
+| `**Absorbs:**` | `<key>[, <key>]` | every open record the scope absorbed; blocks nothing |
 | `**Intent:**` | `<key>[, <key>]` | every intent record a plan of this feature was seeded from; blocks nothing |
 | `**Structural:**` | `yes — <reason>` or `no — <reason>` | the plan's structural verdict; every plan writes it, an anchor without it reads as unjudged; blocks nothing |
 | `**Scope:**` | `<type>/<slug>` | the feature's **Scope name**; every plan writes it beside the anchor's type label; blocks nothing |

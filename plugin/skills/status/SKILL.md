@@ -160,12 +160,12 @@ Applies to every open anchor, triage record, intent record, running, stranded, `
 | `elsewhere` | an open anchor with no run root whose snapshot stage is past `planned` and short of `shipped` | `elsewhere: <stage>, step <step>` — finish the run on the machine that holds it, or, when none does, `/superdev:implement <anchor reference>`, which adopts it |
 | `claimed` | an open anchor with no run root or a matched run root at `planned`, claimed by someone else (`## Claims`) | `claimed by <assignees> — theirs; /superdev:implement asks before taking it over` |
 | `waiting` | an anchor dependency it records is unsatisfied (`${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *The anchor dependency*); a native outside blocker on the anchor reads `open` or `abandoned` (*Outside blocker* there), none reading `unreadable`; or a `closed` run root over an open shared anchor while another repository's slice under it is open, or while every slice is closed and a Definition-of-Done line on the anchor is unsettled | the anchor it waits on; for a blocker closed as abandoned, `waits on <blocker> — abandoned; edit its Blocked by feature line`; for each native outside blocker, `waits on <repository>#<number>`, and for an abandoned one `waits on <repository>#<number> — abandoned; remove the relation on the host`; for a shared anchor with an open slice, `waits on <components> — open slices there`, naming each component with an open slice; for one with only unsettled lines, `waits on <owners> — unsettled lines`, naming each unsettled line's owner |
-| `absorbed` | a triage record an open anchor's Absorbs line names | the absorbing anchor's own next step, naming that anchor; for a `claimed` absorbing anchor, its claim, with no `/superdev:implement` |
+| `absorbed` | a triage record or an untriaged item an open anchor's Absorbs line names | the absorbing anchor's own next step, naming that anchor; for a `claimed` absorbing anchor, its claim, with no `/superdev:implement` |
 | `needs planning` | a triage record no open anchor's Absorbs line names, or an anchor that is neither itself a slice nor has slices beneath it, in this repository or, for a root under another recorded sibling's component, in that sibling | for a triage record, `/superdev:plan` with the record's title in double quotes as its argument, which names the record to plan; for an anchor, `/superdev:plan`; for a root under another sibling's component with no slice, `/superdev:plan` in that sibling's checkout (the path `scope.js siblings` printed, else its component name) |
 | `intent` | an open intent record | `/superdev:plan` — it offers the record |
 | `unreleased` | an anchor with no release signal (store document's `## Release`) | a release decision |
 | `ready` | every remaining anchor: released, dependencies and native outside blockers satisfied, and no run root or a matched run root at `planned` | `/superdev:implement <anchor reference>`; for an anchor whose slices span two or more components, sibling-only or not, per `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md` → *A shared anchor*'s **The route.** bullet, `/superdev:conduct <anchor reference>`, the components read from `docs/agents/issue-tracker.md`'s **List an anchor's slices in every repository**, made only for an anchor on this row and only with a Repository component configured (the call missing: route from the own-component listing, with one gap line above the table naming `/superdev:setup`); for a sibling-only anchor under one component, `/superdev:implement <anchor reference>` in that repository's checkout (the path `scope.js siblings` printed, else its component name) |
-| `untriaged` | an open store record the store document's `## Untriaged item` rule reads as untriaged | read it — a human decides |
+| `untriaged` | an open store record the store document's `## Untriaged item` rule reads as untriaged | read it; `/superdev:plan <reference>` plans it — a human decides |
 
 ## Shipped routing
 
@@ -176,7 +176,7 @@ Applies to an open anchor over a `shipped` run root or a `shipped` snapshot. Rou
 
 ## Absorbed records
 
-Applies to every triage record. Read every open anchor's Absorbs line through the store's `## Scope anchor` **Read an anchor's Absorbs line** call once per survey, and reuse it. A record an open anchor names is `absorbed`, and its row names every anchor that names it.
+Applies to every triage record and untriaged item. Read every open anchor's Absorbs line through the store's `## Scope anchor` **Read an anchor's Absorbs line** call once per survey, and reuse it. A record an open anchor names is `absorbed`, and its row names every anchor that names it.
 
 ## Claims
 
@@ -215,7 +215,7 @@ Applies to the report after the ledger report. Print one line naming the local t
 | #440 | offline sync | intent | intent record → `/superdev:plan` |
 | #350 | old importer | legacy | add `type:feat` and `**Scope:** feat/old-importer` to #350, or `/superdev:abandon #350` and re-plan |
 | #355 | search indexer | blocked | Scope `feat/Search_Indexer!` fails the scope-slug rule — fix the Scope line of #355 |
-| #421 | flaky login on mobile | untriaged | 3d old — read it |
+| #421 | flaky login on mobile | untriaged | 3d old — read it, then `/superdev:plan #421` |
 
 - **Every item.** Every item `## Buckets` names appears as a row.
 - **One row per scope.** A scope with a run root is one row carrying its stage, and its slice detail stays in the ledger report.

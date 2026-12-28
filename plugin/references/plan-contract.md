@@ -356,7 +356,7 @@ label whose change type differs from the value's `<type>`.
 
 ### The Absorbs line
 
-**The Absorbs line.** Applies to an anchor whose scope absorbed open triage records. It reads `**Absorbs:** #<n>[,
+**The Absorbs line.** Applies to an anchor whose scope absorbed open triage records or plain issues. It reads `**Absorbs:** #<n>[,
 #<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**.
 
 - `/superdev:plan` writes it when the plan absorbs records. An append that absorbs more revises the line in place.

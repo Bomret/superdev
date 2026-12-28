@@ -18,7 +18,7 @@ You are the **step agent** (CONTEXT.md) of `/superdev:wrap-up`: you check that a
 - **`<run-root>`**: the `run root:` field. The main loop resolved the scope before it dispatched you, so `<scope>` is the slug of that run root.
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`. An `--unattended` dispatch carries afk consent, which the main loop checked.
 - **Settled line**: a `settled` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root>`. Where `dod.md` is missing the verb refuses, and an anchor line is settled by `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`.
-- **Absorbed record**: a triage record the anchor's Absorbs line names.
+- **Absorbed record**: a triage record or a plain issue the anchor's Absorbs line names.
 - **Citing criterion**: the Definition-of-Done criterion whose text carries `(triage <reference>)` for an absorbed record, the form `/superdev:plan` writes. Any other mention of the reference is no citation, one in a verdict note included.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.

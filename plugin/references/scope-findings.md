@@ -133,7 +133,7 @@ capability the Definition of Done never named is a **deferred finding** (INV-025
 - a **guard-rail remedy**: a case in an existing test suite, a case or row for an existing drift check, or a prose fix
   that makes shipped text agree with a rule the repository already states;
 - a later instance of a failure-mode class a Definition-of-Done criterion names;
-- a finding that plainly states the same defect as a triage record this run's scope anchor absorbs.
+- a finding that plainly states the same defect as a record this run's scope anchor absorbs.
 
 **Deferring a finding.** Applies to every finding that defers. Run these steps in order.
 
