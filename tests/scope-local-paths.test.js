@@ -148,3 +148,47 @@ test('a second degraded add of the same raw text adds no bullet, the first from 
   execFileSync('git', ['worktree', 'remove', '--force', scopetree], { cwd: checkout });
   assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated('saw [checkout]/src/a.js')]);
 });
+
+// Writes `bullets` under `**<name>:**` as an earlier release stored them, their paths included.
+const storeBullets = (R, name, bullets) => {
+  const file = path.join(R[1], 'ledger.md');
+  const text = fs.readFileSync(file, 'utf8').replace(/^(\*\*Stage:\*\*.*)$/m, `$1\n**${name}:**\n${bullets.map((b) => `- ${b}`).join('\n')}`);
+  fs.writeFileSync(file, text);
+};
+
+for (const name of ['Deferred', 'Related']) {
+  const verb = name.toLowerCase();
+  test(`${verb} resolve removes a bullet given the first text, the stored text, or a bullet stored with its path`, () => {
+    const R = freshRun();
+    for (const given of [() => raw(), () => dated(stored), () => dated(raw())]) {
+      ok([verb, 'add', raw(), ...R]);
+      ok([verb, 'resolve', '-', ...R], given() + '\n');
+      assert.deepStrictEqual(bulletsUnder(R, name), [], given());
+    }
+    for (const given of [raw(), dated(stored), dated(raw())]) {
+      storeBullets(R, name, [dated(raw()), 'another (2026-01-01)']);
+      ok([verb, 'resolve', given, ...R]);
+      assert.deepStrictEqual(bulletsUnder(R, name), ['another (2026-01-01)'], given);
+      ok([verb, 'resolve', 'another (2026-01-01)', ...R]);
+    }
+    ok([verb, 'add', 'plain text', ...R]);
+    assert.ok(!call([verb, 'resolve', 'plain text', ...R], '', checkout).ok, 'a text without a path still needs the date');
+  });
+}
+
+test('degraded add matches a bullet stored with its path', () => {
+  const R = freshRun();
+  storeBullets(R, 'Degraded', [dated(raw())]);
+  ok(['degraded', 'add', raw(), ...R]);
+  assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated(raw())]);
+});
+
+test('get denials counts a denial whose text held a path, and publish prints no local path', () => {
+  const R = freshRun();
+  ok(['degraded', 'add-denial', raw(), ...R]);
+  ok(['unresolved', 'add', raw(), ...R]);
+  assert.strictEqual(ok(['get', 'denials', ...R]).trim(), '1');
+  const published = ok(['publish', ...R]);
+  assert.ok(published.includes(stored), published);
+  assert.ok(!published.includes(base), published);
+});
