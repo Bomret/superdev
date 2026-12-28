@@ -1,0 +1,81 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `interfaces` verb (ADR 0353): `<run-root>/interfaces.md` rebuilt from the slice
+// merges the scope branch and a local `integration/<scope>` hold over a range. Each case runs the real CLI in a child
+// process from a copy of one fixture repository.
+
+const { test, after } = require('node:test');
+require('./fixture-git');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { copyFixture, templateOnce } = require('./fixture-git');
+const { scopePath, sliceJson } = require('./scope-setup');
+const { spawnDecided } = require('./spawn-verdict');
+
+const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
+
+// main: one commit. feat/demo: cut from it and checked out. A run root `demo` at `implementing`.
+const template = templateOnce((dir) => {
+  git(dir, 'init', '-q', '-b', 'main');
+  fs.writeFileSync(path.join(dir, 'a.txt'), '1\n');
+  git(dir, 'add', '.');
+  git(dir, 'commit', '-q', '-m', 'c1');
+  git(dir, 'switch', '-q', '-c', 'feat/demo');
+  const root = path.join(dir, '.superdev', 'scopes', 'demo');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'dod.md'), '## Definition of Done\n\n- [ ] The first thing holds — #1\n');
+  const r = spawnSync(process.execPath, [scopePath, 'init', 'feat/demo', 'implementing'], { cwd: dir, input: sliceJson, encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, 'fixture init: ' + r.stderr);
+}, 'scope-interfaces-');
+
+const made = [];
+after(() => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+// The message of a slice merge: the slice line, then the block, where `lines` holds any interface.
+const sliceMessage = (id, lines, scope = 'demo') =>
+  [`feat(${scope}): merge slice ${id}`, '', `Merged slice: slice/${scope}/${id}`, ...(lines.length ? ['', 'Interfaces decided:', ...lines, 'End of interfaces.'] : []), ''].join('\n');
+
+const fresh = () => {
+  const repo = copyFixture(template(), 'scope-interfaces-case-');
+  made.push(repo);
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  const file = path.join(root, 'interfaces.md');
+  const base = git(repo, 'rev-parse', 'main');
+  let n = 0;
+  // Cuts `branch` from the checked-out branch, commits one new file on it, and merges it back with `message`.
+  const merge = (branch, message, { keep = false } = {}) => {
+    const into = git(repo, 'branch', '--show-current');
+    git(repo, 'switch', '-q', '-c', branch);
+    fs.writeFileSync(path.join(repo, `f${++n}.txt`), `${n}\n`);
+    git(repo, 'add', `f${n}.txt`);
+    git(repo, 'commit', '-q', '-m', `work ${n}`);
+    git(repo, 'switch', '-q', into);
+    git(repo, 'merge', '-q', '--no-ff', '-m', message, branch);
+    if (!keep) git(repo, 'branch', '-q', '-D', branch);
+  };
+  const slice = (id, lines, opts) => merge(`slice/demo/${id}`, sliceMessage(id, lines), opts);
+  const run = ({ rangeBase = base, env } = {}) =>
+    spawnDecided(process.execPath, [scopePath, 'interfaces', '--root', root, '--base', rangeBase], { cwd: repo, encoding: 'utf8', env: env || process.env }, 'scope.js interfaces');
+  // The verb's output lines and the file it wrote.
+  const rebuild = () => {
+    const r = run();
+    assert.strictEqual(r.status, 0, 'interfaces exits 0: ' + r.stderr);
+    return { out: r.stdout.split('\n').filter(Boolean), text: fs.readFileSync(file, 'utf8') };
+  };
+  return { repo, root, file, merge, slice, run, rebuild };
+};
+
+test('two merged slices rebuild in merge order, whatever the file held, and a second run changes nothing', () => {
+  const f = fresh();
+  f.slice('02', ['- `b()` returns a list', '- `c.js` owns the parsing']);
+  f.slice('01', ['- `a(x)` reads x']);
+  fs.writeFileSync(f.file, 'a hand-written line\n');
+  const first = f.rebuild();
+  assert.strictEqual(first.text, '# Interfaces — demo\n\n## 02\n- `b()` returns a list\n- `c.js` owns the parsing\n\n## 01\n- `a(x)` reads x\n');
+  assert.deepStrictEqual(first.out, ['merged 02', 'merged 01']);
+  assert.deepStrictEqual(f.rebuild(), first);
+});

@@ -1,0 +1,52 @@
+'use strict';
+
+// interfaces.js: the `interfaces` verb, which rebuilds `<run-root>/interfaces.md` from the interface blocks of the
+// scope's slice merge commits (ADR 0353; the block's form is `references/commit-messages.md`'s `## A slice merge's body`).
+
+const path = require('path');
+const { fail } = require('./refusal.js');
+const { localRead, refuseKilled } = require('./git-spawn.js');
+const { readLines, getHeader } = require('./ledger.js');
+const { writeFileAtomic } = require('./atomic-write.js');
+
+const OPEN = 'Interfaces decided:';
+const CLOSE = 'End of interfaces.';
+
+// A git read that must answer: any other end refuses, so a failed read never reads as "nothing there" (INV-0009).
+function read(args, cwd) {
+  const result = localRead(args, cwd, { maxBuffer: 1 << 28 });
+  refuseKilled(args[0], result);
+  if (result.status !== 0) fail(`interfaces: git ${args[0]} failed — interfaces.md is left as it was`);
+  return result.stdout;
+}
+
+// The slice id a merge message names above its block, or null, and the block's lines. A block without its closing
+// line is no block.
+function parseMessage(message, scope) {
+  const lines = message.split('\n').map((l) => l.trimEnd());
+  const open = lines.indexOf(OPEN);
+  const prefix = `Merged slice: slice/${scope}/`;
+  const named = lines.slice(0, open < 0 ? lines.length : open).find((l) => l.startsWith(prefix));
+  const close = open < 0 ? -1 : lines.indexOf(CLOSE, open + 1);
+  return {
+    id: named ? named.slice(prefix.length) : null,
+    block: close < 0 ? [] : lines.slice(open + 1, close).filter((l) => l !== ''),
+  };
+}
+
+function verbInterfaces(cwd, root, base) {
+  const scope = path.basename(root);
+  const branch = getHeader(readLines(root), 'Branch');
+  if (!branch) fail('interfaces: the ledger records no branch');
+  const log = read(['log', '-z', '--topo-order', '--reverse', '--merges', '--no-show-signature', '--encoding=UTF-8', '--format=%B', `${base}..refs/heads/${branch}`, '--'], cwd);
+  const sections = new Map();
+  for (const message of log.split('\0')) {
+    const { id, block } = parseMessage(message, scope);
+    if (id !== null && block.length) sections.set(id, block);
+  }
+  const text = [`# Interfaces — ${scope}`, ...[...sections].map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
+  writeFileAtomic(path.join(root, 'interfaces.md'), text);
+  for (const id of sections.keys()) console.log(`merged ${id}`);
+}
+
+module.exports = { verbInterfaces };

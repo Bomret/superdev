@@ -100,6 +100,7 @@ function usage() {
     '                                     `issue-tracker.siblings` entry is named on stderr and reads `absent`;',
     '                                     an info.json that is not valid JSON is named on stderr and every path',
     '                                     reads `absent`',
+    '  interfaces --base <range base>   --root <run-root>   rewrites interfaces.md from the interface blocks of the slice merges on the scope branch, and on a local integration/<scope>; prints merged <id> per slice merge',
     '  publish --root <run-root>          prints the ledger as one "## Run state" section on stdout',
     '  adopt [--shipped] --root <run-root>   stdin: a whole anchor body; extracts and writes the section;',
     '                                     --shipped adopts a "shipped" payload, and refuses every other stage',

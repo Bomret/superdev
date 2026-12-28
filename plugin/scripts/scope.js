@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -53,6 +53,7 @@ const libSourceSet = () => require('../lib/source-set.js');
 const libPush = () => require('../lib/push.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
 const libDodMerge = () => require('../lib/dod-merge.js');
+const libInterfaces = () => require('../lib/interfaces.js');
 const libPlanOpen = () => require('../lib/plan-open.js');
 const libDiscard = () => require('../lib/discard.js');
 const libAbandon = () => require('../lib/abandon.js');
@@ -158,7 +159,7 @@ function writtenRoot(verb, args) {
   const at = args.indexOf('--root');
   if (at < 0) return null;
   const rest = args.filter((_, i) => i !== at && i !== at + 1);
-  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line'].includes(verb)
+  const writes = ['stage', 'step', 'slice', 'degraded', 'unresolved', 'deferred', 'related', 'minors', 'pr', 'adopt', 'dod-merge', 'dod-line', 'interfaces'].includes(verb)
     || (verb === 'docs' && rest[0] !== 'fresh')
     || ((verb === 'deploy' || verb === 'base') && rest[0] === 'set')
     || (verb === 'consent' && ['pending', 'quote', 'withdraw'].includes(rest[0]))
@@ -484,6 +485,15 @@ function run(argv, cwd, stdinJson) {
     case 'prototype': {
       if (args[0] !== 'push') fail('prototype: expected "push"\n' + libUsage().usage());
       libPrototypeBranch().verbPrototypePush(cwd, args.slice(1));
+      break;
+    }
+    // Reads the ledger's branch and git, and writes interfaces.md alone (ADR 0353).
+    case 'interfaces': {
+      const root = path.resolve(cwd, takeRoot(args));
+      const base = libOptions().takeOption(args, '--base');
+      if (!base) fail('interfaces needs --base <range base>');
+      if (args.length) fail(`interfaces: unrecognized argument "${args[0]}"`);
+      libInterfaces().verbInterfaces(cwd, root, base);
       break;
     }
     // dod-merge writes dod.md alone: no ledger, no store call (references/dod-ticks.md, ADR 0206).
