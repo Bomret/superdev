@@ -64,7 +64,7 @@ runs the declared complete selector's command over the paths changed since `<ref
 records one `run` record with the command's own exit status however the call is piped, redirected, backgrounded, or wrapped. `test focused`
 and `test whole` are refused with a message naming `test path` and `test full`, run nothing, and write no record.
 
-- **Secrets.** A test command is recorded as typed and pushed with the run state. Keep a secret in the environment.
+- **Secrets.** A test command is recorded as typed in the run trace. Keep a secret in the environment.
 - **Trimming output.** Pipe the runner into `tail`, or redirect it to a file outside the working tree, such as one
   from `mktemp` under `$TMPDIR`, and read the file afterwards. A redirect into the working tree leaves an untracked
   file, and on a passing run it also records an implementation edit.

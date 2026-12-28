@@ -61,7 +61,7 @@ function usage() {
     '                                     matching nothing says so (read-only)',
     '  test full|timing                   runs the configured command, records the run the command\'s own exit status makes',
     '                                     (timing: the `## Timing command` span; it also prints `test: timing ran <ms> ms` on stderr)',
-    '  test path <file>… -- <command>     runs the command as given from the current directory, recorded as a file run naming the files; the command is recorded as typed and pushed with the run state, so a secret belongs in the environment',
+    '  test path <file>… -- <command>     runs the command as given from the current directory, recorded as a file run naming the files; the command is recorded as typed in the run trace, so a secret belongs in the environment',
     '  test path --listed <ref> <file>… -- <command>   runs the command as given over the files a `test files --since <ref>` listing',
     '                                     printed, appending nothing; recorded as a file run naming them, marked `since: <ref>`, so the',
     '                                     suite-record carry reads it as naming no file. --listed stands first; refuses a ref that is',

@@ -119,8 +119,8 @@ function reusablePass(runRoot, key) {
 // process holding the pipes closes them, after a normal end of the verb as after a dead one, so a process that outlives the verb
 // never meets a broken pipe the watcher chose.
 // `test path <file>… -- <command>` runs the command as given, from the current directory, against the test files its caller names,
-// and classifies nothing (ADR 0334). The record holds the files and the command as typed, which the run state
-// carries to the remote, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
+// and classifies nothing (ADR 0334). The record in the run trace holds the files
+// and the command as typed, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
 // simplicity: a command that changes its own process group escapes the group kill; upgrade: a cgroup or subreaper if one bites.
 async function verbTest(cwd, args) {
   const { locateStrict, treeState, relDir, isTestPath } = require('./run-tree.js');

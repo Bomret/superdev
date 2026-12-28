@@ -284,7 +284,7 @@ test('discard removes the sidecar with the run.', () => {
   assert.ok(!fs.existsSync(f.root), 'the run root and its sidecar are gone');
 });
 
-test('adopt keeps a local trace with its digest, and an adopted run with or without one reports no outside edit.', () => {
+test('adopt keeps a local trace with its digest, and an adopted run with one reports no outside edit.', () => {
   const f = fixture();
   write(f);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
@@ -299,14 +299,6 @@ test('adopt keeps a local trace with its digest, and an adopted run with or with
   assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no outside edit');
   assert.ok(JSON.parse(fs.readFileSync(side, 'utf8')).ledger, 'adopt sealed the ledger it rebuilt');
   assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no outside edit');
-  // With an empty run root, as on another machine.
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  writeDod(f.root);
-  const adopted = sc(f, ['adopt', '--root', f.root], body);
-  assert.strictEqual(adopted.status, 0, adopted.stderr);
-  assert.strictEqual(adopted.stderr, '', 'adopt reports no outside edit');
-  assert.ok(!fs.existsSync(traceFile(f)), 'adopt makes no trace');
-  assert.strictEqual(write(f).stderr, '', 'the verb after adopt reports no outside edit');
 });
 
 test('A sidecar an older release wrote, under its `trace` key, seals nothing: the first check reseals the trace and reports nothing.', () => {

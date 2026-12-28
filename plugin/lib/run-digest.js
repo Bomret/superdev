@@ -12,8 +12,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 // `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
 // that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
 // Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.
-// An unreadable sidecar reads as an empty one. The sidecar and its lock are never pushed with the run state.
-const SIDECAR = 'digest.json';
+// An unreadable sidecar reads as an empty one.const SIDECAR = 'digest.json';
 // `<run-root>/digest.lock` is created exclusively, holds its owner's token (`<pid>-<uuid>`), and is removed by that owner when it is
 // done. A holder keeps it for milliseconds. A waiter breaks it only when the process its token names is dead, or when it is older
 // than LOCK_STALE_MS, far above any hold; it waits for a live holder without a budget. A process that holds a root's lock and takes
