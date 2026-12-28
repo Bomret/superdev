@@ -271,8 +271,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    **Clean up and record.** Applies after every merge. Run these in order.
    1. Read the slice branch's tip with `git -C <run-root>/scopetree rev-parse slice/<scope>/<id>`.
    2. Run `git worktree remove <run-root>/slicetrees/<id>` and `git branch -D slice/<scope>/<id>`.
-   3. **Rebuild the interface file** as **Rebuild it** states.
-   4. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
+   3. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
       merged --root <run-root>`. A `behavior` slice adds `--range <base>..<tip>`, both full commits: `<base>` the
       commit its slice branch was cut from, `<tip>` the tip from item 1.
 
@@ -280,6 +279,9 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and
    write every tick it earns on `<run-root>/dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
    dod-line --root <run-root>`.
+
+   **Rebuild the interface file.** Applies after the ledger record and the tick: run **Rebuild it**. Only the next
+   dispatch reads the file, so a refusal there loses neither record.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge
