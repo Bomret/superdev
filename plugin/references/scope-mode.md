@@ -28,7 +28,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
 | `/superdev:review` | also `scope-branch.md`'s `## Bringing the scope branch to base` |
 | `/superdev:implement`, `/superdev:status`, `/superdev:submit-pr`, `/superdev:review` | `run-state.md`'s `## The ledger` |
 | `/superdev:implement`, `/superdev:review`, `/superdev:submit-pr`, on an empty argument | `scope-mode.md`'s `## Resolving an empty argument` |
-| every chain command that takes a feature, on a given argument | `scope-mode.md`'s `## Resolving an anchor reference` |
+| every command that resolves a reference to its feature, on a given argument | `scope-mode.md`'s `## Resolving an anchor reference` |
 | `/superdev:abandon`, `/superdev:plan`, `/superdev:brainstorm`, `/superdev:status`, `/superdev:publish-kb`, `/superdev:document`, `/superdev:review`, on a store reference | `scope-mode.md`'s `## What a reference names` |
 | `/superdev:plan`, for its own cut | `scope-branch.md`'s `## Cutting the scope branch` and `## Containment`; `scope-mode.md`'s `## The run lock` |
 
@@ -116,15 +116,19 @@ none it refuses with `No staged knowledge-base pages in this repo.`, in its own 
 
 ## What a reference names
 
-**The spelling.** Applies to every store reference a command is given. A reference is accepted in every spelling
-status matches: `#12`, `12`, `owner/repo#12`, an issue URL, and a Jira key in any case. Normalise it to the store's
-own short form (`#<n>`, or an upper-case Jira key) before any shell use. A reference that names another repository than
-the configured store's is refused, naming it.
+**The spelling.** Applies to every store reference a command is given. A reference is accepted as `#12`, `12`,
+`owner/repo#12`, an issue URL, or a Jira key in any case. Normalise it to the store's own short form (`#<n>`, or an
+upper-case Jira key) before any shell use.
+
+- **Another repository** → a reference that names another repository than the configured store's is refused, naming it.
+  `/superdev:plan` and `/superdev:brainstorm` instead read it as no store reference, so the argument stays their
+  ordinary text.
 
 **The kind.** Applies to every normalised reference whose record a command must tell apart. Read the record once
 through the store document's **Read a slice**. Its kind is the first of these that fits:
 
-1. **A pull request** → a record the store document's calls skip as one. It is no issue: refuse it, naming it.
+1. **A pull request** → the read carries a non-null `pull_request` field, or the record's URL is a pull-request URL.
+   A store without pull requests matches neither. A pull request is no issue: refuse it, naming it.
 2. **An intent record** or **a triage record** → it carries the signal the store document's `## Intent record` or
    `## Triage record` section states.
 3. **A feature's record** → the store document's **Resolve a reference** reaches a scope anchor from it.
@@ -140,9 +144,10 @@ command acts on the record it names.
 
 ## Resolving an anchor reference
 
-**The argument.** Applies to every chain command that takes a feature: `/superdev:implement`, `/superdev:conduct`,
-`/superdev:afk`, `/superdev:review`, `/superdev:submit-pr`, `/superdev:ship`, `/superdev:verify-ship`,
-`/superdev:wrap-up`, and `/superdev:abandon`. A feature is named by its scope anchor's reference
+**The argument.** Applies to every command that resolves a reference to its feature: `/superdev:implement`,
+`/superdev:conduct`, `/superdev:afk`, `/superdev:review`, `/superdev:document`, `/superdev:submit-pr`,
+`/superdev:ship`, `/superdev:verify-ship`, `/superdev:wrap-up`, `/superdev:abandon`, `/superdev:publish-kb`, and
+`/superdev:status`. A feature is named by its scope anchor's reference
 (`plan-contract.md`'s `## Scope name`), and the command resolves it to the **Scope name** before it builds a branch, a
 path, or a `scope.js` call. Run these steps in order, before any store or git call that writes.
 

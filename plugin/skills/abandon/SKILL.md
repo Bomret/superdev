@@ -47,7 +47,7 @@ Applies once the target resolved. Build the whole inventory and show it in full 
 
 **The local items.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon inventory --base <base>` with `--root <run-root> --session ${CLAUDE_SESSION_ID}` for a run, `--intent-file <path>` for a local intent file, or only `--prototype prototype/<slug>` and `--design-sketch <name>` flags for an intent record. An intent record that names no unshared prototype branch and no design sketch has no local items: run no inventory for it. One that names a design sketch alone still runs the inventory. Print the item lines and take the `token` line from the output of every inventory you run: its `apply` in §6 takes that token. Each mark it prints that means loss (`dirty`, `uncontained`, `loss`, `unknown`) stays on its line, and the question names it. A refusal ends the command and is printed as it is.
 
-**A lone record.** Applies to a lone record target. It has no local items, so run no inventory for it. List its reference, its title, and its assignees, with each of these that holds:
+**A lone record.** Applies to a lone record target. It has no local items, so run no inventory for it. List its reference, its title, and its assignees, the assignees read through the store document's `## Claim` **Read an issue's assignees** call, with each of these that holds:
 
 - **A parent in the text** (`scope-mode.md`'s rule of that name) → the text, with a line saying that the record it names stays as it is.
 - **Children**, on a store with a native parent link → each open record **List feature slices** returns for it, listed as staying open.

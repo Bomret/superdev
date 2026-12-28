@@ -22,6 +22,8 @@ parent link carries the same marks.
 4. Publish-kb, document, and review resolve a reference to its feature's run.
 5. A command that needs a planned feature names the record's kind and `/superdev:plan <reference>`.
 6. A failed read leaves the kind unknown and stops the command. Status alone prints the reason and goes on.
+7. A reference that names another repository than the configured store's is refused. Plan and brainstorm read it as
+   their ordinary text instead, so an upstream issue URL stays usable as a rough intent.
 
 **Considered options.**
 

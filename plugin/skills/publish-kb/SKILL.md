@@ -17,6 +17,10 @@ Applies to every start. You send a scope's **staged pages**, the knowledge-base 
 - **`sub_url`**: an optional key a `find` template may emit (the backend command contract).
 - **The local operator configuration**: `.superdev/info.json` in the main working tree. A `knowledge-base.` key stands under its `knowledge-base` section. Name the file when you relay a reason that names this configuration, a refusal's or a staged page's.
 
+**Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
+
+**Cited sections.** Applies to every cited `## <heading>` section of a document. Read it with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" section <path>` and the heading on stdin through a quoted heredoc. A repository document an older seed wrote can lack a cited heading, and `section` then refuses: find the cited call by its bold name in that document, and name `/superdev:setup` in the run's report, whose re-run offers the missing section.
+
 ## No unattended run
 
 Applies to every start. This command takes no `--unattended` flag. The human stops in §2 are unconditional, never a default an automation caller can skip.
