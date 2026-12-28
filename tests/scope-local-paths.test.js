@@ -127,3 +127,24 @@ test('a home that is empty, unset, relative, or a filesystem root replaces nothi
     assert.strictEqual(withHome(value, () => recordedFor(text)), text, String(value));
   }
 });
+
+test("a run's own worktrees become [checkout], present or removed, and another linked worktree stays under the home rule", () => {
+  const scopetree = path.join(checkout, '.superdev', 'scopes', 'w', 'scopetree');
+  const slicetree = path.join(checkout, '.superdev', 'scopes', 'w', 'slicetrees', '02');
+  assert.strictEqual(recordedFor(`${scopetree}/a and ${slicetree}/b and ${slicetree}`), '[checkout]/a and [checkout]/b and [checkout]');
+  assert.strictEqual(recordedFor(`${scopetree}-old/a`), '[checkout]/.superdev/scopes/w/scopetree-old/a');
+  assert.strictEqual(recordedFor(`${checkout}/.superdev/scopes/w/reports`), '[checkout]/.superdev/scopes/w/reports');
+  assert.strictEqual(recordedFor(`${home}/wt/a`), '[home]/wt/a');
+});
+
+test('a second degraded add of the same raw text adds no bullet, the first from the scopetree and the second from the checkout', () => {
+  const R = freshRun();
+  const scopetree = path.join(R[1], 'scopetree');
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', scopetree], { cwd: checkout });
+  const text = `saw ${scopetree}/src/a.js`;
+  ok(['degraded', 'add', text, ...R], '', scopetree);
+  ok(['degraded', 'add', text, ...R]);
+  ok(['degraded', 'add', `saw ${checkout}/src/a.js`, ...R]);
+  execFileSync('git', ['worktree', 'remove', '--force', scopetree], { cwd: checkout });
+  assert.deepStrictEqual(bulletsUnder(R, 'Degraded'), [dated('saw [checkout]/src/a.js')]);
+});

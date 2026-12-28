@@ -12,6 +12,10 @@ const NAME = '\\p{L}\\p{M}\\p{N}_~+@-';
 const START = `(?<=^|[^.\\\\/${NAME}]|file:///?|(?:^|\\s)-\\p{L})`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
 
+// What follows the checkout's path in one of a run's own worktrees: its scopetree, or a slicetree. The path shape alone
+// decides, so a removed worktree still matches.
+const WORKTREE = '(?:/\\.superdev/scopes/[^/\\s]+/(?:scopetree|slicetrees/[A-Za-z0-9_-]+)' + END + ')?';
+
 // The directory `raw` names, without a trailing separator, or null where it names none to replace: empty, unset, relative,
 // or a filesystem root.
 function directory(raw) {
@@ -20,13 +24,14 @@ function directory(raw) {
   return normal === path.parse(normal).root ? null : normal.replace(/[\\/]+$/, '');
 }
 
-// A function replacing the main checkout of `cwd`'s repository by `[checkout]` and the home directory by `[home]`.
+// A function replacing the main checkout of `cwd`'s repository, each run's own worktrees under it, and the home directory
+// by their placeholders, the longest path first.
 function localPathScrubber(cwd) {
-  const rules = [[mainWorkTree(cwd), '[checkout]'], [process.env.HOME, '[home]']]
-    .map(([raw, placeholder]) => [directory(raw), placeholder])
+  const rules = [[mainWorkTree(cwd), '[checkout]', WORKTREE], [process.env.HOME, '[home]', '']]
+    .map(([raw, ...rest]) => [directory(raw), ...rest])
     .filter(([dir]) => dir)
     .sort((a, b) => b[0].length - a[0].length)
-    .map(([dir, placeholder]) => [new RegExp(START + escape(dir) + END, 'gu'), placeholder]);
+    .map(([dir, placeholder, suffix]) => [new RegExp(START + escape(dir) + suffix + END, 'gu'), placeholder]);
   return (text) => rules.reduce((t, [re, placeholder]) => t.replace(re, placeholder), text);
 }
 
