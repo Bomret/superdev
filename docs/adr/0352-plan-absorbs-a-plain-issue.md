@@ -8,14 +8,15 @@ triage records alone.
 
 **Context.** A plan started from a triage record closes that record at wrap-up. A plan started from an issue a person
 filed left the issue open, and the operator closed it by hand. Who wrote an issue decided whether the workflow finished
-it. The Absorbs line, the `(triage <reference>)` citation, `scope.js dod-check`, and wrap-up's close read a reference
-alone, so none of them depends on who wrote the record. A brainstorm that started from an issue also dropped the
+it. The Absorbs line, the `(triage <reference>)` citation, and `scope.js dod-check` read a reference alone, so none of
+them depends on who wrote the record. A brainstorm that started from an issue also dropped the
 reference, so the plan seeded from its intent could not close the issue.
 
 **Decision.** A **Plain issue** is absorbed by the rules that hold for a triage record.
 
 1. Plan absorbs an open plain issue its argument names, without a question. The Absorbs line names it, one criterion
-   cites it, and wrap-up closes it by that criterion's verdict.
+   cites it, and wrap-up closes it by that criterion's verdict, through the store's **Close an issue** call. That call
+   strips a status label the issue can still carry.
 2. The triage check also matches the open untriaged items against the intent and offers each match.
 3. An issue can ask for more than the plan covers. Plan then names what is left out and asks whether to keep the issue
    open or absorb it. An issue kept open is on no Absorbs line.

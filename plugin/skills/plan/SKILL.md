@@ -162,7 +162,7 @@ A new-feature plan loads neither reference.
 
 - **A read that fails** → say so in one line, naming the issue, and leave it open: it goes on no Absorbs line and no criterion cites it.
 
-**An issue the plan covers in part.** Applies to every plain issue this plan absorbs, once the Definition of Done is settled and before §6's anchor check, when the issue asks for something no criterion of the whole feature covers, also where §5 cuts a chain. Name what is left out, and ask one question: keep the issue open, which takes it off the Absorbs line and drops its citation (recommended), or absorb it anyway. Name an issue kept open in the closing message.
+**An issue the plan covers in part.** Applies to every plain issue this plan absorbs, once the Definition of Done is settled and before §6's anchor check, when the issue asks for something no criterion of the whole feature covers, also where §5 cuts a chain. On a plan seeded from a chain link, count what an earlier link that is not abandoned delivers as covered. Name what is left out, and ask one question: keep the issue open, which takes it off the Absorbs line and drops its citation (recommended), or absorb it anyway. Name an issue kept open in the closing message.
 
 **The interview.** Applies to every plan, as the **main event**. Read `${CLAUDE_PLUGIN_ROOT}/references/cross-exam.md` and run the interview by it. Walk the whole design tree, one recommended-answer question at a time, exploring the code instead of asking wherever you can, until the tree is exhausted and the picture is shared, and reach slicing only with a fully pinned design.
 
