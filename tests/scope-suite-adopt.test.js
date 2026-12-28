@@ -101,3 +101,21 @@ test('A trace removed after the adopt takes the boundary with it: the first full
     f.end();
   }
 });
+
+test('Red evidence on an adopted run is closed by a pass made after the adopt, never by one from before it.', () => {
+  const f = ranFull('false', 'red');
+  try {
+    const red = f.tip;
+    f.verif('true');
+    const closer = f.sh(f.S, ['rev-parse', 'HEAD']);
+    assert.strictEqual(f.verb(['full']).status, 0);
+    const evidence = () => f.cli(['red-evidence', '--root', f.root, '--branch', 'HEAD']).stdout;
+    assert.match(evidence(), new RegExp(`^covered ${red} by ${closer}$`, 'm'));
+    adopt(f);
+    assert.match(evidence(), new RegExp(`^red ${red} `, 'm'));
+    assert.strictEqual(f.verb(['full']).status, 0);
+    assert.match(evidence(), new RegExp(`^covered ${red} by ${closer}$`, 'm'));
+  } finally {
+    f.end();
+  }
+});

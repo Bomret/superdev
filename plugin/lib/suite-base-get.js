@@ -52,9 +52,6 @@ const filesOf = (e) => (Array.isArray(e.files) ? e.files.filter((p) => typeof p 
 // A `run` record's directory, or undefined where the record holds none.
 const dirOf = (e) => (typeof e.dir === 'string' ? e.dir : undefined);
 
-// The `run` records a reuse, a carry, or red evidence reads: on an adopted run, without the passes from before the adopt.
-const runEvents = readEvidenceRuns;
-
 // The first failed full, path, or selector run recorded at commit `to`, or undefined: a failure there is never hidden by a later pass.
 function failedRunAt(events, to) {
   return events.find((e) => RUN_KINDS.includes(e.run) && e.sha === to && e.outcome === 'fail');
@@ -97,8 +94,6 @@ function notAncestorReason(g, a, b, why) {
   if (answer === true) return null;
   return answer === false ? why : answer;
 }
-
-// The run root's `run` trace records in trace order; none where no trace file exists yet.
 
 // `**Suite:**` records the last full-suite run: its result, the commit it ran on, and its kind
 // (`references/run-state.md` `## The ledger`, INV-0017, ADR 0105 — a later step reuses a green record
@@ -223,7 +218,7 @@ function reusableEvidence(g, root, branch) {
   // so `get suite` names the commit the gate passed on (ADR 0186).
   const exactTip = g.commit(branch);
   if (exactTip && (!m || m.sha !== exactTip || m.result === 'green')) {
-    if (passedAtTip(runEvents(root), exactTip)) {
+    if (passedAtTip(readEvidenceRuns(root), exactTip)) {
       const value = `green @ ${exactTip}`;
       if (raw !== value) upsertHeader(root, 'Suite', value);
       console.log('reusable');
@@ -244,7 +239,7 @@ function reusableEvidence(g, root, branch) {
   // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` record at the recorded commit, compared
   // against the full sha, must read `pass` and `clean`.
   // simplicity: exact full-sha match, so an abbreviated sha in a trace record never backs reuse; upgrade: prefix match if a writer abbreviates
-  const events = runEvents(root);
+  const events = readEvidenceRuns(root);
   const backing = lastFullAt(events, recordedSha);
   if (backing < 0) fail(`no full run recorded at ${recordedSha} in the run trace — not reusable`);
   const { outcome: result2, state: tree } = events[backing];
@@ -265,7 +260,7 @@ function reusableEvidence(g, root, branch) {
 // Returns the reason the route refuses, or null where it accepts.
 function reusableOnRerun(g, root, branch, recordedSha) {
   const tip = tipOf(g, branch);
-  const events = runEvents(root);
+  const events = readEvidenceRuns(root);
   if (tip !== recordedSha) {
     const no = notAncestorReason(g, recordedSha, tip, 'the failed run is neither at the tip nor an ancestor of it');
     if (no) return no;
@@ -644,5 +639,5 @@ function verbState(root, json) {
 
 module.exports = {
   verbState, verbSuite, verbSuiteWaive, readWaivers, verbSuiteRerun, verbSuiteFailed, verbSuiteReusable, verbBaseSet, verbBaseResolve, verbGet,
-  VERIFICATION, RUN_KINDS, gitReads, runEvents, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
+  VERIFICATION, RUN_KINDS, gitReads, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
 };
