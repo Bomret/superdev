@@ -1,7 +1,7 @@
 ---
 name: abandon
-description: Abandon a superdev target before it ships — a local intent file, an intent record, or a run from `planned` through `submitted` — closing its pull request and records as abandoned and deleting its branches, worktrees, and run root after one confirmed inventory. Operator-typed only.
-argument-hint: "<target>  (an anchor reference or other store reference, a scope slug, or an intent file slug)"
+description: Abandon a superdev target before it ships — a local intent file, an intent record, a triage record or plain issue, or a run from `planned` through `submitted` — closing its pull request and records as abandoned and deleting its branches, worktrees, and run root after one confirmed inventory. Operator-typed only.
+argument-hint: "<target>  (any issue reference: #12, a URL, a Jira key; a scope slug; or an intent file slug)"
 disable-model-invocation: true
 ---
 
@@ -12,6 +12,7 @@ disable-model-invocation: true
 Applies to every start. You drop one target the operator no longer wants: you resolve it, show the whole inventory, ask once, run the backend half, then the local verb. You dispatch no subagent and commit nothing to base. The operator typed the command, and no other start exists: the skill carries `disable-model-invocation: true`, so the Skill tool cannot reach it.
 
 - **Abandon**, **Scope anchor**, **Intent record**, **Absorbed triage record**, **Prototype detour**: `CONTEXT.md`. ADR 0288 owns why abandon is built this way.
+- **A lone record**: a triage record or a plain issue, by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names` (ADR 0351).
 - **Run root**: `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## A live scope run`.
 - **The verb**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon`. Its `inventory` and `apply` subverbs own the local items, the item lines and marks, the outcome lines, and the exits (INV-0211, `lib/abandon.js`'s header). Print what it prints and restate none of it.
 - **Store document** and **code-host document**: the active `docs/agents/issue-tracker.md` and `docs/agents/code-management.md`. They own every store and host call this command makes. Name no backend's own query in this file.
@@ -31,9 +32,9 @@ Applies before anything else. This command asks one question that no carried con
 
 ## 2. Resolve the target
 
-Applies to `$ARGUMENTS`. The target resolves to exactly one of the three kinds below. Zero matches, or more than one, change nothing and say which and why.
+Applies to `$ARGUMENTS`. The target resolves to exactly one of the kinds below. Zero matches, or more than one, change nothing and say which and why.
 
-- **A store reference** → a record's reference in the store's own notation, as the store document's field mapping writes an issue's `id` (a feature's anchor, a slice, or an intent record alike). Read the record through the store document's **Read a slice** call. An **intent record** carries the store's intent signal, as the store document's `## Intent record` section states it, and the target is that record. A **scope anchor**, or a slice under one, resolves per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: the store document's **Resolve a reference** takes a slice to its anchor, and the anchor's Scope line, read through **Read an anchor's scope name**, gives the Scope name whose slug names the run. An anchor whose Scope name's slug names no run root and that is closed is a finished feature's: say it names no live feature and change nothing. A record that is none of these is no target.
+- **A store reference** → normalise it and tell its record's kind per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names`. An **intent record** or a **lone record** is the target itself. A lone record already closed is finished: say so and change nothing. A **feature's record** resolves per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`: the store document's **Resolve a reference** takes a slice to its anchor, and the anchor's Scope line, read through **Read an anchor's scope name**, gives the Scope name whose slug names the run. An anchor whose Scope name's slug names no run root and that is closed is a finished feature's: say it names no live feature and change nothing.
 - **A scope slug** → the run root `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" root <slug>` names. A `<type>/<slug>` target refuses, naming `/superdev:abandon <anchor reference>`, by that section's step 2. A slug also names `.superdev/brainstorm/<slug>.md`, a **local intent file**. A slug that names both a run root and an intent file matches twice: stop and name both.
 - **A run** → read its stage and its pull request number with one `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>` call. A stage from `planned` through `submitted` is abandonable. A `shipped` or `closed` run refuses, naming `/superdev:wrap-up`. A run whose files were edited outside superdev is still a run: take the stage as `state` reads it.
 - **A run whose ledger records `**PR:**`** → read that pull request through the code-host document's `## Merge` read (the `merged` field) before the inventory. A merged pull request refuses, names `/superdev:wrap-up`, and changes nothing (INV-0099). A failed read stops under §4.
@@ -45,6 +46,13 @@ A run lock younger than its bound makes the verb refuse (INV-0211): print its re
 Applies once the target resolved. Build the whole inventory and show it in full before the question. Every listing read here runs to its end, never to its first page.
 
 **The local items.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon inventory --base <base>` with `--root <run-root> --session ${CLAUDE_SESSION_ID}` for a run, `--intent-file <path>` for a local intent file, or only `--prototype prototype/<slug>` and `--design-sketch <name>` flags for an intent record. An intent record that names no unshared prototype branch and no design sketch has no local items: run no inventory for it. One that names a design sketch alone still runs the inventory. Print the item lines and take the `token` line from the output of every inventory you run: its `apply` in §6 takes that token. Each mark it prints that means loss (`dirty`, `uncontained`, `loss`, `unknown`) stays on its line, and the question names it. A refusal ends the command and is printed as it is.
+
+**A lone record.** Applies to a lone record target. It has no local items, so run no inventory for it. List its reference, its title, and its assignees, with each of these that holds:
+
+- **A parent in the text** (`scope-mode.md`'s rule of that name) → the text, with a line saying that the record it names stays as it is.
+- **Children**, on a store with a native parent link → each open record **List feature slices** returns for it, listed as staying open.
+- **A live run of its own**, for one reported as legacy → where the slug of the label that rule names holds a run root with a `ledger.md`, stop before the question, name `/superdev:abandon <slug>`, and change nothing.
+- **An open anchor absorbs it**, a triage record alone → the anchor whose **Read an anchor's Absorbs line** names it, found through **List the candidates**. A listing or a line that cannot be read is said in one line.
 
 **The backend items, for a run.**
 
@@ -84,6 +92,10 @@ Applies after §3 and §4. Print the inventory, then ask one question per `${CLA
 
 > All of this is deleted and cannot be recovered through superdev. You sure?
 
+A lone record target deletes nothing, so its question is this one instead:
+
+> This closes `<reference>` as abandoned and changes nothing else. You sure?
+
 - **No**, no answer, or any reply other than an unambiguous yes (`question-form.md`'s **An acting question**) → change nothing, and say so.
 - **Yes** → run the order below. Ask nothing more.
 
@@ -95,6 +107,8 @@ Applies after yes. The order exists so an interruption leaves the run findable: 
 
 1. **Close as abandoned** the record, skipping one already closed.
 2. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" abandon apply --base <base> --token <hex> --prototype prototype/<slug> ... --design-sketch <name>`, one `--prototype` flag per unshared name and the `--design-sketch` flag of **The design sketch**, with the inventory's token. A record that names no unshared prototype branch and no design sketch ran no inventory: closing it in step 1 ends its teardown.
+
+**A lone record target.** **Close as abandoned** the record. That one call is its whole teardown.
 
 **A local intent file target.** Run `abandon apply --base <base> --intent-file <path> --token <hex>` with the unshared `--prototype` names, the `--design-sketch` flag of **The design sketch**, and the inventory's token. It deletes the file, the draft page, and its source.
 

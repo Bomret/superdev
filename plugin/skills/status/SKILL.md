@@ -1,6 +1,7 @@
 ---
 name: status
 description: Status of this repo's superdev work — every run's ledger progress, then the slice store surveyed by the action each item needs, and the one move to make next. With `--trace`, one run's trace as a timeline. Read-only.
+argument-hint: "[<issue reference> | <scope>]  [--trace [--slice <id>]]"
 model: sonnet
 allowed-tools: Read, Bash
 ---
@@ -28,8 +29,11 @@ Applies to every start. You print one read-only report: the ledger report of eve
 
 Applies to `$ARGUMENTS`.
 
-- **`<scope> --trace`**, with or without `--slice <id>` → `## Print a run's trace`, and nothing else: no ledger report, no store document read, no store call.
-- **`<scope>` without `--trace`** → print `A scope argument is read only with --trace; printing the full report.`, then the full report.
+- **`<scope>`** → a scope slug, or a store reference in any spelling `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names` accepts. A value whose run root holds a ledger is a slug. Any other value that reads as a store reference is one.
+- **A slug with `--trace`**, with or without `--slice <id>` → `## Print a run's trace`, and nothing else: no ledger report, no store document read, no store call.
+- **A reference with `--trace`** → resolve it to its slug per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, then take the line above. A reference that names no feature has no trace: say its kind, and stop.
+- **A reference without `--trace`** → tell its kind per `## What a reference names`, and print one line with its short form, title, kind, state, and the feature's anchor where it has one. A failed read prints its reason on that line and stops nothing. The full report follows.
+- **A slug without `--trace`** → print `A scope argument is read only with --trace; printing the full report.`, then the full report.
 - **No argument** → the full report: `## The ledger report`, then `## The backlog survey`.
 
 ## Print a run's trace

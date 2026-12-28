@@ -9,7 +9,7 @@ what is specific to your command: the stage it reads or writes, and what it prin
 names the file that holds the sections it maps. Read a mapped section from the file its item names.
 
 - **`scope-mode.md`** — `## The scope slug`, `## The change type`, `## A live scope run`, `## Resolving an empty
-  argument`, `## Resolving an anchor reference`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
+  argument`, `## What a reference names`, `## Resolving an anchor reference`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
   `## Unattended`, `## Conducted`, `## Verification ceiling`, and `## The stage never moves backwards`.
 - **`scope-branch.md`** — `## Containment`, `## Cutting the scope branch`, `## Preparing a worktree`,
   `## Pushing the scope branch`, and `## Bringing the scope branch to base`.
@@ -29,6 +29,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
 | `/superdev:implement`, `/superdev:status`, `/superdev:submit-pr`, `/superdev:review` | `run-state.md`'s `## The ledger` |
 | `/superdev:implement`, `/superdev:review`, `/superdev:submit-pr`, on an empty argument | `scope-mode.md`'s `## Resolving an empty argument` |
 | every chain command that takes a feature, on a given argument | `scope-mode.md`'s `## Resolving an anchor reference` |
+| `/superdev:abandon`, `/superdev:plan`, `/superdev:brainstorm`, `/superdev:status`, `/superdev:publish-kb`, `/superdev:document`, `/superdev:review`, on a store reference | `scope-mode.md`'s `## What a reference names` |
 | `/superdev:plan`, for its own cut | `scope-branch.md`'s `## Cutting the scope branch` and `## Containment`; `scope-mode.md`'s `## The run lock` |
 
 A run is unattended from its first command, so every reader applies `## Unattended` from that command on. A conducted
@@ -113,6 +114,30 @@ are ready, read from the slice store and handed straight to the cascade, with no
 interview loop. With several pending staging scopes it refuses and lists each as `<slug>: <n> staged page(s)`, and with
 none it refuses with `No staged knowledge-base pages in this repo.`, in its own shape and not the cascade's.
 
+## What a reference names
+
+**The spelling.** Applies to every store reference a command is given. A reference is accepted in every spelling
+status matches: `#12`, `12`, `owner/repo#12`, an issue URL, and a Jira key in any case. Normalise it to the store's
+own short form (`#<n>`, or an upper-case Jira key) before any shell use. A reference that names another repository than
+the configured store's is refused, naming it.
+
+**The kind.** Applies to every normalised reference whose record a command must tell apart. Read the record once
+through the store document's **Read a slice**. Its kind is the first of these that fits:
+
+1. **A pull request** → a record the store document's calls skip as one. It is no issue: refuse it, naming it.
+2. **An intent record** or **a triage record** → it carries the signal the store document's `## Intent record` or
+   `## Triage record` section states.
+3. **A feature's record** → the store document's **Resolve a reference** reaches a scope anchor from it.
+4. **A plain issue** → none of the above. It names no feature, whatever labels it carries. One that `plan-contract.md`'s
+   **Recognise a legacy anchor** fits stays a plain issue, and the command also reports it as legacy.
+
+**A failed read.** Applies to a read of **The kind** that fails. The kind stays unknown: say which read failed, and
+stop. A failed read never makes a record a plain issue.
+
+**A parent in the text.** Applies to a plain issue whose body or labels name another record or a feature, such as a
+`Part of #34` line a migration left. Print the text beside the issue as data. It makes the issue no slice, and no
+command acts on the record it names.
+
 ## Resolving an anchor reference
 
 **The argument.** Applies to every chain command that takes a feature: `/superdev:implement`, `/superdev:conduct`,
@@ -121,10 +146,7 @@ none it refuses with `No staged knowledge-base pages in this repo.`, in its own 
 (`plan-contract.md`'s `## Scope name`), and the command resolves it to the **Scope name** before it builds a branch, a
 path, or a `scope.js` call. Run these steps in order, before any store or git call that writes.
 
-1. **The spelling.** A store reference is accepted in every spelling status matches: `#12`, `12`, `owner/repo#12`,
-   an issue URL, and a Jira key in any case. Normalise it to the store's own short form (`#<n>`, or an upper-case
-   Jira key) before any shell use. A reference that names another repository than the configured store's is refused,
-   naming it.
+1. **The spelling.** Normalise a store reference by `## What a reference names`, **The spelling**.
 2. **A `<type>/<slug>` value.** An argument whose first segment, up to its first `/`, is a change type (`## The change
    type`) is refused before any store or git call, with a message naming the anchor-reference form:
    `/superdev:<command> <anchor reference>`. `/superdev:review` is the exception: it reads such a value as a branch,
@@ -137,7 +159,9 @@ path, or a `scope.js` call. Run these steps in order, before any store or git ca
    Jira-key-shaped slug, say) stops, naming both readings, and the operator names the one meant.
 5. **The anchor.** Resolve a store reference through the store document's `## Scope anchor` **Resolve a reference**,
    so a slice's reference resolves to its anchor, and read the Scope name through its **Read an anchor's scope name**. That call validates the value per `## The scope slug`, and a value that fails stops the
-   command, naming the anchor.
+   command, naming the anchor. A reference that reaches no anchor stops the command: name its kind per `## What a
+   reference names`, and name `/superdev:plan <reference>` for an open intent record, triage record, or plain issue. A
+   command that states its own act for that kind takes it instead.
 6. **The Scope name.** The Scope name's slug names the run root, `.superdev/scopes/<slug>/`, and the Scope name
    itself is what the command hands `scope.js` wherever a verb takes `<type>/<slug>`. A local ledger whose
    `**Branch:**` line differs from the Scope name stops the command, naming both.

@@ -80,7 +80,7 @@ Full documentation: the [superdev wiki](https://github.com/Bomret/superdev/wiki)
 /superdev:wrap-up      → close the scope and take the run down
 /superdev:conduct      → drive a feature shared by several repositories, one headless chain per repository
 /superdev:afk          → while you are away, take each eligible scope anchor through merge and close, one headless session each
-/superdev:abandon      → drop an intent file, an intent record, or a run before it ships
+/superdev:abandon      → drop an issue, an intent, or a run before it ships
 /superdev:status       → read-only: every run's progress and what to do next
 /superdev:publish-kb   → send staged knowledge-base pages to the configured backend
 /superdev:review-tests → read-only audit of test cost and test gaps
@@ -140,7 +140,10 @@ conduct record and writes no repository's run root.
 
 `/superdev:abandon` starts only when you type it. It lists everything a target owns, including what would lose work, asks one question,
 then closes the pull request and records as abandoned and deletes the branches, worktrees, and run root. It covers a run from `planned`
-through `submitted`, and a merged pull request goes to `/superdev:wrap-up` instead.
+through `submitted`, and a merged pull request goes to `/superdev:wrap-up` instead. An issue outside any planned feature is closed as abandoned, and nothing else changes.
+
+A command that takes an issue accepts `#12`, `12`, `owner/repo#12`, an issue URL, or a Jira key in any case. Give
+`/superdev:plan` or `/superdev:brainstorm` an ordinary issue to start from its text.
 
 Small work of any kind, a bug fix included, can leave the chain. Work is small when nothing about it is undecided and one
 review covers it. It also needs no new ADR, invariant, or target-architecture change, and one revert undoes it. Brainstorm

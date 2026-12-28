@@ -6,6 +6,8 @@
 [ADR 0274](0274-wrap-up-offers-to-delete-the-scope-branch.md), whose containment gate stays wrap-up's. It also amends
 [ADR 0287](0287-a-prototype-branch-is-pushed-on-a-yes-and-torn-down-with-its-run.md)'s consequence that a run that never reaches wrap-up keeps its prototype branches on the remote.
 
+**Amended by:** [ADR 0351](0351-every-command-tells-what-a-reference-names.md), which adds a triage record and a plain issue as targets.
+
 **Context.** An operator who drops an idea mid-way has no way out of the run. Wrap-up needs a merged pull request and
 a settled Definition of Done, and `discard` refuses past `planned`. So the run's branches, worktrees, records, and run
 root stay behind and `/superdev:status` keeps listing them.

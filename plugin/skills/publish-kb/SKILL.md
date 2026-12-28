@@ -1,7 +1,7 @@
 ---
 name: publish-kb
 description: Put a scope's staged knowledge-base pages on the configured backend. The only path from superdev to a remote knowledge base; run it once the feature has reached its readers.
-argument-hint: "[<scope>  (empty = the only scope with staged pages)]"
+argument-hint: "[<anchor reference> | <scope>  (empty = the only scope with staged pages)]"
 ---
 
 # superdev publish-kb
@@ -23,7 +23,9 @@ Applies to every start. This command takes no `--unattended` flag. The human sto
 
 ## 1. Invoke the script
 
-Applies to every start. Run the script with `--scope <value>` when `$ARGUMENTS` names one, and with no flags at all otherwise.
+Applies to every start. Run the script with `--scope <slug>` when `$ARGUMENTS` names a scope, and with no flags at all otherwise.
+
+**The scope argument.** Applies to a given argument, before the script's first call. A value that names a directory under the main working tree's `.superdev/kb-pending/` is a scope slug, and so is any value that is no store reference. A store reference resolves to its feature's slug per `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## Resolving an anchor reference`, whose stop ends this command before the script runs.
 
 ```
 node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
