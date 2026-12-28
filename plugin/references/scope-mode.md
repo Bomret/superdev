@@ -151,6 +151,9 @@ command acts on the record it names.
 (`plan-contract.md`'s `## Scope name`), and the command resolves it to the **Scope name** before it builds a branch, a
 path, or a `scope.js` call. Run these steps in order, before any store or git call that writes.
 
+- **`/superdev:document`, `/superdev:publish-kb`, and `/superdev:status`** → classify the argument by their own rule
+  first, and bring only a store reference here.
+
 1. **The spelling.** Normalise a store reference by `## What a reference names`, **The spelling**.
 2. **A `<type>/<slug>` value.** An argument whose first segment, up to its first `/`, is a change type (`## The change
    type`) is refused before any store or git call, with a message naming the anchor-reference form:
