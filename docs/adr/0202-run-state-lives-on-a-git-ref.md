@@ -1,6 +1,8 @@
 # 0202: Run state lives on a git ref
 
-**Status:** Accepted
+**Status:** Superseded
+
+**Superseded by:** [ADR 0353](0353-a-run-hands-over-through-its-anchor-and-its-branch.md)
 
 **Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose snapshot carries the
 ledger only. This record puts the rest of a run's machine state on a git ref.
