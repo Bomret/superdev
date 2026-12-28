@@ -90,3 +90,40 @@ test('check after records a worktree added in the home directory with [home], an
   assert.match(recorded, /worktree \[home\]\/outside added/);
   assert.ok(!recorded.includes(base), recorded);
 });
+
+// `fn` with `HOME` and `USERPROFILE` naming `value`, or unset for `undefined`.
+const withHome = (value, fn) => {
+  for (const key of ['HOME', 'USERPROFILE']) {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  try {
+    return fn();
+  } finally {
+    process.env.HOME = home;
+    process.env.USERPROFILE = home;
+  }
+};
+// The bullet `unresolved add <text>` records on a run of its own, its date stripped.
+const recordedFor = (text) => {
+  const R = freshRun();
+  ok(['unresolved', 'add', text, ...R]);
+  return bulletsUnder(R, 'Unresolved')[0].replace(/ \(\d{4}-\d{2}-\d{2}\)$/, '');
+};
+
+test('a path is replaced at a path boundary only', () => {
+  for (const same of [`${home}a/x`, `${home}.bak`, `${home}-old/x`, `/mnt${home}/x`, `${checkout}2/x`]) {
+    const text = `see ${same}`;
+    assert.strictEqual(recordedFor(text), text, same);
+  }
+  assert.strictEqual(recordedFor(`in ${home}.`), 'in [home].');
+  assert.strictEqual(recordedFor(`"${home}", (${home}:3) HOME=${home}`), '"[home]", ([home]:3) HOME=[home]');
+  assert.strictEqual(recordedFor(`file://${home}/x and -I${home}/inc`), 'file://[home]/x and -I[home]/inc');
+});
+
+test('a home that is empty, unset, relative, or a filesystem root replaces nothing', () => {
+  const text = `see ${home}/x and /usr/lib`;
+  for (const value of ['', undefined, '/', 'ann']) {
+    assert.strictEqual(withHome(value, () => recordedFor(text)), text, String(value));
+  }
+});
