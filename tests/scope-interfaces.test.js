@@ -98,3 +98,16 @@ test('a base merge, another scope\'s merge, and a merge without a block add no s
   assert.deepStrictEqual(out, ['merged 01', 'merged 02', 'merged 03']);
   assert.strictEqual(text, '# Interfaces — demo\n\n## 01\n- `a(x)` reads x\n');
 });
+
+test('a merge into the integration branch is read before and after that branch is merged and deleted', () => {
+  const f = fresh();
+  git(f.repo, 'switch', '-q', '-c', 'integration/demo');
+  f.slice('01', ['- `a(x)` reads x']);
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  const before = f.rebuild();
+  assert.deepStrictEqual(before.out, ['merged 01']);
+  assert.strictEqual(before.text, '# Interfaces — demo\n\n## 01\n- `a(x)` reads x\n');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'refactor(demo): merge integration/demo', 'integration/demo');
+  git(f.repo, 'branch', '-q', '-D', 'integration/demo');
+  assert.deepStrictEqual(f.rebuild(), before);
+});

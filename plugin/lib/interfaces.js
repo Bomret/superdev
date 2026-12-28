@@ -48,7 +48,11 @@ function verbInterfaces(cwd, root, base) {
   const scope = path.basename(root);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail('interfaces: the ledger records no branch');
-  const log = read(['log', '-z', '--topo-order', '--reverse', '--merges', '--no-show-signature', '--encoding=UTF-8', '--format=%P%x00%B', `${base}..refs/heads/${branch}`, '--'], cwd);
+  // `for-each-ref` exits 0 on an absent ref, so a failed read stays apart from a branch that is not there.
+  const integration = `refs/heads/integration/${scope}`;
+  const tipRefs = [`refs/heads/${branch}`];
+  if (read(['for-each-ref', '--format=%(refname)', integration], cwd).split('\n').includes(integration)) tipRefs.push(integration);
+  const log = read(['log', '-z', '--topo-order', '--reverse', '--merges', '--no-show-signature', '--encoding=UTF-8', '--format=%P%x00%B', ...tipRefs, `^${base}`, '--'], cwd);
   const tips = sliceTips(cwd, scope);
   // Each merged slice's block, empty where it decided none, in the order of its first merge.
   const merged = new Map();
