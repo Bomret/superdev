@@ -452,7 +452,6 @@ function run(argv, cwd, stdinJson) {
     case 'adopt': {
       const root = takeRoot(args);
       libRunState().verbAdopt(root, stdinJson, args.includes('--shipped'));
-      console.log(libRunStateRef().fetchRunState(root, cwd));
       break;
     }
     case 'trace':

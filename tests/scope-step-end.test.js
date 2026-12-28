@@ -106,3 +106,64 @@ for (const [remote, arrange] of Object.entries(REMOTES)) {
     });
   }
 }
+
+// An anchor body as `publish` renders it, taken from a copy of the fixture's own run.
+const anchorBody = (f) => {
+  const r = sc(f, ['publish', '--root', f.root]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  return r.stdout;
+};
+
+// Plants the ref an earlier release sent: a commit holding a trace, on `refs/superdev/<scope>` of the remote.
+function plantOldRef(f) {
+  const blob = execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: f.origin, input: '{"kind":"step"}\n', encoding: 'utf8' }).trim();
+  const tree = execFileSync('git', ['mktree'], { cwd: f.origin, input: `100644 blob ${blob}\ttrace.jsonl\n`, encoding: 'utf8' }).trim();
+  const commit = git(['-c', 'user.name=x', '-c', 'user.email=x@x', 'commit-tree', tree, '-m', 'old'], f.origin);
+  git(['update-ref', `refs/superdev/${SCOPE}`, commit], f.origin);
+}
+
+test('adopt writes the same ledger with no remote, an unreachable remote, and an old ref on the remote, prints nothing, and reaches no remote.', () => {
+  const ledgers = [];
+  for (const arrange of [REMOTES.none, REMOTES.unreachable, plantOldRef]) {
+    const f = fixture();
+    const body = anchorBody(f);
+    arrange(f);
+    fs.rmSync(f.root, { recursive: true });
+    const r = watched(f, ['adopt', '--root', f.root], body);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.strictEqual(r.stdout, '');
+    assert.deepStrictEqual(r.network, []);
+    assert.deepStrictEqual(fs.readdirSync(f.root).sort(), ['digest.json', 'ledger.md'], 'nothing is unpacked and no trace is made');
+    ledgers.push(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'));
+  }
+  assert.strictEqual(new Set(ledgers).size, 1);
+});
+
+test('an adopted run with no local trace reports no outside edit, and consent reads none.', () => {
+  const f = fixture();
+  const body = anchorBody(f);
+  plantOldRef(f);
+  fs.rmSync(f.root, { recursive: true });
+  assert.strictEqual(sc(f, ['adopt', '--root', f.root], body).status, 0);
+  const next = sc(f, ['degraded', 'add', 'x', '--root', f.root]);
+  assert.strictEqual(next.status, 0, next.stderr);
+  assert.strictEqual(next.stderr, '');
+  assert.strictEqual(sc(f, ['consent', '--root', f.root]).stdout.trim(), 'none');
+});
+
+test('adopt leaves what the run root already holds: a trace stays with its digest, and the next verb reports nothing.', () => {
+  const f = fixture();
+  assert.strictEqual(sc(f, ['step', 'set', 'plan', '--root', f.root]).status, 0);
+  const body = anchorBody(f);
+  plantOldRef(f);
+  const trace = fs.readFileSync(path.join(f.root, 'trace.jsonl'), 'utf8');
+  const seal = () => JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).journal;
+  const before = seal();
+  fs.rmSync(path.join(f.root, 'ledger.md'));
+  const r = sc(f, ['adopt', '--root', f.root], body);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(fs.readFileSync(path.join(f.root, 'trace.jsonl'), 'utf8'), trace);
+  assert.deepStrictEqual(seal(), before);
+  assert.strictEqual(fs.readFileSync(path.join(f.root, 'reports', '01', 'progress.md'), 'utf8'), 'p\n');
+  assert.strictEqual(sc(f, ['degraded', 'add', 'x', '--root', f.root]).stderr, '');
+});

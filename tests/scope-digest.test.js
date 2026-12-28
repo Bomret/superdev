@@ -284,57 +284,29 @@ test('discard removes the sidecar with the run.', () => {
   assert.ok(!fs.existsSync(f.root), 'the run root and its sidecar are gone');
 });
 
-test('push then adopt: the ref carries trace.jsonl and its digest, and an adopted run reports no outside edit.', () => {
+test('adopt keeps a local trace with its digest, and an adopted run with or without one reports no outside edit.', () => {
   const f = fixture();
   write(f);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
   const body = sc(f, ['publish', '--root', f.root]).stdout;
-  const cleared = sc(f, ['step', 'clear', '--root', f.root]);
-  assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
-  const ref = 'refs/superdev/demo';
-  const pushedTrace = git(['show', `${ref}:trace.jsonl`], f.origin) + '\n';
-  const pushed = sealOf(traceFile(f));
-  assert.strictEqual(git(['show', `${ref}:trace.jsonl.digest`], f.origin), `${Buffer.byteLength(pushedTrace)} ${crypto.createHash('sha256').update(pushedTrace).digest('hex')}`, 'trace.jsonl.digest matches the pushed trace');
-  assert.strictEqual(pushed.size, Buffer.byteLength(pushedTrace), 'the pushed trace is the local one');
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  writeDod(f.root);
-  const adopted = sc(f, ['adopt', '--root', f.root], body);
-  assert.strictEqual(adopted.status, 0, adopted.stderr);
-  assert.match(adopted.stdout, /run-state: fetched/, adopted.stdout);
-  assert.strictEqual(adopted.stderr, '', 'adopt reports no outside edit');
-  assert.ok(!fs.existsSync(path.join(f.root, 'trace.jsonl.digest')), 'the unpacked digest moves into the sidecar');
-  assert.strictEqual(traceText(f), pushedTrace, 'adopt unpacked the pushed trace');
-  const next = write(f);
-  assert.strictEqual(next.stderr, '', 'the verb after adopt reports no outside edit: ' + next.stderr);
-  // An adopt that keeps the local trace keeps the local sidecar's trace digest: only the ledger, which adopt rebuilds, is sealed anew.
+  // With the local trace kept, only the ledger, which adopt rebuilds, is sealed anew.
   const side = path.join(f.root, 'digest.json');
   const localTrace = JSON.parse(fs.readFileSync(side, 'utf8')).journal;
   fs.rmSync(ledgerFile(f));
   fs.writeFileSync(side, JSON.stringify({ journal: localTrace }) + '\n');
   const kept = sc(f, ['adopt', '--root', f.root], body);
   assert.strictEqual(kept.status, 0, kept.stderr);
-  assert.match(kept.stdout, /kept the local trace\.jsonl/, kept.stdout);
   assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no outside edit');
   assert.ok(JSON.parse(fs.readFileSync(side, 'utf8')).ledger, 'adopt sealed the ledger it rebuilt');
   assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no outside edit');
-});
-
-test('#dod-adopt: an adopt that merges the ref\'s verdict into `dod.md` reseals it, so the next verb reports nothing.', () => {
-  const f = fixture();
-  const ticked = sc(f, ['dod-merge', '--root', f.root], '- [x] The fixture run is done — met: shown\n');
-  assert.strictEqual(ticked.status, 0, ticked.stderr);
-  sc(f, ['step', 'set', 'implement', '--root', f.root]);
-  const body = sc(f, ['publish', '--root', f.root]).stdout;
-  const cleared = sc(f, ['step', 'clear', '--root', f.root]);
-  assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
+  // With an empty run root, as on another machine.
   for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
   writeDod(f.root);
   const adopted = sc(f, ['adopt', '--root', f.root], body);
   assert.strictEqual(adopted.status, 0, adopted.stderr);
-  assert.match(adopted.stdout, /1 verdict from the ref/, adopted.stdout);
-  assert.match(fs.readFileSync(dodFile(f), 'utf8'), /met: shown/, 'the ref\'s verdict landed');
-  const next = write(f);
-  assert.strictEqual(warnings(next).length, 0, 'the verb after adopt reports no outside edit: ' + next.stderr);
+  assert.strictEqual(adopted.stderr, '', 'adopt reports no outside edit');
+  assert.ok(!fs.existsSync(traceFile(f)), 'adopt makes no trace');
+  assert.strictEqual(write(f).stderr, '', 'the verb after adopt reports no outside edit');
 });
 
 test('A sidecar an older release wrote, under its `trace` key, seals nothing: the first check reseals the trace and reports nothing.', () => {
