@@ -20,6 +20,10 @@ of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run
 reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
 then goes on.
 
+**An adopted run.** Applies to a run root whose ledger `adopt` wrote. `adopt` records that in `digest.json`, which no
+snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
+backs `suite reusable`, the red evidence, or a reused pass of `scope.js test` (ADR 0353).
+
 **The slice table.** Applies to the table below the header lines. `init` writes it from the slice JSON it receives,
 `slice <id> <status>` moves it row by row, and `get slices` reads it back. Each row carries the slice id, store issue,
 title, `test-applicability` type, dependencies, `plan-contract.md` status, and commit range.

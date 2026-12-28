@@ -173,8 +173,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
 ```
 
 - **What `adopt` writes.** `adopt` writes the ledger from the anchor body alone. It creates no trace, and it moves and
-  deletes nothing the run root already holds. A local `trace.jsonl` stays with its digest. A run root without one holds
-  no consent.
+  deletes nothing the run root already holds. It records the adopt in the run root's `digest.json` (`run-state.md`'s
+  **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without one holds no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
   `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
   slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.

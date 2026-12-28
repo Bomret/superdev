@@ -7,7 +7,8 @@ ticks it. The controller that dispatched it judges the report and writes the tic
 
 **The listed lines.** Applies to every dispatch that asks a worker to report on criteria. Hand the worker the
 `dod.md` path and the exact criterion lines it reports on, the **listed lines**. Tick only a line your own dispatch
-listed. Run handoff's settling pass judges every `scope`-tagged and cross-slice criterion from its own check.
+listed. Run handoff's settling pass judges the lines its own concept names (`run-handoff.md`'s **The lines this pass
+settles**) from its own check.
 
 **Matching a tag to a slice.** Applies to every tagged criterion. A tag (`plan-contract.md`'s `### Criterion tags`)
 reads a slice `id` before any issue exists, and the active store's own notation (`#<n>` on Forgejo/GitHub,

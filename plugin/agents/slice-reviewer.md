@@ -37,7 +37,7 @@ Verify the artifact and the behaviour against the specification yourself. Defer 
 Applies to every review.
 
 - The slice `spec` and its `acceptance` criteria.
-- The **subject**. A first review hands the slice's range, the slice branch against the scope branch. A post-merge review hands the slice's range. A re-review hands the fix cycle's range, from the tip the latest earlier review read to the current tip.
+- The **subject**. A first review hands the slice's range, the slice branch against the scope branch. A post-merge review hands the slice's range, and may name a later scope tip to judge it at: judge what that range changed as it stands at that tip, and a defect the tip no longer shows is no finding. A re-review hands the fix cycle's range, from the tip the latest earlier review read to the current tip.
 - A first review and a re-review hand the global constraints that bind the slice.
 - The progress-log path and the heading of your entry in it (`## Progress-log append`). The dispatch carries no text from an implementer's report.
 - On a `behavior` slice and on a sweep review, the verify skill's path, or `none`: configuration, never report text (`## Reading the progress log`, `## Sweep review`).
@@ -69,6 +69,8 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 ## Run-trace findings
 
 Applies to every review of a `behavior` slice.
+
+A post-merge review of a slice the trace holds no record of takes no run-trace finding, because its runs were recorded in another run root. Name the missing runs as a gap in your report.
 
 Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 

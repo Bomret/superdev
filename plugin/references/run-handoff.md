@@ -39,7 +39,9 @@ controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN
 - **`docs`-tagged lines** → leave unjudged, with no tick and no note. The doc pass settles them.
 - **The lines this pass settles** → every `scope`-tagged line, every line `dod-ticks.md`'s `## The mapping gate`
   settles as if it read `scope` (an untagged line, and every line of a `dod.md` with no tags at all on a multi-slice
-  ledger), and every joint line an earlier tagged slice's genuine `not met:` or `ceiling:` note left open. Tick it,
+  ledger), every joint line an earlier tagged slice's genuine `not met:` or `ceiling:` note left open, and every line
+  of a merged slice that carries no verdict: a line whose tagged slices are all `merged`, unticked, with no note but a
+  `remaining:` one. Tick it,
   leave it unticked with a `not met:` or `ceiling:` note, or leave it as it stands where you cannot yet judge it.
 - **A line noted `accepted:`** → leave it exactly as it stands. Never write `accepted:` yourself.
 - **Every earlier tick** → re-check it against the integrated branch. A tick that no longer holds comes back off, with a
