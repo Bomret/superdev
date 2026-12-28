@@ -938,10 +938,10 @@ Paths: plugin/skills/ship/SKILL.md, plugin/skills/status/SKILL.md, plugin/skills
 
 Class: process
 Concepts: Run trace
-Statement: Only `scope.js` writes a run trace, `<run-root>/trace.jsonl`, and no hook writes to it. `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace, of the ledger, and of `dod.md`. Every `scope.js` verb that writes to a run compares the three files with it first, and a rewrite, a foreign append, or a deletion of any of them is reported once on stderr, after which the verb goes on and the digest seals what is on disk. A run with no sidecar, or a sidecar with no digest of one of the files, is sealed on its first check and reports nothing. Every write of `dod.md` by `scope.js` (`dod-merge`, `dod-line --root`, and the unpack of `adopt`) reseals it in the same hold of the digest lock. No `scope.js` verb appends an event its caller chooses, except a consent withdrawal, which only takes a merge consent away (ADR 0345): `scope.js test` appends only the outcome of a command it ran itself. A `step` record states what the controller declares and is no evidence event. Every run record a reviewer reads is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see; an outside edit a later check sealed again is no longer read as edited (ADR 0117, ADR 0127, ADR 0227, ADR 0328).
+Statement: Only `scope.js` writes a run trace, `<run-root>/trace.jsonl`, and no hook writes to it. `scope.js` detects any other write after the fact. A sidecar in the run root, `digest.json`, holds the digest of the trace, of the ledger, and of `dod.md`. Every `scope.js` verb that writes to a run compares the three files with it first, and a rewrite, a foreign append, or a deletion of any of them is reported once on stderr, after which the verb goes on and the digest seals what is on disk. A run with no sidecar, or a sidecar with no digest of one of the files, is sealed on its first check and reports nothing. Every write of `dod.md` by `scope.js` (`dod-merge` and `dod-line --root`) reseals it in the same hold of the digest lock. No `scope.js` verb appends an event its caller chooses, except a consent withdrawal, which only takes a merge consent away (ADR 0345): `scope.js test` appends only the outcome of a command it ran itself. A `step` record states what the controller declares and is no evidence event. Every run record a reviewer reads is one the agent under review did not author, unless that agent rewrote both the trace and its digest, which the check does not see; an outside edit a later check sealed again is no longer read as edited (ADR 0117, ADR 0127, ADR 0227, ADR 0328).
 Breaks: silently
-Check: tests/scope-digest.test.js — a trace rewrite, `sed -i`, `echo >>` append, and deletion are each reported once on stderr by the next writing verb, which completes and writes no record of the report, `open` over an edited planned ledger among them; eight parallel appenders, a killed holder's lock, a live holder's lock that is waited for without a budget and never broken, a broken holder that removes only its own lock, `init`'s rotation, `discard`, and a push then adopt report nothing; a run with no sidecar, and a sidecar with no `trace.jsonl` digest, is sealed silently; a rewrite and a deletion of `dod.md` are each reported once, a `dod.md` present but unreadable refuses the verb, and `dod-merge`, `dod-line --root`, and an adopt that merges the ref's verdict report nothing; tests/scope-consent-withdraw.test.js — the withdrawal ends consent and grants none
-Paths: plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/run-digest.js, plugin/lib/run-check.js, plugin/lib/dod-line.js, plugin/lib/dod-merge.js, plugin/lib/run-state-ref.js, plugin/lib/consent-withdraw.js, plugin/hooks/hooks.json
+Check: tests/scope-digest.test.js — a trace rewrite, `sed -i`, `echo >>` append, and deletion are each reported once on stderr by the next writing verb, which completes and writes no record of the report, `open` over an edited planned ledger among them; eight parallel appenders, a killed holder's lock, a live holder's lock that is waited for without a budget and never broken, a broken holder that removes only its own lock, `init`'s rotation, `discard`, and an adopt with and without a local trace report nothing; a run with no sidecar, and a sidecar with no `trace.jsonl` digest, is sealed silently; a rewrite and a deletion of `dod.md` are each reported once, a `dod.md` present but unreadable refuses the verb, and `dod-merge` and `dod-line --root` report nothing; tests/scope-consent-withdraw.test.js — the withdrawal ends consent and grants none
+Paths: plugin/scripts/scope.js, plugin/lib/trace-log.js, plugin/lib/run-digest.js, plugin/lib/run-check.js, plugin/lib/dod-line.js, plugin/lib/dod-merge.js, plugin/lib/consent-withdraw.js, plugin/hooks/hooks.json
 
 ### INV-0120
 
@@ -1304,15 +1304,6 @@ Breaks: silently
 Check: none — the handoff is skill prose against a live store; final-reviewer's invariant compliance judges it
 Paths: plugin/skills/brainstorm/SKILL.md, plugin/skills/sweep/SKILL.md, plugin/skills/review-tests/SKILL.md, plugin/skills/plan/SKILL.md, plugin/references/intent-handoff.md, plugin/references/plan-chain.md
 
-### INV-0179
-
-Class: safety
-Concepts: Run-state ref, Run root
-Statement: A run-state push to `refs/superdev/<scope>` never changes the files, the index, or the checked-out branch of any checkout. It builds its commit without touching them (ADR 0202).
-Breaks: silently
-Check: the scope.js suite asserts a checkout's status, index, and HEAD unchanged across a push
-Paths: plugin/lib/ledger-lifecycle.js, plugin/scripts/scope.js
-
 ### INV-0180
 
 Class: architecture
@@ -1501,8 +1492,8 @@ Class: architecture
 Concepts: Scope branch, Containment, Code host
 Statement: Every superdev step that reaches a remote, a push of the scope branch, a fetch of base, or a containment refetch, names the `Remote:` value of `docs/agents/code-management.md` or a remote its caller passed explicitly. With neither, the step reaches no remote; no step falls back to a remote named `origin`.
 Breaks: silently
-Check: tests/scope-open.test.js — `open` with no `--remote` refetches from the configured remote, and with no `Remote:` value refetches nothing; tests/remote.test.js — the top-level `Remote:` value from a subdirectory, and null with none; tests/scope-contained.test.js — the configured remote and the no-remote local verdict; tests/scope-config.test.js — `config remote` prints what `resolveRemote` returns; tests/run-state-ref.test.js — the run-state push names the configured remote, and with none sends nothing
-Paths: plugin/lib/plan-open.js, plugin/lib/contained.js, plugin/lib/containment.js, plugin/lib/remote.js, plugin/lib/run-state-ref.js, plugin/lib/config.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/references/shipped-run.md, plugin/references/scope-branch.md, plugin/references/code-management-*.md, plugin/agents/ship-step.md
+Check: tests/scope-open.test.js — `open` with no `--remote` refetches from the configured remote, and with no `Remote:` value refetches nothing; tests/remote.test.js — the top-level `Remote:` value from a subdirectory, and null with none; tests/scope-contained.test.js — the configured remote and the no-remote local verdict; tests/scope-config.test.js — `config remote` prints what `resolveRemote` returns
+Paths: plugin/lib/plan-open.js, plugin/lib/contained.js, plugin/lib/containment.js, plugin/lib/remote.js, plugin/lib/config.js, plugin/lib/branch-delete.js, plugin/skills/ship/SKILL.md, plugin/references/shipped-run.md, plugin/references/scope-branch.md, plugin/references/code-management-*.md, plugin/agents/ship-step.md
 
 ### INV-0204
 
@@ -1592,8 +1583,8 @@ Class: architecture
 Concepts: No verdict
 Statement: A read of a configuration value of `docs/agents/` reads as absent only where the document, line, or bullet is missing. A document that exists but cannot be read, a commit the repository does not hold, or a document git cannot read at a held commit is a reported failure, never an absent value. This holds for the `config` verb, for every library reader of the `Remote:` value of `code-management.md`, and for `route`'s read of the deploy posture at a commit.
 Breaks: silently
-Check: tests named for the `config` verb and for `run-state-ref.js` — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`
-Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc.js, plugin/lib/remote.js, plugin/lib/route.js, plugin/lib/run-state-ref.js, plugin/scripts/scope.js
+Check: tests named for the `config` verb — an unreadable document and an unheld commit refuse with nothing on stdout, and a missing bullet prints `absent`
+Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc.js, plugin/lib/remote.js, plugin/lib/route.js, plugin/scripts/scope.js
 
 ### INV-0215
 
@@ -1607,12 +1598,12 @@ Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js,
 ### INV-0216
 
 Class: safety
-Concepts: Code host, Knowledge base, Scope branch, Run-state ref
+Concepts: Code host, Knowledge base, Scope branch
 Statement: Text a remote or a knowledge-base backend chose (git's stderr from a fetch, push, or delete, and a backend's reply), and text a participant's test command or agent wrote (an Output tail line, a progress-log line, and a Now line's transcript text, which `conduct status` prints), reaches the operator's output only through the one shared printable filter, which strips terminal escape sequences (CSI and OSC), the C0 and C1 control characters, DEL, U+2028 and U+2029, the bidirectional overrides, embeddings, isolates, and marks, and every Unicode default-ignorable code point (zero-width characters, the byte order mark, the soft hyphen, the variation selectors, and the tag block among them). A git line is filtered before any URL in it is replaced, and the filter decides no outcome word, exit status, or verdict: those read git's raw stderr. A rejection verdict of a one-ref push (a lease rejection, a refused plain push) reads only git's own status line, the first stderr line whose first non-blank character is `!`, so a line a remote's rejection reason produces never decides one, and a status line that opens with `! [remote rejected]` settles the outcome as declined before any pattern over the rest of stderr names a credential, an unreachable remote, or an absent ref. The credential, unreachable, and absent-ref patterns that judge a push or delete's outcome read only the lines git wrote itself, never a line git opens with `remote: `.
 Breaks: silently
-Check: tests/printable.test.js — each stripped class, and linear time over a long run of default-ignorable characters; tests/scope-conduct-status.test.js — escape sequences in a tail and a progress line reach the output stripped; tests/scope-conduct-now.test.js — escape sequences, control characters, and newlines in a Now line's target reach the output stripped or collapsed; tests/scope-push.test.js — a proc-receive hook declining with escapes in its reason, and a credential URL split by a whitespace-class control, reach no output line; tests/scope-branch-delete.test.js, tests/run-state-ref.test.js, and tests/scope-prototype-push.test.js — a proc-receive reason forging git's lease-rejection or non-fast-forward line reads as no lease rejection and no refusal, and a `remote:` line naming a credential failure, an unresolvable host, or an absent ref decides no outcome
+Check: tests/printable.test.js — each stripped class, and linear time over a long run of default-ignorable characters; tests/scope-conduct-status.test.js — escape sequences in a tail and a progress line reach the output stripped; tests/scope-conduct-now.test.js — escape sequences, control characters, and newlines in a Now line's target reach the output stripped or collapsed; tests/scope-push.test.js — a proc-receive hook declining with escapes in its reason, and a credential URL split by a whitespace-class control, reach no output line; tests/scope-branch-delete.test.js and tests/scope-prototype-push.test.js — a proc-receive reason forging git's lease-rejection or non-fast-forward line reads as no lease rejection and no refusal, and a `remote:` line naming a credential failure or an unresolvable host decides no outcome
 Symbols: printable, lastLine, remoteRejection, leaseRejected, statusLine, remoteDeclined, gitOwnText
-Paths: plugin/lib/printable.js, plugin/lib/conduct-status.js, plugin/lib/now-line.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js, plugin/lib/branch-delete.js, plugin/lib/run-state-ref.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js
+Paths: plugin/lib/printable.js, plugin/lib/conduct-status.js, plugin/lib/now-line.js, plugin/lib/push.js, plugin/lib/kb-report.js, plugin/lib/prototype-branch.js, plugin/lib/branch-delete.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js
 
 ### INV-0217
 
@@ -1800,14 +1791,6 @@ Concepts: Steering entry, Conductor, Conducted run, Run lock
 Statement: The conductor reaches a running participant session only through the steering file the participant's own hooks and the `scope.js test` watcher read. No verb or skill sends it a cross-session message, writes its stdin, or signals its process, with one exception: the child-deadline supervisor that started the session's process ends it once the **Child deadline** passes (ADR 0336). An operator's stop ends work through hook denials and the watcher's end of a running test command, and the session ends on its own resumable stop marker (ADR 0316).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
-
-### INV-0240
-
-Class: security
-Concepts: Output tail, Run-state ref
-Statement: A test run's Output tail stays in the local run root and never reaches the Run-state ref, since a test's output can hold secrets.
-Breaks: silently
-Check: the run-state push suite — a run root holding an Output tail pushes a ref that holds no tail
 
 ### INV-0241
 

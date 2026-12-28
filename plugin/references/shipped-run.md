@@ -136,7 +136,7 @@ shipped run`'s **A run with no local ledger** case.
 3. **The Definition of Done.** After a successful adopt, write `<run-root>/dod.md` from the anchor's
    Definition-of-Done lines through `scope.js dod-merge`, as `run-init.md`'s **Write the DoD** does for an adopted
    run. Each verdict note is carried as the anchor states it, and a line the anchor leaves without a note keeps the
-   verdict the ref's `dod.md`, unpacked by the adopt, carries.
+   verdict an existing `dod.md` carries.
 
 **A local copy only.** Applies to an adopted run root. Adoption writes nothing to the anchor, moves no stage, and
 publishes nothing. The adopted run root holds no scopetree and no slicetrees. Nothing adopted → the caller goes on as

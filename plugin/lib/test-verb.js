@@ -102,7 +102,7 @@ function reusablePass(runRoot, key) {
 // instead, with `ms` 0 and no mark of the reuse (ADR 0315, INV-0235).
 // The command's stdout and stderr are teed through the watcher (`superviseRuns`): each still reaches the caller's own descriptors live,
 // and a failing run inside a run tree writes the last 200 lines, at most 64 KiB, of the combined output to `<run-root>/tails/<run id>.log`
-// (the Output tail, INV-0240: outside `reports/` and every tree, so it is never pushed and never moves the tree hash), keeps the newest 20
+// (the Output tail, INV-0276: it stays in the local run root, and outside every tree it never moves the tree hash), keeps the newest 20
 // tails, and names it in its `run` record's `tail`. A reused pass, a pass, and a run outside every run tree write none.
 // Where the located slice's `<run-root>/reports/<slice>/progress.md` exists, a failing run's last stdout line names that log and the
 // tail and asks for one line, what failed and what the agent tries next; slice `scope` and a slice with no log get none (ADR 0316).
