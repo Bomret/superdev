@@ -34,7 +34,7 @@ Observations`.
 **The handoff pass.** Applies to `<run-root>/dod.md`, inline, at both tiers, with no dispatch and no wait on a suite
 record. Judge the lines below against the integrated scope branch, one at a time, by `dod-ticks.md`'s note rule and its
 controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --root
-<run-root>`; the scope review copies it onto the anchor.
+<run-root>`. An anchor sync carries each tick to the anchor (`dod-ticks.md`'s `## Pairing dod.md with the anchor`).
 
 - **`docs`-tagged lines** → leave unjudged, with no tick and no note. The doc pass settles them.
 - **The lines this pass settles** → every `scope`-tagged line, every line `dod-ticks.md`'s `## The mapping gate`
@@ -48,7 +48,7 @@ controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN
 - **An unmet result** → leave the line unticked with its reason. It never blocks this handoff.
 
 **Set the stage to `merged`.** Applies once the handoff pass is done. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
-stage set merged --root <run-root>`. This stage write is the run's closer: publish the snapshot now, the run's one
+stage set merged --root <run-root>`. This stage write is the run's closer: publish the snapshot, the run's one
 publish, per `run-state.md`'s `## Publishing run state`.
 
 **Leave the run standing.** Applies at the end of the run. Keep the scopetree and `<run-root>/run.lock`, and leave the

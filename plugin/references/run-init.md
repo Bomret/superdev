@@ -98,7 +98,8 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-merge --root <run-root>`. **No epic** → write the lone slice's
 `acceptance` verbatim.
 
-- On a resumed run the verb keeps each verdict the existing `dod.md` carries on a line the epic leaves without a note.
+- On a resumed run the verb keeps each verdict the existing `dod.md` carries, over the epic's own note on that line. A
+  line the local copy leaves without a note takes the epic's.
 - A controller ticks `dod.md` while the run works, per `dod-ticks.md`, and `/superdev:review` reviews against it.
 - Every entry to the `implementing` stage (`init … implementing`, `stage set implementing` on a `planned` run, and
   `adopt` of an `implementing`-or-later snapshot) refuses until `<run-root>/dod.md` is a regular file holding a

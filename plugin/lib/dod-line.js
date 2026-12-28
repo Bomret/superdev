@@ -139,10 +139,11 @@ function readDodLine(line) {
   return [{ prefix, criterion: rest.trimEnd(), tag: '', verdict: '', note: '' }];
 }
 
-function renderDodLine(prefix, criterion, tag, verdict) {
-  const v = DOD_VERDICTS[verdict];
+// A judged line: the box, the criterion, the tag, and the note under the verdict's own `label` (`met`, `not met`, …).
+function renderJudgedLine(prefix, criterion, tag, label, note) {
+  const v = Object.values(DOD_VERDICTS).find((x) => x.label === label);
   const tagSuffix = tag ? ` — ${tag}` : '';
-  return `${prefix}[${v.marker}] ${criterion}${tagSuffix}`;
+  return `${prefix}[${v.marker}] ${criterion}${tagSuffix} — ${label}: ${note}`;
 }
 
 // The `## Definition of Done` section's line range in a fence-masked body: from the heading whose text
@@ -219,7 +220,7 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
-  out[i] = `${renderDodLine(prefix, criterion, tag, verdict)} — ${DOD_VERDICTS[verdict].label}: ${note}`;
+  out[i] = renderJudgedLine(prefix, criterion, tag, DOD_VERDICTS[verdict].label, note);
   return out;
 }
 
@@ -303,5 +304,5 @@ function dodLineHasNote(line) {
 
 module.exports = {
   verbDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };

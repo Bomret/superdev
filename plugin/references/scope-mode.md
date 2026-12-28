@@ -454,7 +454,7 @@ nothing.
 
 **A relay wait.** Applies to the operator reading a conducted run. A relay wait longer than an hour leaves the run lock
 stale, so an implement typed in that checkout can take the run over. `/superdev:status` shows a run at a relayed stop
-as in flight, because the stop writes nothing to the store.
+as in flight, because the stop writes no blocked status to the store.
 
 **Denials.** Applies to a denied dispatch. `scope.js denial <pass> --conducted --root <run-root>` prints `relay`
 wherever `--unattended` prints a `block …` verdict, and a reader turns `relay` into a relayed stop.

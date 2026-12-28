@@ -1,35 +1,41 @@
 'use strict';
 
 // dod-merge.js: the merge of two copies of one Definition of Done, line by line, and the `dod-merge` verb that
-// writes `<run-root>/dod.md` through it (references/dod-ticks.md, ADR 0206).
+// writes `<run-root>/dod.md` through it (references/dod-ticks.md, ADR 0206, ADR 0353).
 
 const fs = require('fs');
 const path = require('path');
 const { splitLines } = require('./ledger.js');
-const { parseDodLineReadings, dodLineHasNote, collapseWhitespace } = require('./dod-line.js');
+const { parseDodLineReadings, dodLineHasNote, renderJudgedLine, collapseWhitespace } = require('./dod-line.js');
 const { fail, readPresent } = require('./refusal.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
-// `base` decides the criteria and their order. A base checklist line with no note takes the line of `other` it
-// pairs with by criterion text, when exactly one line pairs and that line carries a note. Every other base line
-// stays. Returns the merged text and how many verdicts it took from `other`.
+// `base` decides the criteria, their order, and their tags. A base checklist line takes the verdict and note of the
+// line of `other` it pairs with by criterion text, when exactly one line pairs and it carries a note. Every other base
+// line stays.
+// Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
-  const noted = splitLines(other).filter(dodLineHasNote);
+  const others = splitLines(other);
   let kept = 0;
   const lines = splitLines(base).map((line) => {
     const readings = parseDodLineReadings(line);
-    if (!readings.length || dodLineHasNote(line)) return line;
     const keys = new Set(readings.map((r) => collapseWhitespace(r.criterion)));
-    const hits = noted.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
-    if (hits.length !== 1) return line;
+    const hits = others.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
+    if (hits.length !== 1 || !dodLineHasNote(hits[0])) return line;
+    const theirs = parseDodLineReadings(hits[0]);
+    const pairs = (r) => (t) => collapseWhitespace(t.criterion) === collapseWhitespace(r.criterion);
+    const own = readings.find((r) => theirs.some(pairs(r)));
+    const { verdict, note } = theirs.find(pairs(own));
+    const merged = renderJudgedLine(own.prefix, own.criterion, own.tag, verdict, note);
+    if (merged === line) return line;
     kept += 1;
-    return hits[0];
+    return merged;
   });
   return { text: lines.join('\n'), kept };
 }
 
-// Writes the anchor's Definition of Done to `<run-root>/dod.md`, keeping each verdict an existing copy carries
-// on a line the anchor leaves without a note. An absent `dod.md` is written from the anchor with no verdict kept; a `dod.md`
+// Writes the anchor's Definition of Done to `<run-root>/dod.md`, keeping each verdict an existing copy carries.
+// An absent `dod.md` is written from the anchor with no verdict kept; a `dod.md`
 // present but unreadable refuses (`readPresent`), so its verdicts are never overwritten. The read, the write, and the reseal of
 // `dod.md`'s digest run inside one hold of the run's lock (lib/run-digest.js).
 function verbDodMerge(root, anchorText) {
