@@ -6,6 +6,8 @@
 [ADR 0021](0021-the-change-type-leads-the-feature-label-and-the-branch.md), and
 [ADR 0321](0321-a-feature-label-lives-while-its-feature-has-open-work.md).
 
+**Amended by:** [ADR 0351](0351-every-command-tells-what-a-reference-names.md), which states what a reference names when it names no feature.
+
 ## Context
 
 A feature carried two names in the store: its `<type>/<slug>` feature label while it had open work, and its scope
