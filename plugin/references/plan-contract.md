@@ -356,7 +356,7 @@ label whose change type differs from the value's `<type>`.
 
 ### The Absorbs line
 
-**The Absorbs line.** Applies to an anchor whose scope absorbed open triage records. It reads `**Absorbs:** #<n>[,
+**The Absorbs line.** Applies to an anchor whose scope absorbed open triage records or plain issues. It reads `**Absorbs:** #<n>[,
 #<n>]`, in the store's own reference notation, naming every absorbed record. It is optional and **anchor-only**.
 
 - `/superdev:plan` writes it when the plan absorbs records. An append that absorbs more revises the line in place.
@@ -711,8 +711,8 @@ caller's own failure rule then applies. The read-back runs after the edit and ne
 
 ### Closing an issue
 
-**Close an issue.** Applies to a slice at its merge and a scope anchor at wrap-up. Strip its status markers, then close
-it. Read it first, remove each status label or ready marker it carries, and, when it removed one or more, read it back:
+**Close an issue.** Applies to a slice at its merge, and to a scope anchor and an absorbed plain issue at wrap-up. Strip its
+status markers, then close it. Read it first, remove each status label or ready marker it carries, and, when it removed one or more, read it back:
 it carries no status marker and keeps every other label the first read showed, the type label included (INV-0253). An
 issue carrying no status marker closes with nothing removed and nothing reported. A first read that fails, a removal
 that fails, or a read-back that still shows a status marker or lacks another label, is reported once, naming the

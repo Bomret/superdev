@@ -18,7 +18,7 @@ You are the **step agent** (CONTEXT.md) of `/superdev:wrap-up`: you check that a
 - **`<run-root>`**: the `run root:` field. The main loop resolved the scope before it dispatched you, so `<scope>` is the slug of that run root.
 - **Posture**: the `posture:` field, attended, `--unattended`, or `--conducted`. An `--unattended` dispatch carries afk consent, which the main loop checked.
 - **Settled line**: a `settled` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root>`. Where `dod.md` is missing the verb refuses, and an anchor line is settled by `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`.
-- **Absorbed record**: a triage record the anchor's Absorbs line names.
+- **Absorbed record**: a triage record or a plain issue the anchor's Absorbs line names.
 - **Citing criterion**: the Definition-of-Done criterion whose text carries `(triage <reference>)` for an absorbed record, the form `/superdev:plan` writes. Any other mention of the reference is no citation, one in a verdict note included.
 
 **Cited store rules.** Applies to every store rule cited by its bold name. Resolve it as `${CLAUDE_PLUGIN_ROOT}/references/plan-contract.md`'s `## Cited store rules` states.
@@ -135,9 +135,10 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 
 - **On a shared anchor** → close a record here only when its citing criterion is one of this repository's own lines, the lines `dod.md` holds. A record a sibling's line cites waits for **The anchor-close check**, which reads that criterion's verdict from the anchor body by `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## The note rule`, since `dod.md` holds no sibling line. The rules below apply to either verdict source.
 
+- **The close** → a triage record closes through the `## Triage record` **Close it** call. A plain issue, told apart by `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## What a reference names`, closes as `${CLAUDE_PLUGIN_ROOT}/references/store-records.md`'s **Absorbed** states.
 - **No citing criterion** → leave the record open and unchanged. Report it by name.
-- **`met:`** → close it through the `## Triage record` **Close it** call. Hand it a comment naming the merge commit (`${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`) and the scope anchor.
-- **`accepted:`** → ask once per record, one question per reply: close it, or keep it open. Close → the `## Triage record` **Close it** call with the same comment. Keep → the `## Triage record` **Comment on it** call with a comment naming the scope anchor, and the record stays open.
+- **`met:`** → close it. Hand the close a comment naming the merge commit (`${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`) and the scope anchor.
+- **`accepted:`** → ask once per record, one question per reply: close it, or keep it open. Close → close it with the same comment. Keep → the `## Triage record` **Comment on it** call with a comment naming the scope anchor, and the record stays open.
 
 **A failed absorbed-record call.** Applies to an absorbed record's store call. Report it by record name. Continue with the next record and the anchor close.
 

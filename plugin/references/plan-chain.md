@@ -36,9 +36,11 @@ breakdown asks again.
 goes to the latest link holding a slice its tag names.
 
 - **A `scope` or `docs` line, and the whole feature's `Reachable:` line** → the last link.
-- **A line citing `(triage <reference>)`** → its record goes with it. The first link's Absorbs line names only the
-  records its own criteria cite, so its anchor passes §6's **The anchor check**. A record a moved criterion cites stays
-  open and unabsorbed, its citation kept in the link record, for the plan seeded from that link to absorb.
+- **A line citing `(triage <reference>)`** → its record goes with it. Where a line of a later link delivers part of
+  what that record asks for, move the citation to the latest such link's line first, so the record closes only once all
+  it asks for has shipped. The first link's Absorbs line names only the records its own criteria cite, so its anchor
+  passes §6's **The anchor check**. A record a moved criterion cites stays open and unabsorbed, its citation kept in the
+  link record, for the plan seeded from that link to absorb.
 
 ## The first link
 

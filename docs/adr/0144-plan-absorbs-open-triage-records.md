@@ -9,7 +9,8 @@ deferred "Have `/superdev:plan` read and close open triage records". This record
 dod-check` check the correspondence between the Absorbs line and the `(triage <reference>)` citations, and by
 [ADR 0283](0283-plan-connects-an-absorbed-record-to-its-scope-anchor.md), which has the plan connect each absorbed
 record to the scope anchor, and by [ADR 0337](0337-plan-absorbs-the-triage-record-its-argument-names.md), which has the
-plan absorb the record its argument names without the absorb question.
+plan absorb the record its argument names without the absorb question, and by
+[ADR 0352](0352-plan-absorbs-a-plain-issue.md), which has the plan absorb a plain issue too.
 
 **Context.** On 2026-10-12, `bomret/superdev` held 185 triage records, 82 of them open. 74 were created in
 ISO week 41 alone. The 9 scopes that created the most records closed 33 and created 44. `/superdev:plan`'s

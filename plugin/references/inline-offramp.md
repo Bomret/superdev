@@ -9,7 +9,7 @@
 - `<tree>`: `<main>/.superdev/inline/<slug>`.
 - `<branch>`: `inline/<slug>`.
 - `<cut>`: the commit `<branch>` was cut from, `git -C <tree> rev-parse HEAD` right after the cut.
-- `<sources>`: the **Triage record**s the work started from. They are the record the argument names and every record the operator picked to absorb before the offer.
+- `<sources>`: the **Triage record**s and **Plain issue**s the work started from. They are the record the argument or a picked intent's source line names and every record the operator picked to absorb before the offer.
 
 **The writes outside the worktree.** Applies to every section. The off-ramp writes to the slice store only what `## 7. The successful exit` lists, and it writes nothing to the code host (INV-0206).
 

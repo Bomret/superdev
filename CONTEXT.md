@@ -487,14 +487,15 @@ comment carrying the new finding, and no second record is created (ADR 0145).
 _Avoid: "draft issue" (no backend the plugin supports has a draft issue state outside GitHub's project
 boards), "triage slice" (it has no spec, no acceptance, and no place in a DAG)_
 
-**Absorbed triage record**: an open **Triage record** that `/superdev:plan`'s prior-art audit offered
-and the operator chose to build in this scope. It is also an open Triage record that the plan's argument names. The plan absorbs it without asking (ADR 0337). A Definition-of-Done criterion cites it by its reference,
+**Absorbed record**: an open **Triage record** or **Plain issue** that `/superdev:plan`'s prior-art audit offered
+and the operator chose to build in this scope. It is also an open one that the plan's argument or its picked intent's
+source line names. The plan absorbs it without asking (ADR 0337, ADR 0352). A Definition-of-Done criterion cites it by its reference,
 written `(triage <reference>)`, and one criterion may cite several records of one class. The scope anchor's **Absorbs line**,
 `**Absorbs:** #<n>[, #<n>]`, names every record the scope absorbed. The backlog survey shows it in its own
 `absorbed` bucket while that anchor is open, and `/superdev:wrap-up` closes it once its citing criterion is
 met, or once the operator chooses to close it when that criterion is accepted unmet (ADR 0144).
 _Avoid: "folded record" ("fold" is the derive pass's word, the plan controller's judgment, for merging a derived
-criterion into an existing one), "planned record" (it stays a triage record, not a slice)_
+criterion into an existing one), "planned record" (it stays a triage record or a plain issue, not a slice)_
 
 **Plain issue**: a store record that is no pull request, **Intent record**, **Triage record**, or record of a feature, whatever labels it carries and whether it is open or closed. A slice whose parent link is lost is one. `scope-mode.md`'s `## What a reference names` tells it apart (ADR 0351). An **Untriaged item** is the open one that carries none of superdev's marks.
 _Avoid: "unknown issue", "orphan issue"_
@@ -502,8 +503,8 @@ _Avoid: "unknown issue", "orphan issue"_
 **Untriaged item**: an open record in the slice store that superdev never wrote — it carries none of
 the store's planned-work, triage, or intent signals, so it is neither a **Scope anchor**,
 nor a slice, nor a **Triage record**, nor an **Intent record**. It is work a human filed and no `/superdev:plan` interview has yet reached. How a given
-store recognises and lists one is stated in that store's own `## Untriaged item` section. Only a human acts
-on it: reading one is what turns it into a plan or closes it.
+store recognises and lists one is stated in that store's own `## Untriaged item` section. Only a human
+decides on it: a plan absorbs one its argument names or the operator picks, and `/superdev:wrap-up` then closes it (ADR 0352).
 _Avoid: "unlabeled issue" (a human's own labels do not make an item triaged), "new issue" (age is not what defines it), "backlog item" (every row in a
 **Backlog survey** is one of those)_
 
