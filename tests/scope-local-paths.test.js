@@ -128,6 +128,21 @@ test('a path glued to a character that continues no path is replaced', () => {
   assert.strictEqual(recordedFor(`"-I${home}/inc" (-L${home})`), '"-I[home]/inc" (-L[home])');
 });
 
+test('a path inside a longer path whose directory name ends in _, +, ~, or @ stays', () => {
+  const text = ['/opt/c++', '/mnt/bk_', '/srv/a~', '/srv/pkg@'].map((d) => `${d}${home}/x`).join(' ');
+  assert.strictEqual(recordedFor(text), text);
+  assert.strictEqual(recordedFor(`__${home}/a -d@${home}/b \\n@${home}/c`), '__[home]/a -d@[home]/b \\n@[home]/c');
+});
+
+test('a path after a terminal colour escape is replaced', () => {
+  const ESC = String.fromCharCode(0x1b);
+  assert.strictEqual(recordedFor(`${ESC}[31m${home}/x [0m${home} [1;32m${checkout}/a`), `${ESC}[31m[home]/x [0m[home] [1;32m[checkout]/a`);
+});
+
+test('a path glued to a flag of several letters is replaced', () => {
+  assert.strictEqual(recordedFor(`-isystem${home}/inc`), '-isystem[home]/inc');
+});
+
 test('a home that is empty, unset, relative, or a filesystem root replaces nothing', () => {
   const text = `see ${home}/x and /usr/lib`;
   for (const value of ['', undefined, '/', 'ann']) {
@@ -246,7 +261,9 @@ const Module = require('module');
 const load = Module._load;
 Object.defineProperty(process, 'platform', { value: 'win32' });
 Module._load = function (request, parent, ...rest) {
-  return request === 'path' && parent && parent.filename.endsWith('local-paths.js') ? path.win32 : load.call(this, request, parent, ...rest);
+  const local = parent && parent.filename.endsWith('local-paths.js');
+  if (local && request === './main-work-tree.js') return { mainWorkTree: () => 'C:/Users/ann/repo' };
+  return local && request === 'path' ? path.win32 : load.call(this, request, parent, ...rest);
 };
 `);
 
@@ -254,11 +271,11 @@ test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with 
   const matchFile = path.join(base, 'win-match.txt');
   const noteFile = path.join(base, 'win-note.txt');
   fs.writeFileSync(matchFile, 'A');
-  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann');
+  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann C:\\Users\\ann\\repo\\.superdev\\scopes\\w\\scopetree\\a /c/Users/ann/repo/.superdev/scopes/w/slicetrees/02/a');
   const argv = [scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
   for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
     const env = { ...process.env, HOME: spelling, USERPROFILE: spelling };
     const out = execFileSync(process.execPath, ['-r', windowsPreload, ...argv], { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });
-    assert.strictEqual(out.trim(), '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d @[home] \\n[home] C:\\Users\\anna D:\\Users\\ann', spelling);
+    assert.strictEqual(out.trim(), '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d @[home] \\n[home] C:\\Users\\anna D:\\Users\\ann [checkout]\\a [checkout]/a', spelling);
   }
 });
