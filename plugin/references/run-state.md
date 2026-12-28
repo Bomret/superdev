@@ -240,7 +240,7 @@ content (a duplicate heading, an unterminated fence, a setext-titled section it 
 best-effort failure, never a stop.
 
 **Slice rows are not published on their own.** Applies to every slice status write. Publish nothing per slice. Both
-execution playbooks' **Resume** step cross-checks the ledger against the slice merges in git, and the
+execution playbooks' **Resume** step cross-checks the ledger against the slices git holds, and the
 `full` tier's also against the store's own slice statuses.
 
 **A snapshot-less store has nothing to write.** Applies to a store whose own `## Run state` section declares itself

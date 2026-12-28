@@ -303,7 +303,7 @@ reads.
 
 - Plan's `scope.js open` writes the lock, refreshes it on plan's §6 call, and checks it itself.
 - On a `resumed` run, the liveness check at run init is the one lock read. The playbook's own **Resume** step makes
-  no lock read of its own and only reconciles the ledger against the slice merges in git.
+  no lock read of its own and only reconciles the ledger against the slices git holds.
 
 **Leave the lock in place.** Applies to an execution playbook at its end. Leave `<run-root>/run.lock` standing when
 the run finishes. The lock spans the whole chain, and `/superdev:wrap-up` removes it once the run is closed.

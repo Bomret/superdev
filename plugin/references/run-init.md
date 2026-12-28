@@ -182,7 +182,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**
   instead.
 - **A success whose slice table carries a row** → run no `init`: this run's kind is `resumed`, and your playbook's
-  **Resume** section reconciles the adopted table against the slice merges in git.
+  **Resume** section reconciles the adopted table against the slices git holds.
 - **A success whose stage is `planned` and slice table is empty** → **The empty planned ledger**.
 
 **`init`.** Applies to every branch above that runs `init`. Run it from the invoking checkout, carrying each slice's
@@ -220,7 +220,7 @@ read: stop and report it.
   step 8.
 - **`planned` with no slice row** → **The empty planned ledger**.
 - **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init` and go
-  to your playbook. Its **Resume** section reconciles the ledger against the slice merges in git.
+  to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
 
 **The empty planned ledger.** Applies to a `planned` ledger with no slice row, local or just adopted. Check the store
 for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).
