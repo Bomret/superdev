@@ -28,15 +28,15 @@ own. Seed it once, with a header and `sweep-base <full commit>`, the scope branc
   dispatch and each resume message, and its current-entry rule.
 
 **Collect.** Applies to each queued slice not yet under a `## <id>` heading in the log. Read
-`<run-root>/reports/<id>/progress.md`, and append under that heading the still-open Minors of the slice's last review,
+`<run-root>/reports/<id>/progress.md`, and append under that heading the still-open findings of the slice's last review,
 in full: the `Open Minors` entry written at queueing (`implement-full.md`'s **A Minor-only verdict merges the slice
 into the Minor queue**), as the later entries of that log leave it. A queued slice whose log holds no `Open Minors`
 entry, a missing log included, is first reviewed again. A list left empty runs no cycle, and the sweep ends as on a
 clean verdict.
 
 **A queued slice reviewed again.** Applies to a queued slice whose findings nobody can read. Take its `range`
-`<base>..<tip>` from `scope.js get slices`, seed its progress log where missing, write the `dispatch:` marker, and
-dispatch a fresh `superdev:slice-reviewer`. Hand it only these values:
+`<base>..<tip>` from `scope.js get slices`, seed a missing progress log with a header and the line `records lost`, write
+the `dispatch:` marker, and dispatch a fresh `superdev:slice-reviewer`. Hand it only these values:
 
 - the slice's `spec` and `acceptance`, read from the store, and the global constraints;
 - the subject, the slice's range `<base>..<tip>`, and the current scope tip to judge it at, both as full commits;
@@ -116,7 +116,7 @@ re-review lists none or the cap arrives.
 ## A resumed sweep
 
 **Continue from the log.** Applies to a resumed run whose queue is non-empty and whose slices are all `merged`. Read
-`sweep.md` for its collected Minors, and take the cycle count from the highest `cycle <n>` line after the log's last
+`sweep.md` for its collected findings, and take the cycle count from the highest `cycle <n>` line after the log's last
 `reopen base` line, or in the whole log when it holds none. Continue that cycle from its recorded base, reading the
 scopetree's commits since that base and the log's last entry to see which of its steps ran.
 

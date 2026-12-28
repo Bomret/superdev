@@ -217,9 +217,11 @@ branch here lacks its commits, as on a machine that adopted the run without them
 
 **The stop.** Applies to any slice that reads as lacking. Stop the resume, name each such slice, and say to push
 `<branch>` from the machine that holds it: `git push <remote> <branch>` there, `integration/<scope>` beside it where the
-epic has one, then `git fetch <remote>` here and a fast-forward of the local branch. Run `scope.js step block --root
-<run-root>`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per
-its `## Conducted`.
+epic has one. Then say to run here, for each pushed branch, `git fetch <remote> <pushed>:<pushed>`, which creates or
+fast-forwards the local branch. Git refuses that fetch while a worktree has the branch checked out, and there the
+command is `git -C <that worktree> pull --ff-only <remote> <pushed>`. Run `scope.js step block --root <run-root>`.
+**`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
+`## Conducted`.
 
 ## Bringing the scope branch to base
 

@@ -38,7 +38,9 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 
 **An epic carrying `## Integration branch`.** Applies to a wide refactor whose batches cannot stay green alone
 (`plan-authoring.md` → *Wide refactors*). Cut `integration/<scope>` from `<branch>` at run start, keep it checked out
-in the scopetree, and merge every slice into it instead of `<branch>`. The plan's final **integrate-and-verify** slice
+in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run whose ledger holds a `merged` row
+cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch. The plan's
+final **integrate-and-verify** slice
 switches that scopetree back with `git -C <run-root>/scopetree switch <branch>` and merges `integration/<scope>` into
 it with `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
 `commit-messages.md` states, its body naming `integration/<scope>` (its `## A slice merge's body`).

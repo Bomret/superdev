@@ -58,7 +58,8 @@ anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superde
 you leave, and `/superdev:wrap-up` takes the run down.
 
 **Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, the full run's
-result or that none ran, and each failing test a slice named as inherited.
+result or that none ran, each failing test a slice named as inherited, and each slice whose progress log holds the line
+`fix-cycle count lost`.
 
 **Resolve the next command.** Applies to every exit of the handoff. Compute `BASE`, the scope's range base, with
 `scope.js base resolve --branch <branch> --base <base> --root <run-root>` (`scope-mode.md`'s `## The scope's range

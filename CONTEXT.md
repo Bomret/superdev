@@ -358,7 +358,7 @@ _Avoid: "retry limit", "attempt count" (the 3 strikes are cycles, not attempts)_
 **Minor queue**: the run's record of Minor findings that full-tier slice reviews left on slices they merged, one ledger entry per slice naming the slice by id. The controller writes and clears it through `scope.js`. The **Minor sweep** settles it (ADR 0174, INV-0171).
 _Avoid: "backlog", "deferred Minors" (a deferred finding is a different thing, with a triage record)_
 
-**Minor sweep**: the one fix loop a full-tier run gives its **Minor queue**, after the last slice merges and before run handoff. One fix carries every queued Minor, a slice review over the sweep's range judges it, and it runs under the **3-strike fix loop**'s slice rules. A Critical or Important finding left at its cap blocks the run, and an attended `/superdev:implement` run reopens it for 3 more cycles from the scope branch's tip (ADR 0174).
+**Minor sweep**: the one fix loop a full-tier run gives its **Minor queue**, after the last slice merges and before run handoff. One fix carries every finding collected for the queued slices, a slice review over the sweep's range judges it, and it runs under the **3-strike fix loop**'s slice rules. A Critical or Important finding left at its cap blocks the run, and an attended `/superdev:implement` run reopens it for 3 more cycles from the scope branch's tip (ADR 0174).
 
 **Warm cycle**: a fix cycle whose fix list holds only Minor findings, run by continuing the loop's previous fix implementer through SendMessage instead of dispatching a fresh one. The **Minor sweep**'s re-review is always a fresh `slice-reviewer` (ADR 0174).
 _Avoid: "resume" (a resumed run is a run kind)_

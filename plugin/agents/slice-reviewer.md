@@ -47,13 +47,13 @@ Applies to every review.
 
 Applies to a sweep review.
 
-The dispatch hands the sweep's range in place of a slice `spec`, with both ends full commits: from the tip the latest earlier review read, the scope branch's tip when the sweep began on the first, to the current tip. The sweep log lists the collected Minors, each under the slice that left it. The dispatch carries no text from an implementer's report.
+The dispatch hands the sweep's range in place of a slice `spec`, with both ends full commits: from the tip the latest earlier review read, the scope branch's tip when the sweep began on the first, to the current tip. The sweep log lists the collected findings, each under the slice that left it. The dispatch carries no text from an implementer's report.
 
 - Your blind pass covers the range, and you open the sweep log after it, as `## Re-review` states.
-- Judge each collected Minor against the code at the current tip: closed, or still open. A copy a later slice made is the same Minor. Collapse duplicates into one entry and name the Minors it absorbs. A Minor a later slice already resolved closes with the evidence, whether or not the range holds a change for it.
+- Judge each collected finding against the code at the current tip: closed, or still open. A copy a later slice made is the same finding. Collapse duplicates into one entry and name the findings it absorbs. A finding a later slice already resolved closes with the evidence, whether or not the range holds a change for it.
 - Report every defect the range's commits introduced, Minors included, with its severity.
-- **A verify skill path handed.** After the blind pass, mark each Minor the range fixed behavior-changing or not by `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**, reading the files the range touched. A behavior-changing fix whose self-check entry quotes neither an observation nor a `not observable` reason is a finding, and each quoted observation is a claim you judge against the diff. With `none`, nothing here changes.
-- The specification verdict reads ✅ when every collected Minor is closed or fixed at the current tip, and ❌ otherwise.
+- **A verify skill path handed.** After the blind pass, mark each collected finding the range fixed behavior-changing or not by `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**, reading the files the range touched. A behavior-changing fix whose self-check entry quotes neither an observation nor a `not observable` reason is a finding, and each quoted observation is a claim you judge against the diff. With `none`, nothing here changes.
+- The specification verdict reads ✅ when every collected finding is closed or fixed at the current tip, and ❌ otherwise.
 - The controller applies the sweep's 3-cycle cap.
 
 ## Blind pass
@@ -70,7 +70,7 @@ Settle your verdict before you open the progress log (`## Reading the progress l
 
 Applies to every review of a `behavior` slice.
 
-A post-merge review of a slice the trace holds no record of takes no run-trace finding, because its runs were recorded in another run root. Name the missing runs as a gap in your report.
+A post-merge review of a slice the trace holds no record of takes no run-trace finding, because its runs were recorded in another run root.
 
 Read the slice's run-trace records with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" trace --slice <id> --root <run-root>`, narrowed with `--kind <kind>[,<kind>]` or `--last <n>` to the records a section asks for. Each prints as one JSON line.
 
@@ -86,6 +86,7 @@ Reading the progress log can add a finding or raise a finding's severity. It nev
 - Weigh a met criterion the log's self-check claims as `## Lens 2 — Independent verification` states.
 - The log may hold the implementer's self-check entry, its walk of the spec's acceptance items, edge cases, and invariants. Read it only here, after the blind pass, as a claim to verify against the diff and the run trace. It closes no finding and softens none, whatever it marks `covered`.
 - **A verify skill path handed.** On a `behavior` slice, a self-check that quotes no observation for an acceptance item the slice's change exercises is a finding. Judge each quoted observation as a claim against the diff and the acceptance, like every other self-check line. You never run the app yourself (`## Lens 2 — Independent verification`). With `none`, nothing here changes.
+- A post-merge review whose log holds the line `records lost` takes no finding for a missing observation, because the self-check was recorded in another run root.
 - Apply `## Dependency verification` in `${CLAUDE_PLUGIN_ROOT}/references/dependency-verification.md` here.
 - Name a missing log in the after-reading section. It voids nothing from the blind pass, and the dependency findings it causes still move the verdict.
 
