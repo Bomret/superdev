@@ -13,10 +13,14 @@ const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const NAME = '\\p{L}\\p{M}\\p{N}_~+@-';
 // What a longer path goes on with into the next part of it.
 const LONGER = '\\p{L}\\p{M}\\p{N}.\\\\/-';
-// A path starts the text or follows no part of a longer path. A literal `\n`, `\r`, or `\t` escape, a terminal colour
-// escape, a `file://` URL, and a glued flag such as `-I` still start one. So does `_`, `+`, `~`, or `@`, except where it
-// ends a directory name of a longer path such as `/opt/c++`. Every repeat is bounded, so matching stays linear.
-const START = `(?<!/[.${NAME}]{0,255}[_+~@])(?<=^|[^${LONGER}]|\\\\[nrt]|\\[[0-9;]{0,32}m|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32})`;
+// Where a longer path is rooted: its first `/` starts the text or follows a space or an opening or separating character,
+// with a quote between or none.
+const ROOT = `(?:^|[\\s=:,;|(\\[{<])["'\`]?`;
+// A path starts the text or follows no part of a longer path. A literal `\n`, `\r`, or `\t` escape, a terminal escape
+// ending in `m` or `K`, a `file://` URL, and a glued flag such as `-I` still start one. So does `_`, `+`, `~`, or `@`,
+// except where it ends a directory name of a rooted longer path such as `/opt/c++`. Every repeat is bounded, so matching
+// stays linear.
+const START = `(?<!${ROOT}(?:/[.${NAME}]{1,255}){1,32}[_+~@])(?<=^|[^${LONGER}]|\\\\[nrt]|\\[[0-9;:]{0,32}[mK]|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32})`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
 
 function resolved(dir) {

@@ -128,15 +128,23 @@ test('a path glued to a character that continues no path is replaced', () => {
   assert.strictEqual(recordedFor(`"-I${home}/inc" (-L${home})`), '"-I[home]/inc" (-L[home])');
 });
 
-test('a path inside a longer path whose directory name ends in _, +, ~, or @ stays', () => {
+test('a path inside a rooted longer path whose directory name ends in _, +, ~, or @ stays', () => {
   const text = ['/opt/c++', '/mnt/bk_', '/srv/a~', '/srv/pkg@'].map((d) => `${d}${home}/x`).join(' ');
   assert.strictEqual(recordedFor(text), text);
   assert.strictEqual(recordedFor(`__${home}/a -d@${home}/b \\n@${home}/c`), '__[home]/a -d@[home]/b \\n@[home]/c');
 });
 
+test('a path glued to a relative longer path by _, +, ~, or @ is replaced', () => {
+  assert.strictEqual(recordedFor(`npm i @scope/pkg@${home}/pkg and/or_${home}/x`), 'npm i @scope/pkg@[home]/pkg and/or_[home]/x');
+  assert.strictEqual(recordedFor(`./a+${home} \${DIR}/b~${home} "$D"/c_${home}`), './a+[home] ${DIR}/b~[home] "$D"/c_[home]');
+  const rooted = `"/opt/c++${home}" p=/mnt/bk_${home} at:/srv/a~${home},/srv/pkg@${home}`;
+  assert.strictEqual(recordedFor(rooted), rooted);
+});
+
 test('a path after a terminal colour escape is replaced', () => {
   const ESC = String.fromCharCode(0x1b);
   assert.strictEqual(recordedFor(`${ESC}[31m${home}/x [0m${home} [1;32m${checkout}/a`), `${ESC}[31m[home]/x [0m[home] [1;32m[checkout]/a`);
+  assert.strictEqual(recordedFor(`${ESC}[35m${ESC}[K${home}/f ${ESC}[38:5:1m${home}/x`), `${ESC}[35m${ESC}[K[home]/f ${ESC}[38:5:1m[home]/x`);
 });
 
 test('a path glued to a flag of several letters is replaced', () => {
