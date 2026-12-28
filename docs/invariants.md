@@ -545,7 +545,7 @@ Concepts: Untriaged item, Backlog survey
 Statement: No superdev surface acts on an untriaged item a human did not choose. The backlog survey lists it. `/superdev:plan` absorbs one only as INV-0151 states, and `/superdev:abandon` closes one only when the operator names it.
 Breaks: silently
 Check: none — no pin exists today
-Paths: plugin/skills/status/SKILL.md
+Paths: plugin/skills/status/SKILL.md, plugin/skills/plan/SKILL.md, plugin/skills/abandon/SKILL.md
 
 ### INV-0066
 
@@ -1526,7 +1526,7 @@ Paths: plugin/scripts/**, plugin/lib/usage.js
 
 Class: process
 Concepts: Inline off-ramp, Slice store, Code host
-Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. It makes two store writes only. One is the settle comment or close on an intent record the plan was seeded from. The other is one comment naming the branch on each triage record the work started from. That record stays open. It settles and deletes an intent or a draft only at its exit report, so work that stops short of it loses neither (ADR 0346).
+Statement: An inline off-ramp writes no slice, epic, intent record, scope branch, or pull request to the slice store or the code host, and edits no tracked file in the invoking checkout, nor switches its branch: its work runs in its own worktree on its own branch under the ignored `.superdev/`. It makes two store writes only. One is the settle comment or close on an intent record the plan was seeded from. The other is one comment naming the branch on each triage record or plain issue the work started from. That record or issue stays open. It settles and deletes an intent or a draft only at its exit report, so work that stops short of it loses neither (ADR 0346).
 Breaks: silently
 Check: none — final-reviewer's invariant compliance judges it
 Paths: plugin/references/inline-offramp.md, plugin/skills/brainstorm/SKILL.md, plugin/skills/plan/SKILL.md

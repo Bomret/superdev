@@ -133,7 +133,9 @@ already closed needs nothing more. Otherwise post the caller's comment through *
 ### Absorbed
 
 **Absorbed.** Applies to a record a scope anchor's Absorbs line names, a triage record or a **Plain issue** (ADR 0352). A plain
-issue takes the store document's `## Triage record` **Comment on it**, **Read its comments**, and **Close it** calls. The record carries a comment naming that anchor,
+issue takes the store document's `## Triage record` **Comment on it** and **Read its comments** calls. It closes by
+`### Closing a record`'s steps, with the store document's **Close an issue** call as the close, which strips any status
+label it carries. The record carries a comment naming that anchor,
 posted by the `/superdev:plan` run that absorbed it. The store's `-plan` document's `## Absorbed records` **Connect an absorbed record** call
 owns the mechanism.
 

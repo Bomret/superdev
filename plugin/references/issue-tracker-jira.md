@@ -47,7 +47,7 @@ makes, creating issues and writing anchor lines, live in `docs/agents/issue-trac
   close removes it, so **List the repair anchors** finds a done repair by that label alone.
 - **`depends-on` link type**: `<Blocks>`, the link type's **name**, never its inward description (`is blocked by`).
 - **Absorbs link type** (optional): `<Relates>`, the link type's **name**, which differs from the **`depends-on`
-  link type**. The planning step links an absorbed triage record to its scope anchor with it.
+  link type**. The planning step links an absorbed record to its scope anchor with it.
 - **Ready status/label**: `<ready-for-agent>`, which marks a slice an agent may pick up.
 - **Triage label**: `<triage>`, the only label a **triage record** carries. Default `triage`.
 - **Intent label:** `<intent>`, the only label an **intent record** carries. Default `intent`.
@@ -403,7 +403,7 @@ issue with no parent that carries a `<type>/<slug>` label and no type label, is 
 untriaged.
 
 - **List them.** `GET <base>/rest/api/3/search/jql` with the JQL `project = <PROJ> AND statusCategory !=
-  Done` (plus the component clause) `ORDER BY created ASC` and `fields=summary,labels,created,issuetype`,
+  Done` (plus the component clause) `ORDER BY created ASC` and `fields=summary,description,labels,created,issuetype`,
   keeping client-side the issues the rule above matches. The order is oldest first.
 - **Read its age.** The issue's `fields.created` timestamp.
 
@@ -483,7 +483,7 @@ lifecycle point maps to:
   - **None, or several.** No entry, or two or more, whose `to.name` is the mapped status is a **failed
     transition**: report it naming the issue, the mapped status, and every `to.name` on offer, and make no
     call. A failed read of the transitions is a failed transition too.
-  - A slice's and an anchor's `merged` move runs through **Close an issue**. A triage or intent record's
+  - A slice's, an anchor's, and a plain issue's `merged` move runs through **Close an issue**. A triage or intent record's
     **Close it**, and an intent record's failed-write close, perform the `merged` move directly, never
     through **Close an issue**, which strips a ready label such a record does not carry.
 - **Close an issue:** the status marker is the *Ready
