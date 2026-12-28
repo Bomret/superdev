@@ -1,3 +1,11 @@
+# [0.147.0](https://github.com/Bomret/superdev/compare/v0.146.0...v0.147.0) (2026-12-28)
+
+
+### Features
+
+* **plan:** close a hand-written issue once its feature ships ([#1128](https://github.com/Bomret/superdev/issues/1128)) ([252127b](https://github.com/Bomret/superdev/commit/252127b7450f3b36a534c72624100ff1ff062c9d))
+* **references:** understand any issue reference in every command ([#1127](https://github.com/Bomret/superdev/issues/1127)) ([928ab6a](https://github.com/Bomret/superdev/commit/928ab6a302b08e34a68c65080d1fc0b438fa0da4))
+
 # [0.146.0](https://github.com/Bomret/superdev/compare/v0.145.0...v0.146.0) (2026-12-26)
 
 
