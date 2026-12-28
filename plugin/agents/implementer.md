@@ -360,7 +360,7 @@ Before you report, walk your work against the whole slice range (`<base>..HEAD`,
 
 Applies to every dispatch.
 
-Return the report only to the controller that dispatched you. You never talk to the user. The controller ticks from the report and nowhere else, and writes `interfaces.md` entries from it. The report holds every item the controller acts on, listed here, and repeats no narrative the progress log holds.
+Return the report only to the controller that dispatched you. You never talk to the user. The controller ticks from the report and nowhere else, and writes the slice merge's interface block from it. The report holds every item the controller acts on, listed here, and repeats no narrative the progress log holds.
 
 - A status (`### Status`).
 - The commit range.

@@ -41,7 +41,7 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 in the scopetree, and merge every slice into it instead of `<branch>`. The plan's final **integrate-and-verify** slice
 switches that scopetree back with `git -C <run-root>/scopetree switch <branch>` and merges `integration/<scope>` into
 it with `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
-`commit-messages.md` states, its body naming `integration/<scope>`.
+`commit-messages.md` states, its body naming `integration/<scope>` (its `## A slice merge's body`).
 
 - That merge runs no suite: the full-suite evidence `/superdev:ship` takes verifies it.
 - A failure there follows step 4's **A failed merge**.
@@ -93,10 +93,16 @@ reviewer is a second review, never this send-back.
 
 ## Interface file (per scope)
 
-**The interface file.** Applies to every run. `<run-root>/interfaces.md` is the durable record of the cross-slice
-interfaces a merged slice decided: function signatures, endpoints, CLI commands, and types later slices build on.
-Append a slice's interfaces when you merge it (DAG loop step 4), pass the file's path in every dispatch (step 2), and
-read it on resume.
+**The interface file.** Applies to every run. `<run-root>/interfaces.md` is the record of the cross-slice interfaces
+the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. The slice
+merge commits are its source, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
+(DAG loop step 2), and read it on resume.
+
+**Rebuild it.** Applies after each slice merge (step 4) and on resume. Run `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" interfaces --root <run-root> --base <range-base>` (`<range-base>` per
+`scope-mode.md`'s `## The scope's range base`). A refusal left the file as it was: report its reason and stop.
+**`--unattended` → block** (`scope-mode.md`'s `## Unattended`); **`--conducted` → relayed stop** (its
+`## Conducted`).
 
 ## DAG loop
 
@@ -240,9 +246,15 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    Read `${CLAUDE_PLUGIN_ROOT}/references/implement-full-denied.md` and follow its `## A denied dispatch`.
 
    **A `mechanical` or `docs` slice.** Applies to every non-`behavior` slice. Skip the per-slice review.
-4. **Merge, yourself, serially.** Compose the merge commit's message and write its file per
-   `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, its body naming `slice/<scope>/<id>`. In the scopetree:
-   `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> slice/<scope>/<id>`.
+4. **Merge, yourself, serially.**
+
+   **The slice's interfaces.** Applies before every slice merge. Take the interfaces the slice's implementer reports
+   name, fix reports included, or your own for a tiny slice. Append them to the slice's progress log under a line
+   `Interfaces`, or `interfaces: none`. A resumed run that merges the slicetree again reads them from that entry.
+
+   **The merge command.** Applies to every slice merge. Compose the merge commit's message and write its file per
+   `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, its body as its `## A slice merge's body` states. In the
+   scopetree: `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> slice/<scope>/<id>`.
 
    **A failed merge.** Applies to a merge that exited non-zero. Read
    `${CLAUDE_PLUGIN_ROOT}/references/merge-conflicts.md`. With no `MERGE_HEAD` set, follow its **A failed merge with no
@@ -256,7 +268,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    **Clean up and record.** Applies after every merge. Run these in order.
    1. Read the slice branch's tip with `git -C <run-root>/scopetree rev-parse slice/<scope>/<id>`.
    2. Run `git worktree remove <run-root>/slicetrees/<id>` and `git branch -D slice/<scope>/<id>`.
-   3. **Append the interfaces this slice decided** to `<run-root>/interfaces.md`, unless it decided none.
+   3. **Rebuild the interface file** as **Rebuild it** states.
    4. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
       merged --root <run-root>`. A `behavior` slice adds `--range <base>..<tip>`, both full commits: `<base>` the
       commit its slice branch was cut from, `<tip>` the tip from item 1.
