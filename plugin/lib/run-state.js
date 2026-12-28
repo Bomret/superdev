@@ -10,7 +10,8 @@ const { maskFencedLines } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
-const { withRunLock } = require('./run-digest.js');
+const { withRunLock, readSide, writeSide } = require('./run-digest.js');
+const { readRunTrace } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
@@ -153,6 +154,8 @@ function verbAdopt(root, body, shipped) {
   withRunLock(root, () => {
     exists();
     writeLines(root, lines);
+    // The run's own records start here: what the trace already holds is from before the adopt (ADR 0353, INV-0229).
+    writeSide(root, { ...readSide(root), adopted: readRunTrace(root).length });
   });
 }
 

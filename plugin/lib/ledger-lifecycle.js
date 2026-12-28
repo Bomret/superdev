@@ -90,6 +90,7 @@ function rotateFinishedLedger(root, stage, log) {
     delete side.ledger;
     delete side.journal;
     delete side.traceEdited;
+    delete side.adopted;
     writeSide(root, side);
   });
   log(`rotated ${stage} ledger to ${dest}`);
