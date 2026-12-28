@@ -75,7 +75,7 @@ End of interfaces.
 
 - **No interface decided** → the slice line alone, with no block.
 - **The readers.** `scope.js interfaces` takes a slice line only above `Interfaces decided:`, so the block's own text
-  names no slice.
+  names no slice. A block without `End of interfaces.` records nothing, and the verb names that slice on stderr.
 - **A merge of `integration/<scope>`** names that branch, with no slice line and no block.
 
 ## A refused commit or merge

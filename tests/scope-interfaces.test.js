@@ -124,6 +124,18 @@ test('a slice line inside a block names no slice and adds no section', () => {
   assert.strictEqual(text, '# Interfaces — demo\n\n## 01\nMerged slice: slice/demo/02\n- `a(x)` reads x\n');
 });
 
+test('a slice block without its closing line records no section and names the slice and the line on stderr', () => {
+  const f = fresh();
+  f.merge('slice/demo/01', 'feat(demo): merge slice 01\n\nMerged slice: slice/demo/01\n\nInterfaces decided:\n- `a(x)` reads x\n');
+  f.slice('02', ['- `b()` returns a list']);
+  const r = f.run();
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(r.stdout.split('\n').filter(Boolean), ['merged 01', 'merged 02']);
+  assert.strictEqual(fs.readFileSync(f.file, 'utf8'), '# Interfaces — demo\n\n## 02\n- `b()` returns a list\n');
+  assert.match(r.stderr, /slice 01.*"End of interfaces\."/);
+  assert.doesNotMatch(r.stderr, /slice 02/);
+});
+
 test('a git call that fails refuses and leaves the present file as it was', { skip: process.platform === 'win32' && 'a sh wrapper on PATH' }, () => {
   const f = fresh();
   f.slice('01', ['- `a(x)` reads x']);

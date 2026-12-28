@@ -20,8 +20,8 @@ function read(args, cwd) {
   return result.stdout;
 }
 
-// The slice id a merge message names above its block, or undefined, and the block's lines. A block without its closing
-// line is no block.
+// The slice id a merge message names above its block, or undefined, the block's lines, and whether the block lacks its
+// closing line. A block without it is no block.
 function parseMessage(message, scope) {
   const lines = message.split('\n').map((l) => l.trimEnd());
   const open = lines.indexOf(OPEN);
@@ -31,6 +31,7 @@ function parseMessage(message, scope) {
   return {
     id: named ? named.slice(prefix.length) : undefined,
     block: close < 0 ? [] : lines.slice(open + 1, close).filter((l) => l !== ''),
+    unclosed: open >= 0 && close < 0,
   };
 }
 
@@ -58,8 +59,9 @@ function verbInterfaces(cwd, root, base) {
   const merged = new Map();
   const fields = log.split('\0');
   for (let i = 0; i + 1 < fields.length; i += 2) {
-    const { id: named, block } = parseMessage(fields[i + 1], scope);
+    const { id: named, block, unclosed } = parseMessage(fields[i + 1], scope);
     const id = named ?? tips.get(fields[i].split(' ')[1]);
+    if (id !== undefined && unclosed) console.error(`interfaces: slice ${id}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
     if (id !== undefined && (block.length || !merged.has(id))) merged.set(id, block);
   }
   const text = [`# Interfaces — ${scope}`, ...[...merged].filter(([, block]) => block.length).map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
