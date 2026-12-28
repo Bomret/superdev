@@ -38,6 +38,12 @@ such name with its plain words in square brackets.
 | an environment name | what the value sets |
 | a plugin file, or a decision or invariant id of superdev's register | the rule it states, in full |
 
+**Local paths.** Applies to a record, a comment, a pull request, and a commit message an agent composes, in every
+repository, superdev's own included. The text names no path of the main checkout, of a run's worktrees, or of the home
+directory. Name a file of the repository by its path from the repository root, and write `[checkout]` or `[home]` where
+the text needs the directory itself. `scope.js` stores the same placeholders in the notes it writes. It reads the home
+directory from `HOME`, and on Windows from `USERPROFILE` too.
+
 **The next act.** Applies to a governed text that reports a stop. State why the run stopped and what a person does
 next, each in plain words. The exact command stays in the command's terminal output and its Next block.
 
@@ -46,8 +52,8 @@ edit, replace each name that **The wording** rules out with plain words. An unto
 accepted ADR's standing text stays byte-identical: a changed decision takes a new ADR, and only the pointer and status
 lines that record it are added or changed.
 
-**What it leaves alone.** Applies to every other text. Terminal output, a report to the operator, a local file that
-reaches no store, no pull request, and no repository document, and a commit message may name a command.
+**What it leaves alone.** Applies to every other text. Terminal output, a report to the operator, a commit message, and
+a local file that reaches no store, no pull request, and no repository document may name a command.
 
 ## Work about superdev itself
 

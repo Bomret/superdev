@@ -12,6 +12,7 @@ const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, 
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
 const { readRunTrace } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
+const { localPathScrubber } = require('./local-paths.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
 
 const VERIFICATION = 'docs/agents/verification.md';
@@ -163,7 +164,7 @@ const verbSuiteWaive = underRunLock(function verbSuiteWaive(root, cwd, kind, sha
   const said = words.trim().replace(/[\r\n]+/g, ' ');
   const bullet = `${kind} suite waiver for ${commit}: the local full suite ended ${ending}; failed test files: ${failed.join(', ') || 'none known'}; `
     + (said ? `the operator's words: "${said}"` : 'no reason given');
-  writeLines(root, insertBullet(withHeader(lines, 'Waived', value), 'Degraded', withDate(bullet)));
+  writeLines(root, insertBullet(withHeader(lines, 'Waived', value), 'Degraded', withDate(localPathScrubber(root)(bullet))));
 });
 
 // The commit `branch` resolves to; refuses a branch that resolves to none.

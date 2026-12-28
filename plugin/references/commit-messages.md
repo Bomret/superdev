@@ -26,6 +26,9 @@ commit and name the refusal `section` printed. Fall back to Conventional Commits
 **The rule decides the text.** Applies to every message you compose. Write the message by the rule and its examples.
 The repository's hook and CI judge the result, so you validate nothing yourself.
 
+**Local paths.** Applies to every message you compose. Name a path in it as **Local paths** of
+`${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+
 **The values a rule may name.** Applies to a rule that names a value. Fill it from the list below:
 
 - **The commit's own kind of change**: under Conventional Commits the type that fits this commit (`test`, `docs`,

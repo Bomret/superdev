@@ -4,6 +4,7 @@
 
 const { fail } = require('./refusal.js');
 const { underRunLock } = require('./run-digest.js');
+const { localPathScrubber } = require('./local-paths.js');
 const { checkSliceId, ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
 
 // The write half of `readBullets`: append one bullet under `**<name>:**`, creating that line beside
@@ -28,7 +29,8 @@ function resolveBulletText(sub, rest, stdinJson) {
 // The caller's own `text` never starts with a bullet marker (`-`, `*`, or `+` after optional indentation, then whitespace), checked before `prefix` (a denial's or a reset's) goes in
 // front. A `dated` bullet ends in the date it was added, ` (YYYY-MM-DD)` in local time, appended unless the text already ends in
 // one. A `dedupe` bullet whose text equals one already under the line, one trailing date stripped from both, is a no-op: the
-// free-text records state a fact once. Denials and resets keep one bullet per call, because `get denials` counts them (ADR 0044).
+// free-text records state a fact once. The text is stored with the local-path placeholders (INV-0276), and a bullet stored
+// with its path compares by them too. Denials and resets keep one bullet per call, because `get denials` counts them (ADR 0044).
 const TRAILING_DATE_RE = / \(\d{4}-\d{2}-\d{2}\)$/;
 const withoutDate = (s) => s.replace(TRAILING_DATE_RE, '');
 function today() {
@@ -41,9 +43,11 @@ function addBullet(root, name, verb, raw, { prefix = '', noun = 'bullet text', d
   if (!raw) fail(`${verb} needs the ${noun}`);
   if (raw.includes('\n')) fail(`${verb} text must not contain a newline`);
   if (/^\s*[-*+]\s/.test(raw)) fail(`${verb} text must not start with a bullet marker ("- ", "* ", "+ ") — the verb writes the marker itself`);
-  const text = dated ? withDate(prefix + raw) : prefix + raw;
+  const scrub = localPathScrubber(root);
+  const scrubbed = scrub(prefix + raw);
+  const text = dated ? withDate(scrubbed) : scrubbed;
   const lines = readLines(root);
-  if (dedupe && readBullets(lines, name).some((b) => withoutDate(b) === withoutDate(text))) return;
+  if (dedupe && readBullets(lines, name).some((b) => withoutDate(scrub(b)) === withoutDate(text))) return;
   writeLines(root, insertBullet(lines, name, text));
 }
 
@@ -134,7 +138,8 @@ function verbUnresolved(root, sub, text) {
 // the unresolved record it otherwise mirrors — a defect stops being true once a run re-verifies clean,
 // while unplanned work stays unplanned until somebody plans it. `resolve` removes one finding instead: the
 // one a later cycle of the same run fixed with a guard-rail remedy after all (ADR 0121). It matches the
-// exact text `get deferred` printed, removes every identical bullet, and drops the line once none remain.
+// text `get deferred` printed or the one first added (`resolveBullet`), removes every matching bullet, and drops the line
+// once none remain.
 function verbDeferred(root, sub, text) {
   if (sub === 'resolve') {
     resolveBullet(root, 'Deferred', 'deferred', text);
@@ -144,16 +149,25 @@ function verbDeferred(root, sub, text) {
   addBullet(root, 'Deferred', 'deferred add', text, { dedupe: true });
 }
 
-// The `resolve` half of a bullet record: removes every bullet under `**<name>:**` that reads exactly `text`, and the line
-// once none remain. Text no bullet matches is refused, and the ledger stays as it was. `noun` is the record's verb.
+// The `resolve` half of a bullet record: removes every bullet under `**<name>:**` that reads as `text` once both hold the
+// local-path placeholders, so a bullet stored with its path still matches, and the line once none remain. A `text` that
+// held a local path and carries no date is the text the caller first gave, and matches whatever date the bullet got.
+// Text no bullet matches is refused, and the ledger stays as it was. `noun` is the record's verb.
 function resolveBullet(root, name, noun, text) {
   if (!text) fail(`${noun} resolve needs the bullet text`);
   if (text.includes('\n')) fail(`${noun} resolve text must not contain a newline`);
+  const scrub = localPathScrubber(root);
+  const want = scrub(text);
+  const firstGiven = want !== text && !TRAILING_DATE_RE.test(want);
+  const matches = (l) => {
+    const stored = scrub(l.slice(2));
+    return stored === want || (firstGiven && withoutDate(stored) === want);
+  };
   const lines = readLines(root);
   const at = lines.findIndex((l) => headerRe(name).test(l));
   let end = at + 1;
   while (at >= 0 && end < lines.length && lines[end].startsWith('- ')) end++;
-  const kept = at < 0 ? [] : lines.slice(at + 1, end).filter((l) => l !== `- ${text}`);
+  const kept = at < 0 ? [] : lines.slice(at + 1, end).filter((l) => !matches(l));
   if (at < 0 || kept.length === end - at - 1) fail(`no ${noun} bullet reads exactly "${text}" in ${ledgerPath(root)}`);
   lines.splice(at, end - at, ...(kept.length ? [lines[at], ...kept] : []));
   writeLines(root, lines);
@@ -162,7 +176,7 @@ function resolveBullet(root, name, noun, text) {
 // `**Related:**` carries a related defect awaiting the scope review: a defect the run met that is related to the scope,
 // or whose relation is unclear (scope-findings `## Related defects`, ADR 0325, INV-0249). The scope review fixes it, and
 // `resolve` removes it once a re-review confirms the fix, or once the fix-loop cap moves it to `**Unresolved:**`.
-// `resolve` matches the exact text `get related` printed, as `deferred resolve` does. While a bullet stands, `stage set`
+// `resolve` matches as `deferred resolve` does. While a bullet stands, `stage set`
 // refuses every stage from `reviewed` on that a pull request precedes (`lib/ledger-lifecycle.js`).
 function verbRelated(root, sub, text) {
   if (sub === 'resolve') {
