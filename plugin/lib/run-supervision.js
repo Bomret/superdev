@@ -32,7 +32,7 @@ function endRun(pid, { signal = 'SIGKILL' } = {}) {
 // empty. `test` and `prepare` send no `escalate`, so their stop is the one above.
 function watchMain() {
   const cp = require('child_process');
-  // The Output tail of a teed command (INV-0240's file is written by the verb, never here): the last TAIL_LINES lines, at most
+  // The Output tail of a teed command (INV-0276's file is written by the verb, never here): the last TAIL_LINES lines, at most
   // TAIL_BYTES bytes, of the command's two pipes in arrival order. New chunks wait in `pend` and join `kept` once 8 KiB have
   // gathered, so a command printing many tiny lines costs amortized linear time; the bound holds again at every `settle`.
   const TAIL_LINES = 200;

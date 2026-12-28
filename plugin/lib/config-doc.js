@@ -37,8 +37,7 @@ function readConfigDoc(cwd, name, at, verb) {
 }
 
 // `docs/agents/<name>` under the directory `root`, never throwing: `{ text }`, `{ text: null }` where the file is absent
-// (ENOENT), or `{ failure }` naming the error for a file that exists but cannot be read. A library reader that reports
-// rather than refuses (the run-state ref operations) takes this form.
+// (ENOENT), or `{ failure }` naming the error for a file that exists but cannot be read.
 function readDocFile(root, name) {
   try {
     return { text: fs.readFileSync(path.join(root, 'docs', 'agents', name), 'utf8') };
@@ -48,4 +47,4 @@ function readDocFile(root, name) {
   }
 }
 
-module.exports = { readConfigDoc, readDocFile };
+module.exports = { readConfigDoc };

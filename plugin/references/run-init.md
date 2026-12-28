@@ -171,16 +171,9 @@ and take one case:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-body-file>
 ```
 
-- **The run-state ref.** After it writes the ledger, `adopt` fetches `refs/superdev/<scope>` from the `Remote:` remote
-  of `docs/agents/code-management.md` and unpacks its `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` into the
-  run root. The ref's `dod.md` merges into the anchor's copy by the rule `dod-merge` applies: the anchor's lines decide
-  the criteria, and a line the anchor leaves without a note takes the ref's verdict. It then records the fetched tip,
-  and prints one `run-state:` line naming how `dod.md` was settled.
-- **What the unpack skips.** A missing ref, or no remote, adopts with the `run-state:` line as the note. A local
-  `trace.jsonl` or `reports/` is kept, the unpack is skipped, and no tip is recorded. A ref that holds a `trace.log` and
-  no `trace.jsonl` unpacks with no trace. A ref entry that is a symlink, a
-  submodule, an absolute path, or a path with a `..` segment is refused, and nothing from the ref is written. The fetch
-  is bounded like `scope.js push`. None of these fails the adopt.
+- **What `adopt` writes.** `adopt` writes the ledger from the anchor body alone. It creates no trace, and it moves and
+  deletes nothing the run root already holds. A local `trace.jsonl` stays with its digest. A run root without one holds
+  no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
   `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
   slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.

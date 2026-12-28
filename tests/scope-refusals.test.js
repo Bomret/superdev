@@ -75,6 +75,8 @@ test('the CLI switch', () => {
   for (const verb of [['fail', 'to', 'pass'].join('-'), ['fail', 'to', 'pass', 'check'].join('-')]) {
     refuses([verb, 'a..b', '--', 'true'], new RegExp(`^unknown verb "${verb}"\\nusage:(?![\\s\\S]*${['fail', 'to', 'pass'].join('-')})`));
   }
+  // No verb deletes a run-state ref, and the usage names none (ADR 0353).
+  refuses(['run-state', 'delete', ...R], /^unknown verb "run-state"\nusage:(?![\s\S]*(refs\/superdev|run-state ref|run-state delete|run-state:|with the run state))/);
   refuses(['stage', 'set', 'planned'], /missing --root/);
   refuses(['stage', 'set', 'planned', '--root'], /--root needs a value/);
   refuses(['init'], /init needs a <type>\/<slug> label/);

@@ -243,14 +243,3 @@ execution playbooks' **Resume** step cross-checks the ledger against `git log <r
 snapshot-less. Skip the whole mechanism: no read call, no `publish`, and no write call.
 
 **An ad-hoc run has no run root.** Applies to a command run with no run root. Publish nothing and report nothing.
-
-**The run-state ref.** Applies to every step end that changes state: a `scope.js step clear` that changes the ledger,
-a `scope.js step block` with a step standing, or a `scope.js stage set` that closes the standing step, except `stage set closed`. The verb
-sends the run root's `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` to `refs/superdev/<scope>` of the remote
-the `**Remote:**` line of `docs/agents/code-management.md` names, and prints one `run-state:` line. Read the line and
-continue.
-
-- A clear that changes nothing sends nothing.
-- The send is best-effort. No remote, an unreachable remote, or a remote ref this machine has not seen refuses it with
-  the `run-state:` line as the note, and the step end stands.
-- `/superdev:wrap-up` deletes the ref.

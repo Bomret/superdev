@@ -184,6 +184,17 @@ test('a tag moved with tag -f or deleted is reported', () => {
   assert.match(b, /ref refs\/tags\/v3 deleted/);
 });
 
+test('a ref under refs/superdev/ or refs/superdev-seen/ that a step adds is reported like any other ref', () => {
+  const f = fresh();
+  f.baseline('d9');
+  git(f.repo, 'update-ref', 'refs/superdev/demo', 'HEAD');
+  git(f.repo, 'update-ref', 'refs/superdev-seen/abc/demo', 'HEAD');
+  f.after('d9');
+  const b = f.bullets().join('\n');
+  assert.match(b, /ref refs\/superdev\/demo added/);
+  assert.match(b, /ref refs\/superdev-seen\/abc\/demo added/);
+});
+
 test('a non-base branch moved onto the scope tip is reported', () => {
   const f = fresh();
   git(f.repo, 'branch', 'other-b');

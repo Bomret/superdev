@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, run-state, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -52,7 +52,6 @@ const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
 const libPush = () => require('../lib/push.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
-const libRunStateRef = () => require('../lib/run-state-ref.js');
 const libDodMerge = () => require('../lib/dod-merge.js');
 const libPlanOpen = () => require('../lib/plan-open.js');
 const libDiscard = () => require('../lib/discard.js');
@@ -152,7 +151,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `run-state delete`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -177,8 +176,6 @@ function run(argv, cwd, stdinJson) {
   // The run's digest is checked before the verb reads or writes a file of the run (ADR 0328).
   const writtenTo = writtenRoot(verb, args);
   if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
-  // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
-  let handoffRoot = null;
   switch (verb) {
     // Writes the ledger and the trace itself, and records the `step set plan` it makes (lib/plan-open.js).
     case 'open':
@@ -190,9 +187,7 @@ function run(argv, cwd, stdinJson) {
       break;
     case 'stage': {
       const root = takeRoot(args);
-      // A stage write that closes the standing step is a step end, so it sends the run-state ref (ADR 0206).
-      // `closed` sends nothing: wrap-up deleted the ref before it, and a closed run hands nothing off.
-      if (libLedgerLifecycle().verbStage(root, args[0], args[1]) && args[1] !== 'closed') handoffRoot = root;
+      libLedgerLifecycle().verbStage(root, args[0], args[1]);
       break;
     }
     case 'step': {
@@ -212,7 +207,6 @@ function run(argv, cwd, stdinJson) {
       if (changed) appendTrace(root, { kind: 'step', op: args[0], ...(name ? { name } : {}) });
       // A `set` names its session as the run lock's holder, or strips the holder an earlier step left (INV-0244), outside the run's digest lock.
       if (args[0] === 'set') libLedgerLifecycle().setHolder(root, args[1], session);
-      if (changed && (args[0] === 'clear' || args[0] === 'block')) handoffRoot = root;
       break;
     }
     case 'slice': {
@@ -457,7 +451,6 @@ function run(argv, cwd, stdinJson) {
     case 'adopt': {
       const root = takeRoot(args);
       libRunState().verbAdopt(root, stdinJson, args.includes('--shipped'));
-      console.log(libRunStateRef().fetchRunState(root, cwd));
       break;
     }
     case 'trace':
@@ -493,11 +486,6 @@ function run(argv, cwd, stdinJson) {
       libPrototypeBranch().verbPrototypePush(cwd, args.slice(1));
       break;
     }
-    // Deletes the run-state ref of a run root from the remote (ADR 0202); best-effort, always exits 0.
-    case 'run-state':
-      if (args[0] !== 'delete') fail('run-state: expected "delete"\n' + libUsage().usage());
-      console.log(libRunStateRef().deleteRunState(takeRoot(args), cwd));
-      break;
     // dod-merge writes dod.md alone: no ledger, no store call (references/dod-ticks.md, ADR 0206).
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
@@ -666,7 +654,6 @@ function run(argv, cwd, stdinJson) {
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());
   }
-  if (handoffRoot) console.log(libRunStateRef().pushRunState(handoffRoot, cwd));
 }
 
 // True for `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,

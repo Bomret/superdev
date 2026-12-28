@@ -4,7 +4,7 @@ const { test, after } = require('node:test');
 require('./fixture-git');
 
 // Suite for plugin/scripts/scope.js's `test` verb, the Output tail a failing run leaves: its file, its record's `tail`, its caps,
-// its pruning, and the cases that write none (ADR 0316, INV-0240). Split by case group so the concurrent runner packs the slow suites.
+// its pruning, and the cases that write none (ADR 0316, INV-0276). Split by case group so the concurrent runner packs the slow suites.
 
 const assert = require('node:assert');
 const fs = require('node:fs');
