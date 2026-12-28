@@ -30,6 +30,8 @@ const template = templateOnce((dir) => {
   assert.strictEqual(r.status, 0, 'fixture init: ' + r.stderr);
 }, 'scope-interfaces-');
 
+const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+
 const made = [];
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -120,4 +122,24 @@ test('a slice line inside a block names no slice and adds no section', () => {
   const { out, text } = f.rebuild();
   assert.deepStrictEqual(out, ['merged 01']);
   assert.strictEqual(text, '# Interfaces — demo\n\n## 01\nMerged slice: slice/demo/02\n- `a(x)` reads x\n');
+});
+
+test('a git call that fails refuses and leaves the present file as it was', { skip: process.platform === 'win32' && 'a sh wrapper on PATH' }, () => {
+  const f = fresh();
+  f.slice('01', ['- `a(x)` reads x']);
+  fs.writeFileSync(f.file, 'kept\n');
+  // An environment whose git fails the one subcommand `sub` and hands every other call to the real git.
+  const failing = (sub) => {
+    const bin = fs.mkdtempSync(path.join(f.repo, '..', 'scope-interfaces-bin-'));
+    made.push(bin);
+    fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\n[ "$1" = ${sub} ] && exit 128\nexec "${realGit}" "$@"\n`, { mode: 0o755 });
+    return { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+  };
+  for (const [name, opts] of [['log', { rangeBase: 'no-such-commit' }], ['for-each-ref', { env: failing('for-each-ref') }]]) {
+    const r = f.run(opts);
+    assert.strictEqual(r.status, 1, name + ': ' + r.stderr);
+    assert.strictEqual(r.stdout, '', name);
+    assert.match(r.stderr, /interfaces\.md is left as it was/, name);
+    assert.strictEqual(fs.readFileSync(f.file, 'utf8'), 'kept\n', name);
+  }
 });
