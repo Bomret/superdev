@@ -177,8 +177,6 @@ function run(argv, cwd, stdinJson) {
   // The run's digest is checked before the verb reads or writes a file of the run (ADR 0328).
   const writtenTo = writtenRoot(verb, args);
   if (writtenTo !== null) libRunCheck().checkRun(writtenTo);
-  // Set by a step end (`step clear`, `step block`) once its ledger write succeeded: the run root to send (ADR 0202).
-  let handoffRoot = null;
   switch (verb) {
     // Writes the ledger and the trace itself, and records the `step set plan` it makes (lib/plan-open.js).
     case 'open':
@@ -190,9 +188,7 @@ function run(argv, cwd, stdinJson) {
       break;
     case 'stage': {
       const root = takeRoot(args);
-      // A stage write that closes the standing step is a step end, so it sends the run-state ref (ADR 0206).
-      // `closed` sends nothing: wrap-up deleted the ref before it, and a closed run hands nothing off.
-      if (libLedgerLifecycle().verbStage(root, args[0], args[1]) && args[1] !== 'closed') handoffRoot = root;
+      libLedgerLifecycle().verbStage(root, args[0], args[1]);
       break;
     }
     case 'step': {
@@ -212,7 +208,6 @@ function run(argv, cwd, stdinJson) {
       if (changed) appendTrace(root, { kind: 'step', op: args[0], ...(name ? { name } : {}) });
       // A `set` names its session as the run lock's holder, or strips the holder an earlier step left (INV-0244), outside the run's digest lock.
       if (args[0] === 'set') libLedgerLifecycle().setHolder(root, args[1], session);
-      if (changed && (args[0] === 'clear' || args[0] === 'block')) handoffRoot = root;
       break;
     }
     case 'slice': {
@@ -666,7 +661,6 @@ function run(argv, cwd, stdinJson) {
     default:
       fail('unknown verb "' + (verb || '') + '"\n' + libUsage().usage());
   }
-  if (handoffRoot) console.log(libRunStateRef().pushRunState(handoffRoot, cwd));
 }
 
 // True for `unresolved add -`, `deferred add -`, `deferred resolve -`, `related add -`, `related resolve -`, `degraded add -`,
