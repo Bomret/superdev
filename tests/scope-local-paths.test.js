@@ -214,3 +214,35 @@ test('dod-line replaces a path in the note alone, in each of its modes, from the
   }
   execFileSync('git', ['worktree', 'remove', '--force', scopetree], { cwd: checkout });
 });
+
+test('a symlinked home and checkout are replaced in the given spelling and in the resolved one', (t) => {
+  const homeLink = path.join(base, 'home-link');
+  const repoLink = path.join(base, 'repo-link');
+  try {
+    fs.symlinkSync(home, homeLink, 'junction');
+    fs.symlinkSync(checkout, repoLink, 'junction');
+  } catch (e) {
+    return t.skip(`no symlink here: ${e.code}`);
+  }
+  const R = freshRun();
+  const linked = ['--root', path.join(repoLink, path.relative(checkout, R[1]))];
+  withHome(homeLink, () => ok(['unresolved', 'add', `${homeLink}/a ${home}/b ${repoLink}/c ${checkout}/d`, ...linked]));
+  assert.deepStrictEqual(bulletsUnder(R, 'Unresolved'), [dated('[home]/a [home]/b [checkout]/c [checkout]/d')]);
+});
+
+test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with either drive-letter case', () => {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform');
+  const matchFile = path.join(base, 'win-match.txt');
+  const noteFile = path.join(base, 'win-note.txt');
+  fs.writeFileSync(matchFile, 'A');
+  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d C:\\Users\\anna D:\\Users\\ann');
+  Object.defineProperty(process, 'platform', { ...platform, value: 'win32' });
+  try {
+    for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
+      const out = withHome(spelling, () => ok(['dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'], '- [ ] A'));
+      assert.strictEqual(out, '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d C:\\Users\\anna D:\\Users\\ann', spelling);
+    }
+  } finally {
+    Object.defineProperty(process, 'platform', platform);
+  }
+});
