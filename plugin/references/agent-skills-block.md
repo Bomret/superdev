@@ -153,8 +153,9 @@ name, left out where the document records none.> See `docs/agents/issue-tracker.
 **A remote URL.** Applies to a URL the block states. Write it without any login: `git remote -v` can print
 `https://user:TOKEN@<host>/<owner>/<repo>`, and the block states `https://<host>/<owner>/<repo>`.
 
-**Tickets.** Applies to the Tickets topic. A plain issue is one the tracker's status survey lists as untriaged: it
-carries no workflow label or status, and no `[triage] ` or `[intent] ` title prefix.
+**Tickets.** Applies to the Tickets topic. The issue it asks for is an **Untriaged item** (CONTEXT.md), which the
+tracker's status survey lists as untriaged: it carries no workflow label or status, and no `[triage] ` or `[intent] `
+title prefix.
 
 - **A Jira store** → name the project and the issue type to pick, which is the default type of the triage-record role.
   Where the document records a repository component, the issue takes that component, and without it the survey does not
