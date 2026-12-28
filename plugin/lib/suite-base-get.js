@@ -10,7 +10,7 @@ const {
 } = require('./ledger.js');
 const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths } = require('./verification.js');
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
-const { readRunTrace } = require('./trace-log.js');
+const { readEvidenceRuns } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
 
@@ -51,6 +51,9 @@ const RUN_KINDS = ['full', 'path', 'selector'];
 const filesOf = (e) => (Array.isArray(e.files) ? e.files.filter((p) => typeof p === 'string') : []);
 // A `run` record's directory, or undefined where the record holds none.
 const dirOf = (e) => (typeof e.dir === 'string' ? e.dir : undefined);
+
+// The `run` records a reuse, a carry, or red evidence reads: on an adopted run, without the passes from before the adopt.
+const runEvents = readEvidenceRuns;
 
 // The first failed full, path, or selector run recorded at commit `to`, or undefined: a failure there is never hidden by a later pass.
 function failedRunAt(events, to) {
@@ -96,7 +99,6 @@ function notAncestorReason(g, a, b, why) {
 }
 
 // The run root's `run` trace records in trace order; none where no trace file exists yet.
-const runEvents = (root) => readRunTrace(root).filter((e) => e.kind === 'run');
 
 // `**Suite:**` records the last full-suite run: its result, the commit it ran on, and its kind
 // (`references/run-state.md` `## The ledger`, INV-0017, ADR 0105 — a later step reuses a green record
@@ -293,6 +295,7 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   if (other) return 'a file run of another test file at the failed run\'s commit failed';
   // The file then passed: only runs the trace records after the failed full run count.
   const failedFull = at.findIndex((e) => e.run === 'full' && e.outcome === 'fail');
+  if (at[failedFull].beforeAdopt) return 'the failed full run was made before the adopt';
   const failedAt = events.indexOf(at[failedFull]);
   const after = at.slice(failedFull + 1);
   const alone = after.filter(isAlone);
