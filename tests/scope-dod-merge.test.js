@@ -21,10 +21,10 @@ test('#fresh: no dod.md yet; the anchor\'s text is written as it is.', () => {
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), anchor);
 });
 
-test('#keeps-local: a noteless anchor line takes the local line\'s verdict; a noted anchor line wins; a line only the local copy carries is dropped; a line only the anchor carries is added.', () => {
+test('#keeps-local: a noted local line keeps its verdict; a noteless local line takes the anchor\'s note; a line only the local copy carries is dropped; a line only the anchor carries is added.', () => {
   fs.writeFileSync(dod, [
     '- [x] works — 01 — met: the test passes',
-    '- [ ] fast — 02 — not met: 3 s',
+    '- [ ] fast — 02',
     '- [ ] gone — 03 — met: stale',
     '',
   ].join('\n'));
@@ -45,6 +45,14 @@ test('#keeps-local: a noteless anchor line takes the local line\'s verdict; a no
     '- [ ] new — 04',
     '',
   ].join('\n'));
+});
+
+test('#local-note-wins: the two copies note one line differently; the local verdict stays.', () => {
+  fs.writeFileSync(dod, '- [x] works — 01 — met: the test passes\n');
+  const r = merge('- [ ] works — 01 — not met: stopped before the fix\n');
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /dod-merge: kept 1 verdict/, r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — 01 — met: the test passes\n');
 });
 
 test('#ambiguous: two local lines pair with one anchor line; the anchor line stays as it is.', () => {
