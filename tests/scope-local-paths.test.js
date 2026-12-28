@@ -192,3 +192,25 @@ test('get denials counts a denial whose text held a path, and publish prints no 
   assert.ok(published.includes(stored), published);
   assert.ok(!published.includes(base), published);
 });
+
+test('dod-line replaces a path in the note alone, in each of its modes, from the checkout and from a scopetree', () => {
+  const R = freshRun();
+  const criterion = `The file ${checkout}/a.js under ${home} is read`;
+  const line = `- [ ] ${criterion} — 01`;
+  const judged = `- [x] ${criterion} — 01 — met: ${stored}`;
+  const matchFile = path.join(base, 'match.txt');
+  const noteFile = path.join(base, 'note.txt');
+  fs.writeFileSync(matchFile, criterion);
+  fs.writeFileSync(noteFile, raw());
+  const args = ['dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile];
+  fs.writeFileSync(path.join(R[1], 'dod.md'), line + '\n');
+  ok([...args, ...R]);
+  assert.strictEqual(fs.readFileSync(path.join(R[1], 'dod.md'), 'utf8'), judged + '\n', '--root');
+  const scopetree = path.join(R[1], 'scopetree');
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', scopetree], { cwd: checkout });
+  for (const cwd of [checkout, scopetree]) {
+    assert.strictEqual(ok([...args, '--line'], line, cwd), judged, '--line');
+    assert.strictEqual(ok(args, line + '\n', cwd), judged + '\n', 'body');
+  }
+  execFileSync('git', ['worktree', 'remove', '--force', scopetree], { cwd: checkout });
+});

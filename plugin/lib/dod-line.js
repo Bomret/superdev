@@ -9,6 +9,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
+const { localPathScrubber } = require('./local-paths.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
 // → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
@@ -236,7 +237,7 @@ function readOptionFile(flag, filePath) {
   return raw.replace(/\r?\n$/, '');
 }
 
-function verbDodLine(args, stdinRaw) {
+function verbDodLine(args, stdinRaw, cwd) {
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
   const verdict = takeOption(args, '--verdict');
@@ -266,9 +267,12 @@ function verbDodLine(args, stdinRaw) {
   if (/[\n\r]/.test(resolvedNote)) fail('dod-line --note-file must not hold a newline — it would inject a free-text line into the body');
   // The verb writes the verdict's own label itself, so a note already opening with it would carry it twice.
   const ownLabel = `${DOD_VERDICTS[verdict].label}:`;
-  const noteText = resolvedNote.toLowerCase().startsWith(ownLabel)
+  const unlabelled = resolvedNote.toLowerCase().startsWith(ownLabel)
     ? resolvedNote.slice(ownLabel.length).trimStart()
     : resolvedNote;
+  // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
+  // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
+  const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 

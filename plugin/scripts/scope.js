@@ -492,7 +492,7 @@ function run(argv, cwd, stdinJson) {
       break;
     // dod-line touches no ledger and makes no store call: it edits one line on stdin, or with --root the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
-      libDodLine().verbDodLine(args, stdinJson);
+      libDodLine().verbDodLine(args, stdinJson, cwd);
       break;
     // No --root: dod-tags rewrites and checks criterion tags on stdin, no ledger, no store call (ADR 0209).
     case 'dod-tags':
