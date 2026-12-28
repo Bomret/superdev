@@ -141,10 +141,11 @@ test('a path glued to a relative longer path by _, +, ~, or @ is replaced', () =
   assert.strictEqual(recordedFor(rooted), rooted);
 });
 
-test('a path after a terminal colour escape is replaced', () => {
+test('a path after a terminal escape is replaced', () => {
   const ESC = String.fromCharCode(0x1b);
   assert.strictEqual(recordedFor(`${ESC}[31m${home}/x [0m${home} [1;32m${checkout}/a`), `${ESC}[31m[home]/x [0m[home] [1;32m[checkout]/a`);
   assert.strictEqual(recordedFor(`${ESC}[35m${ESC}[K${home}/f ${ESC}[38:5:1m${home}/x`), `${ESC}[35m${ESC}[K[home]/f ${ESC}[38:5:1m[home]/x`);
+  assert.strictEqual(recordedFor(`${ESC}[2J${home} ${ESC}[?25l${home}/x`), `${ESC}[2J[home] ${ESC}[?25l[home]/x`);
 });
 
 test('a path glued to a flag of several letters is replaced', () => {
