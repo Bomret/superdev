@@ -79,3 +79,22 @@ test('two merged slices rebuild in merge order, whatever the file held, and a se
   assert.deepStrictEqual(first.out, ['merged 02', 'merged 01']);
   assert.deepStrictEqual(f.rebuild(), first);
 });
+
+test('a base merge, another scope\'s merge, and a merge without a block add no section, and each slice merge prints', () => {
+  const f = fresh();
+  f.slice('01', ['- `a(x)` reads x']);
+  git(f.repo, 'switch', '-q', 'main');
+  fs.writeFileSync(path.join(f.repo, 'base.txt'), 'base\n');
+  git(f.repo, 'add', 'base.txt');
+  git(f.repo, 'commit', '-q', '-m', 'base moves');
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'chore(demo): merge main', 'main');
+  f.merge('slice/other/01', sliceMessage('01', ['- `other()`'], 'other'), { keep: true });
+  f.slice('02', []);
+  // No slice line: the branch tip as the second parent counts it, and a branch that is no merged tip counts nothing.
+  f.merge('slice/demo/03', "Merge branch 'slice/demo/03'", { keep: true });
+  git(f.repo, 'branch', 'slice/demo/04');
+  const { out, text } = f.rebuild();
+  assert.deepStrictEqual(out, ['merged 01', 'merged 02', 'merged 03']);
+  assert.strictEqual(text, '# Interfaces — demo\n\n## 01\n- `a(x)` reads x\n');
+});

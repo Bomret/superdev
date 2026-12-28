@@ -20,7 +20,7 @@ function read(args, cwd) {
   return result.stdout;
 }
 
-// The slice id a merge message names above its block, or null, and the block's lines. A block without its closing
+// The slice id a merge message names above its block, or undefined, and the block's lines. A block without its closing
 // line is no block.
 function parseMessage(message, scope) {
   const lines = message.split('\n').map((l) => l.trimEnd());
@@ -29,24 +29,38 @@ function parseMessage(message, scope) {
   const named = lines.slice(0, open < 0 ? lines.length : open).find((l) => l.startsWith(prefix));
   const close = open < 0 ? -1 : lines.indexOf(CLOSE, open + 1);
   return {
-    id: named ? named.slice(prefix.length) : null,
+    id: named ? named.slice(prefix.length) : undefined,
     block: close < 0 ? [] : lines.slice(open + 1, close).filter((l) => l !== ''),
   };
+}
+
+// The slice id of each local slice branch of the scope, by its tip.
+function sliceTips(cwd, scope) {
+  const prefix = `refs/heads/slice/${scope}/`;
+  const listed = read(['for-each-ref', '--format=%(objectname) %(refname)', prefix], cwd);
+  return new Map(listed.split('\n').filter(Boolean).map((line) => {
+    const [tip, ref] = line.split(' ');
+    return [tip, ref.slice(prefix.length)];
+  }));
 }
 
 function verbInterfaces(cwd, root, base) {
   const scope = path.basename(root);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail('interfaces: the ledger records no branch');
-  const log = read(['log', '-z', '--topo-order', '--reverse', '--merges', '--no-show-signature', '--encoding=UTF-8', '--format=%B', `${base}..refs/heads/${branch}`, '--'], cwd);
-  const sections = new Map();
-  for (const message of log.split('\0')) {
-    const { id, block } = parseMessage(message, scope);
-    if (id !== null && block.length) sections.set(id, block);
+  const log = read(['log', '-z', '--topo-order', '--reverse', '--merges', '--no-show-signature', '--encoding=UTF-8', '--format=%P%x00%B', `${base}..refs/heads/${branch}`, '--'], cwd);
+  const tips = sliceTips(cwd, scope);
+  // Each merged slice's block, empty where it decided none, in the order of its first merge.
+  const merged = new Map();
+  const fields = log.split('\0');
+  for (let i = 0; i + 1 < fields.length; i += 2) {
+    const { id: named, block } = parseMessage(fields[i + 1], scope);
+    const id = named ?? tips.get(fields[i].split(' ')[1]);
+    if (id !== undefined && (block.length || !merged.has(id))) merged.set(id, block);
   }
-  const text = [`# Interfaces — ${scope}`, ...[...sections].map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
+  const text = [`# Interfaces — ${scope}`, ...[...merged].filter(([, block]) => block.length).map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
-  for (const id of sections.keys()) console.log(`merged ${id}`);
+  for (const id of merged.keys()) console.log(`merged ${id}`);
 }
 
 module.exports = { verbInterfaces };
