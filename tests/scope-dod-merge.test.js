@@ -55,6 +55,13 @@ test('#local-note-wins: the two copies note one line differently; the local verd
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — 01 — met: the test passes\n');
 });
 
+test('#anchor-tags: the local verdict moves onto the anchor\'s line, which keeps its own tag and order.', () => {
+  fs.writeFileSync(dod, '- [ ] fast — 02 — not met: 3 s\n- [x] works — 01 — met: a\n');
+  const r = merge('- [ ] works — #11 — ceiling: old\n- [ ] fast — #12\n- [ ] added — #13\n');
+  assert.ok(r.ok, r.err);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — #11 — met: a\n- [ ] fast — #12 — not met: 3 s\n- [ ] added — #13\n');
+});
+
 test('#ambiguous: two local lines pair with one anchor line; the anchor line stays as it is.', () => {
   fs.writeFileSync(dod, '- [x] works — 01 — met: a\n- [ ] works — 01 — not met: b\n');
   const r = merge('- [ ] works — 01\n');
