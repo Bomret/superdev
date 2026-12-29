@@ -124,6 +124,15 @@ test('A malformed edge line is refused with no control character.', () => {
   clean(cycle(`${ESC}A\n`), 'gate cycle: "A" is not "<from> <to>"');
 });
 
+test('An open or cleared line prints its key with no control character, and matches the key as written.', () => {
+  const body = `**Gate:** base ${ESC}#5\n**Gate:** base ${ESC}#6\n**Gate cleared:** base API\n`;
+  assert.strictEqual(check(body, `${ESC}#5=API`, `${ESC}#6=Web`).out, 'cleared base #5\nopen base #6\nunsatisfied');
+});
+
+test('A cycle line prints its keys with no control character.', () => {
+  assert.strictEqual(cycle(`${ESC}A B\nB ${ESC}A\n`).out, 'cycle A B');
+});
+
 test('Edges A1 B1, B1 B2, B2 A1 print the cycle from its smallest key; a diamond prints none.', () => {
   assert.strictEqual(cycle('A1 B1\nB1 B2\nB2 A1\n').out, 'cycle A1 B1 B2');
   assert.strictEqual(cycle('A B\nA C\nB D\nC D\n').out, 'none');

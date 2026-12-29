@@ -76,7 +76,7 @@ function check(args, stdin) {
   for (const g of gates) {
     const ok = cleared.some((c) => c.kind === g.kind && c.component === blockers.get(g.key));
     if (!ok) satisfied = false;
-    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${g.key}`);
+    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${printable(g.key)}`);
   }
   console.log(satisfied ? 'satisfied' : 'unsatisfied');
 }
@@ -110,7 +110,7 @@ function cycle(stdin) {
     const found = visit(k);
     if (found) {
       const low = found.indexOf([...found].sort()[0]);
-      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).join(' '));
+      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).map(printable).join(' '));
     }
   }
   console.log('none');
