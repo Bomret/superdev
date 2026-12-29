@@ -8,13 +8,13 @@
 // its branch `unknown` under `--delete`.
 
 const { resolveCommit } = require('./git-spawn.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { visible } = require('./printable.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
-const { gitCall, lastLine, remoteRejection, shownRemote, boundEnded, CREDENTIAL_RE, statusLine, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitCall, lastLine, remoteRejection, boundEnded, CREDENTIAL_RE, statusLine, remoteDeclined, gitOwnText } = require('./push.js');
 
 const HEADER = 'Prototypes';
 

@@ -20,7 +20,8 @@ const { visible } = require('./printable.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
 const { namesBase, deleteRemote, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
-const { gitCall, lastLine, shownRemote } = require('./push.js');
+const { gitCall, lastLine } = require('./push.js');
+const { shownRemote } = require('./remote.js');
 const { computeInventory, readTip } = require('./abandon.js');
 
 const word = (line) => line.split(' ')[1];

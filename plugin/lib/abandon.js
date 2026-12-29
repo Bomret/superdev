@@ -31,11 +31,11 @@ const { mainWorkTree } = require('./main-work-tree.js');
 const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
 const { realish } = require('./discard.js');
-const { resolveRemote } = require('./remote.js');
+const { resolveRemote, shownRemote } = require('./remote.js');
 const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
-const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
+const { gitCall, lastLine, boundEnded } = require('./push.js');
 const { visible } = require('./printable.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is

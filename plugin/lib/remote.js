@@ -37,4 +37,8 @@ function resolveRemote(cwd, given, verb) {
   return parseRemote(readConfigDoc(cwd, 'code-management.md', null, verb));
 }
 
-module.exports = { bulletValue, parseRemote, resolveRemote };
+// How a remote prints in any output line: its name, or `<remote>` where it is a URL, so no output shows a remote URL
+// or a credential: a remote may be given as a URL, and a URL may carry a token.
+const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
+
+module.exports = { bulletValue, parseRemote, resolveRemote, shownRemote };

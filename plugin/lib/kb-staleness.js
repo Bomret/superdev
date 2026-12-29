@@ -9,7 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { readStamp } = require('./kb-merge-stamp.js');
 const { localRead } = require('./git-spawn.js');
-const { shownRemote } = require('./push.js');
+const { shownRemote } = require('./remote.js');
 const { printable, visible } = require('./printable.js');
 
 const LISTED = 10;

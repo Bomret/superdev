@@ -9,6 +9,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
 const { printable, visible } = require('./printable.js');
+const { shownRemote } = require('./remote.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -148,10 +149,6 @@ function failedFetchWord(result) {
   return CREDENTIAL_RE.test(result.stderr || '') ? 'credential-rejected' : 'unreachable';
 }
 
-// How a remote prints in any output line: its name, or `<remote>` where it is a URL, so no output shows a remote URL
-// or a credential: a remote may be given as a URL, and a URL may carry a token.
-const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
-
 // The filter (`lib/printable.js`, INV-0216) runs before any URL is replaced, so a control character spliced into a
 // credential URL cannot hide it from `URL_RE`.
 const quotedLines = (result) => (result.stderr || '').split(/[\r\n]/).map((l) => printable(l).trim()).filter(Boolean);
@@ -165,4 +162,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, gitCall, lastLine, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
