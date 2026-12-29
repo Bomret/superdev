@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { call, scopePath } = require('./scope-setup');
 
@@ -101,6 +102,20 @@ test('A checklist line in a code block, or outside the Definition of Done sectio
   assert.deepStrictEqual(headless.doc.content[0], code);
 });
 
+test('A line that carries a note has it replaced and its box unticked, its card kept.', () => {
+  const tag = card('https://acme.atlassian.net/browse/PROJ-12');
+  const judged = dod(p('[x] a — ', tag, ' — met: old ', text('code', 'code'), ' text'));
+  const r = tick(judged, 'a', { note: 'new', verdict: 'not-met' });
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(r.doc, dod(p('[ ] a — ', tag, ' — not met: new')));
+});
+
+test('With --component, only the line whose qualified tag names that component is ticked.', () => {
+  const r = tick(dod(p('[ ] c — scope (API)'), p('[ ] c — scope (Web)')), 'c', { extra: ['--tag-file', writeFile('scope'), '--component', 'API'] });
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(r.doc, dod(p('[x] c — scope (API)', ' — met: seen'), p('[ ] c — scope (Web)')));
+});
+
 // Every text node of a document, in order.
 const textNodes = (n, found = []) => {
   if (n.type === 'text') found.push(n);
@@ -111,12 +126,12 @@ const textNodes = (n, found = []) => {
 test('A note with inline code and a note with an odd number of backticks produce no empty text node and no invalid mark combination.', () => {
   const line = () => dod(p(text('[ ] the widget renders', 'strong')));
   const cases = [
-    ['`a.js` shows `b`', [['a.js', ['code']], [' shows '], ['b', ['code']]]],
-    ['ran `npm test` and a stray ` mark', [[' ran '], ['npm test', ['code']], [' and a stray ` mark']]],
+    ['`a.js` shows `b`', ['a.js', 'b']],
+    ['ran `npm test` and a stray ` mark', ['npm test']],
     ['`` empty', []],
     ['one ` only', []],
   ];
-  for (const [note, parts] of cases) {
+  for (const [note, want] of cases) {
     const r = tick(line(), 'the widget renders', { note });
     assert.ok(r.ok, `${note}: ${r.err}`);
     const nodes = textNodes(r.doc);
@@ -128,7 +143,6 @@ test('A note with inline code and a note with an odd number of backticks produce
     const joined = nodes.slice(2).map((n) => ((n.marks || []).some((m) => m.type === 'code') ? `\`${n.text}\`` : n.text)).join('');
     assert.strictEqual(joined, `[x] the widget renders — met: ${note}`.slice('[x] the widget renders'.length), note);
     const codes = nodes.filter((n) => (n.marks || []).some((m) => m.type === 'code')).map((n) => n.text);
-    const want = parts.filter(([, m]) => m).map(([t]) => t);
     assert.deepStrictEqual(codes, want, note);
   }
 });
@@ -157,14 +171,14 @@ test('A tag that Jira turned into a card is read as its issue key, and a criteri
 
 test('dod compare pairs an anchor criterion holding a /browse URL with a dod.md criterion holding the key.', () => {
   const root = fs.mkdtempSync(path.join(fileDir, 'root-'));
-  fs.writeFileSync(path.join(root, 'dod.md'), '- [x] fixes PROJ-7 for good — scope — met: e\n');
+  fs.writeFileSync(path.join(root, 'dod.md'), ['7', '8', '9'].map((n) => `- [x] fixes PROJ-${n} for good — scope — met: e\n`).join(''));
+  const url = (n) => `https://acme.atlassian.net/browse/PROJ-${n}`;
   const r = call(
     ['dod', 'compare', '--root', root, '--component', 'API', '--slices-file', writeFile('#1 API\n')],
-    '## Definition of Done\n\n- [ ] fixes https://acme.atlassian.net/browse/PROJ-7 for good — scope\n',
+    `## Definition of Done\n\n${[url(7), `**${url(8)}**`, `_${url(9)}_`].map((u) => `- [ ] fixes ${u} for good — scope\n`).join('')}`,
   );
   assert.ok(r.ok, r.err);
-  assert.match(r.out, /^differs\t/);
-  assert.strictEqual(r.out.split('\n').length, 1, r.out);
+  assert.deepStrictEqual(r.out.split('\n').map((line) => line.split('\t')[0]), ['differs', 'differs', 'differs'], r.out);
 });
 
 test('dod-line --adf without --checkout is refused, as are a --checkout that names no checkout, --checkout without --adf, and --adf beside --root.', () => {
@@ -201,6 +215,26 @@ test('Run from a temporary directory, a note with a path of the checkout or the 
     assert.strictEqual(written, ` — met: ${path.join('[checkout]', 'a.js')} and ${path.join('[home]', 'x.log')}`);
     assert.strictEqual(res.stderr, 'dod-line: met: w\n');
   }
+});
+
+test('A --checkout that is a linked worktree outside the main checkout has its path written as [checkout], as has the checkout dod-line runs in without --adf.', () => {
+  const main = fs.mkdtempSync(path.join(fileDir, 'main-'));
+  const linked = path.join(fileDir, 'linked');
+  execFileSync('git', ['init', '-q', main]);
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'c'], { cwd: main });
+  execFileSync('git', ['worktree', 'add', '-q', '--detach', linked], { cwd: main });
+  fs.mkdirSync(path.join(linked, 'sub'));
+  const args = (note) => ['--match-file', writeFile('w'), '--verdict', 'met', '--note-file', writeFile(note)];
+  const replaced = `saw ${path.join('[checkout]', 'a.js')}`;
+  for (const given of [linked, path.join(linked, 'sub'), fs.realpathSync(linked)]) {
+    const note = `saw ${path.join(given === path.join(linked, 'sub') ? linked : given, 'a.js')}`;
+    const r = call(['dod-line', '--adf', '--checkout', given, ...args(note)], JSON.stringify(dod(p('[ ] w'))));
+    assert.ok(r.ok, r.err);
+    assert.strictEqual(JSON.parse(r.out).content[1].content[1].text, ` — met: ${replaced}`, given);
+  }
+  const markdown = call(['dod-line', ...args(`saw ${path.join(linked, 'a.js')}`)], '- [ ] w\n', linked);
+  assert.ok(markdown.ok, markdown.err);
+  assert.strictEqual(markdown.out, `- [x] w — met: ${replaced}\n`);
 });
 
 test('No JSON, null, a root other than doc, and a body of the other format are each refused with empty stdout.', () => {

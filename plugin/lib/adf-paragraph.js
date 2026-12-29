@@ -54,8 +54,8 @@ function sectionNodes(nodes, title) {
 }
 
 // `text` with every URL that ends in `/browse/<key>` written as the issue key, so the two read as one. Punctuation that
-// closes a sentence after the URL stays.
-const issueKeys = (text) => text.replace(/https?:\/\/[^\s<>"'()[\]`]+/g, (url) => url.replace(/^.*\/browse\/([A-Z][A-Z0-9_]*-\d+)([.,;:!]*)$/, '$1$2'));
+// closes a sentence after the URL stays, and so do the `*` and `_` of Markdown emphasis.
+const issueKeys = (text) => text.replace(/https?:\/\/[^\s<>"'()[\]`]+/g, (url) => url.replace(/^.*\/browse\/([A-Z][A-Z0-9_]*-\d+)([.,;:!*_]*)$/, '$1$2'));
 
 const string = (value) => (typeof value === 'string' ? value : '');
 const isCode = (node) => (node.marks || []).some((mark) => mark?.type === 'code');
