@@ -117,7 +117,7 @@ section headings, and one-line bullets, in this order. It carries no paragraph o
 4. **`### Still open`.** One one-line bullet per decision left open.
 5. **`### Findings`.** One one-line bullet per fact the discovery found in the code or the docs.
 6. **`### Intent challenge`.** The challenge outcome on every exit that reached §4: one bullet per finding, `- none
-   found`, or `- not run: <reason>`.
+   found`, or `- not run: <reason>`. Each size note of a challenge dispatch is a bullet of its own beside them.
 7. **The Next block**, per `## The Next block`.
 
 **Empty sections.** Applies to every section of the report. Leave out a section with no bullet. `### Intent challenge`

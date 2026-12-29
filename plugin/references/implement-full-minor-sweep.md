@@ -54,8 +54,7 @@ run `scope.js minors add <id> --root <run-root>` for it.
 **Each cycle.** Applies to every sweep cycle, each counting toward the cap of 3. Append `cycle <n> base <full commit>`,
 the scope tip the cycle began from, when the cycle starts, then run these steps in order.
 
-1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree, wrapped in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `sweep-<n>`. Pass the model you judge right for its list, weighing
-   `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default. Hand it only these values:
+1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree, wrapped in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `sweep-<n>`. Hand it only these values:
    - the list, each finding quoted with its remedy: every collected finding in cycle 1, and every finding the last
      re-review lists open in a later cycle or a reopened cycle 1;
    - `<sweep-base>`, the sweep log path, and the heading of its self-check entry, `Self-check — sweep cycle <n>`;
@@ -78,9 +77,8 @@ the scope tip the cycle began from, when the cycle starts, then run these steps 
    sweep log before its report, as `agents/implementer.md`'s `## Self-check` states for a sweep fix dispatch, on a
    fresh dispatch and on a resume alike. A report whose sweep log holds no entry under the current cycle's heading
    below its last `dispatch:` line goes back in the same cycle; an entry above that line counts for none.
-3. **Re-review.** **The sweep's re-review is always a fresh `superdev:slice-reviewer`**, never a resumed one. Pass the
-   model you judge right for the fixed list, weighing `skills/implement/SKILL.md`'s `## A mechanical finding`, or none
-   for the agent's default. Hand it only these values:
+3. **Re-review.** **The sweep's re-review is always a fresh `superdev:slice-reviewer`**, never a resumed one. Hand
+   it only these values:
    - the subject, the sweep's range, from the tip the latest earlier review read (`<sweep-base>` on the first) to the
      current tip, both ends full commits;
    - the sweep log path, the heading `Review — sweep cycle <n>`, and the global constraints;

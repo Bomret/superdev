@@ -207,8 +207,8 @@ SendMessage, with its context intact, in place of a fresh `superdev:implementer`
 **The cycle dispatches its implementer fresh instead.** Applies to a warm cycle when any of these holds:
 
 - the loop has no earlier fix implementer, as in its first cycle;
-- the loop's own model rule picks a different model than that implementer ran on: `review-scope-mode.md`'s `### 4.7
-  Fix cycles` model rule for the scope review, and the sweep's Fix step for the sweep;
+- the size you choose for this cycle's list by `dispatch-sizing.md`'s `## The size` names a different model than that
+  implementer ran on. A different effort alone keeps the cycle warm;
 - the resume fails, is denied, or ends other than `completed`. The fresh dispatch then carries the cycle's complete
   fix list.
 

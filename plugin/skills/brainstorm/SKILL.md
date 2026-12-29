@@ -138,7 +138,9 @@ A `Rejected` needs the operator's confirmation with its durable reason, asked as
 **The intent challenge.** Applies once the intent file states the chosen direction. Dispatch `superdev:intent-challenger`, and hand it the intent file's path and nothing else. Compare its paraphrase with the intent file, and write each finding it returns, and a paraphrase that misstates the intent as a finding of your own, into the intent file under **Still-open decisions**.
 
 - The intent file gains no section for the challenge. §5's headings stay the set.
-- Keep the outcome for the report: the findings, none found, or `not run` with its reason.
+- Keep the outcome for the report: the findings, none found, or `not run` with its reason. A size note is a bullet of its own beside them.
+
+**The size of a dispatch.** Applies before every dispatch of `superdev:intent-challenger`, a repeat included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and again after a compaction or a resume, and size the dispatch by it.
 
 **A failed challenge.** Applies when the challenge dispatch returns no result, or a reply without its paraphrase. Dispatch it once more. A second failure reads `not run` with its reason, and you continue without applying its lenses yourself.
 
