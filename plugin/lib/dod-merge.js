@@ -6,34 +6,31 @@
 const fs = require('fs');
 const path = require('path');
 const { splitLines } = require('./ledger.js');
-const { parseDodLineReadings, dodLineHasNote, renderJudgedLine, collapseWhitespace } = require('./dod-line.js');
+const { parseDodLineReadings, renderJudgedLine, DOD_LINE_RE } = require('./dod-line.js');
+const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line takes the verdict and note of the
-// line of `other` it pairs with by criterion text, when exactly one line pairs and it carries a note. Of several that
-// pair, those with the base line's tag are the ones that count. Every other base line stays.
+// line of `other` that `pairCriteria` (lib/dod-compare.js) pairs it with, when that line carries a note. Every other
+// base line stays.
 // Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
-  const others = splitLines(other);
+  const read = (line) => (DOD_LINE_RE.test(line) ? [{ ...readCriterionLine(line), line }] : []);
+  const lines = splitLines(base);
+  const own = lines.map(read);
+  const { partner } = pairCriteria(splitLines(other).flatMap(read), own.flat());
   let kept = 0;
-  const lines = splitLines(base).map((line) => {
-    const readings = parseDodLineReadings(line);
-    const keys = new Set(readings.map((r) => collapseWhitespace(r.criterion)));
-    const paired = others.filter((o) => parseDodLineReadings(o).some((r) => keys.has(collapseWhitespace(r.criterion))));
-    const sameTag = (t) => readings.some((r) => collapseWhitespace(r.criterion) === collapseWhitespace(t.criterion) && collapseWhitespace(r.tag) === collapseWhitespace(t.tag));
-    const hits = paired.length > 1 ? paired.filter((o) => parseDodLineReadings(o).some(sameTag)) : paired;
-    if (hits.length !== 1 || !dodLineHasNote(hits[0])) return line;
-    const theirs = parseDodLineReadings(hits[0]);
-    const pairs = (r) => (t) => collapseWhitespace(t.criterion) === collapseWhitespace(r.criterion);
-    const own = readings.find((r) => theirs.some(pairs(r)));
-    const { verdict, note } = theirs.find(pairs(own));
-    const merged = renderJudgedLine(own.prefix, own.criterion, own.tag, verdict, note);
-    if (merged === line) return line;
-    kept += 1;
-    return merged;
+  const merged = lines.map((line, i) => {
+    const theirs = partner.get(own[i][0]);
+    if (!theirs || theirs.verdict === 'none') return line;
+    const [{ prefix, criterion, tag }] = parseDodLineReadings(line);
+    const [{ verdict, note }] = parseDodLineReadings(theirs.line);
+    const judged = renderJudgedLine(prefix, criterion, tag, verdict, note);
+    if (judged !== line) kept += 1;
+    return judged;
   });
-  return { text: lines.join('\n'), kept };
+  return { text: merged.join('\n'), kept };
 }
 
 // Writes the anchor's Definition of Done to `<run-root>/dod.md`, keeping each verdict an existing copy carries.

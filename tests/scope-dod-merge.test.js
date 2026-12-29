@@ -93,3 +93,11 @@ test('#own-tag: of two local lines with one criterion, the one with the anchor l
   assert.ok(r.ok, r.err);
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — 01 — met: a\n- [ ] works — 02\n');
 });
+
+test('#paired-as-compared: an issue URL pairs with its key, emphasis and backticks aside; the anchor\'s text and tag stay.', () => {
+  fs.writeFileSync(dod, '- [x] ships `https://acme.atlassian.net/browse/PROJ-1` -- **fast** — PROJ-2 — met: a\n');
+  const r = merge('- [ ] ships PROJ-1 — fast — PROJ-2\n');
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /dod-merge: kept 1 verdict/, r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] ships PROJ-1 — fast — PROJ-2 — met: a\n');
+});

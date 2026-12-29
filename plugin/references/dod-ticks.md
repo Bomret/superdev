@@ -224,7 +224,7 @@ dod-line --root <run-root>`, which rewrites the one matched line and refuses no 
 
 **Pairing and verdicts.** Applies to every command that compares `dod.md` with the scope anchor. `dod.md` is
 authoritative. An anchor line **pairs** with a `dod.md` line by criterion text and tag, and `scope.js dod compare`,
-`dod-sync`, and `route` share that pairing. A line's **verdict** is its note's verdict (`met:`, `not met:`,
+`dod-sync`, `dod-merge`, and `route` share that pairing. A line's **verdict** is its note's verdict (`met:`, `not met:`,
 `ceiling:`, `accepted:`, or no note), never the box alone.
 
 - **The text** compares with backticks, emphasis marks, the kind of dash, and runs of whitespace ignored.
