@@ -9,6 +9,10 @@
 // listed slice branch no row names, which it does not fetch. A stop prints `diverged`, `missing`, `blocked`, or the network
 // outcome of `handover.js`, and exits 3. It writes branches, `<run-root>/pushed-tips.json`, and the removal of
 // `<run-root>/fetch-pending`, and no ledger row.
+//
+// `--first-start` fetches and writes nothing and reads no ledger. It names each slice branch and the integration branch the
+// remote already holds under the scope's name as `taken`, with the command that deletes it, and exits 3, or prints
+// `free <scope>`: slice ids repeat between runs, so a run that starts beside them would later take them for its own work.
 
 const fs = require('fs');
 const path = require('path');
@@ -16,7 +20,7 @@ const { fail } = require('./refusal.js');
 const { drivePath } = require('./drive-path.js');
 const { localRead, listWorktrees } = require('./git-spawn.js');
 const { SLUG_RE, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { parseArgs, shownRemote } = require('./push.js');
+const { parseArgs, shownRemote, shellWord } = require('./push.js');
 const { printable } = require('./printable.js');
 const { answered, localTip, sharedBound, networkFailure, invalidSliceName } = require('./handover.js');
 const { ancestor, slicePrefix } = require('./slice-merge.js');
@@ -69,23 +73,36 @@ function move(cwd, { name, tip, local }, trees) {
   return tree ? 'git did not move its worktree; look for local changes or an unfinished merge there' : 'git did not write the branch';
 }
 
+// The branches the remote holds under the scope's name before the run's first slice, as the output of `--first-start`.
+function showTaken(scope, remote, onRemote) {
+  // ls-remote matches the integration branch's name against the tail of each ref, so the names are judged again.
+  const taken = [...onRemote].filter(([name]) => name === `integration/${scope}` || name.startsWith(`slice/${scope}/`));
+  if (!taken.length) return console.log(`free ${scope}`);
+  for (const [name, tip] of taken) {
+    const shown = printable(name);
+    // A name that does not print whole goes into no command: it would delete another branch.
+    stop(`taken ${shown} ${tip}`, shown === name ? `delete by hand: git push ${shownRemote(remote)} --delete ${shellWord(name)}` : 'its name holds characters that do not print');
+  }
+}
+
 function verbFetchRun(cwd, args) {
-  const { root: given, remote, base } = parseArgs(args, 'fetch-run', ['--root', '--remote']);
+  const firstStart = args.includes('--first-start');
+  const { root: given, remote, base } = parseArgs(args.filter((a) => a !== '--first-start'), 'fetch-run', ['--root', '--remote']);
   if (base !== undefined) fail('fetch-run: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
   const scope = path.basename(root);
   if (!SLUG_RE.test(scope)) fail(`fetch-run: the run root's name "${printable(scope)}" is no scope name`);
   const integration = `integration/${scope}`;
   const network = sharedBound(cwd);
+  const ledger = firstStart ? null : readLines(root);
+  const branch = ledger && getHeader(ledger, 'Branch');
+  if (ledger && !branch) fail(`fetch-run: the ledger under ${root} carries no **Branch:** line`);
 
-  const ledger = readLines(root);
-  const branch = getHeader(ledger, 'Branch');
-  if (!branch) fail(`fetch-run: the ledger under ${root} carries no **Branch:** line`);
-  const ids = new Set(tableRowIndexes(ledger).map((i) => splitRow(ledger[i])[0]));
-
-  const listing = network(['ls-remote', '--end-of-options', remote, `refs/heads/${branch}`, `refs/heads/${integration}`, `${slicePrefix(scope)}*`]);
+  const listing = network(['ls-remote', '--end-of-options', remote, ...(branch ? [`refs/heads/${branch}`] : []), `refs/heads/${integration}`, `${slicePrefix(scope)}*`]);
   if (listing === null || listing.status !== 0) return stopNetwork(remote, networkFailure(cwd, listing));
   const onRemote = listed(listing.stdout);
+  if (firstStart) return showTaken(scope, remote, onRemote);
+  const ids = new Set(tableRowIndexes(ledger).map((i) => splitRow(ledger[i])[0]));
   if (!onRemote.has(branch) && !localTip(cwd, branch)) return stop(`missing ${printable(branch)}`, 'neither the remote nor this machine has the scope branch');
   const prefix = `slice/${scope}/`;
   const wanted = [branch, integration].filter((name) => onRemote.has(name));

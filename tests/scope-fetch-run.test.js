@@ -13,7 +13,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
-const { fakeGit } = require('./fake-git');
+const { fakeGit, calls } = require('./fake-git');
 
 const SCOPE = 'move-me';
 const BRANCH = `feat/${SCOPE}`;
@@ -173,4 +173,129 @@ test('#pending: an adopt leaves the fetch pending, and a clean fetch-run ends th
   assert.ok(fs.existsSync(path.join(m.root, 'fetch-pending')));
   assert.strictEqual(fetchRun(m).status, 0);
   assert.ok(!fs.existsSync(path.join(m.root, 'fetch-pending')));
+});
+
+test('#integration: the integration branch of the run comes with its scope branch.', () => {
+  const f = fixture();
+  const batch = commitOn(f.a, INTEGRATION, 'batch.md', { from: BRANCH });
+  git(['push', '-q', 'origin', INTEGRATION], f.a);
+  const m = machineB(f);
+  assert.ok(fetchRun(m).lines.includes(`created ${INTEGRATION} ${batch}`));
+  assert.strictEqual(tip(m.b, INTEGRATION), batch);
+});
+
+test('#not-in-ledger: a slice branch no row names, one that forms no slice id, and another scope\'s are not fetched, and only the scope\'s own are named.', () => {
+  const f = fixture();
+  const names = [slice('99'), slice('sub/nested'), slice('-x'), slice('02', `${SCOPE}-too`)];
+  for (const name of names) git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${name}`], f.a);
+  // A row whose id is a path: the branch of that name is on the remote, and the id still reaches no git argument.
+  const at = tip(f.a, BRANCH);
+  const m = machineB(f);
+  fs.writeFileSync(path.join(m.root, 'ledger.md'), ledger(m).replace('| 03 |', '| sub/nested |'));
+  const fake = fakeGit({ match: '^no-such-call' });
+  const r = fetchRun(m, { env: fake.env });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual(r.lines.filter((l) => l.startsWith('not-in-ledger ')).sort(), [slice('-x'), slice('99'), slice('sub/nested')].map((n) => `not-in-ledger ${n} ${at}`));
+  assert.deepStrictEqual(branches(m.b).map((l) => l.split(' ')[0]), [BRANCH, slice('02')]);
+  assert.deepStrictEqual(calls(fake.log).filter((c) => /-x|nested|99|-too/.test(c)), []);
+});
+
+// Machine B with the run fetched once, then machine A going one commit further on the scope branch and on slice 02.
+function movedOn(f) {
+  const m = machineB(f);
+  assert.strictEqual(fetchRun(m).status, 0);
+  const ahead = { scope: commitOn(f.a, BRANCH, 'more.md'), open: commitOn(f.a, slice('02'), '02-more.md') };
+  git(['push', '-q', 'origin', '--all'], f.a);
+  return { m, ahead };
+}
+
+test('#forwarded: a branch that is only behind moves forward, a checked-out one together with its files, and one ahead of the remote stays.', () => {
+  const f = fixture();
+  const { m, ahead } = movedOn(f);
+  const tree = path.join(m.root, 'scopetree');
+  git(['worktree', 'add', '-q', tree, BRANCH], m.b);
+  const own = commitOn(m.b, INTEGRATION, 'own.md', { from: BRANCH });
+  git(['push', '-q', 'origin', `${tip(m.b, BRANCH)}:refs/heads/${INTEGRATION}`], m.b);
+  const r = fetchRun(m);
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual(r.lines.map((l) => l.split(' ').slice(0, 2).join(' ')), [`forwarded ${BRANCH}`, `ahead ${INTEGRATION}`, `forwarded ${slice('02')}`]);
+  assert.deepStrictEqual([BRANCH, INTEGRATION, slice('02')].map((b) => tip(m.b, b)), [ahead.scope, own, ahead.open]);
+  assert.ok(fs.existsSync(path.join(tree, 'more.md')), 'the worktree holds the new file');
+  assert.strictEqual(git(['status', '--porcelain'], tree), '');
+  assert.ok(record(m)[slice('02')].includes(ahead.open));
+});
+
+test('#diverged: one diverged branch stops the call, and no branch moves, the ones that are only behind included.', () => {
+  const f = fixture();
+  const { m, ahead } = movedOn(f);
+  const own = commitOn(m.b, slice('02'), 'own.md');
+  const before = state(m);
+  const r = fetchRun(m);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.strictEqual(r.lines[0], `diverged ${slice('02')} ${ahead.open}`);
+  assert.ok(r.out.includes(own));
+  unchanged(m, before);
+});
+
+test('#blocked: a worktree whose local change the move would overwrite keeps branch and file, and the fetch stays pending.', () => {
+  const f = fixture();
+  const m = machineB(f);
+  git(['branch', '-q', '--no-track', BRANCH, `origin/${BRANCH}~1`], m.b);
+  const tree = path.join(m.root, 'scopetree');
+  git(['worktree', 'add', '-q', tree, BRANCH], m.b);
+  fs.writeFileSync(path.join(tree, '01.md'), 'mine\n');
+  const at = tip(m.b, BRANCH);
+  const r = fetchRun(m);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.ok(r.lines.includes(`blocked ${BRANCH} ${tip(f.a, BRANCH)}`), r.out);
+  assert.strictEqual(tip(m.b, BRANCH), at);
+  assert.strictEqual(fs.readFileSync(path.join(tree, '01.md'), 'utf8'), 'mine\n');
+  assert.ok(fs.existsSync(path.join(m.root, 'fetch-pending')));
+});
+
+test('#missing: a scope branch neither the remote nor this machine has stops the call.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.a);
+  const m = machineB(f);
+  const r = fetchRun(m);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.strictEqual(r.lines[0], `missing ${BRANCH}`);
+  assert.deepStrictEqual(branches(m.b), []);
+});
+
+// A first start finds the slice branches an earlier run of the scope name left.
+test('#first-start: each slice branch of the scope and its integration branch on the remote is named with its delete command, and nothing is fetched.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${INTEGRATION}`, `${BRANCH}:refs/heads/${slice("a;b'c")}`, `${BRANCH}:refs/heads/${slice('02', `${SCOPE}-too`)}`], f.a);
+  const m = machineB(f, { stage: 'planned', rows: { '02': 'todo' } });
+  const before = state(m);
+  const r = fetchRun(m, { args: ['--first-start'] });
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  const at = tip(f.a, BRANCH);
+  assert.deepStrictEqual(r.lines, [
+    `taken ${INTEGRATION} ${at}`, `  delete by hand: git push origin --delete ${INTEGRATION}`,
+    `taken ${slice('02')} ${tip(f.a, slice('02'))}`, `  delete by hand: git push origin --delete ${slice('02')}`,
+    `taken ${slice("a;b'c")} ${at}`, `  delete by hand: git push origin --delete '${slice("a;b'\\''c")}'`,
+  ]);
+  unchanged(m, before);
+});
+
+test('#first-start-free: with no such branch on the remote the call exits 0, also with no ledger, and a remote it cannot read exits 3 with its outcome.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', '--delete', slice('02')], f.a);
+  const m = machineB(f);
+  fs.rmSync(path.join(m.root, 'ledger.md'));
+  const free = fetchRun(m, { args: ['--first-start'] });
+  assert.deepStrictEqual([free.status, free.lines], [0, [`free ${SCOPE}`]], free.err);
+  const away = fetchRun(m, { args: ['--first-start'], env: fakeGit({ match: '^ls-remote' }).env });
+  assert.deepStrictEqual([away.status, away.lines[0]], [3, 'timed-out origin'], away.err);
+});
+
+test('#usage: a missing --root or --remote, an unknown flag, a --base, and a run root that is no scope name refuse with exit 1.', () => {
+  const m = machineB(fixture());
+  for (const args of [['--remote', 'origin'], ['--root', m.root], ['--root', m.root, '--remote', 'origin', '--force'], ['--root', m.root, '--remote', 'origin', '--base', 'main'], ['--root', path.join(m.root, 'a*'), '--remote', 'origin']]) {
+    const r = cli(m.b, ['fetch-run', ...args]);
+    assert.strictEqual(r.status, 1, `${args.join(' ')}: ${r.stdout}`);
+    assert.match(r.stderr, /^fetch-run(:| needs)/, r.stderr);
+  }
 });

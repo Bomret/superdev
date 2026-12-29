@@ -13,6 +13,7 @@ const { checkDodWritten } = require('./dod-gate.js');
 const { withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
+const { recordPending } = require('./fetch-pending.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
 // renders the ledger as a single `## Run state` section; `adopt` reverses that, reconstructing a
@@ -160,6 +161,8 @@ function verbAdopt(root, body, shipped) {
     } catch (e) {
       fail(`adopt: cannot read ${TRACE_FILE} in ${root} (${e.code || e.message}) — nothing is adopted`);
     }
+    // Before the ledger, so no adopted ledger stands without it. A shipped run has no branch left to continue.
+    if (!shipped) recordPending(root);
     writeLines(root, lines);
     // The run's own records start here: what the trace already holds is from before the adopt (ADR 0353, INV-0229).
     writeSide(root, { ...readSide(root), adopted });
