@@ -109,7 +109,8 @@ function verbMerge(cwd, root, args) {
 
   const main = mainWorkTree(cwd);
   if (main === null) refuse(`${cwd} is no git repository`);
-  const tip = resolveCommit(branch, main);
+  // Fully qualified: a tag of the branch's name would win the short name.
+  const tip = resolveCommit(`refs/heads/${branch}`, main);
   if (tip === null) refuse(`scope branch ${branch} resolves to no commit`);
   if (tip !== sha) refuse(`--sha ${sha} is not the local tip of ${branch} (${tip}); nothing merged`);
 
