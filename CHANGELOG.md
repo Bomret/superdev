@@ -1,3 +1,10 @@
+## [0.147.1](https://github.com/Bomret/superdev/compare/v0.147.0...v0.147.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **remove-run-state-ref:** remove the run-state ref and keep local paths out of run notes ([7eb85e9](https://github.com/Bomret/superdev/commit/7eb85e9ce96a8688c9d2d9e03ae7c7527347a0be)), closes [#1130](https://github.com/Bomret/superdev/issues/1130) [#1135](https://github.com/Bomret/superdev/issues/1135) [#1131](https://github.com/Bomret/superdev/issues/1131) [#1133](https://github.com/Bomret/superdev/issues/1133) [#1134](https://github.com/Bomret/superdev/issues/1134) [#1132](https://github.com/Bomret/superdev/issues/1132)
+
 # [0.147.0](https://github.com/Bomret/superdev/compare/v0.146.0...v0.147.0) (2026-12-28)
 
 
