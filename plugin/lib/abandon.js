@@ -12,7 +12,8 @@
 //
 // A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,
 // `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip the run's scope branch, or for a
-// slice its integration branch, holds is `held-by` it, and one whose commits exist nowhere else is `loss`. One remote listing
+// slice its integration branch, holds is `held-by` it, and one whose commits exist nowhere else is `loss`. The confirm deletes the
+// holder too: its own line carries the loss, or the `held-by` line itself carries `loss` where the holder's does not. One remote listing
 // covers every group, so a listing that failed is one item per group at tip `-` and offers no remote branch for deletion.
 //
 // A run root is one target. The other two have no run root: an intent file (`--intent-file`, one `intent-file` item) and named
@@ -28,7 +29,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { localRead, listWorktrees } = require('./git-spawn.js');
+const { localRead, refuseKilled, listWorktrees } =require('./git-spawn.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader, readLines } = require('./ledger.js');
@@ -155,14 +156,19 @@ function containmentMarks(cwd, base, tip) {
   return [`uncontained ${count.stdout.trim()}`];
 }
 
-// The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history or `landed` says so,
-// and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the holder too, so `held-by` stands
+// The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history, or where `landed`
+// says so and the holder has the tip's content, since a pushed tip can hold a commit its slice dropped before it landed; and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the holder too, so `held-by` stands
 // alone only where the holder's own containment marks tell of the loss, or where base holds the tip's content. A holder base
-// holds by content can have reverted the tip's work. An ancestry read a signal ended says neither held nor lost.
+// holds by content can have reverted the tip's work. A read of a holder a signal ended says neither held nor lost.
 function heldMarks(cwd, base, tip, holders, landed) {
+  const hasContent = (holder) => {
+    const judged = judgeContainment(cwd, holder, tip, null);
+    if (judged.unread) refuseKilled(judged.unread.verb, { status: null, signal: judged.unread.signal });
+    return judged.verdict === 'contained';
+  };
   const held = [];
   try {
-    const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || landed(h.tip));
+    const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || (landed(h.tip) && hasContent(h.tip)));
     if (holder) {
       held.push(`held-by ${holder.branch}`);
       if (containmentMarks(cwd, base, holder.tip).length) return held;

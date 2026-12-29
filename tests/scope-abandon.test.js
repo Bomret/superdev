@@ -1183,6 +1183,22 @@ test('a slice branch the scope branch holds is no loss, nor is an earlier tip of
   assert.deepStrictEqual(find(r, 'slice-remote', '/02').slice(2), [pushed, `held-by ${BRANCH}`], r.out);
 });
 
+test('an earlier pushed tip of a landed slice that holds a commit the landing dropped is marked as a loss', () => {
+  const f = handedOver();
+  const base = f.tip(BRANCH);
+  const kept = f.tip(`slice/${SCOPE}/02`);
+  // Slice 02 is pushed with one commit more, reset to the commit before it, and lands in the scope branch without it.
+  const dropped = commit(path.join(f.root, 'slicetrees', '02'), 'dropped.md', 'd\n', 'feat: dropped');
+  git(['push', '-q', 'origin', `slice/${SCOPE}/02`], f.repo);
+  git(['reset', '-q', '--hard', kept], path.join(f.root, 'slicetrees', '02'));
+  git(['update-ref', `refs/heads/${BRANCH}`, kept], f.repo);
+  fs.appendFileSync(path.join(f.root, 'ledger.md'), `\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 02 | #2 | t | behavior | — | merged | ${base}..${kept} |\n`);
+  fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ [`slice/${SCOPE}/02`]: [dropped] }));
+  const r = inv(f);
+  assert.deepStrictEqual(find(r, 'slice-branch', '/02').slice(2), [kept, `held-by ${BRANCH}`], r.out);
+  for (const kind of ['slice-tracking', 'slice-remote']) assert.deepStrictEqual(find(r, kind, '/02').slice(2), [dropped, 'uncontained 3', 'loss'], r.out);
+});
+
 // A commit on the integration branch in a tree of its own: `change` runs there, and the branch's new tip is pushed.
 function onIntegration(f, change) {
   const tree = path.join(f.copy, 'integration-tree');
