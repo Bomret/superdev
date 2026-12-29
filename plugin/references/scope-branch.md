@@ -1,8 +1,8 @@
 # Scope branch work
 
 Applies to every step that cites a section of this file: the content test for whether a base holds a branch's work,
-cutting or reusing the branch, preparing a worktree, pushing the branch, and bringing the remote base into it. Read
-the cited section. `scope-mode.md` names the branch and its checkout.
+cutting or reusing the branch, preparing a worktree, pushing the branch, handing the run over, and bringing the remote
+base into it. Read the cited section. `scope-mode.md` names the branch and its checkout.
 
 ## Containment
 
@@ -157,9 +157,13 @@ The verb runs the **Prepare command** (CONTEXT.md) that
 
 ## Pushing the scope branch
 
-**Who pushes.** Applies to every push of a scope branch. `/superdev:plan` pushes it at the end of every plan run,
-before any slice runs. `/superdev:submit-pr` and `/superdev:ship` push later in the chain. No other command pushes a
-scope branch.
+**Who pushes.** Applies to every push of a run's branches. The bullets name every pusher, and every other step agent
+and every worker agent leaves its commits local (INV-0087, INV-0258).
+
+- `/superdev:plan` pushes the scope branch at the end of every plan run, before any slice runs (**The push** below).
+- The main session pushes at each point `## The handover` names.
+- `/superdev:submit-pr` and `/superdev:ship` push the scope branch themselves. A tip a handover already pushed leaves
+  them nothing to push, which is no failure.
 
 **The push.** Applies to plan's push. Run it in the controller's own Bash call, from the invoking checkout:
 
@@ -196,6 +200,52 @@ outcome word, the `git push -u <remote> <branch>` line the verb printed for the 
 `/superdev:implement` on another machine stops at its `resumed` fetch until the branch is on the remote. On `refused`,
 also list the commits the verb printed, and name no command that would overwrite them. Then continue as if the push
 had succeeded: no ledger stage, step, or published snapshot changes because of it.
+
+## The handover
+
+**The call.** Applies to every **Handover push** (`CONTEXT.md`, ADR 0354). The main session runs it in a Bash call of
+its own from the invoking checkout, with `<base>` as `## Pushing the scope branch` reads it. The call's `timeout` stays
+above `code-host.pushTimeoutMs`.
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base <base> [--final]
+```
+
+- The verb finds the remote and the branches itself: the scope branch, the integration branch, and every open slice
+  branch. It prints one outcome line per branch, or one `nothing` or `skipped` line.
+- After a timeout or an unreachable remote, the verb answers each later call of the step with `skipped`, until the
+  `--final` call tries once more. A new step starts without that record.
+
+**The points.** Applies to implement, a review step, and a document step on a live run. A **plain** handover takes no
+`--final`, and a **final** handover takes it.
+
+- **Plain** → after each return of an implementer the main session dispatched, after each slice lands, and after a
+  step's return that asks an attended operator a question, because that step goes on.
+- **Final** → at every exit of the step: done, blocked, a wait, a relayed stop, a failed return, and a stop the operator
+  orders in the session.
+- **An interrupted turn** → a plain handover is the first act once the session acts again on the step. A message that
+  ends the step takes the final one instead.
+
+**No handover.** Applies to the exits below, each of which leaves its commits on this machine.
+
+- **A submit-pr, ship, verify-ship, or wrap-up step**, whatever its return. Ship's own evidence gate decides what ship
+  pushes (INV-0087).
+- **A stop ordered through the conductor** (`scope-mode.md`'s `## Conducted` **A stop**). Say in one line that this stop
+  pushed nothing.
+- **A run another session took over** (its **Resuming** step 1), because that session hands the run over.
+- **A refused write probe** (`write-probe.md`'s **The stop**), because the step made no commit.
+
+**The order at a step's end.** Applies to every final handover. Write the stage or the `step block` first and run the
+after-step check where the step has one. Make the handover next. Publish the run state last (`run-state.md`'s
+`## Publishing run state`).
+
+**The report of a handover.** Applies to every branch whose line reads anything but `pushed` or `overwritten`. Name it
+once in the step's report, from the final handover's output. Then go on as if the push had succeeded: no stage, step, or
+slice row changes because of it.
+
+- The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
+- On `refused`, name no command that would overwrite the remote's commits.
+- A plain handover's failure waits for that report, and so does a `skipped` line.
 
 ## Merged slices the branch lacks
 
@@ -234,7 +284,8 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
 
 - A resumed `/superdev:implement` run takes `## Merged slices the branch lacks` before this step.
 - The step runs no test suite. The full-suite evidence `/superdev:ship` takes verifies every merge it makes.
-- Review pushes nothing here. At `submitted`, `/superdev:ship` pushes the merged tip.
+- This step pushes nothing. The next handover carries a tip implement or review merged (`## The handover`), and ship's
+  own push carries the one ship merged.
 - `/superdev:plan`'s own cut never reads this step.
 - `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, and `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as
   `main`. `<branch>` is the scope branch the playbook's

@@ -75,8 +75,8 @@ function fixture({ stage = 'implementing', branch = BRANCH, doc = null } = {}) {
   return { copy, repo, origin, root };
 }
 
-function handover(f, { remote = 'origin', base = 'main', env = {}, cwd = f.repo } = {}) {
-  const args = [scopePath, 'handover', '--root', f.root, '--base', base];
+function handover(f, { remote = 'origin', base = 'main', env = {}, cwd = f.repo, final = false } = {}) {
+  const args = [scopePath, 'handover', ...(final ? ['--final'] : []), '--root', f.root, '--base', base];
   if (remote !== null) args.push('--remote', remote);
   const r = spawnDecided(process.execPath, args, { cwd, encoding: 'utf8', env: { ...process.env, ...env } }, 'scope.js handover');
   // One line per branch starts at the margin; every detail line is indented.
@@ -629,7 +629,7 @@ for (const [taken, before] of [[true, 'recorded'], [false, 'recorded'], [true, '
     assert.deepStrictEqual(first.lines, [...both, `timed-out ${SLICE}`], first.out + first.err);
     assert.strictEqual(tip(f.origin, SLICE), taken ? cut : old);
     const rewritten = commitOn(f, SLICE, 'rewritten.md', BRANCH);
-    const second = handover(f);
+    const second = handover(f, { final: true });
     assert.deepStrictEqual(second.lines, [...both, `overwritten ${SLICE}`], second.out + second.err);
     assert.strictEqual(tip(f.origin, SLICE), rewritten);
   });
@@ -719,4 +719,77 @@ test('#slice-invalid-id: a slice id that forms no branch name of this scope read
   assert.strictEqual(r.status, 5);
   assert.doesNotMatch(r.out, /run by hand/, 'an invalid name goes into no hand command');
   assert.strictEqual(tip(f.origin, `slice/${SCOPE}/a/b`), null);
+});
+
+// The calls of one step after a handover that found the remote away. `away` breaks the remote; `calls` counts the network
+// git calls a handover starts.
+const SKIPPED = 'skipped the remote was unreachable or timed out earlier in this step; the step\'s last handover tries again';
+function awayRemote(f, away) {
+  const log = path.join(f.copy, 'network.log');
+  const env = gitShim(f, `case "$1" in ls-remote|fetch|push) echo "$1" >> '${log}';; esac`);
+  if (away === 'timed-out') {
+    writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
+    git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+  } else git(['remote', 'set-url', 'origin', 'https://127.0.0.1:1/r.git'], f.repo);
+  const calls = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').length : 0);
+  return {
+    // One handover in a process of its own, with the network calls it started.
+    call: (opts) => {
+      const before = calls();
+      const r = handover(f, { env, ...opts });
+      return { ...r, network: calls() - before };
+    },
+    back: () => {
+      spawnSync('git', ['config', '--unset', 'remote.origin.uploadpack'], { cwd: f.repo });
+      git(['remote', 'set-url', 'origin', f.origin], f.repo);
+    },
+  };
+}
+
+for (const away of ['unreachable', 'timed-out']) {
+  test(`#skip-${away}: after a handover that read ${away}, later calls of the step start no network call, and its --final call tries once.`, () => {
+    const f = fixture();
+    const remote = awayRemote(f, away);
+    const first = remote.call();
+    assert.strictEqual(first.lines[0], `${away} ${BRANCH}`, first.out + first.err);
+    remote.back();
+    for (const nth of ['second', 'third']) {
+      const later = remote.call();
+      assert.deepStrictEqual([later.out, later.status, later.network], [`${SKIPPED}\n`, 3, 0], nth);
+    }
+    const last = remote.call({ final: true });
+    assert.deepStrictEqual(last.lines, both, last.out + last.err);
+    const next = remote.call();
+    assert.deepStrictEqual(next.lines, both, `the --final call cleared the record: ${next.out}`);
+  });
+}
+
+test('#final-away: a --final call that finds the remote away names each branch and leaves no record behind.', () => {
+  const f = fixture();
+  const remote = awayRemote(f, 'unreachable');
+  for (const nth of ['first', 'second']) {
+    const r = remote.call({ final: true });
+    assert.deepStrictEqual(r.lines, [`unreachable ${BRANCH}`, `unreachable ${INTEGRATION}`], `${nth}: ${r.out}${r.err}`);
+  }
+  assert.strictEqual(remote.call().lines[0], `unreachable ${BRANCH}`);
+});
+
+for (const [name, before] of [['next-step', 'implement'], ['same-step-again', 'review']]) {
+  test(`#step-start-${name}: a step that starts after a skipped handover hands over again.`, () => {
+    const f = fixture();
+    assert.strictEqual(scopeCli(f, ['step', 'set', before, '--root', f.root]).status, 0);
+    const remote = awayRemote(f, 'unreachable');
+    assert.strictEqual(remote.call().lines[0], `unreachable ${BRANCH}`);
+    remote.back();
+    // The step before ended with no --final call, as a session that died leaves it.
+    const started = scopeCli(f, ['step', 'set', 'review', '--root', f.root]);
+    assert.strictEqual(started.status, 0, started.stderr);
+    assert.deepStrictEqual(remote.call().lines, both);
+  });
+}
+
+test('#no-skip:a branch the remote refused is no reason to skip the step\'s next handover.', () => {
+  const f = fixture();
+  foreignCommit(f, BRANCH);
+  for (const nth of ['first', 'second']) assert.deepStrictEqual(handover(f).lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], nth);
 });

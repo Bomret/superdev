@@ -20,6 +20,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
 const { PUSH_RECORD } = require('./push-record.js');
+const { clearSkip } = require('./handover-skip.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
 // repository at worst leave a duplicate line, where a rewrite could truncate the file.
@@ -326,6 +327,8 @@ function verbStep(root, sub, value) {
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);
   if (!STEPS.includes(value)) fail(`unknown step "${value}" (${STEPS.join(', ')})`);
+  // A remote that was away in an earlier step is tried again in this one (ADR 0354).
+  clearSkip(root);
   // Every `set` records a start of its own (ADR 0147), so it returns true even when the ledger line is unchanged.
   if (at >= 0) {
     if (getHeader(lines, 'Step') === value) return true;

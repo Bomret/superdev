@@ -173,7 +173,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 **The reviewers' integration limit.** Applies to both reviewer dispatches. Ask neither reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
 
 - `git merge`, `git push`, `git rebase`, `git pull`, or `git subtree push`;
-- `scope.js push`;
+- `scope.js push` or `scope.js handover`;
 - any code-host call that writes to a pull request.
 
 **The slice reviewer.** Applies to every review. Dispatch no `superdev:slice-reviewer`.

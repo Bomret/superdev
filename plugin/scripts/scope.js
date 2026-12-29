@@ -482,7 +482,7 @@ function run(argv, cwd, stdinJson) {
     case 'push':
       libPush().verbPush(cwd, args);
       break;
-    // Reads the ledger's stage, branch, and slice rows and writes only the run's record of pushed slice tips (ADR 0354); `verbHandover` takes `--root` itself.
+    // Reads the ledger's stage, branch, and slice rows and writes only the run's records of pushed slice tips and of a skipped handover (ADR 0354); `verbHandover` takes `--root` itself.
     case 'handover':
       libHandover().verbHandover(cwd, args);
       break;

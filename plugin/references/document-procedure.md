@@ -11,7 +11,7 @@ Applies to every start. You bring the docs and the knowledge base into agreement
 - **The scope's own commits**: `<range-base>..<branch>`, per `scope-mode.md`'s `## The scope's range base`.
 - **The staging path**: the **absolute** path `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" staging <scope>` prints, or `staging _adhoc` on an ad-hoc start, resolved before the dispatch. It names `.superdev/kb-pending/<scope>/` in the main working tree from any cwd.
 - **An open `docs` line**: a line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints.
-- **The publish**: on a live run, the run's one snapshot publish, per `${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## Publishing run state` section. It is the last act of the exit that ends the run, after the closer §3's **The step** lists. No write site publishes.
+- **The publish**: on a live run, the main loop's, after its handover (`${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s **The step's handover**). This pass publishes nothing and pushes nothing, so it makes every ledger write of an exit before it ends its reply.
 - **A test-only scope**: a live run whose range `<range-base>..<branch>` holds at least one changed path, whose every changed path is a test-path file, and whose `<run-root>/dod.md` holds no `docs`-tagged line. The test paths are the `## Test paths` entries of `docs/agents/verification.md` at the branch tip, or `${CLAUDE_PLUGIN_ROOT}/lib/verification.js`'s defaults where that section is absent. An empty range is no test-only scope (ADR 0252).
 - **A writer dispatch**: a dispatch of `superdev:doc-writer`.
 - **A reader dispatch**: a dispatch of `superdev:doc-reader`.
@@ -207,7 +207,7 @@ An `accepted:` `docs` line stays exactly as it stands.
 | `documented` | leave the line and run `step clear` |
 | anything else, or no line | write `documented-unreviewed`, then run `step clear` |
 
-A pass in which the writer changed nothing still counts. Each branch above ends in its closer, and the publish follows it.
+A pass in which the writer changed nothing still counts. Each branch above ends in its closer.
 
 **The covered advance.** Applies to the stage write's third branch at the rows that write `documented` or `documented-unreviewed`, and at the `submitted` and `documented` rows that leave the line, before that row's stage write or `step clear` (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered advance --start <doc-start> --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`, `<base>` being the value `config base` prints, `absent` reading as `main`.
 
@@ -215,7 +215,7 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 - **`covered advance: not recorded <reason>`** → name the reason in one line of §5's report. The pass's commits stay uncovered, so `/superdev:ship` refuses until a scope review covers them, and a re-run of the doc pass records nothing either, since its `<doc-start>` already holds them.
 - **Every other exit writes no covered tip**: the blocked exit with an open `docs` line, the exit after an untick, a standing entry, or a standing `**Related:**` bullet, an ad-hoc run, and a run at `shipped` or `closed`.
 
-**The next command.** Applies to every live run. Pick the row from the first that matches, and end the reply on its marker, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. A row that ends on a `step: next` marker prints no Next block, and runs the exit's `step clear` and the publish first. Every other row prints its Next block and ends `step: done <stage>`, `documented-unreviewed` and an ad-hoc run included (`none` for the ad-hoc stage); a `documented-unreviewed` print under `--unattended` or `--conducted` takes **An unattended stop** below. The agent body's **The marker** lists the marker forms.
+**The next command.** Applies to every live run. Pick the row from the first that matches, and end the reply on its marker, the grammar of `${CLAUDE_PLUGIN_ROOT}/references/step-dispatch.md`'s `## The marker`. A row that ends on a `step: next` marker prints no Next block, and runs the exit's `step clear` first. Every other row prints its Next block and ends `step: done <stage>`, `documented-unreviewed` and an ad-hoc run included (`none` for the ad-hoc stage); a `documented-unreviewed` print under `--unattended` or `--conducted` takes **An unattended stop** below. The agent body's **The marker** lists the marker forms.
 
 | Case | Next block |
 |---|---|
@@ -232,7 +232,7 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 **The review restart.** Applies to the untick row. A run restarts the scope review from here at most once, at stage `reviewed`, `documented`, or `submitted` (INV-0229). Only this pass claims it: a doc commit of this pass that broke a line a scope review had met, or a `**Related:**` bullet this pass added. The untick and the related defect share the one restart. Its row comes before the `submitted` row, so at `submitted` the review start takes precedence over the ship start.
 
 - **The stage read `reviewed`, `documented`, or `submitted`, and this pass unticked a line or added a `**Related:**` bullet** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs restart --root <run-root>` first. It records the claim before it prints, so a dispatch the main loop fails, and a session that ends inside the started review, has spent the restart.
-  - **`started`** → run `step clear`, then the publish, then end on a reason line naming the unmet criterion or the related defect and `step: next review <range>`. The main loop dispatches the review with the posture this run held, and a dispatch it cannot make is its **A failed return**.
+  - **`started`** → run `step clear`, then end on a reason line naming the unmet criterion or the related defect and `step: next review <range>`. The main loop dispatches the review with the posture this run held, and a dispatch it cannot make is its **A failed return**.
   - **`spent`** → start no review. Attended, run `step clear` and print `/superdev:review <range>`. Under `--unattended` or `--conducted`, **An unattended stop** below.
 - **A stage before `shipped` where no scope review met the line yet (`planned`, `implementing`, `merged`, `documented-unreviewed`, or no line), and this pass unticked a line or added a `**Related:**` bullet; or a stage before `shipped`, this pass unticked no line and added no bullet, and `get unresolved` prints an entry or `get related` a bullet an earlier step added** → run no `docs restart` and start no review. Attended, run `step clear` and print `/superdev:review <range>`. Under `--unattended` or `--conducted`, **An unattended stop** below.
 - **At `shipped` or `closed`** → run no `docs restart`. Run `step clear` and print `/superdev:review <range>`.

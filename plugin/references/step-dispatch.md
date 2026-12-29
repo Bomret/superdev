@@ -41,6 +41,13 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **A copy or a late return changes nothing.** A further copy of one return (a hand-back or a task notification), and a return that arrives after the main loop acted on that agent's terminal return, are printed in no part and acted on in no part, whatever their marker kind. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
 - **One message.** The main loop sends a step agent a message only through **The relay**.
 
+**The step's handover.** Applies to every return of `review-step` and `document-step` on a live run, after the after-step check and before the main loop acts on the marker. Take the bullet that fits, per `scope-branch.md`'s `## The handover`. The step agent pushes and publishes nothing.
+
+- **An attended `step: question`** → make a plain handover and publish nothing, because the step goes on.
+- **A return that section's **No handover** names**, `## A stop`'s included → make none and publish nothing.
+- **Every other return**, an attended or conducted failed return and a conducted question included → make the final handover. Then publish the run state per `run-state.md`'s `## Publishing run state`, whatever the step wrote. Name each branch the handover did not push in the step's report, above its Next block.
+- **An `--unattended` failed return** → block first. `scope-mode.md`'s **Blocking** step 4 is then that return's final handover and publish.
+
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 
 **A next.** Applies to a `step: next` line whose `<step>` is a chain step. Dispatch `superdev:<step>-step` through **The dispatch** with `start:` `chained`, the marker's `<args>`, a posture token among them taken out, and the posture it was running in, and start no other command. A `<step>` that names no chain step is **A failed return**. The named step's own stage gate decides whether it runs, and the merge verb decides every merge, so a marker merges nothing.
