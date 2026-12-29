@@ -209,8 +209,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" fetch-run --first-start --root <ru
 - **Any other outcome** → the remote could not be read. Report it once and continue, because a handover overwrites no
   slice branch this machine does not know.
 
-**The fetch.** Applies to a ledger beside a `<run-root>/fetch-pending` file: a run just adopted, and an adopted run
-whose earlier fetch did not end clean. Run it before any slice row changes and before any dispatch, with `<remote>` as
+**The fetch.** Applies to a ledger beside a `<run-root>/fetch-pending` file: a run just adopted, and a run
+whose earlier fetch or switch did not end clean. Run it before any slice row changes and before any dispatch, with `<remote>` as
 above and the Bash tool's `timeout` set to 600000:
 
 ```sh
@@ -220,7 +220,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" fetch-run --root <run-root> --remo
 - **Exit 0** → continue. Name each `not-in-ledger` branch in the run's report, and create no worktree and no row for it.
 - **Any other exit** → stop the resume with every slice row as it is, and make no handover. Report the lines the verb
   printed. `diverged` and `blocked` need the operator's decision on that branch, and `missing` needs a push from the
-  machine that holds the branch. The next `/superdev:implement` fetches again. **`--unattended` → block**, per
+  machine that holds the branch. The next start of a step fetches again. **`--unattended` → block**, per
   `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
 - **`<remote>` reads `absent`** → fetch nothing and continue.
 

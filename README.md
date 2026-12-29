@@ -256,8 +256,9 @@ approval, a review result for the merge, and a passed test from before the move 
 
 superdev stops before it changes or starts a slice in these cases:
 
-- The machine is new to the run, and the remote does not answer or a fetch fails. Run the command again when the remote
-  is available. A machine that already has the run reports the failure and continues with its own state.
+- The machine is new to the run, or its move to the newer state was interrupted, and the remote does not answer or a fetch
+  fails. Run the command again when the remote is available. In all other cases, a machine that already has the run
+  reports the failure and continues with its own state.
 - The remote has newer work, and this machine has commits that the remote does not have, or uncommitted changes. superdev
   names both sides. Decide which work to keep, and then run the command again.
 - Another machine closed the run.

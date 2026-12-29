@@ -13,7 +13,7 @@ const { checkDodWritten } = require('./dod-gate.js');
 const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
-const { recordPending } = require('./fetch-pending.js');
+const { recordPending, clearPending } = require('./fetch-pending.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
 // renders the ledger as a single `## Run state` section; `adopt` reverses that, reconstructing a
@@ -195,6 +195,8 @@ function writeAdopted(root, lines, shipped) {
   writeSide(root, { ...readSide(root), adopted });
   if (readSide(root).adopted !== adopted) fail(`cannot write ${SIDECAR} in ${root} — nothing is adopted`);
   writeLines(root, lines);
+  // Nor may the fetch of an earlier switch that was cut off stop it.
+  if (shipped) clearPending(root);
 }
 
 module.exports = { publishText, verbPublish, verbAdopt, hasRunState, readPublished, writeAdopted };

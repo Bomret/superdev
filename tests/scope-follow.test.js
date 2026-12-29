@@ -391,8 +391,10 @@ test('A run with no trace of its own still ends an approval typed before the swi
   assert.match(run(f.a, ['trace', '--kind', 'consent']), /"op":"withdraw"/);
 });
 
-test('A run shipped elsewhere goes on from the shipped state, with its branches and worktrees left alone.', () => {
+test('A run shipped elsewhere goes on from the shipped state, with its branches and worktrees left alone and no fetch left pending.', () => {
   const f = fixture();
+  // What an earlier switch that was cut off left.
+  fs.writeFileSync(path.join(f.root, 'fetch-pending'), '');
   const old = ledger(f);
   land(f, { stage: ['merged', 'shipped'] });
   git(['push', '-q', 'origin', '--delete', BRANCH], f.b);
