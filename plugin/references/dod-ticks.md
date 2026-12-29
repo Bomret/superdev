@@ -269,7 +269,7 @@ These commands run the sync:
 
 **An unpaired line.** Applies to a `dod.md` line that pairs with no anchor line, an ambiguous one included. It is never
 counted as a verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion
-text to `dod.md`'s, and the report of the command that ran the sync names it.
+text to `dod.md`'s.
 
 ## Reading the report
 
