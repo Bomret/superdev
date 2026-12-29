@@ -300,7 +300,7 @@ scope branch to base`, so no dispatch and no commit comes before it. Take **A la
 **A landed slice.** Applies to every line `merged <id> <base>..<tip>` that `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" interfaces --root <run-root> --base <range-base>` prints for a slice of the
 ledger, at both tiers. The slice is done and is never dispatched again, whatever its published row says and whatever
-slice branch is left. Where its row is not `merged` or records no range, run `node
+slice branch or slicetree is left. Where its row is not `merged` or records no range, run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id> merged --range <base>..<tip> --root <run-root>` and move the store
 status with it.
 
@@ -310,15 +310,21 @@ status with it.
   or a failed fetch, hand the local `<base>`.
 - **A refusal of the verb** → stop as `implement-full.md`'s **Rebuild it** states.
 
-**A started slice.** Applies to a row at `todo` for a slice that did not land. The run started it after its last publish,
-so move the row to `in-progress` with `scope.js slice <id> in-progress --root <run-root>`, and the store status with it.
-Then the playbook's own resume continues it.
+**A started slice.** Applies to a row at `todo` whose slice did not land and that the run started, by the test of its
+tier below. The run started it after its last publish, so move the row to `in-progress` with `scope.js slice <id>
+in-progress --root <run-root>`, and the store status with it. Then the playbook's own resume continues it.
 
 - **At the full tier** a slice was started where the local branch `slice/<scope>/<id>` exists and
   `<run-root>/pushed-tips.json` names it, the record of the slice branches this run pushed or fetched.
   `implement-full-resume.md`'s **An unfinished slice with no log** continues it.
-- **At the lite tier** a slice was started where a commit on `<range-base>..<branch>`, no merge commit, names its store
-  reference, its `issue` column. `implement-lite.md`'s `## Resume` continues it.
+- **At the lite tier** a slice was started where `<range-base>..<branch>` holds a commit of the slice.
+  `implement-lite.md`'s `## Resume` continues it.
+
+**A lite slice's commits.** Applies to every reader that looks for the commits of an unfinished lite slice in
+`<range-base>..<branch>`. They are the commits, merge commits excluded, that name the slice's store reference, its
+`issue` column. Where that reference is also the scope anchor's, as in a single-slice feature, leave out each commit
+that changes only the design documents: `CONTEXT.md`, `docs/adr/`, `docs/invariants.md`, and `docs/architecture.md`. The
+plan, run init, and a renumber commit those under the anchor's reference.
 
 **The check.** Applies to every `merged` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`.
 A ledger can record a slice as `merged` while the branch here lacks its commits. Take the first case that fits the row.

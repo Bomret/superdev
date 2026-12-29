@@ -128,8 +128,7 @@ status too, skipping `in-review`.
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
 - **The slice's last commit** carries the line of `commit-messages.md`'s `## A completed slice's line`, `<start commit>`
-  the slice base you recorded when the slice started. A resume on any machine reads the slice as landed by that line
-  alone.
+  the slice base you recorded when the slice started.
 - **Nothing left to commit**, because an earlier commit without that line holds the whole slice, a work-in-progress
   commit included → make the slice's last commit with `--allow-empty`.
 
@@ -198,8 +197,8 @@ record.
 **Reconcile the ledger.** Applies to a resumed run. Read `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root
 <run-root>`, its `slices` and `stage` fields, and cross-check it against `git log <range-base>..<branch>` in the
 scopetree (`<range-base>` per `scope-mode.md`'s `## The scope's range base`; `<branch>` from the branch step, never
-rebuilt as `<type>/<scope>`). A slice the ledger marks `merged` is done; pick up at the next `todo` slice in
-`depends-on` order.
+rebuilt as `<type>/<scope>`). Continue an `in-progress` slice first, then pick up at the next `todo`
+slice in `depends-on` order.
 
 - `scope-branch.md`'s `## Merged slices the branch lacks` ran before this step. It brought the row of each landed and
   each started slice up to the branch, and it stopped the run on a `merged` row whose commits the branch lacks.
@@ -207,9 +206,10 @@ rebuilt as `<type>/<scope>`). A slice the ledger marks `merged` is done; pick up
 - Make no lock read of your own: `scope-mode.md`'s `## The run lock` owns that rule.
 - An interrupted `in-progress` slice may have left uncommitted changes in the scopetree. Run `git status` and `git
   diff` there, and decide whether to continue that work or discard it, before resuming.
-- An `in-progress` slice with a commit in `<range-base>..<branch>` is unfinished: continue it on top of that commit. Its
-  slice base, its range's `<base>`, and its completed line's `<start commit>` are the first parent of the slice's oldest
-  commit there, a work-in-progress commit (`commit-messages.md`'s `## A work-in-progress commit`) included.
+- An `in-progress` slice with a commit in `<range-base>..<branch>`, by `scope-branch.md`'s **A lite slice's commits**, is
+  unfinished: continue it on top of its last commit. Its slice base, its range's `<base>`, and its completed line's
+  `<start commit>` are the first parent of the slice's oldest commit there, a work-in-progress commit
+  (`commit-messages.md`'s `## A work-in-progress commit`) included.
 
 ## Leave the scopetree standing
 

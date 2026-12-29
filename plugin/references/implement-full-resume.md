@@ -27,9 +27,8 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      merge was refused: run that merge again as `implement-full.md`'s **An epic carrying `## Integration branch`**
      states, before the runnable set.
    - A `malformed` entry names a slice row the ledger cannot read: resolve it before dispatching.
-   - A slice the ledger, or the verb, marks `merged` is done: **never re-dispatch it**, whatever a stale
-     in-progress slicetree suggests. A `merged` row whose commits the branch lacks stops the run before this step, per
-     `scope-branch.md`'s `## Merged slices the branch lacks`.
+   - A `merged` row whose commits the branch lacks stopped the run before this step, per `scope-branch.md`'s `## Merged
+     slices the branch lacks`. Handle every other `merged` row as its **A landed slice** states.
 3. **Reconcile leftover slicetrees.** For each `<run-root>/slicetrees/<id>` still present, check its branch against
    the ledger.
    - **Already merged** → clean it up once its row records its range (step 2's **A merged slice in git**): `git worktree
