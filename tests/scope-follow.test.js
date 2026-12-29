@@ -15,6 +15,8 @@ const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
+const { runRecord } = require('./trace-record');
+const { appendTrace } = require(scopePath);
 
 const SCOPE = 'move-me';
 const BRANCH = `feat/${SCOPE}`;
@@ -278,6 +280,221 @@ for (const [verb, match] of [['listing', '^ls-remote'], ['fetch', '^fetch'], ['c
     assert.deepStrictEqual(state(f), before);
   });
 }
+
+const kept = (f) => fs.readdirSync(f.root).filter((n) => /^ledger-/.test(n));
+
+test('Following brings the branches and worktrees to the other machine\'s, takes its slices and stage, keeps the old ledger, and is current afterwards.', () => {
+  const f = fixture();
+  const old = ledger(f);
+  const body = land(f, { stage: ['merged'] });
+  const r = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines[0]], [0, 'followed merged'], r.out + r.err);
+  assert.strictEqual(tip(f.a, BRANCH), tip(f.b, BRANCH));
+  assert.ok(fs.existsSync(path.join(f.scopetree, '02-rest.md')));
+  assert.strictEqual(git(['status', '--porcelain'], f.scopetree), '');
+  assert.strictEqual(ledger(f), fs.readFileSync(path.join(rootOf(f.b), 'ledger.md'), 'utf8'));
+  assert.match(run(f.a, ['get', 'slices']), /02.*merged/);
+  assert.deepStrictEqual(kept(f).map((n) => fs.readFileSync(path.join(f.root, n), 'utf8')), [old]);
+  assert.ok(r.lines.includes(`  kept ${path.join(f.root, kept(f)[0])}`), r.out);
+  assert.deepStrictEqual(follow(f, body).lines, ['current']);
+});
+
+test('Following overwrites no ledger kept earlier.', () => {
+  const f = fixture();
+  const old = ledger(f);
+  const body = land(f);
+  // One earlier copy under every name the call can pick within the next two minutes.
+  const taken = Array.from({ length: 120 }, (_, s) => `ledger-implementing-${new Date(Date.now() + s * 1000).toISOString().slice(0, 19).replace(/:/g, '')}.md`);
+  for (const n of taken) fs.writeFileSync(path.join(f.root, n), 'earlier\n');
+  assert.strictEqual(follow(f, body, ['--apply']).status, 0);
+  for (const n of taken) assert.strictEqual(fs.readFileSync(path.join(f.root, n), 'utf8'), 'earlier\n');
+  const fresh = kept(f).filter((n) => !taken.includes(n));
+  assert.deepStrictEqual(fresh.map((n) => fs.readFileSync(path.join(f.root, n), 'utf8')), [old]);
+});
+
+test('Following takes the published verdict of each criterion over the local one, and keeps a local one the anchor has none for.', () => {
+  const f = fixture();
+  fs.writeFileSync(path.join(f.root, 'dod.md'), DOD('[x] The first criterion — #2 — met: seen here', '[ ] The second criterion — #3 — not met: open here'));
+  const body = land(f, { dod: DOD('[ ] The first criterion — #2 — not met: broken there') });
+  assert.strictEqual(follow(f, body, ['--apply']).status, 0);
+  assert.strictEqual(fs.readFileSync(path.join(f.root, 'dod.md'), 'utf8'),
+    DOD('[ ] The first criterion — #2 — not met: broken there', '[ ] The second criterion — #3 — not met: open here'));
+});
+
+test('Following replaces a slice branch rewritten elsewhere together with its worktree, and this machine may push it again.', () => {
+  const f = fixture();
+  const old = tip(f.a, S2);
+  const r = follow(f, rewrite(f), ['--apply']);
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.ok(r.lines.includes(`replaced ${S2} ${tip(f.b, S2)}`) && r.lines.includes(`  was ${old}`), r.out);
+  assert.strictEqual(git(['rev-parse', 'HEAD'], f.slicetree), tip(f.b, S2));
+  assert.strictEqual(git(['status', '--porcelain'], f.slicetree), '');
+  git(['commit', '-q', '--amend', '-m', 'feat: again'], f.slicetree);
+  assert.match(cli(f.a, ['handover', '--root', f.root, '--remote', 'origin', '--base', 'main']).stdout, new RegExp(`^overwritten ${S2}$`, 'm'));
+});
+
+test('Following replaces a rewritten slice branch that no worktree has checked out.', () => {
+  const f = fixture();
+  git(['worktree', 'remove', f.slicetree], f.a);
+  const r = follow(f, rewrite(f), ['--apply']);
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.strictEqual(tip(f.a, S2), tip(f.b, S2));
+});
+
+test('No merge consent, covered tip, waiver, or test pass counts after following, whichever side holds it.', () => {
+  const f = fixture();
+  const sha = tip(f.a, BRANCH);
+  for (const repo of [f.a, f.b]) {
+    for (const s of ['merged', 'reviewed', 'documented']) run(repo, ['stage', 'set', s]);
+    appendTrace(rootOf(repo), runRecord(['full', 'pass', sha, 'clean']));
+    run(repo, ['suite', 'set', 'green', sha]);
+    run(repo, ['suite', 'waive', 'ship', sha, '--ending', 'red']);
+    run(repo, ['covered', 'set', '--branch', BRANCH]);
+  }
+  run(f.a, ['step', 'set', 'submit']);
+  run(f.a, ['stage', 'set', 'submitted']);
+  run(f.b, ['stage', 'set', 'submitted']);
+  fs.writeFileSync(path.join(f.root, 'docs-current'), 'README.md\n');
+  for (const source of ['quoted', 'yes']) appendTrace(f.root, { kind: 'consent', op: 'record', source });
+  const consent = (args = []) => run(f.a, ['consent', ...args]).trim();
+  const reusable = () => cli(f.a, ['suite', 'reusable', '--branch', BRANCH, '--root', f.root]).status;
+  const covered = () => run(f.a, ['covered', 'check', '--branch', BRANCH, '--base', 'main']).split('\n')[0];
+  assert.deepStrictEqual([consent(), consent(['--conducted']), reusable(), covered()], ['yes', 'yes', 0, `covered ${sha}`], 'each counts before the switch');
+  // B reopened a slice's work: the scope branch moves on, and the published record names the old evidence.
+  commitOn(f.b, BRANCH, 'more.md');
+  handover(f.b);
+  const body = publish(f.b);
+  for (const name of ['Covered', 'Waived', 'Suite']) assert.ok(body.includes(`**${name}:**`), `the published state claims ${name}`);
+  assert.strictEqual(follow(f, body, ['--apply']).status, 0);
+  assert.deepStrictEqual([consent(), consent(['--conducted']), covered()], ['none', 'none', 'uncovered no-record']);
+  assert.strictEqual(run(f.a, ['get', 'waived']).trim(), '');
+  assert.strictEqual(reusable(), 1);
+  assert.strictEqual(fs.existsSync(path.join(f.root, 'docs-current')), false, 'no list of an earlier documentation pass stays');
+  // The commit the old evidence names backs nothing either.
+  git(['branch', 'old', sha], f.a);
+  assert.strictEqual(cli(f.a, ['suite', 'reusable', '--branch', 'old', '--root', f.root]).status, 1);
+});
+
+test('A run with no trace of its own still ends an approval typed before the switch.', () => {
+  const f = fixture();
+  fs.rmSync(path.join(f.root, 'trace.jsonl'), { force: true });
+  assert.strictEqual(follow(f, land(f), ['--apply']).status, 0);
+  assert.match(run(f.a, ['trace', '--kind', 'consent']), /"op":"withdraw"/);
+});
+
+test('A run shipped elsewhere goes on from the shipped state, with its branches and worktrees left alone.', () => {
+  const f = fixture();
+  const old = ledger(f);
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.b);
+  const { branches, trees } = state(f);
+  const r = follow(f, publish(f.b), ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['followed shipped', `  kept ${path.join(f.root, kept(f)[0])}`]], r.err);
+  assert.strictEqual(run(f.a, ['get', 'stage']).trim(), 'shipped');
+  assert.strictEqual(fs.readFileSync(path.join(f.root, kept(f)[0]), 'utf8'), old);
+  assert.deepStrictEqual([state(f).branches, state(f).trees], [branches, trees]);
+  assert.strictEqual(fs.existsSync(path.join(f.root, 'fetch-pending')), false);
+});
+
+const OTHER = '11111111-2222-4333-8444-555555555555';
+const OWN = '99999999-2222-4333-8444-555555555555';
+test('A run whose lock another live session holds is not switched, and a stale lock, an own one, and a confirmed takeover are no stop.', () => {
+  const f = fixture();
+  const body = land(f, { stage: ['merged'] });
+  const lock = path.join(f.root, 'run.lock');
+  const hold = (text, age = 0) => {
+    fs.writeFileSync(lock, text);
+    const at = new Date(Date.now() - age);
+    fs.utimesSync(lock, at, at);
+  };
+  hold(`conducted ${OTHER}\n`);
+  const before = state(f);
+  for (const args of [[], ['--session', OWN]]) {
+    const r = follow(f, body, ['--apply', ...args]);
+    assert.deepStrictEqual([r.status, r.lines[0]], [3, `held 0m conducted ${OTHER}`], r.out + r.err);
+    assert.deepStrictEqual(state(f), before);
+  }
+  for (const [text, age, args] of [[`conducted ${OTHER}\n`, 2 * 3600 * 1000, []], [`conducted ${OWN}\n`, 0, ['--session', OWN]], [`conducted ${OTHER}\n`, 0, ['--takeover']]]) {
+    fs.writeFileSync(path.join(f.root, 'ledger.md'), before.files['ledger.md']);
+    hold(text, age);
+    const r = follow(f, body, ['--apply', ...args]);
+    assert.deepStrictEqual([r.status, r.lines[0]], [0, 'followed merged'], r.out + r.err);
+  }
+});
+
+// The next start after a switch that was cut off: the run is behind still, and applying it ends at the other machine's state.
+function finishes(f, body) {
+  const again = follow(f, body);
+  assert.deepStrictEqual([again.status, again.lines[0].split(' ')[0]], [3, 'behind'], again.out + again.err);
+  const done = follow(f, body, ['--apply']);
+  assert.strictEqual(done.status, 0, done.out + done.err);
+  for (const name of [BRANCH, S2]) assert.strictEqual(tip(f.a, name), tip(f.origin, name) || tip(f.a, name), name);
+  for (const tree of [f.scopetree, f.slicetree]) assert.strictEqual(git(['status', '--porcelain'], tree), '', tree);
+  assert.strictEqual(ledger(f), fs.readFileSync(path.join(rootOf(f.b), 'ledger.md'), 'utf8'));
+  assert.strictEqual(fs.existsSync(path.join(f.root, 'fetch-pending')), false);
+}
+
+test('A switch cut off before the new ledger leaves the old run, and the next start finishes it.', () => {
+  const f = fixture();
+  const old = ledger(f);
+  const body = land(f, { stage: ['merged'] });
+  // A directory in place of the digest sidecar ends the call right before the ledger write.
+  const side = path.join(f.root, 'digest.json');
+  fs.rmSync(side);
+  fs.mkdirSync(side);
+  const cut = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([cut.status, ledger(f), kept(f).length], [1, old, 1], cut.out + cut.err);
+  fs.rmdirSync(side);
+  finishes(f, body);
+  assert.ok(kept(f).every((n) => fs.readFileSync(path.join(f.root, n), 'utf8') === old));
+});
+
+for (const [name, match] of [['the move of the scopetree', 'merge --ff-only'], ['the last listing of the remote', null]]) {
+  test(`A switch cut off at ${name} is finished by the next start.`, () => {
+    const f = fixture();
+    const body = land(f, { stage: ['merged'] });
+    const fake = match ? fakeGit({ match }) : fakeGit({ match: '^ls-remote', nth: 2 });
+    const cut = follow(f, body, ['--apply'], { env: fake.env });
+    assert.deepStrictEqual([cut.status, cut.lines[0]], [3, 'followed merged'], cut.out + cut.err);
+    finishes(f, body);
+  });
+}
+
+for (const [name, match, remove] of [['its worktree', '^reset ', false], ['no worktree', '^update-ref ', true]]) {
+  test(`A switch cut off at a rewritten slice branch with ${name} is finished by the next start.`, () => {
+    const f = fixture();
+    if (remove) git(['worktree', 'remove', f.slicetree], f.a);
+    const body = rewrite(f);
+    const cut = follow(f, body, ['--apply'], { env: fakeGit({ match }).env });
+    assert.strictEqual(cut.status, 3, cut.out + cut.err);
+    assert.match(cut.out, new RegExp(`^blocked ${S2} `, 'm'));
+    if (remove) git(['worktree', 'add', '-q', f.slicetree, S2], f.a);
+    finishes(f, body);
+  });
+}
+
+test('A worktree whose move was cut off among its files is finished by the next start, and one that also holds a change of its own is not.', () => {
+  const f = fixture();
+  commitOn(f.b, BRANCH, 'long.md');
+  git(['checkout', '-q', BRANCH], f.b);
+  fs.rmSync(path.join(f.b, '01.md'));
+  fs.writeFileSync(path.join(f.b, 'design.md'), 'the design, reworked\n');
+  git(['commit', '-q', '-am', 'feat: rework'], f.b);
+  git(['checkout', '-q', 'main'], f.b);
+  const body = land(f, { stage: ['merged'] });
+  follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
+  // One file whole, one cut short, one removed, and one not written again yet.
+  fs.writeFileSync(path.join(f.scopetree, '02-rest.md'), '02-rest.md\n');
+  fs.writeFileSync(path.join(f.scopetree, 'long.md'), 'lon');
+  fs.rmSync(path.join(f.scopetree, '01.md'));
+  fs.rmSync(path.join(f.scopetree, 'design.md'));
+  fs.writeFileSync(path.join(f.scopetree, 'README.md'), 'mine\n');
+  const own = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([own.status, own.lines[0]], [3, 'diverged merged'], own.out + own.err);
+  assert.strictEqual(fs.readFileSync(path.join(f.scopetree, 'README.md'), 'utf8'), 'mine\n');
+  git(['checkout', '--', 'README.md'], f.scopetree);
+  finishes(f, body);
+});
 
 test('A run the other machine moved on is behind, with the stage and the branches that hold more, and nothing changes.', () => {
   const f = fixture();

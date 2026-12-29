@@ -120,7 +120,7 @@ for (const [name, clone] of [['full-clone', []], ['single-branch', ['--single-br
     assert.deepStrictEqual(r.lines, [`created ${BRANCH} ${scope}`, `created ${slice('02')} ${open}`]);
     assert.deepStrictEqual(branches(m.b), [`${BRANCH} ${scope}`, `${slice('02')} ${open}`]);
     assert.ok(git(['log', '-1', '--format=%B', slice('02')], m.b).includes(WIP));
-    assert.deepStrictEqual(record(m), { [slice('02')]: [open] });
+    assert.deepStrictEqual(record(m), { [slice('02')]: [open], confirmed: { [BRANCH]: scope, [slice('02')]: open } });
     // The recorded tip lets this machine replace the slice branch it now builds on.
     git(['checkout', '-q', slice('02')], m.b);
     git(['commit', '-q', '--amend', '-m', 'feat: all of it'], m.b);

@@ -1,22 +1,44 @@
 'use strict';
 
 // follow.js: the `follow` verb, which says whether another machine moved this run on, by the remote's branches and the
-// published run state (ADR 0354).
+// published run state, and with `--apply` brings the run to that state (ADR 0354).
+//
+// The first line is the verdict. `current`: nothing newer is published. `behind`: the remote holds more, or the same branches
+// at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
+// beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
+// no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
+// prints nothing.
+//
+// `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
+// prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
+// copy, the consent withdrawal, and the verdicts, and before any branch moves: a call cut off before that write leaves the old
+// run, and one cut off after it leaves branches the remote is ahead of, which the next call reads as `behind`.
 
+const fs = require('fs');
 const path = require('path');
-const { fail } = require('./refusal.js');
-const { SLUG_RE, readLines, getHeader, tableRowIndexes, splitRow, stageMoveAllowed } = require('./ledger.js');
+const { fail, readPresent } = require('./refusal.js');
+const { SLUG_RE, STAGES, ledgerPath, readLines, getHeader, tableRowIndexes, splitRow, stageMoveAllowed } = require('./ledger.js');
 const { parseArgs } = require('./push.js');
+const { takeOption } = require('./options.js');
+const { SESSION_ID_RE } = require('./session-transcript.js');
 const { printable } = require('./printable.js');
-const { listWorktrees } = require('./git-spawn.js');
+const { listWorktrees, localRead } = require('./git-spawn.js');
 const { normalize } = require('./scope-checkout.js');
 const { runTrees, inspect, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
 const { answered, localTip, sharedBound, networkFailure } = require('./handover.js');
-const { listed, listRun, runBranches, fetchTips } = require('./fetch-run.js');
+const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
+const { isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTip } = require('./push-record.js');
-const { hasRunState, readPublished } = require('./run-state.js');
+const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
+const { readLock, lockJudge } = require('./run-lock.js');
+const { checkRun } = require('./run-check.js');
+const { withRunLock, writeSealed } = require('./run-digest.js');
+const { appendTrace } = require('./trace-log.js');
+const { mergeDod } = require('./dod-merge.js');
+const { dodCriterionLines } = require('./dod-line.js');
+const { checkDodWritten } = require('./dod-gate.js');
 
 const STOP_EXIT = 3;
 
@@ -29,11 +51,30 @@ function heldBy(cwd, commit, tips) {
   return own.stdout.trim() === '';
 }
 
-// What the worktree `tree` holds that no commit does, one line each: why it takes no commit, and each changed path.
-function treeWork(tree) {
-  const { paths, reason } = inspect(tree);
+// Whether the changed path `p` of the worktree `dir` is what a move to `target` that was cut off left: the file is gone, or it
+// holds the target's content or the start of it. Such a file holds nothing the target lacks.
+function halfMoved(dir, target, p) {
+  const blob = localRead(['cat-file', '--filters', `${target}:${p.path}`], dir, { encoding: 'buffer', maxBuffer: 1 << 28 });
+  if (blob.status !== 0) return p.kind === 'deleted' && blob.signal == null;
+  const file = path.join(dir, p.path);
+  try {
+    const held = fs.lstatSync(file).isSymbolicLink() ? Buffer.from(fs.readlinkSync(file)) : fs.readFileSync(file);
+    return blob.stdout.subarray(0, held.length).equals(held);
+  } catch (e) {
+    return e.code === 'ENOENT';
+  }
+}
+
+// Whether every change of an inspected worktree is what a move to `target` left when it was cut off.
+const onlyHalfMoved = (tree, target, { paths, reason }) => reason === null && paths.length > 0 && paths.every((p) => halfMoved(tree.dir, target, p));
+
+// What the worktree `tree` holds that no commit does, one line each: why it takes no commit, and each changed path. `target` is
+// the tip a switch that was cut off was moving it to, or null.
+function treeWork(tree, target) {
+  const state = inspect(tree);
+  if (target && onlyHalfMoved(tree, target, state)) return [];
   const name = shown(tree.name);
-  return [...(reason ? [`local ${name} ${reason}`] : []), ...paths.map((p) => `local ${name} ${p.kind} ${shown(p.path)}`)];
+  return [...(state.reason ? [`local ${name} ${state.reason}`] : []), ...state.paths.map((p) => `local ${name} ${p.kind} ${shown(p.path)}`)];
 }
 
 // The worktrees that hold the run: its own, and any other that has one of the branches `names` checked out.
@@ -45,7 +86,8 @@ function holdingTrees(cwd, root, names) {
   return [...own, ...others.map(({ dir, branch }) => ({ name: dir, dir, branch, expected: branch }))];
 }
 
-// The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch.
+// The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch, as
+// `{ word, stage?, details, tips? }`, `tips` each of the run's remote branches to its tip.
 function compare(cwd, root, remote, ledger, published) {
   const scope = path.basename(root);
   const { branch } = published;
@@ -56,43 +98,49 @@ function compare(cwd, root, remote, ledger, published) {
   const { wanted } = runBranches(cwd, onRemote, scope, branch, new Set([...rowIds(ledger), ...rowIds(published.lines)]));
   const unfetched = fetchTips(cwd, network, remote, onRemote, wanted);
   if (unfetched) fail([unfetched.word, unfetched.name, unfetched.detail].filter(Boolean).join(' '));
+  const tips = new Map(wanted.map((name) => [name, onRemote.get(name)]));
 
   const local = [branch, `integration/${scope}`].map((name) => ({ name, tip: localTip(cwd, name) })).filter((b) => b.tip).concat(localSlices(cwd, scope));
   const localTips = local.map((b) => b.tip);
   // A remote tip this machine pushed or built on is no news, also where the local branch was rewritten since.
-  const news = wanted.filter((name) => !knownTips(root, name).includes(onRemote.get(name)) && !heldBy(cwd, onRemote.get(name), localTips));
+  const news = wanted.filter((name) => !knownTips(root, name).includes(tips.get(name)) && !heldBy(cwd, tips.get(name), localTips));
   const stage = getHeader(ledger, 'Stage');
   const later = stage !== published.stage && stageMoveAllowed(stage, published.stage);
   if (!later && !news.length) return { word: 'current', details: [] };
 
-  const remoteTips = wanted.map((name) => onRemote.get(name));
   const shipped = published.stage === 'shipped';
-  // Whether following loses no commit of the local branch: the remote holds it, or held it by a push or fetch of this machine
-  // where it may be gone since. That is a slice branch rewritten elsewhere, and any branch of a shipped run.
+  // Whether following loses no commit of the local branch. The remote holds it, or held it by a push or fetch of this machine
+  // where it may be gone since: a slice branch rewritten elsewhere, and any branch of a shipped run. Only a slice branch is
+  // ever replaced, so any other must also go forward to its own remote tip.
   const safe = (b) => {
-    if (heldBy(cwd, b.tip, remoteTips)) return true;
-    const confirmed = shipped || b.name.startsWith(`slice/${scope}/`) ? confirmedTip(root, b.name) : null;
+    const isSlice = b.name.startsWith(`slice/${scope}/`);
+    const forward = isSlice || shipped || !tips.has(b.name) || ancestor(cwd, b.tip, tips.get(b.name)) === true;
+    if (forward && heldBy(cwd, b.tip, [...tips.values()])) return true;
+    const confirmed = isSlice || shipped ? confirmedTip(root, b.name) : null;
     return confirmed !== null && ancestor(cwd, b.tip, confirmed) === true;
   };
   const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
-  const work = [...own, ...holdingTrees(cwd, root, local.map((b) => b.name)).flatMap(treeWork)];
+  const pending = isPending(root);
+  const trees = holdingTrees(cwd, root, local.map((b) => b.name));
+  const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...work,
-    ...news.map((name) => `remote ${name} ${onRemote.get(name)}`),
+    ...news.map((name) => `remote ${name} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
   const ownStage = stage !== published.stage && !later;
-  return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details };
+  return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips };
 }
 
-// The verdict on the run as `{ word, stage?, details, published? }`. A published state that cannot be read, and every answer
-// the remote or git did not give, reads `unknown` (INV-0009).
+// The verdict on the run as `{ word, stage?, details, tips?, published? }`. A published state that cannot be read, and every
+// answer the remote or git did not give, reads `unknown` (INV-0009).
 function judge(cwd, root, remote, ledger, body) {
   const unknown = (reason) => ({ word: 'unknown', stage: printable(reason), details: [] });
   let published;
   try {
     published = readPublished(root, body);
+    if (published.branch !== getHeader(ledger, 'Branch')) fail(`it names the branch ${published.branch}, and this run is on ${getHeader(ledger, 'Branch')}`);
   } catch (e) {
     if (!e.isRefusal) throw e;
     return unknown(`the published state cannot be read: ${e.message}`);
@@ -115,14 +163,96 @@ function show({ word, stage, details }) {
   if (word !== 'current' && word !== 'unknown') process.exitCode = STOP_EXIT;
 }
 
+// The run lock another live session holds, or null. `session` names the calling session, whose own or conducted lock is none.
+function otherHolder(root, session) {
+  const held = readLock(path.join(root, 'run.lock'), 'follow');
+  if (held === null || !lockJudge()(held).live) return null;
+  const own = session !== undefined && (held.session === session.toLowerCase() || held.first.toLowerCase() === `conducted ${session.toLowerCase()}`);
+  return own ? null : held;
+}
+
+// Copies the ledger beside itself under a name no file has, and returns the path.
+function keepLedger(root, stage) {
+  const stem = `ledger-${stage}-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}`;
+  for (let n = 1; ; n++) {
+    const dest = path.join(root, `${stem}${n === 1 ? '' : `-${n}`}.md`);
+    try {
+      fs.copyFileSync(ledgerPath(root), dest, fs.constants.COPYFILE_EXCL);
+      return dest;
+    } catch (e) {
+      if (e.code !== 'EEXIST') fail(`follow: cannot keep the ledger as ${dest} (${e.code}); the run stays as it was`);
+    }
+  }
+}
+
+// Replaces the run's records with the published ones and returns the path of the kept ledger. `judged` is the ledger the
+// verdict was made on: another writer's change since then refuses.
+function adoptPublished(root, judged, { stage, lines }, body) {
+  const shipped = stage === 'shipped';
+  if (!shipped && STAGES.indexOf(stage) > STAGES.indexOf('planned')) checkDodWritten(root);
+  return withRunLock(root, () => {
+    if (readLines(root).join('\n') !== judged.join('\n')) fail('follow: the ledger changed during the call; nothing changed, run the call again');
+    const kept = keepLedger(root, getHeader(judged, 'Stage'));
+    // No approval given before the switch may merge what the other machine made (INV-0117).
+    if (!appendTrace(root, { kind: 'consent', op: 'withdraw' })) fail('follow: the run trace cannot be written, so an earlier merge consent would stand; the run stays as it was');
+    // The documentation pass lists the documents it judged current here, for the state before the switch.
+    fs.rmSync(path.join(root, 'docs-current'), { force: true });
+    const dod = readPresent(path.join(root, 'dod.md'), 'utf8');
+    if (dod !== null) writeSealed(root, 'dod.md', 'dod', mergeDod(dod, dodCriterionLines(body, 'anchor body', 'read').join('\n')).text);
+    writeAdopted(root, lines, shipped);
+    return kept;
+  });
+}
+
+// Brings each local branch that cannot simply go forward to its remote tip: a slice branch rewritten elsewhere, and a branch
+// whose worktree an earlier call left half moved. The verdict proved that no commit is lost. `git reset --keep` refuses where a
+// file changed since, and a half-moved worktree is judged again right before its files are replaced.
+// Returns false after a branch that did not move.
+function replaceBranches(cwd, root, scope, tips) {
+  const trees = holdingTrees(cwd, root, [...tips.keys()]);
+  for (const [name, tip] of tips) {
+    const old = localTip(cwd, name);
+    if (old === null) continue;
+    const tree = trees.find((t) => t.branch === name);
+    const half = tree !== undefined && onlyHalfMoved(tree, tip, inspect(tree));
+    const rewritten = name.startsWith(`slice/${scope}/`) && old !== tip && ancestor(cwd, old, tip) !== true;
+    if (!half && !rewritten) continue;
+    if (tree) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
+    else localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
+    // The branch itself says whether it moved (INV-0009).
+    if (localTip(cwd, name) !== tip) {
+      console.log(`blocked ${name} ${tip}\n  git did not move it from ${old}; look for local changes or a leftover index.lock in its worktree, then run the call again`);
+      process.exitCode = STOP_EXIT;
+      return false;
+    }
+    if (rewritten) console.log(`replaced ${name} ${tip}\n  was ${old}`);
+  }
+  return true;
+}
+
 function verbFollow(cwd, args, body) {
-  const { root: given, remote, base } = parseArgs(args.filter((a) => a !== '--apply'), 'follow', ['--root', '--remote']);
+  const flag = (name) => args.includes(name) && args.splice(args.indexOf(name), 1).length > 0;
+  const apply = flag('--apply');
+  const takeover = flag('--takeover');
+  const session = takeOption(args, '--session', 'follow: ');
+  if (session !== undefined && !SESSION_ID_RE.test(session)) fail(`follow: --session "${session}" is not a session id`);
+  const { root: given, remote, base } = parseArgs(args, 'follow', ['--root', '--remote']);
   if (base !== undefined) fail('follow: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
-  if (!SLUG_RE.test(path.basename(root))) fail(`follow: the run root's name "${printable(path.basename(root))}" is no scope name`);
+  const scope = path.basename(root);
+  if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${printable(scope)}" is no scope name`);
   const ledger = readLines(root);
   if (!hasRunState(body)) return;
-  show(judge(cwd, root, remote, ledger, body));
+  const verdict = judge(cwd, root, remote, ledger, body);
+  const { word, stage, tips, published } = verdict;
+  if (!apply || !(word === 'behind' || (word === 'over' && stage === 'shipped'))) return show(verdict);
+
+  const holder = takeover ? null : otherHolder(root, session);
+  if (holder) return show({ word: 'held', stage: `${Math.round(holder.age / 60000)}m ${printable(holder.text)}`, details: verdict.details });
+  checkRun(root);
+  const kept = adoptPublished(root, ledger, published, body);
+  console.log(`followed ${stage}\n  kept ${kept}`);
+  if (word === 'behind' && replaceBranches(cwd, root, scope, tips)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
 }
 
 module.exports = { verbFollow };

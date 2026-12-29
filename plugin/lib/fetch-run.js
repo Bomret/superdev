@@ -164,4 +164,4 @@ function verbFetchRun(cwd, args) {
   if (clean) clearPending(root);
 }
 
-module.exports = { verbFetchRun, listed, listRun, runBranches, fetchTips };
+module.exports = { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND };
