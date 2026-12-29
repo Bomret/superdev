@@ -14,6 +14,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
+const { baseRef } = require('./remote-ref.js');
 const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
@@ -49,6 +50,9 @@ function namesBase(branch, base, remote) {
   return Boolean(remote) && (s === `${remote}/${b}` || b === `${remote}/${s}`);
 }
 
+// Base as its full ref, which no tag of that name answers for.
+const fullBase = (base, remote) => baseRef(base, remote ? [remote] : []);
+
 // Whether `remote` names a configured remote. The read carries the local-read bound, and a read a signal ended refuses as
 // no verdict, never as an unnamed remote (ADR 0290).
 function isNamedRemote(cwd, remote) {
@@ -77,7 +81,7 @@ function verbBranchDelete(cwd, args) {
   }
   // The tested tip, captured before any delete: the remote delete is leased on it.
   const tested = localTip || trackingTip;
-  const judged = judgeContainment(cwd, base, judgedRef, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const judged = judgeContainment(cwd, fullBase(base, remote), judgedRef, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   const head = [
     `${judged.verdict} ${branch} ${tested}`,
     `base ${resolveCommit(judged.judgedBase, cwd) || 'unresolved'}`,
@@ -133,7 +137,7 @@ function deleteIntegration(cwd, branch, base, remote, named, scopeTip) {
   }
   if (!tested) return true;
   if (ancestor(cwd, tested, scopeTip) !== true) {
-    const judged = judgeContainment(cwd, base, tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+    const judged = judgeContainment(cwd, fullBase(base, remote), tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
     if (judged.verdict !== 'contained') {
       console.log([`${judged.verdict} ${branch} ${tested}`, refetchMark(judged), unreadMark(judged), 'nothing deleted'].filter(Boolean).join('\n'));
       return false;
@@ -172,7 +176,7 @@ function deleteTracking(remote, named, ref, tip, cwd) {
   if (!tip) return `tracking gone ${ref}`;
   const r = gitCall(['update-ref', '-d', '--end-of-options', ref], cwd);
   if (r.status === 0) return `tracking deleted ${ref} was ${tip}`;
-  return `tracking failed ${ref}: ${lastLine(r)}; run by hand: git update-ref -d ${ref}`;
+  return `tracking failed ${ref}: ${lastLine(r)}; run by hand: git update-ref -d ${shellWord(ref)}`;
 }
 
 // The remote branch, read first with a bounded `ls-remote`: absent reads gone, equal to the tested tip is deleted under a

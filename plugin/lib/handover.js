@@ -18,11 +18,12 @@
 const fs = require('fs');
 const path = require('path');
 const { localRead, refuseKilled, resolveCommit } = require('./git-spawn.js');
+const { answered, boundedNetwork, readRemoteTip, branchName, baseRef } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { parseArgs, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 const { knownTips, recordTips, stillAt, recordConfirmed } = require('./push-record.js');
@@ -33,14 +34,6 @@ const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
 const SOME_PUSHED_EXIT = 5;
 const NONE_PUSHED_EXIT = 3;
-
-// A local read whose answer a branch's outcome stands on. One a signal ended refuses as no verdict (INV-0009), and the
-// verb reports that branch as `no-verdict`.
-function answered(verb, args, cwd) {
-  const result = localRead(args, cwd);
-  refuseKilled(verb, result);
-  return result;
-}
 
 // The outcome of a branch whose local read a signal ended, from the refusal that names the read.
 const noVerdict = (e) => ['no-verdict', `git ${e.noVerdict.verb} was ended by signal ${e.noVerdict.signal}`];
@@ -54,20 +47,8 @@ function localTip(cwd, branch) {
   return line ? line.slice(0, line.indexOf(' ')) : null;
 }
 
-// The one time bound every network call of a handover shares (`code-host.pushTimeoutMs`), as the function that runs such a
-// git call under what remains of it, or answers null where nothing remains and the call did not start. Only the time spent
-// in those calls is taken off it, so a local read keeps its own bound. A call the bound ended spends all of it, whatever
-// the clock then reads.
-function sharedBound(cwd) {
-  let remaining = pushTimeoutMs(cwd);
-  return (args) => {
-    if (!remaining) return null;
-    const start = Date.now();
-    const result = gitCall(args, cwd, true, remaining);
-    remaining = result.signal != null ? 0 : Math.max(0, remaining - (Date.now() - start));
-    return result;
-  };
-}
+// The one time bound every network call of a handover shares (`code-host.pushTimeoutMs`).
+const sharedBound = (cwd) => boundedNetwork(cwd, pushTimeoutMs(cwd));
 
 // The outcomes that say the remote was away, after which the later calls of the step are skipped.
 const AWAY = ['timed-out', 'unreachable'];
@@ -110,24 +91,6 @@ function pushFailure(cwd, remote, pushed) {
   return ['push-failed', `git exited ${pushed.status}`];
 }
 
-// A branch or ref spelling as the branch name alone: without `refs/heads/`, `heads/`, or a remote's prefix.
-function branchName(spelling, remotes) {
-  const prefixes = ['refs/heads/', 'heads/', ...remotes.flatMap((r) => [`refs/remotes/${r}/`, `remotes/${r}/`, `${r}/`])];
-  const prefix = prefixes.find((p) => spelling.startsWith(p));
-  return prefix ? spelling.slice(prefix.length) : spelling;
-}
-
-// The full ref a `--base` spelling names here: a remote's prefix names its remote-tracking ref, and a bare name the local
-// branch, never the tag of that name git would resolve first.
-function baseRef(base, remotes) {
-  if (base.startsWith('refs/')) return base;
-  if (/^(heads|remotes)\//.test(base)) return `refs/${base}`;
-  return `refs/${remotes.some((r) => base.startsWith(`${r}/`)) ? 'remotes' : 'heads'}/${base}`;
-}
-
-// A fetch that failed because the remote has no ref of the name it asked for: the remote answered.
-const noSuchRef = (fetched) => Boolean(fetched) && fetched.signal == null && /^fatal: couldn't find remote ref/m.test(gitOwnText(fetched.stderr));
-
 // The remotes `git remote` lists.
 function configuredRemotes(cwd) {
   const listed = localRead(['remote'], cwd);
@@ -156,20 +119,9 @@ function namedRemote(cwd, given, remotes) {
 // The commit the remote's branch `ref` names, brought to this machine: `{ tip }`, null where the remote has no such branch,
 // or `{ failure }`, the outcome of a call that did not succeed or `moved` where the branch moved between the calls.
 function remoteTip(cwd, network, remote, ref, moved) {
-  // The tip comes from the call's own stdout, which no parallel fetch can replace, as it can FETCH_HEAD.
-  const listed = network(['ls-remote', '--end-of-options', remote, ref]);
-  if (listed === null || listed.status !== 0) return { failure: networkFailure(cwd, listed) };
-  // ls-remote matches a pattern against the tail of each ref name, so only the exact name counts.
-  const line = listed.stdout.split('\n').find((l) => l.split('\t')[1] === ref);
-  if (!line) return { tip: null };
-  const tip = line.split('\t')[0];
-  const held = () => answered('cat-file', ['cat-file', '-e', `${tip}^{commit}`], cwd).status === 0;
-  if (held()) return { tip };
-  // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
-  const fetched = network(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
-  if (noSuchRef(fetched)) return { failure: moved };
-  if (fetched === null || fetched.status !== 0) return { failure: networkFailure(cwd, fetched) };
-  return held() ? { tip } : { failure: moved };
+  const read = readRemoteTip(cwd, network, remote, ref);
+  if (read.moved) return { failure: moved };
+  return 'failed' in read ? { failure: networkFailure(cwd, read.failed) } : read;
 }
 
 // One push of `refspec` with `flags`, as `[word]` where it landed and as the failure's outcome otherwise.

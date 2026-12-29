@@ -2,7 +2,8 @@
 
 // containment.js: the containment test (ADR 0053, ADR 0065), whether `<base>` already holds `<branch>`'s work, judged on content rather than ancestry.
 
-const { gitSpawn, localRead, refResolves } = require('./git-spawn.js');
+const { localRead, refResolves } = require('./git-spawn.js');
+const { boundedNetwork, readRemoteTip, baseRef } = require('./remote-ref.js');
 
 // `references/scope-branch.md` `## Containment`. Exported for any hook, script, or module that judges containment; the
 // `contained` verb prints it, and this touches no ledger.
@@ -18,7 +19,7 @@ const { gitSpawn, localRead, refResolves } = require('./git-spawn.js');
 // `qualifyBranchRefs`) without ADR 0065's refetch — it is a `Stop` hook firing on every finished turn,
 // and a stale local base only defers a reap the TTL has already delayed. This export is not that hook:
 // a not-contained verdict against the local base refetches `<base>` from `<remote>` and retests against
-// `FETCH_HEAD` before it answers, because a code host squash-merges the pull request and the operator's
+// the commit the remote's branch names before it answers, because a code host squash-merges the pull request and the operator's
 // clone learns nothing until somebody pulls.
 //
 // Every git call here is a real answer to read off its exit status (a conflict, an unresolved ref, a git
@@ -82,7 +83,7 @@ function supportsWriteTree(reads, cwd) {
 }
 
 // One local test against whatever `base` the caller hands (a branch name on the first pass,
-// `FETCH_HEAD` on the second) — the tree comparison ADR 0053 states, or the ancestry fallback for a
+// a commit id on the second) — the tree comparison ADR 0053 states, or the ancestry fallback for a
 // git without `--write-tree`. Four answers, because the history tiers run on only the two that leave the
 // question open (ADR 0082), and the third tier tells a conflict from a failure:
 //   'contained'    — base already holds every byte of the branch's work
@@ -311,38 +312,30 @@ function judgeOnce(reads, cwd, base, branch, remote, { fetchTimeoutMs = FETCH_TI
   if (local !== 'differs' && heldInHistory(reads, cwd, base, ref, writeTreeSupported)) return result('contained');
   if (remote == null || reads.unread) return result('not-contained');
 
-  // Not contained against the local base — refetch before answering (ADR 0065). A fetch that fails
+  // Not contained against the local base — refetch before answering (ADR 0065). A refetch that fails
   // (no remote configured, an unreachable host, a rejected credential) leaves the local verdict
-  // standing rather than erroring. `timeout`/`killSignal` bound a black-holed host to the same short
+  // standing rather than erroring. Its calls share one bound, which holds a black-holed host to a short
   // wait: `spawnSync` otherwise blocks on the connect for as long as the kernel's own TCP timeout runs,
   // which is minutes, not the "leaves the first verdict standing" scope-branch.md already promises.
-  // The stderr is kept, in git's own English (the C locale), for a caller that reads why the refetch failed
-  // (`push.js` tells a rejected credential from an unreachable remote); the verdict reads the status alone.
-  // `--refmap=` (an empty refspec) makes git ignore the remote's configured fetch refspec, so the fetch writes no
-  // remote-tracking ref (https://git-scm.com/docs/git-fetch, `--refmap`); it leaves `FETCH_HEAD` and the fetched objects.
-  const fetched = gitSpawn(['fetch', '--refmap=', '--end-of-options', remote, base], cwd, {
-    env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-    timeout: fetchTimeoutMs,
-    killSignal: 'SIGKILL',
-  });
-  if (fetched.status !== 0) {
+  // The failed call's result is kept for a caller that reads why the refetch failed (`push.js` tells a
+  // rejected credential from an unreachable remote); the verdict reads the status alone.
+  const read = readRemoteTip(cwd, boundedNetwork(cwd, fetchTimeoutMs), remote, baseRef(base, []));
+  if (!read.tip) {
+    // A remote that answered with no such branch, or moved it between the calls, is told from one that failed.
+    const answeredNo = { status: 1, signal: null, stderr: '', noSuchBase: !read.moved, moved: Boolean(read.moved) };
+    const fetched = 'failed' in read ? read.failed || { status: null, signal: 'SIGKILL', stderr: '' } : answeredNo;
     // The discriminator ADR 0086 names: `spawnSync` sets `signal` exactly when the `timeout`/
-    // `killSignal` above ended the fetch before it could return a status of its own — a killed process
-    // carries "No verdict" (INV-0009), never a duration to eyeball. `fetched.status !== 0` alone covers
-    // every ordinary refetch failure too (no remote configured, offline, a rejected credential, all
-    // expected above) — this line fires only on the one case issue #591 needs to self-diagnose: the
-    // fetch was actually killed by its own bound. An unkilled failure says nothing here; there was no
-    // bound in play to have a finding about.
+    // `killSignal` ended the call before it could return a status of its own — a killed process
+    // carries "No verdict" (INV-0009), never a duration to eyeball. This line fires only on the one case
+    // issue #591 needs to self-diagnose: the refetch was actually killed by its own bound. An unkilled
+    // failure says nothing here; there was no bound in play to have a finding about.
     if (fetched.signal != null) {
       process.stderr.write(`refetch ended by its own bound (signal ${fetched.signal}) — no verdict\n`);
     }
     return result('not-contained', fetched);
   }
-  // The fetched base as a commit id, read before anything else can overwrite FETCH_HEAD.
-  const head = read(reads, ['rev-parse', '--verify', '--quiet', 'FETCH_HEAD^{commit}'], cwd);
-  const fetchedBase = head.status === 0 ? head.stdout.trim() : 'FETCH_HEAD';
-  if (reads.unread) return result('not-contained', fetched, fetchedBase);
+  const fetched = { status: 0, signal: null };
+  const fetchedBase = read.tip;
   const fresh = containedAgainst(reads, ref, fetchedBase, cwd, writeTreeSupported);
   if (reads.unread) return result('not-contained', fetched, fetchedBase);
   if (fresh === 'contained') return result('contained', fetched, fetchedBase);

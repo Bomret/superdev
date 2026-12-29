@@ -533,3 +533,14 @@ test('an unreadable code-management.md refuses with no --remote, deleting nothin
   assert.strictEqual(named.status, 0, named.err);
   assert.strictEqual(named.lines.remote.word, 'deleted', `--remote is used whatever the document's state: ${named.out}`);
 });
+
+test('#tag-namesake-base: a tag spelled like base does not stand for the base branch, so an uncontained branch keeps every ref.', () => {
+  const f = fixture();
+  notContained(f);
+  git(['tag', 'main', BRANCH], f.repo);
+  const before = allRefs(f);
+  const r = del(f);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.match(r.out, /^not-contained /, r.out);
+  assert.deepStrictEqual(allRefs(f), before);
+});

@@ -46,6 +46,7 @@ const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { ancestor, mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { printable } = require('./printable.js');
 const { gitCall, lastLine, shownRemote, boundEnded } = require('./push.js');
+const { baseRef } = require('./remote-ref.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
@@ -362,7 +363,7 @@ function branchItems({ mwt, base, root, scope, branch, remote, named, remoteUnre
   // Each tip is judged against base once, so a `held-by` line and its holder's own line rest on the same reads.
   const judged = new Map();
   const contained = (tip) => {
-    if (!judged.has(tip)) judged.set(tip, containmentMarks(mwt, base, tip));
+    if (!judged.has(tip)) judged.set(tip, containmentMarks(mwt, baseRef(base, remote ? [remote] : []), tip));
     return judged.get(tip);
   };
   return [
@@ -399,7 +400,7 @@ function prototypeItems(mwt, base, remote, names) {
     }
     const ref = `refs/heads/${name}`;
     const read = readTip(mwt, ref);
-    if (read.tip) items.push(makeItem('prototype-branch', ref, read.tip, containmentMarks(mwt, base, read.tip)));
+    if (read.tip) items.push(makeItem('prototype-branch', ref, read.tip, containmentMarks(mwt, baseRef(base, remote ? [remote] : []), read.tip)));
     else if (read.why) items.push(makeItem('prototype-branch', ref, null, [unknown(read.why)]));
   }
   return items;

@@ -1051,7 +1051,7 @@ test('#no-verdict-remote: a killed `git remote` read lists every item, the track
 
 test('#no-verdict-containment: a killed containment read marks the branch item unknown, never uncontained', () => {
   const f = fixture();
-  const r = inv(f, { env: fakeGit({ match: '^merge-tree --write-tree --end-of-options main ' }).env });
+  const r = inv(f, { env: fakeGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' }).env });
   assert.strictEqual(r.status, 0, r.err);
   const scope = find(r, 'scope-branch');
   assert.ok(scope.slice(3).some((m) => m.startsWith('unknown merge-tree')), r.out);
@@ -1303,7 +1303,7 @@ test('a killed containment read of the holder marks the holder\'s own lines unkn
   git(['merge', '-q', '--squash', INTEGRATION], f.repo);
   git(['commit', '-q', '-m', 'feat: squashed'], f.repo);
   // Only the first test of the holder against base is ended, so a second one would answer that base holds it.
-  const r = inv(f, { env: fakeGit({ match: `^merge-tree --write-tree --end-of-options main ${f.tip(INTEGRATION)}`, nth: 1 }).env });
+  const r = inv(f, { env: fakeGit({ match: `^merge-tree --write-tree --end-of-options refs/heads/main ${f.tip(INTEGRATION)}`, nth: 1 }).env });
   assert.strictEqual(r.status, 0, r.err);
   assert.deepStrictEqual(find(r, 'slice-branch', '/01').slice(3), [`held-by ${INTEGRATION}`], r.out);
   const holder = r.items.filter((i) => i[0].startsWith('integration-')).map((i) => i.slice(3));
@@ -1395,4 +1395,12 @@ test('no code-management.md and no --remote keeps the no-remote inventory: no re
   const r = inv(f, { extra: [] });
   assert.strictEqual(r.status, 0, r.err);
   assert.strictEqual(find(r, 'scope-remote'), undefined);
+});
+
+test('a tag spelled like base does not stand for the base branch, so the scope branch keeps its uncontained mark', () => {
+  const f = fixture();
+  git(['tag', 'main', BRANCH], f.repo);
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(find(r, 'scope-branch').slice(3), ['uncontained 1']);
 });

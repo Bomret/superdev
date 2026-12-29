@@ -3,7 +3,8 @@
 // push.js: the `push` verb, which puts a run's scope branch on the remote in the push mode the remote tip decides (ADR 0167, INV-0169).
 // A push that landed is noted in the run's record of pushed tips (`push-record.js`).
 
-const { gitSpawn, resolveCommit } = require('./git-spawn.js');
+const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
+const { answered, gitOwnText, boundedNetwork, readRemoteTip, baseRef } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -44,10 +45,6 @@ const leaseRejected = (stderr) => /^[ \t]*! \[rejected\].*\((stale info|fetch fi
 // The remote declined the push: git's status line opens with `! [remote rejected]`. It settles the outcome as declined
 // before any pattern over the rest of stderr, which the remote's reason may have written, names another.
 const remoteDeclined = (stderr) => /^[ \t]*! \[remote rejected\]/.test(statusLine(stderr) || '');
-
-// The stderr lines git wrote itself: raw stderr cut at `\n` and `\r`, without each line git opens with `remote: `, so
-// a pattern naming a credential or an unreachable remote never matches the remote's own text (INV-0216).
-const gitOwnText = (stderr) => (stderr || '').split(/[\r\n]/).filter((line) => !line.startsWith('remote:')).join('\n');
 
 // The remote's own refusal: git's status line where it opens with `! [remote rejected] <ref> (<reason>)`, filtered as
 // `quotedLines` filters a line and with every URL in it replaced as `lastLine` replaces it, or null otherwise.
@@ -97,29 +94,37 @@ function verbPush(cwd, args) {
   // Run by hand on any outcome that pushed nothing. A plain push never overwrites: the remote rejects a push that
   // is no fast-forward.
   const shown = shownRemote(remote);
-  const byHand = `run by hand: git push -u ${shown} ${branch}`;
+  const byHand = `run by hand: git push -u ${shown} ${shellWord(branch)}`;
   const send = (flags, word) => {
     if (push(cwd, remote, ref, flags, word, byHand) && stillAt(cwd, branch, local)) recordConfirmed(root, branch, local);
   };
 
-  const fetched = gitCall(['fetch', '--no-tags', '--end-of-options', remote, ref], cwd, true);
-  // A fetch its own bound ended carries no verdict (INV-0009), whatever stderr it left.
-  if (fetched.signal != null) return report('timed-out', [`the fetch of ${shown} ${branch} was ${boundEnded(cwd, fetched.signal)}`, byHand]);
-  if (fetched.status !== 0) {
-    const stderr = fetched.stderr || '';
-    if (/couldn't find remote ref/.test(stderr)) return send([], 'pushed');
-    return report(failedFetchWord(fetched), [lastLine(fetched, remote), byHand]);
+  try {
+    judgeAndSend({ cwd, remote, base, branch, ref, local, send, byHand });
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    // A local read a signal ended leaves no verdict on the remote tip (INV-0009), so nothing is pushed.
+    report('refused', [`the remote ${shown} ${branch} was not judged, and nothing was pushed`, unreadMark({ unread: e.noVerdict }), byHand]);
   }
-  // The remote tip as a full commit id, read off FETCH_HEAD at once: the bare branch name resolves to the local
-  // branch first, and a later fetch overwrites FETCH_HEAD.
-  const tip = resolveCommit('FETCH_HEAD', cwd);
-  if (!tip) return report('unreachable', [`the fetch of ${shown} ${branch} left no commit to judge`, byHand]);
-  if (gitCall(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) {
+}
+
+// Reads the remote tip of the scope branch and takes the push mode it decides.
+function judgeAndSend({ cwd, remote, base, branch, ref, local, send, byHand }) {
+  const shown = shownRemote(remote);
+  // A call its bound ended carries no verdict (INV-0009), whatever stderr it left.
+  const failed = (result, name) => (result === null || result.signal != null
+    ? report('timed-out', [`the fetch of ${shown} ${name} was ${boundEnded(cwd, result ? result.signal : 'SIGKILL')}`, byHand])
+    : report(failedFetchWord(result), [lastLine(result, remote), byHand]));
+  const read = readRemoteTip(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), remote, ref);
+  if (read.moved) return report('push-failed', ['the remote branch moved since it was read', byHand]);
+  if ('failed' in read) return failed(read.failed, branch);
+  const { tip } = read;
+  if (!tip || answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) {
     return send([], 'pushed');
   }
-  // The containment test receives the resolved id, never the branch name (ADR 0167), and its refetch of base
-  // carries this verb's own bound.
-  const judged = judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  // The containment test receives the resolved id, never the branch name (ADR 0167), and base as its full ref, which no tag
+  // of that name answers for. Its refetch of base carries this verb's own bound.
+  const judged = judgeContainment(cwd, baseRef(base, [remote]), tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   if (judged.verdict === 'contained') {
     // The lease names the exact tip judged: a remote that moved since rejects the push (INV-0169).
     return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
@@ -127,11 +132,12 @@ function verbPush(cwd, args) {
   // A refetch of base that its bound ended or that failed leaves the local verdict standing, which is no
   // refusal this verb made (INV-0009).
   const refetch = judged.refetch;
-  if (refetch && refetch.signal != null) return report('timed-out', [`the fetch of ${shown} ${base} was ${boundEnded(cwd, refetch.signal)}`, byHand]);
-  if (refetch && refetch.status !== 0) return report(failedFetchWord(refetch), [lastLine(refetch, remote), byHand]);
+  if (refetch && refetch.noSuchBase) return report('push-failed', [`the remote has no branch ${printable(base)} to judge its tip against`, byHand]);
+  if (refetch && refetch.moved) return report('push-failed', ['the remote base branch moved since it was read', byHand]);
+  if (refetch && refetch.status !== 0) return failed(refetch, base);
   // The commits listed are those the base containment judged against does not hold: the refetched base, never a
   // stale local one.
-  const ahead = gitCall(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
+  const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
   const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
   // A local read a signal ended leaves the not-contained answer no verdict: its mark sits beside the answer.
   const unread = unreadMark(judged);
