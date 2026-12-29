@@ -736,9 +736,9 @@ function main() {
   }
   // `ci --wait` reads its check status through its read script, never stdin, so it runs with stdin left open.
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
-  // `dod-line --root` reads the run's dod.md, never stdin, and a bare `dod-line` is refused before it reads any.
-  const dodLineNoStdin = argv[0] === 'dod-line' && (argv.includes('--root') || argv.length === 1);
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineNoStdin)|| isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
+  // `dod-line --root` reads the run's dod.md, never stdin.
+  const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) ||isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
   // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
   const settle = (e) => {
     if (e.isRefusal) {
