@@ -153,7 +153,7 @@ test('#wip-on-top: a pushed commit on top of a landed slice\'s recorded range re
   assert.deepStrictEqual([tip(f.repo, slice('01')), tip(f.origin, slice('01'))], [wip, wip]);
 });
 
-test('#remote-ahead:branches are judged against the scope branch the remote holds, not the local one.', () => {
+test('#remote-ahead: branches are judged against the scope branch the remote holds, not the local one.', () => {
   const f = fixture();
   // The remote's scope branch never got the merge of 02.
   git(['push', '-q', '-f', 'origin', `${git(['rev-parse', `${BRANCH}~1`], f.repo)}:refs/heads/${BRANCH}`], f.repo);
