@@ -8,6 +8,8 @@ branch the run has open. [ADR 0299](0299-ship-merges-only-a-covered-tip.md), who
 judges too. [ADR 0288](0288-abandon-is-an-operator-command-over-a-local-teardown-verb.md), whose inventory lists the
 remote slice and integration branches. [ADR 0065](0065-containment-refetches-the-base-before-it-answers-not-contained.md),
 whose retest reads the commit the remote's base branch names instead of `FETCH_HEAD`, which a parallel fetch can replace.
+[ADR 0274](0274-wrap-up-offers-to-delete-the-scope-branch.md), whose delete of a branch this machine holds no local
+branch of takes point 8's test too.
 
 **Context.** The scope branch reaches the remote when a plan ends and when the pull request opens. Every commit in
 between exists on one machine. A run adopted elsewhere reads slices as merged whose commits the remote does not hold,
@@ -30,12 +32,18 @@ and stops.
 6. A resume takes the merged slices from the branch where the published rows are older. A machine with an older local
    record follows the remote when it holds no work of its own, and stops otherwise.
    On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own, because a
-   push by hand or by ship records nothing. Where a tip of the branch is confirmed on record, the base must also hold the
-   change made since that tip, so an unpushed commit that takes part of the branch's work back still stops the run.
+   push by hand or by ship records nothing. The base must hold it as point 8 states, a tip confirmed on record included,
+   so an unpushed commit that takes part of the branch's work back still stops the run.
    A branch the remote held and holds no more is not put back unless this
    machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
    confirm, because a later run of the same scope name would take it for its own started work.
+8. Content alone does not let a push replace a remote scope or integration tip this machine neither pushed nor fetched,
+   because a tip that takes the branch's work back equals an earlier state of it. A tip past base is replaced only where
+   it changes something since the fork point, and where the newest base commit that holds it also holds the change from
+   each first-parent commit of the branch to it. That test needs git 2.40 for a branch with more than one commit past
+   base. A branch base took and then edited again where the branch had merged base can read as not held, and the push
+   is refused.
 
 **Considered options.**
 

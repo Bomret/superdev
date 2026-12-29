@@ -4,6 +4,7 @@
 
 const { localRead, refResolves } = require('./git-spawn.js');
 const { boundedNetwork, readRemoteTip, baseRef } = require('./remote-ref.js');
+const { fail } = require('./refusal.js');
 
 // `references/scope-branch.md` `## Containment`. Exported for any hook, script, or module that judges containment; the
 // `contained` verb prints it, and this touches no ledger.
@@ -261,6 +262,58 @@ function heldInHistory(reads, cwd, base, ref, writeTreeSupported) {
   );
 }
 
+// Whether `base` holds `tip` together with every change the branch made on the way to it, so replacing `tip` loses
+// nothing. Content alone does not say so: a tip that takes the branch's own work back equals an earlier state of it,
+// which base can hold. Asked of a tip the containment test reads contained.
+//
+// A tip in base's history is held. A tip past base has to change something since the fork point. The newest base commit
+// that holds its content, base itself first and then each commit base gained since the fork point that touches its
+// paths, must also hold the change from each first-parent commit of the branch, and from each of `since`, to `tip`:
+// merging that change into it leaves its tree. Only that commit is judged, so an older one that never had the work
+// cannot answer for it. The merges run in one `merge-tree --stdin` call and need git 2.40.
+//
+// Everything else holds nothing: more than `PROBE_COMMIT_CAP` commits on either side, a conflict, a git call that fails,
+// a branch squash-merged into base that then merged base back, and a change a base merge brought into the branch that
+// base changed again before taking the branch. A read a signal ended throws as no verdict (INV-0009).
+function holdsEveryChange(cwd, base, tip, since = []) {
+  const reads = newReads();
+  const answered = () => {
+    if (reads.unread) fail(`git ${reads.unread.verb} was ended by signal ${reads.unread.signal} — no verdict`, { noVerdict: reads.unread });
+  };
+  const git = (args, opts) => {
+    const result = read(reads, args, cwd, { maxBuffer: PROBE_MAX_BUFFER, ...opts });
+    answered();
+    return result;
+  };
+  const listed = (args, separator = '\n') => {
+    const result = git(args);
+    return result.status === 0 ? result.stdout.split(separator).filter(Boolean) : null;
+  };
+  const past = listed(['rev-list', '--max-count=1', '--end-of-options', `${base}..${tip}`]);
+  if (!past) return false;
+  if (!past.length) return true;
+  const fork = listed(['merge-base', '--end-of-options', base, tip])?.[0];
+  if (!fork) return false;
+  const paths = listed(['diff', '--name-only', '--no-renames', '-z', '--end-of-options', fork, tip], '\0');
+  if (!paths?.length) return false;
+  const walked = listed(['rev-list', '--first-parent', '--end-of-options', `${fork}..${tip}`]);
+  const gained = listed(['rev-list', '--end-of-options', `${fork}..${base}`, '--', ...paths.map((p) => `:(top,literal)${p}`)]);
+  if (!walked || !gained) return false;
+  const steps = [...new Set([...walked, ...since])].filter((commit) => commit !== tip);
+  if (steps.length > PROBE_COMMIT_CAP || gained.length > PROBE_COMMIT_CAP) return false;
+  for (const commit of [base, ...gained]) {
+    const held = containedAgainst(reads, tip, commit, cwd, true);
+    answered();
+    if (held !== 'contained') continue;
+    if (!steps.length) return true;
+    const tree = listed(['rev-parse', '--verify', '--quiet', '--end-of-options', `${commit}^{tree}`])?.[0];
+    const merged = git(['merge-tree', '--write-tree', '--stdin'], { input: steps.map((step) => `${step} -- ${commit} ${tip}\n`).join(''), stdio: ['pipe', 'pipe', 'ignore'] });
+    // Each clean merge prints `1`, its tree, and an empty section, each ended by a NUL.
+    return Boolean(tree) && merged.status === 0 && merged.stdout === `1\0${tree}\0\0`.repeat(steps.length);
+  }
+  return false;
+}
+
 // The exported test. `remote` is the configured or explicit remote, or null for none (INV-0203). Never throws, and
 // safe on any `base`/`branch` string, not only
 // one sourced from trusted config: an option-shaped value (`--upload-pack=...`, `-C<path>`) never runs
@@ -361,6 +414,7 @@ function unreadMark(judged) {
 module.exports = {
   testContainment,
   judgeContainment,
+  holdsEveryChange,
   refetchMark,
   unreadMark,
   baseHistoryHasPatch,

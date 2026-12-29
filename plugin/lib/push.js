@@ -1,6 +1,8 @@
 'use strict';
 
 // push.js: the `push` verb, which puts a run's scope branch on the remote in the push mode the remote tip decides (ADR 0167, INV-0169).
+// A contained remote tip this machine neither pushed nor fetched is overwritten only where it takes back none of the
+// branch's work (`holdsEveryChange`).
 // A push that landed is noted in the run's record of pushed tips (`push-record.js`). A branch the record says the remote held,
 // and that it holds no more, is not put back.
 
@@ -9,10 +11,10 @@ const { answered, gitOwnText, boundedNetwork, readRemoteTip, baseRef } = require
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { judgeContainment, unreadMark } = require('./containment.js');
+const { judgeContainment, holdsEveryChange, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
 const { printable } = require('./printable.js');
-const { stillAt, recordConfirmed, expectedTip } = require('./push-record.js');
+const { stillAt, recordConfirmed, confirmedTips, expectedTip } = require('./push-record.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -129,7 +131,8 @@ function judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHan
   // The containment test receives the resolved id, never the branch name (ADR 0167), and base as its full ref, which no tag
   // of that name answers for. Its refetch of base carries this verb's own bound.
   const judged = judgeContainment(cwd, baseRef(base, [remote]), tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
-  if (judged.verdict === 'contained') {
+  // A tip this machine neither pushed nor fetched may take the branch's work back, which the content test reads as held.
+  if (judged.verdict === 'contained' && (confirmedTips(root).get(branch) === tip || holdsEveryChange(cwd, judged.judgedBase, tip))) {
     // The lease names the exact tip judged: a remote that moved since rejects the push (INV-0169).
     return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   }

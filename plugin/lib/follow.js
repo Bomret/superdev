@@ -7,12 +7,13 @@
 // at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
 // beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
-// prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and an
-// unanswered read of that base is `unknown`. Where a tip of the branch is confirmed on record, the base must also hold the
-// change the local tip makes since that tip, which takes git 2.40: an older git holds nothing this way. With no confirmed tip,
-// or one older than the change, an unpushed commit that takes back part of the branch's own change reads as held, because the
-// local tip then equals an earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending
-// fetch, which nothing else would end.
+// prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and a
+// signal-ended read of that base is `unknown`. The newest base commit that holds the tip must also hold the change each
+// commit of the branch makes up to it, and the change since a tip confirmed on record (`holdsEveryChange`). That takes git
+// 2.40 where the branch has more than one commit past base or a confirmed tip: an older git holds nothing this way. With no
+// confirmed tip, a rewrite that drops part of the branch's own change reads as held, because the local tip then equals an
+// earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing
+// else would end.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
@@ -33,7 +34,7 @@ const { runTrees, inspect, ignoresCase, nameFold, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
 const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
 const { branchName } = require('./remote-ref.js');
-const { judgeContainment } = require('./containment.js');
+const { judgeContainment, holdsEveryChange } = require('./containment.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { parseBase } = require('./config.js');
 const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
@@ -107,26 +108,12 @@ function remoteBase(cwd, network, remote) {
   return tip;
 }
 
-// Whether `base` holds the content of `commit`. Commits past `base` that cancel each other out change nothing a content test
-// sees, so a tip holding only such commits is not held. That test starts at the fork point, from where a tip that takes back
-// part of the branch's own change looks like an earlier state of it. So where `confirmed`, the branch's confirmed remote tip,
-// is given, `base` must also hold the change from it to `commit`: merging that change into `base` leaves `base`'s tree.
+// Whether `base` holds the content of `commit` with every change the branch made on the way to it, the one since
+// `confirmed`, the branch's confirmed remote tip, included where one is given (`holdsEveryChange`).
 function baseHolds(cwd, base, commit, confirmed) {
   const judged = judgeContainment(cwd, base, commit, null);
   if (judged.unread) fail(`git ${judged.unread.verb} was ended by signal ${judged.unread.signal}`);
-  if (judged.verdict !== 'contained') return false;
-  const read = (args) => {
-    const result = answered(args[0], args, cwd);
-    if (result.status !== 0 && result.status !== 1) fail(`git cannot compare ${commit} with the base branch (${args[0]} exit ${result.status})`);
-    return result;
-  };
-  if (read(['rev-list', '--max-count=1', '--end-of-options', `${base}..${commit}`]).stdout.trim() === '') return true;
-  const fork = read(['merge-base', '--end-of-options', base, commit]).stdout.trim();
-  if (read(['diff-tree', '--quiet', fork, commit]).status !== 1) return false;
-  if (confirmed === undefined) return true;
-  // A conflict, a confirmed commit this machine lacks, and a git without `--merge-base` each prove nothing held.
-  const since = answered('merge-tree', ['merge-tree', '--write-tree', `--merge-base=${confirmed}`, '--end-of-options', base, commit], cwd);
-  return since.status === 0 && since.stdout.trim() === read(['rev-parse', '--verify', '--end-of-options', `${base}^{tree}`]).stdout.trim();
+  return judged.verdict === 'contained' && holdsEveryChange(cwd, base, commit, confirmed === undefined ? [] : [confirmed]);
 }
 
 // The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch, as

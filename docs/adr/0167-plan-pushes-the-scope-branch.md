@@ -3,7 +3,7 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which adds the main session's push at every
-handover.
+handover, and refuses a contained remote tip that may take the branch's work back (its point 8).
 
 **Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `resumed` run kind fetches
 a branch that no command had pushed yet. [ADR 0053](0053-containment-not-ancestry-decides-that-a-scope-branch-reached-base.md), whose

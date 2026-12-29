@@ -3,7 +3,8 @@
 // handover.js: the `handover` verb, which puts a run's scope branch, integration branch, and open slice branches on the
 // remote in one call (ADR 0354).
 //
-// The scope and integration branch take the push mode of `scope.js push`. An open slice branch is `slice/<scope>/<id>` of a
+// The scope and integration branch take the push mode of `scope.js push`, the second proof of a contained tip included
+// (`holdsEveryChange`). An open slice branch is `slice/<scope>/<id>` of a
 // row not at `merged` that holds a commit of its own, and `push-record.js` says which remote tip its push may replace. One
 // branch's failure keeps no other from being pushed. It then deletes the remote branch of each slice whose merge a scope or
 // integration tip it pushed holds, as `slice-merge.js` judges it (INV-0204). The
@@ -25,9 +26,9 @@ const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 const { parseArgs, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
-const { judgeContainment } = require('./containment.js');
+const { judgeContainment, holdsEveryChange } = require('./containment.js');
 const { printable } = require('./printable.js');
-const { knownTips, expectedTip, recordTips, stillAt, recordConfirmed, recordDeleted } = require('./push-record.js');
+const { knownTips, confirmedTips, expectedTip, recordTips, stillAt, recordConfirmed, recordDeleted } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLeased } = require('./branch-delete.js');
 const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
@@ -168,8 +169,9 @@ function handoverBranch(cwd, network, remote, root, base, localBase, name, local
     if (!fresh.tip) return ['push-failed', `the remote has no branch ${printable(from)} to judge its tip against`];
     if (fresh.tip !== resolveCommit(localBase, cwd)) judged = judge(fresh.tip);
   }
+  // A tip this machine neither pushed nor fetched may take the branch's work back, which the content test reads as held.
   // The lease names the exact tip judged: a remote that moved since rejects the push.
-  if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
+  if (judged.verdict === 'contained' && (confirmedTips(root).get(name) === tip || holdsEveryChange(cwd, judged.judgedBase, tip))) return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commitLines(cwd, `${judged.judgedBase}..${tip}`, `${base}..${tip}`)];
 }
 

@@ -16,7 +16,7 @@ branch.
 base's history took the branch's patch (ADR 0082) and whether a commit base gained holds the branch (ADR 0248). A
 not-contained answer against a local base refetches `<base>` from the remote and retests against the commit the
 remote's branch of that name names, the second pass (ADR 0065). `<base>` names a branch here and on the remote, or a
-commit: a tag of the branch's name answers for nothing.
+commit, such as an id or `HEAD`, which takes no second pass: a tag of the branch's name answers for nothing.
 
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
   `docs/agents/code-management.md` at the repository's top level, from any directory of it.
@@ -38,7 +38,7 @@ apart in a script:
 
 - **`base <full sha>`** names the commit judged against: the commit the refetch brought where it ran, `<base>`
   resolved otherwise.
-- **`remote <name>`** names the remote the refetch used, and **`remote none`** that no remote was named, so no refetch
+- **`remote <name>`** names the remote of the second pass, and **`remote none`** that no remote was named, so no refetch
   ran.
 - **`judged local`** or **`judged refetched`**. `refetched` means the verdict came from the retest against the fetched
   base. `local` means the refetch did not run, brought no base, or had no remote to fetch from.
@@ -183,7 +183,10 @@ as the branch of that name, never a tag:
 - **No remote branch, or a remote tip that is an ancestor of the local tip** → a plain push with an upstream set. It
   prints `pushed`.
 - **A remote tip that `## Containment` proves contained in `<base>`** → a push through `--force-with-lease` naming
-  that exact tip. It prints `overwritten`.
+  that exact tip. It prints `overwritten`. A tip this machine neither pushed nor fetched takes a second proof, because a
+  tip that takes the branch's work back reads contained: it is in base's history, or it changes something since the fork
+  point and the newest base commit that holds it also holds the change from each commit of the branch to it. Without that
+  proof it is **Any other remote tip**. The proof needs git 2.40 for a branch with more than one commit past base.
 - **Any other remote tip** → no push. It prints `refused` and the remote tip's commits that the judged base does not
   hold, the base refetched from the remote when the refetch ran. A `refused` that also prints `local <verb> no verdict`
   had no verdict: a signal ended that local read of the containment test (`## Containment`). Report it as no verdict,
