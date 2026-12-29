@@ -34,6 +34,7 @@ agent sized low would pass its effort on to every agent it dispatches without on
    Every other agent may be sized below its default, step agents and the other reviewers included.
 4. A resumed agent keeps its model and its effort. A different effort alone never ends a warm cycle.
 5. A dispatcher that sized a dispatch off the agent's default says so in one short note where it reports the result.
+   The note names both the model and the effort, a value left at its default included.
 
 ## Consequences
 
