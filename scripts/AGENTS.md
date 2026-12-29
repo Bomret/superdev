@@ -30,7 +30,7 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
-`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), and `dod-line`, `dod-tags`, `dod-check`, `dod-own`, `ci`, `prepare`,
+`suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), and `dod-line`, `dod-sync`, `dod-tags`, `dod-check`, `dod-own`, `ci`, `prepare`,
 `citations`, `collisions`, `source-set`, `push`, `discard`, `status`, `section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `merge`, `route`, and `config` each in the module of its name. `check` is `after-step-check.js`'s `verbBaseline` and `verbAfter`. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js` and `fail` from `refusal.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `deployment-doc.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes `gitCall`, `lastLine`, `shownRemote`, `boundEnded`, `pushTimeoutMs`, `CREDENTIAL_RE`, `leaseRejected`, `remoteRejection`, `remoteDeclined`, and `gitOwnText` from `push.js`. It takes `judgeContainment`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` from `remote.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `shownRemote`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote`, `isNamedRemote`, and `KEPT_EXIT` from `branch-delete.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211); its `computeInventory` is the in-process inventory `abandon apply` recomputes, and it takes `gitCall`, `lastLine`, `shownRemote`, and `boundEnded` from `push.js`, `realish` from `discard.js`, `namesBase` and `isNamedRemote` from `branch-delete.js`, `judgeContainment` from `containment.js`, `resolveRemote` from `remote.js`, and `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`: it takes `computeInventory` and `readTip` from `abandon.js`, `deleteRemote`, `namesBase`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js` (`deleteRemote` is the leased remote delete `branch delete` also runs). `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` lives in `scope.js` over `trace-log.js`'s `readRunTrace`, `jsonLine`, and `traceFlags`, its flag parser. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
 a ledger's header lines, bullets, and table rows), `refusal.js` (the refusal error `fail`), `verification.js` (`verificationCommands`,
 `verificationCommandsOf`, `prepareCommandOf`, `namedChecksOf`, `completeSelector`, `isTestPath`), `git-spawn.js` (`LOCAL_READ_TIMEOUT_MS`, `gitSpawn`, `localRead`, `refuseKilled`, `gitThrow`, `parseBranchList`, `resolveCommit`, `refResolves`, `literalEnv`, `existsAt`, `fileAt`, `listWorktrees`),
@@ -181,9 +181,10 @@ No step end, stage write, or `adopt` reaches a git remote: the run trace and the
 (ADR 0353, INV-0276), and `tests/scope-step-end.test.js` holds those cases.
 
 **Local paths** (INV-0276). `lib/local-paths.js`'s `localPathScrubber(cwd)` replaces the main checkout's path, each run's own
-worktrees under it, and the home directory with `[checkout]` and `[home]`. It matches each directory's own spelling and
-its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet, and the `dod-line` note with the
-placeholders.
+worktrees under it, and the home directory with `[checkout]` and `[home]`. It also replaces the top level of the checkout
+`cwd` lies in with `[checkout]`, so a linked worktree outside the main checkout is covered. `dod-line --adf` hands it the
+`--checkout` path as `cwd`. It matches each directory's own spelling and its dash-encoded one. `scope.js` stores every
+bullet add, the `suite waive` bullet, and each note `dod-line` and `dod-sync` write with the placeholders.
 The `dod-line` criterion and tag stay as given, so the line still pairs with the anchor's. A bullet add dedupes, and
 `deferred resolve` and `related resolve` match, with the placeholders on both sides, so a bullet stored with its path
 still matches. A `resolve` text that held a local path and ends in no date matches the bullet under any date.
@@ -814,9 +815,11 @@ A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope
 
 `dod-merge --root <run-root>` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
 `plugin/lib/dod-merge.js` (ADR 0353). The anchor decides the criteria, their order, and their tags. A line takes the verdict
-and note of the line of the existing `dod.md` it pairs with by criterion text, when exactly one line pairs and it carries a
-note. Of several that pair, those with the anchor line's tag count. Every other line stays as the anchor states it.
-`tests/scope-dod-merge.test.js` holds its cases.
+and note of the line of the existing `dod.md` it pairs with, when that line carries a note. Every other line stays as
+the anchor states it. An anchor line pairs first with the one `dod.md` line that holds its criterion and tag as written,
+whitespace runs aside. Anchor lines written alike share that line. The lines left over pair through `pairCriteria`
+(**The pairing** under `dod compare`). There a qualified tag is a tag of its own, and lines pair across differing tags only for a text that
+one line on each side carries before the first pass. `tests/scope-dod-merge.test.js` holds its cases.
 
 `interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the slice merges on the ledger's
 branch, and on a local `integration/<scope>`, that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353). The
@@ -925,20 +928,39 @@ before `dod-merge` (`references/run-init.md`). `tests/scope-dod-own.test.js` hol
 `from-md` prints an Atlassian Document Format (ADF) document for Markdown (`plugin/lib/adf-from-md.js`), and `to-md`
 prints Markdown for an ADF document, its checklist and anchor lines one per line (`plugin/lib/adf-to-md.js`). Empty
 input, input to `to-md` that is no ADF document, another subcommand, and another argument exit 1 with nothing printed on
-stdout. `tests/adf-from-md.test.js` and `tests/adf-to-md.test.js` hold their cases.
+stdout. Each module's header states the Markdown it reads or prints. `tests/adf-from-md.test.js` and
+`tests/adf-to-md.test.js` hold their cases.
+
+**The ADF module**, `plugin/lib/adf-paragraph.js` (ADR 0355, INV-0277), reads and edits the paragraphs of an ADF
+document for `dod-line --adf`, `dod-sync --adf`, and `dod-tags --adf`. A paragraph's text is its inline nodes joined: a
+text node's string, in backticks where it is `code`, a card (`inlineCard`) as its URL or, where the URL ends in
+`/browse/<key>`, as the key, a `hardBreak` as a line end, and any other node as its `text` attribute or nothing. A
+paragraph holds one line for each part between line ends. Each verb searches the paragraphs at any depth, never a
+`codeBlock`, in the section under the `Definition of Done` heading: the heading's following siblings up to the next
+heading of the same or a higher level. `dod-line` and `dod-sync` search the whole document where it has no such heading,
+and `dod-tags` refuses it. An edit changes one part of one paragraph. A code span of the new text becomes a text node
+with the `code` mark alone, no text node is empty, and every node outside the replaced text stays as it is. An edit that
+would cut a card, a mention, or a `code` node apart is refused. `parseAdf` refuses input that is no JSON, or whose root
+is no `doc` with content, and `adf to-md` reads its input through it too. `dod-tags --adf` takes no `--checkout`, and a
+tag it leaves unchanged keeps its nodes, a card included. `tests/adf-paragraph.test.js`,
+`tests/scope-dod-line-adf.test.js`, `tests/scope-dod-sync.test.js`, and `tests/scope-dod-tags.test.js` hold its cases.
 
 `dod compare --root <run-root> --component <name> --slices-file <path>` compares the anchor's owned Definition-of-Done lines
 with `<run-root>/dod.md`, in `plugin/lib/dod-compare.js`. It reads the anchor body on stdin, trims it through `dod-own`'s own
 `trimAnchor` (its refusals exit 1 with `dod-own`'s lines), and writes nothing. Each line is read by `dod-line`'s reader, then
 its criterion text is normalized on both sides: code marks and backticks, `--`, `–`, and `—` inside the text, `**`, `*`, and `_`
-emphasis, and whitespace runs. The ` — ` tag and note separators stay. Lines pair by normalized text and tag, a `scope (<component>)`
+emphasis, and whitespace runs. A `/browse/<key>` URL counts as its key. The ` — ` tag and note separators stay. Lines pair by normalized text and tag, a `scope (<component>)`
 or `docs (<component>)` tag of the run's own `--component` reading as its plain form (a foreign qualifier stays as written), and compare by note verdict (`met`, `not met`, `ceiling`, `accepted`, none, an empty note reading as none),
 never by box and never by note text: `met: A` and `met: B` read `agree`. It prints one `<verdict><TAB><tag|-><TAB><criterion>` line per owned anchor line (`agree`, `differs`,
 `unpaired anchor`, or `ambiguous` where two lines normalize alike), then per `dod.md` line no anchor line pairs an
 `unpaired dod.md` line, or `ambiguous` where two such lines normalize alike, and exits 0. A `dod.md` that is missing, unreadable, or without criterion lines refuses with `no dod.md` and exit 2,
-printing no verdict. `tests/scope-dod-compare.test.js` holds its cases. The pairing itself is `pairCriteria` in the same
-module, which `dod-sync` and `route` call too: without a `--component`, a text that exactly one line on each side carries
-pairs also where the tags differ.
+printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.
+
+**The pairing** is `pairCriteria` in the same module, which `dod-sync`, `dod-merge`, and `route` call too. Without a
+component, a text that exactly one line on each side carries pairs also where the tags differ.
+
+`dod-check`, `dod compare`, `dod-line`, `dod-open`, `dod-own`, `dod-sync`, and `dod-tags` print the store text they quote
+with no control character (INV-0216).
 
 `dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and prints the
 body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line takes the

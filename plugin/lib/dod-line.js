@@ -98,9 +98,8 @@ function collapseWhitespace(s) {
   return s.trim().replace(/\s+/g, ' ');
 }
 
-// The checklist line's leading marker prefix (the `- ` a markdown body carries, absent from the bare
-// `[ ]`/`[x]` a Jira ADF text node carries — `references/issue-tracker-jira.md`'s own text-node
-// shape), its criterion, and its tag (empty when the line carries none — the untagged shapes above).
+// The checklist line's leading marker prefix (the `- ` a markdown body carries, absent from a line of an
+// ADF paragraph), its criterion, and its tag (empty when the line carries none, the untagged shapes above).
 // Returns every plausible reading, not just one: an untagged criterion that merely ends in something
 // shaped like a tag (`- [ ] Retries capped — 3`) reads as tagged `3` under the rightmost-tag rule above,
 // so the whole-line-untagged reading is offered alongside it (triage #679's C.1) — a line matches when
