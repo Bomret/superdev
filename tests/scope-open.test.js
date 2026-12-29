@@ -403,3 +403,20 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read stops
   const named = open(f, ['--remote', 'origin']);
   assert.strictEqual(named.status, 0, `--remote is used whatever the document's state: ${named.out}${named.err}`);
 });
+
+test('#printed: the lock content and a commit subject print no control or invisible character, each line kept.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const locked = fixture();
+  fs.mkdirSync(locked.root, { recursive: true });
+  fs.writeFileSync(locked.lock, `plan ab${EVIL}c123\nstep=plan\n`);
+  const l = open(locked);
+  assert.strictEqual(l.word, 'locked', l.out);
+  assert.match(l.out, /names another session: plan abc123\nstep=plan\n/);
+  const ahead = fixture();
+  git(['checkout', '-q', '-b', BRANCH], ahead.repo);
+  commit(ahead.repo, 'work.md', 'w\n', `real ${EVIL}work`);
+  git(['checkout', '-q', 'main'], ahead.repo);
+  const n = open(ahead);
+  assert.strictEqual(n.word, 'not-contained', n.out);
+  assert.match(n.out, /real work\n/);
+});

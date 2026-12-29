@@ -21,6 +21,7 @@ const { checkRun } = require('./run-check.js');
 const { readLock: readRunLock, lockJudge } = require('./run-lock.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { preRunRecords } = require('./pre-run-lock.js');
+const { printableLines } = require('./printable.js');
 
 // Every outcome that set up nothing exits with this status, apart from the 1 a refusal exits with.
 const STOPPED_EXIT = 3;
@@ -207,8 +208,9 @@ function verbOpen(cwd, args) {
   return report({ word: outcome.word, lines: [`root ${root}`, `lock ${nonce}`] });
 }
 
+// A stop's lines can quote the lock's text and commit subjects, so the report prints through `printableLines` (INV-0216).
 function report({ word, lines, exitCode }) {
-  console.log([word, ...lines].join('\n'));
+  console.log(printableLines([word, ...lines].join('\n')));
   if (exitCode) process.exitCode = exitCode;
 }
 
