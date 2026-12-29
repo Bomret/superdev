@@ -829,6 +829,33 @@ test('dod-line: an empty or whitespace-only --match-file, --prefix-file, or --no
   assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), body);
 });
 
+test('dod-line: a refusal for no match names the line with the longest common beginning, the first of equal ones, and none where the body has no checklist line.', () => {
+  const note = writeTag('seen');
+  const refusal = (flag, text, body) => {
+    const res = rawCall(['dod-line', flag, writeTag(text), '--verdict', 'met', '--note-file', note], body);
+    assert.ok(!res.ok, text);
+    assert.strictEqual(res.out, '', text);
+    return res.err;
+  };
+  const body = [
+    '```',
+    '- [ ] the widget renders at once',
+    '```',
+    '- [ ] the gadget spins — 01',
+    '- [ ]  the   widget renders\u001b[31m — 02',
+    '- [ ] the widget rotates — 03',
+  ].join('\n');
+  // --match-file stays exact: a beginning is no match.
+  let err = refusal('--match-file', 'the widget ren', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget renders — 02'), err);
+  err = refusal('--match-file', 'the widget r', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget renders — 02'), 'the first of equal ones: ' + err);
+  err = refusal('--prefix-file', 'the   widget rotates twice', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget rotates — 03'), err);
+  err = refusal('--match-file', 'anything', '# No checklist here\n\ntext');
+  assert.ok(!err.includes('nearest'), err);
+});
+
 test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
   const ok = writeTag('x');
   const gone = path.join(fileDir, 'no-such-file');

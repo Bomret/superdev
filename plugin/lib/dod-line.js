@@ -189,6 +189,25 @@ function dodCriterionLines(text, source, verb) {
 // Store or caller text as a message on stderr shows it: one line, with no control character (INV-0216).
 const shown = (text) => printable(collapseWhitespace(text));
 
+// The checklist line whose criterion shares the longest common beginning with `wanted` (both whitespace-collapsed), the
+// first of equal ones, or null where `lines` holds no checklist line.
+function nearestLine(lines, wanted) {
+  let near = null;
+  let longest = -1;
+  for (const line of lines) {
+    for (const reading of parseDodLineReadings(line)) {
+      const criterion = collapseWhitespace(reading.criterion);
+      let shared = 0;
+      while (shared < wanted.length && criterion[shared] === wanted[shared]) shared += 1;
+      if (shared > longest) {
+        near = line;
+        longest = shared;
+      }
+    }
+  }
+  return near;
+}
+
 // The core: find the one non-fenced checklist line whose criterion equals `match.text`, or begins with it where
 // `match.prefix` is set, once both sides collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
@@ -220,7 +239,11 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
     const reading = readings.find((r) => fits(r.criterion) && tagOk(r));
     if (reading) hits.push({ index: i, reading });
   }
-  if (hits.length === 0) fail(`no checklist line matches criterion "${shown(match.text)}"`);
+  if (hits.length === 0) {
+    const near = nearestLine(masked.slice(lo, hi), wanted);
+    const named = near === null ? '' : `\nnearest line: ${shown(near)}`;
+    fail(`no checklist line matches criterion "${shown(match.text)}"${named}`);
+  }
   if (hits.length > 1) {
     const named = hits.map((h) => `\n  ${shown(lines[h.index])}`).join('');
     fail(`${hits.length} checklist lines match criterion "${shown(match.text)}" — which one to edit cannot be resolved:${named}`);
