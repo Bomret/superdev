@@ -807,6 +807,28 @@ test('dod-line: a beginning that fits several lines is refused naming each, cont
   assert.strictEqual(r.out, '- [x] Retries capped — 3 — met: seen', r.err);
 });
 
+test('dod-line: an empty or whitespace-only --match-file, --prefix-file, or --note-file is refused in every mode.', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-empty-'));
+  made.push(root);
+  const body = '- [ ] the widget renders';
+  fs.writeFileSync(path.join(root, 'dod.md'), body);
+  const good = writeTag('the widget renders');
+  for (const blank of ['', '\n', '   \n', ' \t ', 'met:  ']) {
+    const file = writeTag(blank);
+    const calls = [['--match-file', good, '--note-file', file]];
+    if (blank !== 'met:  ') calls.push(['--match-file', file, '--note-file', good], ['--prefix-file', file, '--note-file', good]);
+    for (const files of calls) {
+      for (const mode of [[], ['--line'], ['--root', root]]) {
+        r = rawCall(['dod-line', ...files, '--verdict', 'met', ...mode], body);
+        const label = `${JSON.stringify(blank)} ${files[0]} ${files[1] === file ? '' : files[2]} ${mode[0] || 'body'}`;
+        assert.ok(!r.ok, label);
+        assert.strictEqual(r.out, '', label);
+      }
+    }
+  }
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), body);
+});
+
 test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
   const ok = writeTag('x');
   const gone = path.join(fileDir, 'no-such-file');

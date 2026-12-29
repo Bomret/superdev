@@ -273,7 +273,7 @@ function prepareDodLine(args, cwd) {
   const prefix = prefixFile !== undefined;
   const matchFlag = prefix ? '--prefix-file' : '--match-file';
   const match = { text: readOptionFile(matchFlag, prefix ? prefixFile : matchFile), prefix };
-  if (!match.text) fail(`dod-line needs ${matchFlag} <path> to hold the criterion text`);
+  if (!collapseWhitespace(match.text)) fail(`dod-line needs ${matchFlag} <path> to hold the criterion text`);
   if (!DOD_VERDICTS[verdict]) {
     fail(`dod-line needs --verdict one of ${Object.keys(DOD_VERDICTS).join('|')} — got "${verdict || ''}"`);
   }
@@ -286,6 +286,8 @@ function prepareDodLine(args, cwd) {
   const unlabelled = resolvedNote.toLowerCase().startsWith(ownLabel)
     ? resolvedNote.slice(ownLabel.length).trimStart()
     : resolvedNote;
+  // A tick with no note is invalid (INV-0014).
+  if (!unlabelled.trim()) fail('dod-line needs --note-file <path> to hold the note: a tick with no note is invalid');
   // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
   // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
   const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
