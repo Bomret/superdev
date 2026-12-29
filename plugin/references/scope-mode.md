@@ -12,7 +12,7 @@ names the file that holds the sections it maps. Read a mapped section from the f
   argument`, `## What a reference names`, `## Resolving an anchor reference`, `## The scope branch`, `## The scope checkout`, `## The run lock`, `## The scope's range base`,
   `## Unattended`, `## Conducted`, `## Verification ceiling`, and `## The stage never moves backwards`.
 - **`scope-branch.md`** — `## Containment`, `## Cutting the scope branch`, `## Preparing a worktree`,
-  `## Pushing the scope branch`, `## Merged slices the branch lacks`, and `## Bringing the scope branch to base`.
+  `## Pushing the scope branch`, `## The handover`, `## Merged slices the branch lacks`, and `## Bringing the scope branch to base`.
 - **`run-state.md`** — `## The ledger` and `## Publishing run state`.
 - **`scope-findings.md`** — `## Degraded passes`, `## Unresolved defects`, `## Deferred findings`,
   `## Warm cycles`, and `## Observations`.
@@ -365,7 +365,9 @@ or start an interview command (such as `/superdev:setup` or `/superdev:plan`).
    dispatches once the cause is fixed. The run's report names the call, `scope.js degraded reset-denials`
    (`scope-findings.md`'s `## Degraded passes`).
 3. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`. A ship that afk consent started runs `scope.js step clear` instead, so carried consent never stands after its refusal (INV-0227).
-4. Stop, leaving the scope branch standing and unshipped.
+4. Hand the run over and publish its run state, where `scope-branch.md`'s `## The handover` names the step, in its **The
+   order at a step's end**. A step agent leaves both to the main loop.
+5. Stop, leaving the scope branch standing and unshipped.
 
 Both store writes are best-effort: a failed write is logged, and the block still holds.
 
@@ -389,7 +391,8 @@ standing answer that section's stops write, and it makes a relayed stop at each 
 1. A command whose step stands runs `scope.js step block` before the stop, per `run-state.md`'s `## The ledger`.
 2. Write no blocked status and no block comment to the slice store (INV-0223). The slice and the scope anchor keep
    their status.
-3. Print `conducted: question <one-line question>` as the session's last line, naming what the operator must decide,
+3. Hand the run over and publish its run state, as `## Unattended`'s **Blocking** step 4 states.
+4. Print `conducted: question <one-line question>` as the session's last line, naming what the operator must decide,
    and stop. The scope branch stays standing and unshipped.
 
 **An outside wait.** Applies to a conducted command that waits on anything outside the run: a lock, another session, or a
@@ -425,9 +428,9 @@ The stop denies every call of a step agent and of every worker beneath it at onc
 pass whatever their text. Close the step as a relayed stop closes it, in its steps 1 and 2, and print
 `conducted: stopped` as the session's last line. Write no blocked status and no store comment (INV-0223). A review's
 `scope.js reviewed clear` runs before its `step block`. Tick no criterion and record no review from the partial report
-of a subagent the stop denied. Run no `push`, `abandon`, `discard`, or `publish`: the stop closes the step and does
-nothing else. No process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are
-all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.
+of a subagent the stop denied. Run no `push`, `handover`, `abandon`, `discard`, or `publish`: the stop closes
+the step and does nothing else. Print the line `scope-branch.md`'s **No handover** states above the last line. No
+process signal, stdin write, or cross-session message carries a stop (INV-0239): the hook's denials are all of it. The anchor's `## Run state` stays as it was until the resumed session's exit publishes.
 
 **The run lock.** Applies to every conducted command, at its lock write or its lock refresh alike. It writes the
 content as `conducted <session id>`, the session id its command's `--conducted` concept names. A refresh that finds no
@@ -436,7 +439,7 @@ lock creates none.
 **Resuming.** Applies to a conducted session the conductor resumes, with the operator's answer, `conducted: resync`, or `conducted: continue` as the prompt.
 
 1. Read `<run-root>/run.lock`. Any content other than exactly `conducted <own session id>`, an absent lock included,
-   means the run was taken over: make a relayed stop without its step 1 saying so, and write nothing.
+   means the run was taken over: make a relayed stop without its steps 1 and 3 saying so, and write nothing.
 2. The prompt `conducted: resync` asks for the anchor sync alone: run it per `dod-ticks.md`'s `## Pairing dod.md with
    the anchor`, then print `conducted: completed <stage>`.
 3. The prompt `conducted: continue` follows a `conducted: waiting` end, a `conducted: stopped` end the operator

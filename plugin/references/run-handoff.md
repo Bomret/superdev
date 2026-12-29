@@ -50,23 +50,27 @@ controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN
 - **An unmet result** → leave the line unticked with its reason. It never blocks this handoff.
 
 **Set the stage to `merged`.** Applies once the handoff pass is done. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
-stage set merged --root <run-root>`. This stage write is the run's closer. Run `skills/implement/SKILL.md`'s **The
-tick sync**, then publish the snapshot, the run's one publish, per `run-state.md`'s `## Publishing run state`.
+stage set merged --root <run-root>`. This stage write is the run's closer. Run these in order after it:
+
+1. `skills/implement/SKILL.md`'s **The tick sync**.
+2. The final handover, per `scope-branch.md`'s `## The handover`.
+3. The run's one publish of the snapshot, per `run-state.md`'s `## Publishing run state`.
 
 **Leave the run standing.** Applies at the end of the run. Keep the scopetree and `<run-root>/run.lock`, and leave the
 anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superdev:submit-pr` work in the scope checkout
 you leave, and `/superdev:wrap-up` takes the run down.
 
 **Report.** Applies to the run's report. Name the scope branch, the slice count, the commit range, the full run's
-result or that none ran, each failing test a slice named as inherited, and each slice whose progress log holds the line
-`fix-cycle count lost`.
+result or that none ran, each failing test a slice named as inherited, each slice whose progress log holds the line
+`fix-cycle count lost`, and each branch the final handover did not push (`scope-branch.md`'s **The report of a
+handover**).
 
 **Resolve the next command.** Applies to every exit of the handoff. Compute `BASE`, the scope's range base, with
 `scope.js base resolve --branch <branch> --base <base> --root <run-root>` (`scope-mode.md`'s `## The scope's range
 base`; `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`). The next command is `/superdev:review
 <BASE-sha>..<branch>` with the real commit substituted, for every scope whatever its slice types.
 
-**Start the review.** Applies once every slice is on the scope branch and this handoff's closer and publish ran, on a
+**Start the review.** Applies once every slice is on the scope branch and this handoff's closer, handover, and publish ran, on a
 chain start that `response-shapes.md`'s `## The chain start` allows. Dispatch the `superdev:review-step` agent through
 `step-dispatch.md`, with `start:` `chained`, `<scope-slug>`'s run root and scopetree, the resolved range as `arguments:`, and this run's
 posture, and call no Skill tool. A dispatched review leaves this command nothing to print, and its marker decides what

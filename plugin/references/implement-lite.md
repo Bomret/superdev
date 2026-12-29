@@ -128,6 +128,9 @@ status too, skipping `in-review`.
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
 
+**The handover after a slice.** Applies to every slice once its `merged` write is in. Make a plain handover per
+`scope-branch.md`'s `## The handover`.
+
 **A `behavior` slice's range.** Applies to every `behavior` slice. Its `merged` write carries
 `--range <base>..<tip>`, both full commits: `<base>` the scope branch's tip before the slice's first commit, `<tip>`
 `git rev-parse HEAD` once the slice's last commit is in.

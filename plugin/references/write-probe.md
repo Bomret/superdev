@@ -57,9 +57,9 @@ End the stop by its posture:
 
 - **Attended and chained** → end on the Next block (`response-shapes.md`'s `## The Next block`) with a `Blocked:`
   line carrying the refusal. The fence holds the same command, to run from `<main>`.
-- **`--unattended`** → block as `scope-mode.md`'s `## Unattended` blocks, without its **Blocking** steps 1 to 3: print
+- **`--unattended`** → block as `scope-mode.md`'s `## Unattended` blocks, without its **Blocking** steps 1 to 4: print
   the same Next block and stop.
-- **`--conducted`** → make the relayed stop of `scope-mode.md`'s `## Conducted` without its step 1. The question names
+- **`--conducted`** → make the relayed stop of `scope-mode.md`'s `## Conducted` without its steps 1 and 3. The question names
   the command to run from `<main>`.
 - **A step agent** → write the `Blocked:` line, then end `step: question <line>` on a conducted run and
   `step: done <stage>` otherwise (`step-dispatch.md`'s `## The marker`).

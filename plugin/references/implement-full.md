@@ -170,6 +170,10 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    <run-root>`.
 3. **Per slice, when the implementer returns.**
 
+   **The handover at a return.** Applies to every return of a `superdev:implementer`, whatever its status: a build, a
+   re-dispatch, a slice fix, and a sweep fix. Make a plain handover per `scope-branch.md`'s `## The handover` once the
+   after-step check has run.
+
    **The status.** Applies to every implementer report.
    - **DONE** → go on.
    - **DONE_WITH_CONCERNS** → address real concerns first.
@@ -287,6 +291,10 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    message once the slice branch is gone, and prints `merged <id>` for each one. Output with no `merged <id>` for the
    slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
    slice in the run's report, with the interfaces its progress log holds, and go on.
+
+   **The handover after a landed slice.** Applies after every slice merge, a tiny slice's and the
+   integrate-and-verify slice's included, once **Clean up and record** and the tick have run. Make a plain handover per
+   `scope-branch.md`'s `## The handover`.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge

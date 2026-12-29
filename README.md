@@ -211,6 +211,33 @@ when the merge may already have landed.
 An unattended run and a conducted run do not read an approval in your own words. A superdev release without this feature
 ignores a withdrawal, so do not continue a run on such a release after you withdrew an approval.
 
+### What a run pushes
+
+A run pushes its unfinished work to the remote that `docs/agents/code-management.md` names. The push covers the scope
+branch, each slice branch in progress, and the integration branch where the run has one. superdev pushes at these points:
+
+- An implementer returns.
+- A slice lands.
+- Implement, a scope review, or a documentation pass ends or stops.
+- A scope review or a documentation pass asks you a question.
+
+A stop that you order in a conductor session pushes nothing. Plan, submit-pr, and ship also push the scope branch.
+
+Know these effects before you start a run:
+
+- **Readers.** Everyone who can read the remote can read the unfinished work. On a public repository, that is everyone.
+- **Continuous integration.** Each push can start the jobs that the host runs on a branch or a pull request.
+- **Approvals.** superdev also pushes the scope branch while its pull request is open. A host that is set to dismiss
+  approvals on a new commit then drops the approvals the pull request has.
+- **A merge on the host.** The scope branch can hold commits that no review has covered. `scope.js merge` refuses such a
+  commit, but superdev does not guard a merge that a person or an auto-merge makes on the host. Only the host's
+  branch protection can prevent that merge.
+
+A push that fails stops nothing. The step's report names the branch, the reason, and the `git push` command to run by
+hand. After a timeout or an unreachable remote, superdev waits until the step ends, and then tries once more. The key
+`code-host.pushTimeoutMs` in `.superdev/info.json` sets the time that all pushes at one point share, 60 seconds by
+default.
+
 ### Running afk
 
 `/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while

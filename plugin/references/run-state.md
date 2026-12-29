@@ -206,7 +206,10 @@ command made.
 - An exit a command reaches with no closer after such a write publishes at that exit.
 - Implement also publishes right after its entry writes `**Stage:** implementing`.
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch.
-- A command that made none of these writes publishes nothing.
+- An exit that makes a final handover publishes after it (`scope-branch.md`'s **The order at a step's end**).
+- The main loop publishes for a review step and a document step, once each return that ends the step, whatever the step
+  wrote (`step-dispatch.md`'s **The step's handover**).
+- Any other command that made none of these writes publishes nothing.
 - Each command names where its publish runs.
 - `plan-contract.md` → *Run state* owns what a **snapshot** is.
 

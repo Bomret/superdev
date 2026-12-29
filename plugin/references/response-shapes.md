@@ -87,7 +87,9 @@ or Next block carries and the failure rules `step-dispatch.md`'s `## The marker`
 **How it starts.** Applies to every start. Run these steps in order, as the first action of the closing, ahead of any
 `mcp__ccd_turn__wrap_up` call and of any closing text, and with no question first:
 
-1. The starter closes its own step, with `step clear` or the stage write its skill names, then publishes its run state.
+1. The starter closes its own step, with `step clear` or the stage write its skill names. Implement then makes its
+   handover and publishes its run state. After a review or document step the main loop does both (`step-dispatch.md`'s
+   **The step's handover**), and every other step publishes its own run state.
 2. The main loop dispatches the successor's `superdev:<step>-step` per **A start by dispatch**, with the arguments
    the Next block would print, the posture tokens taken out of `arguments:` and the starting run's posture as
    `posture:`, per `step-dispatch.md`'s **The dispatch prompt**.
