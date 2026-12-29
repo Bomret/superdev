@@ -52,8 +52,8 @@ working tree. Quote the refusal's reason, name the resolved `<main>`, and name t
 from a session whose working directory is `<main>`. Name no desktop-app menu or setting.
 
 **The stop.** Applies to a command that probes at its start. Make no further write under the main working tree except
-the removal of the pre-run lock and `<run-root>/pushed-tips.json`, which the main session's handover writes after a
-review or document step's return. Run no step closer, and write no status, label, claim, or comment to the slice store.
+two: the removal of the pre-run lock, and the write of `<run-root>/pushed-tips.json` by the main session's handover after
+a review or document step's return. Run no step closer, and write no status, label, claim, or comment to the slice store.
 End the stop by its posture:
 
 - **Attended and chained** → end on the Next block (`response-shapes.md`'s `## The Next block`) with a `Blocked:`
