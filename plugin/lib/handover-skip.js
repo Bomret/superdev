@@ -9,7 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const at = (root) => path.join(root, 'handover-skipped');
+const HANDOVER_SKIPPED = 'handover-skipped';
+const at = (root) => path.join(root, HANDOVER_SKIPPED);
 
 const skipped = (root) => fs.existsSync(at(root));
 
@@ -27,4 +28,4 @@ function clearSkip(root) {
   } catch { /* the step's `--final` call tries whatever the record says */ }
 }
 
-module.exports = { skipped, recordSkip, clearSkip };
+module.exports = { HANDOVER_SKIPPED, skipped, recordSkip, clearSkip };
