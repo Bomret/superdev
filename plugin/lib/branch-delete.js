@@ -12,6 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { printable } = require('./printable.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -68,7 +69,7 @@ function verbBranchDelete(cwd, args) {
   const trackingTip = trackingRef ? resolveCommit(trackingRef, cwd) : null;
   const judgedRef = localTip ? localRef : trackingTip ? trackingRef : null;
   if (!judgedRef) {
-    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].join('\n'));
+    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].map(printable).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }

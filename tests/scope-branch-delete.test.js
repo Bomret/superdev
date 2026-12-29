@@ -452,3 +452,9 @@ test('an unreadable code-management.md refuses with no --remote, deleting nothin
   assert.strictEqual(named.status, 0, named.err);
   assert.strictEqual(named.lines.remote.word, 'deleted', `--remote is used whatever the document's state: ${named.out}`);
 });
+
+test('#nothing-to-judge-printed: a branch name from the ledger prints no control or invisible character.', () => {
+  const f = fixture({ ledger: '# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** feat/x\u001b[31m\u009b\u200by\n' });
+  const r = del(f);
+  assert.strictEqual(r.out, 'nothing-to-judge feat/xy\nneither refs/heads/feat/xy nor refs/remotes/origin/feat/xy is present\nnothing deleted\n', r.err);
+});
