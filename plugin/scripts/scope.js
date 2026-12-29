@@ -696,7 +696,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note','--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note', '--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
@@ -754,7 +754,7 @@ function main() {
   const ciWait = argv[0] === 'ci' && argv.includes('--wait');
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
-  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) ||isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
+  const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
   // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
   const settle = (e) => {
     if (e.isRefusal) {

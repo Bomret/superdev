@@ -253,8 +253,7 @@ test('dod-line replaces a path in the note alone, in each of its modes, from the
   const scopetree = path.join(R[1], 'scopetree');
   execFileSync('git', ['worktree', 'add', '-q', '--detach', scopetree], { cwd: checkout });
   for (const cwd of [checkout, scopetree]) {
-    const paragraph = (value) => ({ type: 'text', text: value });
-    const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [paragraph(line.slice(2))] }] };
+    const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [{ type: 'text', text: line.slice(2) }] }] };
     const written = JSON.parse(ok([...args, '--adf', '--checkout', cwd], JSON.stringify(doc), cwd)).content[0].content;
     assert.strictEqual(written.map((n) => n.text).join(''), judged.slice(2), '--adf');
     assert.strictEqual(ok(args, line + '\n', cwd), judged + '\n', 'body');

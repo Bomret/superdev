@@ -131,7 +131,7 @@ function escapeLine(text) {
 }
 
 // What a literal line leaves out, because the edit verbs do not read it: a link's address, and the text of a node
-// that carries it in no \`text\` attribute, such as a date.
+// that carries it in no `text` attribute, such as a date.
 function unreadOf(nodes) {
   const found = new Set();
   for (const node of nodes) {
@@ -193,14 +193,14 @@ function joined(blocks, tight = () => false) {
   return out;
 }
 
-// A line of a code block, fences included, holds its indentation apart in \`column\`: whether it prints is decided on the
+// A line of a code block, fences included, holds its indentation apart in `column`: whether it prints is decided on the
 // sum of all of it. A quote or a table row prefixes the line, which ends that.
 const codeLine = (text) => ({ ...line(text), column: 0 });
 const isCode = (l) => l?.column !== undefined;
 const indented = (l, columns) =>
   isCode(l) ? { ...l, column: l.column + columns } : line(l.text && ' '.repeat(columns) + l.text, l.literal);
 const fullText = (l) => (l.text && l.column ? ' '.repeat(l.column) + l.text : l.text);
-// Past three columns \`fenceOpener\` takes no fence, and the code would read as lines of the text.
+// Past three columns `fenceOpener` takes no fence, and the code would read as lines of the text.
 const printedText = (l) => (l.column > 3 ? l.text : fullText(l));
 const bare = (marker) => (marker === '- ' ? '+' : marker.trimEnd());
 

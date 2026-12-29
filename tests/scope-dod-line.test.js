@@ -789,6 +789,7 @@ test('dod-line: an empty or whitespace-only --match-file, --prefix-file, or --no
         const label = `${JSON.stringify(blank)} ${files[0]} ${files[1] === file ? '' : files[2]} ${mode[0] || 'body'}`;
         assert.ok(!r.ok, label);
         assert.strictEqual(r.out, '', label);
+        assert.ok(r.err.includes(`needs ${files[files.indexOf(file) - 1]} <path> to hold`), `${label}: ${r.err}`);
       }
     }
   }

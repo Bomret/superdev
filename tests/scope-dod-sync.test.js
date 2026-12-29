@@ -304,4 +304,7 @@ test('A note naming the checkout or the home directory is written with a placeho
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(!r.stdout.includes(os.homedir()), r.stdout);
   assert.strictEqual(r.stdout, body('- [x] one — 01 — met: see [home]/log'));
+  const adf = cli(['dod-sync', '--root', root, '--adf'], JSON.stringify(adfDoc(p('[ ] one — 01'))));
+  assert.strictEqual(adf.status, 0, adf.stderr);
+  assert.deepStrictEqual(JSON.parse(adf.stdout), adfDoc(p('[x] one — 01', ' — met: see [home]/log')));
 });

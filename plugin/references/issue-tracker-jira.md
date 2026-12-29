@@ -100,7 +100,6 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 
   - **The directory variable.** The sequence never sets `tmp_dir`, so the trap removes the directory this shell
     created and nothing else.
-
   - **One sequence** is every step that uses its files: the reads before a write, the payload build, the send, the
     read of a rejected write's answer, and the read-back. A retry is a new sequence that builds its files again.
   - **File names** are relative and ASCII, such as `p=payload.json`, so a program's argument stays ASCII on

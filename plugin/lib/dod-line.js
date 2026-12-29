@@ -406,5 +406,5 @@ function dodLineHasNote(line) {
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE,DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };
