@@ -36,12 +36,13 @@ const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
+const { printable } = require('./printable.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
 const sha = (data) => crypto.createHash('sha256').update(data).digest('hex');
 // A subject or mark on an item line holds no tab or line break.
-const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]/g, '?');
+const clean = (s) => printable(String(s).replace(/[\u0000-\u001f\u007f]/g, '?'));
 
 function localCall(args, cwd) {
   return localRead(args, cwd, { env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] });

@@ -26,6 +26,7 @@ const { verbDegraded } = require('./ledger-records.js');
 const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { drivePath } = require('./drive-path.js');
+const { printable } = require('./printable.js');
 
 const BASELINE_DIR = 'after-step';
 const SCOPE_JS = path.join(__dirname, '..', 'scripts', 'scope.js');
@@ -341,7 +342,8 @@ function verbAfter(root, dispatch, session) {
   for (const b of bullets) verbDegraded(root, 'add', b);
   if (notChecked !== null) console.log(`not checked ${notChecked}`);
   else if (!bullets.length) console.log(`clean ${dispatch}`);
-  else console.log(printed.join('\n'));
+  // A ref name or a session name is outside text, so each printed line passes `printable` (INV-0216).
+  else console.log(printed.map(printable).join('\n'));
 }
 
 module.exports = { verbBaseline, verbAfter, oneLine };

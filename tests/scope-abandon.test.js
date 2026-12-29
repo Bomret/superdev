@@ -1105,3 +1105,12 @@ test('no code-management.md and no --remote keeps the no-remote inventory: no re
   assert.strictEqual(r.status, 0, r.err);
   assert.strictEqual(find(r, 'scope-remote'), undefined);
 });
+
+test('a branch name prints in the inventory with no control or invisible character', () => {
+  const f = fixture();
+  git(['branch', `slice/${SCOPE}/x\u009b\u200by`, BRANCH], f.repo);
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.ok(find(r, 'slice-branch', `slice/${SCOPE}/xy`), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});

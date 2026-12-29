@@ -604,3 +604,13 @@ test('an MSYS-spelled cwd matches its worktree on win32', { skip: process.platfo
   f.after('w1');
   assert.match(clauseOf(f), /^other sessions live in this repository: `msys` in `[^`]+`$/);
 });
+
+test('a session name prints with no control or invisible character', () => {
+  const f = fresh();
+  f.sessions([{ sessionId: MAIN, cwd: f.repo }, other(S1, f.repo, 'na\u009b\u200bme')]);
+  f.baseline('t7');
+  stray(f);
+  const r = f.after('t7');
+  assert.match(r.stdout, /`name` in `/);
+  assert.doesNotMatch(r.stdout, /[\u009b\u200b]/);
+});
