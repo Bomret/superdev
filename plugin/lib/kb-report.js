@@ -4,7 +4,8 @@
 
 // A page's body never appears here — every line names a filename/title/reason, never stdout a
 // backend returned. Outside text passes through
-// `lib/printable.js` (INV-0216): reason, title, fix, and kept through `printable`, filename and parent through `visible`.
+// `lib/printable.js` (INV-0216): reason, title, fix, and kept through `printable`,
+// scope, backend, filename, and parent through `visible`.
 const { printable, visible } = require('./printable.js');
 function renderReport(scope, backendKind, results, unmerged = false) {
   const lines = [`scope: ${visible(scope)}`, `backend: ${visible(backendKind)}`];

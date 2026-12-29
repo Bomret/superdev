@@ -19,7 +19,7 @@ const path = require('path');
 // verification readers, the git spawn, the containment test, the main-working-tree resolver, the run
 // trace reader and writer, the collision finder, the verbs themselves, and the usage text. This file keeps the
 // CLI switch, the verbs `root`, `trace`, and `collisions`, and the exports.
-// Only the refusal helper, the ledger primitives, and the trace writer load at startup, because every verb's path may
+// Only the refusal helper, the printable filter, the ledger primitives, and the trace writer load at startup, because every verb's path may
 // reach them. Each other module loads when a verb that uses it runs, through its accessor below, so a verb pays the
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
