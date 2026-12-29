@@ -121,6 +121,33 @@ test('With a component, lines of another component are byte-identical, unreporte
   assert.match(own.stderr, /judged on the anchor alone\tscope\textra\n.*judged on the anchor alone\t#5\tmore\n/);
 });
 
+test('dod compare, dod-sync, and route give the same pairs for the same input with --component.', () => {
+  const slicesFile = path.join(dir, 'slices.txt');
+  fs.writeFileSync(slicesFile, 'API-1 web\n');
+  // [dod.md line's criterion and tag, the anchor's lines, whether they pair]
+  const table = [
+    ['the a - b — API-1', ['the `a` – **b** — API-1'], true],
+    ['r — scope', ['r — scope (web)'], true],
+    ['r — scope', ['r — scope (api)'], false],
+    ['moved — API-1', ['moved — API-2'], false],
+    ['twice — API-1', ['twice — API-1', 'twice — API-1'], false],
+  ];
+  for (const [dodLine, anchorLines, pairs] of table) {
+    const root = runRoot([`- [x] ${dodLine} — met: a`]);
+    const anchor = body(...anchorLines.map((l) => `- [ ] ${l}`));
+    const run = (...args) => cli([...args, '--root', root, '--component', 'web'], anchor);
+    const compared = run('dod', 'compare', '--slices-file', slicesFile);
+    const synced = run('dod-sync');
+    const routed = run('route');
+    assert.deepStrictEqual(
+      [/^(agree|differs)\t/m.test(compared.stdout), synced.status === 0, !routed.stdout.includes('hand-sync')],
+      [pairs, pairs, pairs],
+      `${dodLine} | ${anchorLines}: ${compared.stderr}${synced.stderr}${routed.stderr}`
+    );
+    assert.deepStrictEqual([compared.status, routed.status], [0, 0]);
+  }
+});
+
 // The exit status and stdout of a process whose stdin nobody writes to or closes, so a verb that reads it first never exits.
 // The ceiling only turns that hang into a failure.
 const withOpenStdin = (args) => new Promise((resolve, reject) => {
@@ -172,5 +199,5 @@ test('A note naming the checkout or the home directory is written with a placeho
   const r = cli(['dod-sync', '--root', root], body('- [ ] one — 01'));
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(!r.stdout.includes(os.homedir()), r.stdout);
-  assert.match(r.stdout, /- \[x\] one — 01 — met: see .*log/);
+  assert.strictEqual(r.stdout, body('- [x] one — 01 — met: see [home]/log'));
 });

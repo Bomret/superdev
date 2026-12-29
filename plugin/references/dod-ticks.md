@@ -248,12 +248,15 @@ stays as it is. A `dod.md` line whose note is empty counts as not judged.
 
 - **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
   no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
-  carries those lines.
+  carries those lines. With a Repository component, a line judged on the anchor alone whose slice refs `dod.md` never
+  carries reads as a sibling repository's, so the verb does not name it.
 - **Nothing to write.** The stderr line `dod-sync: nothing to write` ends the sync with no store edit, no read-back, and
   no failure report. Judge by that line, never by the status 3 of the edit chain, which another command of the chain can
   end with too.
 - **The read-back** looks for each judged line as the verb wrote it.
 - **A failed or rejected edit** is reported once and stops nothing. The sync writes no stage and no step.
+
+These commands run the sync:
 
 - **`/superdev:implement`** runs it when it ends or stops (`skills/implement/SKILL.md`'s **The tick sync**).
 - **The scope review** runs it at entry, before its first dispatch of `final-reviewer`, at every stage it accepts,
