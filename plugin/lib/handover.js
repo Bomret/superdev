@@ -262,6 +262,9 @@ function handoverSlice(cwd, network, remote, root, name, local) {
   return outcome;
 }
 
+// A branch name as one word of a hand command: git allows shell syntax such as `;` or `$` in it, so any name with such a character is quoted.
+const shellWord = (name) => (/^[\w./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'\\''`)}'`);
+
 function verbHandover(cwd, args) {
   const { root, remote: given, base } = parseArgs(args, 'handover', ['--root', '--base']);
   const ledger = readLines(root);
@@ -312,7 +315,7 @@ function verbHandover(cwd, args) {
     for (const line of details) console.log(`  ${line}`);
     if (word === 'pushed' || word === 'overwritten') done++;
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
-    else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${name}`);
+    else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);
   }
   if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }

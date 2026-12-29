@@ -635,6 +635,17 @@ for (const [taken, before] of [[true, 'recorded'], [false, 'recorded'], [true, '
   });
 }
 
+test('#slice-hand-command: a slice id holding shell syntax is one quoted word of the hand command.', () => {
+  const f = fixture();
+  slices(f, { '01;echo$IFS\'x': 'in-progress' });
+  const name = `slice/${SCOPE}/01;echo$IFS'x`;
+  commitOn(f, name, 'one.md', BRANCH);
+  hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), 'exit 1');
+  const r = handover(f);
+  assert.ok(r.lines.includes(`hook-refused ${name}`), r.out + r.err);
+  assert.ok(r.out.includes(`run by hand: git push -u origin 'slice/${SCOPE}/01;echo$IFS'\\''x'\n`), r.out);
+});
+
 // The run root where `init` puts it, under the repository's own `.superdev/`, which no fixture commit takes in.
 function underSuperdev(f) {
   const root = path.join(f.repo, '.superdev', 'scopes', SCOPE);
