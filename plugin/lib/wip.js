@@ -109,6 +109,13 @@ function inspect({ dir, branch, expected }) {
   }
 }
 
+// Whether two names that differ only in letter case are one file in the worktree `dir`, by the setting git itself compares them
+// with, or null where git gave no answer (INV-0009). Git exits 1 where the setting is absent.
+function ignoresCase(dir) {
+  const r = localRead(['config', '--type=bool', '--get', 'core.ignorecase'], dir);
+  return r.status === 0 ? r.stdout.trim() === 'true' : r.status === 1 ? false : null;
+}
+
 function verbWip(cwd, root) {
   for (const tree of runTrees(cwd, root)) {
     const { paths, reason } = inspect(tree);
@@ -202,8 +209,12 @@ function verbWipCommit(cwd, root, args, stdin) {
   refuse(named.filter((p) => p.kind === 'credential'), 'a new file whose name marks a credential or key');
   // Git lists a repository inside the worktree as one untracked directory, and would commit none of its files.
   refuse(named.filter((p) => p.path.endsWith('/')), 'a repository of its own');
-  // A file where a directory was, or the reverse, removes the tracked paths it replaces, so the call names those too.
-  const replaces = (p, gone) => p.path.startsWith(`${gone.path}/`) || gone.path.startsWith(`${p.path}/`);
+  // A file where a directory was, or the reverse, removes the tracked paths it replaces, so the call names those too. Git's index
+  // compares them with their letter case, and would keep both names of what is one file here.
+  const anyCase = ignoresCase(tree.dir);
+  if (anyCase === null) fail('wip commit: git gave no answer on core.ignorecase; nothing committed');
+  const fold = (p) => (anyCase ? p.toLowerCase() : p);
+  const replaces = (p, gone) => fold(p.path).startsWith(fold(`${gone.path}/`)) || fold(gone.path).startsWith(fold(`${p.path}/`));
   refuse(changed.filter((c) => c.kind === 'deleted' && !named.includes(c) && named.some((p) => p.kind !== 'deleted' && replaces(p, c))), 'a named path replaces it, so name it too');
   const { sha, unchanged, refused, notes } = commitPaths(tree.dir, named, message);
   if (unchanged) return console.log('nothing the named paths are as the branch holds them');
@@ -218,4 +229,4 @@ function verbWipCommit(cwd, root, args, stdin) {
   for (const line of notes) console.error(`wip commit: ${line}`);
 }
 
-module.exports = { verbWip, verbWipCommit, runTrees, inspect, shown };
+module.exports = { verbWip, verbWipCommit, runTrees, inspect, ignoresCase, shown };

@@ -551,7 +551,7 @@ function halfMovedTo(f, ...files) {
 }
 
 // An ignored file is no change git lists, so the switch itself has to spare it.
-for (const [name, prepare] of [
+for (const [name, prepare, otherCase] of [
   ['the scope branch moves forward', (f) => ({ body: land(f, { stage: ['merged'] }), branch: BRANCH, tree: f.scopetree, file: '02-rest.md' })],
   ['a slice branch was rewritten elsewhere', (f) => {
     git(['checkout', '-q', S2], f.b);
@@ -561,9 +561,13 @@ for (const [name, prepare] of [
   ['the worktree was left half moved', (f) => ({ body: halfMovedTo(f, 'long.md'), branch: BRANCH, tree: f.scopetree, file: '02-rest.md' })],
   ['the worktree was left half moved and the path is a directory here', (f) => ({ body: halfMovedTo(f, 'long.md', 'out'), branch: BRANCH, tree: f.scopetree, file: 'out/own.txt' })],
   ['the worktree was left half moved and the path is a directory there', (f) => ({ body: halfMovedTo(f, 'long.md', 'out/theirs.md'), branch: BRANCH, tree: f.scopetree, file: 'out' })],
+  ...[['the names differ in letter case', 'Notes.txt', 'notes.txt'], ['the directories differ in letter case', 'Out/theirs.md', 'out/theirs.md'], ['the path is a directory here in another letter case', 'Out', 'out/own.txt']]
+    .map(([name, theirs, file]) => [`the worktree was left half moved and ${name}`, (f) => ({ body: halfMovedTo(f, 'long.md', theirs), branch: BRANCH, tree: f.scopetree, file }), true]),
 ]) {
-  test(`An ignored file at a path the other machine tracks keeps its text where ${name}, and the switch ends once it is gone.`, () => {
+  test(`An ignored file at a path the other machine tracks keeps its text where ${name}, and the switch ends once it is gone.`, (t) => {
     const f = fixture();
+    // Where the file system keeps letter case, the two names are two files.
+    if (otherCase && spawnSync('git', ['config', '--get', 'core.ignorecase'], { cwd: f.a, encoding: 'utf8' }).stdout.trim() !== 'true') return t.skip('the file system keeps letter case');
     const { body, branch, tree, file } = prepare(f);
     fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), `${file}\n`);
     fs.mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
@@ -627,6 +631,19 @@ exec '${real}' "$@"
   finishes(f, body);
 });
 
+test('An untracked file at a path the other machine has as a directory is work of its own, also where its text is the start of the directory as git stores it.', () => {
+  const f = fixture();
+  const body = halfMovedTo(f, 'long.md', 'out/theirs.md');
+  const file = path.join(f.scopetree, 'out');
+  fs.writeFileSync(file, '1');
+  const r = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged merged'], r.out + r.err);
+  assert.ok(r.lines.includes('  local scopetree untracked out'), r.out);
+  assert.strictEqual(fs.readFileSync(file, 'utf8'), '1');
+  fs.rmSync(file);
+  finishes(f, body);
+});
+
 for (const [name, files] of [['alone', []], ['beside another half-written file', ['long.md']]]) {
   test(`A half-written file the worktree ignores and the other machine tracks, ${name}, is finished by the next start.`, () => {
     const f = fixture();
@@ -638,8 +655,8 @@ for (const [name, files] of [['alone', []], ['beside another half-written file',
   });
 }
 
-for (const [name, match] of [['the ignored files', '^ls-files'], ['the paths the other machine tracks', '^ls-tree']]) {
-  test(`A listing of ${name} that a signal ends leaves a half-moved worktree as it is, and the next start finishes it.`, () => {
+for (const [name, match] of [['the ignored files', '^ls-files'], ['the paths the other machine tracks', '^ls-tree'], ['the letter-case setting', '^config --type=bool --get core.ignorecase']]) {
+  test(`A read of ${name} that a signal ends leaves a half-moved worktree as it is, and the next start finishes it.`, () => {
     const f = fixture();
     const body = halfMovedTo(f, 'long.md');
     const before = state(f);

@@ -299,6 +299,22 @@ test('a path that replaces tracked files is committed only together with each of
   assert.deepStrictEqual(status(t), []);
 });
 
+test('a path that replaces a tracked file in another letter case is committed only together with it', (tc) => {
+  const f = fixture();
+  const t = f.slicetree;
+  // Where the file system keeps letter case, the two names are two files.
+  if (spawnSync('git', ['config', '--get', 'core.ignorecase'], { cwd: t, encoding: 'utf8' }).stdout.trim() !== 'true') return tc.skip('the file system keeps letter case');
+  const before = head(t);
+  fs.rmSync(path.join(t, 'gone.txt'));
+  write(t, 'Gone.txt/new.js');
+  const alone = commit(f, 'slicetrees/01', ['Gone.txt/new.js']);
+  assert.deepStrictEqual([alone.status, head(t)], [1, before], alone.out + alone.err);
+  assert.ok(alone.err.includes(': gone.txt: a named path replaces it'), alone.err);
+  const both = commit(f, 'slicetrees/01', ['Gone.txt/new.js', 'gone.txt']);
+  assert.strictEqual(both.status, 0, both.err);
+  assert.deepStrictEqual(committed(t).sort(), ['A Gone.txt/new.js', 'D gone.txt']);
+});
+
 test('a named, staged submodule commit is committed also where the submodule is set to be ignored', () => {
   const f = fixture();
   const t = f.slicetree;
