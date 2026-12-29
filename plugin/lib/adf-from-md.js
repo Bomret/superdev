@@ -99,8 +99,13 @@ function delimiter(src, at, n) {
   const right = !/\s/.test(before) && (!PUNCT.test(before) || /\s/.test(after) || PUNCT.test(after));
   const open = ch === '_' ? left && (!right || PUNCT.test(before)) : left;
   const close = ch === '_' ? right && (!left || PUNCT.test(after)) : right;
-  return { t: 'delim', ch, n, open, close };
+  return { t: 'delim', ch, n, length: n, open, close };
 }
+
+// CommonMark's "multiple of 3" rule, on the lengths the runs were written with: where one of them can both open and
+// close, a sum that is a multiple of 3 pairs only two runs that are each one.
+const ruledOut = (opener, closer) =>
+  (opener.close || closer.open) && (opener.length + closer.length) % 3 === 0 && closer.length % 3 !== 0;
 
 // `src` as tokens: text, code spans, hard breaks, delimiter runs, and links, which hold tokens of their own.
 function tokenize(src) {
@@ -208,11 +213,23 @@ function tokenize(src) {
 function marked(tokens, link) {
   const stacks = { '*': [], _: [], '~': [] };
   const edges = tokens.map(() => []);
+  // Per kind of closer, the token before which no opener fits it, so a failed search never passes an opener again.
+  const bottoms = new Map();
   tokens.forEach((token, k) => {
     if (token.t !== 'delim') return;
     const stack = stacks[token.ch];
-    while (token.close && token.n && stack.length) {
-      const opener = stack[stack.length - 1];
+    const kind = `${token.ch} ${token.open} ${token.length % 3}`;
+    while (token.close && token.n) {
+      const bottom = bottoms.get(kind) || 0;
+      let at = stack.length - 1;
+      while (at >= 0 && stack[at].k >= bottom && ruledOut(stack[at].token, token)) at -= 1;
+      if (at < 0 || stack[at].k < bottom) {
+        bottoms.set(kind, k);
+        break;
+      }
+      // The openers above the one found can close nothing any more.
+      stack.length = at + 1;
+      const opener = stack[at];
       const use = token.n >= 2 && opener.token.n >= 2 ? 2 : 1;
       const type = token.ch === '~' ? 'strike' : use === 2 ? 'strong' : 'em';
       edges[opener.k].push([type, 1]);

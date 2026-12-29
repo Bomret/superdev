@@ -84,6 +84,27 @@ test('Bold, italic, strikethrough, inline code, links, autolinks, escapes, and h
   ]);
 });
 
+test('Emphasis runs pair as CommonMark pairs them, by the multiple of 3 rule too.', () => {
+  // Each expectation is CommonMark's reading of the line, for `*` and `_`.
+  for (const [md, expected] of [
+    ['**a*b**', [t('a*b', 'strong')]],
+    ['*a**b*', [t('a**b', 'em')]],
+    ['**x-*.js**', [t('x-*.js', 'strong')]],
+    ['see **tests/scope-*.test.js** now', [t('see '), t('tests/scope-*.test.js', 'strong'), t(' now')]],
+    ['foo***bar', [t('foo***bar')]],
+    ['*foo**bar***', [t('foo', 'em'), t('bar', 'strong', 'em')]],
+    ['foo***bar***baz', [t('foo'), t('bar', 'strong', 'em'), t('baz')]],
+    ['*foo _bar* baz_', [t('foo _bar', 'em'), t(' baz_')]],
+    ['__a_ b_', [t('a b', 'em')]],
+    ['**foo*', [t('*'), t('foo', 'em')]],
+    ['*foo**', [t('foo', 'em'), t('*')]],
+    ['__foo_bar__', [t('foo_bar', 'strong')]],
+    ['_a__b_', [t('a__b', 'em')]],
+  ]) {
+    assert.deepStrictEqual(body(md), [p(...expected)], md);
+  }
+});
+
 test('Nested and mixed lists keep their nesting, their kind, and their start number.', () => {
   assert.deepStrictEqual(body('- a\n  - b\n    1. c\n- d\n\n3. e\n\n   more\n4. f\n- g'), [
     node('bulletList', li(p('a'), node('bulletList', li(p('b'), node('orderedList', li(p('c')))))), li(p('d'))),
@@ -175,6 +196,10 @@ test('Hostile input converts in linear time.', () => {
     repeated('**a '), repeated('a** '), repeated('*a_ '), repeated('~~a '), repeated('[a]('), repeated('[a](<'), repeated('[](a "'),
     repeated('!['), repeated('](x '), repeated('` a `` '), repeated('<http://'), repeated('- '), repeated('> '), repeated('| a '),
     repeated('a\n'), repeated('- a\n\n'), repeated('a|b\n'), repeated('- [ ] `a\n'), repeated('```a\n'),
+    // Openers the multiple of 3 rule refuses, under closers that find none and closers that find one below them.
+    (n) => `${'**a'.repeat(n)}${'b* '.repeat(n)}`,
+    (n) => `${'_a '.repeat(n)}${'b**c '.repeat(n)}`,
+    (n) => `*${'a**b'.repeat(n)}${'c* *d'.repeat(n)}`,
     (n) => `${'a'}${' '.repeat(n * 4)}x`,
     (n) => `# ${'#'.repeat(n * 2)} x`,
     (n) => `|${'a|'.repeat(64)}\n|${'-|'.repeat(64)}\n${'|x|\n'.repeat(n / 8)}`,
