@@ -156,6 +156,16 @@ test('another live run, this run\'s slicetree, a push -u, a fetch, and its own m
   assert.deepStrictEqual(f.bullets().filter((b) => /after-step/.test(b)), []);
 });
 
+test('a handover, its upstream section for the integration branch included, raises nothing', () => {
+  const f = fresh();
+  git(f.repo, 'branch', 'integration/demo', 'feat/demo');
+  f.baseline('d9');
+  const pushed = f.sc(['handover', '--root', f.root, '--remote', 'origin', '--base', 'main']);
+  assert.strictEqual(pushed.status, 0, pushed.stdout + pushed.stderr);
+  assert.match(git(f.repo, 'config', 'branch.integration/demo.remote'), /^origin$/, 'the handover wrote the section');
+  assert.match(f.after('d9').stdout, /^clean d9/);
+});
+
 test('a tag a fetch auto-follows raises nothing', () => {
   const f = fresh();
   git(f.repo, 'tag', 'v1');

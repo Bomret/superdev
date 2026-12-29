@@ -243,7 +243,8 @@ function baseBranchOf(main) {
 // The differences between the baseline and the state now, one string each, or `[recorded, printed]` for a worktree.
 function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
-  const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
+  // `integration/<scope>` is the run's own too: a handover pushes it and writes its upstream section (ADR 0354).
+  const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b === `integration/${r.slug}` || b.startsWith(`slice/${r.slug}/`)));
   const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
   const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ownedRef(ref);
   const short = (o) => o.slice(0, 7);

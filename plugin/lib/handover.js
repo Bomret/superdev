@@ -1,6 +1,11 @@
 'use strict';
 
 // handover.js: the `handover` verb, which puts a run's scope branch and integration branch on the remote in one call (ADR 0354).
+//
+// Each branch takes the push mode of `scope.js push`, and one branch's failure keeps no other from being pushed. The
+// verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
+// Outcomes: pushed, overwritten, refused, missing, timed-out, not-attempted, no-remote-value, config-unreadable,
+// unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It writes nothing to the run.
 
 const fs = require('fs');
 const path = require('path');
@@ -11,7 +16,7 @@ const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitOwnText } = require('./push.js');
-const { judgeContainment } = require('./containment.js');
+const { judgeContainment, unreadMark } = require('./containment.js');
 const { printable } = require('./printable.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
@@ -94,6 +99,14 @@ function pushFailure(cwd, remote, pushed) {
   return ['push-failed', `git exited ${pushed.status}`];
 }
 
+// A branch or ref spelling as the one name a comparison with base uses: without `refs/heads/`, `heads/`, or a remote's
+// prefix, and in lower case, because a case-insensitive file system resolves `Main` to `main`.
+function shortName(spelling, remotes) {
+  const prefixes = ['refs/heads/', 'heads/', ...remotes.flatMap((r) => [`refs/remotes/${r}/`, `remotes/${r}/`, `${r}/`])];
+  const prefix = prefixes.find((p) => spelling.startsWith(p));
+  return (prefix ? spelling.slice(prefix.length) : spelling).toLowerCase();
+}
+
 // The remotes `git remote` lists.
 function configuredRemotes(cwd) {
   const listed = localRead(['remote'], cwd);
@@ -136,6 +149,7 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
     // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
     const fetched = bound.call(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
     if (fetched === null || fetched.status !== 0) return networkFailure(cwd, fetched);
+    if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) return ['push-failed', 'the remote branch moved since it was read'];
   }
   if (localRead(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
   // With nothing left of the bound the local base alone judges, and no refetch runs.
@@ -149,16 +163,25 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
   if (judged.refetch && judged.refetch.status !== 0) return networkFailure(cwd, judged.refetch);
   const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
   const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
-  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits];
+  // A local read a signal ended leaves the not-contained answer no verdict: its mark sits beside the answer.
+  const unread = unreadMark(judged);
+  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits, ...(unread ? [unread] : [])];
 }
 
 function verbHandover(cwd, args) {
   const { root, remote: given, base } = parseArgs(args);
-  const branch = getHeader(readLines(root), 'Branch');
+  const ledger = readLines(root);
+  // A shipped or closed run's branches were deleted or are about to be, so a push would recreate one.
+  const stage = getHeader(ledger, 'Stage');
+  if (stage === 'shipped' || stage === 'closed') return console.log(`nothing the run is at stage ${stage}`);
+  const branch = getHeader(ledger, 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
+  const remotes = configuredRemotes(cwd);
+  if (shortName(branch, remotes) === shortName(base, remotes)) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
+  if (!remotes.length) return console.log('nothing the repository has no remote');
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
   const names = localTip(cwd, integration) ? [branch, integration] : [branch];
-  const { remote, unusable } = namedRemote(cwd, given, configuredRemotes(cwd));
+  const { remote, unusable } = namedRemote(cwd, given, remotes);
   const bound = sharedBound(cwd);
   let done = 0;
   for (const name of names) {

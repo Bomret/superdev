@@ -215,6 +215,75 @@ test('#remote-value: with no --remote the Remote: value of the code-management d
   assert.deepStrictEqual(r.lines, both, r.out + r.err);
 });
 
+for (const stage of ['shipped', 'closed']) {
+  test(`#stage-${stage}: a ${stage} run pushes nothing, so no deleted branch comes back, and exits 0.`, () => {
+    const f = fixture({ stage });
+    const r = handover(f);
+    assert.strictEqual(r.status, 0, r.out + r.err);
+    assert.strictEqual(r.out, `nothing the run is at stage ${stage}\n`);
+    for (const branch of [BRANCH, INTEGRATION]) assert.strictEqual(tip(f.origin, branch), null);
+  });
+}
+
+test('#no-remote: a repository with no remote has nothing to push and exits 0.', () => {
+  const f = fixture();
+  git(['remote', 'remove', 'origin'], f.repo);
+  const r = handover(f, { remote: null });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.strictEqual(r.out, 'nothing the repository has no remote\n');
+});
+
+const SPELLINGS = [
+  ['main', 'main'],
+  ['main', 'origin/main'],
+  ['main', 'refs/heads/main'],
+  ['refs/heads/main', 'main'],
+  ['heads/main', 'refs/remotes/origin/main'],
+  ['Main', 'main'],
+];
+SPELLINGS.forEach(([branch, base], i) => {
+  test(`#base-spelling-${i}: a ledger branch ${branch} under base ${base} is refused and nothing is pushed.`, () => {
+    const f = fixture({ branch });
+    commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
+    const before = tip(f.origin, 'main');
+    const r = handover(f, { base });
+    assert.strictEqual(r.status, 1, r.out + r.err);
+    assert.match(r.err, /never pushes base/, r.err);
+    assert.strictEqual(tip(f.origin, 'main'), before);
+    assert.strictEqual(tip(f.origin, INTEGRATION), null);
+  });
+});
+
+test('#push-flags: no push skips a hook or forces without naming the tip it replaces.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', BRANCH], f.repo);
+  const stale = tip(f.repo, BRANCH);
+  git(['merge', '-q', '--squash', BRANCH], f.repo);
+  git(['commit', '-q', '-m', 'feat: squashed (#1)'], f.repo);
+  git(['push', '-q', 'origin', 'main'], f.repo);
+  git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  const log = path.join(f.copy, 'argv.log');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then echo "$@" >> '${log}'; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const r = handover(f, { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  const pushes = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => l.split(' '));
+  assert.strictEqual(pushes.length, 2);
+  for (const argv of pushes) {
+    assert.deepStrictEqual(argv.filter((a) => a === '--no-verify' || a === '--force' || a === '-f' || a.startsWith('+')), [], argv.join(' '));
+  }
+  assert.ok(pushes[0].includes(`--force-with-lease=refs/heads/${BRANCH}:${stale}`), pushes[0].join(' '));
+});
+
+test('#missing-scope-branch: a ledger branch this repository lacks reads missing, and the integration branch is still pushed.', () => {
+  const f = fixture({ branch: 'feat/not-here' });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, ['missing feat/not-here', `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(r.status, 5);
+});
+
 test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {
   const f = fixture();
   git(['branch', '-q', '-D', INTEGRATION], f.repo);
