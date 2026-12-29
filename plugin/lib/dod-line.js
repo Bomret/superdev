@@ -73,8 +73,8 @@ const DOD_VERDICTS = {
 const DOD_NOTE_VERDICT_RE = '(?:met|not met|ceiling|accepted)';
 // A checklist line's marker and its text past `] `. The leading `- ` is optional: a markdown body
 // carries it, but a line of an ADF paragraph carries only the bracket
-// (`references/issue-tracker-jira.md`'s own shape, "a `paragraph` or `listItem` node whose
-// text begins `[ ] <criterion>`").
+// (`references/issue-tracker-jira.md`'s own shape, a `paragraph` node whose line
+// begins `[ ] <criterion>`).
 // Trailing whitespace is tolerated on either shape (an editor's or a store's own habit) and dropped
 // only where a matched line is actually rewritten — an untouched line keeps its own trailing bytes.
 // `[^\n\r]` stands for every `.`: a Unicode line or paragraph separator inside a line is text, not a line end.

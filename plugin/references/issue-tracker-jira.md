@@ -83,8 +83,29 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - **Non-ASCII text reaches `jq`** through stdin or a file, never through `--arg` or a path argument. A `jq`
   filter carries no title, body, or label.
 - **A file path is an argument** only where the program reads a file by path alone: the tick's line edit with
-  its match, note, and tag files and its checkout path, and `jq --rawfile` and `--slurpfile`. Name those files with
-  `mktemp ./sd-XXXXXXXX` and remove them afterwards.
+  its match, note, and tag files and its checkout path, the tag rewrite with its map file, and `jq --rawfile` and
+  `--slurpfile`.
+- **Temporary files.** Every call sequence here and in `docs/agents/issue-tracker-plan.md` that writes a file
+  runs in one shell call, in this form:
+
+  ```sh
+  (
+    d=$(mktemp -d) || exit 1
+    trap 'cd / && rm -rf -- "$d"' EXIT
+    trap 'exit 1' HUP INT TERM
+    cd "$d" || exit 1
+    # the call sequence
+  )
+  ```
+
+  - **One sequence** is every step that uses its files: the reads before a write, the payload build, the send, the
+    read of a rejected write's answer, and the read-back. A retry is a new sequence that builds its files again.
+  - **File names** are relative and ASCII, such as `p=payload.json`, so a program's argument stays ASCII on
+    Windows.
+  - **The checkout.** A command that needs the checkout, a file in it, or the run's local record receives its
+    absolute path, taken before the `cd`.
+  - **Output.** The sequence prints what a later step needs, such as a created `key` or a rejected write's answer,
+    because the files are gone when the shell call ends.
 - **ADF lines.** A line written into a description (an anchor line, a section heading, a checklist line)
   is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
   node plus its body nodes, a `codeBlock` for a graph.
@@ -422,10 +443,11 @@ Only the automated workflow uses this section, and it gives no permission to tic
 
 This store ticks the anchor's own checklist.
 
-**ADF node shape unverified.** The mechanics below match the **text** the automated workflow writes
-for a checklist line, a `paragraph` or `listItem` node whose text begins `[ ] <criterion>`, never a
-`taskItem`/`blockTaskItem` node. Verify the shape against your instance's stored description, and report
-a live shape that differs.
+**ADF node shape unverified.** The edit below relies on the **text** of a checklist line: a `paragraph`
+node, at any depth, a list item included, where the line starts the paragraph or follows a `hardBreak` and
+begins `[ ] <criterion>` or `[x] <criterion>`. Where the description has a `Definition of Done` heading, the
+edit reads that section alone. A `taskItem` node holds its text without a paragraph, so no line in one
+matches. Verify the shape against your instance's stored description, and report a live shape that differs.
 
 - **Set a criterion to its judged state:** write the criterion text and the note each to their own file
   through a quoted heredoc (`<<'BODY_TEXT_EOF'`), named as **Transport** states. Then edit the anchor
