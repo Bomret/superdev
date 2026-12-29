@@ -1,30 +1,56 @@
 'use strict';
 
 // dod-sync.js: the `dod-sync` verb, an anchor body brought in line with `<run-root>/dod.md` in one pass (references/dod-ticks.md).
+// The body is Markdown, or with `--adf` an ADF document it edits in place (INV-0277).
 
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, collapseWhitespace, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
+const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, judgeAdfLine, collapseWhitespace, ADF_DOD_HEADING_RE, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { printable } = require('./printable.js');
+const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines } = require('./adf-paragraph.js');
 
-// True where `text` is an Atlassian Document Format document, whose checklist lines this verb does not read.
-function isAdf(text) {
-  try {
-    return JSON.parse(text).type === 'doc';
-  } catch {
-    return false;
-  }
+// An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
+// has none; `judge(i, reading, label, note)`, which rewrites line `i`; and `print()`, the body as it then reads. Judge the
+// lines from the last to the first: an ADF edit moves the offsets of the later lines of its paragraph.
+function markdownBody(raw, scrub) {
+  // Each part keeps its own line ending, so an untouched line stays byte-identical.
+  const parts = raw.split(/(?<=\n)/);
+  const out = parts.map((p) => p.replace(/\r?\n$/, ''));
+  const masked = maskFencedLines(out, 'dod-sync input', 'synced');
+  // The `## Definition of Done` section where the body has one, as `dod-line` scopes its match.
+  const { start, end } = dodSectionRange(masked) || { start: 0, end: out.length };
+  return {
+    lines: masked.slice(start, end),
+    judge(i, { prefix, criterion, tag }, label, note) {
+      const at = start + i;
+      parts[at] = renderJudgedLine(prefix, criterion, tag, label, scrub(note)) + parts[at].slice(out[at].length);
+    },
+    print: () => parts.join(''),
+  };
 }
 
-// `dod-sync --root <run-root> [--component <name>]`, the anchor body on stdin. Every argument is checked before stdin is
+function adfBody(raw, scrub) {
+  const doc = parseAdf(raw, 'dod-sync');
+  const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
+  return {
+    lines: lines.map((l) => l.text),
+    judge: (i, reading, label, note) => judgeAdfLine(lines[i], reading, label, scrub(note)),
+    print: () => JSON.stringify(doc),
+  };
+}
+
+// `dod-sync --root <run-root> [--component <name>] [--adf]`, the anchor body on stdin. Every argument is checked before stdin is
 // read, so a bad call is refused at once. Returns the sync itself, which takes the stdin text.
 function prepareDodSync(args) {
   const root = takeRootOption(args);
   const component = takeOption(args, '--component');
+  const adfIdx = args.indexOf('--adf');
+  const adf = adfIdx >= 0;
+  if (adf) args.splice(adfIdx, 1);
   if (args.length) fail(`dod-sync takes no argument "${args[0]}"`);
   if (!root) fail('dod-sync needs --root <run-root>');
   if (component !== undefined && !component.trim()) fail('dod-sync --component needs a component name');
@@ -38,14 +64,9 @@ function prepareDodSync(args) {
       .map((d) => (parseDodLineReadings(d.line)[0].note ? d : { ...d, verdict: 'none' }));
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
-    if (isAdf(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, and the verb reads Markdown');
-    // Each part keeps its own line ending, so an untouched line stays byte-identical.
-    const parts = stdinRaw.split(/(?<=\n)/);
-    const out = parts.map((p) => p.replace(/\r?\n$/, ''));
-    const masked = maskFencedLines(out, 'dod-sync input', 'synced');
-    // The `## Definition of Done` section where the body has one, as `dod-line` scopes its match.
-    const { start, end } = dodSectionRange(masked) || { start: 0, end: out.length };
-    const anchor = masked.flatMap((line, i) => (i >= start && i < end && DOD_LINE_RE.test(line) ? [read(line, i)] : []));
+    if (!adf && isAdfDocument(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, so give --adf');
+    const body = (adf ? adfBody : markdownBody)(stdinRaw, localPathScrubber(root));
+    const anchor = body.lines.flatMap((line, i) => (DOD_LINE_RE.test(line) ? [read(line, i)] : []));
     if (!anchor.length) fail('dod-sync: the body on stdin holds no checklist line');
     const { partner, ambiguous } = pairCriteria(dod, anchor, component);
     const reports = [];
@@ -66,19 +87,16 @@ function prepareDodSync(args) {
       const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && ambiguousTexts.has(textOf(a)));
       if (alone && a.verdict !== 'none' && !foreign(a)) report('judged on the anchor alone', a);
     }
-    let written = false;
-    const scrub = localPathScrubber(root);
-    for (const [a, d] of partner) {
-      if (a.verdict === d.verdict || d.verdict === 'none') continue;
+    const differing = [...partner].filter(([a, d]) => a.verdict !== d.verdict && d.verdict !== 'none');
+    if (!differing.length) fail(`${reports.join('')}dod-sync: nothing to write`, { exitCode: 3 });
+    // From the last line to the first, as an anchor body asks.
+    for (const [a, d] of differing.sort(([x], [y]) => y.index - x.index)) {
       const [kept] = parseDodLineReadings(a.line);
       const [judged] = parseDodLineReadings(d.line);
-      const line = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, scrub(judged.note));
-      parts[a.index] = line + parts[a.index].slice(out[a.index].length);
-      written = true;
+      body.judge(a.index, kept, judged.verdict, judged.note);
     }
-    if (!written) fail(`${reports.join('')}dod-sync: nothing to write`, { exitCode: 3 });
     process.stderr.write(reports.join(''));
-    process.stdout.write(parts.join(''));
+    process.stdout.write(body.print());
   };
 }
 

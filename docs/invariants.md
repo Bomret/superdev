@@ -2126,7 +2126,7 @@ Concepts: Slice store, Scope anchor, Definition of Done (DoD), Tick
 Statement: An edit of an existing Jira description changes only the paragraphs it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
 Breaks: silently
 Check: the suites of the ADF verbs compare every untargeted node before and after an edit
-Paths: plugin/lib/dod-line.js, plugin/lib/dod-tags.js, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
+Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/references/dod-ticks.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
 
 ### INV-0278
 

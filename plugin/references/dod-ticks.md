@@ -246,6 +246,10 @@ through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scr
 verdict and the note of `dod.md`, and keeps the line's own criterion text and tag. A paired line whose verdict agrees
 stays as it is. A `dod.md` line whose note is empty counts as not judged.
 
+- **A body that is a structured document** → the producer is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync
+  --adf --root <run-root>` (INV-0277). It runs once on the whole document and writes every differing line in that run.
+  It also replaces a store document's edit of one line.
+
 - **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
   no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
   carries those lines. With a Repository component, a line judged on the anchor alone whose slice refs `dod.md` never

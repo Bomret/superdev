@@ -148,6 +148,87 @@ test('dod compare, dod-sync, and route give the same pairs for the same input wi
   }
 });
 
+const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
+const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
+const node = (type, ...content) => ({ type, content });
+const heading = (level, t) => ({ type: 'heading', attrs: { level }, content: [text(t)] });
+const card = (url) => ({ type: 'inlineCard', attrs: { url } });
+const br = { type: 'hardBreak' };
+const adfDoc = (...content) => ({ type: 'doc', version: 1, content: [heading(2, 'Definition of Done'), ...content] });
+const syncAdf = (document, dodLines, ...flags) => sync(JSON.stringify(document), dodLines, '--adf', ...flags);
+
+test('With --adf, several differing lines are rewritten in one call and every other node is deep-equal.', () => {
+  const others = () => [
+    p({ type: 'mention', attrs: { id: 'a1', text: '@Ann' } }, ' please look'),
+    { type: 'panel', attrs: { panelType: 'info' }, content: [p('careful')] },
+    node('table', node('tableRow', node('tableCell', p('cell')))),
+    { type: 'somethingNew', attrs: { x: 1 } },
+  ];
+  const r = syncAdf(
+    adfDoc(...others(), node('bulletList', node('listItem', p('[ ] one — 01'))), p('[x] two — 02', ' — met: old'), p('[ ] three — 03')),
+    ['- [x] one — 01 — met: tests pass', '- [ ] two — 02 — not met: red', '- [ ] three — 03']
+  );
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(
+    JSON.parse(r.stdout),
+    adfDoc(...others(), node('bulletList', node('listItem', p('[x] one — 01', ' — met: tests pass'))), p('[ ] two — 02', ' — not met: red'), p('[ ] three — 03'))
+  );
+});
+
+test('With --adf, a line split into several text nodes or holding a card pairs, and so does each line of one paragraph.', () => {
+  const lines = (first, second, third) => adfDoc(
+    p('[', first, '] the ', text('scope.js', 'code'), ' verb ', text('runs', 'strong'), ' — 01', ...(first === 'x' ? [' — met: a'] : [])),
+    p('[', second, '] ', card('https://example.test/browse/ABC-1'), ' is done', ...(second === 'x' ? [' — met: b'] : []), br,
+      '[', third, '] ', card('https://example.test/browse/ABC-2'), ' is done', ...(third === 'x' ? [' — met: `c` holds'] : []))
+  );
+  const want = lines('x', 'x', 'x');
+  // The note's code span is a node of its own.
+  want.content[2].content.splice(-1, 1, text(' — met: '), text('c', 'code'), text(' holds'));
+  const dod = ['- [x] the `scope.js` verb runs — 01 — met: a', '- [x] ABC-1 is done — met: b', '- [x] https://example.test/browse/ABC-2 is done — met: `c` holds'];
+  const r = syncAdf(lines(' ', ' ', ' '), dod);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stderr, '');
+  assert.deepStrictEqual(JSON.parse(r.stdout), want);
+  const second = sync(r.stdout, dod, '--adf');
+  assert.deepStrictEqual([second.status, second.stdout, second.stderr], [3, '', 'dod-sync: nothing to write\n']);
+});
+
+test('With --adf, unpaired, ambiguous, and anchor-only judged lines are named and unchanged.', () => {
+  const rest = () => [p('[ ] twice — 02'), p('[ ] twice — 03'), p('[x] judged here — 04', ' — met: anchor'), p('[x] only on the anchor — 05 — met: anchor')];
+  const r = syncAdf(
+    adfDoc(p('[ ] written — 01'), ...rest()),
+    ['- [x] written — 01 — met: a', '- [x] twice — 07 — met: b', '- [ ] judged here — 04', '- [x] nowhere — 08 — met: c']
+  );
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout), adfDoc(p('[x] written — 01', ' — met: a'), ...rest()));
+  assert.deepStrictEqual(r.stderr.trimEnd().split('\n').sort(), [
+    'dod-sync: ambiguous\t07\ttwice',
+    'dod-sync: judged on the anchor alone\t04\tjudged here',
+    'dod-sync: judged on the anchor alone\t05\tonly on the anchor',
+    'dod-sync: no anchor line\t08\tnowhere',
+  ]);
+});
+
+test('With --adf and a component, paragraphs of another component are deep-equal and unreported.', () => {
+  const theirs = () => [p('[ ] Reachable: it answers — scope (api)'), p('[x] theirs — scope (api) — met: api'), p('[x]   their slice — #9 — met: api  ')];
+  const r = syncAdf(adfDoc(p('[ ] Reachable: it answers — scope (web)'), ...theirs()), ['- [x] Reachable: it answers — scope — met: a'], '--component', 'web');
+  assert.deepStrictEqual([r.status, r.stderr], [0, '']);
+  assert.deepStrictEqual(JSON.parse(r.stdout), adfDoc(p('[ ] Reachable: it answers — scope (web)'.replace('[ ]', '[x]'), ' — met: a'), ...theirs()));
+});
+
+test('With --adf, only the Definition of Done section is synced, and an input that is no ADF document is refused.', () => {
+  const dod = ['- [x] one — 01 — met: a'];
+  const outside = (line) => ({ type: 'doc', version: 1, content: [p('[ ] one — 01'), heading(2, 'Definition of Done'), p(...line), heading(2, 'Non-goals'), p('[ ] one — 01')] });
+  const r = syncAdf(outside(['[ ] one — 01']), dod);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout), outside(['[x] one — 01', ' — met: a']));
+  for (const input of [body('- [ ] one — 01'), 'null', '{"type":"paragraph","content":[]}', '{"type":"doc"}', '{']) {
+    const refused = sync(input, dod, '--adf');
+    assert.deepStrictEqual([refused.status, refused.stdout], [1, ''], input);
+    assert.match(refused.stderr, /dod-sync refused: .*ADF document/, input);
+  }
+});
+
 // The exit status and stdout of a process whose stdin nobody writes to or closes, so a verb that reads it first never exits.
 // The ceiling only turns that hang into a failure.
 const withOpenStdin = (args) => new Promise((resolve, reject) => {
