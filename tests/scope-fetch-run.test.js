@@ -299,3 +299,43 @@ test('#usage: a missing --root or --remote, an unknown flag, a --base, and a run
     assert.match(r.stderr, /^fetch-run(:| needs)/, r.stderr);
   }
 });
+
+// The state after the fetch, as run init and the playbooks act on it: `scope.js interfaces` names the landed slices, and the
+// ledger's rows follow it.
+const landed = (m) => {
+  const base = cli(m.b, ['base', 'resolve', '--branch', BRANCH, '--base', 'main', '--root', m.root]).stdout.trim();
+  const r = cli(m.b, ['interfaces', '--root', m.root, '--base', base]);
+  assert.strictEqual(r.status, 0, r.stderr);
+  return r.stdout.split('\n').filter(Boolean);
+};
+
+for (const into of [BRANCH, INTEGRATION]) {
+  test(`#landed-${into}: a slice that landed after the last publish reads as merged with its range on the second machine, with its leftover slice branch still on the remote.`, () => {
+    const f = fixture();
+    if (into === INTEGRATION) git(['branch', '-q', INTEGRATION, BRANCH], f.a);
+    const range = `${git(['merge-base', BRANCH, slice('02')], f.a)}..${commitOn(f.a, slice('02'), '02-last.md')}`;
+    git(['checkout', '-q', into], f.a);
+    git(['merge', '-q', '--no-ff', '-m', `feat: merge\n\nMerged slice: ${slice('02')}`, slice('02')], f.a);
+    git(['push', '-q', 'origin', '--all'], f.a);
+    const m = machineB(f);
+    assert.strictEqual(fetchRun(m).status, 0);
+    const lines = landed(m);
+    assert.deepStrictEqual(lines.map((l) => l.split(' ')[1]), ['01', '02']);
+    assert.strictEqual(lines[1], `merged 02 ${range}`);
+    const row = cli(m.b, ['slice', '02', 'merged', '--range', range, '--root', m.root]);
+    assert.strictEqual(row.status, 0, row.stderr);
+    // The recorded range is what lets the next handover delete the leftover branch.
+    const pushed = cli(m.b, ['handover', '--root', m.root, '--remote', 'origin', '--base', 'main']);
+    assert.ok(pushed.stdout.includes(`deleted ${slice('02')}\n`), pushed.stdout + pushed.stderr);
+  });
+}
+
+test('#todo-with-branch: a slice still todo in the published state has its branch here after the fetch, and reads as not landed.', () => {
+  const f = fixture();
+  const m = machineB(f, { rows: { ...ROWS, '02': 'todo' } });
+  assert.ok(fetchRun(m).lines.includes(`created ${slice('02')} ${tip(f.a, slice('02'))}`));
+  assert.deepStrictEqual(landed(m).map((l) => l.split(' ')[1]), ['01']);
+  const tree = path.join(m.root, 'slicetrees', '02');
+  git(['worktree', 'add', '-q', tree, slice('02')], m.b);
+  assert.ok(fs.existsSync(path.join(tree, '02-wip.md')));
+});
