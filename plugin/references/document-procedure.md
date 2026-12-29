@@ -7,7 +7,7 @@ Applies to the `document-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/document-ste
 Applies to every start. You bring the docs and the knowledge base into agreement with the code. The **`superdev:doc-writer`** does the work, or a `lite` run's fresh inline doc pass already did it (§3), and the fresh-context **`superdev:doc-reader`** reader-tests it. You scope, relay, and report, and you redo none of the writer's work.
 
 - **A live run**: a range `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` finds to be a live superdev run. Every other start is **ad-hoc**, and an ad-hoc start writes no stage.
-- **`<run-root>`**: the **absolute** path to the live run's scope directory. The run's artifacts are `<run-root>/ledger.md`, `<run-root>/run.lock`, and `<run-root>/dod.md`.
+- **`<run-root>`**: the **absolute** path to the live run's scope directory. The run's artifacts are `<run-root>/ledger.md`, `<run-root>/run.lock`, and `<run-root>/dod.md`, plus `<run-root>/doc-notes.md`, which exists only when a run left notes.
 - **The scope's own commits**: `<range-base>..<branch>`, per `scope-mode.md`'s `## The scope's range base`.
 - **The staging path**: the **absolute** path `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" staging <scope>` prints, or `staging _adhoc` on an ad-hoc start, resolved before the dispatch. It names `.superdev/kb-pending/<scope>/` in the main working tree from any cwd.
 - **An open `docs` line**: a line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints.

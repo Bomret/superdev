@@ -368,7 +368,7 @@ case where an observation is reported and dropped rather than recorded.
 
 **What a doc note is.** Applies to each stale place in the `AGENTS.md` hierarchy or the knowledge base that a run leaves
 to the doc pass. An implementer's report names such a place as left unedited, a sibling check hits one, or the
-controller meets one while it builds a slice itself.
+controller meets one while it builds a slice or applies a fix itself.
 
 **Write the note at once.** Applies to a `full` run of `/superdev:implement` and to the scope review's fix loop. The
 controller writes the note when it reads the report or meets the place, before its next dispatch. The doc pass runs in a
@@ -376,9 +376,10 @@ fresh context and reads no earlier report. Add one line per place to `<run-root>
 
 `- <path> · <what is stale there> · <slice <id>, sweep cycle <n>, or review cycle <n>>`
 
-- **The first note** creates the file. A run with no such place has no file.
 - **A place already listed for the same stale text** → write no second line.
-- **An earlier line** → leave it as it stands.
+
+**The notes stay on their machine.** Applies to a run adopted in another clone. It carries no notes from the earlier
+machine.
 
 **Check each note.** Applies to a doc pass that was handed the file. A note is a claim. Judge the place against the
 branch, correct what is stale by `doc-pass.md`'s rules, and leave what already holds. The report names each note as

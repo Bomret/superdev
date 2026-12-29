@@ -65,7 +65,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 - **A hit in a file the list does not name** → a missed sibling surface: send it back with the hit named, in the same cycle. Compare the report's named same-defect instances with the defect's pattern searched over the changed files the same way.
 - **A hit in the `AGENTS.md` hierarchy or the knowledge base** → a doc note, per **A place for the doc pass**. A hit in `CHANGELOG.md` needs no change.
 
-**A place for the doc pass.** Applies on the `full` tier to each stale place in the `AGENTS.md` hierarchy or the knowledge base that an implementer's report names as left unedited, or that you meet. Write it as a doc note per `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes`.
+**A place for the doc pass.** Applies to a stale place in the `AGENTS.md` hierarchy or the knowledge base. `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes` states which places become a doc note, and how you write one.
 
 **A defect no slice covers.** Applies to a defect a dispatched agent's report surfaces, or one you meet, that no slice of this scope covers: an instance outside the scope's files and an inherited failure included. Apply `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Related defects` relation test. A related or unclear one takes that section's capture, its triage record and its `**Related:**` bullet for the scope review. An unrelated one is an observation: follow that file's `## Observations` section. File the record yourself, at once.
 
