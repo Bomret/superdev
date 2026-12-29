@@ -198,6 +198,9 @@ test('Hostile input converts in linear time.', () => {
     repeated('a\n'), repeated('- a\n\n'), repeated('a|b\n'), repeated('- [ ] `a\n'), repeated('```a\n'),
     // Openers the multiple of 3 rule refuses, under closers that search past them again and again.
     (n) => `${'**a '.repeat(n)}${'b*c '.repeat(n)}`,
+    // Literal images and links nested in one another, each closer ending a span that holds the ones before it.
+    (n) => `${'!['.repeat(n * 4)}${'](a)'.repeat(n * 4)}`,
+    (n) => `${'['.repeat(n * 4)}${'](a)'.repeat(n * 4)}`,
     (n) => `${'a'}${' '.repeat(n * 4)}x`,
     (n) => `# ${'#'.repeat(n * 2)} x`,
     (n) => `|${'a|'.repeat(64)}\n|${'-|'.repeat(64)}\n${'|x|\n'.repeat(n / 8)}`,

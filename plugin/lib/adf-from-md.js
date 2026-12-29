@@ -191,9 +191,10 @@ function tokenize(src) {
         brackets.length = 0;
         i = to.end;
       } else {
-        // An image, or a link this document cannot hold: its source stays as written.
+        // An image, or a link this document cannot hold: its source stays as written. The token holds only its offsets,
+        // because an outer span can still take it in.
         tokens.length = opener.at;
-        text(src.slice(opener.pos, to.end).replace(/\n/g, ' '));
+        tokens.push({ t: 'source', from: opener.pos, to: to.end });
         i = to.end;
       }
     } else if (c === '*' || c === '_' || c === '~') {
@@ -206,6 +207,16 @@ function tokenize(src) {
       i += 1;
     }
   }
+  // Each literal source span is read once, after every bracket is settled, so nested spans are never copied again.
+  const settle = (list) => {
+    for (const token of list) {
+      if (token.t === 'source') {
+        token.t = 'text';
+        token.text = src.slice(token.from, token.to).replace(/\n/g, ' ');
+      } else if (token.children) settle(token.children);
+    }
+  };
+  settle(tokens);
   return tokens;
 }
 
