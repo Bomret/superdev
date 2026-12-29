@@ -28,9 +28,15 @@ function paragraphsOf(nodes, found = []) {
   return found;
 }
 
-// One inline node's text.
+const string = (value) => (typeof value === 'string' ? value : '');
+const isCode = (node) => (node.marks || []).some((mark) => mark?.type === 'code');
+
+// One inline node's text: a text node's string, in backticks where it is code, a card's URL, a `hardBreak` as a line
+// end, and any other node's `text` attribute or nothing.
 function inlineText(node) {
-  return typeof node?.text === 'string' ? node.text : '';
+  if (node?.type === 'text') return isCode(node) ? `\`${string(node.text)}\`` : string(node.text);
+  if (node?.type === 'inlineCard') return string(node.attrs?.url);
+  return string(node?.attrs?.text);
 }
 
 const paragraphText = (paragraph) => (paragraph.content || []).map(inlineText).join('');
@@ -49,7 +55,7 @@ function replaceRange(paragraph, from, to, insert) {
     const start = at;
     const end = start + inlineText(node).length;
     at = end;
-    if (!placed && node.type === 'text' && start <= from && to <= end && from < to) {
+    if (!placed && node.type === 'text' && !isCode(node) && start <= from && to <= end && from < to) {
       out.push({ ...node, text: node.text.slice(0, from - start) + insert + node.text.slice(to - start) });
       placed = true;
     } else if (end <= from) {
@@ -60,7 +66,7 @@ function replaceRange(paragraph, from, to, insert) {
     } else if (start >= from && end <= to) {
       place();
     } else {
-      if (node.type !== 'text') fail(`the edit would change a part of a "${node.type}" node, and nothing is written`);
+      if (node.type !== 'text' || isCode(node)) fail(`the edit would change a part of a ${isCode(node) ? 'code' : `"${node.type}"`} node, and nothing is written`);
       if (start < from) out.push({ ...node, text: node.text.slice(0, from - start) });
       place();
       if (end > to) out.push({ ...node, text: node.text.slice(to - start) });

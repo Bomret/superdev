@@ -46,3 +46,23 @@ test('A tick on a description with a mention, a panel, a table, and an unknown n
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(r.doc, dod(...others(), p('[x] the widget renders — 01', ' — met: seen'), p('[ ] the gadget spins — 02')));
 });
+
+const card = (url) => ({ type: 'inlineCard', attrs: { url } });
+
+test('A criterion holding inline code, a card, a link, or bold text is found by its text, and those nodes survive the tick.', () => {
+  const linked = { type: 'text', text: 'the docs', marks: [{ type: 'link', attrs: { href: 'https://example.test/d' } }] };
+  const cases = [
+    ['`scope.js` runs', [text('[ ] '), text('scope.js', 'code'), text(' runs — 01')]],
+    ['see https://example.test/x now', [text('[ ] see '), card('https://example.test/x'), text(' now — 01')]],
+    ['read the docs', [text('[ ] read '), linked, text(' — 01')]],
+    ['a bold claim', [text('[ ] a '), text('bold', 'strong'), text(' claim')]],
+    ['ping @Ann today', [text('[ ] ping '), { type: 'mention', attrs: { id: 'a1', text: '@Ann' } }, text(' today')]],
+  ];
+  for (const [criterion, content] of cases) {
+    const r = tick(dod(p(...structuredClone(content))), criterion);
+    assert.ok(r.ok, `${criterion}: ${r.err}`);
+    const [first, ...rest] = content;
+    const want = [{ ...first, text: first.text.replace('[ ]', '[x]') }, ...rest, text(' — met: seen')];
+    assert.deepStrictEqual(r.doc, dod(p(...want)), criterion);
+  }
+});
