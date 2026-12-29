@@ -5,16 +5,17 @@
 // in-process function `abandon apply` (`abandon-apply.js`) recomputes the inventory with.
 //
 // An item line is tab-separated: `<kind>\t<subject>\t<tip>\t<mark>...`. The tip is a commit id, a content hash, or `-`. A mark
-// is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `possible-loss`, `held-by <branch>`, `pages=<n>`, `files=<n>`, `kept-checked-out`, `stale`, `stage=<stage>`, or
-// `unknown <reason>`: a read that failed or timed out never reads as safe (INV-0009). A containment test with a local read a
+// is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `possible-loss`, `held-by <branch>`, `pages=<n>`, `files=<n>`,
+// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe (INV-0009). A containment test with a local read a
 // signal ended marks its branch `unknown <verb> signal <signal>`, and a `git remote` read with no verdict lists each tracking ref
 // at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290). Items print in removal order.
 //
 // A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,
 // `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip the run's scope branch, or for a
 // slice its integration branch, holds is `held-by` it, and one whose commits exist nowhere else is `loss`. The confirm deletes the
-// holder too: its own line carries the loss, or the `held-by` line itself carries `loss` where the holder's does not. One remote listing
-// covers every group, so a listing that failed is one item per group at tip `-` and offers no remote branch for deletion.
+// holder too: its own line carries the loss, or the `held-by` line itself carries `loss` where the holder's does not. Where
+// neither line carries a loss mark, base holds the work by content. One remote listing covers every group, so a listing that
+// failed is one item per group at tip `-` and offers no remote branch for deletion.
 //
 // A run root is one target. The other two have no run root: an intent file (`--intent-file`, one `intent-file` item) and named
 // prototype branches (`--prototype prototype/<slug>`, a `prototype-worktree` item where git registers
@@ -29,7 +30,7 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { localRead, refuseKilled, listWorktrees } =require('./git-spawn.js');
+const { localRead, refuseKilled, listWorktrees } = require('./git-spawn.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader, readLines } = require('./ledger.js');
@@ -43,7 +44,7 @@ const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { ancestor, mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { printable } = require('./printable.js');
-const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
+const { gitCall, lastLine, shownRemote, boundEnded } = require('./push.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
@@ -121,6 +122,10 @@ const signalled = ({ verb, signal }) => unknown(`${verb} signal ${signal}`);
 
 // Whether the commits of `tip` past base cancel out and base lacks the content of one, such as work that was reverted: base
 // holds such a tip by content, and the work is in its history alone. `{ lost }`, or `{ mark }` where a read gave no answer.
+// Two limits. A branch squash-merged into base that then merged base back also has no net change, so a commit a later one
+// superseded reads as lost although base holds the result. A reverted commit in a branch that also carries changes base
+// holds reads as not lost, because a superseded commit of a squash-merged branch looks the same: where no slice branch
+// holds that commit any more, no line of the inventory tells of it.
 function cancelledWork(cwd, base, tip) {
   const notRead = (result) => ({ mark: unknown(`commits past base not read: ${whyNot(result)}`) });
   const fork = localCall(['merge-base', '--end-of-options', base, tip], cwd);

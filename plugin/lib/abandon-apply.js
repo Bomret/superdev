@@ -2,9 +2,9 @@
 
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
-// the slice branches, the integration branch, and the scope branch, each on the remote, then its tracking ref, then locally, drafts, staged
-// pages, the design sketch and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
-// file. A target with no run root removes an intent file and the named
+// the slice branches, the integration branch, and the scope branch, each on the remote, then its tracking ref, then locally,
+// drafts, staged pages, the design sketch and its source directory, and the run root last, a tree directory git no longer
+// registers with it, its ledger the very last file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
 // before the run root. Every step tolerates an item already gone, every branch goes under a
 // lease on the tip the inventory read, and the run root stays while any item reads kept or failed, so a rerun finds the run. A
@@ -66,7 +66,8 @@ function guardedRm(kind, p, { tip, inParent, refused, byHand, rm = () => fs.rmSy
   }
 }
 
-// One ref deleted under a lease on the inventoried tip, by `update-ref -d` or the `deleteArgs` given: a ref already gone reads gone, one that moved reads kept-moved.
+// One ref deleted under a lease on the inventoried tip, by `update-ref -d` or the `deleteArgs` given: a ref already gone
+// reads gone, one that moved reads kept-moved.
 function leasedDelete(ctx, label, ref, tip, shown, byHand, deleteArgs = ['update-ref', '-d', '--end-of-options', ref, tip]) {
   if (tip === '-') return `${label} failed ${shown}: the inventory could not read its tip; run by hand: ${byHand}`;
   const moved = (at) => `${label} kept-moved ${shown} is at ${at}, past the inventoried tip ${tip}; run by hand: ${byHand}`;
