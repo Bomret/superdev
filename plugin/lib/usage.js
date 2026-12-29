@@ -194,17 +194,16 @@ function usage() {
     '                                     then <unpaired dod.md><TAB><tag|-><TAB><criterion> per dod.md line no anchor line pairs; ambiguous',
     '                                     where two lines read alike; exit 0; a dod.md that is missing, unreadable, or without',
     '                                     criteria prints no dod.md to stderr and exits 2, printing no verdict',
-    '  dod-sync --root <run-root> [--component <name>]
-                                     stdin: an anchor body; stdout: the body with every paired line whose note verdict
-                                     differs from <run-root>/dod.md rewritten with that verdict and note, the line's own
-                                     text and tag kept; pairs as dod compare does, and without --component also a text one
-                                     line on each side carries, whatever the tags; with --component the tag must match and
-                                     another component's lines are left alone; names on stderr each dod.md line with no
-                                     anchor line, each ambiguous one, and each line judged on the anchor alone; exit 3 with
-                                     no stdout and dod-sync: nothing to write where no line differs; exit 1 with no stdout
-                                     on a refusal (dod.md missing, unreadable, fence-broken, or without criteria; a body
-                                     that is empty, fence-broken, without a checklist line, or an ADF document); writes nothing
-  ci --sha <sha> [--every] [--root <path>]',
+    '  dod-sync --root <run-root> [--component <name>]',
+    '                                     stdin: an anchor body; stdout: the body with every paired line whose note verdict differs from',
+    '                                     <run-root>/dod.md rewritten with that verdict and note, its own criterion text and tag kept; pairs',
+    '                                     as dod compare does, and without --component also a text one line on each side carries, whatever',
+    '                                     the tags; with --component the tag must match and another component\'s lines are left alone; names',
+    '                                     on stderr each dod.md line with no anchor line, each ambiguous one, and each line judged on the',
+    '                                     anchor alone; exit 3 with no stdout and dod-sync: nothing to write where nothing is to write;',
+    '                                     exit 1 with no stdout on a refusal (dod.md missing, unreadable, fence-broken, or without criteria;',
+    '                                     a body that is empty, fence-broken, without a checklist line, or an ADF document); writes nothing',
+    '  ci --sha <sha> [--every] [--root <path>]',
     '                                     stdin: name<TAB>state[<TAB>link] lines, one per check report; judges them against',
     '                                     the ## CI named checks of docs/agents/verification.md at <sha>; prints ci: <verdict>',
     '                                     <sha> and one <pending|finished|failed><TAB><name><TAB><state> line per check not',
