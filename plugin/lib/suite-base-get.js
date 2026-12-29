@@ -4,6 +4,7 @@
 
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { printable } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const {
   SUITE_RESULTS, readLines, headerRe, getHeader, readBullets, insertHeader, writeLines, tableRowIndexes, splitRow,
@@ -533,7 +534,7 @@ function verbGet(root, field) {
     const lines = readLines(root);
     for (const i of tableRowIndexes(lines)) {
       const cells = splitRow(lines[i]);
-      if (cells.length !== 7) fail(`slice row does not carry the 7 ledger columns: ${lines[i].trim()}`);
+      if (cells.length !== 7) fail(`slice row does not carry the 7 ledger columns: ${printable(lines[i].trim())}`);
       console.log(cells.join('\t'));
     }
     return;

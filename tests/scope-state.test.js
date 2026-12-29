@@ -122,6 +122,15 @@ test('A malformed slice row is named; every other field and row still prints.', 
   fs.writeFileSync(ledger, text.slice(0, at) + '**Suite:** green @ abc123 whole\n**Failed:** a.test.js b.test.js @ abc123\n**Waived:** ship abc123\n' + text.slice(at));
 });
 
+test('get slices refuses a malformed row with no control or invisible character.', () => {
+  const before = fs.readFileSync(ledger, 'utf8');
+  fs.writeFileSync(ledger, before.replace('| 02 | #189 | ledger-guard hook | behavior | 01 | todo | — |', '| 02 | #189 | \u001b[31mbroken\u009b\u200b row |'));
+  const r = get('slices');
+  assert.ok(!r.ok && r.err.includes('| 02 | #189 | broken row |'), JSON.stringify(r.err));
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), JSON.stringify(r.err));
+  fs.writeFileSync(ledger, before);
+});
+
 test('Read-only: the run root is byte-identical afterwards, and no git process starts (a git shim on PATH records each call).', () => {
   const shim = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-state-shim-'));
   made.push(shim);
