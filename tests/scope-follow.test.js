@@ -784,6 +784,22 @@ for (const [name, work] of [
   });
 }
 
+// The content test from the fork point reads such a tip as an earlier state of the branch.
+test('A run shipped elsewhere stays diverged while an unpushed commit takes back part of what this machine handed over.', () => {
+  const f = fixture();
+  fs.writeFileSync(path.join(f.scopetree, 'faulty.md'), 'faulty\n');
+  commit(f.scopetree, 'keep.md');
+  handover(f.a);
+  git(['fetch', '-q', 'origin'], f.b);
+  git(['branch', '-q', '-f', BRANCH, `origin/${BRANCH}`], f.b);
+  git(['rm', '-q', 'faulty.md'], f.scopetree);
+  git(['commit', '-q', '-m', 'fix: drop faulty'], f.scopetree);
+  const sha = tip(f.a, BRANCH);
+  const r = follow(f, ship(f));
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
+  assert.ok(r.lines.includes(`  local ${BRANCH} ${sha}`), r.out);
+});
+
 test('A remote base that does not answer is no proof, so a shipped run is unknown.', () => {
   const f = fixture();
   handPushed(f);

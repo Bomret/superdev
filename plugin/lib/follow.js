@@ -8,7 +8,11 @@
 // beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
 // prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and an
-// unanswered read of that base is `unknown`. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing else would end.
+// unanswered read of that base is `unknown`. Where a tip of the branch is confirmed on record, the base must also hold the
+// change the local tip makes since that tip, which takes git 2.40: an older git holds nothing this way. With no confirmed tip,
+// or one older than the change, an unpushed commit that takes back part of the branch's own change reads as held, because the
+// local tip then equals an earlier state of the branch. Every call on a run whose own stage is `shipped` removes its pending
+// fetch, which nothing else would end.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
@@ -104,8 +108,10 @@ function remoteBase(cwd, network, remote) {
 }
 
 // Whether `base` holds the content of `commit`. Commits past `base` that cancel each other out change nothing a content test
-// sees, so a tip holding only such commits is not held.
-function baseHolds(cwd, base, commit) {
+// sees, so a tip holding only such commits is not held. That test starts at the fork point, from where a tip that takes back
+// part of the branch's own change looks like an earlier state of it. So where `confirmed`, the branch's confirmed remote tip,
+// is given, `base` must also hold the change from it to `commit`: merging that change into `base` leaves `base`'s tree.
+function baseHolds(cwd, base, commit, confirmed) {
   const judged = judgeContainment(cwd, base, commit, null);
   if (judged.unread) fail(`git ${judged.unread.verb} was ended by signal ${judged.unread.signal}`);
   if (judged.verdict !== 'contained') return false;
@@ -116,7 +122,11 @@ function baseHolds(cwd, base, commit) {
   };
   if (read(['rev-list', '--max-count=1', '--end-of-options', `${base}..${commit}`]).stdout.trim() === '') return true;
   const fork = read(['merge-base', '--end-of-options', base, commit]).stdout.trim();
-  return read(['diff-tree', '--quiet', fork, commit]).status === 1;
+  if (read(['diff-tree', '--quiet', fork, commit]).status !== 1) return false;
+  if (confirmed === undefined) return true;
+  // A conflict, a confirmed commit this machine lacks, and a git without `--merge-base` each prove nothing held.
+  const since = answered('merge-tree', ['merge-tree', '--write-tree', `--merge-base=${confirmed}`, '--end-of-options', base, commit], cwd);
+  return since.status === 0 && since.stdout.trim() === read(['rev-parse', '--verify', '--end-of-options', `${base}^{tree}`]).stdout.trim();
 }
 
 // The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch, as
@@ -150,9 +160,9 @@ function compare(cwd, root, remote, ledger, published) {
 
   const shipped = published.stage === 'shipped';
   let base;
-  const landedOnBase = (commit) => {
+  const landedOnBase = (b) => {
     if (base === undefined) base = remoteBase(cwd, network, remote);
-    return base !== null && baseHolds(cwd, base, commit);
+    return base !== null && baseHolds(cwd, base, b.tip, confirmed.get(b.name));
   };
   // Whether following loses no commit of the local branch. The remote holds it, or held it by a push or fetch of this machine
   // where it may be gone since: a slice branch rewritten elsewhere, and any branch of a shipped run. Only a slice branch is
@@ -164,7 +174,7 @@ function compare(cwd, root, remote, ledger, published) {
     if (forward && heldBy(cwd, b.tip, [...tips.values()])) return true;
     // A shipped run's landed slice may have reached the remote only inside another branch of the run.
     const pushed = shipped ? [...confirmed.values()] : isSlice && confirmed.has(b.name) ? [confirmed.get(b.name)] : [];
-    return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true) || (shipped && landedOnBase(b.tip));
+    return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true) || (shipped && landedOnBase(b));
   };
   const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
   const trees = holdingTrees(cwd, root, local.map((b) => b.name));
