@@ -113,7 +113,7 @@ test('the inventory lists every item with its tip and marks the dirty tree, the 
   assert.ok(w01.some((m) => m.startsWith('status=')));
   assert.ok(!find(r, 'worktree', 'slicetrees/02').includes('dirty'));
   assert.strictEqual(find(r, 'worktree', 'scopetree')[2], scopeTip);
-  assert.deepStrictEqual(find(r, 'slice-branch', '/01').slice(2), [sliceTip('01'), 'uncontained 2']);
+  assert.deepStrictEqual(find(r, 'slice-branch', '/01').slice(2), [sliceTip('01'), 'uncontained 2', 'loss']);
   assert.strictEqual(find(r, 'slice-branch', '/02')[2], sliceTip('02'));
   assert.deepStrictEqual(find(r, 'scope-branch').slice(2), [scopeTip, 'uncontained 1']);
   assert.deepStrictEqual(find(r, 'scope-tracking').slice(2), [scopeTip, 'uncontained 1']);
@@ -1096,6 +1096,105 @@ test('with an explicit --remote an unreadable code-management.md still inventori
   assert.strictEqual(r.status, 0, r.err);
   assert.ok(find(r, 'scope-remote', 'origin'), 'the explicit remote is read');
   assert.doesNotMatch(r.out, /code-management|run-state/, r.out);
+});
+
+// The branches a handover leaves on origin (ADR 0354): slice 01 merged into the integration branch, slice 02 open, and both
+// slices and the integration branch pushed and fetched. A scope whose name begins like this one has a branch there too.
+const INTEGRATION = `integration/${SCOPE}`;
+const PLACES = (name) => [`refs/heads/${name}`, `refs/remotes/origin/${name}`];
+function handedOver() {
+  const f = fixture();
+  const tree = path.join(f.copy, 'integration-tree');
+  git(['worktree', 'add', '-q', '-b', INTEGRATION, tree, BRANCH], f.repo);
+  git(['merge', '-q', '--no-ff', '-m', 'feat: merge slice 01', `slice/${SCOPE}/01`], tree);
+  git(['worktree', 'remove', '--force', tree], f.repo);
+  git(['push', '-q', 'origin', `slice/${SCOPE}/01`, `slice/${SCOPE}/02`, INTEGRATION, `main:refs/heads/slice/${SCOPE}-two/01`], f.repo);
+  git(['fetch', '-q', 'origin'], f.repo);
+  return { ...f, tip: (name) => git(['rev-parse', `refs/heads/${name}`], f.repo) };
+}
+// Advances `name` on origin from another clone, whose commit this repository does not hold, and returns that commit.
+function advanceElsewhere(f, name) {
+  const other = path.join(f.copy, 'other');
+  if (!fs.existsSync(other)) git(['clone', '-q', f.origin, other], f.copy);
+  git(['config', 'user.email', 't@example.com'], other);
+  git(['config', 'user.name', 't'], other);
+  git(['checkout', '-q', '--detach', `origin/${name}`], other);
+  const at = commit(other, 'elsewhere.md', 'e\n', 'feat: elsewhere');
+  git(['push', '-q', 'origin', `HEAD:refs/heads/${name}`], other);
+  return at;
+}
+
+test('the slice branches and the integration branch are listed locally, as tracking refs, and on the remote, and no other scope\'s are', () => {
+  const f = handedOver();
+  const r = inv(f);
+  assert.strictEqual(r.status, 0, r.err);
+  const rows = (group) => r.items.filter((i) => i[0].startsWith(`${group}-`)).map((i) => i.slice(0, 3));
+  const three = (group, name) => [
+    [`${group}-branch`, `refs/heads/${name}`, f.tip(name)],
+    [`${group}-tracking`, `refs/remotes/origin/${name}`, f.tip(name)],
+    [`${group}-remote`, `origin refs/heads/${name}`, f.tip(name)],
+  ];
+  assert.deepStrictEqual(rows('slice').sort(), [...three('slice', `slice/${SCOPE}/01`), ...three('slice', `slice/${SCOPE}/02`)].sort());
+  assert.deepStrictEqual(rows('integration'), three('integration', INTEGRATION));
+});
+
+test('a remote slice branch that appears or moves after the inventory changes the token, and apply deletes nothing', () => {
+  for (const change of [
+    (f) => git(['push', '-q', 'origin', `main:refs/heads/slice/${SCOPE}/03`], f.repo),
+    (f) => advanceElsewhere(f, `slice/${SCOPE}/02`),
+  ]) {
+    const f = handedOver();
+    const { token } = inv(f);
+    change(f);
+    // The push updated this clone's tracking ref; without it only the remote tells of the branch.
+    spawnSync('git', ['update-ref', '-d', `refs/remotes/origin/slice/${SCOPE}/03`], { cwd: f.repo });
+    const before = git(['ls-remote', f.origin], f.repo);
+    const r = apply(f, token);
+    assert.strictEqual(r.status, 3, r.out + r.err);
+    assert.strictEqual(r.lines[0], 'token-mismatch');
+    assert.strictEqual(git(['ls-remote', f.origin], f.repo), before);
+    for (const ref of PLACES(`slice/${SCOPE}/01`)) assert.ok(refExists(f.repo, ref), ref);
+  }
+});
+
+test('a slice branch whose commits exist nowhere else is marked as a loss in each place, and one the integration branch holds is not', () => {
+  const f = handedOver();
+  const r = inv(f);
+  const marks = (group, id) => r.items.filter((i) => i[0].startsWith(`${group}-`) && i[1].endsWith(id)).map((i) => i.slice(3));
+  assert.deepStrictEqual(marks('slice', '/01'), Array(3).fill([`held-by ${INTEGRATION}`]), r.out);
+  assert.deepStrictEqual(marks('slice', '/02'), Array(3).fill(['uncontained 2', 'loss']), r.out);
+  assert.deepStrictEqual(marks('integration', INTEGRATION), Array(3).fill(['uncontained 3', 'loss']), r.out);
+});
+
+test('a slice branch the scope branch holds is no loss, nor is an earlier tip of a landed slice that was rebased after its push', () => {
+  const f = handedOver();
+  const pushed = f.tip(`slice/${SCOPE}/02`);
+  const base = f.tip(BRANCH);
+  // Slice 02 is rebased, lands in the scope branch, and keeps its earlier tip on origin.
+  const rebased = git(['commit-tree', `${pushed}^{tree}`, '-p', base, '-m', 'feat: slice 02, rebased'], f.repo);
+  git(['update-ref', `refs/heads/${BRANCH}`, rebased], f.repo);
+  git(['update-ref', `refs/heads/slice/${SCOPE}/02`, rebased], f.repo);
+  fs.appendFileSync(path.join(f.root, 'ledger.md'), `\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 02 | #2 | t | behavior | — | merged | ${base}..${rebased} |\n`);
+  fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ [`slice/${SCOPE}/02`]: [pushed] }));
+  const r = inv(f);
+  assert.deepStrictEqual(find(r, 'slice-branch', '/02').slice(2), [rebased, `held-by ${BRANCH}`], r.out);
+  assert.deepStrictEqual(find(r, 'slice-remote', '/02').slice(2), [pushed, `held-by ${BRANCH}`], r.out);
+});
+
+test('a remote slice or integration tip this machine does not hold is listed unknown and marked as a possible loss', () => {
+  const f = handedOver();
+  for (const name of [`slice/${SCOPE}/01`, INTEGRATION]) {
+    const at = advanceElsewhere(f, name);
+    const r = inv(f);
+    assert.deepStrictEqual(r.items.find((i) => i[1] === `origin refs/heads/${name}`).slice(2), [at, 'unknown the tip does not resolve to a commit here', 'possible-loss'], r.out);
+  }
+});
+
+test('a killed ancestry read marks the slice branches unknown, never held or lost', () => {
+  const f = handedOver();
+  const r = inv(f, { env: fakeGit({ match: '^merge-base --is-ancestor' }).env });
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(find(r, 'slice-remote', '/01').slice(3), ['unknown merge-base signal SIGKILL'], r.out);
 });
 
 test('no code-management.md and no --remote keeps the no-remote inventory: no remote branch', () => {

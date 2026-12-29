@@ -186,7 +186,7 @@ function removeItems(inv, base) {
     let remoteLine = null;
     if (!inv.remote) remoteLine = 'remote not-reached no remote is configured or given';
     else if (!remoteItem) remoteLine = `remote gone ${shownRemote(inv.remote)} ${inv.branch} is already absent`;
-    else if (remoteItem.tip === '-') remoteLine = `remote failed ${shownRemote(inv.remote)} ${inv.branch}: the inventory could not read the remote tip; run by hand: git push --delete ${shownRemote(inv.remote)} ${remoteItem.ref}`;
+    else if (remoteItem.tip === '-') remoteLine = `remote failed ${shownRemote(inv.remote)} ${inv.branch}: the inventory could not read the remote tip; run by hand: git push --delete ${shownRemote(inv.remote)} refs/heads/${inv.branch}`;
     else remoteLine = deleteRemote(inv.mainTree, inv.remote, inv.branch, remoteItem.tip);
     lines.push(remoteLine);
     for (const t of of('scope-tracking')) {
