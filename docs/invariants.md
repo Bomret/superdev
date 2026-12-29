@@ -1317,7 +1317,7 @@ Paths: plugin/lib/push.js, plugin/lib/kb-backend.js, plugin/lib/kb-backend-confi
 
 Class: architecture
 Concepts: Ledger, Run trace, Run root
-Statement: A delete of a run's `ledger.md` or `trace.jsonl`, by whatever means, is detected like any other outside write: the next `scope.js` verb that writes to the run finds the file absent while its digest is present, warns once on stderr naming the file, and goes on. A delete of any other path in a run root is no concern of the check. Only `scope.js discard`, at `planned`, and `scope.js abandon apply`, from `planned` through `submitted`, remove a run's ledger, run trace, and digest sidecar, and its push and fetch records with them (ADR 0208, ADR 0227, ADR 0288, ADR 0328).
+Statement: A delete of a run's `ledger.md` or `trace.jsonl`, by whatever means, is detected like any other outside write: the next `scope.js` verb that writes to the run finds the file absent while its digest is present, warns once on stderr naming the file, and goes on. A delete of any other path in a run root is no concern of the check. Only `scope.js discard`, at `planned`, and `scope.js abandon apply`, from `planned` through `submitted`, remove a run's ledger, run trace, and digest sidecar (ADR 0208, ADR 0227, ADR 0288, ADR 0328). Both also remove the run's push and fetch records.
 Breaks: silently
 Check: tests/scope-digest.test.js — the ledger deletion and trace deletion cases; the `scope.js discard` suite; the `scope.js abandon` suite
 Paths: plugin/lib/run-check.js, plugin/lib/run-digest.js, plugin/lib/discard.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js, plugin/scripts/scope.js, plugin/skills/plan/SKILL.md
