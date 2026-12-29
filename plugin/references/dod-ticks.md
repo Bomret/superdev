@@ -253,7 +253,7 @@ stays as it is.
   no failure report. Judge by that line, never by the status 3 of the edit chain, which another command of the chain can
   end with too.
 - **The read-back** looks for each judged line as the verb wrote it.
-- **A rejected edit** is reported once and stops nothing. The sync writes no stage and no step.
+- **A failed or rejected edit** is reported once and stops nothing. The sync writes no stage and no step.
 
 - **`/superdev:implement`** runs it when it ends or stops (`skills/implement/SKILL.md`'s **The tick sync**).
 - **The scope review** runs it at entry, before its first dispatch of `final-reviewer`, at every stage it accepts,

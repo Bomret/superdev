@@ -111,7 +111,7 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The anchor sync.** Applies on every route of the review (a clean verdict, the inline review after a denied dispatch, a second invocation) and at every stage it accepts, `submitted` included, after the scope checkout and the run lock and before the first dispatch of `final-reviewer`. §4.1's stage gates leave it unchanged, and no verdict gates it. An implement run the operator stopped through the conductor, an interrupted one, or a failed anchor call can leave the anchor's checklist without ticks `dod.md` holds. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`.
 
-- A failed anchor read or a rejected edit is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
+- A failed anchor read or edit is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
 - Each line the sync names goes into the review's report, a `dod.md` line it cannot pair with the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
 - §4.10's anchor re-sync runs the same operation again before each stage write.
 
