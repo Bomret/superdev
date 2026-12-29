@@ -21,7 +21,7 @@ const { appendTrace } = require('./trace-log.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
-const { parseBase } = require('./config.js');
+const { spelledBase } = require('./config.js');
 const { parseRemote } = require('./remote.js');
 const { judge } = require('./covered-tip.js');
 const { remotesFor, baseHome } = require('./remote-ref.js');
@@ -136,7 +136,7 @@ function verbMerge(cwd, root, args) {
   // The base ref comes from the landed document's `Base branch:` value, an absent one reading as `main`, so neither the scope tip nor an edited
   // working copy chooses which merges count as merges of base. Ship's covered-tip gate reads the working copy's value, so the two refs differ only
   // while a changed value has not landed. A value with another configured remote's prefix names that remote's tracking ref.
-  const named = parseBase(landedDoc) || 'main';
+  const named = spelledBase(landedDoc) || 'main';
   let home;
   try {
     home = baseHome(named, remote, remotesFor(main, named, 'merge'));

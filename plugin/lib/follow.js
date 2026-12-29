@@ -36,7 +36,7 @@ const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('
 const { remotesFor, baseHome } = require('./remote-ref.js');
 const { judgeContainment, holdsEveryChange } = require('./containment.js');
 const { readConfigDoc } = require('./config-doc.js');
-const { parseBase } = require('./config.js');
+const { spelledBase } = require('./config.js');
 const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
 const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
@@ -101,7 +101,7 @@ function holdingTrees(cwd, root, names) {
 
 // The tip of the base branch `code-management.md` names, read live from `remote`, or null where the remote has no such branch.
 function remoteBase(cwd, network, remote) {
-  const base = parseBase(readConfigDoc(cwd, 'code-management.md', null, 'follow') || '') || 'main';
+  const base = spelledBase(readConfigDoc(cwd, 'code-management.md', null, 'follow') || '') || 'main';
   const moved = ['unreachable', 'the remote base branch moved while it was read'];
   // A base with another remote's prefix is no branch of `remote`.
   const home = baseHome(base, remote, remotesFor(cwd, base, 'follow'));

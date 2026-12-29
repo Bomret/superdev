@@ -14,7 +14,7 @@ const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { parseArgs, shownRemote } = require('./push.js');
 const { readConfigDoc } = require('./config-doc.js');
-const { parseBase } = require('./config.js');
+const { spelledBase } = require('./config.js');
 const { resolveRemote } = require('./remote.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
@@ -40,7 +40,7 @@ function findHolder(cwd, network, remote, branch) {
   const scope = remoteTip(cwd, network, remote, `refs/heads/${branch}`, moved);
   if (scope.failure || scope.tip) return { failure: scope.failure, holder: scope.tip };
   if (!local) return { holder: null };
-  const base = parseBase(readConfigDoc(cwd, 'code-management.md', null, 'slice-branches') || '') || 'main';
+  const base = spelledBase(readConfigDoc(cwd, 'code-management.md', null, 'slice-branches') || '') || 'main';
   // A base with another remote's prefix is no branch of `remote`.
   const home = baseHome(base, remote, remotesFor(cwd, base, 'slice-branches'));
   const onRemote = home.remote === remote ? remoteTip(cwd, network, remote, `refs/heads/${home.name}`, moved) : { tip: null };

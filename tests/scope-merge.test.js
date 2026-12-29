@@ -666,3 +666,16 @@ test('a base branch documented with another remote\'s prefix is that remote\'s b
   mergeIn(s, 'side');
   assertUncovered(s, merge(s), 'a merge of the namesake is no merge of base');
 });
+
+test('a base branch documented with its own remote\'s prefix is that remote\'s branch, also where the rest opens with another remote\'s name', () => {
+  for (const spelling of ['origin/upstream/main', 'refs/remotes/origin/upstream/main']) {
+    const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', `\`${spelling}\``) });
+    git(s.cwd, 'remote', 'add', 'upstream', path.join(s.cwd, 'nowhere'));
+    git(s.cwd, 'update-ref', 'refs/remotes/origin/upstream/main', 'main');
+    git(s.cwd, 'branch', 'side', 'main');
+    commitOn(s, 'side', 's.txt', 'side work');
+    git(s.cwd, 'update-ref', 'refs/remotes/upstream/main', 'side');
+    mergeIn(s, 'side');
+    assertUncovered(s, merge(s), `${spelling}: a merge of the other remote's branch is no merge of base`);
+  }
+});
