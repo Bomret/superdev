@@ -478,3 +478,56 @@ test('#both-branches: a handover puts both branches on the remote, their new com
   assert.deepStrictEqual(third.lines, both, third.out);
   assert.strictEqual(third.err, '', 'no error');
 });
+
+// Slice branches. `slices(f, { <id>: <status> })` writes the ledger's rows.
+const SLICE = `slice/${SCOPE}/01`;
+function slices(f, rows) {
+  const table = Object.entries(rows).map(([id, status]) => `| ${id} | #1 | t | behavior | — | ${status} | — |`);
+  fs.appendFileSync(path.join(f.root, 'ledger.md'), ['', '| id | issue | title | type | depends-on | status | range |', '|---|---|---|---|---|---|---|', ...table, ''].join('\n'));
+}
+
+// Commits `file` on `branch`, cut from `from` where given, and returns the new tip.
+function commitOn(f, branch, file, from) {
+  git(['checkout', '-q', ...(from ? ['-B', branch, from] : [branch])], f.repo);
+  const sha = commit(f.repo, file, `${file}\n`, `feat: ${file}`);
+  git(['checkout', '-q', 'main'], f.repo);
+  return sha;
+}
+
+test('#slice-new-and-added: an open slice branch reaches the remote, and so do the commits added to it later.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  for (const from of [BRANCH, undefined]) {
+    const local = commitOn(f, SLICE, from ? 'one.md' : 'two.md', from);
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [...both, `pushed ${SLICE}`], r.out + r.err);
+    assert.strictEqual(r.status, 0);
+    assert.strictEqual(tip(f.origin, SLICE), local);
+  }
+});
+
+test('#slice-not-covered: a merged slice, a slice with no commit of its own, a slice without a branch, and another scope\'s slice are not pushed.', () => {
+  const f = fixture();
+  slices(f, { '01': 'merged', '02': 'in-progress', '03': 'in-progress', '04': 'todo', '05': 'blocked' });
+  commitOn(f, SLICE, 'one.md', BRANCH);
+  git(['branch', '-q', `slice/${SCOPE}/02`, BRANCH], f.repo);
+  // Cut from the integration branch, which slices of a wide refactor merge into.
+  git(['branch', '-q', `slice/${SCOPE}/03`, INTEGRATION], f.repo);
+  commitOn(f, `slice/${SCOPE}/05`, 'five.md', BRANCH);
+  commitOn(f, 'slice/other/05', 'other.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `pushed slice/${SCOPE}/05`], r.out + r.err);
+  assert.deepStrictEqual(git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/slice'], f.origin), `slice/${SCOPE}/05`);
+});
+
+test('#slice-invalid-id: a slice id that forms no branch name of this scope reads invalid-name, and every other branch is still pushed.', () => {
+  const f = fixture();
+  slices(f, { 'a/b': 'in-progress', 'c:d': 'in-progress', '01': 'in-progress' });
+  commitOn(f, `slice/${SCOPE}/a/b`, 'nested.md', BRANCH);
+  commitOn(f, SLICE, 'one.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines.slice(2).sort(), [`invalid-name slice/${SCOPE}/a/b`, `invalid-name slice/${SCOPE}/c:d`, `pushed ${SLICE}`], r.out + r.err);
+  assert.strictEqual(r.status, 5);
+  assert.doesNotMatch(r.out, /run by hand/, 'an invalid name goes into no hand command');
+  assert.strictEqual(tip(f.origin, `slice/${SCOPE}/a/b`), null);
+});
