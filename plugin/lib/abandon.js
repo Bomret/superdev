@@ -157,18 +157,24 @@ function containmentMarks(cwd, base, tip) {
 }
 
 // The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history, or where `landed`
-// says so and the holder has the tip's content, since a pushed tip can hold a commit its slice dropped before it landed; and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the holder too, so `held-by` stands
-// alone only where the holder's own containment marks tell of the loss, or where base holds the tip's content. A holder base
-// holds by content can have reverted the tip's work. A read of a holder a signal ended says neither held nor lost.
+// says so and the holder has the patch of each of its commits or its content, since a pushed tip can hold a commit its slice
+// dropped before it landed; and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the
+// holder too, so `held-by` stands alone only where the holder's own containment marks tell of the loss, or where base holds
+// the tip's content. A holder base holds by content can have reverted the tip's work. A read of a holder a signal ended says
+// neither held nor lost.
 function heldMarks(cwd, base, tip, holders, landed) {
-  const hasContent = (holder) => {
+  const hasWork = (holder) => {
+    // A rebased slice keeps its patches, also where a later commit removed what one added. `+` marks a patch the holder lacks.
+    const cherry = localRead(['cherry', '--end-of-options', holder, tip], cwd);
+    refuseKilled('cherry', cherry);
+    if (cherry.status === 0 && !/^\+/m.test(cherry.stdout)) return true;
     const judged = judgeContainment(cwd, holder, tip, null);
     if (judged.unread) refuseKilled(judged.unread.verb, { status: null, signal: judged.unread.signal });
     return judged.verdict === 'contained';
   };
   const held = [];
   try {
-    const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || (landed(h.tip) && hasContent(h.tip)));
+    const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || (landed(h.tip) && hasWork(h.tip)));
     if (holder) {
       held.push(`held-by ${holder.branch}`);
       if (containmentMarks(cwd, base, holder.tip).length) return held;
