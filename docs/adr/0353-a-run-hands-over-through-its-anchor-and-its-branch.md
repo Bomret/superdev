@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which adds the run's open slice and
+integration branches.
+
 **Supersedes:** [ADR 0202](0202-run-state-lives-on-a-git-ref.md), whose run-state ref carried the run trace, the
 reports, the interface file, and `dod.md`.
 

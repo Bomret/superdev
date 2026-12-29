@@ -15,6 +15,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
@@ -165,6 +166,26 @@ test('uncovered commits: a hand commit, a conflict-resolving base merge, a clean
     assert.strictEqual(lines[0], 'uncovered commits', `${name}: ${lines.join(' | ')}`);
     assert.deepStrictEqual(lines.slice(1).map((l) => l.split(' ')[0]), shas, `${name}: names the commit`);
   }
+});
+
+test('a tag named like the base branch makes no merge of its commit a base merge', () => {
+  const f = fresh();
+  f.set();
+  git(f.repo, 'switch', '-q', '-c', 'side', 'main');
+  fs.writeFileSync(path.join(f.repo, 'side.txt'), 's\n');
+  git(f.repo, 'add', '.');
+  git(f.repo, 'commit', '-q', '-m', 'side work');
+  git(f.repo, 'tag', 'main');
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+  assert.deepStrictEqual(f.check(), ['uncovered commits', `${f.rev('HEAD')} merge side`]);
+});
+
+test('a killed read of the base branch reads uncovered git-failed, never a crash', () => {
+  const f = fresh();
+  f.set();
+  f.handCommit('hand fix');
+  assert.deepStrictEqual(f.check({ env: fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env }), ['uncovered git-failed']);
 });
 
 test('each reason a record cannot vouch for the tip reads uncovered with its own reason, exits 0, and writes nothing', () => {
@@ -328,4 +349,19 @@ test('get covered, state, and --help show the record and the verbs', () => {
   const help = f.sc(['covered', '--help']).stdout;
   assert.deepStrictEqual(help.split('\n').filter((l) => /^ {2}covered /.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 2).join(' ')), ['covered set', 'covered advance', 'covered check'], 'covered --help: ' + help);
   assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
+});
+
+test('a base with a configured remote\'s prefix makes no merge of a local namesake a base merge', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  f.set();
+  sideBranch(f, 'upstream/main', 'main', 'side.txt');
+  const head = merge(f, 'merge side', 'refs/heads/upstream/main');
+  const uncoveredMerge = ['uncovered commits', `${head} merge side`];
+  assert.deepStrictEqual(f.check({ base: 'upstream/main' }), ['uncovered git-failed'], 'an unresolved tracking ref is never the namesake');
+  git(f.repo, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  assert.deepStrictEqual(f.check({ base: 'upstream/main' }), uncoveredMerge);
+  const { env } = fakeGit({ match: '^remote$' });
+  assert.deepStrictEqual(f.check({ base: 'upstream/main', env }), ['uncovered git-failed']);
+  assert.deepStrictEqual(f.check({ base: 'main', env }), uncoveredMerge, 'a bare name reads no remote');
 });

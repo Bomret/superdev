@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `config` verb (INV-0213, INV-0196, INV-0009, INV-0203): one configuration value of
-// `docs/agents/*.md` per call, `remote`, `base`, `posture`, or `commands`, read from the working tree's top level or at a
+// `docs/agents/*.md` per call, `remote`, `base`, `posture`, `unattended-deploy`, or `commands`, read from the working tree's top level or at a
 // commit, printed as one line, `absent` for a missing document, line, or bullet, and a refusal with nothing on stdout for
 // a document that exists but cannot be read, a commit git does not hold, or a git read a signal ended. Each case copies a
 // repository built once.
@@ -111,6 +111,23 @@ test('base reads a value written as one bare token, with or without trailing pun
   assert.equal(value(r, 'base'), 'develop', 'a bare token');
   write(r, 'code-management.md', '- **Base branch:** develop.\n');
   assert.equal(value(r, 'base'), 'develop', 'a bare token ending in a period');
+});
+
+test('base prints the branch name alone: a prefix naming the configured remote goes, and any other slash stays.', () => {
+  const r = repo();
+  const base = (remote, text) => {
+    write(r, 'code-management.md', `${remote ? `- **Remote:** \`${remote}\`.\n` : ''}- **Base branch:** \`${text}\`.\n`);
+    return value(r, 'base');
+  };
+  for (const text of ['origin/main', 'refs/remotes/origin/main', 'refs/heads/main', 'main']) assert.equal(base('origin', text), 'main', text);
+  assert.equal(base('origin', 'origin/release/1.x'), 'release/1.x');
+  assert.equal(base('origin', 'release/1.x'), 'release/1.x', 'a branch name with a slash');
+  assert.equal(base('origin', 'upstream/main'), 'upstream/main', 'another remote\'s name');
+  assert.equal(base(null, 'origin/main'), 'origin/main', 'no configured remote');
+  base('origin', 'origin/main');
+  git(['commit', '-qam', 'prefixed'], r);
+  write(r, 'code-management.md', '- **Remote:** `upstream`.\n- **Base branch:** `origin/main`.\n');
+  assert.equal(value(r, 'base', '--at', 'HEAD'), 'main', 'the remote of the document at the commit');
 });
 
 test('commands counts no Prepare-command, CI, Complete-selector, or Test-runners fence and no unclosed fence, and a second fence runs nowhere.', () => {

@@ -33,7 +33,7 @@ Scope with `git diff --stat <range>`. Scan once and report once.
 
 Applies to every dispatch.
 
-- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, or `scope.js push`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
+- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, `scope.js push`, or `scope.js handover`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
 - You list findings and apply none. The reviewed tree stays as you found it.
 
 ## Child agents

@@ -17,7 +17,7 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **A marked target**: a `docs/architecture.md` that carries the marker `${CLAUDE_PLUGIN_ROOT}/references/target-architecture.md`'s **The marker** states. A file there without it is an **unmarked file**.
 - **`<run-root>`**: the run root that §2's `open` prints on its `root` line.
 - **The scopetree**: `<run-root>/scopetree`, the checkout of the scope branch.
-- **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default.
+- **`<remote>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, read once per run; `absent` names no remote. **`<base>`**: the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints; `absent` reads as `main`, the seeds' default. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**.
 - **`<main>`**: the main working tree, resolved as `${CLAUDE_PLUGIN_ROOT}/references/review-inline-fix.md`'s **The values** resolves it. It holds the drafts, the saved captures, and the run root, where `/superdev:abandon` finds them.
 - **The draft**: `<main>/.superdev/dod-draft-<slug>.md`, `<slug>` being the Scope name's slug.
 - **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
@@ -85,7 +85,7 @@ A new-feature plan loads neither reference.
 - **The branch exists** (`git -C <main> rev-parse --verify --quiet refs/heads/<branch>`) → name the branch to the operator. Where `git -C <main> worktree list --porcelain` shows a worktree on it, name that worktree too, and read its uncommitted changes and untracked files.
 - **The cut holds** (it is a hexadecimal commit id, and `git -C <main> merge-base --is-ancestor <cut> refs/heads/<branch>` exits 0) → read the branch's commits, `git -C <main> log -p <cut>..refs/heads/<branch>`.
 - **The branch exists and the cut is missing or does not hold** → say so in one line, naming the branch, and read no commit of it, since its own commits cannot be told apart.
-- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> <base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
+- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> refs/heads/<base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
 - **Uncommitted changes in that worktree** → tell the operator to commit them there, so the branch carries the whole work.
 - **The branch is gone** → say so in one line, naming it, and go on with the rest of the argument.
 - **The slices** → name `<branch>` in the `spec` of each slice whose work it holds. The implementer may take that work over. The scope branch is cut from `<base>` as on every plan.
@@ -297,7 +297,7 @@ A kept design sketch still under its draft name → after `cut`, `reused`, or `e
 3. **Check the save.** The save exited 0, and the file is non-empty whenever `git -C <run-root>/scopetree diff --cached --quiet` exits 1. A save that fails the check removes nothing: name the file and stop.
 4. `git worktree remove --force <run-root>/scopetree`.
 5. `git branch -D <old-type>/<old-slug>`.
-6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
+6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, lock, and push and fetch records, and the run root when that leaves it empty.
 7. Delete `<main>/.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `<main>/.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
 8. Run `open` under the revised Scope name, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index <main>/.superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.

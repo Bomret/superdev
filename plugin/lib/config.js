@@ -7,18 +7,27 @@
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { bulletValue, parseRemote } = require('./remote.js');
+const { branchName } = require('./remote-ref.js');
 const { readPosture } = require('./deployment-doc.js');
 const { verificationCommandsOf } = require('./verification.js');
 
-// The `Base branch:` bullet's value: a leading backtick span, trimmed, or else the whole value where it is one bare token once
-// trailing `.,;:` is stripped. Null where the bullet is absent, opens with prose, or holds an empty span. The seeds' unfilled
-// value opens with prose, so it reads as absent.
-function parseBase(docText) {
+// The `Base branch:` bullet's value as spelled: a leading backtick span, trimmed, or else the whole value where it is one bare
+// token once trailing `.,;:` is stripped. Null where the bullet is absent, opens with prose, or holds an empty span. The seeds'
+// unfilled value opens with prose, so it reads as absent. `baseHome` of `remote-ref.js` takes this spelling, because a stripped
+// `origin/upstream/main` reads as the branch of a remote `upstream`.
+function spelledBase(docText) {
   const raw = bulletValue(docText, 'Base branch') || '';
   const span = /^`([^`\n]*)`/.exec(raw);
-  if (span) return span[1].trim() || null;
-  const token = raw.replace(/[.,;:]+$/, '');
-  return token && !/\s/.test(token) ? token : null;
+  const value = span ? span[1].trim() : raw.replace(/[.,;:]+$/, '');
+  return !value || (!span && /\s/.test(value)) ? null : value;
+}
+
+// The same value as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go.
+function parseBase(docText) {
+  const value = spelledBase(docText);
+  if (value === null) return null;
+  const remote = parseRemote(docText);
+  return branchName(value, remote ? [remote] : []);
 }
 
 // Whether `verification.md` fills the full test-command slot: `full` or `none`.
@@ -69,4 +78,4 @@ function verbConfig(cwd, args) {
   console.log(value || 'absent');
 }
 
-module.exports = { verbConfig, parseBase };
+module.exports = { verbConfig, spelledBase };

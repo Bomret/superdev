@@ -19,6 +19,9 @@ const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
+const { PUSH_RECORD, carryOver } = require('./push-record.js');
+const { FETCH_PENDING } = require('./fetch-pending.js');
+const { clearSkip } = require('./handover-skip.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
 // repository at worst leave a duplicate line, where a rewrite could truncate the file.
@@ -48,14 +51,24 @@ const INIT_ENTRY_STAGES = ['planned', 'implementing'];
 // rather than instructing a reader to perform it by hand. Renamed aside to `ledger-<stage>-<stamp>.md`, the
 // stamp the UTC time as `YYYY-MM-DDTHHMMSS` (`toISOString()`, colons removed) — fine enough that two same-day
 // rotations essentially never collide, and the loop below appends `-2`, `-3`, … while either the ledger
-// name or the trace name is taken, so it never overwrites one that does. Nothing is deleted, so ADR 0007's seven-day
+// name or the trace name is taken, so it never overwrites one that does. Neither file is deleted, so ADR 0007's seven-day
 // trail and `scope-prune`'s contained-or-gone reap rule (ADR 0053) both stand unchanged. The run's
 // `trace.jsonl` moves aside first, to `trace-<stage>-<date>.jsonl` under the same name stem, so the new run's
 // trace holds only its own records. A trace that cannot be moved stops init with the ledger still in place;
 // a ledger that cannot be moved puts the moved trace back and stops init, so both files stay in place —
 // and when the trace cannot go back either, init stops naming the stranded trace's path; a run that
-// recorded no trace rotates its ledger alone.
+// recorded no trace rotates its ledger alone. The record of pushed tips is cleared first (ADR 0354): the new run's slice
+// branches reuse the names, and a slice tip the old run pushed is none the new run may replace. Its scope and integration tips
+// stay as tips a push may replace (`carryOver`), because a host can keep the merged branch under the reused name. The record of
+// a fetch still pending goes, because the new run has nothing to fetch. A record that cannot be cleared stops init.
 function rotateFinishedLedger(root, stage, log) {
+  for (const [name, clear] of [[PUSH_RECORD, () => carryOver(root)], [FETCH_PENDING, () => fs.rmSync(path.join(root, FETCH_PENDING), { force: true })]]) {
+    try {
+      clear();
+    } catch (e) {
+      fail(`cannot clear the ${stage} run's ${name} (${e.code || e.message}) — the ledger and its trace stay in place`);
+    }
+  }
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '');
   let stem = `${stage}-${stamp}`;
   const taken = (s) => fs.existsSync(path.join(root, `ledger-${s}.md`)) || fs.existsSync(path.join(root, `trace-${s}.jsonl`));
@@ -319,6 +332,8 @@ function verbStep(root, sub, value) {
   }
   if (sub !== 'set') fail(`unknown step subcommand "${sub}" — use set|clear|block`);
   if (!STEPS.includes(value)) fail(`unknown step "${value}" (${STEPS.join(', ')})`);
+  // A remote that was away in an earlier step is tried again in this one (ADR 0354).
+  clearSkip(root);
   // Every `set` records a start of its own (ADR 0147), so it returns true even when the ledger line is unchanged.
   if (at >= 0) {
     if (getHeader(lines, 'Step') === value) return true;

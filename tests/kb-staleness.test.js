@@ -93,6 +93,18 @@ test('a stamp equal to the base tip publishes with no stop', () => {
   });
 });
 
+test('a tag named like the base branch hides no commit the base moved past the stamp by', () => {
+  withState((stateFile) => {
+    const repo = stampedRepo();
+    git(['tag', 'main'], repo);
+    commit(repo, 'feat: later change');
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false);
+    assert.match(res.err, /later change/);
+    assert.ok(!fs.existsSync(stateFile), 'nothing reached the backend');
+  });
+});
+
 test('a stamp with a remote configured is counted against <remote>/<base>', () => {
   withState(() => {
     const repo = stampedRepo();
@@ -107,6 +119,16 @@ test('a stamp with a remote configured is counted against <remote>/<base>', () =
   });
 });
 
+test('a base branch documented as origin/main is counted against origin/main', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** `origin`.\n- **Base branch:** `origin/main`.');
+    git(['update-ref', 'refs/remotes/origin/main', head(repo)], repo);
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, true, res.err);
+  });
+});
+
 test('a stamp naming a commit the checkout lacks stops as could-not-check naming the fetch; --allow-stale lifts it', () => {
   withState((stateFile) => {
     const repo = stampedRepo('a'.repeat(40));
@@ -115,7 +137,7 @@ test('a stamp naming a commit the checkout lacks stops as could-not-check naming
     const res = call(['--scope', SCOPE], repo);
     assert.equal(res.ok, false);
     assert.match(res.err, /could not check/);
-    assert.ok(res.err.includes('git fetch origin main'), res.err);
+    assert.ok(res.err.includes('git fetch origin refs/heads/main'), res.err);
     assert.ok(fs.existsSync(pagePath(repo)));
     assert.ok(!fs.existsSync(stateFile));
     assert.equal(call(['--scope', SCOPE, '--allow-stale'], repo).ok, true);
@@ -167,7 +189,7 @@ test('a remote configured with <remote>/<base> absent locally stops as could-not
     assert.equal(res.ok, false);
     assert.match(res.err, /could not check/);
     assert.ok(res.err.includes('origin/main'), res.err);
-    assert.ok(res.err.includes('git fetch origin main'), res.err);
+    assert.ok(res.err.includes('git fetch origin refs/heads/main'), res.err);
     assert.equal(call(['--scope', SCOPE, '--allow-stale'], repo).ok, true);
   });
 });
@@ -245,4 +267,18 @@ test('more than ten commits are capped with a count of the rest', () => {
 test('--help names --allow-stale', () => {
   const res = call(['--help'], process.cwd());
   assert.match(res.out, /--allow-stale/);
+});
+
+test('a base branch documented with another remote\'s prefix is counted against that remote\'s branch', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** `origin`.\n- **Base branch:** `upstream/main`.');
+    git(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+    git(['update-ref', 'refs/remotes/origin/upstream/main', head(repo)], repo);
+    commit(repo, 'feat: landed upstream');
+    git(['update-ref', 'refs/remotes/upstream/main', head(repo)], repo);
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false, 'the publish stops');
+    assert.match(res.err, /landed upstream/);
+  });
 });

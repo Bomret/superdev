@@ -174,6 +174,29 @@ cases.consent = [[['consent', 'record'], JSON.stringify({ hook_event_name: 'User
 cp.spawnSync('git', ['init', '-q'], { cwd: consentRepo });
 for (const argv of [['step', 'set', 'submit', '--root', consentRoot], ['step', 'clear', '--root', consentRoot]]) cli(argv);
 
+// follow reads the anchor body on stdin: a closed run is judged without git, and no body prints nothing.
+const followRoot = path.join(tmp, 'follow', 'f1');
+const followLedger = (stage) => `\n**Stage:** ${stage}\n**Branch:** feat/f1\n`;
+fs.mkdirSync(followRoot, { recursive: true });
+fs.writeFileSync(path.join(followRoot, 'ledger.md'), `# Ledger${followLedger('closed')}`);
+cases.follow = [[['follow', '--root', followRoot, '--remote', 'origin'], `<!-- scope-run-state -->${followLedger('implementing')}<!-- /scope-run-state -->\n`,
+  () => assert.strictEqual(pipedOut, 'current\n', 'follow judged the piped published state')]];
+
+// wip commit reads the paths to commit on stdin and commits them in the run's scopetree.
+const wipRepo = path.join(tmp, 'wip-repo');
+const wipRoot = path.join(wipRepo, '.superdev', 'scopes', 'w1');
+const wipTree = path.join(wipRoot, 'scopetree');
+const wipMessage = path.join(tmp, 'wip-message.txt');
+fs.mkdirSync(wipRoot, { recursive: true });
+fs.writeFileSync(path.join(wipRoot, 'ledger.md'), '# Ledger\n\n**Stage:** implementing\n**Branch:** feat/w1\n');
+fs.writeFileSync(wipMessage, 'feat(w1): piped paths\n\nWork in progress: this commit finishes no slice.\n');
+for (const argv of [['init', '-q'], ['config', 'user.name', 't'], ['config', 'user.email', 't@t'], ['commit', '-q', '--allow-empty', '-m', 'c'], ['worktree', 'add', '-q', '-b', 'feat/w1', wipTree]]) {
+  cp.spawnSync('git', argv, { cwd: wipRepo });
+}
+fs.writeFileSync(path.join(wipTree, 'piped.txt'), 'x\n');
+cases.wip = [[['wip', 'commit', '--root', wipRoot, '--tree', 'scopetree', '--message-file', wipMessage], 'piped.txt\0',
+  () => assert.match(pipedOut, /^committed scopetree [0-9a-f]+\n$/, 'wip commit committed the piped path'), wipRepo]];
+
 for (const verb of stdinVerbs) {
   test(`Every verb that reads piped input has a case in this suite (${verb})`, () => {
     assert.ok(cases[verb], `verb "${verb}" reads piped input and has a case in this suite`);

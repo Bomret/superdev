@@ -15,6 +15,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
@@ -66,6 +67,19 @@ test('a recorded ancestor tip, unchanged criteria, and a recent git: the delta s
   const f = fresh();
   f.set('feat/demo~1');
   assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('main')}`, 'delta <recorded sha> <old range base>');
+});
+
+test('a tag named like the base branch gives the delta no other old range base', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  git(f.repo, 'tag', 'main', 'feat/demo~1');
+  assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+});
+
+test('a killed read of the base branch reads whole git-failed', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  assert.strictEqual(f.check(fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env), 'whole git-failed');
 });
 
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
@@ -175,4 +189,16 @@ test('the delta and unchanged verdicts write nothing either', () => {
   const mid = runFiles(f);
   assert.match(f.check(), /^unchanged /, 'unchanged');
   assert.deepStrictEqual(runFiles(f), mid, 'unchanged writes nothing');
+});
+
+test('a base with a configured remote\'s prefix gives the old range base from its tracking ref, never a local namesake', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  f.set('feat/demo~1');
+  git(f.repo, 'branch', 'upstream/main', 'feat/demo~1');
+  const check = (env) => f.sc(['reviewed', 'check', '--branch', 'feat/demo', '--base', 'upstream/main', '--root', f.root], env).stdout.trim();
+  assert.strictEqual(check(), 'whole untraceable-base', 'an unresolved tracking ref is never the namesake');
+  git(f.repo, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  assert.strictEqual(check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+  assert.strictEqual(check(fakeGit({ match: '^remote$' }).env), 'whole git-failed');
 });

@@ -211,6 +211,77 @@ when the merge may already have landed.
 An unattended run and a conducted run do not read an approval in your own words. A superdev release without this feature
 ignores a withdrawal, so do not continue a run on such a release after you withdrew an approval.
 
+### What a run pushes
+
+A run pushes its unfinished work to the remote that `docs/agents/code-management.md` names. The push covers the scope
+branch, each slice branch in progress, and the integration branch where the run has one. superdev pushes at these points:
+
+- An implementer returns.
+- A slice lands.
+- Implement, a scope review, or a documentation pass ends or stops.
+- A scope review or a documentation pass asks you a question.
+
+A stop that you order in a conductor session pushes nothing. Plan, submit-pr, and ship also push the scope branch.
+
+Know these effects before you start a run:
+
+- **Readers.** Everyone who can read the remote can read the unfinished work. On a public repository, that is everyone.
+- **Continuous integration.** Each push can start the jobs that the host runs on a branch or a pull request.
+- **Approvals.** superdev also pushes the scope branch while its pull request is open. A host that is set to dismiss
+  approvals on a new commit then drops the approvals the pull request has.
+- **A merge on the host.** The scope branch can hold commits that no review has covered. `scope.js merge` refuses such a
+  commit, but superdev does not guard a merge that a person or an auto-merge makes on the host. Only the host's
+  branch protection can prevent that merge.
+
+A host can keep the branch of an earlier feature after a squash merge. superdev keeps a record of the branch commits
+that it pushed or fetched on this machine. The record goes when a finished run's local files are removed.
+
+When you reuse the feature's name, superdev looks for the last commit of that branch on the record. If the commit is not
+there, superdev refuses the push and lists the branch's commits. If you need none of them, delete or rename the branch on
+the host. Then run the printed `git push` command.
+
+A push that fails stops nothing. The step's report names the branch, the reason, and the `git push` command to run by
+hand. After a timeout or an unreachable remote, superdev waits until the step ends, and then tries once more. The key
+`code-host.pushTimeoutMs` in `.superdev/info.json` sets the time that all pushes at one point share, 60 seconds by
+default.
+
+superdev does not put back a branch that was deleted on the remote by another machine or by hand. The report names it
+as `remote-gone`. To restore it, run the `git push` command of the report.
+
+**To continue a run on another machine:**
+
+1. Stop the run on the first machine. Let the step end. The stop commits the unfinished changes, pushes the branches,
+   and publishes the run state on the scope anchor.
+2. On the other machine, open a clone of the repository.
+3. Run `/superdev:implement <anchor reference>`.
+
+superdev then reads the run state from the anchor and fetches the scope branch, the integration branch, and each slice
+branch of the run. A slice whose merge the branch holds counts as merged, also when the published state is older. An
+unfinished slice continues on its branch.
+
+The other machine can already have this run in an older state, for example when you go back to the first machine. Each
+step of the run then checks the remote at its start. If the machine has no work of its own, superdev moves its branches
+and worktrees to the newer state. It keeps the old record in the run root as `ledger-<stage>-<time>.md`. A merge
+approval, a review result for the merge, and a passed test from before the move do not count after it.
+
+superdev stops before it changes or starts a slice in these cases:
+
+- The remote does not answer, or a fetch fails. This case applies to a machine that is new to the run, or whose move to
+  the newer state was interrupted. Run the command again when the remote is available. In all other cases, a machine that
+  already has the run reports the failure and continues with its own state.
+- The remote has newer work, and this machine has commits that the remote does not have, or uncommitted changes. superdev
+  names both sides. Decide which work to keep. Then run the command again.
+- Another machine closed the run.
+
+A crash loses the work since the last push: the changes that were not committed, and the commits that were not pushed.
+
+The run state needs a slice store that can carry it. With a store that cannot, superdev still pushes the branches, but
+you cannot resume the run on another machine.
+
+The remote can already have a slice branch or an integration branch with the name of a new run's scope. The run then
+stops before its first slice. superdev names each branch and the command that deletes it. Such a branch is left from an earlier run, or
+it belongs to a run on another machine. Delete it only if nobody needs its commits.
+
 ### Running afk
 
 `/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while

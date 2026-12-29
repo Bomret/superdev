@@ -52,4 +52,4 @@ function verbDodMerge(root, anchorText) {
   console.log(`dod-merge: kept ${kept} verdict${kept === 1 ? '' : 's'} from the existing dod.md`);
 }
 
-module.exports = { verbDodMerge };
+module.exports = { mergeDod, verbDodMerge };

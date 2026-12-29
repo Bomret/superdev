@@ -81,7 +81,7 @@ Read the file the value names and apply every rule it states.
 
 Applies to every dispatch.
 
-- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, or `scope.js push`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
+- Use read-only git only: no `git merge`, `push`, `rebase`, `pull`, `subtree push`, `scope.js push`, or `scope.js handover`, and no code-host call that writes to a pull request. Only the controller merges, through `scope.js merge`.
 - You change nothing in the repository: no edit, no commit.
 - You report, and the controller re-dispatches the doc-writer to fix.
 

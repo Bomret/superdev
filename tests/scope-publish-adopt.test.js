@@ -185,6 +185,15 @@ test('adopt: a `**Minors:**` bullet that is no id in the payload\'s slice table 
 });
 
 let existingRoot, existingBefore, validBody;
+test('adopt: a refusal shows no control or bidirectional character of the payload it quotes.', () => {
+  const root = path.join(tmp, 'adopt-printable', 'publish-minimal');
+  const body = ['<!-- scope-run-state -->', '**Stage:** planned', '**Branch:** feat/publish-minimal', '',
+    '| id | issue | title | type | depends-on | status | range |', '|---|---|---|---|---|---|---|',
+    '| a/\u009b\u202eb | #1 | t | behavior | — | todo | — |', '<!-- /scope-run-state -->', ''].join('\n');
+  const r = call(['adopt', '--root', root], body);
+  assert.ok(!r.ok && /slice id "a\/b" is refused/.test(r.err), JSON.stringify(r.err));
+});
+
 test('adopt: a run root whose ledger.md already exists refuses, and leaves that ledger untouched.', () => {
   existingRoot = path.join(tmp, 'adopted-elsewhere', 'already-there');
   fs.mkdirSync(existingRoot, { recursive: true });

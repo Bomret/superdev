@@ -17,6 +17,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawnSync } = require('child_process');
 const { localRead, listWorktrees } = require('./git-spawn.js');
+const { branchName } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { scanRunRoots } = require('./run-roots.js');
@@ -230,20 +231,22 @@ function verbBaseline(root, dispatch, session) {
   console.log(record.failed ? `not checked ${oneLine(record.failed)}` : `baseline recorded ${dispatch}`);
 }
 
-// The base branch: `scope.js config base`, absent reading as `main`. A read that fails is not checked.
+// The base branch's name: `scope.js config base`, absent reading as `main`. The verb takes off the prefix of the configured remote
+// alone, so any remote's prefix goes here, where the document names no remote. A read that fails is not checked.
 function baseBranchOf(main) {
   const r = spawnSync(process.execPath, [SCOPE_JS, 'config', 'base'], { cwd: main, encoding: 'utf8', timeout: 60000, killSignal: 'SIGKILL' });
   if (r.signal != null) throw new NotChecked(`the base branch could not be read (the lookup was ended by signal ${r.signal})`);
   if (r.error) throw new NotChecked(`the base branch could not be read (the lookup could not run: ${r.error.code || r.error.message})`);
   if (r.status !== 0) throw new NotChecked(`the base branch could not be read (the lookup exited with status ${r.status})`);
   const v = r.stdout.trim();
-  return v === 'absent' || v === '' ? 'main' : v;
+  return v === 'absent' || v === '' ? 'main' : branchName(v, git(main, ['remote']).out.split('\n').filter(Boolean));
 }
 
 // The differences between the baseline and the state now, one string each, or `[recorded, printed]` for a worktree.
 function differences(base, now, runs, ownBranch, main, baseBranch) {
   const found = [];
-  const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b.startsWith(`slice/${r.slug}/`)));
+  // `integration/<scope>` is the run's own too: a handover pushes it and writes its upstream section (ADR 0354).
+  const ownedBranch = (b) => runs.some((r) => b && (b === r.branch || b === `integration/${r.slug}` || b.startsWith(`slice/${r.slug}/`)));
   const ownedRef = (ref) => ref.startsWith('refs/heads/') && ownedBranch(ref.slice('refs/heads/'.length));
   const exemptRef = (ref) => ref.startsWith('refs/remotes/') || ownedRef(ref);
   const short = (o) => o.slice(0, 7);

@@ -13,6 +13,7 @@ const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
 const { dodCriterionLines, parseDodLineReadings, collapseWhitespace } = require('./dod-line.js');
+const { typedBase } = require('./remote-ref.js');
 
 // The digest of a `dod.md` text: a SHA-256 over each criterion line's criterion text and tag, in file order, read
 // through `dod-line.js`'s own line reading (fenced lines masked, the shortest-criterion reading taken). The checkbox and
@@ -108,7 +109,15 @@ function judge(cwd, root, lines, branch, base) {
     if (!held) return 'whole git-failed';
     if (held.status === 0) return `delta ${sha} ${recordedBase}`;
   }
-  const mb = g(['merge-base', '--end-of-options', base, sha]);
+  // Never the tag of the base branch's name, which git resolves first.
+  let from;
+  try {
+    from = typedBase(cwd, base, 'reviewed check');
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return 'whole git-failed';
+  }
+  const mb = g(['merge-base', '--end-of-options', from, sha]);
   if (!mb) return 'whole git-failed';
   if (mb.status !== 0 || !mb.out.trim()) return 'whole untraceable-base';
   return `delta ${sha} ${mb.out.trim()}`;

@@ -1,7 +1,8 @@
 'use strict';
 
 // Suite for `scope.js branch delete` (ADR 0274, INV-0204, INV-0203, INV-0009): how the verb deletes a run's scope
-// branch that base contains, locally, as its remote-tracking ref, and on the remote, leased on the tip it tested.
+// branch that base contains, locally, as its remote-tracking ref, and on the remote, leased on the tip it tested, and the
+// run's integration branch with it (ADR 0354).
 // Real git repositories and a real bare remote throughout. The repository and its remote are built once into a
 // template and copied for each case.
 
@@ -245,9 +246,10 @@ test('#nothing-to-judge: neither the local ref nor the remote\'s tracking ref is
   assert.notStrictEqual(remoteTip(f), null, 'the remote branch stays');
 });
 
-for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['refs/heads/main', 'main'], ['origin/main', 'main'], ['main', 'origin/main']]) {
+for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['refs/heads/main', 'main'], ['origin/main', 'main'], ['main', 'origin/main'], ['main', 'heads/main'], ['main', 'remotes/origin/main'], ['main', 'upstream/main'], ['Main', 'main']]) {
   test(`#base-guard: a ledger branch naming the base, in any spelling, refuses with exit 1 and deletes nothing. (${branch} on ${base})`, () => {
     const f = fixture({ ledger: `# Ledger\n\n**Branch:** ${branch}\n` });
+    git(['remote', 'add', 'upstream', f.origin], f.repo);
     const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', base, '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
     assert.strictEqual(r.status, 1, `branch ${branch} against base ${base} refuses: ${r.stdout} ${r.stderr}`);
     assert.match(r.stderr, /base/, `names the base: ${r.stderr}`);
@@ -255,6 +257,16 @@ for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['r
     assert.notStrictEqual(refAt(f.origin, 'refs/heads/main'), null, 'the remote base stays');
   });
 }
+
+test('#base-other-remote: a base spelled with another configured remote\'s prefix names its remote-tracking ref, so a contained branch is deleted.', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', 'upstream/main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^contained /, r.stdout);
+  assert.deepStrictEqual(allRefs(f), [null, null, null], r.stdout);
+});
 
 // The ledger branch and the base name no ref, so nothing is deleted; the remote names no repository, so the remote
 // branch and its tracking ref stay, and only the contained local ref goes. The base stays in every case.
@@ -385,6 +397,102 @@ test('#read-verb: `branch --root` prints the verdict it printed before, and `bra
   assert.notStrictEqual(localTip(f), null, 'nothing is deleted');
 });
 
+// The run's integration branch, in both places. The scope branch took it in and then rewrote its file, and base holds the
+// scope branch squashed, so only the scope branch's history shows that base holds the integration branch's work.
+function integrated(f) {
+  const name = `integration/${path.basename(f.root)}`;
+  git(['checkout', '-q', '-b', name, BRANCH], f.repo);
+  const at = commit(f.repo, 'batch.md', 'first\n', 'feat: batch');
+  git(['checkout', '-q', BRANCH], f.repo);
+  git(['merge', '-q', '--no-ff', '-m', `feat: merge ${name}`, name], f.repo);
+  commit(f.repo, 'batch.md', 'second\n', 'fix: batch');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['merge', '-q', '--squash', BRANCH], f.repo);
+  git(['commit', '-q', '-m', 'feat: batch (#2)'], f.repo);
+  git(['push', '-q', 'origin', 'main', BRANCH, name], f.repo);
+  const places = () => [refAt(f.repo, `refs/heads/${name}`), refAt(f.repo, `refs/remotes/origin/${name}`), refAt(f.origin, `refs/heads/${name}`)];
+  return { name, at, places };
+}
+
+for (const where of ['both places', 'the remote alone']) {
+  test(`#integration-deleted: the integration branch, in ${where}, goes together with the scope branch.`, () => {
+    const f = fixture();
+    const { name, places } = integrated(f);
+    if (where === 'the remote alone') {
+      git(['branch', '-q', '-D', name], f.repo);
+      git(['update-ref', '-d', `refs/remotes/origin/${name}`], f.repo);
+    }
+    const r = del(f);
+    assert.strictEqual(r.status, 0, `exits 0: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^contained ${name} `, 'm'), r.out);
+    assert.deepStrictEqual([...allRefs(f), ...places()], [null, null, null, null, null, null], r.out);
+  });
+}
+
+test('#integration-uncontained: an integration branch holding a commit base lacks is kept in both places and named with its tip, exit 4, and the scope branch goes.', () => {
+  const f = fixture();
+  const { name, places } = integrated(f);
+  git(['checkout', '-q', name], f.repo);
+  const tip = commit(f.repo, 'late.md', 'late\n', 'feat: late batch');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['push', '-q', 'origin', name], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^not-contained ${name} ${tip}$`, 'm'), r.out);
+  assert.deepStrictEqual(places(), [tip, tip, tip], 'the integration branch stays');
+  assert.deepStrictEqual(allRefs(f), [null, null, null], 'the scope branch goes');
+});
+
+test('#integration-taken-back: an integration branch only the remote names, at a tip that takes its own work back, is kept.', () => {
+  const f = fixture();
+  const { name, places } = integrated(f);
+  git(['checkout', '-q', name], f.repo);
+  git(['revert', '--no-edit', 'HEAD'], f.repo);
+  const theirs = refAt(f.repo, `refs/heads/${name}`);
+  git(['push', '-q', 'origin', name], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['branch', '-q', '-D', name], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^not-contained ${name} ${theirs}$`, 'm'), r.out);
+  assert.strictEqual(places()[2], theirs, 'the remote keeps its tip');
+});
+
+test('#integration-moved: a remote integration branch past the tested tip is kept, and named.', () => {
+  const f = fixture();
+  const { name, at, places } = integrated(f);
+  const moved = refAt(f.repo, 'main');
+  git(['push', '-q', '-f', 'origin', `main:refs/heads/${name}`], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^remote kept-moved origin ${name} is at ${moved}, past the tested tip ${at}`, 'm'), r.out);
+  assert.strictEqual(places()[2], moved);
+});
+
+test('#integration-with-scope: a scope branch base does not contain keeps the integration branch too, exit 3.', () => {
+  const f = fixture();
+  const { at, places } = integrated(f);
+  notContained(f);
+  const r = del(f);
+  assert.strictEqual(r.status, 3, `exits 3: ${r.out} ${r.err}`);
+  assert.deepStrictEqual(places(), [at, at, at]);
+});
+
+test('#integration-unread: with no local integration branch and a remote that cannot be read, the integration branch is named as unknown, exit 4.', () => {
+  const f = fixture();
+  git(['remote', 'set-url', 'origin', path.join(f.origin, 'gone')], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^unknown integration/${path.basename(f.root)} `, 'm'), r.out);
+});
+
+test('#integration-none: a run with no integration branch prints no line about one.', () => {
+  const f = fixture();
+  const r = del(f);
+  assert.strictEqual(r.status, 0, `exits 0: ${r.out} ${r.err}`);
+  assert.doesNotMatch(r.out, /integration/, r.out);
+});
+
 test('#usage: a missing, duplicate, or unknown flag, and a --root that is no directory, refuse with exit 1.', () => {
   const f = fixture();
   const run = (args) => {
@@ -451,4 +559,15 @@ test('an unreadable code-management.md refuses with no --remote, deleting nothin
   const named = del(f);
   assert.strictEqual(named.status, 0, named.err);
   assert.strictEqual(named.lines.remote.word, 'deleted', `--remote is used whatever the document's state: ${named.out}`);
+});
+
+test('#tag-namesake-base: a tag spelled like base does not stand for the base branch, so an uncontained branch keeps every ref.', () => {
+  const f = fixture();
+  notContained(f);
+  git(['tag', 'main', BRANCH], f.repo);
+  const before = allRefs(f);
+  const r = del(f);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.match(r.out, /^not-contained /, r.out);
+  assert.deepStrictEqual(allRefs(f), before);
 });

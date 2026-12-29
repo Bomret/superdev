@@ -38,12 +38,12 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 
 **An epic carrying `## Integration branch`.** Applies to a wide refactor whose batches cannot stay green alone
 (`plan-authoring.md` → *Wide refactors*). Cut `integration/<scope>` from `<branch>` at run start, keep it checked out
-in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run whose ledger holds a `merged` row
-cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch. The plan's
-final **integrate-and-verify** slice
-switches that scopetree back with `git -C <run-root>/scopetree switch <branch>` and merges `integration/<scope>` into
-it with `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
-`commit-messages.md` states, its body naming `integration/<scope>` (its `## A slice merge's body`).
+in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run switches the scopetree to the
+`integration/<scope>` it finds, until the integrate-and-verify slice is `merged`. A resumed run whose ledger holds a
+`merged` row cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch.
+The plan's final **integrate-and-verify** slice switches that scopetree back with `git -C <run-root>/scopetree switch
+<branch>` and merges `integration/<scope>` into it with `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
+`commit-messages.md` states, its body naming `integration/<scope>` and the slice (its `## A slice merge's body`).
 
 - That merge runs no suite: the full-suite evidence `/superdev:ship` takes verifies it.
 - A failure there follows step 4's **A failed merge**.
@@ -170,6 +170,10 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    <run-root>`.
 3. **Per slice, when the implementer returns.**
 
+   **The handover at a return.** Applies to every return of a `superdev:implementer`, whatever its status: a build, a
+   re-dispatch, a slice fix, and a sweep fix. Make a plain handover per `scope-branch.md`'s `## The handover` once the
+   after-step check has run.
+
    **The status.** Applies to every implementer report.
    - **DONE** → go on.
    - **DONE_WITH_CONCERNS** → address real concerns first.
@@ -272,8 +276,9 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    1. Read the slice branch's tip with `git -C <run-root>/scopetree rev-parse slice/<scope>/<id>`.
    2. Run `git worktree remove <run-root>/slicetrees/<id>` and `git branch -D slice/<scope>/<id>`.
    3. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
-      merged --root <run-root>`. A `behavior` slice adds `--range <base>..<tip>`, both full commits: `<base>` the
-      commit its slice branch was cut from, `<tip>` the tip from item 1.
+      merged --range <base>..<tip> --root <run-root>`, whatever the slice's type, both full commits: `<base>` the
+      commit its slice branch was cut from, `<tip>` the tip from item 1. The slice's remote branch is deleted only by
+      this range (INV-0204).
 
    **Tick after the merge.** Applies once the merge lands, never before. Tick from the implementer's report, or a tiny
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and
@@ -284,9 +289,13 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    dispatch reads the file, so a refusal there loses neither record.
 
    **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice by its merge
-   message once the slice branch is gone, and prints `merged <id>` for each one. Output with no `merged <id>` for the
+   message alone, and prints `merged <id> <base>..<tip>` for each one. Output with no such line for the
    slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
    slice in the run's report, with the interfaces its progress log holds, and go on.
+
+   **The handover after a landed slice.** Applies after every slice merge, a tiny slice's and the
+   integrate-and-verify slice's included, once **Clean up and record** and the tick have run. Make a plain handover per
+   `scope-branch.md`'s `## The handover`.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge

@@ -14,6 +14,7 @@ const { gitSpawn, refResolves, listWorktrees } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
+const { typedBase, refetchRemote } = require('./remote-ref.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { verbInit, verbStep, validateLabel } = require('./ledger-lifecycle.js');
 const { appendTrace } = require('./trace-log.js');
@@ -92,12 +93,27 @@ function attach(cwd, branch, scopetree) {
 
 // The cut on a run with no live ledger: a new branch from base, or a contained branch reused and re-pointed.
 function cut(cwd, branch, base, remote, scopetree) {
-  if (!refResolves(`refs/heads/${branch}`, cwd)) {
-    if (!refResolves(base, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
-    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, base], cwd, `git worktree add -b ${branch}`);
+  // Never the tag of the base branch's name, which git resolves first.
+  let from;
+  let asked;
+  try {
+    from = typedBase(cwd, base, 'open');
+    asked = refetchRemote(cwd, base, from, remote);
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    // A signal ended the read that names base. On a branch that exists, containment is then not judged.
+    if (!refResolves(`refs/heads/${branch}`, cwd)) throw e;
+    return stop('not-contained', [`the branch ${branch} was not judged against base ${base}`, unreadMark({ unread: e.noVerdict })]);
+  }
+  const exists = refResolves(`refs/heads/${branch}`, cwd);
+  // A remote's tracking ref that does not resolve, with no remote to fetch it from, leaves nothing to judge a branch by.
+  const unfetchable = !asked && from === `refs/remotes/${base}`;
+  if ((!exists || unfetchable) && !refResolves(from, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
+  if (!exists) {
+    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, from], cwd, `git worktree add -b ${branch}`);
     return { word: 'cut' };
   }
-  const judged = judgeContainment(cwd, base, `refs/heads/${branch}`, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const judged = judgeContainment(cwd, from, `refs/heads/${branch}`, asked, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   if (judged.verdict !== 'contained') {
     const ahead = git(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..refs/heads/${branch}`], cwd);
     const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean) : [`(could not list ${base}..${branch})`];

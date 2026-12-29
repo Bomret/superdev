@@ -76,7 +76,40 @@ End of interfaces.
 - **No interface decided** → the slice line alone, with no block.
 - **The readers.** `scope.js interfaces` takes a slice line only above `Interfaces decided:`, so the block's own text
   names no slice. A block without `End of interfaces.` records nothing, and the verb names that slice on stderr.
-- **A merge of `integration/<scope>`** names that branch, with no slice line and no block.
+- **A merge of `integration/<scope>`** names that branch, beside the slice line of the integrate-and-verify slice, with no
+  block.
+
+## A completed slice's line
+
+**The completed line.** Applies to the last commit of a slice the lite tier builds on the scope branch, whatever the
+slice's type. The body holds this line on a line of its own, `<start commit>` the full commit the scope branch stood at
+before the slice's first commit:
+
+```
+Completed slice: slice/<scope>/<id> from <start commit>
+```
+
+- An earlier commit of the slice carries no such line, because the line says that the slice is finished.
+
+**The landed slice's readers.** Applies to every reader that asks which slices landed. This line and the slice line of
+`## A slice merge's body` alone show one, and `scope.js interfaces` reads both and prints each slice's range. It reads
+them over the run's own commits, because base can hold the lines of an earlier run of the same scope name (ADR 0354).
+
+## A work-in-progress commit
+
+**The marker line.** Applies to the message of every commit `scope.js wip commit` makes (`scope-branch.md`'s
+`## Unfinished work at a stop`). The header says what the unfinished work does. The body holds this line on a line of
+its own, and the verb refuses a message without it:
+
+```
+Work in progress: this commit finishes no slice.
+```
+
+- **The store reference** is the slice's: a slicetree's own slice, or in the scopetree the `in-progress` slice you build
+  there. Work of no slice takes the scope anchor's.
+
+**The readers.** Applies to every reader that tells from commit messages what a run finished. Skip a commit with the
+marker line, because it lands no slice and finishes no step.
 
 ## A refused commit or merge
 
