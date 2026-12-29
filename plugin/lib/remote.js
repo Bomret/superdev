@@ -37,8 +37,8 @@ function resolveRemote(cwd, given, verb) {
   return parseRemote(readConfigDoc(cwd, 'code-management.md', null, verb));
 }
 
-// How a remote prints in any output line: its name, or `<remote>` where it is a URL, so no output shows a remote URL
-// or a credential: a remote may be given as a URL, and a URL may carry a token.
+// How a message names a remote: its name, or `<remote>` where it is a URL, so no such message shows a remote URL or a
+// credential. `config remote` prints the configured value as it is stored. A remote may be given as a URL, and a URL may carry a token.
 const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
 
 module.exports = { bulletValue, parseRemote, resolveRemote, shownRemote };
