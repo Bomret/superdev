@@ -220,14 +220,6 @@ GIT_TERMINAL_PROMPT=0 git -C "$dir/w" -c credential.helper= -c credential.helper
 
 Human-consumption first: shape pages around the audience, write in English, follow the outline above.
 
-## superdev usage
-
-- `/superdev:document` reconciles and extends the wiki's topic pages through its doc-writer, and stages
-  the pages it changed.
-- `/superdev:implement` runs the same doc pass inline first on the `lite` tier, and stages the pages it
-  changed; `/superdev:document`'s doc-writer then extends them.
-- `/superdev:publish-kb` sends the staged pages to the wiki. The only command that calls it.
-
 ## Degrade / switching
 
 No `gh`, no `gh` login for `github.com`, or a wiki that cannot be cloned → `/superdev:publish-kb` leaves every page

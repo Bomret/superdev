@@ -321,16 +321,7 @@ blocker takes one read of its own, **Weigh an outside blocker** below, each time
   - **The close-reason limit.** Any close other than `not_planned` satisfies the wait, a close by hand as
     won't-fix through `completed` included.
 
-## Reverting native relations
-
-This file and `docs/agents/issue-tracker-plan.md` may be reverted to `**Depends on:**` body lines only while no slice planned under them is
-open, or once each such open slice's blockers are written back as `**Depends on:** #<n>` lines.
-
-A feature still open at the switch to native relations has its slices linked with
-`gh issue edit <n> --repo Bomret/superdev --parent <epic>` and its blockers written with `--add-blocked-by`
-before status, implement, or wrap-up reads it. Until then each of its slices reads as an orphaned slice, one
-no feature holds, and its `**Depends on:**` lines are not read.
-
 ## Seed deviations
 
 - Seed deviation: the REST path and the token env var (*Configuration*, *REST conventions*, *Tooling*, "Read a slice's blockers", and the `/parent` reads of `## Scope anchor`) — this repository reaches GitHub through the `gh` CLI and its own login only, reading blockers and parents from the `blockedBy` and `parent` JSON fields, a feature's children from one `gh api --paginate .../sub_issues` listing, and each outside blocker's close reason from one `gh api repos/<owner>/<repo>/issues/<n>` read of its own (2026-12-17)
+- Kept section: Degrade when no gh login — kept by the operator (2026-12-29)

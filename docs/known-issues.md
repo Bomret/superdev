@@ -157,7 +157,7 @@ runs the command behind it.
 Claude Code runs on native Windows, and with Git for Windows installed it uses Git Bash as its shell.
 superdev's hooks and scripts run under native Node, which does not translate MSYS paths such as
 `/c/Users/…`. A path that git prints, or that a command carries as text, can therefore differ from a path
-Node builds. Windows without Git Bash, where Claude Code uses PowerShell, is not supported (triage #1113).
+Node builds. Windows without Git Bash, where Claude Code uses PowerShell, is not supported.
 
 **Mitigation (implemented, ADR 0150, INV-0153):** a shell runs only an operator-supplied command, and
 that shell is `sh` from PATH, which Git for Windows provides. superdev's own process supervision, worktree
@@ -179,8 +179,8 @@ parent has already exited is outside the tree `taskkill /t` walks, so it can out
 - A `/c/…` path in a command locates the ledger.
 - `core.hooksPath=/dev/null` disables git hooks under Git for Windows.
 
-**Fix required at:** no platform fix is due. Removing the Node prerequisite is a later feature
-(triage #1113).
+**Fix required at:** no platform fix is due. Node on PATH and Git for Windows are stated prerequisites
+(`README.md` → Install).
 
 Verification: pending. Date it, with the Claude Code and Git for Windows versions, when the checklist runs.
 

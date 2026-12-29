@@ -159,29 +159,6 @@ scope branch's open pull request and posts nothing else.
   or `MERGED` reads as that state and needs nothing more. An `OPEN` one closes with `gh pr close <number>
   --repo Bomret/superdev`. A close that fails stays a failed host call for its caller.
 
-## Compute the base
-
-A scope's `BASE` for the final-reviewer's `BASE..HEAD` diff (`HEAD` is the scope tip) is its range
-base, computed by `scope.js base resolve` per `plugin/references/scope-mode.md`'s `## The scope's range base`.
-An ad-hoc range with no run root uses `git merge-base main <scope-branch>`.
-
-## Has this branch landed
-
-PRs are squash-merged, so a merged scope branch is never an ancestor of `main`. Ask about **content**,
-never ancestry:
-
-```sh
-tree=$(git merge-tree --write-tree main <branch>) && [ "$tree" = "$(git rev-parse main^{tree})" ]
-```
-
-Equal trees means `main` holds the branch's work and the branch is safe to delete. `git merge-base
---is-ancestor` and `git branch -d` both run the ancestry test instead, so they report every merged scope
-branch here as unmerged — which trains the reflex to reach for `git branch -D`, and that one destroys a
-branch that genuinely is unmerged. Delete a branch this test calls landed, and investigate any other.
-A conflicting `merge-tree` answers nothing on its own: `plugin/lib/containment.js`'s `testContainment`
-settles that case from base's own history (ADR 0053, ADR 0082), and `references/scope-branch.md`'s
-`## Containment` states the full contract superdev's own checks follow.
-
 ## Seed deviations
 
 - Seed deviation: the REST read and close in "Close it" (*Close the pull request*) — this repository reaches GitHub through the `gh` CLI and its own login only (2026-12-05)

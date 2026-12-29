@@ -1,3 +1,15 @@
+# [0.148.0](https://github.com/Bomret/superdev/compare/v0.147.1...v0.148.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **local-paths:** replace home paths in diff headers, terminal output, and encoded names ([#1139](https://github.com/Bomret/superdev/issues/1139)) ([8db8ff8](https://github.com/Bomret/superdev/commit/8db8ff89c6e9c77a0d26d35e313932f15b2868d8)), closes [#1130](https://github.com/Bomret/superdev/issues/1130)
+
+
+### Features
+
+* **doc-notes:** hand reported doc places to the documentation pass ([54988b9](https://github.com/Bomret/superdev/commit/54988b9918746f5b732af22a83e43f286410fd95)), closes [#18](https://github.com/Bomret/superdev/issues/18)
+
 ## [0.147.1](https://github.com/Bomret/superdev/compare/v0.147.0...v0.147.1) (2026-12-29)
 
 
