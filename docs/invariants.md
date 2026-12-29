@@ -731,9 +731,9 @@ Paths: plugin/references/document-procedure.md
 
 Class: architecture
 Concepts: Scope branch, Code host
-Statement: No superdev command other than /superdev:plan, /superdev:submit-pr, and /superdev:ship pushes a scope branch. Plan pushes once, at the end of its run and before any slice runs, so the pushed branch holds no slice work (ADR 0167). Implementing, reviewing, and documenting work on the local scope branch only, so no unreviewed code reaches the code host before submit-pr opens the pull request. Ship pushes twice over its own run: once for a base merge that moved, once for a commit review landed at stage submitted, from its fix loop or its own base merge (ADR 0260), or an operator's own conflict resolution — each gated on its full-suite evidence for the pushed tip: on the local path a reusable green record, and on the CI path the named checks green on the pushed head, which ship waits for through `scope.js ci --wait` before it merges, and both moving the open pull request's head, never straight to base (INV-0001), since the merge onto base still runs only through the host's own merge API.
+Statement: A run's branches reach the remote only through plan's push at the end of its run (ADR 0167), the main session's handover push, submit-pr's push, and ship's pushes. A handover push covers the scope branch, the open slice branches, and the integration branch of that run, and goes to the scope branch also while its pull request is open (ADR 0354). No step agent other than submit-pr and ship pushes, and no worker agent does. Ship pushes twice over its own run: once for a base merge that moved, once for a commit review landed at stage submitted, from its fix loop or its own base merge (ADR 0260), or an operator's own conflict resolution — each gated on its full-suite evidence for the pushed tip: on the local path a reusable green record, and on the CI path the named checks green on the pushed head, which ship waits for through `scope.js ci --wait` before it merges, and both moving the open pull request's head, never straight to base (INV-0001), since the merge onto base still runs only through the host's own merge API.
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it; it holds because the only push instructions in shipped prose are /superdev:plan §6 (`scope.js push` for the scope branch, and `scope.js prototype push` for prototype branches), `plugin/agents/submit-pr-step.md` §5, `plugin/agents/ship-step.md` §4, the `scope.js prototype push --delete` of `plugin/agents/wrap-up-step.md` §6 and `plugin/skills/abandon/SKILL.md`, which deletes only recorded prototype branches, /superdev:setup's push offer, which pushes configuration files and no scope branch (INV-0001), and the code-management seeds they read
+Check: none — final-reviewer's invariant compliance judges it; it holds because the only push instructions in shipped prose are the main session's handover push, /superdev:plan §6 (`scope.js push` for the scope branch, and `scope.js prototype push` for prototype branches), `plugin/agents/submit-pr-step.md` §5, `plugin/agents/ship-step.md` §4, the `scope.js prototype push --delete` of `plugin/agents/wrap-up-step.md` §6 and `plugin/skills/abandon/SKILL.md`, which deletes only recorded prototype branches, /superdev:setup's push offer, which pushes configuration files and no scope branch (INV-0001), and the code-management seeds they read
 Paths: plugin/agents/**, plugin/skills/**, plugin/references/**, plugin/lib/**, plugin/scripts/scope.js
 
 ### INV-0088
@@ -1236,7 +1236,7 @@ Paths: plugin/skills/review/SKILL.md
 
 Class: architecture
 Concepts: Scope branch, Containment, Code host
-Statement: A superdev push overwrites a remote scope branch only when the containment test proves base already holds that remote tip's content, and only through a lease naming that exact tip; no superdev push uses a bare force, and a remote tip the test does not prove contained is never overwritten (ADR 0167).
+Statement: A superdev push overwrites a remote scope branch only when the containment test proves base already holds that remote tip's content, and only through a lease naming that exact tip; no superdev push uses a bare force, and a remote tip the test does not prove contained is never overwritten (ADR 0167). A remote slice branch is overwritten only through a lease naming the tip this machine last pushed, or fetched and then built on, read from superdev's own record and never from the remote-tracking ref, so no push overwrites a commit this machine does not know (ADR 0354).
 Breaks: silently
 Check: tests/scope-push.test.js — the lease push on a contained remote tip, the rejected lease on a remote that moved after the fetch, and the refusal of a foreign remote tip, a local namesake included, and a `**Branch:**` line naming base refused with nothing pushed
 Paths: plugin/lib/**, plugin/scripts/scope.js, plugin/skills/plan/SKILL.md, plugin/references/scope-mode.md, plugin/references/scope-branch.md
@@ -1499,7 +1499,7 @@ Paths: plugin/lib/plan-open.js, plugin/lib/contained.js, plugin/lib/containment.
 
 Class: architecture
 Concepts: Scope branch, Containment, Code host
-Statement: A superdev step deletes a scope branch only when base contains it, and wrap-up deletes it only on the operator's yes to its one branch question. The one exception is `scope.js abandon apply`, after the operator's one abandon confirm, which deletes the branch whether or not base contains it (ADR 0288). The remote delete is leased on the tip the containment test judged, so a remote branch that moved since keeps its commits; a remote branch already gone counts as deleted.
+Statement: A superdev step deletes a scope branch only when base contains it, and wrap-up deletes it only on the operator's yes to its one branch question. The one exception is `scope.js abandon apply`, after the operator's one abandon confirm, which deletes the branch whether or not base contains it (ADR 0288). The remote delete is leased on the tip the containment test judged, so a remote branch that moved since keeps its commits; a remote branch already gone counts as deleted. A remote slice branch is deleted only when the remote holds its merge, under a lease on the judged tip, with the same abandon exception (ADR 0354).
 Breaks: silently
 Check: tests/scope-branch-delete.test.js — a not-contained branch deletes nothing, a remote moved past the tested tip is kept, a remote already gone reads deleted, and no `--remote` deletes the local ref alone; tests/scope-abandon.test.js — a remote moved past the inventoried tip is kept
 Paths: plugin/scripts/scope.js, plugin/lib/branch-delete.js, plugin/lib/abandon.js, plugin/lib/abandon-apply.js, plugin/skills/wrap-up/SKILL.md, plugin/hooks/scope-prune.js
@@ -1590,7 +1590,7 @@ Paths: plugin/lib/config.js, plugin/lib/config-doc.js, plugin/lib/deployment-doc
 
 Class: safety
 Concepts: Covered tip, Reviewed tip, Ledger, Carried consent
-Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
+Statement: `/superdev:ship` merges an open pull request only when the scope tip is the covered tip, or every first-parent commit past the covered tip is a clean merge of base. A clean merge has a merged-in parent that is an ancestor of base and an empty remerge-diff. A merge that cannot be judged and a ledger with no covered-tip record read as uncovered. `scope.js merge` judges the tip the same way and merges nothing on an uncovered one (ADR 0354). A scope review writes the covered tip at every exit that judged the tip and wrote or left the review stage; a doc pass writes its ending tip only when its starting tip was covered; no other step writes it (ADR 0299).
 Breaks: silently
 Check: tests/scope-covered-tip.test.js — equal tip, a clean base merge on top, a base merge with a conflict resolution, a merge of a non-base branch, a hand commit on top, no record, and a doc pass from an uncovered start
 Paths: plugin/scripts/scope.js, plugin/lib/covered-tip.js, plugin/lib/ledger.js, plugin/lib/run-state.js, plugin/skills/ship/SKILL.md, plugin/skills/document/SKILL.md, plugin/references/document-procedure.md, plugin/references/review-scope-*.md, plugin/agents/ship-step.md
@@ -1952,7 +1952,7 @@ Paths: plugin/agents/**, plugin/references/delegation.md
 
 Class: process
 Concepts: Scope branch, Slicetree, Step agent
-Statement: Any agent may merge, rebase, or pull on its own slice branch in its own slicetree. Only the main loop or the one running step agent moves a run's scope branch or pushes to the remote (ADR 0334).
+Statement: Any agent may merge, rebase, or pull on its own slice branch in its own slicetree. Only the main loop or the one running step agent moves a run's scope branch. Only the main loop, submit-pr, and ship push to the remote (ADR 0334, ADR 0354).
 Breaks: silently
 Check: none — prose assigns it; the after-step check and ship's covered-tip gate report a move it misses
 Paths: plugin/agents/**, plugin/references/implement-full.md

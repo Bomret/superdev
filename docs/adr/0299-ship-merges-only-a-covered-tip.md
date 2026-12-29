@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which has `scope.js merge` refuse an
+uncovered tip too.
+
 **Context.** `/superdev:ship` compared the pull request's head with the local scope-branch tip and nothing else. A
 commit made on the scope branch after the review and the doc pass, such as a test fix at `submitted`, reached base
 with no review and no doc pass. The reviewed tip (ADR 0273) cannot serve as the reference alone. A review clears it on
