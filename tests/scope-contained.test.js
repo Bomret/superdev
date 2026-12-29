@@ -147,7 +147,7 @@ test('#no-remote: with no --remote and no Remote: value the verb judges against 
 
 // A refetch that failed, or that its bound ended, leaves the local not-contained answer standing, marked so a caller
 // never reads it as evidence about the branch (INV-0009).
-test('#refetch: a refetch that brought the base reads `judged refetched` with the fetched commit as the base, and a squash-merge only the remote holds reads contained.', () => {
+for (const base of ['main', 'origin/main']) test(`#refetch: a refetch that brought the base ${base} reads \`judged refetched\` with the fetched commit as the base, and a squash-merge only the remote holds reads contained.`, () => {
   const repo = fixture();
   // The remote gains a squash of `fix/open` that the local `main` lacks.
   const other = path.join(path.dirname(repo), 'other');
@@ -157,7 +157,7 @@ test('#refetch: a refetch that brought the base reads `judged refetched` with th
   commit(other, 'c.txt', 'fix/open\n', 'fix: open (#2)');
   git(['push', '-q', 'origin', 'main'], other);
   const remoteTip = git(['rev-parse', 'HEAD'], other);
-  const r = contained(repo, ['main', 'fix/open']);
+  const r = contained(repo, [base, 'fix/open']);
   assert.deepStrictEqual(r.lines, ['contained', `base ${remoteTip}`, 'remote origin', 'judged refetched'], `a base only the remote holds: ${r.out}`);
   assert.strictEqual(r.status, 0, 'contained exits 0');
 });

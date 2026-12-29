@@ -188,6 +188,16 @@ test('the base a merge past the covered tip is judged against is the one the lan
   assert.deepStrictEqual(r.err.split('\n').slice(1), [merged]);
 });
 
+test('a landed document that names origin/main as its base branch reads as main, so a clean merge of the remote main past the covered tip merges', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', '`origin/main`') });
+  commitOn(s, 'main', 'm.txt', 'base moves');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+  mergeIn(s, 'refs/remotes/origin/main');
+  const r = merge(s);
+  assert.ok(r.ok, r.err);
+  assert.ok(ran(s));
+});
+
 test('a landed document that names no base branch reads as main, so a clean merge of the remote main past the covered tip merges', () => {
   const s = setup({ mainDoc: doc(scripted(0)).replace('- **Base branch:** `main`\n', '') });
   commitOn(s, 'main', 'm.txt', 'base moves');

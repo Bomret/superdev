@@ -252,6 +252,18 @@ for (const [name, act] of Object.entries(HELD_BY_CONTENT)) {
   });
 }
 
+test('#base-with-remote-prefix: a base spelled origin/main is asked of the remote by its branch name, so a foreign tip is refused.', () => {
+  const f = fixture();
+  assert.strictEqual(push(f).word, 'pushed');
+  const other = otherMachine(f);
+  commit(other, 'theirs.md', 'theirs\n', 'docs: theirs');
+  git(['push', '-q', 'origin', BRANCH], other);
+  commitHere(f, 'mine.md', 'mine\n');
+  const r = push(f, ['--base', 'origin/main']);
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.match(r.out, /docs: theirs/);
+});
+
 // What another machine does to the pushed branch so that its tip takes work back, with nothing landed or after base took it.
 const TAKEN_BACK = {
   'nothing-landed': (other) => git(['revert', '--no-edit', 'origin/main..HEAD'], other),

@@ -9,6 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { readStamp } = require('./kb-merge-stamp.js');
 const { localRead } = require('./git-spawn.js');
+const { branchName } = require('./remote-ref.js');
 const { printable } = require('./printable.js');
 
 const LISTED = 10;
@@ -39,7 +40,7 @@ function checkStaleness(mainCheckout, scopeDir) {
   if (remote.failure) return cannot(remote.failure);
   const base = configValue('base', mainCheckout);
   if (base.failure) return cannot(base.failure);
-  const branch = base.value || 'main';
+  const branch = branchName(base.value || 'main', remote.value ? [remote.value] : []);
   // Read by its full ref, never the tag of the base branch's name, which git resolves first; `label` names it in the message.
   const label = remote.value ? `${remote.value}/${branch}` : branch;
   const ref = remote.value ? `refs/remotes/${remote.value}/${branch}` : `refs/heads/${branch}`;

@@ -27,6 +27,7 @@ const { judge } = require('./covered-tip.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
+const { branchName } = require('./remote-ref.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
 
 const REFUSED = 2;
@@ -135,7 +136,7 @@ function verbMerge(cwd, root, args) {
   // The base ref comes from the landed document's `Base branch:` value, an absent one reading as `main`, so neither the scope tip nor an edited
   // working copy chooses which merges count as merges of base. Ship's covered-tip gate reads the working copy's value, so the two refs differ only
   // while a changed value has not landed.
-  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${parseBase(landedDoc) || 'main'}`);
+  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${branchName(parseBase(landedDoc) || 'main', [remote])}`);
   if (!coverage.covered) {
     const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;
     refuse([`the tip ${sha} of ${branch} ${why}; nothing merged. Run /superdev:review ${scope}`, ...coverage.commits].join('\n'));

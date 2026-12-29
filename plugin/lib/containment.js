@@ -3,7 +3,7 @@
 // containment.js: the containment test (ADR 0053, ADR 0065), whether `<base>` already holds `<branch>`'s work, judged on content rather than ancestry.
 
 const { localRead, refResolves } = require('./git-spawn.js');
-const { boundedNetwork, readRemoteTip, baseRef } = require('./remote-ref.js');
+const { boundedNetwork, readRemoteTip, branchName, baseRef } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 
 // `references/scope-branch.md` `## Containment`. Exported for any hook, script, or module that judges containment; the
@@ -372,7 +372,7 @@ function judgeOnce(reads, cwd, base, branch, remote, { fetchTimeoutMs = FETCH_TI
   // wait: `spawnSync` otherwise blocks on the connect for as long as the kernel's own TCP timeout runs,
   // which is minutes, not the "leaves the first verdict standing" scope-branch.md already promises.
   // The failed call's result is kept for `refetchMark`; the verdict reads the status alone.
-  const read = readRemoteTip(cwd, boundedNetwork(cwd, fetchTimeoutMs), remote, baseRef(base, []));
+  const read = readRemoteTip(cwd, boundedNetwork(cwd, fetchTimeoutMs), remote, baseRef(branchName(base, [remote]), []));
   if (!read.tip) {
     // A remote that answered with no such branch, or moved it between the calls, brought no base either.
     const fetched = 'failed' in read ? read.failed || { status: null, signal: 'SIGKILL' } : { status: 1, signal: null };

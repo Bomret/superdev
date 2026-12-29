@@ -163,6 +163,18 @@ test('#host-deleted: with the remote scope branch gone, the merged ones go once 
   assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT], r.out);
 });
 
+test('#base-with-remote-prefix: a base documented as origin/main is asked of the remote by its branch name, so the merged ones go.', () => {
+  const f = fixture();
+  squash(f);
+  git(['push', '-q', 'origin', 'main'], f.repo);
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.repo);
+  fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `origin/main`\n');
+  const r = run(f, { del: true });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT], r.out);
+});
+
 test('#host-deleted-unlanded: with the remote scope branch gone and its work only on the local base, every branch is unmerged and stays.', () => {
   const f = fixture();
   squash(f);

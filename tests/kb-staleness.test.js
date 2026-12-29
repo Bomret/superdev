@@ -119,6 +119,16 @@ test('a stamp with a remote configured is counted against <remote>/<base>', () =
   });
 });
 
+test('a base branch documented as origin/main is counted against origin/main', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** `origin`.\n- **Base branch:** `origin/main`.');
+    git(['update-ref', 'refs/remotes/origin/main', head(repo)], repo);
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, true, res.err);
+  });
+});
+
 test('a stamp naming a commit the checkout lacks stops as could-not-check naming the fetch; --allow-stale lifts it', () => {
   withState((stateFile) => {
     const repo = stampedRepo('a'.repeat(40));
