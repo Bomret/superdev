@@ -251,8 +251,9 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
-  out[i] = renderJudgedLine(prefix, criterion, tag, DOD_VERDICTS[verdict].label, note);
-  return out;
+  const { label } = DOD_VERDICTS[verdict];
+  out[i] = renderJudgedLine(prefix, criterion, tag, label, note);
+  return { lines: out, changed: `dod-line: ${label}: ${shown(criterion)}\n` };
 }
 
 // A caller-supplied file's text, one trailing newline stripped, exactly as `--line` mode already
@@ -318,25 +319,28 @@ function prepareDodLine(args, cwd) {
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
   const edit = (lines) => transformDodLines(lines, match, verdict, noteText, tagMatch);
+  // A success names the changed line on stderr, so stdout stays the body alone.
   return (stdinRaw) => {
     if (root !== undefined) {
       // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
+      let changed;
       withRunLock(root, () => {
         const file = path.join(root, 'dod.md');
         const text = readPresent(file, 'utf8');
         if (text === null) fail(`no dod.md at ${file}`);
-        writeSealed(root, 'dod.md', 'dod', edit(splitLines(text)).join('\n'));
+        const out = edit(splitLines(text));
+        writeSealed(root, 'dod.md', 'dod', out.lines.join('\n'));
+        changed = out.changed;
       });
+      process.stderr.write(changed);
       return;
     }
-    if (lineMode) {
-      const [out] = edit([stdinRaw.replace(/\r?\n$/, '')]);
-      console.log(out);
-      return;
-    }
+    const out = edit(lineMode ? [stdinRaw.replace(/\r?\n$/, '')] : splitLines(stdinRaw));
+    if (lineMode) console.log(out.lines[0]);
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
-    process.stdout.write(edit(splitLines(stdinRaw)).join('\n'));
+    else process.stdout.write(out.lines.join('\n'));
+    process.stderr.write(out.changed);
   };
 }
 

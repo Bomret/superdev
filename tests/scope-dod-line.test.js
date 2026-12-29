@@ -856,6 +856,30 @@ test('dod-line: a refusal for no match names the line with the longest common be
   assert.ok(!err.includes('nearest'), err);
 });
 
+test('dod-line: a success names the changed line, its criterion and new verdict, on stderr, and stdout holds the body alone.', () => {
+  const note = writeTag('seen');
+  const run = (args, input) =>
+    spawnDecided(process.execPath, [scopePath, 'dod-line', ...args, '--note-file', note], { cwd: fileDir, input, encoding: 'utf8' }, 'dod-line success');
+  const prefix = ['--prefix-file', writeTag('the widget'), '--verdict', 'not-met'];
+  const line = '- [ ] the widget \u001b[31mrenders — 01';
+  const named = 'dod-line: not met: the widget renders\n';
+  let res = run(prefix, line + '\n');
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.strictEqual(res.stdout, line + ' — not met: seen\n');
+  assert.strictEqual(res.stderr, named);
+  res = run([...prefix, '--line'], line);
+  assert.strictEqual(res.stderr, named);
+  assert.strictEqual(res.stdout, line + ' — not met: seen\n');
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-named-'));
+  made.push(root);
+  fs.writeFileSync(path.join(root, 'dod.md'), line + '\n');
+  res = run([...prefix, '--root', root]);
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.strictEqual(res.stdout, '');
+  assert.strictEqual(res.stderr, named);
+});
+
 test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
   const ok = writeTag('x');
   const gone = path.join(fileDir, 'no-such-file');
