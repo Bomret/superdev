@@ -329,3 +329,10 @@ test('get covered, state, and --help show the record and the verbs', () => {
   assert.deepStrictEqual(help.split('\n').filter((l) => /^ {2}covered /.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 2).join(' ')), ['covered set', 'covered advance', 'covered check'], 'covered --help: ' + help);
   assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
 });
+
+test('`covered check` names a commit whose subject holds escapes with no control or invisible character', () => {
+  const f = fresh();
+  f.set();
+  const hand = f.handCommit('test \u001b[31m\u009b\u200bfix');
+  assert.deepStrictEqual(f.check().slice(1), [`${hand} test fix`]);
+});

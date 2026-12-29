@@ -10,6 +10,7 @@ const { withRunLock } = require('./run-digest.js');
 const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
+const { printable } = require('./printable.js');
 
 // The record: one full commit, 40 or 64 hex.
 const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -91,7 +92,7 @@ function judgeFrom(cwd, recorded, target, base) {
 // Writes nothing.
 function verbCoveredCheck(cwd, root, target, base) {
   const v = judge(cwd, readLines(root), target, base);
-  console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].join('\n'));
+  console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].map(printable).join('\n'));
 }
 
 // Writes `commit` as the record under the run lock (INV-0202). Returns false when the ledger already held it.

@@ -289,3 +289,12 @@ test('fresh with a none: list, printing that line, with no tip check', () => {
   f.record();
   assert.deepStrictEqual(f.check(), ['fresh', 'none: the scope changed only test code']);
 });
+
+test('a commit subject and the list\'s own lines print with no control or invisible character', () => {
+  const f = fresh();
+  f.list('none: nothing\u001b[31m\u009b\u200b to judge\n');
+  f.record();
+  assert.deepStrictEqual(f.check(), ['fresh', 'none: nothing to judge']);
+  const hand = f.handCommit('test \u001b[31m\u009b\u200bfix');
+  assert.deepStrictEqual(f.check(), ['stale commits', `${hand} test fix`]);
+});
