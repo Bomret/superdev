@@ -98,3 +98,41 @@ test('With a component, lines of another component are byte-identical, unreporte
   assert.strictEqual(own.status, 3, own.stderr);
   assert.match(own.stderr, /judged on the anchor alone\tscope\textra\n.*judged on the anchor alone\t#5\tmore\n/);
 });
+
+// The exit status and stdout of a process whose stdin nobody writes to or closes, so a verb that reads it first never exits.
+// The ceiling only turns that hang into a failure.
+const withOpenStdin = (args) => new Promise((resolve, reject) => {
+  const child = cp.spawn(process.execPath, [scope, ...args], { cwd: dir, stdio: ['pipe', 'pipe', 'ignore'] });
+  let out = '';
+  child.stdout.on('data', (d) => (out += d));
+  const ceiling = setTimeout(() => child.kill('SIGKILL'), 120000);
+  child.on('error', reject);
+  child.on('close', (status, signal) => {
+    clearTimeout(ceiling);
+    child.stdin.destroy();
+    if (signal) reject(new Error(`${args.join(' ')}: still running at the ceiling, stdin open (${signal})`));
+    else resolve([status, out]);
+  });
+});
+
+test('A missing, broken, or criterion-free dod.md, a bad body, and a bad call are refused with exit 1 and nothing on stdout.', async () => {
+  const anchor = body('- [ ] one — 01');
+  const dod = ['- [x] one — 01 — met: a'];
+  const unreadable = runRoot(null);
+  fs.mkdirSync(path.join(unreadable, 'dod.md'));
+  const roots = [runRoot(null), unreadable, runRoot(['```', '- [ ] one']), runRoot(['no criteria'])];
+  for (const root of roots) {
+    const r = cli(['dod-sync', '--root', root], anchor);
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, /dod\.md/);
+  }
+  const adf = JSON.stringify({ version: 1, type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '[ ] one — 01' }] }] });
+  for (const [input, message] of [['', /empty/], [' \n\n', /empty/], [body('- [ ] one — 01', '```'), /unterminated/], [body('no list here'), /no checklist line/], [adf, /ADF document/]]) {
+    const r = sync(input, dod);
+    assert.deepStrictEqual([r.status, r.stdout], [1, ''], r.stderr);
+    assert.match(r.stderr, message);
+  }
+  for (const args of [['dod-sync'], ['dod-sync', '--root', runRoot(dod), '--nope'], ['dod-sync', '--root', runRoot(dod), '--component', ' '], ['dod-sync', '--component', 'web']]) {
+    assert.deepStrictEqual(await withOpenStdin(args), [1, ''], args.join(' '));
+  }
+});
