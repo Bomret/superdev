@@ -112,7 +112,7 @@ function deleteLocal(cwd, branch, tip) {
   if (r.status === 0) return `local deleted ${branch} was ${tip}`;
   const reason = lastLine(r);
   const word = /used by worktree|checked out at/.test(r.stderr || '') ? 'kept-checked-out' : 'failed';
-  return `local ${word} ${branch}: ${reason}; run by hand: git branch -D ${branch}`;
+  return `local ${word} ${branch}: ${reason}; run by hand: git branch -D ${shellWord(branch)}`;
 }
 
 // The remote branch and its remote-tracking ref, as `branch delete` and `prototype push --delete` share them: the
