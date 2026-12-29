@@ -197,6 +197,32 @@ outcome word, the `git push -u <remote> <branch>` line the verb printed for the 
 also list the commits the verb printed, and name no command that would overwrite them. Then continue as if the push
 had succeeded: no ledger stage, step, or published snapshot changes because of it.
 
+## Merged slices the branch lacks
+
+**The check.** Applies to a resumed run of either execution playbook, after the run lock and before `## Bringing the
+scope branch to base`, so no dispatch and no commit comes before it. A ledger can record a slice as `merged` while the
+branch here lacks its commits, as on a machine that adopted the run without them. Judge every `merged` row of `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`, with git run in `<run-root>/scopetree` and
+`<range-base>` per `scope-mode.md`'s `## The scope's range base`. Take the first case that fits the row.
+
+- **The integrate-and-verify slice** → present when a merge in `<range-base>..<branch>` names `integration/<scope>` in
+  its message.
+- **A row with recorded commits**, a `range` `<base>..<tip>` → present when `git merge-base --is-ancestor <tip>
+  <branch>` exits 0, or the same test against a local `integration/<scope>` does. Every other exit, a commit this
+  repository does not hold included, reads as lacking.
+- **A row with none, at the full tier** → present when `scope.js interfaces --root <run-root> --base <range-base>`
+  prints `merged <id>` for it.
+- **A row with none, at the lite tier** → present when a commit message in `<range-base>..<branch>` names the row's
+  store reference, its `issue` column.
+
+**The stop.** Applies to any slice that reads as lacking. Stop the resume, name each such slice, and say to push
+`<branch>` from the machine that holds it: `git push <remote> <branch>` there, `integration/<scope>` beside it where the
+epic has one. Then say to run here, for each pushed branch, `git fetch <remote> <pushed>:<pushed>`, which creates or
+fast-forwards the local branch. Git refuses that fetch while a worktree has the branch checked out, and there the
+command is `git -C <that worktree> pull --ff-only <remote> <pushed>`. Run `scope.js step block --root <run-root>`.
+**`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
+`## Conducted`.
+
 ## Bringing the scope branch to base
 
 **Who runs it.** Applies to both execution playbooks and `/superdev:review`. Each playbook runs this step right after
@@ -206,6 +232,7 @@ invocation and at every run kind. `/superdev:review` runs it on a live scope run
 itself, never through a fix implementer, before its stage write or its leave-alone; and at a fix cycle's end when the
 scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved base** concept).
 
+- A resumed `/superdev:implement` run takes `## Merged slices the branch lacks` before this step.
 - The step runs no test suite. The full-suite evidence `/superdev:ship` takes verifies every merge it makes.
 - Review pushes nothing here. At `submitted`, `/superdev:ship` pushes the merged tip.
 - `/superdev:plan`'s own cut never reads this step.

@@ -10,7 +10,8 @@ const { maskFencedLines } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
-const { withRunLock } = require('./run-digest.js');
+const { withRunLock, readSide, writeSide } = require('./run-digest.js');
+const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
@@ -152,7 +153,16 @@ function verbAdopt(root, body, shipped) {
   // The absence check and the write share one hold (INV-0202), so of two adopts at once one writes and the other refuses.
   withRunLock(root, () => {
     exists();
+    // Counted before the ledger write, so a trace that cannot be read leaves nothing adopted.
+    let adopted;
+    try {
+      adopted = readRunTrace(root).length;
+    } catch (e) {
+      fail(`adopt: cannot read ${TRACE_FILE} in ${root} (${e.code || e.message}) — nothing is adopted`);
+    }
     writeLines(root, lines);
+    // The run's own records start here: what the trace already holds is from before the adopt (ADR 0353, INV-0229).
+    writeSide(root, { ...readSide(root), adopted });
   });
 }
 

@@ -26,6 +26,9 @@ commit and name the refusal `section` printed. Fall back to Conventional Commits
 **The rule decides the text.** Applies to every message you compose. Write the message by the rule and its examples.
 The repository's hook and CI judge the result, so you validate nothing yourself.
 
+**Local paths.** Applies to every message you compose. Name a path in it as **Local paths** of
+`${CLAUDE_PLUGIN_ROOT}/references/neutral-text.md`'s `## The rule` states.
+
 **The values a rule may name.** Applies to a rule that names a value. Fill it from the list below:
 
 - **The commit's own kind of change**: under Conventional Commits the type that fits this commit (`test`, `docs`,
@@ -53,7 +56,27 @@ file outside every worktree, from a quoted heredoc with the `SUPERDEV_TEXT_EOF` 
 of its text. Pass it with `-F <file>`, and remove the file once git has exited.
 
 - **The delimiter.** A message holding a line equal to `SUPERDEV_TEXT_EOF` is refused, never written: reword that line.
-- **A merge commit's body** names the merged branch, or the merged commit's full sha where a ref was merged.
+- **A merge commit's body** names the merged branch, or the merged commit's full sha where a ref was merged. A slice
+  merge names its branch on the slice line of `## A slice merge's body`.
+
+## A slice merge's body
+
+**The slice line and the interface block.** Applies to the message of a slice merge. The body names the merged slice
+on one line of its own, and below it the cross-slice interfaces the slice decided, each on a line of its own between
+two fixed marker lines:
+
+```
+Merged slice: slice/<scope>/<id>
+
+Interfaces decided:
+<one interface per line>
+End of interfaces.
+```
+
+- **No interface decided** → the slice line alone, with no block.
+- **The readers.** `scope.js interfaces` takes a slice line only above `Interfaces decided:`, so the block's own text
+  names no slice. A block without `End of interfaces.` records nothing, and the verb names that slice on stderr.
+- **A merge of `integration/<scope>`** names that branch, with no slice line and no block.
 
 ## A refused commit or merge
 

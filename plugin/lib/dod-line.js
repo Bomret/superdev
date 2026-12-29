@@ -9,6 +9,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
+const { localPathScrubber } = require('./local-paths.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
 // → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
@@ -139,10 +140,11 @@ function readDodLine(line) {
   return [{ prefix, criterion: rest.trimEnd(), tag: '', verdict: '', note: '' }];
 }
 
-function renderDodLine(prefix, criterion, tag, verdict) {
-  const v = DOD_VERDICTS[verdict];
+// A judged line: the box, the criterion, the tag, and the note under the verdict's own `label` (`met`, `not met`, …).
+function renderJudgedLine(prefix, criterion, tag, label, note) {
+  const v = Object.values(DOD_VERDICTS).find((x) => x.label === label);
   const tagSuffix = tag ? ` — ${tag}` : '';
-  return `${prefix}[${v.marker}] ${criterion}${tagSuffix}`;
+  return `${prefix}[${v.marker}] ${criterion}${tagSuffix} — ${label}: ${note}`;
 }
 
 // The `## Definition of Done` section's line range in a fence-masked body: from the heading whose text
@@ -219,7 +221,7 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
-  out[i] = `${renderDodLine(prefix, criterion, tag, verdict)} — ${DOD_VERDICTS[verdict].label}: ${note}`;
+  out[i] = renderJudgedLine(prefix, criterion, tag, DOD_VERDICTS[verdict].label, note);
   return out;
 }
 
@@ -236,7 +238,7 @@ function readOptionFile(flag, filePath) {
   return raw.replace(/\r?\n$/, '');
 }
 
-function verbDodLine(args, stdinRaw) {
+function verbDodLine(args, stdinRaw, cwd) {
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
   const verdict = takeOption(args, '--verdict');
@@ -266,9 +268,12 @@ function verbDodLine(args, stdinRaw) {
   if (/[\n\r]/.test(resolvedNote)) fail('dod-line --note-file must not hold a newline — it would inject a free-text line into the body');
   // The verb writes the verdict's own label itself, so a note already opening with it would carry it twice.
   const ownLabel = `${DOD_VERDICTS[verdict].label}:`;
-  const noteText = resolvedNote.toLowerCase().startsWith(ownLabel)
+  const unlabelled = resolvedNote.toLowerCase().startsWith(ownLabel)
     ? resolvedNote.slice(ownLabel.length).trimStart()
     : resolvedNote;
+  // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
+  // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
+  const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
@@ -303,5 +308,5 @@ function dodLineHasNote(line) {
 
 module.exports = {
   verbDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };

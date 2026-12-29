@@ -9,9 +9,11 @@ const { readBytes, readSide } = require('./run-digest.js');
 
 // True when the trace holds at least one record and no earlier claim. An absent, unreadable, or empty trace is no trusted
 // record, so it reads as spent, and so does a trace the run's sidecar marks as edited outside scope.js (`traceEdited`, set by
-// `checkRun` and left standing by every later reseal).
+// `checkRun` and left standing by every later reseal). A run whose ledger `adopt` wrote reads as spent too: its earlier claim may be
+// on another machine.
 function free(root) {
-  if (readSide(root).traceEdited) return false;
+  const { traceEdited, adopted } = readSide(root);
+  if (traceEdited || adopted !== undefined) return false;
   const bytes = readBytes(path.join(root, TRACE_FILE));
   if (bytes === null) return false;
   const records = readTrace(bytes.toString('utf8'));

@@ -20,6 +20,10 @@ of the run trace, `<run-root>/trace.jsonl`, and of `<run-root>/dod.md`, in `<run
 reports a change made any other way with one warning on stderr naming the file, writes no trace record for it, and
 then goes on.
 
+**An adopted run.** Applies to a run root whose ledger `adopt` wrote. `adopt` records that in `digest.json`, which no
+snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
+backs `suite reusable`, the red evidence, or a reused pass of `scope.js test` (ADR 0353).
+
 **The slice table.** Applies to the table below the header lines. `init` writes it from the slice JSON it receives,
 `slice <id> <status>` moves it row by row, and `get slices` reads it back. Each row carries the slice id, store issue,
 title, `test-applicability` type, dependencies, `plan-contract.md` status, and commit range.
@@ -236,21 +240,10 @@ content (a duplicate heading, an unterminated fence, a setext-titled section it 
 best-effort failure, never a stop.
 
 **Slice rows are not published on their own.** Applies to every slice status write. Publish nothing per slice. Both
-execution playbooks' **Resume** step cross-checks the ledger against `git log <range-base>..<branch>`
-(`scope-mode.md`'s `## The scope's range base`), and the `full` tier's also against the store's own slice statuses.
+execution playbooks' **Resume** step cross-checks the ledger against the slices git holds, and the
+`full` tier's also against the store's own slice statuses.
 
 **A snapshot-less store has nothing to write.** Applies to a store whose own `## Run state` section declares itself
 snapshot-less. Skip the whole mechanism: no read call, no `publish`, and no write call.
 
 **An ad-hoc run has no run root.** Applies to a command run with no run root. Publish nothing and report nothing.
-
-**The run-state ref.** Applies to every step end that changes state: a `scope.js step clear` that changes the ledger,
-a `scope.js step block` with a step standing, or a `scope.js stage set` that closes the standing step, except `stage set closed`. The verb
-sends the run root's `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` to `refs/superdev/<scope>` of the remote
-the `**Remote:**` line of `docs/agents/code-management.md` names, and prints one `run-state:` line. Read the line and
-continue.
-
-- A clear that changes nothing sends nothing.
-- The send is best-effort. No remote, an unreachable remote, or a remote ref this machine has not seen refuses it with
-  the `run-state:` line as the note, and the step end stands.
-- `/superdev:wrap-up` deletes the ref.

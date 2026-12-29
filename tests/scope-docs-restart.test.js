@@ -170,6 +170,41 @@ test('An empty, absent, or unreadable trace prints spent and appends no claim.',
   }
 });
 
+// The fixture's run, its ledger gone and rebuilt by `adopt` from its own published snapshot, as on a run root that lost it.
+const adopted = ({ keepTrace }) => {
+  const f = fresh();
+  const body = f.sc(['publish', '--root', f.root]).stdout;
+  fs.rmSync(path.join(f.root, 'ledger.md'));
+  if (!keepTrace) fs.rmSync(path.join(f.root, 'trace.jsonl'));
+  const r = spawn(f.repo, ['adopt', '--root', f.root], body);
+  assert.strictEqual(r.status, 0, r.stderr);
+  return f;
+};
+
+test('An adopted run prints spent and records no claim, with no trace and with a trace that gained records after the adopt.', () => {
+  for (const keepTrace of [false, true]) {
+    const { root, sc } = adopted({ keepTrace });
+    assert.strictEqual(sc(['step', 'set', 'document', '--root', root]).status, 0);
+    const r = sc(['docs', 'restart', '--root', root]);
+    assert.strictEqual(r.status, 0, r.stderr);
+    assert.strictEqual(r.stdout.trim(), 'spent', `keepTrace ${keepTrace}`);
+    assert.strictEqual(r.stderr, '', 'the adopt leaves the digest check quiet');
+    assert.strictEqual(claims(root), 0, 'no claim is appended');
+  }
+});
+
+test('A run re-initialized after an adopted one closed has its own restart.', () => {
+  const { repo, root, sc } = adopted({ keepTrace: true });
+  settleDod(root);
+  for (const s of ['documented', 'submitted', 'shipped', 'closed']) {
+    const r = sc(['stage', 'set', s, '--root', root]);
+    assert.strictEqual(r.status, 0, `${s}: ${r.stderr}`);
+  }
+  assert.strictEqual(spawn(repo, ['init', 'feat/demo', 'implementing'], sliceJson).status, 0);
+  assert.strictEqual(sc(['step', 'set', 'document', '--root', root]).status, 0);
+  assert.strictEqual(sc(['docs', 'restart', '--root', root]).stdout.trim(), 'started');
+});
+
 test('An extra argument or a missing --root is refused with exit 1, writing nothing.', () => {
   const { root, sc } = fresh();
   const trace = fs.readFileSync(path.join(root, 'trace.jsonl'));

@@ -9,6 +9,9 @@
 under which the review runs the anchor sync at entry, before its first `final-reviewer` dispatch, and again
 before each stage write.
 
+**Amended by:** [ADR 0353](0353-a-run-hands-over-through-its-anchor-and-its-branch.md), under which implement runs the anchor
+sync when it ends or stops, and no run-state ref carries `dod.md`.
+
 ## Context
 
 Under ADR 0091, every tick a controller writes lands in `dod.md` and on the scope anchor. In implement,

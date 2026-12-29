@@ -90,6 +90,7 @@ function rotateFinishedLedger(root, stage, log) {
     delete side.ledger;
     delete side.journal;
     delete side.traceEdited;
+    delete side.adopted;
     writeSide(root, side);
   });
   log(`rotated ${stage} ledger to ${dest}`);
@@ -259,7 +260,7 @@ function setHolder(root, step, session) {
 
 const RELATED_HELD_STAGES = ['reviewed', 'documented-unreviewed', 'documented', 'submitted'];
 
-// Set-only: the read path is `get stage`. Returns true when the write closed a standing step.
+// Set-only: the read path is `get stage`.
 function verbStage(root, sub, value) {
   const lines = readLines(root);
   if (sub !== 'set') fail(`unknown stage subcommand "${sub}" — use set`);
@@ -295,7 +296,6 @@ function verbStage(root, sub, value) {
   if (cur !== value) stripHolder(root);
   // The trace records the clear as a `step` record. It follows the write, so a failed write leaves no record.
   if (closed) appendTrace(root, { kind: 'step', op: 'clear' });
-  return closed;
 }
 
 // The chain step a command has started and not yet completed (ADR 0140, run-state `## The ledger`).

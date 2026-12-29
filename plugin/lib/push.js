@@ -41,7 +41,7 @@ const leaseRejected = (stderr) => /^[ \t]*! \[rejected\].*\((stale info|fetch fi
 const remoteDeclined = (stderr) => /^[ \t]*! \[remote rejected\]/.test(statusLine(stderr) || '');
 
 // The stderr lines git wrote itself: raw stderr cut at `\n` and `\r`, without each line git opens with `remote: `, so
-// a pattern naming a credential, an unreachable remote, or an absent ref never matches the remote's own text (INV-0216).
+// a pattern naming a credential or an unreachable remote never matches the remote's own text (INV-0216).
 const gitOwnText = (stderr) => (stderr || '').split(/[\r\n]/).filter((line) => !line.startsWith('remote:')).join('\n');
 
 // The remote's own refusal: git's status line where it opens with `! [remote rejected] <ref> (<reason>)`, filtered as

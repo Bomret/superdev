@@ -9,6 +9,15 @@ slices are all `merged`.
 **One sweep.** Applies to a non-empty Minor queue. Run one sweep once every slice is `merged` and before run handoff,
 in the scopetree (`<run-root>/scopetree`), under slice rules. It asks the operator nothing, attended, unattended, or conducted.
 
+**A sweep of unknown state.** Applies before the sweep log is seeded, where `<run-root>/sweep.md` is missing and a
+queued slice's progress log `<run-root>/reports/<id>/progress.md` is missing too: a sweep may have run where those
+files are. A missing sweep log beside the progress log of every queued slice means no sweep began.
+
+- **Attended** → seed the log and start the sweep at cycle 1.
+- **`--unattended`** → seed no log, and block the run as **At the cap, a Critical or Important finding left** blocks it,
+  the comment naming each queued slice whose log is missing. **`--conducted`** → the relayed stop it names, on the same
+  ground.
+
 **The sweep log.** Applies to `<run-root>/sweep.md`, the sweep's progress log: git-ignored, append-only scratch you
 own. Seed it once, with a header and `sweep-base <full commit>`, the scope branch's tip at that moment (`git -C
 <run-root>/scopetree rev-parse HEAD`). Keep a log that exists, and never reseed it.
@@ -19,17 +28,35 @@ own. Seed it once, with a header and `sweep-base <full commit>`, the scope branc
   dispatch and each resume message, and its current-entry rule.
 
 **Collect.** Applies to each queued slice not yet under a `## <id>` heading in the log. Read
-`<run-root>/reports/<id>/progress.md`, and append under that heading the still-open Minors of the slice's last review,
+`<run-root>/reports/<id>/progress.md`, and append under that heading the still-open findings of the slice's last review,
 in full: the `Open Minors` entry written at queueing (`implement-full.md`'s **A Minor-only verdict merges the slice
-into the Minor queue**), as the later entries of that log leave it. A queued slice whose progress log is missing
-contributes nothing, and the run's final report names it.
+into the Minor queue**), as the later entries of that log leave it. A queued slice whose log holds no `Open Minors`
+entry, a missing log included, is first reviewed again. A list left empty runs no cycle, and the sweep ends as on a
+clean verdict.
+
+**A queued slice reviewed again.** Applies to a queued slice whose findings nobody can read. Take its `range`
+`<base>..<tip>` from `scope.js get slices`, seed a missing progress log with a header and the line `records lost`, write
+the `dispatch:` marker, and dispatch a fresh `superdev:slice-reviewer`. Hand it only these values:
+
+- the slice's `spec` and `acceptance`, read from the store, and the global constraints;
+- the subject, the slice's range `<base>..<tip>`, and the current scope tip to judge it at, both as full commits;
+- the progress-log path and the heading `Review — post-merge`;
+- the verify skill's path, or `none`.
+
+Run no fix cycle on its verdict. Append an `Open Minors` entry to the slice's log with every finding the review lists,
+whatever its severity, each with its remedy, and every warranted cut, or `none`. Defer a finding as
+`implement-full-fix-cycle.md`'s `## Deferring a finding` states. Collect from that entry.
+
+**A queue entry nobody read stays.** Applies to a queued slice with no `range` on record, which no review can be limited
+to. It contributes nothing and stays queued, and the run's final report names it: after each `minors clear` of this file,
+run `scope.js minors add <id> --root <run-root>` for it.
 
 **Each cycle.** Applies to every sweep cycle, each counting toward the cap of 3. Append `cycle <n> base <full commit>`,
 the scope tip the cycle began from, when the cycle starts, then run these steps in order.
 
 1. **Fix.** One `superdev:implementer` sweep fix, in the scopetree, wrapped in the after-step pair, `scope-findings.md`'s `## The after-step check`, with the id `sweep-<n>`. Pass the model you judge right for its list, weighing
    `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default. Hand it only these values:
-   - the list, each finding quoted with its remedy: every collected Minor in cycle 1, and every finding the last
+   - the list, each finding quoted with its remedy: every collected finding in cycle 1, and every finding the last
      re-review lists open in a later cycle or a reopened cycle 1;
    - `<sweep-base>`, the sweep log path, and the heading of its self-check entry, `Self-check — sweep cycle <n>`;
    - the `<run-root>/dod.md` path, read-only, with no listed lines;
@@ -89,7 +116,7 @@ re-review lists none or the cap arrives.
 ## A resumed sweep
 
 **Continue from the log.** Applies to a resumed run whose queue is non-empty and whose slices are all `merged`. Read
-`sweep.md` for its collected Minors, and take the cycle count from the highest `cycle <n>` line after the log's last
+`sweep.md` for its collected findings, and take the cycle count from the highest `cycle <n>` line after the log's last
 `reopen base` line, or in the whole log when it holds none. Continue that cycle from its recorded base, reading the
 scopetree's commits since that base and the log's last entry to see which of its steps ran.
 

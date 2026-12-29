@@ -2,7 +2,7 @@
 
 // abandon-apply.js: the `abandon apply` verb (ADR 0288, INV-0211). It recomputes the inventory, deletes nothing where the
 // inventory's hash differs from `--token`, and otherwise removes each item the inventory listed, in removal order: worktrees,
-// slice branches, the remote scope branch, its tracking ref, the local scope branch, the run-state ref, drafts, staged
+// slice branches, the remote scope branch, its tracking ref, the local scope branch, drafts, staged
 // pages, the design sketch and its source directory, and the run root last, a tree directory git no longer registers with it, its ledger the very last
 // file. A target with no run root removes an intent file and the named
 // prototype worktrees and branches alone, in that order; with a run root the prototypes go after the run's own items and
@@ -20,7 +20,6 @@ const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
 const { namesBase, deleteRemote, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
 const { gitCall, lastLine, shownRemote } = require('./push.js');
-const { deleteRunState } = require('./run-state-ref.js');
 const { computeInventory, readTip } = require('./abandon.js');
 
 const word = (line) => line.split(' ')[1];
@@ -164,17 +163,6 @@ function removeRoot(ctx, item) {
   });
 }
 
-// `run-state: ...` lines of `deleteRunState` as outcome words: no remote or no code-management.md reads not-reached.
-function runStateLine(ctx, item) {
-  const text = deleteRunState(ctx.root, ctx.mainTree);
-  const ref = item ? item.ref : '';
-  if (text.startsWith('run-state: deleted')) return `run-state deleted ${shownRemote(ctx.stateRemote)} ${ref}${item ? ` was ${item.tip}` : ''}`;
-  if (text.startsWith('run-state: no ref')) return `run-state gone ${shownRemote(ctx.stateRemote)} ${ref}`;
-  const why = text.replace(/^run-state: /, '');
-  if (/^not deleted, (no docs\/agents\/code-management\.md|docs\/agents\/code-management\.md has no Remote)/.test(why)) return `run-state not-reached ${why}`;
-  return `run-state failed ${why}; run by hand: git push --delete ${shownRemote(ctx.stateRemote || 'the remote')} refs/superdev/${ctx.scope}`;
-}
-
 // Removes the items of `inv` and returns the outcome lines. A later item kind joins by adding a phase here, before the run
 // root, which only runs once every earlier line reads done.
 function removeItems(inv, base) {
@@ -212,7 +200,6 @@ function removeItems(inv, base) {
         : `tracking not-reached ${t.subject} is kept beside the remote branch, which reads ${word(remoteLine)}`);
     }
     run(removeBranch, of('scope-branch'));
-    lines.push(runStateLine(ctx, of('run-state-ref')[0]));
     run(removeFile, of('file'));
     run(removePending, of('kb-pending'));
   }

@@ -10,8 +10,9 @@ const {
 } = require('./ledger.js');
 const { isTestPath, completeSelector, verificationCommandsOf, prepareCommandOf, configuredTestPaths } = require('./verification.js');
 const { gitSpawn, resolveCommit, fileAt, existsAt, literalEnv } = require('./git-spawn.js');
-const { readRunTrace } = require('./trace-log.js');
+const { readEvidenceRuns } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
+const { localPathScrubber } = require('./local-paths.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
 
 const VERIFICATION = 'docs/agents/verification.md';
@@ -95,9 +96,6 @@ function notAncestorReason(g, a, b, why) {
   return answer === false ? why : answer;
 }
 
-// The run root's `run` trace records in trace order; none where no trace file exists yet.
-const runEvents = (root) => readRunTrace(root).filter((e) => e.kind === 'run');
-
 // `**Suite:**` records the last full-suite run: its result, the commit it ran on, and its kind
 // (`references/run-state.md` `## The ledger`, INV-0017, ADR 0105 — a later step reuses a green record
 // whose commit is the scope branch's current tip instead of running the suite again). Set-only: the
@@ -163,7 +161,7 @@ const verbSuiteWaive = underRunLock(function verbSuiteWaive(root, cwd, kind, sha
   const said = words.trim().replace(/[\r\n]+/g, ' ');
   const bullet = `${kind} suite waiver for ${commit}: the local full suite ended ${ending}; failed test files: ${failed.join(', ') || 'none known'}; `
     + (said ? `the operator's words: "${said}"` : 'no reason given');
-  writeLines(root, insertBullet(withHeader(lines, 'Waived', value), 'Degraded', withDate(bullet)));
+  writeLines(root, insertBullet(withHeader(lines, 'Waived', value), 'Degraded', withDate(localPathScrubber(root)(bullet))));
 });
 
 // The commit `branch` resolves to; refuses a branch that resolves to none.
@@ -221,7 +219,7 @@ function reusableEvidence(g, root, branch) {
   // so `get suite` names the commit the gate passed on (ADR 0186).
   const exactTip = g.commit(branch);
   if (exactTip && (!m || m.sha !== exactTip || m.result === 'green')) {
-    if (passedAtTip(runEvents(root), exactTip)) {
+    if (passedAtTip(readEvidenceRuns(root), exactTip)) {
       const value = `green @ ${exactTip}`;
       if (raw !== value) upsertHeader(root, 'Suite', value);
       console.log('reusable');
@@ -242,7 +240,7 @@ function reusableEvidence(g, root, branch) {
   // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` record at the recorded commit, compared
   // against the full sha, must read `pass` and `clean`.
   // simplicity: exact full-sha match, so an abbreviated sha in a trace record never backs reuse; upgrade: prefix match if a writer abbreviates
-  const events = runEvents(root);
+  const events = readEvidenceRuns(root);
   const backing = lastFullAt(events, recordedSha);
   if (backing < 0) fail(`no full run recorded at ${recordedSha} in the run trace — not reusable`);
   const { outcome: result2, state: tree } = events[backing];
@@ -263,7 +261,7 @@ function reusableEvidence(g, root, branch) {
 // Returns the reason the route refuses, or null where it accepts.
 function reusableOnRerun(g, root, branch, recordedSha) {
   const tip = tipOf(g, branch);
-  const events = runEvents(root);
+  const events = readEvidenceRuns(root);
   if (tip !== recordedSha) {
     const no = notAncestorReason(g, recordedSha, tip, 'the failed run is neither at the tip nor an ancestor of it');
     if (no) return no;
@@ -293,6 +291,7 @@ function reusableOnRerun(g, root, branch, recordedSha) {
   if (other) return 'a file run of another test file at the failed run\'s commit failed';
   // The file then passed: only runs the trace records after the failed full run count.
   const failedFull = at.findIndex((e) => e.run === 'full' && e.outcome === 'fail');
+  if (at[failedFull].beforeAdopt) return 'the failed full run was made before the adopt';
   const failedAt = events.indexOf(at[failedFull]);
   const after = at.slice(failedFull + 1);
   const alone = after.filter(isAlone);
@@ -641,5 +640,5 @@ function verbState(root, json) {
 
 module.exports = {
   verbState, verbSuite, verbSuiteWaive, readWaivers, verbSuiteRerun, verbSuiteFailed, verbSuiteReusable, verbBaseSet, verbBaseResolve, verbGet,
-  VERIFICATION, RUN_KINDS, gitReads, runEvents, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
+  VERIFICATION, RUN_KINDS, gitReads, rangeBase, failedRuns, failedRecord, pathRunPassed, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, ancestorOrRefuse,
 };

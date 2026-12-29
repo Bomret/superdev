@@ -98,7 +98,8 @@ checkable, to `<run-root>/dod.md` through a quoted heredoc (`<<'SUPERDEV_TEXT_EO
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-merge --root <run-root>`. **No epic** → write the lone slice's
 `acceptance` verbatim.
 
-- On a resumed run the verb keeps each verdict the existing `dod.md` carries on a line the epic leaves without a note.
+- On a resumed run the verb keeps each verdict the existing `dod.md` carries, over the epic's own note on that line. A
+  line the local copy leaves without a note takes the epic's.
 - A controller ticks `dod.md` while the run works, per `dod-ticks.md`, and `/superdev:review` reviews against it.
 - Every entry to the `implementing` stage (`init … implementing`, `stage set implementing` on a `planned` run, and
   `adopt` of an `implementing`-or-later snapshot) refuses until `<run-root>/dod.md` is a regular file holding a
@@ -171,16 +172,9 @@ and take one case:
 node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-body-file>
 ```
 
-- **The run-state ref.** After it writes the ledger, `adopt` fetches `refs/superdev/<scope>` from the `Remote:` remote
-  of `docs/agents/code-management.md` and unpacks its `trace.jsonl`, `reports/`, `interfaces.md`, and `dod.md` into the
-  run root. The ref's `dod.md` merges into the anchor's copy by the rule `dod-merge` applies: the anchor's lines decide
-  the criteria, and a line the anchor leaves without a note takes the ref's verdict. It then records the fetched tip,
-  and prints one `run-state:` line naming how `dod.md` was settled.
-- **What the unpack skips.** A missing ref, or no remote, adopts with the `run-state:` line as the note. A local
-  `trace.jsonl` or `reports/` is kept, the unpack is skipped, and no tip is recorded. A ref that holds a `trace.log` and
-  no `trace.jsonl` unpacks with no trace. A ref entry that is a symlink, a
-  submodule, an absolute path, or a path with a `..` segment is refused, and nothing from the ref is written. The fetch
-  is bounded like `scope.js push`. None of these fails the adopt.
+- **What `adopt` writes.** `adopt` writes the ledger from the anchor body alone. It creates no trace, and it moves and
+  deletes nothing the run root already holds. It records the adopt in the run root's `digest.json` (`run-state.md`'s
+  **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without one holds no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
   `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
   slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.
@@ -188,7 +182,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**
   instead.
 - **A success whose slice table carries a row** → run no `init`: this run's kind is `resumed`, and your playbook's
-  **Resume** section reconciles the adopted table against `git log`.
+  **Resume** section reconciles the adopted table against the slices git holds.
 - **A success whose stage is `planned` and slice table is empty** → **The empty planned ledger**.
 
 **`init`.** Applies to every branch above that runs `init`. Run it from the invoking checkout, carrying each slice's
@@ -226,7 +220,7 @@ read: stop and report it.
   step 8.
 - **`planned` with no slice row** → **The empty planned ledger**.
 - **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init` and go
-  to your playbook. Its **Resume** section reconciles the ledger against `git log`.
+  to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
 
 **The empty planned ledger.** Applies to a `planned` ledger with no slice row, local or just adopted. Check the store
 for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).

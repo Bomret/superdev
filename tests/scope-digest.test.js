@@ -25,19 +25,13 @@ const git = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', st
 
 const template = templateOnce((dir) => {
   const repo = path.join(dir, 'repo');
-  const origin = path.join(dir, 'origin');
   fs.mkdirSync(repo);
-  fs.mkdirSync(origin);
-  git(['init', '-q', '--bare', '-b', 'main'], origin);
   git(['init', '-q', '-b', 'main'], repo);
   git(['config', 'user.email', 'test@example.com'], repo);
   git(['config', 'user.name', 'test'], repo);
-  fs.mkdirSync(path.join(repo, 'docs', 'agents'), { recursive: true });
-  fs.writeFileSync(path.join(repo, 'docs', 'agents', 'code-management.md'), '# CM\n\n- **Remote:** `origin`. Confirm.\n');
   fs.writeFileSync(path.join(repo, 'README.md'), 'x\n');
   git(['add', '.'], repo);
   git(['commit', '-q', '-m', 'init'], repo);
-  git(['remote', 'add', 'origin', origin], repo);
 }, 'scope-digest-template-');
 
 // A repository with a run `demo` at `implementing`, made by the real `init` verb.
@@ -45,8 +39,7 @@ function fixture(stage = 'implementing') {
   const copy = copyFixture(template(), 'scope-digest-');
   made.push(copy);
   const repo = path.join(copy, 'repo');
-  git(['remote', 'set-url', 'origin', path.join(copy, 'origin')], repo);
-  const f = { repo, origin: path.join(copy, 'origin'), root: path.join(repo, '.superdev', 'scopes', 'demo') };
+  const f = { repo, root: path.join(repo, '.superdev', 'scopes', 'demo') };
   if (stage !== 'planned') writeDod(f.root);
   const r = sc(f, ['init', 'feat/demo', stage], sliceJson);
   assert.strictEqual(r.status, 0, 'init: ' + r.stderr);
@@ -235,7 +228,7 @@ for (const [label, garble] of [['absent', null], ['unreadable', '{not json']]) {
   });
 }
 
-test('#sanctioned: no outside edit across ledger verbs, hook appends, parallel appenders, rotation, discard, and push then adopt.', async () => {
+test('#sanctioned: no outside edit across ledger verbs and parallel trace appends.', async () => {
   const f = fixture();
   for (let i = 0; i < 4; i++) assert.strictEqual(write(f).stderr, '');
   sc(f, ['slice', '01', 'in-progress', '--root', f.root]);
@@ -284,57 +277,21 @@ test('discard removes the sidecar with the run.', () => {
   assert.ok(!fs.existsSync(f.root), 'the run root and its sidecar are gone');
 });
 
-test('push then adopt: the ref carries trace.jsonl and its digest, and an adopted run reports no outside edit.', () => {
+test('adopt keeps a local trace with its digest, and an adopted run with one reports no outside edit.', () => {
   const f = fixture();
   write(f);
   sc(f, ['step', 'set', 'implement', '--root', f.root]);
   const body = sc(f, ['publish', '--root', f.root]).stdout;
-  const cleared = sc(f, ['step', 'clear', '--root', f.root]);
-  assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
-  const ref = 'refs/superdev/demo';
-  const pushedTrace = git(['show', `${ref}:trace.jsonl`], f.origin) + '\n';
-  const pushed = sealOf(traceFile(f));
-  assert.strictEqual(git(['show', `${ref}:trace.jsonl.digest`], f.origin), `${Buffer.byteLength(pushedTrace)} ${crypto.createHash('sha256').update(pushedTrace).digest('hex')}`, 'trace.jsonl.digest matches the pushed trace');
-  assert.strictEqual(pushed.size, Buffer.byteLength(pushedTrace), 'the pushed trace is the local one');
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  writeDod(f.root);
-  const adopted = sc(f, ['adopt', '--root', f.root], body);
-  assert.strictEqual(adopted.status, 0, adopted.stderr);
-  assert.match(adopted.stdout, /run-state: fetched/, adopted.stdout);
-  assert.strictEqual(adopted.stderr, '', 'adopt reports no outside edit');
-  assert.ok(!fs.existsSync(path.join(f.root, 'trace.jsonl.digest')), 'the unpacked digest moves into the sidecar');
-  assert.strictEqual(traceText(f), pushedTrace, 'adopt unpacked the pushed trace');
-  const next = write(f);
-  assert.strictEqual(next.stderr, '', 'the verb after adopt reports no outside edit: ' + next.stderr);
-  // An adopt that keeps the local trace keeps the local sidecar's trace digest: only the ledger, which adopt rebuilds, is sealed anew.
+  // With the local trace kept, only the ledger, which adopt rebuilds, is sealed anew.
   const side = path.join(f.root, 'digest.json');
   const localTrace = JSON.parse(fs.readFileSync(side, 'utf8')).journal;
   fs.rmSync(ledgerFile(f));
   fs.writeFileSync(side, JSON.stringify({ journal: localTrace }) + '\n');
   const kept = sc(f, ['adopt', '--root', f.root], body);
   assert.strictEqual(kept.status, 0, kept.stderr);
-  assert.match(kept.stdout, /kept the local trace\.jsonl/, kept.stdout);
   assert.strictEqual(kept.stderr, '', 'an adopt that keeps its trace reports no outside edit');
   assert.ok(JSON.parse(fs.readFileSync(side, 'utf8')).ledger, 'adopt sealed the ledger it rebuilt');
   assert.strictEqual(write(f).stderr, '', 'the verb after the keeping adopt reports no outside edit');
-});
-
-test('#dod-adopt: an adopt that merges the ref\'s verdict into `dod.md` reseals it, so the next verb reports nothing.', () => {
-  const f = fixture();
-  const ticked = sc(f, ['dod-merge', '--root', f.root], '- [x] The fixture run is done — met: shown\n');
-  assert.strictEqual(ticked.status, 0, ticked.stderr);
-  sc(f, ['step', 'set', 'implement', '--root', f.root]);
-  const body = sc(f, ['publish', '--root', f.root]).stdout;
-  const cleared = sc(f, ['step', 'clear', '--root', f.root]);
-  assert.match(cleared.stdout, /run-state: sent/, cleared.stdout + cleared.stderr);
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  writeDod(f.root);
-  const adopted = sc(f, ['adopt', '--root', f.root], body);
-  assert.strictEqual(adopted.status, 0, adopted.stderr);
-  assert.match(adopted.stdout, /1 verdict from the ref/, adopted.stdout);
-  assert.match(fs.readFileSync(dodFile(f), 'utf8'), /met: shown/, 'the ref\'s verdict landed');
-  const next = write(f);
-  assert.strictEqual(warnings(next).length, 0, 'the verb after adopt reports no outside edit: ' + next.stderr);
 });
 
 test('A sidecar an older release wrote, under its `trace` key, seals nothing: the first check reseals the trace and reports nothing.', () => {
@@ -431,38 +388,6 @@ test('#lock-owner: a holder whose lock was broken after the stale bound removes 
     second.kill('SIGKILL');
     await second.exited;
   }
-});
-
-// The test holds the lock and watches whether the trace appears under it: adopt that moves the trace outside the lock
-// exposes the gap, and the append made in it is what the digest must still match.
-test('#adopt-race: a hook append that lands while adopt moves the trace into place is no outside edit, however the two interleave.', async () => {
-  const f = fixture();
-  write(f);
-  sc(f, ['step', 'set', 'implement', '--root', f.root]);
-  assert.match(sc(f, ['step', 'clear', '--root', f.root]).stdout, /run-state: sent/);
-  for (const e of fs.readdirSync(f.root)) fs.rmSync(path.join(f.root, e), { recursive: true, force: true });
-  const lock = path.join(f.root, 'digest.lock');
-  fs.closeSync(fs.openSync(lock, 'wx'));
-  const stateRefPath = require.resolve('../plugin/lib/run-state-ref.js');
-  const adopt = spawn(process.execPath, ['-e', `console.log(require(${JSON.stringify(stateRefPath)}).fetchRunState(${JSON.stringify(f.root)}, ${JSON.stringify(f.repo)}))`], { stdio: ['ignore', 'pipe', 'ignore'] });
-  const done = new Promise((resolve) => adopt.on('exit', resolve));
-  const until = Date.now() + 1200;
-  let exposed = false;
-  while (Date.now() < until) {
-    if (fs.existsSync(traceFile(f))) { exposed = true; break; }
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-  if (exposed) fs.appendFileSync(traceFile(f), '{"ts":"2026-01-01T00:00:00.000Z","slice":"scope","kind":"step","op":"set","name":"raced"}\n');
-  fs.rmSync(lock, { force: true });
-  await done;
-  assert.ok(fs.existsSync(traceFile(f)), 'adopt unpacked the trace');
-  if (!exposed) {
-    const code = `process.exit(${stepAppend(f.root, "'raced'")} ? 0 : 3);`;
-    const late = spawnDecided(process.execPath, ['-e', code], {}, 'append after adopt');
-    assert.strictEqual(late.status, 0);
-  }
-  assert.ok(records(f).some((r) => r.name === 'raced'), 'the raced append is in the trace');
-  assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'digest.json'), 'utf8')).journal, sealOf(traceFile(f)), 'the digest matches the trace with the append');
 });
 
 test('#read-only: status, get, and trace leave every file of the run, its sidecar included, byte for byte, even over an outside edit.', () => {

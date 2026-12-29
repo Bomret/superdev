@@ -38,10 +38,12 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 
 **An epic carrying `## Integration branch`.** Applies to a wide refactor whose batches cannot stay green alone
 (`plan-authoring.md` → *Wide refactors*). Cut `integration/<scope>` from `<branch>` at run start, keep it checked out
-in the scopetree, and merge every slice into it instead of `<branch>`. The plan's final **integrate-and-verify** slice
+in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run whose ledger holds a `merged` row
+cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch. The plan's
+final **integrate-and-verify** slice
 switches that scopetree back with `git -C <run-root>/scopetree switch <branch>` and merges `integration/<scope>` into
 it with `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
-`commit-messages.md` states, its body naming `integration/<scope>`.
+`commit-messages.md` states, its body naming `integration/<scope>` (its `## A slice merge's body`).
 
 - That merge runs no suite: the full-suite evidence `/superdev:ship` takes verifies it.
 - A failure there follows step 4's **A failed merge**.
@@ -93,10 +95,16 @@ reviewer is a second review, never this send-back.
 
 ## Interface file (per scope)
 
-**The interface file.** Applies to every run. `<run-root>/interfaces.md` is the durable record of the cross-slice
-interfaces a merged slice decided: function signatures, endpoints, CLI commands, and types later slices build on.
-Append a slice's interfaces when you merge it (DAG loop step 4), pass the file's path in every dispatch (step 2), and
-read it on resume.
+**The interface file.** Applies to every run. `<run-root>/interfaces.md` is the record of the cross-slice interfaces
+the merged slices decided: function signatures, endpoints, CLI commands, and types later slices build on. The slice
+merge commits are its source, and `scope.js interfaces` is its only writer. Pass the file's path in every dispatch
+(DAG loop step 2), and read it on resume.
+
+**Rebuild it.** Applies after each slice merge (step 4) and on resume. Run `node
+"${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" interfaces --root <run-root> --base <range-base>` (`<range-base>` per
+`scope-mode.md`'s `## The scope's range base`). A refusal left the file as it was: report its reason and stop.
+**`--unattended` → block** (`scope-mode.md`'s `## Unattended`); **`--conducted` → relayed stop** (its
+`## Conducted`).
 
 ## DAG loop
 
@@ -108,7 +116,8 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    weighs the slice; a failed read counts as open. A slice carrying a `**Gate:**` line is runnable only once `plan-contract.md`'s **Read a slice's gates**, over the text the store document's call of that name reads, prints `satisfied` for it, read afresh each time the loop weighs the slice, in a run started by hand as in a conducted one; a failed read, a refusal, or any other output counts as open, and a gate's blocker is satisfied by that read alone, never by Done (INV-0222). A slice carrying an outside blocker (`skills/implement/SKILL.md`'s **The slices**) is runnable only once the store document's **Weigh an outside blocker** reads it `satisfied`, read afresh each time the loop weighs the slice; `open`, `abandoned`, `unreadable`, and a failed read count as unsatisfied (INV-0251). A single-slice feature's lone slice carries none here: it is the anchor, and `skills/implement/SKILL.md`'s **The anchor waits** weighs its native blockers on every start. When every remaining slice waits, directly or through its `depends-on`, on an open sibling blocker, an open gate, an unsatisfied outside blocker, or any mix of them, stop:
    run `scope.js step block --root <run-root>`, name each open sibling blocker and gate with its repository, and name each unsatisfied outside blocker by its repository and number with why it waits: open, abandoned, or unreadable. For an abandoned one, tell the operator to remove the relation on the host. A later `/superdev:implement` reads them again.
    **`--unattended` → block** the same way, per `scope-mode.md`'s `## Unattended` (INV-0038). **`--conducted`** → the
-   same `step block`, no store write, and `conducted: waiting` as the last line, per `scope-mode.md`'s `## Conducted`.
+   same `step block`, no blocked status and no block comment, and
+   `conducted: waiting` as the last line, per `scope-mode.md`'s `## Conducted`.
 2. **Dispatch implementers in parallel, capped.**
 
    **The implementer dispatch.** Applies to every runnable slice that is no tiny slice. Dispatch one
@@ -240,9 +249,15 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    Read `${CLAUDE_PLUGIN_ROOT}/references/implement-full-denied.md` and follow its `## A denied dispatch`.
 
    **A `mechanical` or `docs` slice.** Applies to every non-`behavior` slice. Skip the per-slice review.
-4. **Merge, yourself, serially.** Compose the merge commit's message and write its file per
-   `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, its body naming `slice/<scope>/<id>`. In the scopetree:
-   `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> slice/<scope>/<id>`.
+4. **Merge, yourself, serially.**
+
+   **The slice's interfaces.** Applies before every slice merge. Take the interfaces the slice's implementer reports
+   name, fix reports included, or your own for a tiny slice. Append them to the slice's progress log under a line
+   `Interfaces`, or `interfaces: none`. A resumed run that merges the slicetree again reads them from that entry.
+
+   **The merge command.** Applies to every slice merge. Compose the merge commit's message and write its file per
+   `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`, its body as its `## A slice merge's body` states. In the
+   scopetree: `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> slice/<scope>/<id>`.
 
    **A failed merge.** Applies to a merge that exited non-zero. Read
    `${CLAUDE_PLUGIN_ROOT}/references/merge-conflicts.md`. With no `MERGE_HEAD` set, follow its **A failed merge with no
@@ -256,8 +271,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    **Clean up and record.** Applies after every merge. Run these in order.
    1. Read the slice branch's tip with `git -C <run-root>/scopetree rev-parse slice/<scope>/<id>`.
    2. Run `git worktree remove <run-root>/slicetrees/<id>` and `git branch -D slice/<scope>/<id>`.
-   3. **Append the interfaces this slice decided** to `<run-root>/interfaces.md`, unless it decided none.
-   4. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
+   3. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
       merged --root <run-root>`. A `behavior` slice adds `--range <base>..<tip>`, both full commits: `<base>` the
       commit its slice branch was cut from, `<tip>` the tip from item 1.
 
@@ -265,6 +279,14 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and
    write every tick it earns on `<run-root>/dod.md` alone, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
    dod-line --root <run-root>`.
+
+   **Rebuild the interface file.** Applies after the ledger record and the tick: run **Rebuild it**. Only the next
+   dispatch reads the file, so a refusal there loses neither record.
+
+   **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice by its merge
+   message once the slice branch is gone, and prints `merged <id>` for each one. Output with no `merged <id>` for the
+   slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
+   slice in the run's report, with the interfaces its progress log holds, and go on.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge

@@ -219,6 +219,17 @@ test('#quoted-remote-line: a `remote: ! [remote rejected]` line reads as no reje
   assert.strictEqual(remoteRejection({ stderr: '\u001b[2Kremote: ! [remote rejected] x (y)\n', status: 1 }, 'origin'), null);
 });
 
+test('#remote-rejection-redacted: the quoted `! [remote rejected]` line prints no URL or credential, with and without a remote argument.', () => {
+  const line = ' ! [remote rejected] main -> main (see https://user:tok@example.com/policy)';
+  const stderr = `remote: no\nTo https://user:tok@example.com/r.git\n${line}\nerror: failed to push some refs to 'https://user:tok@example.com/r.git'\n`;
+  for (const remote of [undefined, 'origin', 'https://user:tok@example.com/r.git']) {
+    const out = remoteRejection({ stderr }, remote);
+    assert.strictEqual(out, lastLine({ stderr: line }, remote), 'replaced as lastLine replaces it');
+    assert.doesNotMatch(out, /tok|example\.com/, out);
+    assert.match(out, /^! \[remote rejected\] main -> main \(see /, out);
+  }
+});
+
 let foreignRemote;
 test('#foreign-remote-tip: the remote branch carries content base does not hold, so the verb pushes nothing and lists the remote tip\'s commits ahead of base.', () => {
   foreignRemote = () => {

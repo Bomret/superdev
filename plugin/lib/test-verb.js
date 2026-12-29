@@ -7,7 +7,7 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { gitSpawn } = require('./git-spawn.js');
 const { verificationCommands, completeSelector } = require('./verification.js');
-const { appendTrace, readRunTrace } = require('./trace-log.js');
+const { appendTrace, readEvidenceRuns } = require('./trace-log.js');
 const { checkRun } = require('./run-check.js');
 const { superviseRuns } = require('./run-supervision.js');
 const { drivePath } = require('./drive-path.js');
@@ -82,7 +82,7 @@ function changedSince(ref, top, verb) {
 // of those files or a failing full run. A record without `hash`, or with `-` or `unknown` for it, matches no pass.
 function reusablePass(runRoot, key) {
   let all;
-  try { all = readRunTrace(runRoot).filter((e) => e.kind === 'run'); } catch { return null; }
+  try { all = readEvidenceRuns(runRoot); } catch { return null; }
   const sameFiles = (e) => Array.isArray(e.files) && e.files.length === key.files.length && e.files.every((f, i) => f === key.files[i]);
   const same = (e) => e.run === key.kind && sameFiles(e) && e.command === key.command && e.dir === key.dir;
   const events = all.filter((e) => e.hash === key.hash);
@@ -102,7 +102,7 @@ function reusablePass(runRoot, key) {
 // instead, with `ms` 0 and no mark of the reuse (ADR 0315, INV-0235).
 // The command's stdout and stderr are teed through the watcher (`superviseRuns`): each still reaches the caller's own descriptors live,
 // and a failing run inside a run tree writes the last 200 lines, at most 64 KiB, of the combined output to `<run-root>/tails/<run id>.log`
-// (the Output tail, INV-0240: outside `reports/` and every tree, so it is never pushed and never moves the tree hash), keeps the newest 20
+// (the Output tail, INV-0276: it stays in the local run root, and outside every tree it never moves the tree hash), keeps the newest 20
 // tails, and names it in its `run` record's `tail`. A reused pass, a pass, and a run outside every run tree write none.
 // Where the located slice's `<run-root>/reports/<slice>/progress.md` exists, a failing run's last stdout line names that log and the
 // tail and asks for one line, what failed and what the agent tries next; slice `scope` and a slice with no log get none (ADR 0316).
@@ -119,8 +119,8 @@ function reusablePass(runRoot, key) {
 // process holding the pipes closes them, after a normal end of the verb as after a dead one, so a process that outlives the verb
 // never meets a broken pipe the watcher chose.
 // `test path <file>… -- <command>` runs the command as given, from the current directory, against the test files its caller names,
-// and classifies nothing (ADR 0334). The record holds the files and the command as typed, which the run state
-// carries to the remote, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
+// and classifies nothing (ADR 0334). The record in the run trace holds the files
+// and the command as typed, so a secret belongs in the environment. Outside every run tree the command runs and nothing is written.
 // simplicity: a command that changes its own process group escapes the group kill; upgrade: a cgroup or subreaper if one bites.
 async function verbTest(cwd, args) {
   const { locateStrict, treeState, relDir, isTestPath } = require('./run-tree.js');
