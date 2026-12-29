@@ -85,7 +85,7 @@ function verbBranchDelete(cwd, args) {
   if (judged.verdict !== 'contained') {
     const mark = refetchMark(judged);
     const unread = unreadMark(judged);
-    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].join('\n'));
+    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].map(printable).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }
@@ -98,12 +98,12 @@ function verbBranchDelete(cwd, args) {
     onRemote = deleteOnRemote(cwd, remote, named, branch, tested, 'remote not-reached no remote is configured or given');
   } catch (e) {
     // A read with no verdict after the local deletion (ADR 0290): report what was deleted, then refuse.
-    if (e.noVerdict) console.log([...head, local].join('\n'));
+    if (e.noVerdict) console.log([...head, local].map(printable).join('\n'));
     throw e;
   }
   const { tracking, remoteLine } = onRemote;
   const lines = [local, tracking, remoteLine];
-  console.log([...head, ...lines].join('\n'));
+  console.log([...head, ...lines].map(printable).join('\n'));
   if (!lines.every((l) => DONE_WORDS.includes(l.split(' ')[1]))) process.exitCode = KEPT_EXIT;
 }
 

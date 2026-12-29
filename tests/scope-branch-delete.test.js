@@ -458,3 +458,13 @@ test('#nothing-to-judge-printed: a branch name from the ledger prints no control
   const r = del(f);
   assert.strictEqual(r.out, 'nothing-to-judge feat/xy\nneither refs/heads/feat/xy nor refs/remotes/origin/feat/xy is present\nnothing deleted\n', r.err);
 });
+
+test('#verdict-printed: a branch that exists prints with no control or invisible character on every line.', () => {
+  const branch = 'feat/x\u009b\u200by';
+  const f = fixture({ ledger: `# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** ${branch}\n` });
+  git(['branch', branch, 'main'], f.repo);
+  const r = del(f);
+  assert.match(r.out, /^contained feat\/xy /, r.out + r.err);
+  assert.match(r.out, /^local deleted feat\/xy was /m);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});
