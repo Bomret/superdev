@@ -395,3 +395,40 @@ test('isTestPath: the one test-path classifier (ADR 0128)', () => {
   const defaults = ['services/api/tests/a.bats', 'src/test/java/FooTest.java', 'Libs/Weaver.Core.Tests/FooTests.cs', 'Libs/Weaver.Core.Test/Foo.cs', 'pkg/spec/x_spec.rb', 'src/latest/a.ts', 'contest/b.ts'];
   assert.deepEqual(defaults.map((p) => isTestPath('', p)), [true, true, true, true, true, false, false], 'default directories match at any depth by whole segment, .Tests and .Test directories too');
 });
+
+test('suite reusable: a refusal quoting a ledger header prints no control or invisible character.', () => {
+  const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-suite-printed-')));
+  made.push(repo);
+  const git = (args) => execFileSync('git', args, { cwd: repo, encoding: 'utf8' }).trim();
+  git(['init', '-q', '-b', 'main']);
+  git(['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '--allow-empty', '-m', 'init']);
+  const tip = git(['rev-parse', 'HEAD']);
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const cases = [
+    [`**Suite:** x${EVIL}y`, 'unreadable suite record: xy'],
+    [`**Suite:** x${EVIL}y @ ${tip}`, 'suite record is xy, not green'],
+    [`**Suite:** green @ a${EVIL}b`, 'no full run recorded at ab '],
+    [`**Suite:** red @ ${tip}\n**Rerun:** a.test.js @ ${tip} #1`, 'suite record is red'],
+  ];
+  cases.forEach(([header, want], i) => {
+    const root = path.join(repo, `run${i}`);
+    fs.mkdirSync(root);
+    fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — run${i}\n\n**Stage:** implementing\n${header}\n`);
+    assert.throws(
+      () => run(['suite', 'reusable', '--branch', 'main', '--root', root], repo, ''),
+      (e) => e.isRefusal && e.message.includes(want) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(e.message),
+      header,
+    );
+  });
+  const root = path.join(repo, 'rerun');
+  fs.mkdirSync(root);
+  fs.writeFileSync(path.join(repo, 'a.test.js'), '');
+  git(['add', 'a.test.js']);
+  git(['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'test']);
+  const next = git(['rev-parse', 'HEAD']);
+  fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — rerun\n\n**Stage:** implementing\n**Rerun:** a.test.js @ ${next} x${EVIL}y\n`);
+  assert.throws(
+    () => run(['suite', 'rerun', 'a.test.js', '#2', '--root', root], repo, ''),
+    (e) => e.isRefusal && e.message.includes(`a.test.js @ ${next} xy`) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(e.message),
+  );
+});
