@@ -195,9 +195,14 @@ test('a slice merge prints the range from the commit its branch was cut from to 
   const second = `${integrationCut}..${rev(f, 'slice/demo/02')}`;
   git(f.repo, 'switch', '-q', 'feat/demo');
   assert.deepStrictEqual(ranges(f), { '01': `${cut}..${tip}`, '02': second });
-  // The integrate-and-verify slice names itself on its merge as every slice does.
+  // The integrate-and-verify slice names itself on its merge as every slice does. The scope branch still stands where the
+  // integration branch was cut, so the options the playbook gives that merge decide whether a merge commit exists.
   const integration = rev(f, 'integration/demo');
-  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'feat(demo): merge integration/demo\n\nMerged slice: slice/demo/03', 'integration/demo');
+  const playbook = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'implement-full.md'), 'utf8');
+  const [, options] = /scopetree merge ([^`]*)-F <file> integration\/<scope>`/.exec(playbook);
+  const message = path.join(f.root, 'message.txt');
+  fs.writeFileSync(message, 'feat(demo): merge integration/demo\n\nMerged slice: slice/demo/03\n');
+  git(f.repo, 'merge', '-q', ...options.trim().split(/\s+/), '-F', message, 'integration/demo');
   git(f.repo, 'branch', '-q', '-D', 'integration/demo');
   assert.deepStrictEqual(ranges(f), { '01': `${cut}..${tip}`, '02': second, '03': `${integrationCut}..${integration}` });
 });
