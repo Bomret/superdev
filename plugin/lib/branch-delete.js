@@ -234,4 +234,4 @@ function deleteLeased(cwd, network, remote, branch, tip) {
   return notDeleted(cwd, remote, branch, 'push', pushed, tip);
 }
 
-module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };

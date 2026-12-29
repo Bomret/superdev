@@ -1112,17 +1112,19 @@ function handedOver() {
   git(['fetch', '-q', 'origin'], f.repo);
   return { ...f, tip: (name) => git(['rev-parse', `refs/heads/${name}`], f.repo) };
 }
-// Advances `name` on origin from another clone, whose commit this repository does not hold, and returns that commit.
-function advanceElsewhere(f, name) {
+// Advances `name` on origin from another clone, whose commit this repository does not hold, and returns that commit. With
+// `push` false the commit stays in that clone's `HEAD`.
+function advanceElsewhere(f, name, { push = true } = {}) {
   const other = path.join(f.copy, 'other');
   if (!fs.existsSync(other)) git(['clone', '-q', f.origin, other], f.copy);
   git(['config', 'user.email', 't@example.com'], other);
   git(['config', 'user.name', 't'], other);
   git(['checkout', '-q', '--detach', `origin/${name}`], other);
   const at = commit(other, 'elsewhere.md', 'e\n', 'feat: elsewhere');
-  git(['push', '-q', 'origin', `HEAD:refs/heads/${name}`], other);
+  if (push) git(['push', '-q', 'origin', `HEAD:refs/heads/${name}`], other);
   return at;
 }
+const originBranches = (f) => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/'], f.origin).split('\n').sort();
 
 test('the slice branches and the integration branch are listed locally, as tracking refs, and on the remote, and no other scope\'s are', () => {
   const f = handedOver();
@@ -1195,6 +1197,70 @@ test('a killed ancestry read marks the slice branches unknown, never held or los
   const r = inv(f, { env: fakeGit({ match: '^merge-base --is-ancestor' }).env });
   assert.strictEqual(r.status, 0, r.err);
   assert.deepStrictEqual(find(r, 'slice-remote', '/01').slice(3), ['unknown merge-base signal SIGKILL'], r.out);
+});
+
+test('apply deletes every slice and integration branch of the scope locally, as a tracking ref, and on the remote, a tip this machine lacks included', () => {
+  const f = handedOver();
+  const elsewhere = advanceElsewhere(f, `slice/${SCOPE}/02`);
+  const r = apply(f, inv(f).token);
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.ok(r.lines.includes(`remote deleted origin slice/${SCOPE}/02 was ${elsewhere}`), r.out);
+  assert.deepStrictEqual(originBranches(f), ['main', `slice/${SCOPE}-two/01`]);
+  for (const name of [`slice/${SCOPE}/01`, `slice/${SCOPE}/02`, INTEGRATION]) for (const ref of PLACES(name)) assert.ok(!refExists(f.repo, ref), ref);
+  assert.ok(!fs.existsSync(f.root));
+});
+
+test('a remote slice or integration branch that moved during the apply is kept and named with its tracking ref and the run root', () => {
+  for (const name of [`slice/${SCOPE}/02`, INTEGRATION]) {
+    const f = handedOver();
+    const { token } = inv(f);
+    const moved = advanceElsewhere(f, name, { push: false });
+    const r = apply(f, token, { hook: `git -C '${path.join(f.copy, 'other')}' push -q origin HEAD:refs/heads/${name}` });
+    assert.strictEqual(r.status, 4, r.out);
+    const line = lineFor(r, `remote kept-moved origin ${name}`);
+    assert.ok(line && line.includes(moved) && line.includes('run by hand'), r.out);
+    assert.ok(lineFor(r, `tracking not-reached refs/remotes/origin/${name}`), r.out);
+    assert.deepStrictEqual(originBranches(f), ['main', name, `slice/${SCOPE}-two/01`].sort());
+    assert.ok(refExists(f.repo, `refs/remotes/origin/${name}`));
+    assert.ok(fs.existsSync(path.join(f.root, 'ledger.md')));
+  }
+});
+
+test('a failed remote listing is named for every branch of the run and deletes no remote branch', () => {
+  const f = handedOver();
+  const env = shimEnv(f, 'if [ "$1" = ls-remote ]; then echo "fatal: boom" >&2; exit 128; fi');
+  const before = originBranches(f);
+  const r = inv(f, { env });
+  assert.strictEqual(r.status, 0, r.err);
+  for (const [kind, ref] of [['slice-remote', `slice/${SCOPE}/`], ['integration-remote', INTEGRATION], ['scope-remote', BRANCH]]) {
+    assert.deepStrictEqual(find(r, kind).slice(1), [`origin refs/heads/${ref}`, '-', 'unknown ls-remote failed: fatal: boom'], r.out);
+  }
+  const a = apply(f, r.token, { env });
+  assert.strictEqual(a.status, 4, a.out);
+  for (const name of [`slice/${SCOPE}/`, INTEGRATION, BRANCH]) assert.ok(lineFor(a, `remote failed origin ${name}: the inventory could not read`), a.out);
+  assert.deepStrictEqual(originBranches(f), before);
+  assert.ok(refExists(f.repo, `refs/remotes/origin/slice/${SCOPE}/02`), 'the tracking ref stays beside its remote branch');
+  assert.ok(fs.existsSync(path.join(f.root, 'ledger.md')));
+});
+
+test('with no remote configured the local integration branch goes with the slice branches and the exit is 0', () => {
+  const f = handedOver();
+  git(['remote', 'remove', 'origin'], f.repo);
+  fs.rmSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'));
+  const r = apply(f, inv(f, { extra: [] }).token, { extra: [] });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual(git(['for-each-ref', '--format=%(refname)'], f.repo).split('\n'), ['refs/heads/main']);
+  assert.ok(!fs.existsSync(f.root));
+});
+
+test('an integration branch that is the base is deleted in no place', () => {
+  const f = handedOver();
+  const args = ['--root', f.root, '--base', INTEGRATION, '--remote', 'origin'];
+  const a = abandonCall(f, 'apply', [...args, '--token', abandonCall(f, 'inventory', args).token]);
+  assert.strictEqual(a.status, 4, a.out + a.err);
+  assert.ok(lineFor(a, `remote failed origin ${INTEGRATION} names the base branch`), a.out);
+  assert.ok(originBranches(f).includes(INTEGRATION));
+  for (const ref of PLACES(INTEGRATION)) assert.ok(refExists(f.repo, ref), ref);
 });
 
 test('no code-management.md and no --remote keeps the no-remote inventory: no remote branch', () => {
