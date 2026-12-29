@@ -10,6 +10,7 @@ const { maskFencedLines } = require('./md-sections.js');
 const { parseDodLineReadings, dodCriterionLines, plainTag, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
 const { readSlices } = require('./dod-owner.js');
 const { trimAnchor } = require('./dod-own.js');
+const { printable } = require('./printable.js');
 
 // A criterion line (domain shape): its normalised text and plain tag pair it with its counterpart, its verdict (`met`,
 // `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare.
@@ -92,17 +93,19 @@ function verbDodCompare(args, stdinRaw) {
   const { partner, ambiguous } = pairCriteria(dod, anchor, component);
   const anchorKeys = new Set(anchor.map((a) => a.key));
   const out = [];
+  // Tag and criterion are store data: printed with no control character (INV-0216).
+  const line = (verdict, c) => `${verdict}\t${printable(c.tag)}\t${printable(collapseWhitespace(c.label))}`;
   for (const a of anchor) {
     const mine = partner.get(a);
     let verdict;
     if (ambiguous.has(a)) verdict = 'ambiguous';
     else if (!mine) verdict = 'unpaired anchor';
     else verdict = mine.verdict === a.verdict ? 'agree' : 'differs';
-    out.push(`${verdict}\t${a.tag}\t${a.label}`);
+    out.push(line(verdict, a));
   }
   for (const d of dod) {
     if (anchorKeys.has(d.key)) continue;
-    out.push(`${ambiguous.has(d) ? 'ambiguous' : 'unpaired dod.md'}\t${d.tag}\t${d.label}`);
+    out.push(line(ambiguous.has(d) ? 'ambiguous' : 'unpaired dod.md', d));
   }
   if (out.length) console.log(out.join('\n'));
 }
