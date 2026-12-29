@@ -196,10 +196,8 @@ test('Hostile input converts in linear time.', () => {
     repeated('**a '), repeated('a** '), repeated('*a_ '), repeated('~~a '), repeated('[a]('), repeated('[a](<'), repeated('[](a "'),
     repeated('!['), repeated('](x '), repeated('` a `` '), repeated('<http://'), repeated('- '), repeated('> '), repeated('| a '),
     repeated('a\n'), repeated('- a\n\n'), repeated('a|b\n'), repeated('- [ ] `a\n'), repeated('```a\n'),
-    // Openers the multiple of 3 rule refuses, under closers that find none and closers that find one below them.
-    (n) => `${'**a'.repeat(n)}${'b* '.repeat(n)}`,
-    (n) => `${'_a '.repeat(n)}${'b**c '.repeat(n)}`,
-    (n) => `*${'a**b'.repeat(n)}${'c* *d'.repeat(n)}`,
+    // Openers the multiple of 3 rule refuses, under closers that search past them again and again.
+    (n) => `${'**a '.repeat(n)}${'b*c '.repeat(n)}`,
     (n) => `${'a'}${' '.repeat(n * 4)}x`,
     (n) => `# ${'#'.repeat(n * 2)} x`,
     (n) => `|${'a|'.repeat(64)}\n|${'-|'.repeat(64)}\n${'|x|\n'.repeat(n / 8)}`,
