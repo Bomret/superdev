@@ -16,7 +16,7 @@ const { judgeContainment, holdsEveryChange, refetchMark, unreadMark } = require(
 const { confirmedTips } = require('./push-record.js');
 const { resolveRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
-const { baseRef } = require('./remote-ref.js');
+const { sameBranch, baseRef } = require('./remote-ref.js');
 const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
@@ -43,14 +43,8 @@ function parseArgs(args) {
   return opts;
 }
 
-// True where `branch` names `base` in any spelling: the bare name, `refs/heads/<name>`, or `<remote>/<name>`.
-function namesBase(branch, base, remote) {
-  const bare = (s) => s.replace(/^refs\/heads\//, '').replace(/^refs\/remotes\//, '');
-  const b = bare(branch);
-  const s = bare(base);
-  if (b === s) return true;
-  return Boolean(remote) && (s === `${remote}/${b}` || b === `${remote}/${s}`);
-}
+// True where `branch` names `base` in any spelling `sameBranch` reads. `remote` is null where none is known.
+const namesBase = (branch, base, remote) => sameBranch(branch, base, remote ? [remote] : []);
 
 // Base as its full ref, which no tag of that name answers for.
 const fullBase = (base, remote) => baseRef(base, remote ? [remote] : []);

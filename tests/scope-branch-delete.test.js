@@ -245,7 +245,7 @@ test('#nothing-to-judge: neither the local ref nor the remote\'s tracking ref is
   assert.notStrictEqual(remoteTip(f), null, 'the remote branch stays');
 });
 
-for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['refs/heads/main', 'main'], ['origin/main', 'main'], ['main', 'origin/main']]) {
+for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['refs/heads/main', 'main'], ['origin/main', 'main'], ['main', 'origin/main'], ['main', 'heads/main'], ['main', 'remotes/origin/main'], ['Main', 'main']]) {
   test(`#base-guard: a ledger branch naming the base, in any spelling, refuses with exit 1 and deletes nothing. (${branch} on ${base})`, () => {
     const f = fixture({ ledger: `# Ledger\n\n**Branch:** ${branch}\n` });
     const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', base, '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');

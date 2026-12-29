@@ -211,7 +211,7 @@ test('#squash-merged-leftover: a remote tip base holds by content alone, which t
   const r = handover(f);
   assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
   assert.strictEqual(tip(f.origin, BRANCH), tip(other, BRANCH), 'the remote keeps its tip');
-  assert.match(r.out, /is no tip this machine pushed/, r.out);
+  assert.match(r.out, /is not on this machine's record of pushed tips/, r.out);
   assert.match(r.out, /docs: a foreign plan/, 'lists the commit');
   assert.match(r.out, /delete or rename the remote branch/, r.out);
   assert.doesNotMatch(r.out, /--force/, r.out);
@@ -545,6 +545,16 @@ SPELLINGS.forEach(([branch, base], i) => {
   });
 });
 
+test('#base-is-integration: an integration branch that is the base is not pushed, and the scope branch is.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', INTEGRATION], f.repo);
+  const before = tip(f.origin, INTEGRATION);
+  commitOn(f, INTEGRATION, 'unpushed.md', INTEGRATION);
+  const r = handover(f, { base: `origin/${INTEGRATION}` });
+  assert.deepStrictEqual([r.status, r.lines], [0, [`pushed ${BRANCH}`]], r.out + r.err);
+  assert.strictEqual(tip(f.origin, INTEGRATION), before);
+});
+
 test('#push-flags: no push skips a hook or forces without naming the tip it replaces.', () => {
   const f = fixture();
   handover(f);
@@ -819,7 +829,7 @@ for (const [host, word] of [['kept', 'overwritten'], ['deleted', 'pushed']]) {
   });
 }
 
-test('#slice-record-stuck:a record that cannot be removed stops the rotation, and the closed ledger stays.', () => {
+test('#slice-record-stuck: a record that cannot be removed stops the rotation, and the closed ledger stays.', () => {
   const f = underSuperdev(fixture());
   closeRun(f);
   fs.mkdirSync(path.join(f.root, 'pushed-tips.json'));

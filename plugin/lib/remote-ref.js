@@ -66,6 +66,9 @@ function branchName(spelling, remotes) {
   return prefix ? spelling.slice(prefix.length) : spelling;
 }
 
+// Whether two spellings name one branch. Compared in lower case, because a case-insensitive file system resolves `Main` to `main`.
+const sameBranch = (a, b, remotes) => branchName(a, remotes).toLowerCase() === branchName(b, remotes).toLowerCase();
+
 // The full ref a `--base` spelling names here: a remote's prefix names its remote-tracking ref, and a bare name the local
 // branch, never the tag of that name git would resolve first.
 function baseRef(base, remotes) {
@@ -85,4 +88,4 @@ function typedBase(cwd, base, remotes) {
 // Whether what `typedBase` answered is a commit, such as an id or `HEAD`, which names no branch a remote could be asked for.
 const namesCommit = (cwd, from) => !from.startsWith('refs/') && refResolves(from, cwd);
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, baseRef, typedBase, namesCommit };
+module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef, typedBase, namesCommit };

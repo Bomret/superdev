@@ -19,7 +19,7 @@
 const fs = require('fs');
 const path = require('path');
 const { localRead, refuseKilled } = require('./git-spawn.js');
-const { answered, boundedNetwork, readRemoteTip, branchName, baseRef } = require('./remote-ref.js');
+const { answered, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
@@ -202,7 +202,7 @@ function handoverSlice(cwd, network, remote, root, name, local) {
   const known = knownTips(root, name);
   const forward = !tip || isAncestor(cwd, tip, local);
   if (!forward && !known.includes(tip)) {
-    return ['refused', `the remote branch at ${tip} is no tip this machine pushed or built on, and holds commits the local branch does not:`, ...commitLines(cwd, `${local}..${tip}`, `${local}..${tip}`), RESOLVE];
+    return ['refused', `the remote branch at ${tip} is not on this machine's record of pushed tips, and holds commits the local branch does not:`, ...commitLines(cwd, `${local}..${tip}`, `${local}..${tip}`), RESOLVE];
   }
   // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold: a remote
   // tip `local` is built on, or `local` itself.
@@ -260,8 +260,7 @@ function verbHandover(cwd, args) {
   const branch = getHeader(ledger, 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
   const remotes = configuredRemotes(cwd);
-  // Compared in lower case, because a case-insensitive file system resolves `Main` to `main`.
-  if (branchName(branch, remotes).toLowerCase() === branchName(base, remotes).toLowerCase()) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
+  if (sameBranch(branch, base, remotes)) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
   // Cleared before the try, so a `--final` call that is itself cut off leaves the next step no record.
   if (final) clearSkip(root);
@@ -298,7 +297,9 @@ function verbHandover(cwd, args) {
   // The tips of the scope and integration branch this handover put on the remote: a landed slice is judged against them.
   const held = [];
   // The slices come last, so a spent bound costs the branches that carry landed work last.
-  for (const target of [{ name: branch }, { name: integration }, ...openSlices(ledger, scope)]) {
+  // An integration branch that is the base is no branch of the run, and base is never pushed.
+  const integrations = sameBranch(integration, base, remotes) ? [] : [{ name: integration }];
+  for (const target of [{ name: branch }, ...integrations, ...openSlices(ledger, scope)]) {
     let outcome;
     try {
       outcome = handOver(target);

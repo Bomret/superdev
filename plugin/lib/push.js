@@ -1,13 +1,13 @@
 'use strict';
 
 // push.js: the `push` verb, which puts a run's scope branch on the remote in the push mode the remote tip decides (ADR 0167, INV-0169).
-// A remote tip is overwritten only where this machine pushed or built on it and base holds its content, or where the remote's
+// A remote tip is overwritten only where the run's record says this machine pushed or built on it and base holds its content, or where the remote's
 // base has it in its history (`judgeReplace`, which `handover.js` judges by too).
 // A push that landed is noted in the run's record of pushed tips (`push-record.js`). A branch the record says the remote held,
 // and that it holds no more, is not put back.
 
 const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
-const { answered, gitOwnText, boundedNetwork, readRemoteTip, branchName, baseRef } = require('./remote-ref.js');
+const { answered, gitOwnText, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -90,7 +90,7 @@ function verbPush(cwd, args) {
   if (!branch) fail(`push: the ledger under ${root} carries no **Branch:** line`);
   const ref = `refs/heads/${branch}`;
   // The verb pushes only the scope branch, never base, whichever way --base spells it.
-  if ([branch, ref, `${remote}/${branch}`].includes(base)) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
+  if (sameBranch(branch, base, [remote])) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
   const local = resolveCommit(ref, cwd);
   if (!local) fail(`push: the branch ${branch} does not resolve to a commit`);
   // Run by hand on any outcome that pushed nothing. A plain push never overwrites: the remote rejects a push that
@@ -140,7 +140,7 @@ function judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHan
 
 // Whether a push may replace `tip`, which the remote holds of the scope or integration branch `branch` and which is no ancestor
 // of the local tip (INV-0169): `{ replace: true }`, or `{ against, own }`, the remote base's tip it was refused against and
-// whether this machine pushed or built on `tip`, or what `readRemoteTip` answers where the remote gave no base to judge by.
+// whether `tip` is on this machine's record of pushed tips, or what `readRemoteTip` answers where the remote gave no base to judge by.
 // `localBase` is the full ref `base` names here. A tip on record needs base to hold its content (`## Containment`), and the
 // base this machine holds judges first, at no network cost. Any other tip has to be in the history of the remote's own base:
 // content does not tell that a tip takes work back. A read a signal ended refuses as no verdict (INV-0009).
@@ -163,7 +163,7 @@ const RESOLVE = 'look at these commits; once none of them is needed, delete or r
 
 // The lines of a refusal `judgeReplace` answered: why, the commits of `tip` the remote's base does not have, and `RESOLVE`.
 const refusalLines = (cwd, subject, tip, base, { against, own }) => [
-  own ? `${subject} at ${tip} carries commits base ${base} does not hold:` : `${subject} at ${tip} is no tip this machine pushed, and is not in the history of base ${base}, as after a squash merge or a push from elsewhere:`,
+  own ? `${subject} at ${tip} carries commits base ${base} does not hold:` : `${subject} at ${tip} is not on this machine's record of pushed tips, and is not in the history of base ${base}, as after a squash merge or a push from elsewhere:`,
   ...commitLines(cwd, `${against}..${tip}`, `${base}..${tip}`),
   RESOLVE,
 ];

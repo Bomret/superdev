@@ -139,7 +139,7 @@ test('#squash-merged-leftover: a tip base holds by content alone, with no record
   const r = push(f);
   assert.deepStrictEqual([r.status, r.word], [3, 'refused'], r.out + r.err);
   assert.strictEqual(remoteTip(f), stale, 'the remote keeps its tip');
-  assert.match(r.out, /is no tip this machine pushed/, r.out);
+  assert.match(r.out, /is not on this machine's record of pushed tips/, r.out);
   assert.match(r.out, /^  [0-9a-f]+ docs: plan$/m, 'lists the commit');
   assert.match(r.out, /delete or rename the remote branch/, r.out);
   assert.doesNotMatch(r.out, /--force/, r.out);
@@ -596,15 +596,18 @@ test('#no-ledger and #no-branch-line: a usage refusal, exit 1, and nothing pushe
   assert.strictEqual(remoteTip(g), null, 'nothing pushed');
 });
 
-test('#branch-is-base: a ledger whose Branch line names the base branch refuses with exit 1 and pushes nothing to base, even a local base ahead of the remote one.', () => {
-  const f = fixture({ ledger: '# Ledger\n\n**Stage:** planned\n**Branch:** main\n' });
-  commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
-  const before = git(['rev-parse', 'main'], f.origin);
-  const r = push(f);
-  assert.strictEqual(r.status, 1, `a Branch line naming base refuses with exit 1: ${r.out} ${r.err}`);
-  assert.match(r.err, /base/, `names the base: ${r.err}`);
-  assert.strictEqual(git(['rev-parse', 'main'], f.origin), before, 'the remote base is unchanged');
-});
+for (const [branch, base] of [['main', 'main'], ['main', 'origin/main'], ['main', 'refs/heads/main'], ['main', 'heads/main'], ['main', 'refs/remotes/origin/main'], ['main', 'remotes/origin/main'], ['Main', 'main']]) {
+  test(`#branch-is-base: a ledger branch ${branch} under base ${base} refuses with exit 1 and pushes nothing to base, even a local base ahead of the remote one.`, () => {
+    const f = fixture({ ledger: `# Ledger\n\n**Stage:** planned\n**Branch:** ${branch}\n` });
+    commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
+    const refs = () => git(['for-each-ref'], f.origin);
+    const before = refs();
+    const r = push(f, [], {}, base);
+    assert.strictEqual(r.status, 1, `a Branch line naming base refuses with exit 1: ${r.out} ${r.err}`);
+    assert.match(r.err, /never pushes base/, r.err);
+    assert.strictEqual(refs(), before, 'the remote is unchanged');
+  });
+}
 
 // In process: the refusal is the error `scope.js` prints with exit 1 (#no-ledger above spawns the verb for that
 // status).
