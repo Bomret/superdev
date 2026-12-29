@@ -10,6 +10,7 @@
 const { resolveCommit } = require('./git-spawn.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
+const { printable } = require('./printable.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
@@ -233,8 +234,8 @@ function checkPrototypeRecord(lines, scope, what) {
     const bullet = line.slice(2);
     const [branch, commit, ...extra] = bullet.split(' ');
     const prefix = `prototype/${scope}/`;
-    if (!branch.startsWith(prefix) || !SLUG_RE.test(branch.slice(prefix.length))) fail(`${what}'s **${HEADER}:** bullet "${bullet}" names no branch prototype/${scope}/<slug>`);
-    if (!/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(commit || '') || extra.length) fail(`${what}'s **${HEADER}:** bullet "${bullet}" carries no full commit id`);
+    if (!branch.startsWith(prefix) || !SLUG_RE.test(branch.slice(prefix.length))) fail(`${what}'s **${HEADER}:** bullet "${printable(bullet)}" names no branch prototype/${scope}/<slug>`);
+    if (!/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(commit || '') || extra.length) fail(`${what}'s **${HEADER}:** bullet "${printable(bullet)}" carries no full commit id`);
     if (seen.has(branch)) fail(`${what}'s **${HEADER}:** bullet names ${branch} twice`);
     seen.add(branch);
   }

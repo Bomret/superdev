@@ -3,6 +3,7 @@
 // ledger-records.js: the verbs that record one fact on a ledger header or bullet line, `degraded`, `unresolved`, `deferred`, `related`, `minors`, `docs`, `pr`, and `deploy`.
 
 const { fail } = require('./refusal.js');
+const { printable } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { checkSliceId, ledgerPath, readLines, writeLines, headerRe, getHeader, insertHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
@@ -250,7 +251,7 @@ function verbDocs(root, sub, value) {
 // The PR value `pr set` accepts, as the `#<n>` it renders; shared with `adopt`.
 function checkPrValue(value) {
   const digits = value.replace(/^#/, '');
-  if (!/^\d+$/.test(digits)) fail(`pr set value must be a number, optionally led by "#" — got "${value}"`);
+  if (!/^\d+$/.test(digits)) fail(`pr set value must be a number, optionally led by "#" — got "${printable(value)}"`);
   return `#${digits}`;
 }
 
@@ -288,7 +289,7 @@ function parseDeployRecord(raw) {
   if (!raw) return [];
   return raw.split(', ').map((entry) => {
     const m = entry.match(DEPLOY_ENTRY_RE);
-    if (!m) fail(`unreadable deploy record entry: "${entry}"`);
+    if (!m) fail(`unreadable deploy record entry: "${printable(entry)}"`);
     const rec = { target: m[1], state: m[2] };
     if (m[3] !== undefined) rec.exit = m[3];
     return rec;
@@ -302,10 +303,10 @@ function renderDeployRecord(records) {
 // One deploy entry's own rules, the ones `deploy set` enforces on its arguments.
 function checkDeployEntry(target, state, exitCode) {
   if (!target) fail('deploy set needs a <target>');
-  if (!/^[^\s,]+$/.test(target)) fail(`target "${target}" must be one word`);
-  if (!DEPLOY_STATES.includes(state)) fail(`unknown deploy state "${state}" — use ${DEPLOY_STATES.join('|')}`);
+  if (!/^[^\s,]+$/.test(target)) fail(`target "${printable(target)}" must be one word`);
+  if (!DEPLOY_STATES.includes(state)) fail(`unknown deploy state "${printable(state)}" — use ${DEPLOY_STATES.join('|')}`);
   if (exitCode !== undefined && state !== 'failed') fail('--exit belongs only with failed');
-  if (exitCode !== undefined && !/^\d+$/.test(exitCode)) fail(`--exit value must be a number — got "${exitCode}"`);
+  if (exitCode !== undefined && !/^\d+$/.test(exitCode)) fail(`--exit value must be a number — got "${printable(exitCode)}"`);
 }
 
 // A whole `**Deploy:**` value under the writer's rules: each entry passes `checkDeployEntry`, and a target appears once.
@@ -313,7 +314,7 @@ function checkDeployValue(value) {
   const seen = new Set();
   for (const r of parseDeployRecord(value)) {
     checkDeployEntry(r.target, r.state, r.exit);
-    if (seen.has(r.target)) fail(`deploy record names target "${r.target}" more than once`);
+    if (seen.has(r.target)) fail(`deploy record names target "${printable(r.target)}" more than once`);
     seen.add(r.target);
   }
 }
