@@ -33,7 +33,7 @@ const { normalize } = require('./scope-checkout.js');
 const { runTrees, inspect, ignoresCase, nameFold, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
 const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
-const { branchName } = require('./remote-ref.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
 const { judgeContainment, holdsEveryChange } = require('./containment.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { parseBase } = require('./config.js');
@@ -103,7 +103,10 @@ function holdingTrees(cwd, root, names) {
 function remoteBase(cwd, network, remote) {
   const base = parseBase(readConfigDoc(cwd, 'code-management.md', null, 'follow') || '') || 'main';
   const moved = ['unreachable', 'the remote base branch moved while it was read'];
-  const { tip, failure } = remoteTip(cwd, network, remote, `refs/heads/${branchName(base, [remote])}`, moved);
+  // A base with another remote's prefix is no branch of `remote`.
+  const home = baseHome(base, remote, remotesFor(cwd, base, 'follow'));
+  if (home.remote !== remote) return null;
+  const { tip, failure } = remoteTip(cwd, network, remote, `refs/heads/${home.name}`, moved);
   if (failure) fail(failure.join(' '));
   return tip;
 }

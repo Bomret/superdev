@@ -18,7 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { answered, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef } = require('./remote-ref.js');
+const { answered, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
@@ -128,8 +128,8 @@ const isAncestor = (cwd, tip, local) => answered('merge-base', ['merge-base', '-
 const remoteGone = (tip) => ['remote-gone', `the remote no longer has this branch, which it held at ${tip}; another machine may have landed or deleted it, so nothing was pushed`];
 
 // The scope or integration branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
-// `localBase` is the full ref `base` names here.
-function handoverBranch(cwd, network, remote, root, base, localBase, name, local) {
+// `remotes` are the remotes `base` may carry the prefix of.
+function handoverBranch(cwd, network, remote, root, base, remotes, name, local) {
   const ref = `refs/heads/${name}`;
   const push = (flags, word) => pushOnce(cwd, network, remote, ['-u', ...flags], `${ref}:${ref}`, word);
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
@@ -137,7 +137,7 @@ function handoverBranch(cwd, network, remote, root, base, localBase, name, local
   const expected = !tip && expectedTip(root, name);
   if (expected) return remoteGone(expected);
   if (!tip || isAncestor(cwd, tip, local)) return push([], 'pushed');
-  const judged = judgeReplace(cwd, network, remote, root, name, base, localBase, tip);
+  const judged = judgeReplace(cwd, network, remote, root, name, base, remotes, tip);
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.replace) return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return networkFailure(cwd, judged.failed);
@@ -281,7 +281,7 @@ function verbHandover(cwd, args) {
       // Recorded before any network call: where none answers, the operator pushes this tip by hand.
       return recordOwn(root, name, [...knownTips(root, name), local]) || unusable || handoverSlice(cwd, network, remote, root, name, local);
     }
-    return unusable || handoverBranch(cwd, network, remote, root, base, baseRef(base, remotes), name, local);
+    return unusable || handoverBranch(cwd, network, remote, root, base, remotes, name, local);
   };
   let total = 0;
   let done = 0;

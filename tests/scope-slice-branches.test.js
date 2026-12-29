@@ -257,3 +257,16 @@ test('#usage: a missing --root, an unknown flag, and a --base refuse with exit 1
     assert.match(r.stderr, /^slice-branches(:| needs)/, r.stderr);
   }
 });
+
+test('#base-other-remote-prefix: a branch the remote holds under a base documented with another remote\'s prefix deletes nothing.', () => {
+  const f = fixture();
+  squash(f);
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'nowhere')], f.repo);
+  git(['push', '-q', 'origin', 'main:refs/heads/upstream/main'], f.repo);
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.repo);
+  fs.mkdirSync(path.join(f.repo, 'docs', 'agents'), { recursive: true });
+  fs.writeFileSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), '- **Base branch:** `upstream/main`\n');
+  const r = run(f, { del: true });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [ALL, ALL], r.out);
+});

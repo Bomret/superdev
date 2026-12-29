@@ -350,3 +350,18 @@ test('get covered, state, and --help show the record and the verbs', () => {
   assert.deepStrictEqual(help.split('\n').filter((l) => /^ {2}covered /.test(l)).map((l) => l.trim().split(/\s+/).slice(0, 2).join(' ')), ['covered set', 'covered advance', 'covered check'], 'covered --help: ' + help);
   assert.match(f.sc(['--help']).stdout, /get stage\|step\|branch\|anchor\|docs\|pr\|reviewed\|covered\|/, 'get lists covered');
 });
+
+test('a base with a configured remote\'s prefix makes no merge of a local namesake a base merge', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  f.set();
+  sideBranch(f, 'upstream/main', 'main', 'side.txt');
+  const head = merge(f, 'merge side', 'refs/heads/upstream/main');
+  const uncoveredMerge = ['uncovered commits', `${head} merge side`];
+  assert.deepStrictEqual(f.check({ base: 'upstream/main' }), ['uncovered git-failed'], 'an unresolved tracking ref is never the namesake');
+  git(f.repo, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  assert.deepStrictEqual(f.check({ base: 'upstream/main' }), uncoveredMerge);
+  const { env } = fakeGit({ match: '^remote$' });
+  assert.deepStrictEqual(f.check({ base: 'upstream/main', env }), ['uncovered git-failed']);
+  assert.deepStrictEqual(f.check({ base: 'main', env }), uncoveredMerge, 'a bare name reads no remote');
+});

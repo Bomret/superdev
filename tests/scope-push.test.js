@@ -722,3 +722,14 @@ test('#deleted-elsewhere: a scope branch the remote held and holds no more is no
   assert.deepStrictEqual([r.status, r.word], [3, 'remote-gone'], r.out + r.err);
   assert.strictEqual(remoteTip(f), null);
 });
+
+test('#prefix-namesake: a branch the remote holds under a base spelling with another remote\'s prefix is no base to judge the remote tip against.', () => {
+  const { f, foreign } = foreignRemote();
+  git(['remote', 'add', 'upstream', path.join(f.repo, 'nowhere')], f.repo);
+  git(['fetch', '-q', 'origin', BRANCH], f.repo);
+  git(['push', '-q', 'origin', `${foreign}:refs/heads/upstream/main`], f.repo);
+  const r = push(f, [], {}, 'upstream/main');
+  assert.deepStrictEqual([r.status, r.word], [3, 'push-failed'], r.out + r.err);
+  assert.match(r.out, /no branch upstream\/main/, r.out);
+  assert.strictEqual(remoteTip(f), foreign, 'the remote keeps its tip');
+});

@@ -24,6 +24,7 @@ const { readConfigDoc } = require('./config-doc.js');
 const { parseBase } = require('./config.js');
 const { parseRemote } = require('./remote.js');
 const { judge } = require('./covered-tip.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
 const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
@@ -134,8 +135,16 @@ function verbMerge(cwd, root, args) {
   // The commit judged is the one the script is pinned to, so a branch that moves meanwhile lands nothing unjudged. No consent kind passes this.
   // The base ref comes from the landed document's `Base branch:` value, an absent one reading as `main`, so neither the scope tip nor an edited
   // working copy chooses which merges count as merges of base. Ship's covered-tip gate reads the working copy's value, so the two refs differ only
-  // while a changed value has not landed.
-  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${parseBase(landedDoc) || 'main'}`);
+  // while a changed value has not landed. A value with another configured remote's prefix names that remote's tracking ref.
+  const named = parseBase(landedDoc) || 'main';
+  let home;
+  try {
+    home = baseHome(named, remote, remotesFor(main, named, 'merge'));
+  } catch (e) {
+    if (!e.noVerdict && !e.isRefusal) throw e;
+    refuse(`${e.message}; nothing merged`);
+  }
+  const coverage = judge(main, root, { sha }, `refs/remotes/${home.remote}/${home.name}`);
   if (!coverage.covered) {
     const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;
     refuse([`the tip ${sha} of ${branch} ${why}; nothing merged. Run /superdev:review ${scope}`, ...coverage.commits].join('\n'));

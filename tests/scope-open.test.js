@@ -433,3 +433,26 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read stops
   const named = open(f, ['--remote', 'origin']);
   assert.strictEqual(named.status, 0, `--remote is used whatever the document's state: ${named.out}${named.err}`);
 });
+
+test('#prefix-namesake: a base with a configured remote\'s prefix is never a local branch of that name, so an unmerged scope branch is not reused and no branch is cut from it.', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', path.join(f.repo, 'nowhere')], f.repo);
+  git(['checkout', '-q', '-b', BRANCH], f.repo);
+  const work = commit(f.repo, 'work.md', 'w\n', 'real work');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['branch', 'upstream/main', work], f.repo);
+  const run = (env = process.env) => spawnDecided(process.execPath, [scopePath, 'open', BRANCH, '--base', 'upstream/main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8', env }, 'scope.js open');
+  const missing = run();
+  assert.strictEqual(missing.status, 1, missing.stdout + missing.stderr);
+  assert.match(missing.stderr, /base upstream\/main does not resolve/);
+  const killed = run(fakeGit({ match: '^remote$' }).env);
+  assert.deepStrictEqual([killed.status, killed.stdout.split('\n')[0]], [3, 'not-contained'], killed.stdout + killed.stderr);
+  git(['update-ref', 'refs/remotes/upstream/main', 'refs/heads/main'], f.repo);
+  const stopped = run();
+  assert.deepStrictEqual([stopped.status, stopped.stdout.split('\n')[0]], [3, 'not-contained'], stopped.stdout + stopped.stderr);
+  assert.doesNotMatch(stopped.stdout, /refetch/, 'another remote\'s base is asked of no remote');
+  git(['branch', '-D', BRANCH], f.repo);
+  git(['update-ref', '-d', 'refs/remotes/upstream/main'], f.repo);
+  const cut = run();
+  assert.strictEqual(cut.status, 1, `no branch is cut from the namesake: ${cut.stdout}`);
+});

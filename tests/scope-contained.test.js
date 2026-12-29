@@ -296,3 +296,21 @@ test('#unreadable-doc (INV-0213): a code-management.md that cannot be read refus
   const named = contained(repo, ['main', 'fix/open', '--remote', 'origin']);
   assert.strictEqual(named.lines[2], 'remote origin', `--remote is used whatever the document's state: ${named.out}${named.err}`);
 });
+
+test('#prefix-namesake: a base with a configured remote\'s prefix names its tracking ref, never a local branch of that name.', () => {
+  const repo = fixture();
+  git(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+  git(['branch', 'upstream/main', 'fix/open'], repo);
+  const unresolved = contained(repo, ['upstream/main', 'fix/open']);
+  assert.deepStrictEqual(unresolved.lines, ['not-contained', 'base unresolved', 'remote origin', 'judged local'], unresolved.out + unresolved.err);
+  git(['update-ref', 'refs/remotes/upstream/main', 'refs/heads/main'], repo);
+  const tracked = contained(repo, ['upstream/main', 'fix/open']);
+  assert.deepStrictEqual(tracked.lines, ['not-contained', `base ${git(['rev-parse', 'main'], repo)}`, 'remote origin', 'judged local'], tracked.out + tracked.err);
+  // The named remote's own prefix: the unresolved tracking ref is fetched, and the namesake still answers nothing.
+  git(['branch', 'origin/main', 'fix/open'], repo);
+  git(['update-ref', '-d', 'refs/remotes/origin/main'], repo);
+  const own = contained(repo, ['origin/main', 'fix/open']);
+  assert.deepStrictEqual([own.lines[0], own.lines[3]], ['not-contained', 'judged refetched'], own.out + own.err);
+  const killed = contained(repo, ['upstream/main', 'fix/open'], { PATH: killGit({ match: '^remote$' }).env.PATH });
+  assert.deepStrictEqual([killed.status, killed.lines[0], killed.lines[killed.lines.length - 1]], [3, 'not-contained', 'local remote no verdict'], killed.out + killed.err);
+});

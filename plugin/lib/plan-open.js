@@ -14,7 +14,7 @@ const { gitSpawn, refResolves, listWorktrees } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
-const { typedBase, namesCommit } = require('./remote-ref.js');
+const { typedBase, refetchRemote } = require('./remote-ref.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { verbInit, verbStep, validateLabel } = require('./ledger-lifecycle.js');
 const { appendTrace } = require('./trace-log.js');
@@ -97,17 +97,19 @@ function cut(cwd, branch, base, remote, scopetree) {
   let from;
   let asked;
   try {
-    from = typedBase(cwd, base, remote ? [remote] : []);
-    // Nothing is refetched for a base that is a commit.
-    asked = namesCommit(cwd, from) ? null : remote;
+    from = typedBase(cwd, base, 'open');
+    asked = refetchRemote(cwd, base, from, remote);
   } catch (e) {
     if (!e.noVerdict) throw e;
     // A signal ended the read that names base. On a branch that exists, containment is then not judged.
     if (!refResolves(`refs/heads/${branch}`, cwd)) throw e;
     return stop('not-contained', [`the branch ${branch} was not judged against base ${base}`, unreadMark({ unread: e.noVerdict })]);
   }
-  if (!refResolves(`refs/heads/${branch}`, cwd)) {
-    if (!refResolves(from, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
+  const exists = refResolves(`refs/heads/${branch}`, cwd);
+  // A remote's tracking ref that does not resolve, with no remote to fetch it from, leaves nothing to judge a branch by.
+  const unfetchable = !asked && from === `refs/remotes/${base}`;
+  if ((!exists || unfetchable) && !refResolves(from, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
+  if (!exists) {
     gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, from], cwd, `git worktree add -b ${branch}`);
     return { word: 'cut' };
   }

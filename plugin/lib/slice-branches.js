@@ -22,7 +22,7 @@ const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('
 const { mergedSlices, sliceMerged, slicePrefix, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLocal, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
 const { recordDeleted } = require('./push-record.js');
-const { branchName } = require('./remote-ref.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
 
 // The run's local slice branches as `{ name, tip }`. A failed listing refuses: it never reads as no branch (INV-0194).
 function localSlices(cwd, scope) {
@@ -41,7 +41,9 @@ function findHolder(cwd, network, remote, branch) {
   if (scope.failure || scope.tip) return { failure: scope.failure, holder: scope.tip };
   if (!local) return { holder: null };
   const base = parseBase(readConfigDoc(cwd, 'code-management.md', null, 'slice-branches') || '') || 'main';
-  const onRemote = remoteTip(cwd, network, remote, `refs/heads/${branchName(base, [remote])}`, moved);
+  // A base with another remote's prefix is no branch of `remote`.
+  const home = baseHome(base, remote, remotesFor(cwd, base, 'slice-branches'));
+  const onRemote = home.remote === remote ? remoteTip(cwd, network, remote, `refs/heads/${home.name}`, moved) : { tip: null };
   if (onRemote.failure) return { failure: onRemote.failure };
   if (!onRemote.tip) return { holder: null };
   const judged = judgeContainment(cwd, onRemote.tip, local, null);

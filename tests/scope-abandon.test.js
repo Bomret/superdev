@@ -1330,6 +1330,10 @@ test('a remote slice or integration tip this machine does not hold is listed unk
     const at = advanceElsewhere(f, name);
     const r = inv(f);
     assert.deepStrictEqual(r.items.find((i) => i[1] === `origin refs/heads/${name}`).slice(2), [at, 'unknown the tip does not resolve to a commit here', 'possible-loss'], r.out);
+    // With the remotes unread and a base that may carry a remote's prefix, such a tip stays a possible loss.
+    const unread = abandonCall(f, 'inventory', ['--root', f.root, '--remote', 'origin', '--base', 'upstream/main'], { env: fakeGit({ match: '^remote$' }).env });
+    const [tip, mark, loss] = unread.items.find((i) => i[1] === `origin refs/heads/${name}`).slice(2);
+    assert.deepStrictEqual([tip, mark.startsWith('unknown remote not read: '), loss], [at, true, 'possible-loss'], unread.out);
   }
 });
 

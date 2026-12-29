@@ -67,7 +67,7 @@ function judgeFrom(cwd, recorded, target, base) {
   // Never the tag of the base branch's name, which git resolves first and whose commit may be no part of base.
   let baseCommitish;
   try {
-    baseCommitish = typedBase(cwd, base, []);
+    baseCommitish = typedBase(cwd, base, 'covered');
   } catch (e) {
     if (!e.noVerdict) throw e;
     return uncovered('git-failed');

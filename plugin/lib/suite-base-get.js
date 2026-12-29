@@ -514,7 +514,7 @@ function rangeBase(g, root, branch, base) {
   const tip = g.commit(branch);
   if (!tip) fail(`branch "${branch}" does not resolve to a commit`);
   // Never the tag of the base branch's name, which git resolves first.
-  const found = gitSpawn(['merge-base', '--end-of-options', typedBase(g.cwd, base, []), tip], g.cwd);
+  const found = gitSpawn(['merge-base', '--end-of-options', typedBase(g.cwd, base, 'base resolve'), tip], g.cwd);
   const mb = found.status === 0 ? found.stdout.trim() : '';
   if (!mb) fail(`no merge-base of "${base}" and "${branch}"`);
   const raw = getHeader(readLines(root), 'Base');

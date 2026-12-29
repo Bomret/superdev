@@ -268,3 +268,17 @@ test('--help names --allow-stale', () => {
   const res = call(['--help'], process.cwd());
   assert.match(res.out, /--allow-stale/);
 });
+
+test('a base branch documented with another remote\'s prefix is counted against that remote\'s branch', () => {
+  withState(() => {
+    const repo = stampedRepo();
+    configure(repo, '- **Remote:** `origin`.\n- **Base branch:** `upstream/main`.');
+    git(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+    git(['update-ref', 'refs/remotes/origin/upstream/main', head(repo)], repo);
+    commit(repo, 'feat: landed upstream');
+    git(['update-ref', 'refs/remotes/upstream/main', head(repo)], repo);
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false, 'the publish stops');
+    assert.match(res.err, /landed upstream/);
+  });
+});

@@ -655,3 +655,14 @@ test('each seed\'s check-status section holds one script whose output `scope.js 
     assert.match(judged.out, /^ci: green /, host);
   }
 });
+
+test('a base branch documented with another remote\'s prefix is that remote\'s branch, never the tracking ref of a namesake', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', '`upstream/main`') });
+  git(s.cwd, 'remote', 'add', 'upstream', path.join(s.cwd, 'nowhere'));
+  git(s.cwd, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  git(s.cwd, 'branch', 'side', 'main');
+  commitOn(s, 'side', 's.txt', 'side work');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/upstream/main', 'side');
+  mergeIn(s, 'side');
+  assertUncovered(s, merge(s), 'a merge of the namesake is no merge of base');
+});

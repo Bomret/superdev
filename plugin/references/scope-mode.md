@@ -334,8 +334,10 @@ candidate is the one the other is an ancestor of.
 
 **Compute it with the verb, never by hand.** Applies to a live scope run. Run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch <branch> --base <base> --root <run-root>`. An ad-hoc
-range with no run root has no record, so `merge-base(<base>, <branch>)` is its base. Here and above, `<base>` is the
-branch `refs/heads/<base>`, never a tag of its name.
+range with no run root has no record, so `merge-base(<base>, <branch>)` is its base.
+
+**The base ref.** Applies to every `<base>` of this section. It is the branch `refs/heads/<base>` and never a tag of
+that name. A `<base>` that opens with a configured remote's name and a slash is `refs/remotes/<base>` instead.
 
 **Containment is another question.** Applies to a caller asking whether the branch's work is in `<base>`. Ask
 `scope.js contained`, per `scope-branch.md`'s `## Containment`.

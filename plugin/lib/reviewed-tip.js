@@ -112,7 +112,7 @@ function judge(cwd, root, lines, branch, base) {
   // Never the tag of the base branch's name, which git resolves first.
   let from;
   try {
-    from = typedBase(cwd, base, []);
+    from = typedBase(cwd, base, 'reviewed check');
   } catch (e) {
     if (!e.noVerdict) throw e;
     return 'whole git-failed';

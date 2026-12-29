@@ -190,3 +190,15 @@ test('the delta and unchanged verdicts write nothing either', () => {
   assert.match(f.check(), /^unchanged /, 'unchanged');
   assert.deepStrictEqual(runFiles(f), mid, 'unchanged writes nothing');
 });
+
+test('a base with a configured remote\'s prefix gives the old range base from its tracking ref, never a local namesake', () => {
+  const f = fresh();
+  git(f.repo, 'remote', 'add', 'upstream', path.join(f.repo, 'nowhere'));
+  f.set('feat/demo~1');
+  git(f.repo, 'branch', 'upstream/main', 'feat/demo~1');
+  const check = (env) => f.sc(['reviewed', 'check', '--branch', 'feat/demo', '--base', 'upstream/main', '--root', f.root], env).stdout.trim();
+  assert.strictEqual(check(), 'whole untraceable-base', 'an unresolved tracking ref is never the namesake');
+  git(f.repo, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  assert.strictEqual(check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+  assert.strictEqual(check(fakeGit({ match: '^remote$' }).env), 'whole git-failed');
+});

@@ -426,7 +426,8 @@ function designItems(sd, name) {
 // containment marks of a tip against base. `named` is true where `remote` is configured. A `git remote` read with no verdict
 // (ADR 0290) adds `remoteUnread`, why it was not read. `namesBase` then also takes a base that ends in `/<name>`, because the
 // part before it may be a remote. For the same reason `baseMarks` judges nothing and marks each tip `unknown` where base has
-// a slash and opens with neither `refs/`, `heads/`, `remotes/`, nor the prefix of `remote`.
+// a slash and opens with neither `refs/`, `heads/`, `remotes/`, nor the prefix of `remote`, and also `possible-loss` where
+// this machine does not hold the tip.
 function readRemotes(cwd, base, remote) {
   const own = remote ? [remote] : [];
   const against = (remotes) => {
@@ -441,7 +442,8 @@ function readRemotes(cwd, base, remote) {
     if (!e.noVerdict) throw e;
     const namesBase = (name) => sameBranch(name, base, own) || base.toLowerCase().endsWith(`/${name.toLowerCase()}`);
     const ambiguous = base.includes('/') && !/^(refs|heads|remotes)\//.test(base) && !own.some((r) => base.startsWith(`${r}/`));
-    const baseMarks = ambiguous ? () => [unknown(`remote not read: ${e.message}`)] : against(own);
+    const unjudged = (tip) => [unknown(`remote not read: ${e.message}`), ...(readTip(cwd, tip).tip ? [] : ['possible-loss'])];
+    const baseMarks = ambiguous ? unjudged : against(own);
     return { namesBase, baseMarks, named: false, remoteUnread: e.message };
   }
 }
@@ -548,7 +550,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   }
 
   // Branches. A branch of this run checked out outside the run root's worktrees stays where it is checked out.
-  items.push(...branchItems({ mwt, root, scope, branch, remote, baseMarks, named,remoteUnread, outside, merged: mergedSlices(readLines(root)) }));
+  items.push(...branchItems({ mwt, root, scope, branch, remote, baseMarks, named, remoteUnread, outside, merged: mergedSlices(readLines(root)) }));
 
   // Drafts, captures, staged pages, the design sketch and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');

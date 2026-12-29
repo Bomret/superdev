@@ -85,15 +85,33 @@ function baseRef(base, remotes) {
   return `refs/${remotes.some((r) => base.startsWith(`${r}/`)) ? 'remotes' : 'heads'}/${base}`;
 }
 
+// The configured remotes, read only where `base` could carry one's prefix: any other spelling names the same ref without
+// them, so a bare name meets no failing `git remote` read.
+const remotesFor = (cwd, base, verb) => (base.includes('/') && !/^(refs|heads|remotes)\//.test(base) ? configuredRemotes(cwd, verb) : []);
+
 // What a verb judges for a `--base` that may also be a commit: the branch `baseRef` names where there is one, and the
 // spelling as typed where neither that branch nor a tag answers for it, as a commit id or `HEAD` does. Where only a tag
-// does, the branch's full ref, which does not resolve.
-function typedBase(cwd, base, remotes) {
-  const full = baseRef(base, remotes);
+// does, the branch's full ref, which does not resolve. A configured remote's prefix names its tracking ref, resolved or
+// not: git reads the spelling as typed as a local branch of that name.
+function typedBase(cwd, base, verb) {
+  const full = baseRef(base, remotesFor(cwd, base, verb));
+  if (full === `refs/remotes/${base}`) return full;
   return refResolves(full, cwd) || refResolves(`refs/tags/${base}`, cwd) ? full : base;
 }
 
-// Whether what `typedBase` answered is a commit, such as an id or `HEAD`, which names no branch a remote could be asked for.
-const namesCommit = (cwd, from) => !from.startsWith('refs/') && refResolves(from, cwd);
+// The remote to refetch `from` from, which `typedBase` answered for `base`, or null for none: a commit, such as an id or
+// `HEAD`, names no branch a remote could be asked for, and another remote's tracking ref is no branch of `remote`.
+function refetchRemote(cwd, base, from, remote) {
+  if (from === `refs/remotes/${base}` && !base.startsWith(`${remote}/`)) return null;
+  return !from.startsWith('refs/') && refResolves(from, cwd) ? null : remote;
+}
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, typedBase, namesCommit };
+// Where `base` lives for a verb that asks `remote` for it: `{ remote, name }`. Another of `remotes`' prefix names that
+// remote's branch, so a branch of the literal spelling on `remote` is no base.
+function baseHome(base, remote, remotes) {
+  const own = remote ? [remote] : [];
+  const other = remotes.find((r) => r !== remote && base.startsWith(`${r}/`));
+  return other ? { remote: other, name: base.slice(other.length + 1) } : { remote, name: branchName(base, own) };
+}
+
+module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, remotesFor, typedBase, refetchRemote, baseHome };

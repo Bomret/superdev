@@ -71,9 +71,9 @@ function checkoutTop(cwd) {
 // refuses with this verb's own status, which no caller reads as a verdict.
 function namedBase(cwd, base) {
   try {
-    return typedBase(cwd, base, []);
+    return typedBase(cwd, base, 'collisions');
   } catch (e) {
-    if (!e.noVerdict) throw e;
+    if (!e.noVerdict && !e.isRefusal) throw e;
     throw collisionRefusal(`collisions: ${e.message}`);
   }
 }

@@ -7,7 +7,7 @@
 // and that it holds no more, is not put back.
 
 const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
-const { answered, gitOwnText, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef } = require('./remote-ref.js');
+const { answered, gitOwnText, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, baseHome } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -129,7 +129,7 @@ function judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, se
     return send([], 'pushed');
   }
   // The read of base carries a bound of its own.
-  const judged = judgeReplace(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), remote, root, branch, base, baseRef(base, remotes), tip);
+  const judged = judgeReplace(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), remote, root, branch, base, remotes, tip);
   // The lease names the exact tip judged: a remote that moved since rejects the push (INV-0169).
   if (judged.replace) return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return failed(judged.failed, base);
@@ -142,10 +142,11 @@ function judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, se
 // Whether a push may replace `tip`, which the remote holds of the scope or integration branch `branch` and which is no ancestor
 // of the local tip (INV-0169): `{ replace: true }`, or `{ against, own }`, the remote base's tip it was refused against and
 // whether `tip` is on this machine's record of pushed tips, or what `readRemoteTip` answers where the remote gave no base to judge by.
-// `localBase` is the full ref `base` names here. A tip on record needs base to hold its content (`## Containment`), and the
-// base this machine holds judges first, at no network cost. Any other tip has to be in the history of the remote's own base:
-// content does not tell that a tip takes work back. A read a signal ended refuses as no verdict (INV-0009).
-function judgeReplace(cwd, network, remote, root, branch, base, localBase, tip) {
+// `remotes` are the remotes `base` may carry the prefix of. A tip on record needs base to hold its content
+// (`## Containment`), and the base this machine holds judges first, at no network cost. Any other tip has to be in the
+// history of the remote's own base: content does not tell that a tip takes work back. A base with another remote's prefix
+// is no branch of `remote`, which then has no base to judge by. A read a signal ended refuses as no verdict (INV-0009).
+function judgeReplace(cwd, network, remote, root, branch, base, remotes, tip) {
   const own = confirmedTips(root).get(branch) === tip || knownTips(root, branch).includes(tip);
   const held = (against) => {
     if (!own) return answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, against], cwd).status === 0;
@@ -153,8 +154,9 @@ function judgeReplace(cwd, network, remote, root, branch, base, localBase, tip) 
     if (unread) fail(`git ${unread.verb} was ended by signal ${unread.signal}`, { noVerdict: unread });
     return verdict === 'contained';
   };
-  if (own && held(localBase)) return { replace: true };
-  const fresh = readRemoteTip(cwd, network, remote, `refs/heads/${branchName(base, [remote])}`);
+  if (own && held(baseRef(base, remotes))) return { replace: true };
+  const home = baseHome(base, remote, remotes);
+  const fresh = home.remote === remote ? readRemoteTip(cwd, network, remote, `refs/heads/${home.name}`) : { tip: null };
   if (!fresh.tip) return fresh;
   return held(fresh.tip) ? { replace: true } : { against: fresh.tip, own };
 }

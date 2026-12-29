@@ -9,6 +9,7 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 const { readStamp } = require('./kb-merge-stamp.js');
 const { localRead } = require('./git-spawn.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
 const { printable } = require('./printable.js');
 
 const LISTED = 10;
@@ -39,11 +40,19 @@ function checkStaleness(mainCheckout, scopeDir) {
   if (remote.failure) return cannot(remote.failure);
   const base = configValue('base', mainCheckout);
   if (base.failure) return cannot(base.failure);
-  const branch = base.value || 'main';
+  let home;
+  try {
+    const named = base.value || 'main';
+    home = baseHome(named, remote.value, remotesFor(mainCheckout, named, 'publish-kb'));
+  } catch (e) {
+    if (!e.noVerdict && !e.isRefusal) throw e;
+    return cannot(printable(e.message));
+  }
+  const { name: branch, remote: owner } = home;
   // Read by its full ref, never the tag of the base branch's name, which git resolves first; `label` names it in the message.
-  const label = remote.value ? `${remote.value}/${branch}` : branch;
-  const ref = remote.value ? `refs/remotes/${remote.value}/${branch}` : `refs/heads/${branch}`;
-  const fetch = remote.value ? `git fetch ${printable(remote.value)} refs/heads/${printable(branch)}` : null;
+  const label = owner ? `${owner}/${branch}` : branch;
+  const ref = owner ? `refs/remotes/${owner}/${branch}` : `refs/heads/${branch}`;
+  const fetch = owner ? `git fetch ${printable(owner)} refs/heads/${printable(branch)}` : null;
 
   // A read a signal ended carries no verdict (INV-0009): it reads as a failed check, never as an absence.
   const ended = (verb, r) => (r.status === null && r.signal != null ? cannot(`git ${verb} ended by signal ${r.signal}`) : null);

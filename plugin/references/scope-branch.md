@@ -18,6 +18,10 @@ not-contained answer against a local base refetches `<base>` from the remote and
 remote's branch of that name names, the second pass (ADR 0065). `<base>` names a branch here and on the remote, or a
 commit, such as an id or `HEAD`, which takes no second pass: a tag of the branch's name answers for nothing.
 
+**A remote's prefix.** Applies to a `<base>` that opens with a configured remote's name and a slash. It names the
+remote-tracking ref `refs/remotes/<base>`. A local branch of that name answers for nothing. Another remote's prefix
+takes no second pass.
+
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
   `docs/agents/code-management.md` at the repository's top level, from any directory of it.
 - **No remote** → with no `--remote` and no `Remote:` value, the verb judges against the local `<base>` alone, fetches from no remote, and prints
@@ -197,7 +201,8 @@ as the branch of that name, never a tag:
 `unreachable` and `credential-rejected` (a failed fetch, the read of the remote's `<base>` included, taken under the
 C locale), `timed-out` (a git call its own bound ended; the line names the bound in milliseconds
 and its key, `code-host.pushTimeoutMs`), `push-failed` (the remote rejected the push, a moved lease included, a remote
-branch moved while it was read, or the remote has no branch `<base>` to judge its tip against), or `refused` with
+branch moved while it was read, or the remote has no branch `<base>` to judge its tip against, which a `<base>` with
+another configured remote's prefix never names), or `refused` with
 `local <verb> no verdict` (a signal ended a local read).
 
 - The verb exits 0 on `pushed` and `overwritten`, 3 on every outcome that pushed nothing, and 1 on a usage refusal.
