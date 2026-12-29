@@ -714,6 +714,13 @@ test('#base-not-on-remote: a base the remote has no branch of is named, never re
   assert.strictEqual(remoteTip(f), foreign);
 });
 
+test('#base-printable: a base the remote has no branch of is named with its zero-width character as an escape.', () => {
+  const { f } = foreignRemote();
+  git(['branch', 'go\u200bne', 'main'], f.repo);
+  const r = push(f, [], {}, 'go\u200bne');
+  assert.match(r.out, /the remote has no branch go\\u\{200b\}ne/, r.out + r.err);
+});
+
 test('#deleted-elsewhere: a scope branch the remote held and holds no more is not put back.', () => {
   const f = fixture();
   assert.strictEqual(push(f).word, 'pushed');

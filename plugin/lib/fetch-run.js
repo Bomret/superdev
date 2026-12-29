@@ -22,7 +22,7 @@ const { localRead, listWorktrees } = require('./git-spawn.js');
 const { SLUG_RE, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 const { parseArgs, shellWord } = require('./push.js');
 const { shownRemote } = require('./remote.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 const { answered, localTip, sharedBound, networkFailure, invalidSliceName } = require('./handover.js');
 const { ancestor, slicePrefix } = require('./slice-merge.js');
 const { knownTips, recordTips, recordConfirmed } = require('./push-record.js');
@@ -31,9 +31,10 @@ const { missingRef } = require('./remote-ref.js');
 
 const STOP_EXIT = 3;
 
+// Both lines can name a branch, a remote, or a hand command, so each prints through `visible` (INV-0216).
 function stop(line, detail) {
-  console.log(line);
-  if (detail) console.log(`  ${detail}`);
+  console.log(visible(line));
+  if (detail) console.log(visible(`  ${detail}`));
   process.exitCode = STOP_EXIT;
 }
 
@@ -89,7 +90,7 @@ function judge(cwd, name, tip) {
   if (local === tip) return { name, tip, local, word: 'current' };
   const behind = ancestor(cwd, local, tip);
   const ahead = ancestor(cwd, tip, local);
-  if (behind === null || ahead === null) fail(`fetch-run: git cannot compare the local and the remote ${printable(name)}; nothing changed`);
+  if (behind === null || ahead === null) fail(`fetch-run: git cannot compare the local and the remote ${visible(name)}; nothing changed`);
   return { name, tip, local, word: behind ? 'forwarded' : ahead ? 'ahead' : 'diverged' };
 }
 
@@ -119,9 +120,8 @@ function showTaken(scope, remote, onRemote) {
   const taken = [...onRemote].filter(([name]) => name === `integration/${scope}` || name.startsWith(`slice/${scope}/`));
   if (!taken.length) return console.log(`free ${scope}`);
   for (const [name, tip] of taken) {
-    const shown = printable(name);
-    // A name that does not print whole goes into no command: it would delete another branch.
-    stop(`taken ${shown} ${tip}`, shown === name ? `delete by hand: git push ${shownRemote(remote)} --delete ${shellWord(name)}` : 'its name holds characters that do not print');
+    // A name that does not print whole goes into no command: the escaped spelling names no branch.
+    stop(`taken ${name} ${tip}`, visible(name) === name ? `delete by hand: git push ${shownRemote(remote)} --delete ${shellWord(name)}` : 'its name holds characters that do not print');
   }
 }
 
@@ -131,7 +131,7 @@ function verbFetchRun(cwd, args) {
   if (base !== undefined) fail('fetch-run: unrecognized argument "--base"');
   const root = path.resolve(cwd, given);
   const scope = path.basename(root);
-  if (!SLUG_RE.test(scope)) fail(`fetch-run: the run root's name "${printable(scope)}" is no scope name`);
+  if (!SLUG_RE.test(scope)) fail(`fetch-run: the run root's name "${visible(scope)}" is no scope name`);
   const network = sharedBound(cwd);
   const ledger = firstStart ? null : readLines(root);
   const branch = ledger && getHeader(ledger, 'Branch');
@@ -142,14 +142,14 @@ function verbFetchRun(cwd, args) {
   const onRemote = listed(listing.stdout);
   if (firstStart) return showTaken(scope, remote, onRemote);
   const ids = new Set(tableRowIndexes(ledger).map((i) => splitRow(ledger[i])[0]));
-  if (!onRemote.has(branch) && !localTip(cwd, branch)) return stop(`missing ${printable(branch)}`, 'neither the remote nor this machine has the scope branch');
+  if (!onRemote.has(branch) && !localTip(cwd, branch)) return stop(`missing ${branch}`, 'neither the remote nor this machine has the scope branch');
   const { wanted, foreign } = runBranches(cwd, onRemote, scope, branch, ids);
   const unfetched = fetchTips(cwd, network, remote, onRemote, wanted);
-  if (unfetched) return stop(`${unfetched.word} ${unfetched.name === null ? shownRemote(remote) : printable(unfetched.name)}`, unfetched.detail);
+  if (unfetched) return stop(`${unfetched.word} ${unfetched.name === null ? shownRemote(remote) : unfetched.name}`, unfetched.detail);
 
   const judged = wanted.map((name) => judge(cwd, name, onRemote.get(name)));
   const diverged = judged.filter((b) => b.word === 'diverged');
-  for (const b of diverged) stop(`diverged ${printable(b.name)} ${b.tip}`, `the local branch at ${b.local} and the remote one each hold commits the other lacks`);
+  for (const b of diverged) stop(`diverged ${b.name} ${b.tip}`, `the local branch at ${b.local} and the remote one each hold commits the other lacks`);
   if (diverged.length) return;
   const worktrees = judged.some((b) => b.word === 'forwarded') ? listWorktrees(cwd) : { trees: [] };
   if (worktrees.failure) fail(`fetch-run: ${worktrees.failure}; nothing changed`);
@@ -158,16 +158,16 @@ function verbFetchRun(cwd, args) {
   for (const b of judged) {
     const blocked = b.word === 'created' || b.word === 'forwarded' ? move(cwd, b, worktrees.trees) : null;
     if (blocked) {
-      stop(`blocked ${printable(b.name)} ${b.tip}`, blocked);
+      stop(`blocked ${b.name} ${b.tip}`, blocked);
       clean = false;
       continue;
     }
     // The local branch holds the remote tip here, so a later push may replace it (INV-0169).
     if (b.name.startsWith(`slice/${scope}/`)) recordTips(root, b.name, [...knownTips(root, b.name), b.tip]);
     recordConfirmed(root, b.name, b.tip);
-    console.log(`${b.word} ${printable(b.name)} ${b.tip}`);
+    console.log(visible(`${b.word} ${b.name} ${b.tip}`));
   }
-  for (const name of foreign) console.log(`not-in-ledger ${printable(name)} ${onRemote.get(name)}`);
+  for (const name of foreign) console.log(visible(`not-in-ledger ${name} ${onRemote.get(name)}`));
   if (clean) clearPending(root);
 }
 

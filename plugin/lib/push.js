@@ -136,7 +136,7 @@ function judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, se
   if (judged.replace) return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return failed(judged.failed, base);
   if (judged.moved) return report('push-failed', ['the remote base branch moved since it was read', byHand]);
-  if (!judged.against) return report('push-failed', [`the remote has no branch ${printable(branchName(base, [remote]))} to judge its tip against`, byHand]);
+  if (!judged.against) return report('push-failed', [`the remote has no branch ${branchName(base, [remote])} to judge its tip against`, byHand]);
   const [head, ...rest] = refusalLines(cwd, `the remote ${shown} ${branch}`, tip, base, judged);
   return report('refused', [head, ...rest.map((l) => `  ${l}`), byHand]);
 }
