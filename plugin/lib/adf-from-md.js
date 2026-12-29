@@ -20,6 +20,7 @@
 //
 // simplicity: a line-based subset, no setext heading and no indented code block: both stay literal text.
 
+const { inlineNodes } = require('./adf-paragraph.js');
 const { fenceOpener, fenceCloses } = require('./md-sections.js');
 
 // The bold label that opens an anchor line.
@@ -287,13 +288,7 @@ function marked(tokens, link) {
 const inline = (src) => marked(tokenize(src));
 
 // A checklist or anchor line: literal, but for its code spans.
-function literal(line) {
-  const content = line.split(/(`[^`]+`)/).flatMap((part, i) => {
-    if (!part) return [];
-    return [i % 2 ? textNode(part.slice(1, -1), [{ type: 'code' }]) : textNode(part)];
-  });
-  return block('paragraph', content);
-}
+const literal = (line) => block('paragraph', inlineNodes(line));
 
 // --- blocks ------------------------------------------------------------------
 

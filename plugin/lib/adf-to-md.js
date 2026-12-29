@@ -12,9 +12,8 @@
 //
 // Cost grows linearly with the input.
 
-const { parseAdf, isAdfDocument, paragraphLines } = require('./adf-paragraph.js');
+const { parseAdf, paragraphLines } = require('./adf-paragraph.js');
 const { fenceOpener } = require('./md-sections.js');
-const { fail } = require('./refusal.js');
 const { ANCHOR_LABEL } = require('./adf-from-md.js');
 
 const CHECKLIST = /^\s*(?:-\s*)?\[[ xX]\]/;
@@ -309,7 +308,6 @@ function blockLines(node, depth, context = { literal: true }) {
 
 // The Markdown of the ADF document `raw` holds, ending in a line end. Any other input is refused.
 function adfToMarkdown(raw) {
-  if (!isAdfDocument(raw)) fail('adf to-md refused: the input is no ADF document');
   parseAdf(raw, 'adf to-md');
   const doc = JSON.parse(raw, (key, value) => (typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
   const lines = joined(list(doc.content).map((node) => blockLines(node, 0)));

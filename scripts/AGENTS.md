@@ -64,7 +64,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `suite waive <ship|review> <commit> --ending red|denied|unfinished [--failed <test-file>]...` (the operator's words on stdin),
 `base set <sha>`, `base resolve --branch <b> --base <ref>`,
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
-`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
+`state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`), `adf from-md|to-md`,
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
 `staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-sync --root <run-root> [--component <name>]`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
@@ -902,6 +902,12 @@ a reference the slices file lacks, an id-form tag, and a qualified tag naming a 
 the owned lines hold no `Reachable:` or no `Release risk:` line. It also refuses a reference listed twice, a malformed
 slices-file line, and a body with no `## Definition of Done` section. Run init pipes the rendered anchor through it
 before `dod-merge` (`references/run-init.md`). `tests/scope-dod-own.test.js` holds its cases.
+
+`adf from-md|to-md` converts the text on stdin and prints the result, with no ledger read or store call (INV-0278).
+`from-md` prints an Atlassian Document Format (ADF) document for Markdown (`plugin/lib/adf-from-md.js`), and `to-md`
+prints Markdown for an ADF document, its checklist and anchor lines one per line (`plugin/lib/adf-to-md.js`). Empty
+input, input to `to-md` that is no ADF document, another subcommand, and another argument exit 1 with nothing printed on
+stdout. `tests/adf-from-md.test.js` and `tests/adf-to-md.test.js` hold their cases.
 
 `dod compare --root <run-root> --component <name> --slices-file <path>` compares the anchor's owned Definition-of-Done lines
 with `<run-root>/dod.md`, in `plugin/lib/dod-compare.js`. It reads the anchor body on stdin, trims it through `dod-own`'s own

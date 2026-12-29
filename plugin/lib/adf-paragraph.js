@@ -11,7 +11,7 @@ function parseAdf(raw, verb) {
   try {
     doc = JSON.parse(raw);
   } catch {
-    fail(`${verb} refused: the input is no JSON, and --adf reads an ADF document`);
+    fail(`${verb} refused: the input is no ADF document: it is no JSON`);
   }
   if (!doc || doc.type !== 'doc' || !Array.isArray(doc.content)) {
     fail(`${verb} refused: the input is no ADF document: its root is no "doc" node`);
@@ -129,4 +129,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange };
+module.exports = { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, inlineNodes, replaceRange };

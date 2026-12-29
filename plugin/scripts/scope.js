@@ -645,7 +645,6 @@ function run(argv, cwd, stdinJson) {
       if (args[0] !== 'compare') fail(`dod takes the subcommand compare, not "${args[0] || ''}"`);
       libDodCompare().verbDodCompare(args.slice(1), stdinJson);
       break;
-    // Reads the anchor body on stdin and `<run-root>/dod.md`, and writes nothing: `dod-sync` prints the body with the differing lines rewritten.
     // adf touches no ledger and makes no store call: it converts the text on stdin and prints the result.
     case 'adf': {
       const sub = args.shift();
@@ -654,6 +653,7 @@ function run(argv, cwd, stdinJson) {
       process.stdout.write(sub === 'from-md' ? JSON.stringify(libAdfFromMd().markdownToAdf(stdinJson)) : libAdfToMd().adfToMarkdown(stdinJson));
       break;
     }
+    // Reads the anchor body on stdin and `<run-root>/dod.md`, and writes nothing: `dod-sync` prints the body with the differing lines rewritten.
     case 'dod-sync':
       libDodSync().verbDodSync(args, stdinJson);
       break;
