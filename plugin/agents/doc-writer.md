@@ -3,6 +3,7 @@ name: doc-writer
 description: Documentation reconciler. Brings in-repo docs and the optional knowledge base into agreement with the code, removing stale text. Dispatched by /superdev:document.
 tools: Read, Edit, Write, Bash, Grep, Glob, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms

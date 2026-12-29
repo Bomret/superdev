@@ -3,6 +3,7 @@ name: slice-readiness-reviewer
 description: Slice readiness reviewer. Reads a plan's drafted slices and Definition of Done as their implementer and reports what a slice leaves undecided or the code contradicts. Read-only; dispatched by /superdev:plan before the breakdown.
 tools: Read, Grep, Bash, Agent
 model: opus
+effort: medium
 ---
 
 ## Role and terms

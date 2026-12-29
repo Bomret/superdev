@@ -3,6 +3,7 @@ name: implementer
 description: Slice implementer. Builds ONE vertical slice test-first, the laziest version that works, or repairs review findings. Dispatched by /superdev:implement and /superdev:review — not for direct use.
 tools: Read, Edit, Write, Bash, Grep, Glob, WebFetch, WebSearch, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms

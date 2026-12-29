@@ -77,12 +77,16 @@ to say the model may attempt the action through other tools.
 A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up to three layers below the main
 conversation. An `Agent(type)` allowlist in a subagent's definition is ignored: it restricts only a main thread
 started with `claude --agent`. A spawned subagent's model is the call's `model`, then the definition's `model`, then
-`CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. A subagent's own `Agent` call fires `PreToolUse` carrying that
+`CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. Its effort is `CLAUDE_CODE_EFFORT_LEVEL`, then the call's `effort`,
+then the definition's `effort`, and a plugin agent's definition counts. A definition with neither can take the effort of
+the agent that spawned it. A resumed subagent keeps the effort its call passed. The call's `effort` needs Claude Code
+2.1.292 or later. A subagent's own `Agent` call fires `PreToolUse` carrying that
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
 plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
 **Mitigation:** `references/delegation.md` states the types an agent spawns (ADR 0307, ADR 0334), and no hook refuses a
-spawn. Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
+spawn. Every superdev agent's definition states `effort: medium`, so no agent takes its dispatcher's effort (ADR 0357).
+Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
 prefixed `agent_type` observation below (Claude Code 2.1.327, 2026-12-06). A call with no `agent_id` is the main loop's.
 
 Verified 2026-12-06, against the sub-agents docs (`https://code.claude.com/docs/en/sub-agents.md`): the section
@@ -104,6 +108,16 @@ such as `my-plugin:reviewer`, not the bare frontmatter name. The reference state
 omits `agent_id`. Only the controller's `PreToolUse` on `Agent` was observed without one: the controller's
 `PostToolUse`, `PostToolUseFailure`, and `PermissionDenied` on `Agent`, and its `SendMessage` and `TaskStop` events,
 were not captured.
+
+Verified 2026-12-29, against the sub-agents docs. "Choose an effort level" states that the call's `effort` overrides the
+definition's field and stays in effect on a resume, that `CLAUDE_CODE_EFFORT_LEVEL` takes precedence over both, and that
+the call's parameter needs Claude Code v2.1.292 or later. "When a subagent has no `effort` field or parameter" lists the
+effort set for the subagent that spawned it. The docs do not say outright that a plugin agent's field counts.
+
+Verified 2026-12-29, on Claude Code 2.1.358, with this plugin loaded through `claude -p --effort high --plugin-dir`. The
+main loop dispatched `superdev:simplicity-reviewer`, whose definition states `effort: medium`, twice. The first call
+passed no effort, and every assistant record of that agent's transcript reads `"effort":"medium"`. The second call passed
+`low`, and its records read `"effort":"low"`. The main loop's own records read `"effort":"high"`.
 
 ## A PreToolUse command rewrite reaches PostToolUse hooks
 
