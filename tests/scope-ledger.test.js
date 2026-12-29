@@ -1939,5 +1939,6 @@ test('status: store and ledger text prints no control or invisible character, an
   for (const h of ['degraded', 'unresolved', 'deferred', 'related', 'minors']) {
     assert.ok(out.includes(`| demo | ${h} | ${h[0].toUpperCase()}${h.slice(1)} [x] |`), out);
   }
-  assert.ok(out.includes('| demo | deploy | prod deployed |'), out);
+  // The deploy record names targets, so it shows each unsafe character as an escape too.
+  assert.ok(out.includes('| demo | deploy | prod\\u{1b}[31m\\u{9b}\\u{200b} deployed |'), out);
 });

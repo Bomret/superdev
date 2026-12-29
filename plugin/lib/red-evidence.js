@@ -83,7 +83,7 @@ function ciLines(ctx, head, file) {
   const judged = ciJudgment(g.cwd, head, input);
   if (judged.malformed) return ['ci-malformed'];
   const behind = judged.kind === 'failed' && !(judged.at === tip || ancestorOrRefuse(g, judged.at, tip));
-  const lines = [printable(`ci: ${judged.kind} ${judged.at}${judged.reason ? ' ' + judged.reason : ''}${behind ? ' (head is no ancestor of the tip)' : ''}`)];
+  const lines = [printable(`ci: ${judged.kind} ${visible(judged.at)}${judged.reason ? ' ' + judged.reason : ''}${behind ? ' (head is no ancestor of the tip)' : ''}`)];
   if (judged.kind === 'failed' && !behind) {
     const closer = closerOf(ctx, judged.at, []);
     if (closer) lines.push(coveredLine(judged.at, closer));

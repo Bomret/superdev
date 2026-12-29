@@ -1117,3 +1117,15 @@ test('a branch name prints in the inventory with no control or invisible charact
   assert.ok(a.out.includes(`x\\u{9b}\\u{200b}y`), a.out + a.err);
   assert.doesNotMatch(a.out, /[\u009b\u200b]/);
 });
+
+test('an unread remote given as a URL with a login names no login in the tracking item', () => {
+  const f = fixture();
+  const bin = path.join(f.copy, 'gitbin');
+  fs.mkdirSync(bin);
+  const real = execFileSync('which', ['git'], { encoding: 'utf8' }).trim();
+  fs.writeFileSync(path.join(bin, 'git'), '#!/bin/sh\ncase "$*" in remote) kill -9 $$;; esac\nexec "' + real + '" "$@"\n', { mode: 0o755 });
+  const r = inv(f, { extra: ['--remote', 'https://bot:s3cret@example.invalid/r.git'], env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH } });
+  assert.strictEqual(r.status, 0, r.err);
+  assert.strictEqual(find(r, 'scope-tracking')[1], 'refs/remotes/<remote>/feat/demo');
+  assert.doesNotMatch(r.out, /s3cret/);
+});

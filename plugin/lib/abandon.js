@@ -403,7 +403,8 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   const local = readTip(mwt, localRef);
   if (local.tip) items.push(makeItem('scope-branch', localRef, local.tip, branchMarks(branch, local.tip)));
   else if (local.why) items.push(makeItem('scope-branch', localRef, null, [unknown(local.why)]));
-  const trackingRef = named || remoteUnread ? `refs/remotes/${remote}/${branch}` : null;
+  // An unread remote may be a URL: its item is never deleted, so its ref names it through `shownRemote`.
+  const trackingRef = named || remoteUnread ? `refs/remotes/${named ? remote : shownRemote(remote)}/${branch}` : null;
   const tracking = named ? readTip(mwt, trackingRef) : {};
   if (remoteUnread) items.push(makeItem('scope-tracking', trackingRef, null, [unknown(`remote not read: ${remoteUnread}`)]));
   else if (tracking.tip) items.push(makeItem('scope-tracking', trackingRef, tracking.tip, containmentMarks(mwt, base, tracking.tip)));

@@ -98,6 +98,33 @@ test('kb report: the scope and the backend print with escapes.', () => {
   assert.doesNotMatch(report, RAW);
 });
 
+test('kb report: a file name and a parent print with escapes.', () => {
+  const report = renderReport('s', 'b', [
+    { kind: 'untried', filename: `p${EVIL}.md`, reason: 'r' },
+    { kind: 'created', title: 't', parent: `q${EVIL}`, kept: ['k'] },
+  ]);
+  assert.ok(report.includes(`never tried: p${SHOWN}.md`), report);
+  assert.ok(report.includes(`link kept in parent "q${SHOWN}": k`), report);
+  assert.doesNotMatch(report, RAW);
+});
+
+test('open: the root line shows the run root with escapes.', () => {
+  const repo = evilRepo();
+  const r = sc(repo, ['open', 'feat/demo', '--base', 'main']);
+  assert.match(r.stdout, /^cut$/m, r.stdout + r.stderr);
+  printed(r, `r${SHOWN}`);
+});
+
+test('status: a pending scope\'s publish command and a deploy target print with escapes.', () => {
+  const repo = initRepo(tmp());
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  put(root, 'ledger.md', `# Ledger — demo\n\n**Stage:** shipped\n**Branch:** feat/demo\n**Deploy:** pr${EVIL}od ok\n`);
+  put(repo, `.superdev/kb-pending/s${EVIL}/page.md`, '---\ntitle: T\naction: upsert\n---\nbody\n');
+  const r = sc(repo, ['status']);
+  printed(r, `publish-kb s${SHOWN}`);
+  printed(r, `pr${SHOWN}od ok`);
+});
+
 test('conduct elsewhere: an unreadable path prints with escapes on stderr.', () => {
   const repo = initRepo(tmp());
   const r = sc(repo, ['conduct', 'elsewhere', 'feat/demo', path.join(repo, `no${EVIL}`)]);

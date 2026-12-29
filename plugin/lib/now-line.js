@@ -7,7 +7,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 const { SESSION_ID_RE, findTranscript } = require('./session-transcript.js');
 
 const CHUNK = 64 * 1024;
@@ -142,7 +142,7 @@ function target(input) {
 function nowLine(name, fields, now, age) {
   const id = fields.live || fields.session;
   if (!id) return null;
-  const done = (text) => cut(printable(`${name} now: ${text}`), LINE_MAX);
+  const done = (text) => cut(`${visible(name)} now: ${printable(text)}`, LINE_MAX);
   if (!SESSION_ID_RE.test(id)) return done('unknown (record id is not a session id)');
   const main = findTranscript(id);
   if (main === null) return done('unknown (no transcript)');

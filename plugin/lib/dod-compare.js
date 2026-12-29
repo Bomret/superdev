@@ -11,7 +11,7 @@ const { parseDodLineReadings, dodCriterionLines, plainTag, collapseWhitespace, D
 const { readSlices } = require('./dod-owner.js');
 const { issueKeys } = require('./adf-paragraph.js');
 const { trimAnchor } = require('./dod-own.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 
 // A criterion line (domain shape): its normalised text and plain tag pair it with its counterpart, its verdict (`met`,
 // `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare. An empty note is no judgment, so its line reads
@@ -98,7 +98,7 @@ function verbDodCompare(args, stdinRaw) {
   const anchorKeys = new Set(anchor.map((a) => a.key));
   const out = [];
   // Tag and criterion are store data: printed with no control character (INV-0216).
-  const line = (verdict, c) => `${verdict}\t${printable(c.tag)}\t${printable(collapseWhitespace(c.label))}`;
+  const line = (verdict, c) => `${verdict}\t${visible(c.tag)}\t${printable(collapseWhitespace(c.label))}`;
   for (const a of anchor) {
     const mine = partner.get(a);
     let verdict;

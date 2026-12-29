@@ -205,7 +205,7 @@ function verbOpen(cwd, args) {
     verbStep(root, 'set', 'plan');
     appendTrace(root, { kind: 'step', op: 'set', name: 'plan' });
   }
-  return report({ word: outcome.word, lines: [`root ${root}`, `lock ${nonce}`] });
+  return report({ word: outcome.word, lines: [visible(`root ${root}`), `lock ${nonce}`] });
 }
 
 // A stop's lines can quote the lock's text and commit subjects, so the report prints through `printableLines` (INV-0216). A line that

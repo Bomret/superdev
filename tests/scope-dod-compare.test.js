@@ -96,7 +96,7 @@ test('Two dod.md lines that normalise alike are ambiguous even when no anchor li
 test('A verdict line carries no control character from the tag or the criterion.', () => {
   const r = compare(body('- [ ] a \u001b[31mred — scope (web)'), ['- [ ] b — scope (\u001b[31mred)']);
   assert.ok(r.ok, r.err);
-  assert.strictEqual(r.out, 'unpaired anchor\tscope\ta red\nunpaired dod.md\tscope (red)\tb');
+  assert.strictEqual(r.out, 'unpaired anchor\tscope\ta red\nunpaired dod.md\tscope (\\u{1b}[31mred)\tb');
 });
 
 test('A bad slices file refuses in dod compare\'s wording.', () => {
@@ -120,4 +120,10 @@ test('An anchor refusal dod-own would make exits 1 with dod-own\'s lines and pri
   assert.strictEqual(r.exitCode, undefined);
   assert.match(r.err, /dod-own refused:\nuntagged line: - \[ \] nobody owns me — fix: /);
   assert.strictEqual(r.out, '');
+});
+
+test('A verdict line shows an invisible character of a tag as an escape.', () => {
+  const r = compare(body('- [ ] a — scope (web)'), ['- [ ] b — scope (r\u200bd)']);
+  assert.ok(r.ok, r.err);
+  assert.ok(r.out.includes('unpaired dod.md\tscope (r\\u{200b}d)\tb'), r.out);
 });

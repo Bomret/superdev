@@ -245,3 +245,10 @@ test('The red and ci-failed lines print no control or invisible character, from 
   const out = verb(h.args(h.root([]), ['--ci-head', h.T, '--ci-file', tsv]), h.repo).out;
   assert.strictEqual(out, `ci: failed ${h.T}\nci-failed lint https://ci/${shown}1 ${h.T}`);
 });
+
+test('The ci line shows an invisible character of an unresolvable head as an escape.', () => {
+  const tsv = path.join(f.repo, 'status.tsv');
+  fs.writeFileSync(tsv, 'lint\tsuccess\n');
+  const out = verb(f.args(f.root([]), ['--ci-head', 'no\u200bsuch', '--ci-file', tsv]), f.repo).out;
+  assert.ok(out.startsWith('ci: cannot-judge no\\u{200b}such (no\\u{200b}such resolves to no commit)'), out);
+});

@@ -22,6 +22,7 @@ const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { parseRemote } = require('./remote.js');
+const { shownRemote } = require('./push.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
@@ -115,10 +116,12 @@ function verbMerge(cwd, root, args) {
   const remote = parseRemote(readConfigDoc(main, 'code-management.md', undefined, 'merge'));
   if (!remote) refuse('docs/agents/code-management.md names no remote');
   const base = remoteDefaultBranch(main, remote);
-  if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
+  // A remote may be a URL that holds a login, so a message names it through `shownRemote`.
+  const shown = shownRemote(remote);
+  if (!base) refuse(`remote ${shown} names no default branch (refs/remotes/${shown}/HEAD); nothing merged. Resolve it with git remote set-head ${shown} --auto`);
   const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
   if (!script || !script.trim()) {
-    refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${remote}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
+    refuse(`docs/agents/code-management.md at refs/remotes/${shown}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${shown}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
   }
 
   let title;

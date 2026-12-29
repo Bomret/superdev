@@ -112,7 +112,7 @@ test('With a component, judged anchor lines whose tag differs from that of the a
 test('A report line carries no control character from the tag.', () => {
   const r = sync(body('- [ ] one — 01'), ['- [x] one — 01 — met: a', '- [x] two — scope (\u001b[31mred) — met: b'], '--component', 'web');
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(r.stderr, 'dod-sync: no anchor line\tscope (red)\ttwo\n');
+  assert.strictEqual(r.stderr, 'dod-sync: no anchor line\tscope (\\u{1b}[31mred)\ttwo\n');
 });
 
 test('A second call on the first call\'s output, and a box that differs over one verdict, exit 3 with nothing on stdout.', () => {
@@ -293,4 +293,10 @@ test('A note naming the checkout or the home directory is written with a placeho
   const adf = cli(['dod-sync', '--root', root, '--adf'], JSON.stringify(adfDoc(p('[ ] one — 01'))));
   assert.strictEqual(adf.status, 0, adf.stderr);
   assert.deepStrictEqual(JSON.parse(adf.stdout), adfDoc(p('[x] one — 01', ' — met: see [home]/log')));
+});
+
+test('A report line shows an invisible character of a tag as an escape.', () => {
+  const r = sync(body('- [ ] one — 01'), ['- [x] one — 01 — met: a', '- [x] two — scope (r\u200bd) — met: b'], '--component', 'web');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stderr, 'dod-sync: no anchor line\tscope (r\\u{200b}d)\ttwo\n');
 });

@@ -147,7 +147,7 @@ function list(cwd, session) {
       const l = held.holderLines.find((x) => x.startsWith(`${key}=`));
       return l ? l.slice(key.length + 1) : '';
     };
-    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => cell(l.slice('record='.length))).filter(Boolean);
+    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => cell(visible(l.slice('record='.length)))).filter(Boolean);
     const verdict = judge(held);
     const listed = judge.sessions();
     const name = (listed.names && listed.names.get(held.session)) || '';
@@ -160,7 +160,8 @@ function list(cwd, session) {
       records.join(',') || '-',
       held.session,
       cell(visible(p)),
-      cell(name) || '-',
+      // A session name's tab or line break prints as a space, and every other unsafe character as an escape.
+      cell(visible(name.replace(/[\t\r\n\u2028\u2029]+/g, ' '))) || '-',
     ].join('\t'));
   }
 }

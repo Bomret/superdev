@@ -10,7 +10,7 @@ const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLi
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines } = require('./adf-paragraph.js');
 
 // An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
@@ -67,7 +67,7 @@ function prepareDodSync(args) {
     const { partner, ambiguous } = pairCriteria(dod, anchor, component);
     const reports = [];
     // Anchor text is store data: printed as one line with no control character (INV-0216).
-    const report = (what, c) => reports.push(`dod-sync: ${what}\t${printable(c.tag)}\t${printable(collapseWhitespace(c.label))}\n`);
+    const report = (what, c) => reports.push(`dod-sync: ${what}\t${visible(c.tag)}\t${printable(collapseWhitespace(c.label))}\n`);
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     // What a dod.md line's report names: the text, and with a component the tag too, which must match there.

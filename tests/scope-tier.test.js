@@ -96,3 +96,10 @@ test('A reason quoting a ledger cell or row prints no control or invisible chara
     assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(out[2]), JSON.stringify(out[2]));
   }
 });
+
+test('The reason shows an invisible character of a slice id as an escape.', () => {
+  const root = rootWith([B]);
+  const ledger = path.join(root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('| 01 |', '| 0\u200b1 |').replace('| behavior |', '| odd |'));
+  assert.ok(call(['tier', '--root', root]).out.includes('slice 0\\u{200b}1 has type "odd"'));
+});

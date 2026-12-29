@@ -60,7 +60,7 @@ function verbCi(cwd, args, input) {
 // A check's name, state, and link are the host's or the commit's text, so each field prints through `visible`
 // (INV-0216), field by field, which keeps the tabs between them. The reason is free text and prints through `printable`.
 function printJudgment(judged) {
-  console.log(printable(`ci: ${judged.kind} ${judged.at}${judged.reason ? ' ' + judged.reason : ''}`));
+  console.log(printable(`ci: ${judged.kind} ${visible(judged.at)}${judged.reason ? ' ' + judged.reason : ''}`));
   process.exitCode = EXIT[judged.kind];
   for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].map(visible).join('\t'));
 }
@@ -131,7 +131,7 @@ async function verbCiWait(cwd, args) {
   const before = ciJudgment(repo, sha, '', every);
   if (before.kind === 'cannot-judge') return printJudgment(before);
   const commit = before.at;
-  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return printJudgment({ ...before, kind: 'cannot-judge', standing: [], reason: `(${sha} resolves to no full commit)` });
+  if (!/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) return printJudgment({ ...before, kind: 'cannot-judge', standing: [], reason: `(${visible(sha)} resolves to no full commit)` });
   const script = scriptText.split('<sha>').join(commit);
 
   let stopRead = null;
@@ -220,7 +220,7 @@ function reportsOf(input) {
 function ciJudgment(repo, sha, input, every) {
   const verdict = (kind, at, reason, malformed) => ({ kind, at, reason, standing: [], malformed: Boolean(malformed) });
   const commit = resolveCommit(sha, repo);
-  if (!commit) return verdict('cannot-judge', sha, `(${sha} resolves to no commit)`);
+  if (!commit) return verdict('cannot-judge', sha, `(${visible(sha)} resolves to no commit)`);
   const reported = reportsOf(input);
   let names;
   if (every) {

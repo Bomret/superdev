@@ -263,3 +263,8 @@ test('A check name under --every prints no control or invisible character.', () 
   const r = ci(named, lines(['li\u001b[31m\u009bnt', 'failure']), ['--every']);
   assert.equal(r.out, `ci: failed ${named}\nfailed\tli\\u{1b}[31m\\u{9b}nt\tfailure`);
 });
+
+test('A head that resolves to no commit prints its invisible character as an escape.', () => {
+  const r = ci('no\u200bsuch', lines(['lint', 'success']));
+  assert.equal(r.out, 'ci: cannot-judge no\\u{200b}such (no\\u{200b}such resolves to no commit)');
+});

@@ -283,3 +283,11 @@ test('a status read leaves the configuration directory and the run roots byte-id
   assert.match(s.now()[0], /^alpha now: Explore Read/);
   assert.deepStrictEqual({ config: snap(s.config), root: snap(root) }, before);
 });
+
+test('a Now line shows an invisible character of the component name as an escape', () => {
+  const s = setup({});
+  assert.strictEqual(s.cli(['add', 'feat/x', '--component', 'be\u200bta', '--path', dir()]).status, 0);
+  assert.strictEqual(s.cli(['set', 'feat/x', '--component', 'be\u200bta', 'live', ID]).status, 0);
+  s.main(jsonl([use('t1', 'Bash', { command: 'npm test' }, 5000)]));
+  assert.match(s.status(), /^be\\u\{200b\}ta now: controller Bash "npm test" running/m);
+});

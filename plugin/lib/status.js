@@ -63,7 +63,7 @@ function stagedPageCounts(cwd) {
 // The report is markdown. Text read off disk or out of a ledger row is escaped, so a `|` keeps its table
 // row whole and a `_` or `*` prints as itself; a file name prints as code. `esc` and `cell` filter their text through
 // `printable` (INV-0216), before any escaping, which would otherwise split an escape sequence the filter strips. A scope name, a
-// slice id, and a file name pass `visible` first, so none loses a character.
+// slice id, a file name, and the deploy record's target names pass `visible` first, so none loses a character.
 function esc(text) {
   return printable(text).replace(/[\\`*_[\]<>|]/g, '\\$&');
 }
@@ -78,7 +78,7 @@ function code(names) {
 }
 
 function pendingLine(scope, pages) {
-  return `${pages} staged page${pages === 1 ? '' : 's'} — \`/superdev:publish-kb ${scope}\``;
+  return `${pages} staged page${pages === 1 ? '' : 's'} — \`/superdev:publish-kb ${visible(scope)}\``;
 }
 
 function strayLine(files) {
@@ -141,7 +141,7 @@ function verbStatus(cwd) {
       if (bullets.length) note(scope, label, bullets.join(', '));
     }
     const deploy = getHeader(lines, 'Deploy');
-    if (deploy) note(scope, 'deploy', deploy);
+    if (deploy) note(scope, 'deploy', visible(deploy));
   }
   for (const scope of entries) {
     let lines;
