@@ -1656,7 +1656,7 @@ Concepts: Gate, Gate-cleared line, Shared anchor
 Statement: A cross-repository blocker marked as a gate is satisfied only by a `**Gate cleared:**` line on the gated slice whose kind and producer component match that gate, read afresh each time the slice is weighed. Jira Done alone never satisfies a marked gate, and a blocker closed with the Abandoned resolution never satisfies an unmarked one. A marker line the gate check cannot read as written refuses the check, and so does an empty input, so neither reads as no gate.
 Breaks: silently
 Check: tests/scope-gate.test.js — a Gate-cleared line clears a gate only where its kind and producer component match, a marker line `adf to-md` does not print as written is refused, and so is empty input
-Paths: plugin/lib/gate.js, plugin/lib/adf-to-md.js, plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
+Paths: plugin/lib/gate.js, plugin/lib/md-sections.js, plugin/lib/adf-to-md.js, plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/implement-lite.md, plugin/references/implement-full.md, plugin/skills/implement/SKILL.md, plugin/skills/conduct/SKILL.md
 
 ### INV-0223
 
@@ -2126,7 +2126,7 @@ Concepts: Slice store, Scope anchor, Definition of Done (DoD), Tick
 Statement: An edit of an existing Jira description changes only the paragraphs it targets. Every other node, a mention, a panel, or an attachment included, stays as the store returned it. No edit converts a description to Markdown and back (ADR 0355).
 Breaks: silently
 Check: the suites of the ADF verbs compare every untargeted node before and after an edit
-Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/references/dod-ticks.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
+Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, plugin/lib/adf-paragraph.js, plugin/references/dod-ticks.md, plugin/references/plan-extend.md, plugin/scripts/scope.js, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md, plugin/references/plan-contract.md
 
 ### INV-0278
 
@@ -2135,7 +2135,7 @@ Concepts: Slice store, Scope anchor, Triage record, Intent record
 Statement: This rule applies to a slice store whose bodies are structured documents. There `scope.js` converts every body and comment superdev creates from Markdown, and every one it reads into Markdown. This holds whatever a store document says (ADR 0355).
 Breaks: silently
 Check: none — the plan contract's store calls are prose an agent follows; final-reviewer's invariant compliance judges them
-Paths: plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/run-init.md, plugin/references/shipped-run.md
+Paths: plugin/scripts/scope.js, plugin/lib/adf-from-md.js, plugin/lib/adf-to-md.js, plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/run-init.md, plugin/references/shipped-run.md, plugin/references/issue-tracker-jira.md
 
 ### INV-0279
 
