@@ -425,8 +425,9 @@ a missing ledger, a ledger with no `**Branch:**` line, or a `**Branch:**` line t
 Every git call runs with `GIT_TERMINAL_PROMPT=0` and
 `--end-of-options` ahead of a remote or revision argument, and every network call carries a time bound of 60000 ms, or whatever `code-host.pushTimeoutMs` of the operator configuration (`### The operator configuration`) names, and a
 kill signal, the refetch of `<base-ref>` inside the containment test included. The code lives in `plugin/lib/push.js`, and
-`tests/scope-push.test.js` holds its cases. `remote.js`'s `shownRemote` gives the form in which every output line
-names a remote: its name, or `<remote>` where it holds `://` or `@`. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`. Each line passes
+`tests/scope-push.test.js` holds its cases. `remote.js`'s `shownRemote` gives the form in which a line of a module that
+calls it names a remote: its name, or `<remote>` where it holds `://` or `@`. `config remote` prints the configured value as
+it is stored. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`. Each line passes
 through `printable` and is trimmed, and the lines left empty are dropped (**Outside text**, above). The filter runs before any URL is replaced, so a control character spliced into a
 credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as
 `shownRemote` prints it, and reads `git exited <status>` where no line is left.
@@ -773,8 +774,8 @@ already gives a staged knowledge-base patch (ADR 0027). Exactly one of `--match-
 criterion, and `--prefix-file`, holding its beginning, names the line. These two and `--note-file` read their text from
 a file, not from a shell-interpolated argument. One trailing newline is stripped, and the text is verbatim otherwise.
 Text that a controller pipes in this way is typically report-derived. It may carry a quote, a backtick, a `$(`, or
-worse (`references/dod-ticks.md`, triage #680). An inline `--match` or `--note` refuses and names the file option. A
-match text or a note that is empty or whitespace alone is refused. The verb writes the verdict's own label, so a note
+worse (`references/dod-ticks.md`, triage #680). An inline `--match` or `--note` refuses and names the file option. The
+verb refuses a match text or a note that is empty or whitespace alone. It writes the verdict's own label, so a note
 that already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label
 once. A note opening with any other verdict's label is note text and stays as given. The written note holds the
 local-path placeholders (**Local paths**, above).
@@ -837,6 +838,8 @@ honestly unmet. A refusal prints nothing on stdout. The verb refuses:
 - A `--component` without `--tag-file`
 - An `--adf` beside `--root`, or `--adf` with input that is no ADF document
 - A note holding a newline or a U+2028 or U+2029 separator.
+
+Each of these refusals exits 1 and changes no line.
 
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
@@ -974,6 +977,8 @@ through `readBack` (**Outside text**, above). The verb refuses:
 - A line that starts with a gate marker and does not open with `**Gate:** ` or `**Gate cleared:** `, the escaped and
   marked-up forms `adf to-md` prints included.
 
+Each of these refusals exits 1 with nothing printed on stdout.
+
 `gate cycle` reads one `<from> <to>` blocker edge per line on stdin. It prints `cycle` and the keys of the first cycle, or
 `none`. It takes no argument and refuses a malformed line.
 `tests/scope-gate.test.js` holds its cases.
@@ -981,10 +986,10 @@ through `readBack` (**Outside text**, above). The verb refuses:
 **The ADF module**, `plugin/lib/adf-paragraph.js` (ADR 0355, INV-0277), reads and edits the paragraphs of an ADF
 document for `dod-line --adf`, `dod-sync --adf`, and `dod-tags --adf`. A paragraph's text is its inline nodes joined:
 
-- a text node as its string, in backticks where it is `code`
-- a card (`inlineCard`) as its URL or, where the URL ends in `/browse/<key>`, as the key
-- a `hardBreak` as a line end
-- any other node as its `text` attribute or nothing
+- A text node as its string, in backticks where it is `code`
+- A card (`inlineCard`) as its URL or, where the URL ends in `/browse/<key>`, as the key
+- A `hardBreak` as a line end
+- Any other node as its `text` attribute or nothing.
 
 A paragraph holds one line for each part between line ends. Each verb searches the paragraphs at any depth, never a
 `codeBlock`, in the section under the `Definition of Done` heading: the heading's following siblings up to the next

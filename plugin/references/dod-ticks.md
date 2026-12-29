@@ -251,11 +251,11 @@ through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scr
 verdict and the note of `dod.md`. The line keeps its own criterion text and tag. A paired line whose verdict agrees
 stays as it is. A `dod.md` line with no verdict is not copied.
 
-- **A body that is a structured document** → the producer is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync
-  --adf --root <run-root>` (INV-0277). It runs once on the whole document, and it also replaces a store document's edit
+- **A body that is a structured document** (`plan-contract.md` → *Structured bodies*) → the producer is
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --adf --root <run-root>` (INV-0277). It runs once on the whole document, and it also replaces a store document's edit
   of one line.
-- **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
-  no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
+- **The report.** The verb names on stderr, with tag and criterion, each line of these kinds, all left unchanged: a
+  `dod.md` line with no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
   carries those lines. With a Repository component, the verb does not name a line judged on the anchor alone whose
   slice refs `dod.md` never carries. Such a line reads as a sibling repository's.
 - **Nothing to write.** The stderr line `dod-sync: nothing to write` ends the sync with no store edit, no read-back, and

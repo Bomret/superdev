@@ -603,7 +603,7 @@ store's own notation. The write **replaces** the line's previous note and never 
 with the criterion text and the note each written to its own file through a quoted heredoc. It reads the body on stdin,
 and no matching line prints nothing and exits 1, so the edit stops.
 
-- **A body that is a structured document** → the producer is
+- **A body that is a structured document** (**Structured bodies**) → the producer is
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --adf --checkout <checkout> --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
   (INV-0277). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
   also replaces a store document's edit of one paragraph.
@@ -749,8 +749,9 @@ slice issue's own `acceptance` as its global Definition of Done.
 ## Structured bodies
 
 **Structured bodies.** Applies to a slice store whose bodies and comments are structured documents, to every body and
-comment a command creates or reads. The store document states the calls, and this rule holds whatever it says of the
-text they carry (INV-0278).
+comment a command creates or reads. A structured document is a JSON document tree, such as Jira's Atlassian Document
+Format (ADF). The store document states the calls, and this rule holds whatever it says of the text they carry
+(INV-0278).
 
 - **A create or a comment** → write the text as Markdown into a file and send what
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf from-md` prints for it on stdin as the call's structured body
