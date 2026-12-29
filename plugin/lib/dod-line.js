@@ -10,6 +10,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
+const { helpText } = require('./usage.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
 // → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
@@ -239,6 +240,7 @@ function readOptionFile(flag, filePath) {
 }
 
 function verbDodLine(args, stdinRaw, cwd) {
+  if (!args.length) fail(helpText('dod-line'), { exitCode: 2 });
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
   const verdict = takeOption(args, '--verdict');

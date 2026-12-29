@@ -10,8 +10,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { spawnDecided } = require('./spawn-verdict');
+const { execFileSync, spawn } = require('node:child_process');
+const { SPAWN_CEILING_MS, spawnDecided } = require('./spawn-verdict');
 const { call: rawCall, scopePath } = require('./scope-setup');
 
 const made = [];
@@ -737,4 +737,30 @@ test('dod-line --root: a missing dod.md refuses and creates no file; --root with
   r = call(['dod-line', '--root', full, '--line', '--match', 'x', '--verdict', 'met', '--note', 'ok'], '[ ] x');
   assert.ok(!r.ok && /--root and --line/.test(r.err), '--root with --line refuses: ' + r.err);
   assert.strictEqual(fs.readFileSync(path.join(full, 'dod.md'), 'utf8'), '- [ ] x\n', 'dod.md unchanged');
+});
+
+// One real `scope.js` process whose stdin is a pipe nobody writes to or closes, so a verb that reads it first never
+// exits. The case waits for the exit itself; the ceiling only turns that hang into a failure.
+const withOpenStdin = (argv) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [scopePath, ...argv], { cwd: fileDir, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    const ceiling = setTimeout(() => child.kill('SIGKILL'), SPAWN_CEILING_MS);
+    child.on('error', reject);
+    child.on('close', (status, signal) => {
+      clearTimeout(ceiling);
+      child.stdin.destroy();
+      if (signal) reject(new Error(`${argv.join(' ')}: still running at the ceiling, stdin open (${signal})`));
+      else resolve({ status, out, err });
+    });
+  });
+
+test('dod-line: with no argument it prints its own help on stderr and exits 2 while stdin is still open.', async () => {
+  const res = await withOpenStdin(['dod-line']);
+  assert.strictEqual(res.status, 2, res.err);
+  assert.strictEqual(res.out, '');
+  assert.strictEqual(res.err, require('../plugin/lib/usage.js').helpText('dod-line') + '\n');
 });
