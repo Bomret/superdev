@@ -434,8 +434,8 @@ a live shape that differs.
   `ceiling`, or `accepted`, and the path of this repository's checkout. It changes the targeted line's
   box and note and leaves every other node as it was, so cards, mentions, and marks survive. On no
   matching line, or on several, it prints nothing and fails, so the gate stops the edit. Its read-back
-  looks for the judged line in a paragraph's joined text (**A checklist line is read across all its
-  text nodes**).
+  takes the paragraph the producer changed from `"$f"` and looks for its joined text (**A checklist
+  line is read across all its text nodes**) among the read-back's paragraphs, joined the same way.
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
   repository's line with the same text is never edited. Write the line's tag as the run's local Definition of
   Done carries it, empty for an untagged line, to its own file too. The producer also takes that tag file and
