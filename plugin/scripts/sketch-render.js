@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { drivePath } = require('../lib/drive-path.js');
+const { printableLines } = require('../lib/printable.js');
 const { writeFileAtomic } = require('../lib/atomic-write.js');
 const { SLUG_RE } = require('../lib/ledger.js');
 const { readSource } = require('../lib/sketch-source.js');
@@ -29,7 +30,7 @@ const USAGE = [
 ].join('\n');
 
 function mistaken(msg) {
-  process.stderr.write(`sketch-render: mistaken call: ${msg}\n`);
+  process.stderr.write(`sketch-render: mistaken call: ${printableLines(msg)}\n`);
   process.exit(2);
 }
 
@@ -61,7 +62,7 @@ function resolveSource(arg) {
 function refused(err) {
   if (!err.isRefusal) throw err;
   const where = err.line ? `${err.fragment}:${err.line}` : err.fragment;
-  process.stderr.write(`sketch-render: refused: ${where}: ${err.message}\n`);
+  process.stderr.write(`sketch-render: refused: ${printableLines(`${where}: ${err.message}`)}\n`);
   process.exit(1);
 }
 

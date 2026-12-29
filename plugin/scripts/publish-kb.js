@@ -41,6 +41,7 @@ const { hashBody, timeoutMs, runFind } = require('../lib/kb-backend.js');
 const { processStagedFiles } = require('../lib/kb-apply.js');
 const { addParentLink, removeParentLink } = require('../lib/kb-parent-link.js');
 const { checkGate } = require('../lib/kb-gate.js');
+const { printableLines } = require('../lib/printable.js');
 const { runReadEntry } = require('../lib/kb-read.js');
 const { renderReport } = require('../lib/kb-report.js');
 const { removeStampIfEmptied } = require('../lib/kb-merge-stamp.js');
@@ -152,7 +153,7 @@ function main() {
     run(process.argv.slice(2), process.cwd());
   } catch (e) {
     if (!e.isRefusal) throw e;
-    process.stderr.write(`publish-kb: ${e.message}\n`);
+    process.stderr.write(`publish-kb: ${printableLines(e.message)}\n`);
     process.exit(e.exitStatus ?? 1);
   }
 }
