@@ -127,13 +127,15 @@ status too, skipping `in-review`.
 - **A refused commit** → report git's own output and stop, the slice left `in-progress`, per `commit-messages.md`'s
   `## A refused commit or merge`. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
   relayed stop**, per its `## Conducted`.
+- **Nothing left to commit**, because a work-in-progress commit holds the whole slice → make the slice's commit with
+  `--allow-empty`, so a commit without the marker line names the slice.
 
 **The handover after a slice.** Applies to every slice once its `merged` write is in. Make a plain handover per
 `scope-branch.md`'s `## The handover`.
 
 **A `behavior` slice's range.** Applies to every `behavior` slice. Its `merged` write carries
 `--range <base>..<tip>`, both full commits: `<base>` the scope branch's tip before the slice's first commit, `<tip>`
-`git rev-parse HEAD` once the slice's last commit is in.
+`git rev-parse HEAD` once the slice's last commit is in. A work-in-progress commit of the slice counts as its commit.
 
 **No per-slice review.** Applies to every slice. Run no per-slice review, no per-slice over-engineering pass, and keep
 no per-slice progress log. The ledger is the durable trace.
@@ -202,6 +204,9 @@ rebuilt as `<type>/<scope>`). A slice the ledger marks `merged` is done; pick up
 - Make no lock read of your own: `scope-mode.md`'s `## The run lock` owns that rule.
 - An interrupted `in-progress` slice may have left uncommitted changes in the scopetree. Run `git status` and `git
   diff` there, and decide whether to continue that work or discard it, before resuming.
+- An `in-progress` slice with a work-in-progress commit (`commit-messages.md`'s `## A work-in-progress commit`) is
+  unfinished: continue it on top of that commit. Its slice base and its range's `<base>` are the first parent of the
+  slice's oldest commit in `<range-base>..<branch>`, the work-in-progress commit included.
 
 ## Leave the scopetree standing
 

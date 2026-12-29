@@ -1,8 +1,8 @@
 # Scope branch work
 
 Applies to every step that cites a section of this file: the content test for whether a base holds a branch's work,
-cutting or reusing the branch, preparing a worktree, pushing the branch, handing the run over, and bringing the remote
-base into it. Read the cited section. `scope-mode.md` names the branch and its checkout.
+cutting or reusing the branch, preparing a worktree, pushing the branch, handing the run over, committing unfinished
+work at a stop, and bringing the remote base into it. Read the cited section. `scope-mode.md` names the branch and its checkout.
 
 ## Containment
 
@@ -236,8 +236,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 - **A refused write probe** (`write-probe.md`'s **The stop**), because the step made no commit.
 
 **The order at a step's end.** Applies to every final handover. Write the stage or the `step block` first and run the
-after-step check where the step has one. Make the handover next. Publish the run state last (`run-state.md`'s
-`## Publishing run state`).
+after-step check where the step has one. Then make the handover, after the commits of `## Unfinished work at a stop`
+where that section applies. Publish the run state last (`run-state.md`'s `## Publishing run state`).
 
 **The report of a handover.** Applies to every branch whose line reads anything but `pushed` or `overwritten`. Name it
 once in the step's report, from the final handover's output. Then go on as if the push had succeeded: no stage, step, or
@@ -246,6 +246,49 @@ slice row changes because of it.
 - The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
 - On `refused`, name no command that would overwrite the remote's commits.
 - A plain handover's failure waits for that report, and so does a `skipped` line.
+
+## Unfinished work at a stop
+
+**The commit.** Applies to every final handover of a step that ends before it is done (ADR 0354). The main session
+lists the run's worktrees with the first call below. It then commits each `ready` one with the second call.
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" wip --root <run-root>
+printf '%s\0' '<path>' '<path>' | node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" wip commit --root <run-root> --tree <tree> --message-file <file>
+```
+
+- `<file>` holds the message `commit-messages.md`'s `## A work-in-progress commit` states. Set the second call's
+  `timeout` to 600000, because a hook can take minutes.
+- **`clean`** → commit nothing.
+- **`blocked`** → commit nothing in that worktree: it is detached, on another branch than the run's, or in an unfinished
+  merge, rebase, cherry-pick, or revert.
+- **A worktree a dispatched agent still works in** → commit nothing in it, and report it as in use.
+- **`refused`** → git recorded no commit, and the files and the index are as they were. Go on to the handover, which
+  pushes the earlier commits. `commit-messages.md`'s **Never bypass** holds.
+
+**The paths.** Applies to each `ready` worktree. Name every `modified`, `added`, and `deleted` path. Name an `untracked`
+file only once you read it and found it to be source, a test, or documentation of the run's work. Leave out generated
+output and every file you are unsure of.
+
+- A path the listing shows in double quotes is a JSON string: name the path it stands for.
+
+**A credential or key file.** Applies to a path the branch does not hold yet. The listing marks one whose name is on
+the list below as `credential`, in any letter case, and the verb refuses a call that names it. Leave each one out.
+
+- `.env`, `.env.*`, `*.env`, and `.envrc`, but not `.env.example`, `.env.sample`, `.env.template`, or `.env.dist`;
+- `.npmrc`, `.pypirc`, `.netrc`, `_netrc`, `.pgpass`, `.htpasswd`, `.git-credentials`, `.dockercfg`,
+  `.dockerconfigjson`, and `kubeconfig`;
+- `id_rsa`, `id_dsa`, `id_ecdsa`, and `id_ed25519`, with or without `_sk`;
+- `*.pem`, `*.key`, `*.p8`, `*.p12`, `*.pfx`, `*.jks`, `*.keystore`, `*.ppk`, `*.kdbx`, `*.tfvars`, and `*.tfstate`;
+- `credential`, `credentials`, `secret`, and `secrets`, alone or after `-`, `_`, or `.`, with no extension or with
+  `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.properties`, `.xml`, or `.txt`;
+- `client_secret*.json`, `client-secret*.json`, `service_account*.json`, and `service-account*.json`;
+- every file under a directory named `.ssh`, `.aws`, `.gnupg`, or `.kube`.
+
+**The report of unfinished work.** Applies to every changed path no commit took. Name each one in the step's report,
+with its worktree and why it was left out: generated, unclear, a credential file, or the reason the verb printed.
+
+- On `refused`, the report also quotes git's own output.
 
 ## Merged slices the branch lacks
 
@@ -264,6 +307,7 @@ branch here lacks its commits, as on a machine that adopted the run without them
   prints `merged <id>` for it.
 - **A row with none, at the lite tier** → present when a commit message in `<range-base>..<branch>` names the row's
   store reference, its `issue` column.
+- **A work-in-progress commit** → proves no row present (`commit-messages.md`'s `## A work-in-progress commit`).
 
 **The stop.** Applies to any slice that reads as lacking. Stop the resume, name each such slice, and say to push
 `<branch>` from the machine that holds it: `git push <remote> <branch>` there, `integration/<scope>` beside it where the

@@ -68,6 +68,7 @@ Applies to a dispatch that lands in a checkout holding commits: a fix dispatch, 
 
 Read the commit log and the diff of the range before you write anything. Continue from where the work left off. Never redo a committed increment.
 
+- A commit whose body holds the line `Work in progress: this commit finishes no slice.` is an unfinished increment: check what it holds, and finish it on top.
 - Slice dispatch and slice fix dispatch: the range is `<base>..HEAD`.
 - Sweep fix dispatch: the range is `<sweep-base>..HEAD`.
 - Inline fix dispatch: the range is `<cycle-base>..HEAD`, with no `scope.js base resolve`.
