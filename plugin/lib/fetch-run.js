@@ -97,13 +97,14 @@ function move(cwd, { name, tip, local }, trees) {
   if (tree) {
     const dir = drivePath(tree.path);
     if (!fs.existsSync(dir)) return 'its worktree is registered and its directory is gone; git worktree prune removes the entry';
-    localRead(['-c', 'merge.autoStash=false', 'merge', '--ff-only', '--quiet', '--end-of-options', tip], dir, MOVE_BOUND);
+    // By default git replaces an ignored file at a path `tip` tracks, and no status of the worktree names that file.
+    localRead(['-c', 'merge.autoStash=false', 'merge', '--ff-only', '--no-overwrite-ignore', '--quiet', '--end-of-options', tip], dir, MOVE_BOUND);
   } else {
     // The old value guards the write: an empty one says that the ref must not exist.
     localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, local || ''], cwd);
   }
   if (localTip(cwd, name) === tip) return null;
-  return tree ? 'git did not move its worktree; look for local changes or an unfinished merge there' : 'git did not write the branch';
+  return tree ? 'git did not move its worktree; look for local changes, an ignored file at a path the remote tracks, or an unfinished merge there' : 'git did not write the branch';
 }
 
 // The branches the remote holds under the scope's name before the run's first slice, as the output of `--first-start`.
@@ -142,7 +143,7 @@ function verbFetchRun(cwd, args) {
 
   const judged = wanted.map((name) => judge(cwd, name, onRemote.get(name)));
   const diverged = judged.filter((b) => b.word === 'diverged');
-  for (const b of diverged) stop(`diverged ${b.name} ${b.tip}`, `the local branch at ${b.local} and the remote one each hold commits the other lacks`);
+  for (const b of diverged) stop(`diverged ${printable(b.name)} ${b.tip}`, `the local branch at ${b.local} and the remote one each hold commits the other lacks`);
   if (diverged.length) return;
   const worktrees = judged.some((b) => b.word === 'forwarded') ? listWorktrees(cwd) : { trees: [] };
   if (worktrees.failure) fail(`fetch-run: ${worktrees.failure}; nothing changed`);
@@ -151,14 +152,14 @@ function verbFetchRun(cwd, args) {
   for (const b of judged) {
     const blocked = b.word === 'created' || b.word === 'forwarded' ? move(cwd, b, worktrees.trees) : null;
     if (blocked) {
-      stop(`blocked ${b.name} ${b.tip}`, blocked);
+      stop(`blocked ${printable(b.name)} ${b.tip}`, blocked);
       clean = false;
       continue;
     }
     // The local branch holds the remote tip here, so a later push may replace it (INV-0169).
     if (b.name.startsWith(`slice/${scope}/`)) recordTips(root, b.name, [...knownTips(root, b.name), b.tip]);
     recordConfirmed(root, b.name, b.tip);
-    console.log(`${b.word} ${b.name} ${b.tip}`);
+    console.log(`${b.word} ${printable(b.name)} ${b.tip}`);
   }
   for (const name of foreign) console.log(`not-in-ledger ${printable(name)} ${onRemote.get(name)}`);
   if (clean) clearPending(root);

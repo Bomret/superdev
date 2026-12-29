@@ -187,6 +187,26 @@ function rewrite(f) {
   return publish(f.b);
 }
 
+test('A scope branch rewritten here is no news of another machine while the remote holds the tip this machine pushed, unless a fetch is pending.', () => {
+  const f = fixture();
+  const body = publish(f.b);
+  git(['commit', '-q', '--amend', '-m', 'feat: reworded here'], f.scopetree);
+  const r = follow(f, body);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['current']], r.out + r.err);
+  fs.writeFileSync(path.join(f.root, 'fetch-pending'), '');
+  assert.strictEqual(follow(f, body).lines[0], 'diverged implementing');
+});
+
+test('A branch prints without the bidirectional characters of its slice id.', () => {
+  const f = fixture();
+  const odd = `slice/${SCOPE}/0\u202e3`;
+  const file = path.join(rootOf(f.b), 'ledger.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^\| 02 \|.*$/m, (row) => `${row}\n${row.replace('| 02 |', '| 0\u202e3 |')}`));
+  const sha = commitOn(f.b, odd, '03.md', BRANCH);
+  git(['push', '-q', 'origin', odd], f.b);
+  assert.deepStrictEqual(follow(f, publish(f.b)).lines, ['behind implementing', `  remote slice/${SCOPE}/03 ${sha}`]);
+});
+
 test('A slice branch rewritten elsewhere is behind when this machine\'s push of its tip was confirmed.', () => {
   const f = fixture();
   const r = follow(f, rewrite(f));
@@ -251,7 +271,17 @@ test('A local run at shipped is current, whatever earlier state is published.', 
   assert.deepStrictEqual([r.status, r.lines], [0, ['current']], r.err);
 });
 
-test('An anchor with no published state prints nothing, and one shown only inside a fence is none.', () => {
+test('A local run at shipped loses the pending fetch an earlier cut switch left.', () => {
+  const f = fixture();
+  const body = publish(f.b);
+  run(f.a, ['stage', 'set', 'merged']);
+  run(f.a, ['stage', 'set', 'shipped']);
+  fs.writeFileSync(path.join(f.root, 'fetch-pending'), '');
+  assert.deepStrictEqual(follow(f, body).lines, ['current']);
+  assert.strictEqual(fs.existsSync(path.join(f.root, 'fetch-pending')), false);
+});
+
+test('An anchor with no published state prints nothing,and one shown only inside a fence is none.', () => {
   const f = fixture();
   for (const body of ['', `${DOD()}\n`, `\`\`\`\n${publish(f.b)}\n\`\`\`\n`]) {
     const r = follow(f, body, ['--apply'], { remote: 'nowhere' });
@@ -471,7 +501,7 @@ for (const [name, match] of [['the move of the scopetree', 'merge --ff-only'], [
   });
 }
 
-for (const [name, match, remove] of [['its worktree', '^reset ', false], ['no worktree', '^update-ref ', true]]) {
+for (const [name, match, remove] of [['its worktree', '^checkout ', false], ['no worktree', '^update-ref ', true]]) {
   test(`A switch cut off at a rewritten slice branch with ${name} is finished by the next start.`, () => {
     const f = fixture();
     if (remove) git(['worktree', 'remove', f.slicetree], f.a);
@@ -507,7 +537,38 @@ test('A worktree whose move was cut off among its files is finished by the next 
   finishes(f, body);
 });
 
-// The environment of a call during which another session commits on `branch`: right after the ledger of stage `stage` was kept,
+// An ignored file is no change git lists, so only the move itself can spare it.
+for (const [name, prepare] of [
+  ['the scope branch moves forward', (f) => ({ body: land(f, { stage: ['merged'] }), branch: BRANCH, tree: f.scopetree, file: '02-rest.md' })],
+  ['a slice branch was rewritten elsewhere', (f) => {
+    git(['checkout', '-q', S2], f.b);
+    commit(f.b, '02-rest.md');
+    return { body: rewrite(f), branch: S2, tree: f.slicetree, file: '02-rest.md' };
+  }],
+  ['the worktree was left half moved', (f) => {
+    commitOn(f.b, BRANCH, 'long.md');
+    const body = land(f, { stage: ['merged'] });
+    follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
+    fs.writeFileSync(path.join(f.scopetree, 'long.md'), 'lon');
+    return { body, branch: BRANCH, tree: f.scopetree, file: '02-rest.md' };
+  }],
+]) {
+  test(`An ignored file at a path the other machine tracks keeps its text where ${name}, and the switch ends once it is gone.`, () => {
+    const f = fixture();
+    const { body, branch, tree, file } = prepare(f);
+    fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), `${file}\n`);
+    fs.writeFileSync(path.join(tree, file), 'mine\n');
+    const r = follow(f, body, ['--apply']);
+    assert.strictEqual(fs.readFileSync(path.join(tree, file), 'utf8'), 'mine\n');
+    assert.strictEqual(r.status, 3, r.out + r.err);
+    assert.match(r.out, new RegExp(`^blocked ${branch} `, 'm'));
+    assert.match(r.out, /ignored file/);
+    fs.rmSync(path.join(tree, file));
+    finishes(f, body);
+  });
+}
+
+// The environment of a call during which another session commitson `branch`: right after the ledger of stage `stage` was kept,
 // so between the verdict and the first branch move. Returns `{ env, sha }`, `sha` that commit.
 function commitMeanwhile(f, branch, stage) {
   const sha = git(['commit-tree', '-p', branch, '-m', 'feat: meanwhile', `${branch}^{tree}`], f.a);

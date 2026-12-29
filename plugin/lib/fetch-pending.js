@@ -5,7 +5,7 @@
 // `<run-root>/fetch-pending` is an empty file. `adopt` and `follow --apply` write it before the ledger, and a `fetch-run` that ended clean
 // removes it, so a start after a failed or interrupted fetch fetches again although the ledger is already there. `init`
 // over a closed ledger removes it too: the new run starts on this machine and has nothing to fetch. So does an adopt or a
-// switch to a `shipped` run, whose branches are deleted or about to be.
+// switch to a `shipped` run, and a `follow` on one, because its branches are deleted or about to be.
 
 const fs = require('fs');
 const path = require('path');

@@ -7,7 +7,7 @@
 // at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
 // beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
-// prints nothing.
+// prints nothing. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing else would end.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept
@@ -28,7 +28,7 @@ const { runTrees, inspect, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
 const { answered, localTip, sharedBound, networkFailure } = require('./handover.js');
 const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
-const { isPending } = require('./fetch-pending.js');
+const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
 const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
@@ -103,16 +103,19 @@ function compare(cwd, root, remote, ledger, published) {
 
   const local = [branch, `integration/${scope}`].map((name) => ({ name, tip: localTip(cwd, name) })).filter((b) => b.tip).concat(localSlices(cwd, scope));
   const judged = new Map(local.map((b) => [b.name, b.tip]));
-  // A remote tip this machine pushed or built on is no news, also where the local branch was rewritten since. Any other is held
-  // here by the branch of its own name. Only for a branch this machine lacks does another one that holds the tip count.
+  const confirmed = confirmedTips(root);
+  const pending = isPending(root);
+  // A remote tip this machine pushed or built on is no news, also where the local branch was rewritten since. The confirmed tip
+  // of a branch says so except while a fetch is pending. Any other tip is held here by the branch of its own name. Only for a
+  // branch this machine lacks does another one that holds the tip count.
+  const ownTip = (name) => knownTips(root, name).includes(tips.get(name)) || (!pending && confirmed.get(name) === tips.get(name));
   const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
-  const news = wanted.filter((name) => !knownTips(root, name).includes(tips.get(name)) && !heldHere(name));
+  const news = wanted.filter((name) => !ownTip(name) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
   const later = stage !== published.stage && stageMoveAllowed(stage, published.stage);
   if (!later && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
-  const confirmed = confirmedTips(root);
   // Whether following loses no commit of the local branch. The remote holds it, or held it by a push or fetch of this machine
   // where it may be gone since: a slice branch rewritten elsewhere, and any branch of a shipped run. Only a slice branch is
   // ever replaced, so any other must also go forward to its own remote tip.
@@ -125,13 +128,12 @@ function compare(cwd, root, remote, ledger, published) {
     return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true);
   };
   const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
-  const pending = isPending(root);
   const trees = holdingTrees(cwd, root, local.map((b) => b.name));
   const work = [...own, ...trees.flatMap((t) => treeWork(t, pending ? tips.get(t.branch) : null))];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
     ...work,
-    ...news.map((name) => `remote ${name} ${tips.get(name)}`),
+    ...news.map((name) => `remote ${printable(name)} ${tips.get(name)}`),
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
   const ownStage = stage !== published.stage && !later;
@@ -209,31 +211,43 @@ function adoptPublished(root, judged, { stage, lines }, body) {
   });
 }
 
-// Brings each local branch that cannot simply go forward to its remote tip: a slice branch rewritten elsewhere, and a branch
+// Sets the half-moved worktree `dir` back to its own commit. `paths` are the changes `onlyHalfMoved` judged, so what goes is
+// content the target holds. A reset leaves untracked files alone, so those go first.
+function clearHalfMoved(dir, paths) {
+  for (const p of paths) if (p.kind === 'untracked') fs.rmSync(path.join(dir, p.path), { force: true });
+  localRead(['reset', '--quiet', '--hard', 'HEAD'], dir, MOVE_BOUND);
+}
+
+// Brings each local branch that cannot simply go forwardto its remote tip: a slice branch rewritten elsewhere, and a branch
 // whose worktree an earlier call left half moved. The verdict proved that no commit is lost from the tips it judged, `judged`, so
 // a branch that left its judged tip since stays where it is, and one made since is left to `fetch-run`, which judges it itself.
-// `git reset --keep` refuses where a file changed since, and a half-moved worktree is judged again right before its files are
-// replaced. Returns false after a branch that did not move.
+// The checkout refuses where a file changed since, and where an ignored file stands at a path the tip tracks: `git reset` has no
+// option that spares such a file. A half-moved worktree is judged again right before `clearHalfMoved` sets it back to its own
+// commit. Returns false after a branch that did not move.
 function replaceBranches(cwd, root, scope, tips, judged) {
   const trees = holdingTrees(cwd, root, [...tips.keys()]);
   for (const [name, tip] of tips) {
     const old = judged.get(name);
     if (old === undefined) continue;
     const tree = trees.find((t) => t.branch === name);
-    const half = tree !== undefined && onlyHalfMoved(tree, tip, inspect(tree));
+    const state = tree && inspect(tree);
+    const half = tree !== undefined && onlyHalfMoved(tree, tip, state);
     const rewritten = name.startsWith(`slice/${scope}/`) && old !== tip && ancestor(cwd, old, tip) !== true;
     if (!half && !rewritten) continue;
     if (!tree) localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
-    else if ((localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout || '').trim() === old) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
+    else if ((localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout || '').trim() === old) {
+      if (half) clearHalfMoved(tree.dir, state.paths);
+      localRead(['checkout', '--quiet', '--no-overwrite-ignore', '-B', name, tip], tree.dir, MOVE_BOUND);
+    }
     // The branch itself says whether it moved (INV-0009).
     const now = localTip(cwd, name);
     if (now !== tip) {
-      const why = now === old ? `git did not move it from ${old}; look for local changes or a leftover index.lock in its worktree` : `it left ${old} for ${now} during the call and stays there`;
-      console.log(`blocked ${name} ${tip}\n  ${why}, then run the call again`);
+      const why = now === old ? `git did not move it from ${old}; look for local changes, an ignored file at a path the remote tracks, or a leftover index.lock in its worktree` : `it left ${old} for ${now} during the call and stays there`;
+      console.log(`blocked ${printable(name)} ${tip}\n  ${why}, then run the call again`);
       process.exitCode = STOP_EXIT;
       return false;
     }
-    if (rewritten) console.log(`replaced ${name} ${tip}\n  was ${old}`);
+    if (rewritten) console.log(`replaced ${printable(name)} ${tip}\n  was ${old}`);
   }
   return true;
 }
@@ -250,6 +264,7 @@ function verbFollow(cwd, args, body) {
   const scope = path.basename(root);
   if (!SLUG_RE.test(scope)) fail(`follow: the run root's name "${printable(scope)}" is no scope name`);
   const ledger = readLines(root);
+  if (getHeader(ledger, 'Stage') === 'shipped') clearPending(root);
   if (!hasRunState(body)) return;
   const verdict = judge(cwd, root, remote, ledger, body);
   const { word, stage, tips, judged, published } = verdict;

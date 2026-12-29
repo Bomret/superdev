@@ -287,6 +287,36 @@ test('#blocked: a worktree whose local change the move would overwrite keeps bra
   assert.ok(fs.existsSync(path.join(m.root, 'fetch-pending')));
 });
 
+test('#blocked-ignored: an ignored file at a path the remote tracks is not overwritten, and the branch reads blocked.', () => {
+  const f = fixture();
+  const m = machineB(f);
+  git(['branch', '-q', '--no-track', BRANCH, `origin/${BRANCH}~1`], m.b);
+  const tree = path.join(m.root, 'scopetree');
+  git(['worktree', 'add', '-q', tree, BRANCH], m.b);
+  fs.appendFileSync(path.join(m.b, '.git', 'info', 'exclude'), '01.md\n');
+  fs.writeFileSync(path.join(tree, '01.md'), 'mine\n');
+  const r = fetchRun(m);
+  assert.strictEqual(fs.readFileSync(path.join(tree, '01.md'), 'utf8'), 'mine\n');
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.ok(r.lines.includes(`blocked ${BRANCH} ${tip(f.a, BRANCH)}`), r.out);
+  assert.match(r.out, /ignored file/);
+});
+
+test('#printable: a slice branch prints without the bidirectional characters of its id, whether it is created or stops the call.', () => {
+  const f = fixture();
+  const odd = slice('0\u202e4');
+  commitOn(f.a, odd, '04.md', { from: BRANCH });
+  git(['push', '-q', 'origin', odd], f.a);
+  const m = machineB(f, { rows: { ...ROWS, '0\u202e4': 'in-progress' } });
+  const created = fetchRun(m);
+  assert.ok(created.lines.includes(`created ${slice('04')} ${tip(f.a, odd)}`), JSON.stringify(created.out));
+  commitOn(m.b, odd, 'own.md');
+  commitOn(f.a, odd, 'theirs.md');
+  git(['push', '-q', 'origin', odd], f.a);
+  const diverged = fetchRun(m);
+  assert.strictEqual(diverged.lines[0], `diverged ${slice('04')} ${tip(f.a, odd)}`, JSON.stringify(diverged.out));
+});
+
 test('#missing: a scope branch neither the remote nor this machine has stops the call.', () => {
   const f = fixture();
   git(['push', '-q', 'origin', '--delete', BRANCH], f.a);
