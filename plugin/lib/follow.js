@@ -87,7 +87,8 @@ function holdingTrees(cwd, root, names) {
 }
 
 // The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch, as
-// `{ word, stage?, details, tips? }`, `tips` each of the run's remote branches to its tip.
+// `{ word, stage?, details, tips?, judged? }`: `tips` maps each of the run's remote branches to its tip, and `judged` each local
+// one to the tip the comparison read.
 function compare(cwd, root, remote, ledger, published) {
   const scope = path.basename(root);
   const { branch } = published;
@@ -132,10 +133,10 @@ function compare(cwd, root, remote, ledger, published) {
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
   const ownStage = stage !== published.stage && !later;
-  return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips };
+  return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details, tips, judged };
 }
 
-// The verdict on the run as `{ word, stage?, details, tips?, published? }`. A published state that cannot be read, and every
+// The verdict on the run as `{ word, stage?, details, tips?, judged?, published? }`. A published state that cannot be read, and every
 // answer the remote or git did not give, reads `unknown` (INV-0009).
 function judge(cwd, root, remote, ledger, body) {
   const unknown = (reason) => ({ word: 'unknown', stage: printable(reason), details: [] });
@@ -207,23 +208,26 @@ function adoptPublished(root, judged, { stage, lines }, body) {
 }
 
 // Brings each local branch that cannot simply go forward to its remote tip: a slice branch rewritten elsewhere, and a branch
-// whose worktree an earlier call left half moved. The verdict proved that no commit is lost. `git reset --keep` refuses where a
-// file changed since, and a half-moved worktree is judged again right before its files are replaced.
-// Returns false after a branch that did not move.
-function replaceBranches(cwd, root, scope, tips) {
+// whose worktree an earlier call left half moved. The verdict proved that no commit is lost from the tips it judged, `judged`, so
+// a branch that left its judged tip since stays where it is, and one made since is left to `fetch-run`, which judges it itself.
+// `git reset --keep` refuses where a file changed since, and a half-moved worktree is judged again right before its files are
+// replaced. Returns false after a branch that did not move.
+function replaceBranches(cwd, root, scope, tips, judged) {
   const trees = holdingTrees(cwd, root, [...tips.keys()]);
   for (const [name, tip] of tips) {
-    const old = localTip(cwd, name);
-    if (old === null) continue;
+    const old = judged.get(name);
+    if (old === undefined) continue;
     const tree = trees.find((t) => t.branch === name);
     const half = tree !== undefined && onlyHalfMoved(tree, tip, inspect(tree));
     const rewritten = name.startsWith(`slice/${scope}/`) && old !== tip && ancestor(cwd, old, tip) !== true;
     if (!half && !rewritten) continue;
-    if (tree) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
-    else localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
+    if (!tree) localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
+    else if (localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout.trim() === old) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
     // The branch itself says whether it moved (INV-0009).
-    if (localTip(cwd, name) !== tip) {
-      console.log(`blocked ${name} ${tip}\n  git did not move it from ${old}; look for local changes or a leftover index.lock in its worktree, then run the call again`);
+    const now = localTip(cwd, name);
+    if (now !== tip) {
+      const why = now === old ? `git did not move it from ${old}; look for local changes or a leftover index.lock in its worktree` : `it left ${old} for ${now} during the call and stays there`;
+      console.log(`blocked ${name} ${tip}\n  ${why}, then run the call again`);
       process.exitCode = STOP_EXIT;
       return false;
     }
@@ -246,7 +250,7 @@ function verbFollow(cwd, args, body) {
   const ledger = readLines(root);
   if (!hasRunState(body)) return;
   const verdict = judge(cwd, root, remote, ledger, body);
-  const { word, stage, tips, published } = verdict;
+  const { word, stage, tips, judged, published } = verdict;
   if (!apply || !(word === 'behind' || (word === 'over' && stage === 'shipped'))) return show(verdict);
 
   const holder = takeover ? null : otherHolder(root, session);
@@ -254,7 +258,7 @@ function verbFollow(cwd, args, body) {
   checkRun(root);
   const kept = adoptPublished(root, ledger, published, body);
   console.log(`followed ${stage}\n  kept ${kept}`);
-  if (word === 'behind' && replaceBranches(cwd, root, scope, tips)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
+  if (word === 'behind' && replaceBranches(cwd, root, scope, tips, judged)) verbFetchRun(cwd, ['--root', root, '--remote', remote]);
 }
 
 module.exports = { verbFollow };
