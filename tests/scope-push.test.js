@@ -72,10 +72,10 @@ function fixture({ ledger = `# Ledger — push-me\n\n**Stage:** planned\n**Branc
   return { repo, origin, root };
 }
 
-function push(f, extra = [], env = {}) {
+function push(f, extra = [], env = {}, base = 'main') {
   const result = spawnDecided(
     process.execPath,
-    [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', 'main', ...extra],
+    [scopePath, 'push', '--root', f.root, '--remote', 'origin', '--base', base, ...extra],
     // A set `SUPERDEV_PUSH_TIMEOUT_MS` changes nothing: one millisecond would end every healthy call.
     { cwd: f.cwd || f.repo, encoding: 'utf8', env: { ...process.env, SUPERDEV_PUSH_TIMEOUT_MS: '1', ...env } }
   , 'scope.js push');
@@ -259,7 +259,7 @@ test('#base-with-remote-prefix: a base spelled origin/main is asked of the remot
   commit(other, 'theirs.md', 'theirs\n', 'docs: theirs');
   git(['push', '-q', 'origin', BRANCH], other);
   commitHere(f, 'mine.md', 'mine\n');
-  const r = push(f, ['--base', 'origin/main']);
+  const r = push(f, [], {}, 'origin/main');
   assert.strictEqual(r.word, 'refused', r.out + r.err);
   assert.match(r.out, /docs: theirs/);
 });
