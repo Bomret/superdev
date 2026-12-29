@@ -14,6 +14,7 @@ const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js')
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
 const { recordPending, clearPending } = require('./fetch-pending.js');
+const { printable } = require('./printable.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
 // renders the ledger as a single `## Run state` section; `adopt` reverses that, reconstructing a
@@ -168,7 +169,14 @@ function verbAdopt(root, body, shipped) {
   const exists = () => { if (fs.existsSync(ledgerPath(root))) fail(`ledger already exists: ${ledgerPath(root)}`); };
   // A standing ledger refuses before the payload is read; the check repeats inside the hold below, where it decides.
   exists();
-  const lines = adoptLines(root, body, shipped);
+  let lines;
+  try {
+    lines = adoptLines(root, body, shipped);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    // The reason can quote the payload, which others can write.
+    fail(printable(e.message));
+  }
   // A snapshot at `implementing` or later needs the Definition of Done run init wrote from the anchor (triage #4).
   // `--shipped` writes its `dod.md` after the adopt (shipped-run.md's `## Adopting a shipped original`), so it passes.
   if (!shipped && STAGES.indexOf(getHeader(lines, 'Stage')) > STAGES.indexOf('planned')) checkDodWritten(root);

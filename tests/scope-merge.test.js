@@ -188,6 +188,24 @@ test('the base a merge past the covered tip is judged against is the one the lan
   assert.deepStrictEqual(r.err.split('\n').slice(1), [merged]);
 });
 
+test('a landed document that names no base branch reads as main, so a clean merge of the remote main past the covered tip merges', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('- **Base branch:** `main`\n', '') });
+  commitOn(s, 'main', 'm.txt', 'base moves');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+  mergeIn(s, 'refs/remotes/origin/main');
+  const r = merge(s);
+  assert.ok(r.ok, r.err);
+  assert.ok(ran(s));
+});
+
+test('neither an uncovered commit\'s subject nor the host\'s message puts a control or bidirectional character on the terminal', () => {
+  const s = setup();
+  commitOn(s, 'feat/alpha', 'a.txt', 'fix: \u001b[31mby \u009b\u202ehand');
+  assert.match(merge(s).err, /fix: by hand$/);
+  const refused = setup({ mainDoc: doc(scripted(3, 'printf "host \\033[31msaid \\342\\200\\256no\\n"\n')) });
+  assert.match(merge(refused).err, /: host said no$/);
+});
+
 test('a tip whose coverage cannot be judged merges nothing and names the reason', () => {
   // A record one commit back, with a clean base merge past it: covered wherever git answers.
   const behind = () => {

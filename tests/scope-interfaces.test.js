@@ -86,6 +86,12 @@ test('two merged slices rebuild in merge order, whatever the file held, and a se
   assert.deepStrictEqual(f.rebuild(), first);
 });
 
+test('a slice id from a merge message prints without its control and bidirectional characters', () => {
+  const f = fresh();
+  f.merge('odd', sliceMessage('0\u001b[31m\u009b\u202e1', []));
+  assert.deepStrictEqual(f.printed().map(noRange), ['merged 01']);
+});
+
 test('a base merge, another scope\'s merge, and a merge without a block add no section, and each slice merge prints', () => {
   const f = fresh();
   f.slice('01', ['- `a(x)` reads x']);

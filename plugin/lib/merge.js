@@ -24,6 +24,7 @@ const { readConfigDoc } = require('./config-doc.js');
 const { parseBase } = require('./config.js');
 const { parseRemote } = require('./remote.js');
 const { judge } = require('./covered-tip.js');
+const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
@@ -32,7 +33,8 @@ const REFUSED = 2;
 const SCRIPT_BOUND_MS = 300000;
 const OUTPUT_BOUND = 16 * 1024 * 1024;
 const refuse = (msg) => fail(`merge: ${msg}`, { exitCode: REFUSED });
-const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+// The script's output holds the host's own text (INV-0216).
+const oneLine = (text) => printable(text.replace(/\s+/g, ' ')).trim();
 
 // The text of the first `sh` fence of the document's `## Merge` section, or null where the section or the fence is absent or the
 // fence is unterminated. A heading or fence shown inside another fence is no section start or end.
@@ -130,8 +132,9 @@ function verbMerge(cwd, root, args) {
   if (title.includes('\0')) refuse('the title holds a NUL byte');
 
   // The commit judged is the one the script is pinned to, so a branch that moves meanwhile lands nothing unjudged. No consent kind passes this.
-  // The base ref is the one ship's covered-tip gate names: the `Base branch:` value on the remote, an absent one reading as `main`. It is read from
-  // the landed document, so neither the scope tip nor an edited working copy chooses which merges count as merges of base.
+  // The base ref comes from the landed document's `Base branch:` value, an absent one reading as `main`, so neither the scope tip nor an edited
+  // working copy chooses which merges count as merges of base. Ship's covered-tip gate reads the working copy's value, so the two refs differ only
+  // while a changed value has not landed.
   const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${parseBase(landedDoc) || 'main'}`);
   if (!coverage.covered) {
     const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;

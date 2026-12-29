@@ -15,6 +15,7 @@ const { localRead, refuseKilled } = require('./git-spawn.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { ancestor } = require('./slice-merge.js');
+const { printable } = require('./printable.js');
 
 const OPEN = 'Interfaces decided:';
 const CLOSE = 'End of interfaces.';
@@ -89,12 +90,12 @@ function verbInterfaces(cwd, root, base) {
     const slice = landed(cwd, commit);
     if (!slice) continue;
     const { id, range } = slice;
-    if (commit.unclosed) console.error(`interfaces: slice ${id}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
+    if (commit.unclosed) console.error(`interfaces: slice ${printable(id)}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
     slices.set(id, { range, block: commit.block.length ? commit.block : slices.get(id)?.block || [] });
   }
   const text = [`# Interfaces — ${scope}`, ...[...slices].filter(([, { block }]) => block.length).map(([id, { block }]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
-  for (const [id, { range }] of slices) console.log(`merged ${id} ${range}`);
+  for (const [id, { range }] of slices) console.log(`merged ${printable(id)} ${range}`);
 }
 
 module.exports = { verbInterfaces, WIP_LINE, isWorkInProgress };

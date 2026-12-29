@@ -10,6 +10,7 @@ const { withRunLock } = require('./run-digest.js');
 const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
+const { printable } = require('./printable.js');
 
 // The record: one full commit, 40 or 64 hex.
 const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -85,7 +86,7 @@ function judgeFrom(cwd, recorded, target, base) {
     if (remerge.out.trim()) broke.push(c);
   }
   if (!broke.length) return { covered: recorded, tip };
-  return uncovered('commits', broke.map((c) => `${c.sha} ${c.subject}`));
+  return uncovered('commits', broke.map((c) => `${c.sha} ${printable(c.subject)}`));
 }
 
 // `covered check`: prints `covered <recorded sha>`, or `uncovered <reason>` and one line per commit that broke coverage.
