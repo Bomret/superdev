@@ -789,6 +789,24 @@ test('dod-line: --prefix-file edits the one line whose criterion begins with its
   assert.ok(!r.ok && r.err.includes('--prefix-file'), 'neither form refuses naming both: ' + r.err);
 });
 
+test('dod-line: a beginning that fits several lines is refused naming each, control characters removed, and nothing is written; a line with two readings counts once.', () => {
+  const note = writeTag('seen');
+  const args = ['dod-line', '--prefix-file', writeTag('the widget'), '--verdict', 'met', '--note-file', note];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-several-'));
+  made.push(root);
+  const body = '- [ ] the widget renders — 01\n- [ ] the \u001b[31mgadget spins\n- [ ] the widget \u001b[31mspins — 02\n';
+  fs.writeFileSync(path.join(root, 'dod.md'), body);
+  r = rawCall([...args, '--root', root]);
+  assert.ok(!r.ok, 'two lines fit');
+  assert.ok(r.err.startsWith('2 checklist lines'), r.err);
+  assert.ok(r.err.includes('\n  - [ ] the widget renders — 01\n  - [ ] the widget spins — 02'), r.err);
+  assert.ok(!r.err.includes('\u001b'), r.err);
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), body);
+
+  r = rawCall(['dod-line', '--prefix-file', writeTag('Retries'), '--verdict', 'met', '--note-file', note], '- [ ] Retries capped — 3');
+  assert.strictEqual(r.out, '- [x] Retries capped — 3 — met: seen', r.err);
+});
+
 test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
   const ok = writeTag('x');
   const gone = path.join(fileDir, 'no-such-file');

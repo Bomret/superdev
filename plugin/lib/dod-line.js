@@ -11,6 +11,7 @@ const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { helpText } = require('./usage.js');
+const { printable } = require('./printable.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
 // → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
@@ -185,6 +186,9 @@ function dodCriterionLines(text, source, verb) {
   return masked.slice(range ? range.start : 0, range ? range.end : masked.length).filter((l) => DOD_LINE_RE.test(l));
 }
 
+// Store or caller text as a message on stderr shows it: one line, with no control character (INV-0216).
+const shown = (text) => printable(collapseWhitespace(text));
+
 // The core: find the one non-fenced checklist line whose criterion equals `match.text`, or begins with it where
 // `match.prefix` is set, once both sides collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
@@ -216,9 +220,10 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
     const reading = readings.find((r) => fits(r.criterion) && tagOk(r));
     if (reading) hits.push({ index: i, reading });
   }
-  if (hits.length === 0) fail(`no checklist line matches criterion "${match.text}"`);
+  if (hits.length === 0) fail(`no checklist line matches criterion "${shown(match.text)}"`);
   if (hits.length > 1) {
-    fail(`${hits.length} checklist lines match criterion "${match.text}" — which one to edit cannot be resolved`);
+    const named = hits.map((h) => `\n  ${shown(lines[h.index])}`).join('');
+    fail(`${hits.length} checklist lines match criterion "${shown(match.text)}" — which one to edit cannot be resolved:${named}`);
   }
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
