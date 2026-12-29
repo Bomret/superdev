@@ -21,8 +21,9 @@ const REMERGE_MIN = [2, 36];
 // through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
 // merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
 // bound, or is ended by a signal reads `git-failed`, never covered (INV-0009). Nothing is fetched.
-function judge(cwd, lines, target, base) {
-  const raw = getHeader(lines, 'Covered');
+// The record is read from the ledger of `root`. `covered check`, `covered advance`, and `scope.js merge` share this verdict.
+function judge(cwd, root, target, base) {
+  const raw = getHeader(readLines(root), 'Covered');
   if (raw === null) return { reason: 'no-record', commits: [] };
   const rec = raw.match(RECORD_RE);
   if (!rec) return { reason: 'unreadable-record', commits: [] };
@@ -90,7 +91,7 @@ function judgeFrom(cwd, recorded, target, base) {
 // `covered check`: prints `covered <recorded sha>`, or `uncovered <reason>` and one line per commit that broke coverage.
 // Writes nothing.
 function verbCoveredCheck(cwd, root, target, base) {
-  const v = judge(cwd, readLines(root), target, base);
+  const v = judge(cwd, root, target, base);
   console.log(v.covered ? `covered ${v.covered}` : [`uncovered ${v.reason}`, ...v.commits].join('\n'));
 }
 
@@ -131,7 +132,7 @@ function verbCoveredSet(cwd, root, branch, tip) {
 // returns the recorded commit when the ledger changed, else null.
 function verbCoveredAdvance(cwd, root, start, branch, base) {
   const say = (line) => console.log(`covered advance: ${line}`);
-  const v = judge(cwd, readLines(root), { sha: start }, base);
+  const v = judge(cwd, root, { sha: start }, base);
   if (!v.covered) {
     say(`not recorded start-uncovered ${v.reason}`);
     return null;
@@ -155,4 +156,4 @@ function verbCoveredAdvance(cwd, root, start, branch, base) {
   return changed ? branchTip : null;
 }
 
-module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judgeFrom, RECORD_RE };
+module.exports = { verbCoveredSet, verbCoveredAdvance, verbCoveredCheck, judge, judgeFrom, RECORD_RE };

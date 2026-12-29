@@ -50,7 +50,8 @@ const step = (op, name) => op === 'consent'
 const CARRIED = [['set', 'submit'], ['clear'], ['set', 'ship'], ['block', 'ship']];
 
 // A copy of the fixture on `main` with a run root for the scope `alpha`: a ledger naming the branch and the pull request, and
-// a trace sealed by its digest that holds `events` (carried consent by default). `mainDoc` replaces main's document text.
+// a trace sealed by its digest that holds `events` (carried consent by default). The ledger records the scope tip as the covered
+// tip. `mainDoc` replaces main's document text.
 function setup({ events = CARRIED, mainDoc } = {}) {
   const cwd = copyFixture(fixture(), 'scope-merge-');
   checkouts.push(cwd);
@@ -61,12 +62,12 @@ function setup({ events = CARRIED, mainDoc } = {}) {
   }
   const root = path.join(cwd, '.superdev', 'scopes', 'alpha');
   fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger — alpha\n\n**Stage:** submitted\n**Branch:** feat/alpha\n**PR:** #7\n');
+  const tip = git(cwd, 'rev-parse', 'refs/heads/feat/alpha');
+  fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — alpha\n\n**Stage:** submitted\n**Branch:** feat/alpha\n**PR:** #7\n**Covered:** ${tip}\n`);
   const bytes = Buffer.from(events.map((e) => step(...e)).join(''), 'utf8');
   fs.writeFileSync(tracePath(root), bytes);
   const state = { size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ journal: state }) + '\n');
-  const tip = git(cwd, 'rev-parse', 'feat/alpha');
   const titleFile = path.join(cwd, '.superdev', 'title.txt');
   const write = (title) => fs.writeFileSync(titleFile, title + '\n');
   write('feat(alpha): the title');
@@ -83,6 +84,73 @@ const withSteerFile = (text, fn) => {
   process.env.SUPERDEV_STEER_FILE = file;
   try { return fn(); } finally { delete process.env.SUPERDEV_STEER_FILE; }
 };
+
+// A commit on `branch` that adds `file`. It returns `<sha> <subject>`, and `s.tip` is the scope branch's new tip where it moved.
+function commitOn(s, branch, file, subject) {
+  git(s.cwd, 'checkout', '-q', '-B', branch, `refs/heads/${branch}`);
+  fs.writeFileSync(path.join(s.cwd, file), `${subject}\n`);
+  git(s.cwd, 'add', file);
+  git(s.cwd, 'commit', '-q', '-m', subject);
+  return settle(s);
+}
+// A merge of `ref` into the scope branch, named the same way.
+function mergeIn(s, ref) {
+  git(s.cwd, 'checkout', '-q', 'feat/alpha');
+  git(s.cwd, 'merge', '-q', '--no-ff', '-m', `merge ${ref}`, ref);
+  return settle(s);
+}
+function settle(s) {
+  const made = git(s.cwd, 'log', '-1', '--format=%H %s');
+  git(s.cwd, 'checkout', '-q', 'main');
+  s.tip = git(s.cwd, 'rev-parse', 'refs/heads/feat/alpha');
+  return made;
+}
+const editLedger = (s, from, to) => {
+  const ledger = path.join(s.root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace(from, to));
+};
+const COVERED_LINE = /^\*\*Covered:\*\* .*\n/m;
+// Runs `fn` with a `git` first on PATH that runs `line` before it hands the call to the real git.
+const realGit = cp.execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+function withGit(line, fn) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-git-'));
+  dirs.push(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\n${line}\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+  try { return fn(); } finally { process.env.PATH = PATH; }
+}
+// The refusal of an uncovered tip: exit 2, the script not run, no merge start in the trace, and the scope review named.
+function assertUncovered(s, r, label) {
+  assert.strictEqual(r.ok, false, label);
+  assert.strictEqual(r.exitCode, 2, `${label}: ${r.err}`);
+  assert.match(r.err, /^merge: .*nothing merged.*\/superdev:review alpha/, label);
+  assert.strictEqual(ran(s), false, label);
+  assert.doesNotMatch(fs.readFileSync(tracePath(s.root), 'utf8'), /"merging"/, label);
+}
+
+test('a tip holding commits no review covered merges nothing and names each of them, a work-in-progress commit included', () => {
+  const s = setup();
+  const commits = [commitOn(s, 'feat/alpha', 'a.txt', 'fix: by hand'), commitOn(s, 'feat/alpha', 'b.txt', 'wip: stopped here')];
+  const r = merge(s);
+  assertUncovered(s, r, 'two commits past the record');
+  assert.deepStrictEqual(r.err.split('\n').slice(1), commits);
+});
+
+test('a tag of the scope branch\'s name changes neither which commit merges nor which one is judged', () => {
+  const s = setup();
+  git(s.cwd, 'tag', 'feat/alpha', 'main');
+  assert.ok(merge(s).ok);
+  assert.strictEqual(fs.readFileSync(s.argsOut, 'utf8').split('\n')[1], s.tip);
+  const moved = setup();
+  const covered = moved.tip;
+  commitOn(moved, 'feat/alpha', 'a.txt', 'fix: by hand');
+  git(moved.cwd, 'tag', 'feat/alpha', covered);
+  const r = merge(moved, { sha: covered });
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /local tip/);
+  assert.strictEqual(ran(moved), false);
+});
 
 test('no recorded consent refuses with exit 2, names /superdev:ship <scope>, and runs nothing', () => {
   const s = setup({ events: [] });

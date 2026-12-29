@@ -1,7 +1,7 @@
 'use strict';
 
 // merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it refuses
-// a run that is not at `submitted` or is under a conductor's stop. It reads the operator's consent for the scope as its last check. It marks
+// a run that is not at `submitted` or is under a conductor's stop. It refuses a tip `covered-tip.js` reads as uncovered (ADR 0354, INV-0215). It reads the operator's consent for the scope as its last check. It marks
 // in the run trace that its script starts (`merging`), and that an exit surely merged nothing (`unmerged`). It runs the pinned-merge script of the base branch's
 // (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
 // `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
@@ -22,6 +22,7 @@ const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { parseRemote } = require('./remote.js');
+const { judge } = require('./covered-tip.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
@@ -124,6 +125,13 @@ function verbMerge(cwd, root, args) {
   let title;
   try { title = fs.readFileSync(path.resolve(cwd, drivePath(titleFile)), 'utf8').replace(/\r?\n$/, ''); } catch { refuse(`--title-file "${titleFile}" cannot be read`); }
   if (title.includes('\0')) refuse('the title holds a NUL byte');
+
+  // The commit judged is the one the script is pinned to, so a branch that moves meanwhile lands nothing unjudged. No consent kind passes this.
+  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${base}`);
+  if (!coverage.covered) {
+    const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;
+    refuse([`the tip ${sha} of ${branch} ${why}; nothing merged. Run /superdev:review ${scope}`, ...coverage.commits].join('\n'));
+  }
 
   // The consent read and the mark that the script starts share one hold of the run lock, which a withdrawal takes too. A withdrawal that lands
   // before the read makes this refuse. One that lands after the mark says that the merge may have landed.
