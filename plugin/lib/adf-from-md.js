@@ -68,7 +68,7 @@ function destination(src, at) {
     const from = j;
     let depth = 0;
     for (; j < src.length && !/\s/.test(src[j]); j += 1) {
-      if (src[j] === '\\') j += 1;
+      if (src[j] === '\\' && !/\s/.test(src[j + 1] || '')) j += 1;
       else if (src[j] === '(') {
         if ((depth += 1) > MAX_PARENS) return null;
       } else if (src[j] === ')') {
@@ -83,7 +83,7 @@ function destination(src, at) {
   if (src[j] === '"' || src[j] === "'") {
     const close = src.indexOf(src[j], j + 1);
     if (close < 0) return null;
-    title = src.slice(j + 1, close);
+    title = src.slice(j + 1, close).replace(/\n/g, ' ');
     j = close + 1;
     skipSpaces();
   }
@@ -133,8 +133,19 @@ function tokenize(src) {
     } else if (c === '\\' && ESCAPABLE.test(src[i + 1] || '')) {
       text(src[i + 1]);
       i += 2;
-    } else if (c === '\n') {
+    } else if (c === '\\' && src[i + 1] === '\n') {
       tokens.push({ t: 'break' });
+      i += 2;
+    } else if (c === '\n') {
+      // Two trailing spaces break the line. Any other line end reads as a space.
+      const last = tokens[tokens.length - 1];
+      let hard = false;
+      if (last?.t === 'text') {
+        hard = last.text.endsWith('  ');
+        last.text = last.text.trimEnd();
+      }
+      if (hard) tokens.push({ t: 'break' });
+      else text(' ');
       i += 1;
     } else if (c === '`') {
       const n = runLength(i);
@@ -161,10 +172,13 @@ function tokenize(src) {
     } else if (c === ']' && brackets.length) {
       const opener = brackets.pop();
       const to = src[i + 1] === '(' && destination(src, i + 1);
-      if (!to) {
+      const linked = to && !opener.image && SAFE_URL.test(to.url);
+      // A link needs text to sit on.
+      const bare = linked && !tokens.slice(opener.at + 1).some((token) => token.t !== 'break' && token.text !== '');
+      if (!to || bare) {
         text(']');
         i += 1;
-      } else if (!opener.image && SAFE_URL.test(to.url) && tokens.length > opener.at + 1) {
+      } else if (linked) {
         const children = tokens.splice(opener.at).slice(1);
         tokens.push({ t: 'link', children, attrs: { href: to.url, ...(to.title ? { title: to.title } : {}) } });
         // A link holds no link.
@@ -173,7 +187,7 @@ function tokenize(src) {
       } else {
         // An image, or a link this document cannot hold: its source stays as written.
         tokens.length = opener.at;
-        text(src.slice(opener.pos, to.end));
+        text(src.slice(opener.pos, to.end).replace(/\n/g, ' '));
         i = to.end;
       }
     } else if (c === '*' || c === '_' || c === '~') {
@@ -407,16 +421,9 @@ function listBlock(lines, at, depth) {
 function paragraphBlock(lines, at, depth) {
   let end = at + 1;
   while (end < lines.length && !interrupts(lines[end], lines[end + 1], depth)) end += 1;
-  const source = lines.slice(at, end).map((raw, i, all) => {
-    const line = raw.trimStart();
-    if (i === all.length - 1) return line.trimEnd();
-    let slashes = 0;
-    while (line[line.length - 1 - slashes] === '\\') slashes += 1;
-    // Two trailing spaces or a trailing backslash break the line.
-    if (slashes % 2) return `${line.slice(0, -1)}\n`;
-    return line.endsWith('  ') ? `${line.trimEnd()}\n` : `${line.trimEnd()} `;
-  });
-  return { node: block('paragraph', inline(source.join(''))), next: end };
+  // The line ends stay, for the tokenizer to read them as spaces or hard breaks.
+  const source = lines.slice(at, end).map((line) => line.trimStart());
+  return { node: block('paragraph', inline(source.join('\n').trimEnd())), next: end };
 }
 
 function parseBlocks(lines, depth) {

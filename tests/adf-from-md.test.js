@@ -209,3 +209,12 @@ test('Code keeps its tabs and leading spaces, in a list item and under an indent
   assert.strictEqual(codeOf('- a\n\n  - ```\n   y\n    ```'), ' y');
   assert.strictEqual(codeOf('-\t```\n\t\tz\n\t```'), '\tz');
 });
+
+test('A backslash before a line end stays in a code span and in literal text, and a link with no text stays literal.', () => {
+  assert.deepStrictEqual(body('`a \\\nb`'), [p(t('a \\ b', 'code'))]);
+  assert.deepStrictEqual(body('![a\\\nb](u)'), [p('![a\\ b](u)')]);
+  assert.strictEqual(textOf(body('[  \n](https://x.test)')[0]), '[\n](https://x.test)');
+  assert.deepStrictEqual(body('a\\\nb  \nc \\\\\nd [e](https://x.test/\\\nf)'), [
+    p('a', { type: 'hardBreak' }, 'b', { type: 'hardBreak' }, 'c \\ d [e](https://x.test/', { type: 'hardBreak' }, 'f)'),
+  ]);
+});
