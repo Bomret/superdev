@@ -236,14 +236,14 @@ function listLines(node, depth, context) {
       const [first = line(''), ...rest] = isCode(lines[0]) ? [line(''), ...lines] : lines;
       lines = [line(`${label} ${first.text}`.trimEnd()), ...rest];
     } else if (node.type === 'taskList') {
-      lines = null;
       for (const l of listLines(item, depth + 1, context)) out.push(indented(l, 2));
+      continue;
     } else {
       if (node.type === 'orderedList') marker = `${number++}. `;
       const children = list(item.content);
       lines = joined(children.map((child) => blockLines(child, depth + 1, context)), (block) => /^(?:- |\d+\. )/.test(block[0].text) && !block[0].literal);
     }
-    if (lines) for (const l of itemLines(lines, marker)) out.push(l);
+    for (const l of itemLines(lines, marker)) out.push(l);
   }
   return out;
 }

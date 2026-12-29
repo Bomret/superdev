@@ -31,12 +31,12 @@ function mergeDod(base, other) {
   const asWritten = new Map();
   for (const t of theirLines) asWritten.set(t.exact, [...(asWritten.get(t.exact) || []), t]);
   // Base lines written alike share the one line of `other` written as they are.
-  const exact = new Map(own.flat().filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
+  const mine = own.flat();
+  const exact = new Map(mine.filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
   const taken = new Set(exact.values());
-  const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), own.flat().filter((a) => !exact.has(a)));
-  const textOf = (c) => c.text;
-  const once = (items, text) => items.filter((c) => textOf(c) === text).length === 1;
-  const across = [...rest.partner].filter(([a, t]) => a.key === t.key || (once(own.flat(), textOf(a)) && once(theirLines, textOf(a))));
+  const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), mine.filter((a) => !exact.has(a)));
+  const once = (items, text) => items.filter((c) => c.text === text).length === 1;
+  const across = [...rest.partner].filter(([a, t]) => a.key === t.key || (once(mine, a.text) && once(theirLines, a.text)));
   const partner = new Map([...exact, ...across]);
   let kept = 0;
   const merged = lines.map((line, i) => {

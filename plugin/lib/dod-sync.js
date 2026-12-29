@@ -6,12 +6,12 @@
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption, takeSwitch } = require('./options.js');
-const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, judgeAdfLine, collapseWhitespace, ADF_DOD_HEADING_RE, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
+const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, adfDodLines, judgeAdfLine, shown, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
-const { printable, visible } = require('./printable.js');
-const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines } = require('./adf-paragraph.js');
+const { visible } = require('./printable.js');
+const { parseAdf, isAdfDocument } = require('./adf-paragraph.js');
 
 // An anchor body (domain shape): `lines`, the texts of its `## Definition of Done` section, or of the whole body where it
 // has none; `judge(i, reading, label, note)`, which rewrites line `i`; and `print()`, the body as it then reads. Judge the
@@ -35,7 +35,7 @@ function markdownBody(raw, scrub) {
 
 function adfBody(raw, scrub) {
   const doc = parseAdf(raw, 'dod-sync');
-  const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
+  const lines = adfDodLines(doc);
   return {
     lines: lines.map((l) => l.text),
     judge: (i, reading, label, note) => judgeAdfLine(lines[i], reading, label, scrub(note)),
@@ -67,7 +67,7 @@ function prepareDodSync(args) {
     const { partner, ambiguous } = pairCriteria(dod, anchor, component);
     const reports = [];
     // Anchor text is store data: printed as one line with no control character (INV-0216).
-    const report = (what, c) => reports.push(`dod-sync: ${what}\t${visible(c.tag)}\t${printable(collapseWhitespace(c.label))}\n`);
+    const report = (what, c) => reports.push(`dod-sync: ${what}\t${visible(c.tag)}\t${shown(c.label)}\n`);
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     // What a dod.md line's report names: the text, and with a component the tag too, which must match there.

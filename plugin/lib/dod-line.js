@@ -282,9 +282,13 @@ function judgeAdfLine({ paragraph, from, text }, { prefix, criterion, tag }, lab
   replaceRange(paragraph, from + prefix.length + 1, from + prefix.length + 2, markerOf(label));
 }
 
+// The lines an ADF body's checklist is read from: those of its `## Definition of Done` section, or of the whole document
+// where it has none.
+const adfDodLines = (doc) => paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
+
 // The same edit on an ADF document, on the one matched line.
 function transformAdfDod(doc, match, verdict, note, tagMatch) {
-  const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
+  const lines = adfDodLines(doc);
   const texts = lines.map((l) => l.text);
   const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
   const { label } = DOD_VERDICTS[verdict];
@@ -402,5 +406,5 @@ const DOD_EMPTY_NOTE_RE = new RegExp(` — ${DOD_NOTE_VERDICT_RE}: \\s*$`);
 
 module.exports = {
   prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, shown, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, shown, adfDodLines, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, QUALIFIED_TAG_RE,
 };
