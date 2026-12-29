@@ -19,41 +19,50 @@ and stops.
 
 **Decision.**
 
-1. The main session makes a **Handover push** when an implementer returns, after each slice lands, and when implement or
-   a review or document step ends or stops. It covers the scope branch, every open slice branch, and the integration branch. Submit-pr and ship keep
-   their own pushes, and no other agent pushes.
+1. The main session makes a **Handover push** when an implementer returns and after each slice lands. It also makes one
+   when implement, a review step, or a document step ends or stops. The push covers the scope branch, every open slice
+   branch, and the integration branch. Submit-pr and ship keep their own pushes, and no other agent pushes.
 2. The push goes to the scope branch also while its pull request is open. `scope.js merge` refuses an uncovered tip.
-3. A slice branch is pushed under a lease on a tip this machine pushed or set out to push, or fetched and then built
-   on, a record superdev keeps itself. The local tip is recorded before the first network call, so a tip the operator
-   pushes by hand after a failed handover stays this machine's own. A fetch alone makes no tip known. A fetch the operator or a tool runs moves the remote-tracking ref, so that ref proves nothing about what this
-   machine has seen.
+3. A slice branch is pushed under a lease on a tip from a record superdev keeps itself. The record holds each tip this
+   machine pushed or set out to push, or fetched and then built on. superdev records the local tip before the first
+   network call. A tip the operator pushes by hand after a failed handover therefore stays this machine's own. A fetch
+   alone makes no tip known. A fetch the operator or a tool runs moves the remote-tracking ref, so that ref proves
+   nothing about what this machine has seen.
 4. All branches of one handover share one time bound. After a timeout or an unreachable remote, the step pushes once
    more at its end and not before.
 5. A stop commits the run's uncommitted changes as work in progress and pushes them. A stop ordered through the
    conductor commits and pushes nothing.
 6. A resume takes the merged slices from the branch where the published rows are older. A machine with an older local
    record follows the remote when it holds no work of its own, and stops otherwise.
-   On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own, because a
-   push by hand or by ship records nothing. Content alone does not say so, because a tip that takes the branch's work
-   back equals an earlier state of it. A tip past base is held only where it changes something since the fork point, and where the newest base
-   commit that holds it also holds the change from each first-parent commit of the branch to it, a tip confirmed on
-   record included. An unpushed commit that takes part of the branch's work back then still stops the run. That test
-   needs git 2.40 for a branch with more than one commit past base. The delete of a branch this machine holds no local
-   branch of takes it too, on the operator's yes.
-   A branch the remote held and holds no more is not put back unless this
-   machine deleted it.
+
+   On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own. The reason is
+   that a push by hand or by ship records nothing. Content alone does not say so, because a tip that takes the branch's
+   work back equals an earlier state of it.
+
+   A tip past base is held only where two conditions are true. The tip changes something since the fork point. The
+   newest base commit that holds the tip also holds the change from each first-parent commit of the branch to the tip. A
+   tip confirmed on record counts as such a commit. An unpushed commit that takes part of the branch's work back then
+   still stops the run.
+
+   That test needs git 2.40 for a branch with more than one commit past base, or with a different tip confirmed on
+   record. The delete of a branch this machine holds no local branch of takes the test too, on the operator's yes.
+
+   A branch the remote held and holds no more is not put back unless this machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
-   confirm, because a later run of the same scope name would take it for its own started work.
+   confirm. A later run of the same scope name would otherwise take it for its own started work.
 8. A push replaces a remote scope or integration tip in two cases. This machine's record says that it pushed the tip, or
-   fetched and built on it, and base holds its content. Or the remote's own base has the tip in its history. The push alone takes this rule,
-   because it can drop another machine's commit with nobody asked. The test of point 6 does not suffice for it: once base
-   holds a part of the branch, a tip that takes back work base never had passes that test. After a squash merge, a
-   machine with no record of the branch's last commit is therefore refused, and a person deletes or renames the branch the host kept. A push that writes
-   no record ends in the same refusal: a push by hand, the pushes of submit-pr and ship, and a scope or integration push
-   its bound cut off. When a new run takes a finished run's scope name, the record keeps the scope and integration tip as
-   tips a push may replace. It does not keep them as tips the remote is expected to hold, because the host can have deleted
-   the branch. The record is one of the run's local files. It goes with them when the prune after a close, an abandon, or
-   a discard removes them, and a later run of the name is then refused where the host kept the branch.
+   fetched and built on it, and base holds its content. Or the remote's own base has the tip in its history. The push
+   alone takes this rule, because it can drop another machine's commit with nobody asked. The test of point 6 does not
+   suffice for it. Once base holds a part of the branch, a tip that takes back work base never had passes that test.
+
+   After a squash merge, a machine with no record of the branch's last commit is therefore refused, and a person deletes
+   or renames the branch the host kept. A push that writes no record ends in the same refusal: a push by hand, the
+   pushes of submit-pr and ship, and a scope or integration push its bound cut off.
+
+   When a new run takes a finished run's scope name, the record keeps the scope and integration tip as tips a push may
+   replace. It does not keep them as tips the remote is expected to hold, because the host can have deleted the branch.
+   The record is one of the run's local files. It goes with them when the prune after a close, an abandon, or a discard
+   removes them. A later run of the name is then refused where the host kept the branch.
 
 **Considered options.**
 

@@ -447,10 +447,10 @@ No line `push`, `handover`, `branch delete`, or `prototype push` prints shows a 
 (ADR 0354, INV-0169). It is no git ref, so a fetch the operator or a tool runs changes nothing in it. `lib/push-record.js`'s header states
 its keys, and only that module writes it: `recordTips`, `recordConfirmed`, `recordScopePush`, `recordDeleted`, and `carryOver`. `knownTips`,
 `confirmedTips`, and `expectedTip` read it. `init` over a `closed` ledger calls `carryOver`. That call drops the slice tips and keeps the scope and
-integration tips as tips a push of the new run may replace. It also deletes `fetch-pending`. A record that cannot be cleared stops `init`.
+integration tips as tips a push of the new run may replace. `init` then deletes `fetch-pending` itself. A record that cannot be cleared stops `init`.
 
-**A remote branch and a base spelling.** `lib/remote-ref.js` holds the reader `push`, `handover`, and the containment test share for a remote branch by its own full ref, and the one
-judge of how a base is spelled (ADR 0354). `readRemoteTip` takes the tip from `ls-remote`'s own output, fetches its commits where this
+**A remote branch and a base spelling.** `lib/remote-ref.js` holds the reader `push`, `handover`, and the containment test share for a
+remote branch by its own full ref. It also holds the one judge of how a base is spelled (ADR 0354). `readRemoteTip` takes the tip from `ls-remote`'s own output, fetches its commits where this
 machine lacks them, and moves no remote-tracking ref. `boundedNetwork` is the one time bound its calls share. `sameBranch` is the one comparison of a branch
 with base: it drops `refs/heads/`, `heads/`, and a remote's prefix, and ignores letter case. `baseRef` gives the full ref a base spelling
 names. `typedBase` does the same for a verb whose base may also be a commit: a base names the branch, never a tag of its name.
@@ -462,8 +462,8 @@ that such a base is a commit, which `open` and `contained` never refetch. `confi
 `integration/<scope>`, and each open slice branch that holds a commit of its own, in one call (ADR 0354, INV-0087). `references/scope-branch.md`'s
 `## The handover` states when the main session calls it. The scope and integration branch take the push mode of `push`. A slice branch takes a
 fast-forward, or a lease on a tip the record of pushed tips knows. One branch's failure keeps no other from its push. After the
-pushes, the verb deletes the remote branch of each landed slice whose merge a scope or integration tip it pushed holds, as
-`lib/slice-merge.js`'s `sliceMerged` judges it (INV-0204). All network calls share one bound, `code-host.pushTimeoutMs`. After a `timed-out` or `unreachable`
+pushes, the verb deletes the remote branch of each landed slice whose merge a scope or integration tip it pushed holds.
+`lib/slice-merge.js`'s `sliceMerged` judges that (INV-0204). All network calls share one bound, `code-host.pushTimeoutMs`. After a `timed-out` or `unreachable`
 outcome, `<run-root>/handover-skipped` makes the later calls print `skipped` and start no network call. The `--final` call
 and `step set` clear that file. A `shipped` or `closed` run and a repository with no remote print `nothing <reason>`. The verb
 never pushes base and passes no hook bypass. The header of `plugin/lib/handover.js` lists the outcome words, `remote-gone` among them. It exits 0 when every
@@ -471,7 +471,7 @@ branch was pushed or none had to be, 5 when some were, and 3 when none was. `tes
 
 `fetch-run --root <run-root> --remote <remote>` brings an adopted run's scope, integration, and slice branches to this machine
 (ADR 0354). It judges every branch before it writes the first, so a failed listing or fetch and a diverged branch change nothing. It creates a missing branch, and fast-forwards an older one together
-with its worktree. It changes no ledger row. `adopt` and `follow --apply` write the empty file `<run-root>/fetch-pending`, and a
+with its worktree. It changes no ledger row. `adopt` and `follow --apply` write the empty file `<run-root>/fetch-pending`. A
 `fetch-run` that exits 0 removes it, so a later start knows of a fetch that did not finish. `fetch-run --first-start` needs no ledger and writes
 nothing. It names each slice and integration branch the remote already holds under the scope's name. The outcome words are in the header of
 `plugin/lib/fetch-run.js`, and `tests/scope-fetch-run.test.js` holds the cases.

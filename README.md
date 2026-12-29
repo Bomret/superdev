@@ -233,10 +233,12 @@ Know these effects before you start a run:
   commit, but superdev does not guard a merge that a person or an auto-merge makes on the host. Only the host's
   branch protection can prevent that merge.
 
-A host can keep the branch of an earlier feature after a squash merge. superdev keeps a record of the commits it pushed
-from this machine, and the record goes when a finished run's local files are removed. When you reuse the feature's name
-and the last commit of that branch is not on the record, superdev refuses the push and lists the branch's commits. If
-you need none of them, delete or rename the branch on the host, and run the printed `git push` command.
+A host can keep the branch of an earlier feature after a squash merge. superdev keeps a record of the branch commits
+that it pushed or fetched on this machine. The record goes when a finished run's local files are removed.
+
+When you reuse the feature's name, superdev looks for the last commit of that branch on the record. If the commit is not
+there, superdev refuses the push and lists the branch's commits. If you need none of them, delete or rename the branch on
+the host. Then run the printed `git push` command.
 
 A push that fails stops nothing. The step's report names the branch, the reason, and the `git push` command to run by
 hand. After a timeout or an unreachable remote, superdev waits until the step ends, and then tries once more. The key
@@ -248,7 +250,7 @@ as `remote-gone`. To restore it, run the `git push` command of the report.
 
 **To continue a run on another machine:**
 
-1. Stop the run on the first machine, and let the step end. The stop commits the unfinished changes, pushes the branches,
+1. Stop the run on the first machine. Let the step end. The stop commits the unfinished changes, pushes the branches,
    and publishes the run state on the scope anchor.
 2. On the other machine, open a clone of the repository.
 3. Run `/superdev:implement <anchor reference>`.
@@ -264,11 +266,11 @@ approval, a review result for the merge, and a passed test from before the move 
 
 superdev stops before it changes or starts a slice in these cases:
 
-- The machine is new to the run, or its move to the newer state was interrupted, and the remote does not answer or a fetch
-  fails. Run the command again when the remote is available. In all other cases, a machine that already has the run
-  reports the failure and continues with its own state.
+- The remote does not answer, or a fetch fails. This case applies to a machine that is new to the run, or whose move to
+  the newer state was interrupted. Run the command again when the remote is available. In all other cases, a machine that
+  already has the run reports the failure and continues with its own state.
 - The remote has newer work, and this machine has commits that the remote does not have, or uncommitted changes. superdev
-  names both sides. Decide which work to keep, and then run the command again.
+  names both sides. Decide which work to keep. Then run the command again.
 - Another machine closed the run.
 
 A crash loses the work since the last push: the changes that were not committed, and the commits that were not pushed.
@@ -276,9 +278,9 @@ A crash loses the work since the last push: the changes that were not committed,
 The run state needs a slice store that can carry it. With a store that cannot, superdev still pushes the branches, but
 you cannot resume the run on another machine.
 
-A new run stops before its first slice if the remote already has slice branches with the name of its scope. superdev
-names each branch and the command that deletes it. Such a branch is left from an earlier run, or it belongs to a run on
-another machine. Delete it only if nobody needs its commits.
+A new run stops before its first slice if the remote already has a slice branch or an integration branch with the name
+of its scope. superdev names each branch and the command that deletes it. Such a branch is left from an earlier run, or
+it belongs to a run on another machine. Delete it only if nobody needs its commits.
 
 ### Running afk
 
