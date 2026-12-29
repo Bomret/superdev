@@ -28,6 +28,22 @@ function paragraphsOf(nodes, found = []) {
   return found;
 }
 
+// The nodes of the section under the first heading, at any depth, whose text `title` matches: its following siblings up
+// to the next heading of the same or a higher level. Null where no heading matches.
+function sectionNodes(nodes, title) {
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    if (node?.type === 'heading' && title.test(paragraphText(node))) {
+      const level = node.attrs?.level;
+      const end = nodes.findIndex((n, j) => j > i && n?.type === 'heading' && n.attrs?.level <= level);
+      return nodes.slice(i + 1, end < 0 ? nodes.length : end);
+    }
+    const inner = Array.isArray(node?.content) ? sectionNodes(node.content, title) : null;
+    if (inner) return inner;
+  }
+  return null;
+}
+
 const string = (value) => (typeof value === 'string' ? value : '');
 const isCode = (node) => (node.marks || []).some((mark) => mark?.type === 'code');
 
@@ -87,4 +103,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { parseAdf, paragraphsOf, paragraphLines, replaceRange };
+module.exports = { parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange };

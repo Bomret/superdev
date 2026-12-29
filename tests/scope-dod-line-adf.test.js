@@ -81,3 +81,20 @@ test('A criterion in a list item, a panel, and one of several lines of a paragra
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(r.doc, dod(p('[ ] first', br, '[x] second — 01', ' — met: seen', br, '[ ] third')));
 });
+
+test('A checklist line in a code block, or outside the Definition of Done section, is never matched.', () => {
+  const code = { type: 'codeBlock', content: [text('[ ] the widget renders')] };
+  const document = doc(
+    p('[ ] the widget renders'),
+    { type: 'panel', attrs: { panelType: 'info' }, content: [heading(2, 'Definition of Done'), code, p('[ ] the gadget spins'), heading(3, 'Sub'), p('[ ] the lever moves')] },
+    heading(2, 'Non-goals'),
+    p('[ ] the widget renders'),
+  );
+  const r = tick(document, 'the widget renders');
+  assert.ok(!r.ok && r.out === '' && /no checklist line matches/.test(r.err), r.err || r.out);
+  const inside = tick(document, 'the lever moves');
+  assert.ok(inside.ok && inside.out.includes('[x] the lever moves'), inside.err);
+  const headless = tick(doc(code, p('[ ] the widget renders')), 'the widget renders');
+  assert.ok(headless.ok, 'a body with no such heading matches anywhere: ' + headless.err);
+  assert.deepStrictEqual(headless.doc.content[0], code);
+});

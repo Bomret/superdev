@@ -10,7 +10,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { parseAdf, paragraphsOf, paragraphLines, replaceRange } = require('./adf-paragraph.js');
+const { parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -86,6 +86,8 @@ const DOD_NO_NOTE_TAG_RE = new RegExp(`^([^\\n\\r]+) — (${DOD_TAG_PATTERN})\\s
 // happens to repeat a DoD criterion's text elsewhere in the same document is never a match candidate.
 const DOD_SECTION_HEADING_RE = /^\s{0,3}(#{1,6})\s+Definition of Done\b/;
 const HEADING_RE = /^\s{0,3}(#{1,6})\s+/;
+// The same heading in an ADF document, whose heading text carries no `#`.
+const ADF_DOD_HEADING_RE = /^\s*Definition of Done\b/;
 
 // Whitespace-insensitive equality (`--match-file`'s own contract), collapsed within one physical line only:
 // a criterion text itself carrying an embedded newline, or a run of spaces a web UI's autoformat
@@ -266,7 +268,7 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
 // The same edit on an ADF document, in place: the box, and everything past the tag, or past the criterion of an
 // untagged line. The criterion's and the tag's own nodes stay as they are.
 function transformAdfDod(doc, match, verdict, note, tagMatch) {
-  const lines = paragraphsOf(doc.content).flatMap(paragraphLines);
+  const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
   const texts = lines.map((l) => l.text);
   const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
   const { prefix, criterion, tag } = reading;
