@@ -165,6 +165,56 @@ test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-ou
   assert.strictEqual(tip(f.origin, INTEGRATION), null);
 });
 
+// Each way a handover fails to reach or move a branch has a word of its own, and no output shows the remote's URL or a
+// token. `set` breaks the fixture; `opts` are handover's.
+const REMOTE_DOC = (value) => `# Code management\n\n- **Remote**: \`${value}\` (test).\n`;
+const hook = (file, body) => fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+// A git on PATH whose ls-remote answers the way a host rejecting the credential does.
+const credentialGit = (f) => {
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  fs.mkdirSync(bin);
+  hook(path.join(bin, 'git'), `if [ "$1" = ls-remote ]; then echo "fatal: Authentication failed for 'https://user:SECRET@example.invalid/r.git/'" >&2; exit 128; fi\nexec '${realGit}' "$@"`);
+  return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+};
+const FAILURES = [
+  ['no-remote-value', { doc: '# Code management\n' }, () => ({ remote: null })],
+  ['config-unreadable', {}, (f) => (fs.mkdirSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), { recursive: true }), { remote: null })],
+  ['unknown-remote', { doc: REMOTE_DOC('https://user:SECRET@example.invalid/r.git') }, () => ({ remote: null })],
+  ['unknown-remote', {}, () => ({ remote: 'upstream' })],
+  ['unreachable', {}, (f) => (git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], f.repo), {})],
+  ['credential-rejected', {}, (f) => ({ env: credentialGit(f) })],
+  ['remote-rejected', {}, (f) => (hook(path.join(f.origin, 'hooks', 'pre-receive'), 'echo "branch is protected" >&2\nexit 1'), {})],
+  ['hook-refused', {}, (f) => (hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), 'echo "no" >&2\nexit 1'), {})],
+  ['hook-refused', {}, (f) => {
+    const hooks = path.join(f.repo, 'my-hooks');
+    fs.mkdirSync(hooks);
+    hook(path.join(hooks, 'pre-push'), 'exit 1');
+    git(['config', 'core.hooksPath', 'my-hooks'], f.repo);
+    return {};
+  }],
+];
+FAILURES.forEach(([word, make, set], i) => {
+  test(`#outcome-${i}-${word}: each branch reads ${word}, with a hand command and no remote URL or token.`, () => {
+    const f = fixture(make);
+    const r = handover(f, set(f));
+    assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `${word} ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(r.status, 3, r.out);
+    for (const branch of [BRANCH, INTEGRATION]) {
+      assert.match(r.out, new RegExp(`run by hand: git push -u \\S+ ${branch}`), r.out);
+      assert.strictEqual(tip(f.origin, branch), null, 'nothing landed');
+    }
+    assert.doesNotMatch(r.out + r.err, /SECRET|example\.invalid|127\.0\.0\.1/, r.out + r.err);
+    assert.ok(!r.out.includes(f.origin), `no remote path: ${r.out}`);
+  });
+});
+
+test('#remote-value: with no --remote the Remote: value of the code-management document names the remote.', () => {
+  const f = fixture({ doc: REMOTE_DOC('origin') });
+  const r = handover(f, { remote: null });
+  assert.deepStrictEqual(r.lines, both, r.out + r.err);
+});
+
 test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {
   const f = fixture();
   git(['branch', '-q', '-D', INTEGRATION], f.repo);

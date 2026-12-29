@@ -2,12 +2,15 @@
 
 // handover.js: the `handover` verb, which puts a run's scope branch and integration branch on the remote in one call (ADR 0354).
 
+const fs = require('fs');
 const path = require('path');
 const { localRead, refuseKilled } = require('./git-spawn.js');
+const { drivePath } = require('./drive-path.js');
+const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { gitCall, shownRemote, boundEnded, pushTimeoutMs } = require('./push.js');
+const { gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 
@@ -63,7 +66,55 @@ const NOT_ATTEMPTED = ['not-attempted', 'the time all pushes of this handover sh
 function networkFailure(cwd, call) {
   if (call === null) return NOT_ATTEMPTED;
   if (call.signal != null) return ['timed-out', `a network call was ${boundEnded(cwd, call.signal)}`];
-  return ['unreachable'];
+  return [CREDENTIAL_RE.test(gitOwnText(call.stderr)) ? 'credential-rejected' : 'unreachable'];
+}
+
+// Git's own words for a remote it could not talk to.
+const UNREACHABLE_RE = /^fatal: (unable to access|Could not read from remote repository)|does not appear to be a git repository/m;
+
+// Whether this checkout runs a pre-push hook, `core.hooksPath` included. A relative path is read from the top level.
+function hasPrePushHook(cwd) {
+  const top = localRead(['rev-parse', '--show-toplevel'], cwd);
+  const at = localRead(['rev-parse', '--git-path', 'hooks/pre-push'], cwd);
+  if (top.status !== 0 || at.status !== 0) return false;
+  return fs.existsSync(path.resolve(drivePath(top.stdout.trim()), drivePath(at.stdout.trim())));
+}
+
+// The outcome of a push git answered with a failure. No line of git's or a hook's stderr is quoted but the remote's own
+// rejection line, so no output shows a remote URL or a token (INV-0216). A hook that refuses leaves git no status line,
+// only its closing `failed to push some refs`.
+function pushFailure(cwd, remote, pushed) {
+  const rejected = remoteRejection(pushed, remote);
+  if (rejected) return ['remote-rejected', rejected];
+  if (leaseRejected(pushed.stderr)) return ['push-failed', 'the remote branch moved since it was read'];
+  const own = gitOwnText(pushed.stderr);
+  if (CREDENTIAL_RE.test(own)) return ['credential-rejected'];
+  if (UNREACHABLE_RE.test(own)) return ['unreachable'];
+  if (/^error: failed to push some refs/m.test(own) && hasPrePushHook(cwd)) return ['hook-refused', 'the local pre-push hook refused the push'];
+  return ['push-failed', `git exited ${pushed.status}`];
+}
+
+// The remotes `git remote` lists.
+function configuredRemotes(cwd) {
+  const listed = localRead(['remote'], cwd);
+  refuseKilled('remote', listed);
+  if (listed.status !== 0) fail(`handover: git cannot list the remotes (exit ${listed.status})`);
+  return listed.stdout.split('\n').filter(Boolean);
+}
+
+// The configured remote to push to as `{ remote }`, or `{ unusable }`: the outcome every branch then takes. `given` is
+// the caller's `--remote`; without one the `Remote:` value of `docs/agents/code-management.md` names it.
+function namedRemote(cwd, given, remotes) {
+  let remote;
+  try {
+    remote = resolveRemote(cwd, given, 'handover');
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return { unusable: ['config-unreadable', e.message] };
+  }
+  if (!remote) return { unusable: ['no-remote-value', 'docs/agents/code-management.md names no Remote: value'] };
+  if (!remotes.includes(remote)) return { unusable: ['unknown-remote', 'the remote named is no configured remote of this repository'] };
+  return { remote };
 }
 
 // One branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
@@ -72,7 +123,7 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
   const push = (flags, word) => {
     const pushed = bound.call(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`]);
     if (pushed === null || pushed.signal != null) return networkFailure(cwd, pushed);
-    return pushed.status === 0 ? [word] : ['push-failed'];
+    return pushed.status === 0 ? [word] : pushFailure(cwd, remote, pushed);
   };
   // The remote's tip comes from the call's own stdout, which no parallel fetch can replace, as it can FETCH_HEAD.
   const listed = bound.call(['ls-remote', '--end-of-options', remote, ref]);
@@ -102,20 +153,22 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
 }
 
 function verbHandover(cwd, args) {
-  const { root, remote, base } = parseArgs(args);
+  const { root, remote: given, base } = parseArgs(args);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
   const names = localTip(cwd, integration) ? [branch, integration] : [branch];
+  const { remote, unusable } = namedRemote(cwd, given, configuredRemotes(cwd));
   const bound = sharedBound(cwd);
   let done = 0;
   for (const name of names) {
     const local = localTip(cwd, name);
-    const [word, ...details] = local ? handoverBranch(cwd, bound, remote, base, name, local) : ['missing', 'no local branch of that name'];
+    const [word, ...details] = unusable || (local ? handoverBranch(cwd, bound, remote, base, name, local) : ['missing', 'no local branch of that name']);
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
     if (word === 'pushed' || word === 'overwritten') done++;
-    else console.log(`  run by hand: git push -u ${shownRemote(remote)} ${name}`);
+    // Only a configured remote's name is shown: any other value may be a URL holding a token.
+    else console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${name}`);
   }
   if (done < names.length) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }
