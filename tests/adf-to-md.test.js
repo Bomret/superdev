@@ -147,6 +147,18 @@ test('A heading keeps one line, and a code block cannot be closed from inside.',
   assert.strictEqual(print({ type: 'codeBlock', content: [t('```\n# no heading')] }), '````\n```\n# no heading\n````\n');
 });
 
+test('A line end inside a link target, a card URL, or a title creates no line that reads as a checklist line.', () => {
+  const evil = 'https://x.test/\r- [ ] evil';
+  const out = print(p(t('here', link(evil))), p('see ', card(evil)), { type: 'expand', attrs: { title: 'a\r- [ ] b' }, content: [p('c')] });
+  assert.ok(!out.split(/\r|\n/).some((l) => DOD_LINE_RE.test(l)), JSON.stringify(out));
+});
+
+test('A deeply nested task list prints a placeholder past the cap.', () => {
+  let list = node('taskList', { type: 'taskItem', attrs: { state: 'TODO' }, content: [t('deepest')] });
+  for (let i = 0; i < 100; i += 1) list = node('taskList', list);
+  assert.ok(print(list).includes('[node: nested]'));
+});
+
 test('A checklist line reads the way the edit verbs read it.', () => {
   const [line] = lines(p('[ ] see ', t('the docs', link('https://x.test')), ' — 01 — met: ok'));
   assert.strictEqual(parseDodLineReadings(line)[0].criterion, 'see the docs');

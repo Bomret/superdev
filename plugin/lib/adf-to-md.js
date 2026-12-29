@@ -81,7 +81,7 @@ function markdownLines(nodes) {
     const isText = node.type === 'text';
     const href = isText ? list(node.marks).find((m) => m.type === 'link')?.attrs?.href : undefined;
     const marks = isText
-      ? { code: hasMark(node, 'code'), strike: hasMark(node, 'strike'), em: hasMark(node, 'em'), strong: hasMark(node, 'strong'), href: string(href) }
+      ? { code: hasMark(node, 'code'), strike: hasMark(node, 'strike'), em: hasMark(node, 'em'), strong: hasMark(node, 'strong'), href: string(href).replace(/\s/g, '%20') }
       : {};
     const key = JSON.stringify(marks);
     (isText ? string(node.text) : inlineValue(node)).split('\n').forEach((part, i) => {
@@ -167,6 +167,8 @@ function itemLines(lines, marker) {
 }
 
 function listLines(node, depth, context) {
+  // A task list nests in a task list directly, so the depth is checked here too.
+  if (depth > MAX_DEPTH) return [line(placeholder('nested'))];
   let number = Number.isInteger(node.attrs?.order) ? node.attrs.order : 1;
   const out = [];
   for (const item of list(node.content)) {
@@ -260,7 +262,7 @@ function blockLines(node, depth, context = { literal: true }) {
 function adfToMarkdown(raw) {
   if (!isAdfDocument(raw)) fail('adf to-md refused: the input is no ADF document');
   parseAdf(raw, 'adf to-md');
-  const doc = JSON.parse(raw, (key, value) => (key === 'text' && typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
+  const doc = JSON.parse(raw, (key, value) => (typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
   const lines = joined(list(doc.content).map((node) => blockLines(node, 0)));
   return lines.map((l) => `${l.text}\n`).join('');
 }
