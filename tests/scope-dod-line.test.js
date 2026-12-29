@@ -765,6 +765,30 @@ test('dod-line: with no argument it prints its own help on stderr and exits 2 wh
   assert.strictEqual(res.err, require('../plugin/lib/usage.js').helpText('dod-line') + '\n');
 });
 
+test('dod-line: --prefix-file edits the one line whose criterion begins with its text, on stdin, with --line, and with --root.', () => {
+  const prefix = writeTag('the   widget\n');
+  const note = writeTag('seen');
+  const args = ['dod-line', '--prefix-file', prefix, '--verdict', 'met', '--note-file', note];
+  const body = '- [ ] the widget renders — 01\n- [ ] the gadget spins — 02';
+  r = rawCall(args, body);
+  assert.strictEqual(r.out, '- [x] the widget renders — 01 — met: seen\n- [ ] the gadget spins — 02', r.err);
+  r = rawCall([...args, '--line'], '[ ] the widget renders — 01');
+  assert.strictEqual(r.out, '[x] the widget renders — 01 — met: seen', r.err);
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-root-'));
+  made.push(root);
+  fs.writeFileSync(path.join(root, 'dod.md'), body + '\n');
+  r = rawCall([...args, '--root', root]);
+  assert.ok(r.ok, r.err);
+  assert.strictEqual(r.out, '');
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), '- [x] the widget renders — 01 — met: seen\n- [ ] the gadget spins — 02\n');
+
+  r = rawCall([...args, '--match-file', prefix], body);
+  assert.ok(!r.ok && /--match-file.*--prefix-file|--prefix-file.*--match-file/.test(r.err), 'both forms refuse: ' + r.err);
+  r = rawCall(['dod-line', '--verdict', 'met', '--note-file', note], body);
+  assert.ok(!r.ok && r.err.includes('--prefix-file'), 'neither form refuses naming both: ' + r.err);
+});
+
 test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
   const ok = writeTag('x');
   const gone = path.join(fileDir, 'no-such-file');

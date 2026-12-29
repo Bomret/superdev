@@ -185,8 +185,8 @@ function dodCriterionLines(text, source, verb) {
   return masked.slice(range ? range.start : 0, range ? range.end : masked.length).filter((l) => DOD_LINE_RE.test(l));
 }
 
-// The core: find the one non-fenced checklist line whose criterion equals `match` once both sides
-// collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
+// The core: find the one non-fenced checklist line whose criterion equals `match.text`, or begins with it where
+// `match.prefix` is set, once both sides collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
 // candidate — the same posture `scope.js`'s own `adopt` marker scan already takes. Candidates are
 // further scoped to the `## Definition of Done` section when the body carries one (`dodSectionRange`
@@ -199,7 +199,8 @@ function dodCriterionLines(text, source, verb) {
 // tag, and so do `docs` and `docs (<component>)`.
 function transformDodLines(lines, match, verdict, note, tagMatch) {
   const masked = maskFencedLines(lines, 'dod-line input', 'edited');
-  const wanted = collapseWhitespace(match);
+  const wanted = collapseWhitespace(match.text);
+  const fits = (criterion) => (match.prefix ? collapseWhitespace(criterion).startsWith(wanted) : collapseWhitespace(criterion) === wanted);
   const range = dodSectionRange(masked);
   const lo = range ? range.start : 0;
   const hi = range ? range.end : lines.length;
@@ -212,12 +213,12 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   const hits = [];
   for (let i = lo; i < hi; i += 1) {
     const readings = parseDodLineReadings(masked[i]);
-    const reading = readings.find((r) => collapseWhitespace(r.criterion) === wanted && tagOk(r));
+    const reading = readings.find((r) => fits(r.criterion) && tagOk(r));
     if (reading) hits.push({ index: i, reading });
   }
-  if (hits.length === 0) fail(`no checklist line matches criterion "${match}"`);
+  if (hits.length === 0) fail(`no checklist line matches criterion "${match.text}"`);
   if (hits.length > 1) {
-    fail(`${hits.length} checklist lines match criterion "${match}" — which one to edit cannot be resolved`);
+    fail(`${hits.length} checklist lines match criterion "${match.text}" — which one to edit cannot be resolved`);
   }
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
@@ -245,6 +246,7 @@ function prepareDodLine(args, cwd) {
   if (!args.length) fail(helpText('dod-line'), { exitCode: 2 });
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
+  const prefixFile = takeOption(args, '--prefix-file');
   const verdict = takeOption(args, '--verdict');
   const noteFile = takeOption(args, '--note-file');
   const tagFile = takeOption(args, '--tag-file');
@@ -260,9 +262,13 @@ function prepareDodLine(args, cwd) {
   if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
   if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
-  if (matchFile === undefined) fail('dod-line needs --match-file <path>');
-  const resolvedMatch = readOptionFile('--match-file', matchFile);
-  if (!resolvedMatch) fail('dod-line needs --match-file <path> to hold the criterion text');
+  if ((matchFile === undefined) === (prefixFile === undefined)) {
+    fail('dod-line needs one of --match-file <path> (the whole criterion) and --prefix-file <path> (its beginning), and not both');
+  }
+  const prefix = prefixFile !== undefined;
+  const matchFlag = prefix ? '--prefix-file' : '--match-file';
+  const match = { text: readOptionFile(matchFlag, prefix ? prefixFile : matchFile), prefix };
+  if (!match.text) fail(`dod-line needs ${matchFlag} <path> to hold the criterion text`);
   if (!DOD_VERDICTS[verdict]) {
     fail(`dod-line needs --verdict one of ${Object.keys(DOD_VERDICTS).join('|')} — got "${verdict || ''}"`);
   }
@@ -281,7 +287,7 @@ function prepareDodLine(args, cwd) {
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
-  const edit = (lines) => transformDodLines(lines, resolvedMatch, verdict, noteText, tagMatch);
+  const edit = (lines) => transformDodLines(lines, match, verdict, noteText, tagMatch);
   return (stdinRaw) => {
     if (root !== undefined) {
       // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
