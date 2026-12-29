@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `dod-tags` verb: the criterion-tag rewrite into store notation, the
-// check mode without a map, `--line` mode, and the refusals, an unreadable --map-file among them (ADR 0209, INV-0182). The shared directory and
+// check mode without a map, `--adf` on an ADF document, and the refusals, an unreadable --map-file among them (ADR 0209, INV-0182). The shared directory and
 // `call` come from tests/scope-setup.js.
 
 const { test, after } = require('node:test');
@@ -137,13 +137,53 @@ test('No map: check only.', () => {
   assert.ok(!r.ok && r.err.includes('{01, 02}') && r.out === '', 'check refuses: ' + r.err);
 });
 
-test('--line mode: one Jira text node.', () => {
-  const map = mapFile(['01 PROJ-1', '02 PROJ-2']);
-  r = call(['dod-tags', '--line', '--map-file', map], '[ ] x — 01, 02\n');
+// An ADF document with a Definition of Done heading before `content`, and one paragraph of inline content.
+const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
+const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
+const card = (url) => ({ type: 'inlineCard', attrs: { url } });
+const dod = (...content) => ({ type: 'doc', version: 1, content: [{ type: 'heading', attrs: { level: 2 }, content: [text('Definition of Done')] }, ...content] });
+const adf = (args, document) => call(['dod-tags', '--adf', ...args], JSON.stringify(document));
+
+test('--adf rewrites tags in every paragraph and line, and leaves every other node as it was.', () => {
+  const br = { type: 'hardBreak' };
+  const others = () => [p({ type: 'mention', attrs: { id: 'a', text: '@Ann' } }), { type: 'codeBlock', content: [text('[ ] code — 01')] }];
+  const before = dod(
+    ...others(),
+    p('[ ] a ', text('x', 'code'), ' — 01, 02', br, '[ ] b — 02'),
+    { type: 'bulletList', content: [{ type: 'listItem', content: [p('[ ] c — ', card('https://acme.atlassian.net/browse/PROJ-3'))] }] },
+    { type: 'heading', attrs: { level: 2 }, content: [text('Non-goals')] },
+    p('[ ] outside — 07'),
+  );
+  const want = structuredClone(before);
+  want.content[3] = p('[ ] a ', text('x', 'code'), ' — PROJ-1, PROJ-2', br, '[ ] b — PROJ-2');
+  r = adf(['--map-file', mapFile(['01 PROJ-1', '02 PROJ-2'])], before);
   assert.ok(r.ok, r.err);
-  assert.strictEqual(r.out, '[ ] x — PROJ-1, PROJ-2');
-  r = call(['dod-tags', '--line'], '[ ] x\n');
-  assert.ok(!r.ok && r.out === '', 'line check refuses an untagged node');
+  assert.deepStrictEqual(JSON.parse(r.out), want);
+});
+
+test('--adf --qualify qualifies plain scope and docs tags, judged and unjudged.', () => {
+  r = adf(['--qualify', 'API'], dod(p('[ ] a — scope'), p('[x] b — docs — met: e'), p('[ ] c — PROJ-1')));
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(JSON.parse(r.out), dod(p('[ ] a — scope (API)'), p('[x] b — docs (API) — met: e'), p('[ ] c — PROJ-1')));
+});
+
+test('--adf checks without a map, one refusal prints nothing, and --line is refused naming --adf.', () => {
+  const good = dod(p('[ ] a — PROJ-1'));
+  r = adf([], good);
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(JSON.parse(r.out), good);
+  r = adf(['--map-file', mapFile(['01 PROJ-1'])], dod(p('[ ] fine — 01'), p('[ ] untagged'), p('[ ] missing — 03')));
+  assert.ok(!r.ok && r.out === '' && /untagged/.test(r.err) && /missing/.test(r.err) && !/fine/.test(r.err), r.err || r.out);
+  r = adf([], { type: 'doc', version: 1, content: [p('[ ] a — PROJ-1')] });
+  assert.ok(!r.ok && r.out === '' && /Definition of Done/.test(r.err), r.err || r.out);
+  for (const bad of ['', 'null', '{"type":"paragraph"}', section('- [ ] a — 01')]) {
+    r = call(['dod-tags', '--adf'], bad);
+    assert.ok(!r.ok && r.out === '' && /dod-tags refused: the input is no/.test(r.err), `${bad}: ${r.err || r.out}`);
+  }
+  r = call(['dod-tags'], JSON.stringify(good));
+  assert.ok(!r.ok && r.out === '' && /give --adf/.test(r.err), r.err || r.out);
+  r = call(['dod-tags', '--line'], '[ ] a — PROJ-1');
+  assert.ok(!r.ok && r.out === '' && /--line/.test(r.err) && /--adf/.test(r.err), r.err || r.out);
 });
 
 test('Through the real CLI: --help lists the verb, and stdin reaches it.', () => {
@@ -187,11 +227,6 @@ test('--qualify qualifies plain scope and docs tags, judged and unjudged, and le
   r = call(['dod-tags', '--qualify', 'Billing API'], section(...lines));
   assert.ok(r.ok, 'dod-tags --qualify passes: ' + (r.err || ''));
   assert.strictEqual(r.out, section('- [ ] a — scope (Billing API)', '- [x] b — docs (Billing API) — met: x — scope', '- [ ] c — #10', '- [ ] d — scope (Web)', '- [ ] e untagged', '  - [ ] f — docs (Billing API)  '));
-  r = call(['dod-tags', '--qualify', 'Billing API', '--line'], '[ ] a — docs — not met: gap\n');
-  assert.ok(r.ok, 'dod-tags --qualify --line passes: ' + (r.err || ''));
-  assert.strictEqual(r.out, '[ ] a — docs (Billing API) — not met: gap');
-  r = call(['dod-tags', '--qualify', 'Billing API', '--line'], '[ ] untagged line\n');
-  assert.ok(r.ok && r.out === '[ ] untagged line', 'an untagged line passes through: ' + (r.err || r.out));
 });
 
 test('--qualify refuses a body with no Definition of Done, a --map-file beside it, and a component breaking the name rule.', () => {
