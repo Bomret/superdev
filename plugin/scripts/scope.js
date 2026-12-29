@@ -23,7 +23,7 @@ const path = require('path');
 // reach them. Each other module loads when a verb that uses it runs, through its accessor below, so a verb pays the
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
-const { fail } = require('../lib/refusal.js');
+const { exitWith, fail } = require('../lib/refusal.js');
 const { printableLines, readBack, visible } = require('../lib/printable.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
 const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
@@ -789,8 +789,7 @@ function main() {
   // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
   const settle = (e) => {
     if (e.isRefusal) {
-      process.stderr.write(printableLines(e.message) + '\n');
-      process.exit(e.exitCode || 1);
+      exitWith(printableLines(e.message) + '\n', e.exitCode || 1);
     }
     throw e;
   };

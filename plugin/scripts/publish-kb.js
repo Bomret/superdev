@@ -33,7 +33,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { fail, readPresent } = require('../lib/refusal.js');
+const { exitWith, fail, readPresent } = require('../lib/refusal.js');
 const { resolveMainCheckout, listPendingScopes, resolveScope } = require('../lib/kb-staging.js');
 const { parseCommandsTemplates, classifyBackend, liveTemplates } = require('../lib/kb-backend-config.js');
 const { parseStagedPage } = require('../lib/kb-staged-page.js');
@@ -153,8 +153,7 @@ function main() {
     run(process.argv.slice(2), process.cwd());
   } catch (e) {
     if (!e.isRefusal) throw e;
-    process.stderr.write(`publish-kb: ${printableLines(e.message)}\n`);
-    process.exit(e.exitStatus ?? 1);
+    exitWith(`publish-kb: ${printableLines(e.message)}\n`, e.exitStatus ?? 1);
   }
 }
 
