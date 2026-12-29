@@ -247,7 +247,7 @@ test('A note quoting another line\'s tag-and-verdict text keeps the line\'s own 
   assert.strictEqual(dodOpen(dod(E1.replace('3', 'docs')), '--tag', 'docs').out, '', 'a quoted docs tag does not list the line');
   assert.deepStrictEqual(listing(dod('- [ ] Crit — 01 — not met: see — 02 — met: x')), [['open', 'not-met', '01', '-', 'Crit'].join(T)]);
   const crit = listing(dod('- [ ] A\u2028b — 01 — not met: n', '- [ ] C — 02 — not met: n\u2028m'));
-  assert.deepStrictEqual(crit, [['open', 'not-met', '01', '-', 'A\u2028b'].join(T), ['open', 'not-met', '02', '-', 'C'].join(T)]);
+  assert.deepStrictEqual(crit, [['open', 'not-met', '01', '-', 'A b'].join(T), ['open', 'not-met', '02', '-', 'C'].join(T)]);
   assert.ok(dodOpen(dod('- [ ] A — 01 — ceiling: n\u2028m')).out.endsWith('stage-hold: no'));
   assert.ok(dodOpen(dod('- [ ] A\u2028b — 01 — not met: n')).out.endsWith('stage-hold: yes'));
 });
@@ -257,4 +257,9 @@ test('An open `docs (Billing API)` line shows `docs` in the tag column and lists
   const body = ['## Definition of Done', '', '- [ ] the guide reads — docs (Billing API)', '- [ ] it holds — scope (Billing API)', ''].join('\n');
   assert.deepStrictEqual(listing(body), [`open${T}none${T}docs${T}-${T}the guide reads`, `open${T}none${T}scope${T}-${T}it holds`]);
   assert.deepStrictEqual(listing(body, '--tag', 'docs'), [`open${T}none${T}docs${T}-${T}the guide reads`]);
+});
+
+test('A listed tag and criterion carry no control character.', () => {
+  const body = ['## Definition of Done', '', '- [ ] \u001b[31mred\u001b[0m\u0007 — scope (A\u0007B)', ''].join('\n');
+  assert.deepStrictEqual(listing(body), [`open${T}none${T}scope${T}-${T}red`]);
 });

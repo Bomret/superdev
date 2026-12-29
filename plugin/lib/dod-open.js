@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { parseDodLineReadings, dodCriterionLines, plainTag } = require('./dod-line.js');
+const { parseDodLineReadings, dodCriterionLines, plainTag, shown } = require('./dod-line.js');
 
 // The citation `/superdev:verify-ship` ends a `not met:` note with (references/shipped-run.md's `## Routing a shipped run`).
 const OBSERVED_RE = /\(observed(?:; after ([^)]*))?\)$/;
@@ -57,8 +57,9 @@ function verbDodOpen(args) {
   if (rest.length) fail(`dod-open takes no argument "${rest[0]}"`);
   const criteria = listCriteria(root);
   const rows = tagFilter ? criteria.filter((c) => c.tag === 'docs' && !c.settled) : criteria;
+  // Tag and criterion are store data: printed with no control character (INV-0216).
   const out = rows.map((c) =>
-    [c.settled ? 'settled' : 'open', c.label, c.tag || '-', c.citation ? 'repair-citation' : '-', c.criterion].join('\t'));
+    [c.settled ? 'settled' : 'open', c.label, shown(c.tag) || '-', c.citation ? 'repair-citation' : '-', shown(c.criterion)].join('\t'));
   if (!tagFilter) {
     const hold = criteria.some((c) => !c.settled && c.label !== 'ceiling' && c.tag !== 'docs');
     out.push(`stage-hold: ${hold ? 'yes' : 'no'}`);
