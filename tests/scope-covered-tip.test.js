@@ -214,6 +214,13 @@ test('a git older than 2.36 still judges a chain that holds no base merge, and c
   assert.strictEqual(r.stdout.trim(), `covered advance: recorded ${hand}`, 'advance from a start equal to the record');
 });
 
+test('covered advance names a missing branch with each unsafe character shown as an escape', () => {
+  const f = fresh();
+  f.set();
+  const r = f.sc(['covered', 'advance', '--start', f.rev('feat/demo'), '--branch', 'feat/no\u009b\u200bne', '--base', 'main', '--root', f.root]);
+  assert.strictEqual(r.stdout.trim(), 'covered advance: not recorded branch-missing feat/no\\u{9b}\\u{200b}ne', r.stderr);
+});
+
 test('covered check --sha judges a commit other than the branch tip, and an absent commit reads uncovered without a fetch', () => {
   const f = fresh();
   f.set('feat/demo~1');

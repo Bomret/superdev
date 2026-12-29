@@ -5,10 +5,14 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
-const { call } = require('./scope-setup');
+const { call, cli } = require('./scope-setup');
 
-const check = (body, ...blockers) => call(['gate', 'check', ...blockers.flatMap((b) => ['--blocker', b])], body);
+const checkArgs = (blockers) => ['gate', 'check', ...blockers.flatMap((b) => ['--blocker', b])];
+const check = (body, ...blockers) => call(checkArgs(blockers), body);
 const cycle = (edges) => call(['gate', 'cycle'], edges);
+// A refusal is filtered where the CLI prints it, so the printed-text cases run the CLI itself.
+const printedCheck = (body, ...blockers) => cli(checkArgs(blockers), body);
+const printedCycle = (edges) => cli(['gate', 'cycle'], edges);
 const refused = (r, word) => {
   assert.strictEqual(r.ok, false);
   assert.match(r.err, word);
@@ -99,38 +103,38 @@ const clean = (r, message) => {
 };
 
 test('A malformed Gate line is refused with no control character.', () => {
-  clean(check(`**Gate:** base  ${ESC}#5\n`, '#5=API'), 'gate: "**Gate:** base  #5" is a malformed Gate line (<kind> <key>[ <target>], single spaces)');
-  clean(check(`**Gate:** ${ESC}weekly #5\n`, '#5=API'), 'gate: unknown gate kind in "**Gate:** weekly #5" (base or release)');
-  clean(check('**Gate:** base\u000b\n', '#5=API'), 'gate: no producer slice key in "**Gate:** base"');
-  clean(check(`**Gate:** release ${ESC}#5\n`, '#5=API'), 'gate: a release gate names the producer target after the key: "**Gate:** release #5"');
-  clean(check(`**Gate:** base ${ESC}#5 Prod\n`, '#5=API'), 'gate: a base gate takes no target: "**Gate:** base #5 Prod"');
+  clean(printedCheck(`**Gate:** base  ${ESC}#5\n`, '#5=API'), 'gate: "**Gate:** base  #5" is a malformed Gate line (<kind> <key>[ <target>], single spaces)');
+  clean(printedCheck(`**Gate:** ${ESC}weekly #5\n`, '#5=API'), 'gate: unknown gate kind in "**Gate:** weekly #5" (base or release)');
+  clean(printedCheck('**Gate:** base\u000b\n', '#5=API'), 'gate: no producer slice key in "**Gate:** base"');
+  clean(printedCheck(`**Gate:** release ${ESC}#5\n`, '#5=API'), 'gate: a release gate names the producer target after the key: "**Gate:** release #5"');
+  clean(printedCheck(`**Gate:** base ${ESC}#5 Prod\n`, '#5=API'), 'gate: a base gate takes no target: "**Gate:** base #5 Prod"');
 });
 
 test('A Gate-cleared refusal and a marker in another form print the line with no control character.', () => {
-  clean(check(`**Gate cleared:** ${ESC}deploy API\n`), 'gate: "**Gate cleared:** deploy API" is no Gate-cleared line (unknown kind)');
+  clean(printedCheck(`**Gate cleared:** ${ESC}deploy API\n`), 'gate: "**Gate cleared:** deploy API" is no Gate-cleared line (unknown kind)');
   clean(
-    check(`- **Gate:** base ${ESC}#5\n`, '#5=API'),
+    printedCheck(`- **Gate:** base ${ESC}#5\n`, '#5=API'),
     'gate: "- **Gate:** base #5" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "',
   );
 });
 
 test('A --blocker refusal and an unnamed Gate key print no control character.', () => {
-  clean(check(`**Gate:** base ${ESC}#9\n`, '#5=API'), 'gate check: the Gate line for #9 names no cross-repository blocker: "**Gate:** base #9"');
-  clean(check('x\n', `${ESC}#5`), 'gate check: --blocker "#5" is not <key>=<component>');
-  clean(check('x\n', `${ESC}#5=API`, `${ESC}#5=API`), 'gate check: --blocker #5 given twice');
+  clean(printedCheck(`**Gate:** base ${ESC}#9\n`, '#5=API'), 'gate check: the Gate line for #9 names no cross-repository blocker: "**Gate:** base #9"');
+  clean(printedCheck('x\n', `${ESC}#5`), 'gate check: --blocker "#5" is not <key>=<component>');
+  clean(printedCheck('x\n', `${ESC}#5=API`, `${ESC}#5=API`), 'gate check: --blocker #5 given twice');
 });
 
 test('A malformed edge line is refused with no control character.', () => {
-  clean(cycle(`${ESC}A\n`), 'gate cycle: "A" is not "<from> <to>"');
+  clean(printedCycle(`${ESC}A\n`), 'gate cycle: "A" is not "<from> <to>"');
 });
 
-test('An open or cleared line prints its key with no control character, and matches the key as written.', () => {
+test('An open or cleared line shows a control character in its key as an escape, and matches the key as written.', () => {
   const body = `**Gate:** base ${ESC}#5\n**Gate:** base ${ESC}#6\n**Gate cleared:** base API\n`;
-  assert.strictEqual(check(body, `${ESC}#5=API`, `${ESC}#6=Web`).out, 'cleared base #5\nopen base #6\nunsatisfied');
+  assert.strictEqual(check(body, `${ESC}#5=API`, `${ESC}#6=Web`).out, 'cleared base \\u{1b}[31m#5\nopen base \\u{1b}[31m#6\nunsatisfied');
 });
 
-test('A cycle line prints its keys with no control character.', () => {
-  assert.strictEqual(cycle(`${ESC}A B\nB ${ESC}A\n`).out, 'cycle A B');
+test('A cycle line shows a control character in its keys as an escape.', () => {
+  assert.strictEqual(cycle(`${ESC}A B\nB ${ESC}A\n`).out, 'cycle \\u{1b}[31mA B');
 });
 
 test('Edges A1 B1, B1 B2, B2 A1 print the cycle from its smallest key; a diamond prints none.', () => {

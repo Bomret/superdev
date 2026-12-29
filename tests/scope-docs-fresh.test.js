@@ -84,6 +84,17 @@ test('fresh, with the listed paths, when the record is the branch tip and the li
   assert.deepStrictEqual(f.check(), ['fresh', 'README.md', 'docs/guide.md']);
 });
 
+test('a listed path prints with each unsafe character shown as an escape', () => {
+  const f = fresh();
+  const doc = 'docs/gu\u009b\u200bide.md';
+  fs.writeFileSync(path.join(f.repo, doc), '# guide\n');
+  git(f.repo, 'add', doc);
+  git(f.repo, 'commit', '-q', '-m', 'doc');
+  f.list(`${doc}\n`);
+  f.record();
+  assert.deepStrictEqual(f.check(), ['fresh', 'docs/gu\\u{9b}\\u{200b}ide.md']);
+});
+
 // A commit on main touching `file`, made with feat/demo checked out again afterwards. Returns the new main tip.
 const onMain = (f, file, content, msg) => {
   git(f.repo, 'switch', '-q', 'main');

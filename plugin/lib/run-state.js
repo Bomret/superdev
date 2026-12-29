@@ -5,7 +5,6 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { printable } = require('./printable.js');
 const { checkSliceId, SLICE_STATUSES, STAGES, APPENDED_HEADERS, headerRe, ledgerPath, readLines, splitLines, writeLines, getHeader, readBullets, tableRowIndexes, splitRow } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
@@ -93,9 +92,9 @@ function adoptLines(root, body, shipped = false) {
   const rootSlug = path.basename(root);
   if (rootSlug !== slug) fail(`run root "${rootSlug}" does not match the branch slug "${slug}" — refusing to adopt`);
   const stage = getHeader(payload, 'Stage');
-  if (stage !== null && !STAGES.includes(stage)) fail(`run-state payload carries unknown stage "${printable(stage)}"`);
+  if (stage !== null && !STAGES.includes(stage)) fail(`run-state payload carries unknown stage "${stage}"`);
   const step = getHeader(payload, 'Step');
-  if (step !== null && !STEPS.includes(step)) fail(`run-state payload carries unknown step "${printable(step)}"`);
+  if (step !== null && !STEPS.includes(step)) fail(`run-state payload carries unknown step "${step}"`);
   // `closed` is terminal (`## The stage never moves backwards`), and `shipped` is a stage
   // run-init.md stops at (a run awaiting wrap-up), and it rotates aside only `closed`. Plain `adopt` refuses both,
   // the same posture every other schema invariant here takes, rather than trust that its caller
@@ -115,8 +114,8 @@ function adoptLines(root, body, shipped = false) {
     const cells = splitRow(payload[i]);
     if (cells.length !== 7) fail('run-state payload carries a slice row without the 7 ledger columns');
     const id = checkSliceId(cells[0]);
-    if (!SLICE_STATUSES.includes(cells[5])) fail(`run-state payload's slice row "${printable(id)}" has unknown status "${printable(cells[5])}" (${SLICE_STATUSES.join(', ')})`);
-    if (sliceIds.includes(id)) fail(`run-state payload names slice id "${printable(id)}" in more than one row`);
+    if (!SLICE_STATUSES.includes(cells[5])) fail(`run-state payload's slice row "${id}" has unknown status "${cells[5]}" (${SLICE_STATUSES.join(', ')})`);
+    if (sliceIds.includes(id)) fail(`run-state payload names slice id "${id}" in more than one row`);
     sliceIds.push(id);
   }
   // The writers' own value rules, applied to each header's raw text before getHeader's token normalization, and a header line
@@ -133,7 +132,7 @@ function adoptLines(root, body, shipped = false) {
   // any bullet the payload's slice table does not hold, the way it refuses an unknown stage.
   for (const b of readBullets(payload, 'Minors')) {
     try { checkSliceId(b); } catch (e) { fail(`run-state payload's **Minors:** bullet: ${e.message}`); }
-    if (!sliceIds.includes(b)) fail(`run-state payload's **Minors:** bullet "${printable(b)}" is no id in its slice table`);
+    if (!sliceIds.includes(b)) fail(`run-state payload's **Minors:** bullet "${b}" is no id in its slice table`);
   }
   checkPrototypeRecord(payload, slug, 'run-state payload');
   // A covered tip is never adopted: a run adopted on another machine takes one scope review there before ship merges

@@ -9,6 +9,7 @@ const path = require('path');
 const { gitSpawn } = require('./git-spawn.js');
 const { drivePath } = require('./drive-path.js');
 const { operatorCount } = require('./operator-config.js');
+const { visible } = require('./printable.js');
 
 const POLL_MS = 200;
 const GRACE_MS = 10000; // a slot directory with no record, or a record that does not parse, is a claim still being written until then
@@ -103,13 +104,15 @@ function writeRecord(file, record) {
 // where the pool cannot be written, the caller runs with no slot and one stderr line says so.
 async function acquireSlot(cwd, { kind, tree }) {
   const none = { release: () => {}, setGroup: () => {} };
+  // Each line names a path, and the waiter's line names another run's record, so it prints through `visible` (INV-0216).
+  const say = (line) => process.stderr.write(`${visible(line)}\n`);
   const pool = poolDir(cwd);
   if (!pool) {
-    process.stderr.write(`${kind}: not in a git repository; the run takes no test slot\n`);
+    say(`${kind}: not in a git repository; the run takes no test slot`);
     return none;
   }
   try { fs.mkdirSync(pool, { recursive: true }); fs.accessSync(pool, fs.constants.W_OK); } catch (e) {
-    process.stderr.write(`${kind}: the test slot pool ${pool} cannot be written (${e.code || e.message}); the run takes no test slot\n`);
+    say(`${kind}: the test slot pool ${pool} cannot be written (${e.code || e.message}); the run takes no test slot`);
     return none;
   }
   const count = operatorCount(cwd, 'verification', 'testSlots', 1, 1, 64);
@@ -146,13 +149,13 @@ async function acquireSlot(cwd, { kind, tree }) {
       if (!said && shown) {
         said = true;
         const h = shown.holder;
-        process.stderr.write(`${kind}: waiting for a test slot; held by ${h ? `${h.kind} in ${h.tree} (pid ${h.pid})` : 'a run whose record is not written yet'}, record ${shown.file}\n`);
+        say(`${kind}: waiting for a test slot; held by ${h ? `${h.kind} in ${h.tree} (pid ${h.pid})` : 'a run whose record is not written yet'}, record ${shown.file}`);
       }
       // A slot that judging just freed is claimed at once, with no wait.
       if (!freed) await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
   } catch (e) {
-    process.stderr.write(`${kind}: the test slot pool ${pool} cannot be written (${e.code || e.message}); the run takes no test slot\n`);
+    say(`${kind}: the test slot pool ${pool} cannot be written (${e.code || e.message}); the run takes no test slot`);
     return none;
   } finally {
     for (const sig of signals) process.off(sig, onSignal);

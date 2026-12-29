@@ -1111,6 +1111,9 @@ test('a branch name prints in the inventory with no control or invisible charact
   git(['branch', `slice/${SCOPE}/x\u009b\u200by`, BRANCH], f.repo);
   const r = inv(f);
   assert.strictEqual(r.status, 0, r.err);
-  assert.ok(find(r, 'slice-branch', `slice/${SCOPE}/xy`), r.out);
+  assert.ok(find(r, 'slice-branch', `slice/${SCOPE}/x\\u{9b}\\u{200b}y`), r.out);
   assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+  const a = apply(f, r.token);
+  assert.ok(a.out.includes(`x\\u{9b}\\u{200b}y`), a.out + a.err);
+  assert.doesNotMatch(a.out, /[\u009b\u200b]/);
 });

@@ -10,7 +10,7 @@ const { fail } = require('./refusal.js');
 const { scanRunRoots } = require('./run-roots.js');
 const { classifyStagedEntry } = require('./kb-staged-page.js');
 const { STAMP_NAME, isFullSha, writeStamp } = require('./kb-merge-stamp.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 
 // Staged knowledge-base pages wait under .superdev/kb-pending/<scope>/ until /superdev:publish-kb sends
 // them (ADR 0023). Nothing else in the chain reports them, and the safe failure this design chose — a
@@ -60,9 +60,10 @@ function stagedPageCounts(cwd) {
   return { counts, strays, loose, nonPageNames };
 }
 
-// The report is markdown. A name read off disk or out of a ledger row is escaped, so a `|` keeps its table
-// row whole and a `_` or `*` prints as itself; a file name prints as code. All three forms filter their text through
-// `printable` (INV-0216), before any escaping, which would otherwise split an escape sequence the filter strips.
+// The report is markdown. Text read off disk or out of a ledger row is escaped, so a `|` keeps its table
+// row whole and a `_` or `*` prints as itself; a file name prints as code. `esc` and `cell` filter their text through
+// `printable` (INV-0216), before any escaping, which would otherwise split an escape sequence the filter strips. A scope name, a
+// slice id, and a file name pass `visible` first, so none loses a character.
 function esc(text) {
   return printable(text).replace(/[\\`*_[\]<>|]/g, '\\$&');
 }
@@ -73,7 +74,7 @@ function cell(text) {
 }
 
 function code(names) {
-  return names.map((n) => `\`${printable(n)}\``).join(', ');
+  return names.map((n) => `\`${visible(n)}\``).join(', ');
 }
 
 function pendingLine(scope, pages) {
@@ -115,8 +116,8 @@ function verbStatus(cwd) {
   // `no ledger` — which would be wrong anyway, since the ledger file exists; only its contents are unreadable.
   const rows = [];
   const notes = [];
-  const row = (scope, stage, tally) => rows.push(`| ${[scope, stage, ...(tally || ['', '', '', '', '', ''])].map(esc).join(' | ')} |`);
-  const note = (scope, kind, detail) => notes.push(`| ${esc(scope)} | ${kind} | ${cell(detail)} |`);
+  const row = (scope, stage, tally) => rows.push(`| ${[visible(scope), stage, ...(tally || ['', '', '', '', '', ''])].map(esc).join(' | ')} |`);
+  const note = (scope, kind, detail) => notes.push(`| ${esc(visible(scope))} | ${kind} | ${cell(detail)} |`);
   function pushPendingAndStrays(scope) {
     const pages = pending.get(scope);
     if (pages) {
@@ -180,7 +181,7 @@ function verbStatus(cwd) {
       const blocked = [];
       for (const c of slices) {
         if (counts[c[5]] !== undefined) counts[c[5]]++;
-        if (c[5] === 'blocked') blocked.push(`${esc(c[0])} ${esc(c[2])}`);
+        if (c[5] === 'blocked') blocked.push(`${esc(visible(c[0]))} ${esc(c[2])}`);
       }
       row(scope, stageCell, [slices.length, counts.todo, counts['in-progress'], counts['in-review'], counts.blocked, counts.merged]);
       if (blocked.length) note(scope, 'blocked', blocked.join(', '));
@@ -248,7 +249,7 @@ function verbStaging(cwd, args) {
     } catch (e) {
       fail(`staging: cannot write the merge stamp in ${dir}: ${e.code || e.message}`);
     }
-    console.log(wrote ? `wrote ${path.join(dir, STAMP_NAME)}` : 'no staged page; merge stamp not written');
+    console.log(wrote ? `wrote ${visible(path.join(dir, STAMP_NAME))}` : 'no staged page; merge stamp not written');
     return;
   }
   if (!count && !line) {
@@ -275,7 +276,7 @@ function verbStaging(cwd, args) {
   }
   pages = kinds.filter(([, c]) => c.kind === 'page').length;
   if (!line) console.log(String(pages));
-  else if (pages > 0) console.log(`${pages} staged knowledge-base page(s) wait in ${dir}. /superdev:wrap-up keeps them.`);
+  else if (pages > 0) console.log(`${pages} staged knowledge-base page(s) wait in ${visible(dir)}. /superdev:wrap-up keeps them.`);
 }
 
 module.exports = { verbStatus, verbStaging };

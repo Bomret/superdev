@@ -611,6 +611,6 @@ test('a session name prints with no control or invisible character', () => {
   f.baseline('t7');
   stray(f);
   const r = f.after('t7');
-  assert.match(r.stdout, /`name` in `/);
+  assert.match(r.stdout, /`na\\u\{9b\}\\u\{200b\}me` in `/);
   assert.doesNotMatch(r.stdout, /[\u009b\u200b]/);
 });

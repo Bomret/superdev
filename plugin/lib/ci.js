@@ -14,7 +14,7 @@ const { endRun } = require('./run-supervision.js');
 const { resolveCommit, fileAt } = require('./git-spawn.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { namedChecksOf } = require('./verification.js');
-const { printable, printableLines } = require('./printable.js');
+const { printable, printableLines, visible } = require('./printable.js');
 
 // The exit status of each **CI verdict**. A usage refusal exits 1.
 const EXIT = { green: 0, 'cannot-judge': 2, 'not-green': 3, failed: 4 };
@@ -57,12 +57,12 @@ function verbCi(cwd, args, input) {
 }
 
 // Prints a judgment as the plain verb does, its verdict line then one line per named check that is not green, and sets its exit status.
-// A check's name, state, and link are the host's or the commit's text, so each line prints through `printable`
-// (INV-0216), field by field, which keeps the tabs between them.
+// A check's name, state, and link are the host's or the commit's text, so each field prints through `visible`
+// (INV-0216), field by field, which keeps the tabs between them. The reason is free text and prints through `printable`.
 function printJudgment(judged) {
   console.log(printable(`ci: ${judged.kind} ${judged.at}${judged.reason ? ' ' + judged.reason : ''}`));
   process.exitCode = EXIT[judged.kind];
-  for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].map(printable).join('\t'));
+  for (const s of judged.standing) console.log([s.kind, s.name, s.state, ...(s.link ? [s.link] : [])].map(visible).join('\t'));
 }
 
 // The exit status of a wait whose reads failed three times in a row, and of a wait a signal stopped.

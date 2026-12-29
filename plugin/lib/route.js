@@ -14,13 +14,12 @@ const { dodCriterionLines } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { readCriterion } = require('./dod-open.js');
 const { readDeployRecord } = require('./ledger-records.js');
+const { printable } = require('./printable.js');
 
-const CONTROL_RE = new RegExp('[\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]');
-
-// A key or target name: one non-empty line with no control character, and no option-shaped word that is a missing value.
+// A key or target name: one non-empty line that `printable` leaves as it is, and no option-shaped word that is a missing value.
 function checkName(flag, value) {
   if (value === undefined || value === '' || value.startsWith('--')) fail(`route ${flag} needs a value`);
-  if (CONTROL_RE.test(value)) fail(`route ${flag} value must hold no newline or control character`);
+  if (printable(value) !== value) fail(`route ${flag} value must hold no newline, control character, or invisible character`);
   return value;
 }
 

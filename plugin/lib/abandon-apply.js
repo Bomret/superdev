@@ -16,6 +16,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
+const { visible } = require('./printable.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
 const { namesBase, deleteRemote, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
@@ -231,7 +232,7 @@ function verbApply(cwd, opts) {
     return;
   }
   const lines = removeItems(inv, opts.base);
-  console.log(lines.join('\n'));
+  console.log(lines.map(visible).join('\n'));
   if (!lines.every((l) => DONE_WORDS.includes(word(l)))) process.exitCode = KEPT_EXIT;
 }
 

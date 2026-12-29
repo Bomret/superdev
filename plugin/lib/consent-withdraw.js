@@ -12,6 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { appendTrace, readRunTrace } = require('./trace-log.js');
 const { withRunLock } = require('./run-digest.js');
 const { conductorHolds, standingKinds, afkCovers } = require('./consent.js');
+const { visible } = require('./printable.js');
 
 // Whether a merge may have landed: the run is past its merge, or a merge script started and no `unmerged` mark follows that start. Every start
 // counts, because the host also refuses a pull request an earlier unanswered call merged.
@@ -36,9 +37,9 @@ function verbConsentWithdraw(cwd, root, args) {
     }
     return before;
   });
-  console.log(ended.length ? `consent withdraw: ended ${ended.join(', ')} consent for scope ${scope}` : `consent withdraw: no consent stood for scope ${scope}`);
+  console.log(ended.length ? `consent withdraw: ended ${ended.join(', ')} consent for scope ${visible(scope)}` : `consent withdraw: no consent stood for scope ${visible(scope)}`);
   if (landed) console.log('consent withdraw: the merge may have landed; read the pull request\'s merged state');
-  if (afkCovers(cwd, session, scope)) console.log(`consent withdraw: afk consent still covers scope ${scope} for this session`);
+  if (afkCovers(cwd, session, scope)) console.log(`consent withdraw: afk consent still covers scope ${visible(scope)} for this session`);
 }
 
 module.exports = { verbConsentWithdraw };

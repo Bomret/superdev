@@ -169,7 +169,7 @@ function resolveBullet(root, name, noun, text) {
   let end = at + 1;
   while (at >= 0 && end < lines.length && lines[end].startsWith('- ')) end++;
   const kept = at < 0 ? [] : lines.slice(at + 1, end).filter((l) => !matches(l));
-  if (at < 0 || kept.length === end - at - 1) fail(`no ${noun} bullet reads exactly "${printable(text)}" in ${ledgerPath(root)}`);
+  if (at < 0 || kept.length === end - at - 1) fail(`no ${noun} bullet reads exactly "${text}" in ${ledgerPath(root)}`);
   lines.splice(at, end - at, ...(kept.length ? [lines[at], ...kept] : []));
   writeLines(root, lines);
 }
@@ -202,7 +202,7 @@ function verbMinors(root, sub, id, argc) {
   checkSliceId(id);
   const lines = readLines(root);
   if (!tableRowIndexes(lines).some((i) => splitRow(lines[i])[0] === id)) {
-    fail(`minors add: no slice "${printable(id)}" in the slice table of ${ledgerPath(root)}`);
+    fail(`minors add: no slice "${id}" in the slice table of ${ledgerPath(root)}`);
   }
   if (readBullets(lines, 'Minors').includes(id)) return false;
   addBullet(root, 'Minors', 'minors add', id, { dated: false });
@@ -289,7 +289,7 @@ function parseDeployRecord(raw) {
   if (!raw) return [];
   return raw.split(', ').map((entry) => {
     const m = entry.match(DEPLOY_ENTRY_RE);
-    if (!m) fail(`unreadable deploy record entry: "${printable(entry)}"`);
+    if (!m) fail(`unreadable deploy record entry: "${entry}"`);
     const rec = { target: m[1], state: m[2] };
     if (m[3] !== undefined) rec.exit = m[3];
     return rec;
@@ -314,7 +314,7 @@ function checkDeployValue(value) {
   const seen = new Set();
   for (const r of parseDeployRecord(value)) {
     checkDeployEntry(r.target, r.state, r.exit);
-    if (seen.has(r.target)) fail(`deploy record names target "${printable(r.target)}" more than once`);
+    if (seen.has(r.target)) fail(`deploy record names target "${r.target}" more than once`);
     seen.add(r.target);
   }
 }

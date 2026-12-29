@@ -240,6 +240,18 @@ test('#dirty: a contained branch whose scopetree holds an uncommitted change sto
   assert.ok(!fs.existsSync(path.join(f.root, 'ledger.md')), 'no ledger is written');
 });
 
+test('#dirty-printed: a changed file name prints with each unsafe character shown as an escape.', () => {
+  const f = fixture();
+  git(['config', 'core.quotepath', 'false'], f.repo);
+  git(['branch', BRANCH, 'main'], f.repo);
+  git(['worktree', 'add', '-q', f.scopetree, BRANCH], f.repo);
+  fs.writeFileSync(path.join(f.scopetree, 'scr\u009b\u200batch.md'), 'x\n');
+  const r = open(f);
+  assert.strictEqual(r.word, 'dirty');
+  assert.ok(r.out.includes('scr\\u{9b}\\u{200b}atch.md'), r.out);
+  assert.doesNotMatch(r.out, /[\u009b\u200b]/);
+});
+
 test('#held: a different worktree holds the branch.', () => {
   const f = fixture();
   git(['branch', BRANCH, 'main'], f.repo);
@@ -258,7 +270,7 @@ test('#held: the holding worktree\'s path holds a newline and is named whole.', 
   git(['worktree', 'add', '-q', elsewhere, BRANCH], f.repo);
   const r = open(f);
   assert.strictEqual(r.word, 'held');
-  assert.ok(r.out.includes(elsewhere), 'names the holding worktree whole');
+  assert.ok(r.out.includes(elsewhere.replace('\n', '\\u{a}')), 'names the holding worktree whole, on one line: ' + r.out);
 });
 
 test('#closed: a closed ledger from a retired label is rotated aside, and the run is cut fresh.', () => {

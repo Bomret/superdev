@@ -456,7 +456,8 @@ test('an unreadable code-management.md refuses with no --remote, deleting nothin
 test('#nothing-to-judge-printed: a branch name from the ledger prints no control or invisible character.', () => {
   const f = fixture({ ledger: '# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** feat/x\u001b[31m\u009b\u200by\n' });
   const r = del(f);
-  assert.strictEqual(r.out, 'nothing-to-judge feat/xy\nneither refs/heads/feat/xy nor refs/remotes/origin/feat/xy is present\nnothing deleted\n', r.err);
+  const shown = 'feat/x\\u{1b}[31m\\u{9b}\\u{200b}y';
+  assert.strictEqual(r.out, `nothing-to-judge ${shown}\nneither refs/heads/${shown} nor refs/remotes/origin/${shown} is present\nnothing deleted\n`, r.err);
 });
 
 test('#verdict-printed: a branch that exists prints with no control or invisible character on every line.', () => {
@@ -464,7 +465,7 @@ test('#verdict-printed: a branch that exists prints with no control or invisible
   const f = fixture({ ledger: `# Ledger — delete-me\n\n**Stage:** shipped\n**Branch:** ${branch}\n` });
   git(['branch', branch, 'main'], f.repo);
   const r = del(f);
-  assert.match(r.out, /^contained feat\/xy /, r.out + r.err);
-  assert.match(r.out, /^local deleted feat\/xy was /m);
+  assert.match(r.out, /^contained feat\/x\\u\{9b\}\\u\{200b\}y /, r.out + r.err);
+  assert.match(r.out, /^local deleted feat\/x\\u\{9b\}\\u\{200b\}y was /m);
   assert.doesNotMatch(r.out, /[\u009b\u200b]/);
 });

@@ -67,7 +67,7 @@ test('citations: a citation of an old number the range added, found by number (A
     'sub/new doc.md:2 INV-0012',
     'sub/new doc.md:3 0131',
     'moved.md:3 INV-0012',
-    'q"uote\tná.md:1 0131',
+    'q"uote\\u{9}ná.md:1 0131',
   ].sort();
   const ids = ['0131', 'INV-0012'];
   let res = cli(['--range-base', fork, '--branch', 'scope', ...ids]);

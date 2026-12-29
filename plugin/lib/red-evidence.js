@@ -12,7 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { drivePath } = require('./drive-path.js');
 const { traceFlags, readEvidenceRuns } = require('./trace-log.js');
 const { gitSpawn } = require('./git-spawn.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 const { RUN_KINDS, gitReads, failedRuns, failedRecord, pathRunPassIndex, lastFullAt, unknownAfter, parseSuiteRecord, readWaivers, ancestorOrRefuse } = require('./suite-base-get.js');
 
 // The ledger's suite record as `{ result, sha }`, or null where the ledger holds none; refuses an unreadable record.
@@ -52,7 +52,7 @@ function localLines(ctx, record) {
   const files = failed && failed.sha === record.sha ? failed.files : [];
   const closer = closerOf(ctx, record.sha, files);
   if (closer) return [coveredLine(record.sha, closer)];
-  return [readWaivers(readLines(root)).review === record.sha ? `waived ${record.sha}` : `red ${record.sha} files=${files.map(printable).join(' ')}`];
+  return [readWaivers(readLines(root)).review === record.sha ? `waived ${record.sha}` : `red ${record.sha} files=${files.map(visible).join(' ')}`];
 }
 
 // `covered <sha> by <commit>`.
@@ -87,7 +87,7 @@ function ciLines(ctx, head, file) {
   if (judged.kind === 'failed' && !behind) {
     const closer = closerOf(ctx, judged.at, []);
     if (closer) lines.push(coveredLine(judged.at, closer));
-    else for (const s of judged.standing.filter((x) => x.kind === 'failed')) lines.push(`ci-failed ${printable(s.name)} ${printable(s.link) || '-'} ${judged.at}`);
+    else for (const s of judged.standing.filter((x) => x.kind === 'failed')) lines.push(`ci-failed ${visible(s.name)} ${visible(s.link) || '-'} ${judged.at}`);
   }
   return lines;
 }

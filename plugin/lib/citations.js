@@ -4,6 +4,7 @@
 
 const { gitSpawn, refResolves } = require('./git-spawn.js');
 const { collisionRefusal } = require('./collisions.js');
+const { visible } = require('./printable.js');
 
 // After the base step renumbers a colliding number, no line the branch added since `rangeBase` may
 // still cite the old one. This reads the added lines of `rangeBase..branch` from committed history and
@@ -97,7 +98,8 @@ function verbCitations(cwd, args) {
   if (bad) throw collisionRefusal(`citations: "${bad}" is no id: use a four-digit ADR number or INV-NNNN`);
   const found = findCitations(cwd, { ...opts, ids: [...new Set(ids)] });
   if (found.length) {
-    console.log(found.join('\n'));
+    // Each line names a file, so it prints through `visible` (INV-0216).
+    console.log(found.map(visible).join('\n'));
     process.exitCode = 1;
   }
 }

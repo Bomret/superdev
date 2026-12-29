@@ -6,7 +6,8 @@ const { fail } = require('./refusal.js');
 const { resolveCommit } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
-const { pushTimeoutMs } = require('./push.js');
+const { pushTimeoutMs, shownRemote } = require('./push.js');
+const { visible } = require('./printable.js');
 
 // Each verdict's exit status. A usage refusal exits 1. `not-contained` and `could-not-resolve` stay apart so a caller
 // never reads an undecided answer as a verdict on the work (INV-0003, INV-0009).
@@ -44,7 +45,7 @@ function verbContained(cwd, args) {
   const lines = [
     judged.verdict,
     `base ${resolveCommit(judged.judgedBase, cwd) || 'unresolved'}`,
-    `remote ${remote || 'none'}`,
+    `remote ${remote ? shownRemote(remote) : 'none'}`,
     `judged ${refetched ? 'refetched' : 'local'}`,
   ];
   if (judged.fallback) lines.push('fallback ancestor');
@@ -52,7 +53,8 @@ function verbContained(cwd, args) {
   if (mark) lines.push(mark);
   const unread = unreadMark(judged);
   if (unread) lines.push(unread);
-  console.log(lines.join('\n'));
+  // A line can name the remote, so each prints through `visible` (INV-0216).
+  console.log(lines.map(visible).join('\n'));
   process.exitCode = EXIT[judged.verdict];
 }
 

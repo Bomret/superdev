@@ -98,6 +98,16 @@ test('list prints the lock live while the listing names it, dead once it does no
   assert.strictEqual(cells(f.run(['prerun', 'list']))[0], 'dead', 'an unreadable listing reads an old lock dead');
 });
 
+test('list prints a session name and a record without control or invisible characters', () => {
+  const f = fixture();
+  f.listing({ sessionId: SID, name: 'Plan\u009b\u200bthe thing' });
+  assert.strictEqual(f.run(['prerun', 'write', '--session', SID, '--command', 'plan']).status, 0);
+  assert.strictEqual(f.run(['prerun', 'record', '--session', SID, '#8\u009b\u200b75']).status, 0);
+  const c = f.run(['prerun', 'list']).out.split('\t');
+  assert.strictEqual(c[8], 'Planthe thing');
+  assert.doesNotMatch(c.join(' '), /[\u009b\u200b]/);
+});
+
 test('list writes nothing and leaves the mtime; a lock without a holder prints no line', () => {
   const f = fixture();
   f.unreadable();

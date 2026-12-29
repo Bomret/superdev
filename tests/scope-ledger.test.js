@@ -13,7 +13,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { tmp, call, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot, dated, RANGE } = require('./scope-setup');
+const { tmp, call, cli, sliceJson, scopePath, run, writeDod, settleDod, scopeRoot, dated, RANGE } = require('./scope-setup');
 const { publishText, SLUG_RE, readLedgerHeader } = require(scopePath);
 
 const made = [];
@@ -1908,9 +1908,9 @@ test('init and slice: a refusal quoting a slice id or status from the store prin
     assert.ok(!res.ok && res.err.includes(want), JSON.stringify(res.err));
     assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(res.err), JSON.stringify(res.err));
   };
-  clean(call(['init', 'feat/printed', 'planned'], slices(['0\u009b\u200b1'], ['0\u009b\u200b1'])), 'duplicate slice id "01"');
-  clean(call(['init', 'feat/printed', 'planned'], slices(['0\u009b1', 'x\u001b[31my'])), 'slice 01 has unknown status "xy"');
-  clean(call(['slice', '9\u009b\u200b9', 'merged', ...R]), 'no slice row with id "99"');
+  clean(cli(['init', 'feat/printed', 'planned'], slices(['0\u009b\u200b1'], ['0\u009b\u200b1'])), 'duplicate slice id "01"');
+  clean(cli(['init', 'feat/printed', 'planned'], slices(['0\u009b1', 'x\u001b[31my'])), 'slice 01 has unknown status "xy"');
+  clean(cli(['slice', '9\u009b\u200b9', 'merged', ...R]), 'no slice row with id "99"');
 });
 
 test('status: store and ledger text prints no control or invisible character, and each row stays whole.', () => {
@@ -1934,7 +1934,8 @@ test('status: store and ledger text prints no control or invisible character, an
   const out = logged.join('\n');
   assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b]/.test(out), JSON.stringify(out));
   assert.ok(out.includes('| demo | implementing, step: review | 1 |'), out);
-  assert.ok(out.includes('| demo | blocked | 01 title \\[y\\] |'), out);
+  // The slice id is a name, so it shows each unsafe character as an escape; the title is free text, which drops them.
+  assert.ok(out.includes('| demo | blocked | 0\\\\u{1b}\\[31m\\\\u{9b}\\\\u{200b}1 title \\[y\\] |'), out);
   for (const h of ['degraded', 'unresolved', 'deferred', 'related', 'minors']) {
     assert.ok(out.includes(`| demo | ${h} | ${h[0].toUpperCase()}${h.slice(1)} [x] |`), out);
   }

@@ -24,7 +24,7 @@ const path = require('path');
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
 const { fail } = require('../lib/refusal.js');
-const { printableLines } = require('../lib/printable.js');
+const { printableLines, visible } = require('../lib/printable.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
 const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
@@ -144,7 +144,8 @@ function verbCollisions(cwd, args) {
   if (missing) throw collisions.collisionRefusal(`collisions needs ${missing} <ref>`);
   if (args.length) throw collisions.collisionRefusal(`collisions: unrecognized argument "${args[0]}"`);
   const found = collisions.findCollisions(cwd, opts);
-  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].join(' '));
+  // The paths are a commit's, read with `-z`, so each field prints through `visible` (INV-0216).
+  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].map(visible).join(' '));
   if (found.length) process.exitCode = 1;
 }
 
@@ -550,7 +551,8 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`branch: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`branch: --root "${root}" is not a directory`);
       const r = libScopeBranch().resolveScopeBranch(cwd, root);
-      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${r.reason}` : r.branch ? `${r.verdict} ${r.branch}` : r.verdict);
+      // A branch name a caller reads back stays as written; a reason is shown, so it prints through `visible` (INV-0216).
+      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${visible(r.reason)}` : r.branch ? `${r.verdict} ${r.branch}` : r.verdict);
       break;
     }
     // Reads the ledger and git and writes nothing: one scope-checkout verdict, `--root` names the run to read (INV-0196).
@@ -561,7 +563,9 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`checkout: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`checkout: --root "${root}" is not a directory`);
       const r = libScopeCheckout().scopeCheckout(cwd, root);
-      console.log(r.detail ? `${r.verdict} ${r.detail}` : r.verdict);
+      // A path or branch list a caller reads back stays as written; a reason is shown, so it prints through `visible` (INV-0216).
+      const detail = ['unregistered', 'git-failed'].includes(r.verdict) ? visible(r.detail) : r.detail;
+      console.log(r.detail ? `${r.verdict} ${detail}` : r.verdict);
       break;
     }
     // Reads the ledger's stage and the run lock's mtime and content and writes nothing, no trace record included, so the verb never refreshes the lock it measures (INV-0186, INV-0196).
@@ -654,10 +658,6 @@ function run(argv, cwd, stdinJson) {
       process.stdout.write(sub === 'from-md' ? JSON.stringify(libAdfFromMd().markdownToAdf(stdinJson)) : libAdfToMd().adfToMarkdown(stdinJson));
       break;
     }
-    // Reads the anchor body on stdin and `<run-root>/dod.md`, and writes nothing: `dod-sync` prints the body with the differing lines rewritten.
-    case 'dod-sync':
-      libDodSync().prepareDodSync(args)(stdinJson);
-      break;
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
       libPreRunLock().verbPrerun(cwd, args);

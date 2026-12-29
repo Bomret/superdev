@@ -12,7 +12,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -69,7 +69,7 @@ function verbBranchDelete(cwd, args) {
   const trackingTip = trackingRef ? resolveCommit(trackingRef, cwd) : null;
   const judgedRef = localTip ? localRef : trackingTip ? trackingRef : null;
   if (!judgedRef) {
-    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].map(printable).join('\n'));
+    console.log([`nothing-to-judge ${branch}`, `neither ${localRef}${trackingRef ? ` nor ${trackingRef}` : ''} is present`, 'nothing deleted'].map(visible).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }
@@ -85,7 +85,7 @@ function verbBranchDelete(cwd, args) {
   if (judged.verdict !== 'contained') {
     const mark = refetchMark(judged);
     const unread = unreadMark(judged);
-    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].map(printable).join('\n'));
+    console.log([...head, ...(mark ? [mark] : []), ...(unread ? [unread] : []), 'nothing deleted'].map(visible).join('\n'));
     process.exitCode = GATE_EXIT;
     return;
   }
@@ -98,12 +98,12 @@ function verbBranchDelete(cwd, args) {
     onRemote = deleteOnRemote(cwd, remote, named, branch, tested, 'remote not-reached no remote is configured or given');
   } catch (e) {
     // A read with no verdict after the local deletion (ADR 0290): report what was deleted, then refuse.
-    if (e.noVerdict) console.log([...head, local].map(printable).join('\n'));
+    if (e.noVerdict) console.log([...head, local].map(visible).join('\n'));
     throw e;
   }
   const { tracking, remoteLine } = onRemote;
   const lines = [local, tracking, remoteLine];
-  console.log([...head, ...lines].map(printable).join('\n'));
+  console.log([...head, ...lines].map(visible).join('\n'));
   if (!lines.every((l) => DONE_WORDS.includes(l.split(' ')[1]))) process.exitCode = KEPT_EXIT;
 }
 

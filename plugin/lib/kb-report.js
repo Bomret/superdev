@@ -5,9 +5,9 @@
 // A page's body never appears here — every line names a filename/title/reason, never stdout a
 // backend returned. Every field that carries outside text (reason, title, filename, fix, parent, kept) passes through
 // `printable`, the shared definition of what text may reach the terminal (`lib/printable.js`, INV-0216).
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 function renderReport(scope, backendKind, results, unmerged = false) {
-  const lines = [`scope: ${scope}`, `backend: ${backendKind}`];
+  const lines = [`scope: ${visible(scope)}`, `backend: ${visible(backendKind)}`];
   if (unmerged) lines.push('unmerged: the ledger does not record this scope as shipped or closed — published with --allow-unmerged');
   for (const raw of results) {
     const r = { ...raw };

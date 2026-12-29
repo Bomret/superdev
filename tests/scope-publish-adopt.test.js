@@ -9,7 +9,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { tmp, call, sliceJson, scopePath, run, writeDod } = require('./scope-setup');
+const { tmp, call, cli, sliceJson, scopePath, run, writeDod } = require('./scope-setup');
 const { publishText } = require(scopePath);
 
 let r;
@@ -573,7 +573,7 @@ const PRINTED = {
   'an unknown step': [{ header: `**Step:** x${EVIL}y\n` }, 'unknown step "xy"'],
   'an unknown slice status': [{ rows: row('0\u009b\u200b1', `x${EVIL}y`) }, 'slice row "01" has unknown status "xy"'],
   'a slice id named twice': [{ rows: row(`0\u009b1`) + row(`0\u009b1`) }, 'slice id "01" in more than one row'],
-  'a refused slice id': [{ rows: row(`a/${EVIL}b`) }, 'slice id "a/\\x1b[31mb" is refused'],
+  'a refused slice id': [{ rows: row(`a/${EVIL}b`) }, 'slice id "a/\\x1b[31m\\u{9b}\\u{200b}b" is refused'],
   'a label with no slash': [{ branch: `x${EVIL}y` }, 'label "xy" has no "/"'],
   'a label type': [{ branch: `x${EVIL}y/evil` }, 'label type "xy"'],
   'a label slug': [{ branch: `feat/x${EVIL}y` }, 'label slug "xy"'],
@@ -583,7 +583,7 @@ const PRINTED = {
   'an unreadable deploy entry': [{ header: `**Deploy:** x${EVIL}y\n` }, 'entry: "xy"'],
   'a deploy target': [{ header: `**Deploy:** a,${EVIL}b failed\n` }, 'target "a,b" must be one word'],
   'a deploy target named twice': [{ header: `**Deploy:** a\u009b deployed, a\u009b deployed\n` }, 'target "a" more than once'],
-  'a Minors bullet': [{ header: `**Minors:**\n- 9${EVIL}9\n` }, 'slice id "9\\x1b[31m9" is refused'],
+  'a Minors bullet': [{ header: `**Minors:**\n- 9${EVIL}9\n` }, 'slice id "9\\x1b[31m\\u{9b}\\u{200b}9" is refused'],
   'a Minors bullet no row names': [{ header: '**Minors:**\n- 9\u009b\u200b9\n' }, 'bullet "99" is no id'],
   'a Prototypes bullet with a foreign branch': [{ header: `**Prototypes:**\n- x${EVIL}y abc\n` }, 'bullet "xy abc" names no branch'],
   'a Prototypes bullet with no commit': [{ header: `**Prototypes:**\n- prototype/evil/a x${EVIL}y\n` }, 'bullet "prototype/evil/a xy" carries no full commit id'],
@@ -591,7 +591,7 @@ const PRINTED = {
 for (const [label, [parts, want]] of Object.entries(PRINTED)) {
   test(`adopt: a refusal quoting ${label} from the anchor body prints it with no control or invisible character.`, () => {
     const root = path.join(tmp, 'adopted-elsewhere', `printed-${label.replaceAll(' ', '-')}`, 'evil');
-    r = call(['adopt', '--root', root], evilBody(parts));
+    r = cli(['adopt', '--root', root], evilBody(parts));
     assert.ok(!r.ok && r.err.includes(want), JSON.stringify(r.err));
     assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), JSON.stringify(r.err));
     assert.ok(!fs.existsSync(path.join(root, 'ledger.md')), 'adopt writes nothing on that refusal');

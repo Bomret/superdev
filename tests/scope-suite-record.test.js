@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { scopePath, run } = require('./scope-setup');
+const { scopePath, run, cli } = require('./scope-setup');
 
 const made = [];
 after(() => {
@@ -409,17 +409,17 @@ test('suite reusable: a refusal quoting a ledger header prints no control or inv
     [`**Suite:** x${EVIL}y @ ${tip}`, 'suite record is xy, not green'],
     [`**Suite:** green @ a${EVIL}b`, 'no full run recorded at ab '],
     // The sha reaches the refusal inside git's own answer to the ancestor question.
-    [`**Suite:** red @ a${EVIL}b`, 'suite record is red, not green (could not tell whether ab is an ancestor of '],
+    [`**Suite:** red @ a${EVIL}b`, 'suite record is red, not green (could not tell whether a\\u{1b}[31m\\u{9b}\\u{200b}b is an ancestor of '],
   ];
+  const refused = (argv, want, label) => {
+    const r = cli(argv, '', repo);
+    assert.ok(!r.ok && r.err.includes(want) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), `${label}: ${JSON.stringify(r.err)}`);
+  };
   cases.forEach(([header, want], i) => {
     const root = path.join(repo, `run${i}`);
     fs.mkdirSync(root);
     fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — run${i}\n\n**Stage:** implementing\n${header}\n`);
-    assert.throws(
-      () => run(['suite', 'reusable', '--branch', 'main', '--root', root], repo, ''),
-      (e) => e.isRefusal && e.message.includes(want) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(e.message),
-      header,
-    );
+    refused(['suite', 'reusable', '--branch', 'main', '--root', root], want, header);
   });
   const root = path.join(repo, 'rerun');
   fs.mkdirSync(root);
@@ -428,8 +428,5 @@ test('suite reusable: a refusal quoting a ledger header prints no control or inv
   git(['-c', 'user.email=t@example.com', '-c', 'user.name=t', '-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'test']);
   const next = git(['rev-parse', 'HEAD']);
   fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — rerun\n\n**Stage:** implementing\n**Rerun:** a.test.js @ ${next} x${EVIL}y\n`);
-  assert.throws(
-    () => run(['suite', 'rerun', 'a.test.js', '#2', '--root', root], repo, ''),
-    (e) => e.isRefusal && e.message.includes(`a.test.js @ ${next} xy`) && !/[\u0000-\u001f\u007f-\u009f\u200b]/.test(e.message),
-  );
+  refused(['suite', 'rerun', 'a.test.js', '#2', '--root', root], `a.test.js @ ${next} xy`, 'rerun');
 });

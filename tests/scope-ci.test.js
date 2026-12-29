@@ -255,10 +255,11 @@ test('A check line prints no control or invisible character from the host\'s nam
   const r = ci(named, lines(['lint', `fail${EVIL}ure`, `https://ci/${EVIL}1`], ['test (ubuntu)', 'success']));
   // The verdict reads the state as the host wrote it, so the escaped one is no failure.
   assert.equal(r.code, 3, r.out);
-  assert.match(r.out, /^ci: not-green \S+\n\S+\tlint\tfailure\thttps:\/\/ci\/1$/);
+  const shown = '\\u{1b}[31m\\u{9b}\\u{200b}';
+  assert.deepEqual(r.out.split('\n')[1].split('\t').slice(1), ['lint', `fail${shown}ure`, `https://ci/${shown}1`]);
 });
 
 test('A check name under --every prints no control or invisible character.', () => {
   const r = ci(named, lines(['li\u001b[31m\u009bnt', 'failure']), ['--every']);
-  assert.equal(r.out, `ci: failed ${named}\nfailed\tlint\tfailure`);
+  assert.equal(r.out, `ci: failed ${named}\nfailed\tli\\u{1b}[31m\\u{9b}nt\tfailure`);
 });

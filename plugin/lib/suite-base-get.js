@@ -4,7 +4,7 @@
 
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 const { underRunLock } = require('./run-digest.js');
 const {
   SUITE_RESULTS, readLines, headerRe, getHeader, readBullets, insertHeader, writeLines, tableRowIndexes, splitRow,
@@ -176,7 +176,8 @@ function tipOf(g, branch) {
 const failedRuns = (events, sha, kinds) => events.filter((e) => kinds.includes(e.run) && e.sha === sha && e.outcome === 'fail').length;
 
 // The refusal text of a red record, with each route's reason.
-const redRefusal = (why) => `suite record is red, not green (${printable(why)}) — not reusable`;
+// A reason can name a changed path, which can hold a line break, so it is shown through `visible`.
+const redRefusal = (why) => `suite record is red, not green (${visible(why)}) — not reusable`;
 
 // INV-0017's reuse rule: a green suite record is reusable on the exact commit it was recorded on, and
 // only where the run trace backs it (the latest full `run` line there reads `pass` and `clean`).
@@ -214,7 +215,7 @@ function shipWaiverHolds(root, tip) {
 function reusableEvidence(g, root, branch) {
   const raw = getHeader(readLines(root), 'Suite');
   const m = parseSuiteRecord(raw);
-  if (raw && !m) fail(`unreadable suite record: ${printable(raw)}`);
+  if (raw && !m) fail(`unreadable suite record: ${raw}`);
   // ADR 0182: a passing full-suite run at the exact tip meets the gate, whoever wrote it. A record at the tip that is not
   // green decides on its own below, so a red record there stays the rerun's (ADR 0172). An accepted run becomes the record,
   // so `get suite` names the commit the gate passed on (ADR 0186).
@@ -236,20 +237,20 @@ function reusableEvidence(g, root, branch) {
     console.log('reusable');
     return;
   }
-  if (result !== 'green') fail(`suite record is ${printable(result)}, not green — not reusable`);
+  if (result !== 'green') fail(`suite record is ${result}, not green — not reusable`);
   const tip = tipOf(g, branch);
   // The run trace backs the record (ADR 0117, INV-0017): the latest full `run` record at the recorded commit, compared
   // against the full sha, must read `pass` and `clean`.
   // simplicity: exact full-sha match, so an abbreviated sha in a trace record never backs reuse; upgrade: prefix match if a writer abbreviates
   const events = readEvidenceRuns(root);
   const backing = lastFullAt(events, recordedSha);
-  if (backing < 0) fail(`no full run recorded at ${printable(recordedSha)} in the run trace — not reusable`);
+  if (backing < 0) fail(`no full run recorded at ${recordedSha} in the run trace — not reusable`);
   const { outcome: result2, state: tree } = events[backing];
-  if (result2 !== 'pass' || tree !== 'clean') fail(`latest full run at ${printable(recordedSha)} is ${result2} on a ${tree} tree — not reusable`);
-  if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${printable(recordedSha)} — not reusable`);
+  if (result2 !== 'pass' || tree !== 'clean') fail(`latest full run at ${recordedSha} is ${result2} on a ${tree} tree — not reusable`);
+  if (unknownAfter(events, backing)) fail(`a run whose commit could not be read failed after the record @ ${recordedSha} — not reusable`);
   if (tip !== recordedSha) {
     const why = carryRefusal(g, recordedSha, tip, events);
-    if (why) fail(`suite record @ ${printable(recordedSha)} predates tip ${tip}: ${why} — not reusable`);
+    if (why) fail(`suite record @ ${recordedSha} predates tip ${tip}: ${visible(why)} — not reusable`);
   }
   console.log('reusable');
 }
@@ -344,7 +345,7 @@ function verbSuiteRerun(cwd, root, file, ref) {
   file = tipBlob(cwd, file, tip);
   const raw = getHeader(readLines(root), 'Rerun');
   const rm = raw && raw.match(/^\S+ @ (\S+) \S+$/);
-  if (rm && rm[1] === tip) fail(`the ledger already records a rerun for ${tip}: ${printable(raw)}`);
+  if (rm && rm[1] === tip) fail(`the ledger already records a rerun for ${tip}: ${raw}`);
   upsertHeader(root, 'Rerun', `${file} @ ${tip} ${ref}`);
 }
 
@@ -534,7 +535,7 @@ function verbGet(root, field) {
     const lines = readLines(root);
     for (const i of tableRowIndexes(lines)) {
       const cells = splitRow(lines[i]);
-      if (cells.length !== 7) fail(`slice row does not carry the 7 ledger columns: ${printable(lines[i].trim())}`);
+      if (cells.length !== 7) fail(`slice row does not carry the 7 ledger columns: ${lines[i].trim()}`);
       console.log(cells.join('\t'));
     }
     return;

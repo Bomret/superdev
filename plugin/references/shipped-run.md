@@ -69,7 +69,7 @@ backend call and writes nothing. Hand it what you read from the store, as data:
    - A failed listing, or an `absent` anchor key, hands `--repairs-failed`, which reads as no repair.
    - A store document without **List the repair anchors** hands `--repairs-failed` too, and the caller's report
      names `/superdev:setup`, whose re-run offers the call.
-   - The verb refuses a key or target holding a newline or control character. Conflicting repair flags are no
+   - The verb refuses a key or target holding a newline, control character, or invisible character. Conflicting repair flags are no
      refusal: `--repairs-failed` outranks every other repair flag, and a `--repair` outranks `--repairs-none`.
 
 **The verdict.** Applies to the verb's output: one verdict line, then its extra lines.

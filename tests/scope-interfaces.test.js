@@ -163,7 +163,7 @@ test('a slice id from a merge message prints no control or invisible character, 
   f.merge('slice/demo/02', sliceMessage(`0\u009b\u200b2`, ['- x']).replace('End of interfaces.\n', ''));
   const r = f.run();
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(r.stdout, 'merged 01\nmerged 02\n');
-  assert.strictEqual(r.stderr, 'interfaces: slice 02\'s merge message has no "End of interfaces." line — its interfaces are not recorded\n');
+  assert.strictEqual(r.stdout, 'merged 0\\u{9b}\\u{200b}1\nmerged 0\\u{9b}\\u{200b}2\n');
+  assert.strictEqual(r.stderr, 'interfaces: slice 0\\u{9b}\\u{200b}2\'s merge message has no "End of interfaces." line — its interfaces are not recorded\n');
   assert.ok(fs.readFileSync(f.file, 'utf8').includes(`## ${id}\n`), 'the file keeps the id as written');
 });

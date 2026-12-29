@@ -10,7 +10,7 @@
 const { resolveCommit } = require('./git-spawn.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
 const { withRunLock } = require('./run-digest.js');
@@ -74,7 +74,8 @@ function verbPrototypePush(cwd, args) {
   // and the refusal is the verb's one stderr line.
   const report = () => {
     if (pushed.length) record(root, pushed);
-    if (lines.length) console.log(lines.join('\n'));
+    // The lines name branches, a remote, and hand commands, so each prints through `visible` (INV-0216).
+    if (lines.length) console.log(lines.map(visible).join('\n'));
   };
   for (const slug of slugs) {
     let outcome;
@@ -157,7 +158,7 @@ function verbPrototypeDelete(cwd, root, given) {
   const lines = readLines(root);
   const recorded = prototypeBlock(lines).slice(1).map((l) => l.slice(2).split(' '));
   if (!recorded.length) {
-    console.log(`nothing is recorded: the ledger under ${root} carries no **${HEADER}:** bullet, so no prototype branch is deleted`);
+    console.log(`nothing is recorded: the ledger under ${visible(root)} carries no **${HEADER}:** bullet, so no prototype branch is deleted`);
     return;
   }
   const scope = scopeOf(root);
@@ -192,7 +193,7 @@ function verbPrototypeDelete(cwd, root, given) {
       out.push(...(local ? [local] : []), `unknown ${branch} ${e.message}`);
     }
   }
-  console.log(out.join('\n'));
+  console.log(out.map(visible).join('\n'));
   if (!out.every((l) => ['deleted', 'gone'].includes(l.split(' ')[1]))) process.exitCode = KEPT_EXIT;
 }
 
@@ -234,8 +235,8 @@ function checkPrototypeRecord(lines, scope, what) {
     const bullet = line.slice(2);
     const [branch, commit, ...extra] = bullet.split(' ');
     const prefix = `prototype/${scope}/`;
-    if (!branch.startsWith(prefix) || !SLUG_RE.test(branch.slice(prefix.length))) fail(`${what}'s **${HEADER}:** bullet "${printable(bullet)}" names no branch prototype/${scope}/<slug>`);
-    if (!/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(commit || '') || extra.length) fail(`${what}'s **${HEADER}:** bullet "${printable(bullet)}" carries no full commit id`);
+    if (!branch.startsWith(prefix) || !SLUG_RE.test(branch.slice(prefix.length))) fail(`${what}'s **${HEADER}:** bullet "${bullet}" names no branch prototype/${scope}/<slug>`);
+    if (!/^([0-9a-f]{40}|[0-9a-f]{64})$/.test(commit || '') || extra.length) fail(`${what}'s **${HEADER}:** bullet "${bullet}" carries no full commit id`);
     if (seen.has(branch)) fail(`${what}'s **${HEADER}:** bullet names ${branch} twice`);
     seen.add(branch);
   }

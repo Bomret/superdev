@@ -119,6 +119,17 @@ test('The rule reads what the preparation changed, not the tree\'s state after i
   assert.match(r.stderr, /changed a tracked file: a\.txt$/m, 'a further edit to an already-edited file is named');
 });
 
+test('A changed tracked file is named with each unsafe character shown as an escape.', () => {
+  const tree = worktree(repo, 'pre-printed', section('`for f in c*.txt; do echo x >> "$f"; done`'));
+  const file = 'c\u009b\u200bd.txt';
+  fs.writeFileSync(path.join(tree, file), 'c\n');
+  git(tree, ['add', file]);
+  git(tree, ['commit', '-q', '-m', 'file']);
+  r = prepare(tree, { env });
+  assert.equal(r.status, 3, r.stderr);
+  assert.match(r.stderr, /changed a tracked file: c\\u\{9b\}\\u\{200b\}d\.txt$/m);
+});
+
 test('A type change the tree already held, a file turned into a symlink, prints two chunks under one path; the change the preparation makes to a later path is still detected and named.', () => {
   const typed = worktree(repo, 'pre-typechange', section('`echo x >> z`'));
   for (const f of ['link', 'z']) fs.writeFileSync(path.join(typed, f), f + '\n');
@@ -279,5 +290,5 @@ test('`scope.js help` lists the verb.', () => {
 test('The command the verification document states prints with no control or invisible character.', () => {
   const failing = worktree(repo, 'printed', section('`false # a\u009b\u200bb`'));
   r = prepare(failing, { env });
-  assert.match(r.stderr, /^prepare: `false # ab` did not succeed: /m);
+  assert.match(r.stderr, /^prepare: `false # a\\u\{9b\}\\u\{200b\}b` did not succeed: /m);
 });

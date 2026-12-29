@@ -10,7 +10,7 @@ const { withRunLock } = require('./run-digest.js');
 const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./ledger.js');
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 
 // The record: one full commit, 40 or 64 hex.
 const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -131,7 +131,8 @@ function verbCoveredSet(cwd, root, branch, tip) {
 // the branch tip, so a branch reset or rewritten during the pass is never recorded. Prints one line either way and
 // returns the recorded commit when the ledger changed, else null.
 function verbCoveredAdvance(cwd, root, start, branch, base) {
-  const say = (line) => console.log(`covered advance: ${line}`);
+  // A line can name the branch, so it prints through `visible` (INV-0216).
+  const say = (line) => console.log(`covered advance: ${visible(line)}`);
   const v = judge(cwd, readLines(root), { sha: start }, base);
   if (!v.covered) {
     say(`not recorded start-uncovered ${v.reason}`);

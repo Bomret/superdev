@@ -26,7 +26,7 @@ const { verbDegraded } = require('./ledger-records.js');
 const { listAgentSessions } = require('./agent-sessions.js');
 const { SESSION_ID_RE } = require('./session-transcript.js');
 const { drivePath } = require('./drive-path.js');
-const { printable } = require('./printable.js');
+const { visible } = require('./printable.js');
 
 const BASELINE_DIR = 'after-step';
 const SCOPE_JS = path.join(__dirname, '..', 'scripts', 'scope.js');
@@ -228,7 +228,7 @@ function verbBaseline(root, dispatch, session) {
   }
   fs.mkdirSync(path.join(root, BASELINE_DIR), { recursive: true });
   writeFileAtomic(baselinePath(root, dispatch), JSON.stringify(record) + '\n');
-  console.log(record.failed ? `not checked ${oneLine(record.failed)}` : `baseline recorded ${dispatch}`);
+  console.log(record.failed ? `not checked ${visible(oneLine(record.failed))}` : `baseline recorded ${dispatch}`);
 }
 
 // The base branch: `scope.js config base`, absent reading as `main`. A read that fails is not checked.
@@ -340,10 +340,10 @@ function verbAfter(root, dispatch, session) {
     bullets.push(`after-step check: not checked during dispatch ${dispatch}: ${notChecked}`);
   }
   for (const b of bullets) verbDegraded(root, 'add', b);
-  if (notChecked !== null) console.log(`not checked ${notChecked}`);
+  // A ref name, a path, or a session name is outside text, so each printed line passes `visible` (INV-0216).
+  if (notChecked !== null) console.log(`not checked ${visible(notChecked)}`);
   else if (!bullets.length) console.log(`clean ${dispatch}`);
-  // A ref name or a session name is outside text, so each printed line passes `printable` (INV-0216).
-  else console.log(printed.map(printable).join('\n'));
+  else console.log(printed.map(visible).join('\n'));
 }
 
 module.exports = { verbBaseline, verbAfter, oneLine };

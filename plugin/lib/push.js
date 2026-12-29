@@ -8,7 +8,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
-const { printable } = require('./printable.js');
+const { printable, visible } = require('./printable.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -74,8 +74,9 @@ function parseArgs(args) {
   return opts;
 }
 
+// The lines name branches, a remote, and hand commands, so each prints through `visible` (INV-0216).
 function report(word, lines) {
-  console.log([word, ...lines].join('\n'));
+  console.log([word, ...lines].map(visible).join('\n'));
   if (word !== 'pushed' && word !== 'overwritten') process.exitCode = NOT_PUSHED_EXIT;
 }
 
@@ -128,7 +129,7 @@ function verbPush(cwd, args) {
   const unread = unreadMark(judged);
   return report('refused', [
     `the remote ${shown} ${branch} at ${tip} carries commits base ${base} does not hold:`,
-    ...commits.map((c) => `  ${c}`),
+    ...commits.map((c) => `  ${printable(c)}`),
     ...(unread ? [unread] : []),
     byHand,
   ]);
