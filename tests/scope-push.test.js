@@ -134,6 +134,15 @@ test('#contained-remote-tip: a tip this machine pushed and base holds is overwri
   assert.strictEqual(remoteTip(f), localTip(f), 'the remote holds the re-pointed local tip');
 });
 
+test('#base-other-remote: a base spelled with another configured remote\'s prefix names its remote-tracking ref, as in handover.', () => {
+  const { f } = staleRemote();
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const r = push(f, [], {}, 'upstream/main');
+  assert.deepStrictEqual([r.status, r.word], [0, 'overwritten'], r.out + r.err);
+  assert.strictEqual(remoteTip(f), localTip(f));
+});
+
 test('#squash-merged-leftover: a tip base holds by content alone, with no record of a push, is refused, and the output says how a person resolves it.', () => {
   const { f, stale } = staleRemote(false);
   const r = push(f);

@@ -43,9 +43,6 @@ function parseArgs(args) {
   return opts;
 }
 
-// Base as its full ref, which no tag of that name answers for.
-const fullBase = (base, remote) => baseRef(base, remote ? [remote] : []);
-
 // Whether deleting `tip`, judged contained and named by no local branch, may lose a commit of another machine: one that takes
 // the branch's work back reads as held by content. A tip this machine pushed or fetched is its own.
 const takesBack = (cwd, root, branch, base, tip) => confirmedTips(root).get(branch) !== tip && !holdsEveryChange(cwd, base, tip);
@@ -57,7 +54,10 @@ function verbBranchDelete(cwd, args) {
   const remote = resolveRemote(cwd, given, 'branch delete');
   const configured = configuredRemotes(cwd, 'branch delete');
   // A base may be spelled with the prefix of any remote, `remote` included where it is not configured.
-  const namesBase = (name) => sameBranch(name, base, remote ? [remote, ...configured] : configured);
+  const remotes = remote ? [remote, ...configured] : configured;
+  const namesBase = (name) => sameBranch(name, base, remotes);
+  // Base as its full ref, which no tag of that name answers for.
+  const fullBase = baseRef(base, remotes);
   if (namesBase(branch)) fail(`branch delete: the **Branch:** line names the base branch ${base}; branch delete never deletes base`);
 
   const localRef = `refs/heads/${branch}`;
@@ -73,7 +73,7 @@ function verbBranchDelete(cwd, args) {
   }
   // The tested tip, captured before any delete: the remote delete is leased on it.
   const tested = localTip || trackingTip;
-  const judged = judgeContainment(cwd, fullBase(base, remote), judgedRef, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const judged = judgeContainment(cwd, fullBase, judgedRef, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   const verdict = judged.verdict === 'contained' && !localTip && takesBack(cwd, root, branch, judged.judgedBase, tested) ? 'not-contained' : judged.verdict;
   const head = [
     `${verdict} ${branch} ${tested}`,
@@ -91,7 +91,7 @@ function verbBranchDelete(cwd, args) {
 
   const done = deleteContained(cwd, remote, named, branch, localTip, tested, head);
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
-  const integrationDone = namesBase(integration) || deleteIntegration(cwd, root, integration, base, remote, named, tested);
+  const integrationDone = namesBase(integration) || deleteIntegration(cwd, root, integration, fullBase, remote, named, tested);
   if (!done || !integrationDone) process.exitCode = KEPT_EXIT;
 }
 
@@ -116,7 +116,7 @@ function deleteContained(cwd, remote, named, branch, localTip, tested, head) {
 
 // The run's integration branch, once base contains the scope branch at `scopeTip`. Base contains the integration branch where that
 // tip has it in its history, or where the containment test says so. Prints nothing where no place holds one. False where it is kept.
-function deleteIntegration(cwd, root, branch, base, remote, named, scopeTip) {
+function deleteIntegration(cwd, root, branch, fullBase, remote, named, scopeTip) {
   const localTip = resolveCommit(`refs/heads/${branch}`, cwd);
   let tested = localTip || (named ? resolveCommit(`refs/remotes/${remote}/${branch}`, cwd) : null);
   if (!tested && remote) {
@@ -130,7 +130,7 @@ function deleteIntegration(cwd, root, branch, base, remote, named, scopeTip) {
   }
   if (!tested) return true;
   if (ancestor(cwd, tested, scopeTip) !== true) {
-    const judged = judgeContainment(cwd, fullBase(base, remote), tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+    const judged = judgeContainment(cwd, fullBase, tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
     const verdict = judged.verdict === 'contained' && !localTip && takesBack(cwd, root, branch, judged.judgedBase, tested) ? 'not-contained' : judged.verdict;
     if (verdict !== 'contained') {
       console.log([`${verdict} ${branch} ${tested}`, refetchMark(judged), unreadMark(judged), 'nothing deleted'].filter(Boolean).join('\n'));

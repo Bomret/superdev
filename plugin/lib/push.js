@@ -90,7 +90,8 @@ function verbPush(cwd, args) {
   if (!branch) fail(`push: the ledger under ${root} carries no **Branch:** line`);
   const ref = `refs/heads/${branch}`;
   // The verb pushes only the scope branch, never base, whichever way --base spells it and whichever remote it names.
-  if (sameBranch(branch, base, [remote, ...configuredRemotes(cwd, 'push')])) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
+  const remotes = [remote, ...configuredRemotes(cwd, 'push')];
+  if (sameBranch(branch, base, remotes)) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
   const local = resolveCommit(ref, cwd);
   if (!local) fail(`push: the branch ${branch} does not resolve to a commit`);
   // Run by hand on any outcome that pushed nothing. A plain push never overwrites: the remote rejects a push that
@@ -102,7 +103,7 @@ function verbPush(cwd, args) {
   };
 
   try {
-    judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHand });
+    judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, send, byHand });
   } catch (e) {
     if (!e.noVerdict) throw e;
     // A local read a signal ended leaves no verdict on the remote tip (INV-0009), so nothing is pushed.
@@ -111,7 +112,7 @@ function verbPush(cwd, args) {
 }
 
 // Reads the remote tip of the scope branch and takes the push mode it decides.
-function judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHand }) {
+function judgeAndSend({ cwd, root, remote, remotes, base, branch, ref, local, send, byHand }) {
   const shown = shownRemote(remote);
   // A call its bound ended carries no verdict (INV-0009), whatever stderr it left.
   const failed = (result, name) => (result === null || result.signal != null
@@ -128,7 +129,7 @@ function judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHan
     return send([], 'pushed');
   }
   // The read of base carries a bound of its own.
-  const judged = judgeReplace(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), remote, root, branch, base, baseRef(base, [remote]), tip);
+  const judged = judgeReplace(cwd, boundedNetwork(cwd, pushTimeoutMs(cwd)), remote, root, branch, base, baseRef(base, remotes), tip);
   // The lease names the exact tip judged: a remote that moved since rejects the push (INV-0169).
   if (judged.replace) return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if ('failed' in judged) return failed(judged.failed, base);

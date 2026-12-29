@@ -11,7 +11,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
-const { scopePath } = require('./scope-setup');
+const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { fakeGit } = require('./fake-git');
@@ -302,6 +302,17 @@ test('A remote that does not answer and a published state that cannot be read ar
     assert.deepStrictEqual([r.status, r.lines.length], [0, 1], r.out + r.err);
     assert.match(r.lines[0], /^unknown the published state cannot be read: /);
   }
+  assert.deepStrictEqual(state(f), before);
+});
+
+test('A remote that never answers is unknown once the configured bound ends the call, and no branch changes.', () => {
+  const f = fixture();
+  const body = land(f, { stage: ['merged'] });
+  writeOperatorConfig(f.a, { 'code-host': { pushTimeoutMs: 500 } });
+  git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.a);
+  const before = state(f);
+  const r = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['unknown timed-out']], r.out + r.err);
   assert.deepStrictEqual(state(f), before);
 });
 

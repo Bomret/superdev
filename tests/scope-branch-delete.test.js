@@ -258,6 +258,16 @@ for (const [branch, base] of [['main', 'main'], ['main', 'refs/heads/main'], ['r
   });
 }
 
+test('#base-other-remote: a base spelled with another configured remote\'s prefix names its remote-tracking ref, so a contained branch is deleted.', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const r = spawnDecided(process.execPath, [scopePath, 'branch', 'delete', '--root', f.root, '--base', 'upstream/main', '--remote', 'origin'], { cwd: f.repo, encoding: 'utf8' }, 'scope.js branch delete');
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^contained /, r.stdout);
+  assert.deepStrictEqual(allRefs(f), [null, null, null], r.stdout);
+});
+
 // The ledger branch and the base name no ref, so nothing is deleted; the remote names no repository, so the remote
 // branch and its tracking ref stay, and only the contained local ref goes. The base stays in every case.
 for (const [label, branch, extra, kept] of [

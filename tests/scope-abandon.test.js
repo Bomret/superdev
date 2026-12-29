@@ -1037,6 +1037,21 @@ test('a base named through another configured remote refuses for the scope branc
   }
 });
 
+test('a base spelled with another configured remote\'s prefix judges each branch against its remote-tracking ref', () => {
+  const f = fixture();
+  detour(f);
+  git(['remote', 'add', 'upstream', f.origin], f.repo);
+  git(['fetch', '-q', 'upstream'], f.repo);
+  const run = (base) => abandonCall(f, 'inventory', ['--root', f.root, '--prototype', 'prototype/y', '--remote', 'origin', '--base', base]);
+  const r = run('upstream/main');
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(find(r, 'prototype-branch')[3], 'uncontained 1', r.out);
+  assert.deepStrictEqual(r.items, run('main').items, r.out);
+  const unread = abandonCall(f, 'inventory', ['--prototype', 'prototype/y', '--remote', 'origin', '--base', 'upstream/main'], { env: require('./fake-git.js').fakeGit({ match: '^remote$' }).env });
+  assert.strictEqual(unread.status, 0, unread.err);
+  assert.match(find(unread, 'prototype-branch')[3], /^unknown /, unread.out);
+});
+
 // The no-verdict reads (ADR 0290, INV-0009): a fake git ends one read with SIGKILL and runs every other call.
 const { fakeGit, calls } = require('./fake-git.js');
 
