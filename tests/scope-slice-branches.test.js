@@ -114,6 +114,35 @@ test('#delete: --delete-merged deletes the merged branches in both places, and k
   assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT]);
 });
 
+// The record a handover keeps of the tips it pushed of `branch`.
+const recordPushed = (f, branch, sha) => fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ [branch]: [sha] }));
+
+test('#reused-name: an open slice whose tip a handover pushed is unmerged and stays, also where base holds an earlier run\'s merge of the same slice name.', () => {
+  const f = fixture();
+  commitOn(f.repo, 'earlier', 'earlier.md', 'main');
+  git(['merge', '-q', '--no-ff', '-m', `feat: merge\n\nMerged slice: ${slice('03')}`, 'earlier'], f.repo);
+  git(['checkout', '-q', BRANCH], f.repo);
+  git(['merge', '-q', '-m', 'chore: merge main', 'main'], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['push', '-q', 'origin', 'main', BRANCH], f.repo);
+  const open = tip(f.repo, slice('03'));
+  recordPushed(f, slice('03'), open);
+  const r = run(f, { del: true });
+  for (const place of ['local', 'remote']) assert.ok(r.lines.includes(`unmerged ${place} ${slice('03')} ${open}`), r.out + r.err);
+  assert.deepStrictEqual([slicesIn(f.repo), slicesIn(f.origin)], [KEPT, KEPT]);
+});
+
+test('#rebased: a landed slice\'s remote branch at a tip from before its rebase stays while that tip is unknown, and goes once the record of pushed tips holds it.', () => {
+  const f = fixture();
+  const old = commitOn(f.repo, 'before-rebase', 'old.md', 'main');
+  git(['push', '-q', '-f', 'origin', `${old}:refs/heads/${slice('01')}`], f.repo);
+  assert.ok(run(f).lines.includes(`unmerged remote ${slice('01')} ${old}`));
+  recordPushed(f, slice('01'), old);
+  const r = run(f, { del: true });
+  assert.ok(r.lines.includes(`remote deleted origin ${slice('01')} was ${old}`), r.out + r.err);
+  assert.deepStrictEqual(slicesIn(f.origin), KEPT);
+});
+
 test('#remote-ahead: branches are judged against the scope branch the remote holds, not the local one.', () => {
   const f = fixture();
   // The remote's scope branch never got the merge of 02.

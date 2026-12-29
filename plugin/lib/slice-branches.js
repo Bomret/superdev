@@ -71,7 +71,11 @@ function verbSliceBranches(cwd, args) {
   }
 
   const merged = mergedSlices(ledger);
-  const judge = (place) => (b) => ({ ...b, place, landed: holder !== null && sliceMerged(cwd, root, holder, b.name, b.tip, merged.get(b.name.slice(`slice/${scope}/`.length))) });
+  // Only a row at `merged` is a candidate: an open slice's branch is unmerged whatever any history holds.
+  const judge = (place) => (b) => {
+    const id = b.name.slice(`slice/${scope}/`.length);
+    return { ...b, place, landed: holder !== null && merged.has(id) && sliceMerged(cwd, root, holder, b.name, b.tip, merged.get(id)) };
+  };
   const judged = [...local.map(judge('local')), ...slicesListed(listed.stdout, scope).map(judge('remote'))];
   for (const b of judged) {
     if (!del || !b.landed) {
