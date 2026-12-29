@@ -276,6 +276,38 @@ Module._load = function (request, parent, ...rest) {
 };
 `);
 
+test('on Windows a path with repeated separators or another letter case is replaced, and a file URL keeps its file://', () => {
+  const matchFile = path.join(base, 'win-repeat-match.txt');
+  const noteFile = path.join(base, 'win-repeat-note.txt');
+  fs.writeFileSync(matchFile, 'A');
+  fs.writeFileSync(noteFile, '"C:\\\\Users\\\\ann\\\\a" C:\\\\\\\\Users\\\\\\\\ann c:\\users\\ann\\a C:/USERS/Ann file:///c/Users/ann/b C:\\\\Users\\\\ann\\\\repo\\\\.superdev\\\\scopes\\\\w\\\\scopetree\\\\a c:\\users\\ann\\REPO\\b C:\\\\Users\\\\anna c--users-ann-repo C--Users-ann C--Users-anna');
+  const env = { ...process.env, HOME: 'C:\\Users\\ann', USERPROFILE: 'C:\\Users\\ann' };
+  const argv = ['-r', windowsPreload, scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
+  const out = execFileSync(process.execPath, argv, { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });
+  assert.strictEqual(out.trim(), '- [x] A — met: "[home]\\\\a" [home] [home]\\a [home] file://[home]/b [checkout]\\\\a [checkout]\\b C:\\\\Users\\\\anna [checkout] [home] C--Users-anna');
+});
+
+// The name Claude Code gives a directory's session folder.
+const dashed = (dir) => dir.replace(/[^A-Za-z0-9]/g, '-');
+
+test("the dash-encoded name of the checkout, of a run's own worktree, and of the home directory is replaced", () => {
+  assert.strictEqual(recordedFor(`/private/tmp/claude-501/${dashed(checkout)}/t ${home}/.claude/projects/${dashed(checkout)}/x`),
+    '/private/tmp/claude-501/[checkout]/t [home]/.claude/projects/[checkout]/x');
+  assert.strictEqual(recordedFor(`in "${dashed(home)}", \\n${dashed(checkout)}.`), 'in "[home]", \\n[checkout].');
+  const trees = ['w-scopetree', 'my-run-slicetrees-02'].map((tail) => `p/${dashed(checkout)}--superdev-scopes-${tail}/y`);
+  assert.strictEqual(recordedFor(trees.join(' ')), 'p/[checkout]/y p/[checkout]/y');
+});
+
+test('a name that only holds a dash-encoded directory stays', () => {
+  const text = [`${dashed(home)}-old`, `${dashed(home)}.bak`, `x${dashed(home)}`, `claude-501-${dashed(home)}`,
+    `${dashed(checkout)}2`, `${dashed(checkout)}--claude-worktrees-a`, `${dashed(checkout)}--superdev-scopes-w-scopetree-old`].join(' ');
+  assert.strictEqual(recordedFor(`see ${text}`), `see ${text}`);
+});
+
+test('a directory of one name has no dash-encoded form to replace', () => {
+  assert.strictEqual(withHome('/root', () => recordedFor('run x -root /root/a')), 'run x -root [home]/a');
+});
+
 test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with either drive-letter case', () => {
   const matchFile = path.join(base, 'win-match.txt');
   const noteFile = path.join(base, 'win-note.txt');

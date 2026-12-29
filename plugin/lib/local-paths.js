@@ -22,6 +22,9 @@ const ROOT = `(?:^|[\\s=:,;|(\\[{<])["'\`]?`;
 // stays linear.
 const START = `(?<!${ROOT}(?:/[.${NAME}]{1,255}){1,32}[_+~@])(?<=^|[^${LONGER}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z]|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32})`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
+// A dash-encoded path is a whole name, since `-` may go on with another one: it starts the text, follows no part of a
+// name, or follows an escape.
+const DASHED_START = `(?<=^|[^.${NAME}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z])`;
 
 function resolved(dir) {
   try {
@@ -55,30 +58,45 @@ function spellings(raws) {
   return [...found];
 }
 
-// A regular expression source matching `dir`. Windows takes either separator at each place, either drive-letter case, and the
-// Git Bash form `/c/`.
+// A regular expression source matching `dir`. Windows takes either separator at each place, repeated as quoted output
+// doubles it, and the Git Bash form `/c/`, whose leading separator stays single so that a file URL keeps its `file://`.
 function pattern(dir, sep) {
   const drive = windows() && /^([A-Za-z]):/.exec(dir);
-  const letter = drive && `[${drive[1].toLowerCase()}${drive[1].toUpperCase()}]`;
   const rest = (drive ? dir.slice(2) : dir).split(windows() ? /[\\/]/ : '/').map(escape).join(sep);
-  return drive ? `(?:${letter}:|[\\\\/]${letter})${rest}` : rest;
+  return drive ? `(?:${drive[1]}:|[\\\\/]${drive[1]})${rest}` : rest;
+}
+
+// The name Claude Code gives `dir`'s session folder, every character but a letter or digit written as `-`
+// (https://code.claude.com/docs/en/sessions.md#where-transcripts-are-stored). Null for a directory of one name, whose
+// form, such as `-root`, reads as ordinary text.
+function dashed(dir) {
+  const names = dir.slice(path.parse(dir).root.length).split(windows() ? /[\\/]/ : '/');
+  return names.length > 1 ? dir.replace(/[^A-Za-z0-9]/g, '-') : null;
 }
 
 // A function replacing the main checkout of `cwd`'s repository, each run's own worktrees under it, and the home directory
-// by their placeholders, the longest path first. `cwd` is a run root or any directory of the repository.
+// by their placeholders, the longest path first, in each directory's own spelling and its dash-encoded one. Windows
+// ignores letter case. `cwd` is a run root or any directory of the repository.
 function localPathScrubber(cwd) {
-  const sep = windows() ? '[\\\\/]' : '/';
+  const sep = windows() ? '[\\\\/]{1,8}' : '/';
   // What follows the checkout's path in one of a run's own worktrees: its scopetree, or a slicetree. The path shape alone
   // decides, so a removed worktree still matches.
   const worktree = `(?:${sep}\\.superdev${sep}scopes${sep}[^\\\\/\\s]+${sep}(?:scopetree|slicetrees${sep}[A-Za-z0-9_-]+)${END})?`;
   const main = mainWorkTree(cwd);
   const home = windows() ? [process.env.USERPROFILE, process.env.HOME] : [process.env.HOME];
+  // The same worktrees in a dash-encoded name.
+  const dashedWorktree = '(?:--superdev-scopes-[A-Za-z0-9-]{1,200}?-(?:scopetree|slicetrees-[A-Za-z0-9-]{1,64}))?';
   const rules = [
-    ...spellings(main ? [main, givenCheckout(cwd, main)] : []).map((dir) => [dir, worktree, '[checkout]']),
-    ...spellings(home).map((dir) => [dir, '', '[home]']),
+    ...spellings(main ? [main, givenCheckout(cwd, main)] : []).map((dir) => [dir, worktree, dashedWorktree, '[checkout]']),
+    ...spellings(home).map((dir) => [dir, '', '', '[home]']),
   ]
     .sort((a, b) => b[0].length - a[0].length)
-    .map(([dir, suffix, placeholder]) => [new RegExp(START + pattern(dir, sep) + suffix + END, 'gu'), placeholder]);
+    .flatMap(([dir, suffix, dashedSuffix, placeholder]) => {
+      const name = dashed(dir);
+      const sources = [START + pattern(dir, sep) + suffix + END];
+      if (name) sources.push(DASHED_START + name + dashedSuffix + END);
+      return sources.map((source) => [new RegExp(source, windows() ? 'giu' : 'gu'), placeholder]);
+    });
   return (text) => rules.reduce((t, [re, placeholder]) => t.replace(re, placeholder), text);
 }
 
