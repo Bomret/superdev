@@ -188,3 +188,11 @@ test('Hostile input converts in linear time.', () => {
     assert.ok(b < a * 10, `case ${i}: ${a} ns, then ${b} ns`);
   });
 });
+
+test('The words of a fence info string after the language stand before the code block, and the code stays as written.', () => {
+  const code = (language, value) => ({ type: 'codeBlock', attrs: { language }, content: [t(value)] });
+  assert.deepStrictEqual(body('```js title="a" extra\nx\n```'), [p(t('title="a" extra', 'code')), code('js', 'x')]);
+  assert.deepStrictEqual(body('~~~sh [ ] y\nz'), [p(t('[ ] y', 'code')), code('sh', 'z')]);
+  assert.deepStrictEqual(body('- ```js  more\n  x\n  ```'), [node('bulletList', li(p(t('more', 'code')), code('js', 'x')))]);
+  assert.deepStrictEqual(body('```js  \nx\n```'), [code('js', 'x')]);
+});

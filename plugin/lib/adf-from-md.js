@@ -317,12 +317,17 @@ function toNested(blocks) {
 
 function fencedBlock(lines, at, open) {
   const indent = indentOf(lines[at]);
-  const info = lines[at].trim().slice(open.length).trim().split(/\s/)[0];
+  const info = lines[at].trim().slice(open.length).trim();
+  const language = info.split(/\s/)[0];
+  const rest = info.slice(language.length).trim();
   const code = [];
   let i = at + 1;
   for (; i < lines.length && !fenceCloses(lines[i], open); i += 1) code.push(lines[i].slice(Math.min(indent, indentOf(lines[i]))));
   const text = code.join('\n');
-  return { node: block('codeBlock', text ? [textNode(text)] : [], info ? { language: info } : undefined), next: i + 1 };
+  // A code block has no place for the words past the language, so they stand before it, as code: no store read takes
+  // them for a checklist or anchor line.
+  const lead = rest ? block('paragraph', [textNode(rest, [{ type: 'code' }])]) : undefined;
+  return { lead, node: block('codeBlock', text ? [textNode(text)] : [], language ? { language } : undefined), next: i + 1 };
 }
 
 function tableBlock(lines, at, depth) {
@@ -432,6 +437,7 @@ function parseBlocks(lines, depth) {
     } else {
       found = paragraphBlock(lines, i, depth);
     }
+    if (found.lead) blocks.push(found.lead);
     blocks.push(found.node);
     i = found.next;
   }
