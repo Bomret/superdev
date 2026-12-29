@@ -209,8 +209,9 @@ read: stop and report it.
 - **`closed`** → run `init` directly. It rotates the existing ledger aside to `ledger-closed-<stamp>.md`, and the
   run's `trace.jsonl` to `trace-closed-<stamp>.jsonl` under the same name stem, before writing the fresh one. `<stamp>` is
   the UTC time as `YYYY-MM-DDTHHMMSS`, `toISOString()` with its colons removed, and `-2`, `-3`, … is appended while
-  either the ledger name or the trace name is taken. A rotation never overwrites an existing file, and nothing is
-  deleted.
+  either the ledger name or the trace name is taken. A rotation never overwrites an existing file. It deletes
+  `pushed-tips.json` alone, the closed run's record of pushed slice tips.
+  - A record that cannot be deleted stops `init` with the closed ledger in place.
   - A trace that cannot be moved stops `init` with the closed ledger in place.
   - A ledger that cannot be moved puts the trace back and stops `init` with both files in place.
   - A trace that cannot go back either stops `init` with the ledger in place, naming the stranded

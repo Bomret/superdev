@@ -153,7 +153,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `handover`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no file the digest seals (`discard`, `push`, `handover`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -482,7 +482,7 @@ function run(argv, cwd, stdinJson) {
     case 'push':
       libPush().verbPush(cwd, args);
       break;
-    // Reads the ledger's stage and branch and writes nothing to the run (ADR 0354); `verbHandover` takes `--root` itself.
+    // Reads the ledger's stage, branch, and slice rows and writes only the run's record of pushed slice tips (ADR 0354); `verbHandover` takes `--root` itself.
     case 'handover':
       libHandover().verbHandover(cwd, args);
       break;

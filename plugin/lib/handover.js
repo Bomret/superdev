@@ -1,11 +1,15 @@
 'use strict';
 
-// handover.js: the `handover` verb, which puts a run's scope branch and integration branch on the remote in one call (ADR 0354).
+// handover.js: the `handover` verb, which puts a run's scope branch, integration branch, and open slice branches on the
+// remote in one call (ADR 0354).
 //
-// Each branch takes the push mode of `scope.js push`, and one branch's failure keeps no other from being pushed. The
+// The scope and integration branch take the push mode of `scope.js push`. An open slice branch is `slice/<scope>/<id>` of a
+// row not at `merged` that holds a commit of its own, and `push-record.js` says which remote tip its push may replace. One
+// branch's failure keeps no other from being pushed. The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
-// Outcomes: pushed, overwritten, refused, missing, no-verdict, timed-out, not-attempted, no-remote-value, config-unreadable,
-// unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It writes nothing to the run.
+// Outcomes: pushed, overwritten, refused, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
+// config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It
+// writes that record to the run root and nothing else.
 
 const fs = require('fs');
 const path = require('path');
@@ -13,10 +17,11 @@ const { localRead, refuseKilled, resolveCommit } = require('./git-spawn.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
-const { readLines, getHeader } = require('./ledger.js');
+const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
 const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
+const { knownTips, recordTips } = require('./push-record.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
 const SOME_PUSHED_EXIT = 5;
@@ -160,19 +165,29 @@ function remoteTip(cwd, network, remote, ref, moved) {
   return held() ? { tip } : { failure: moved };
 }
 
-// One branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`. `localBase` is the full
-// ref `base` names here.
+// One push of `refspec` with `flags`, as `[word]` where it landed and as the failure's outcome otherwise.
+function pushOnce(cwd, network, remote, flags, refspec, word) {
+  const pushed = network(['push', ...flags, '--end-of-options', remote, refspec]);
+  if (pushed === null || pushed.signal != null) return networkFailure(cwd, pushed);
+  return pushed.status === 0 ? [word] : pushFailure(cwd, remote, pushed);
+}
+
+const isAncestor = (cwd, tip, local) => answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0;
+
+// The commits `range` holds, one printable line each, or a line saying `shown` could not be listed.
+function commitLines(cwd, range, shown) {
+  const listed = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', range], cwd);
+  return listed.status === 0 ? listed.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${shown})`];
+}
+
+// The scope or integration branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
+// `localBase` is the full ref `base` names here.
 function handoverBranch(cwd, network, remote, base, localBase, name, local) {
   const ref = `refs/heads/${name}`;
-  const push = (flags, word) => {
-    const pushed = network(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`]);
-    if (pushed === null || pushed.signal != null) return networkFailure(cwd, pushed);
-    return pushed.status === 0 ? [word] : pushFailure(cwd, remote, pushed);
-  };
+  const push = (flags, word) => pushOnce(cwd, network, remote, ['-u', ...flags], `${ref}:${ref}`, word);
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
   if (failure) return failure;
-  if (!tip) return push([], 'pushed');
-  if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
+  if (!tip || isAncestor(cwd, tip, local)) return push([], 'pushed');
   const judge= (against) => {
     const result = judgeContainment(cwd, against, tip, null);
     // A local read a signal ended leaves the not-contained answer no verdict (INV-0009).
@@ -190,10 +205,65 @@ function handoverBranch(cwd, network, remote, base, localBase, name, local) {
   }
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
-  const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
-  const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
-  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits];
+  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commitLines(cwd, `${judged.judgedBase}..${tip}`, `${base}..${tip}`)];
 }
+
+// The ledger rows not at `merged`, as `{ id, name }` with the slice branch each names in `scope`, one per id.
+function openSlices(ledger, scope) {
+  const ids = tableRowIndexes(ledger).map((i) => splitRow(ledger[i])).filter((cells) => cells[5] !== 'merged').map((cells) => cells[0]);
+  return [...new Set(ids)].map((id) => ({ id, name: `slice/${scope}/${id}` }));
+}
+
+// Why a slice's branch name is unusable, or null. The id is judged before git reads the name it forms.
+function invalidSliceName(cwd, id, name) {
+  try {
+    checkSliceId(id);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return e.message;
+  }
+  return answered('check-ref-format', ['check-ref-format', `refs/heads/${name}`], cwd).status === 0 ? null : 'git takes no branch of that name';
+}
+
+// Whether `local` holds a commit that none of the local `branches` holds. A read git answers with a failure counts as one,
+// so the work is pushed.
+function hasOwnCommit(cwd, local, branches) {
+  const held = branches.map((b) => localTip(cwd, b)).filter(Boolean).map((sha) => `^${sha}`);
+  const own = answered('rev-list', ['rev-list', '--max-count=1', local, ...held], cwd);
+  return own.status !== 0 || own.stdout.trim() !== '';
+}
+
+// One slice branch, as `[outcome, ...details]`: a fast-forward where the remote has no tip or one `local` is built on, a
+// push under a lease on a tip the record of `root` knows, and a refusal on any other (INV-0169).
+function handoverSlice(cwd, network, remote, root, name, local) {
+  const ref = `refs/heads/${name}`;
+  const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
+  if (failure) return failure;
+  const known = knownTips(root, name);
+  const forward = !tip || isAncestor(cwd, tip, local);
+  if (!forward && !known.includes(tip)) {
+    return ['refused', `the remote branch at ${tip} is no tip this machine pushed or built on, and holds commits the local branch does not:`, ...commitLines(cwd, `${local}..${tip}`, `${local}..${tip}`)];
+  }
+  // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold: a remote
+  // tip `local` is built on, or `local` itself.
+  try {
+    recordTips(root, name, [...known, ...(forward && tip ? [tip] : []), local]);
+  } catch (e) {
+    return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
+  }
+  // The push names the commit judged and recorded: an implementer may move the branch meanwhile. A push of a commit takes no `-u`.
+  const refspec = `${local}:${ref}`;
+  const outcome = forward ? pushOnce(cwd, network, remote, [], refspec, 'pushed') : pushOnce(cwd, network, remote, [`--force-with-lease=${ref}:${tip}`], refspec, 'overwritten');
+  if (outcome[0] === 'pushed' || outcome[0] === 'overwritten') {
+    try {
+      recordTips(root, name, [local]);
+    } catch { /* the record written before the push already holds this tip */ }
+  }
+  return outcome;
+}
+
+// A branch name as one word of a hand command: git allows shell syntax such as `;` or `$` in it, so any name with such a character is quoted.
+const shellWord = (name) => (/^[\w./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'\\''`)}'`);
 
 function verbHandover(cwd, args) {
   const { root, remote: given, base } = parseArgs(args, 'handover', ['--root', '--base']);
@@ -207,29 +277,45 @@ function verbHandover(cwd, args) {
   // Compared in lower case, because a case-insensitive file system resolves `Main` to `main`.
   if (branchName(branch, remotes).toLowerCase() === branchName(base, remotes).toLowerCase()) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
-  const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
+  const scope = path.basename(path.resolve(cwd, root));
+  const integration = `integration/${scope}`;
   const { remote, unusable } = namedRemote(cwd, given, remotes);
   const network = sharedBound(cwd);
+  // The outcome of one branch, or null where there is nothing of it to push. `id` is a slice's id.
+  const handOver = ({ id, name }) => {
+    if (id !== undefined) {
+      const invalid = invalidSliceName(cwd, id, name);
+      if (invalid) return ['invalid-name', invalid];
+    }
+    const local = localTip(cwd, name);
+    // Only the scope branch has to exist: a run may have no integration branch, and a slice not started has no branch.
+    if (!local) return name === branch ? unusable || ['missing', 'no local branch of that name'] : null;
+    if (id !== undefined) {
+      if (!hasOwnCommit(cwd, local, [branch, integration])) return null;
+      return unusable || handoverSlice(cwd, network, remote, root, name, local);
+    }
+    return unusable || handoverBranch(cwd, network, remote, base, baseRef(base, remotes), name, local);
+  };
   let total = 0;
   let done = 0;
-  for (const name of [branch, integration]) {
+  // The slices come last, so a spent bound costs the branches that carry landed work last.
+  for (const target of [{ name: branch }, { name: integration }, ...openSlices(ledger, scope)]) {
     let outcome;
     try {
-      const local = localTip(cwd, name);
-      // A run with no local integration branch has none to push.
-      if (!local && name === integration) continue;
-      outcome = unusable || (local ? handoverBranch(cwd, network, remote, base, baseRef(base, remotes), name, local) : ['missing', 'no local branch of that name']);
+      outcome = handOver(target);
     } catch (e) {
       if (!e.noVerdict) throw e;
       outcome = noVerdict(e);
     }
+    if (outcome === null) continue;
     const [word, ...details] = outcome;
+    const name = printable(target.name);
     total++;
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
     if (word === 'pushed' || word === 'overwritten') done++;
-    // Only a configured remote's name is shown: any other value may be a URL holding a token.
-    else console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${name}`);
+    // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
+    else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);
   }
   if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }
