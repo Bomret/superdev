@@ -173,13 +173,13 @@ function handoverBranch(cwd, network, remote, base, localBase, name, local) {
   if (failure) return failure;
   if (!tip) return push([], 'pushed');
   if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
-  // The base this machine holds judges first, at no network cost, then the remote's own base where that is another commit.
-  const judge = (against) => {
+  const judge= (against) => {
     const result = judgeContainment(cwd, against, tip, null);
     // A local read a signal ended leaves the not-contained answer no verdict (INV-0009).
     if (result.unread) fail(`git ${result.unread.verb} was ended by signal ${result.unread.signal}`, { noVerdict: result.unread });
     return result;
   };
+  // The base this machine holds judges first, at no network cost, then the remote's own base where that is another commit.
   let judged = judge(localBase);
   if (judged.verdict !== 'contained') {
     const from = branchName(base, [remote]);
