@@ -187,8 +187,8 @@ test('--adf checks without a map, one refusal prints nothing, and --line is refu
 });
 
 test('A line with an empty note is unjudged: its tag is rewritten before the note, which stays byte for byte.', () => {
-  // [verdict label, what follows its colon]
-  const ends = [['met', ' '], ['met', ''], ['not met', '   '], ['ceiling', ''], ['accepted', ' \t ']];
+  // [verdict label, what follows its colon]: a space, then nothing but whitespace
+  const ends = [['met', ' '], ['not met', '   '], ['ceiling', ' \t'], ['accepted', ' \u00a0']];
   const map = mapFile(['01 PROJ-1']);
   const lines = (tag, mark) => ends.map(([label, end], i) => `${mark}[x] c${i} — ${tag} — ${label}:${end}`);
   r = call(['dod-tags', '--map-file', map], section(...lines('01', '- ')));
@@ -198,16 +198,22 @@ test('A line with an empty note is unjudged: its tag is rewritten before the not
   r = adf(['--map-file', map], paragraphs('01'));
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(JSON.parse(r.out), paragraphs('PROJ-1'));
-  for (const bad of ['- [ ] untagged — met: ', '- [ ] joined — 01, scope — met:', '- [ ] missing — 03 — ceiling: ']) {
+  for (const bad of ['- [ ] untagged — met: ', '- [ ] joined — 01, scope — met: ', '- [ ] missing — 03 — ceiling: ']) {
     r = call(['dod-tags', '--map-file', map], section(bad));
     assert.ok(!r.ok && r.out === '' && r.err.includes(bad), `${bad}: ${r.err || r.out}`);
   }
-  for (const check of [call(['dod-tags'], section('- [ ] untagged — met: ')), adf([], dod(p('[ ] untagged — met:')))]) {
-    assert.ok(!check.ok && check.out === '' && /carries no tag/.test(check.err), check.err || check.out);
+  // With no space after its colon a label is no note, so the line carries no tag dod-line reads.
+  for (const [label, end] of [['met', ''], ['not met', '\t'], ['ceiling', '\u00a0'], ['accepted', '\t ']]) {
+    const bad = `[ ] fast — 01 — ${label}:${end}`;
+    for (const args of [[], ['--map-file', map]]) {
+      for (const res of [call(['dod-tags', ...args], section(`- ${bad}`)), adf(args, dod(p(bad)))]) {
+        assert.ok(!res.ok && res.out === '' && /carries no tag/.test(res.err), `${JSON.stringify(bad)} ${args[0] || 'check'}: ${res.err || res.out}`);
+      }
+    }
   }
   r = call(['dod-tags', '--qualify', 'API'], section('- [ ] a — scope — met:', '- [ ] b — docs — met: '));
   assert.ok(r.ok, r.err);
-  assert.strictEqual(r.out, section('- [ ] a — scope (API) — met:', '- [ ] b — docs (API) — met: '));
+  assert.strictEqual(r.out, section('- [ ] a — scope — met:', '- [ ] b — docs (API) — met: '));
 });
 
 test('Through the real CLI: --help lists the verb, and stdin reaches it.', () => {

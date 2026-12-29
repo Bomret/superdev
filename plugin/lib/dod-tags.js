@@ -61,12 +61,11 @@ function tagLine(line, map) {
 // The edit that qualifies a checklist line's plain `scope` or `docs` tag for `component`, judged or unjudged, its note
 // kept byte-identical. Null for every other line, an untagged one included.
 function qualifyLine(line, component) {
-  const head = line.replace(DOD_EMPTY_NOTE_RE, '');
-  const m = head.match(DOD_LINE_RE);
+  const m = line.match(DOD_LINE_RE);
   if (!m) return null;
-  const [reading] = parseDodLineReadings(head);
+  const [reading] = parseDodLineReadings(line);
   if (reading.tag !== 'scope' && reading.tag !== 'docs') return null;
-  const from = head.length - m[2].length + reading.criterion.length + 3;
+  const from = line.length - m[2].length + reading.criterion.length + 3;
   return { from, to: from + reading.tag.length, text: `${reading.tag} (${component})` };
 }
 

@@ -838,7 +838,9 @@ byte-identical, and passes every other line, an untagged one included, through u
 `--map-file`, and for a component that is empty or holds `,`, `(`, `)`, or ` — `. `/superdev:plan`'s extend runs it
 when a join makes an anchor shared (ADR 0285). It reads lines
 through `dod-line.js`'s own line, tag, and section rules. A line is judged where its note holds text. An empty note
-leaves it unjudged, so its tag is checked and rewritten before the note, which stays byte-identical. Without `--map-file` it only checks. `--adf` takes
+leaves it unjudged, so its tag is checked and rewritten before the note, which stays byte-identical. A note is a label,
+its colon, and a space before any text, so a label with no space after its colon is no note, and its line is refused as
+carrying no tag. Without `--map-file` it only checks. `--adf` takes
 and prints a whole ADF document, edited in place (INV-0277), and refuses `--line`. It refuses, printing nothing and naming every
 offending line, when an unjudged checklist line carries no tag `dod-line` reads, a tag names a slice id the
 map lacks, or a tag joins `scope` or `docs` with other entries. It also refuses a map with a duplicate id or a

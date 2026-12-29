@@ -404,8 +404,9 @@ function dodLineHasNote(line) {
   return !!parseDodLineReadings(line)[0]?.note;
 }
 
-// The empty note a line may end in, with or without a space after its colon, which an editor may trim away.
-const DOD_EMPTY_NOTE_RE = new RegExp(` — ${DOD_NOTE_VERDICT_RE}:\\s*$`);
+// The empty note a line may end in, as the note patterns above read it: the label, its colon, a space, and nothing but
+// whitespace. A colon with no space after it opens no note.
+const DOD_EMPTY_NOTE_RE = new RegExp(` — ${DOD_NOTE_VERDICT_RE}: \\s*$`);
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
