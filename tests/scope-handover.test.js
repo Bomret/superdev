@@ -126,6 +126,23 @@ for (const [refused, pushed] of [[BRANCH, INTEGRATION], [INTEGRATION, BRANCH]]) 
   });
 }
 
+test('#base-with-remote-prefix: a base spelled origin/main is refetched by its branch name, so a foreign tip is refused and listed.', () => {
+  const f = fixture();
+  foreignCommit(f, BRANCH);
+  const r = handover(f, { base: 'origin/main' });
+  assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.match(r.out, /docs: a foreign plan/, r.out);
+});
+
+test('#base-not-on-remote: a base the remote has no branch of is named, never read as an unreachable remote.', () => {
+  const f = fixture();
+  git(['branch', '-q', 'release', 'main'], f.repo);
+  foreignCommit(f, BRANCH);
+  const r = handover(f, { base: 'release' });
+  assert.deepStrictEqual(r.lines, [`push-failed ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.match(r.out, /the remote has no branch release to judge its tip against/, r.out);
+});
+
 // A remote copy left by a squash-merged run: base holds its content and the local branch was re-pointed to base.
 test('#contained-remote-tip: a remote tip base already holds is overwritten under a lease, also when this machine first has to fetch it.', () => {
   const f = fixture();

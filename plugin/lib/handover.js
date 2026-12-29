@@ -118,13 +118,15 @@ function pushFailure(cwd, remote, pushed) {
   return ['push-failed', `git exited ${pushed.status}`];
 }
 
-// A branch or ref spelling as the one name a comparison with base uses: without `refs/heads/`, `heads/`, or a remote's
-// prefix, and in lower case, because a case-insensitive file system resolves `Main` to `main`.
-function shortName(spelling, remotes) {
+// A branch or ref spelling as the branch name alone: without `refs/heads/`, `heads/`, or a remote's prefix.
+function branchName(spelling, remotes) {
   const prefixes = ['refs/heads/', 'heads/', ...remotes.flatMap((r) => [`refs/remotes/${r}/`, `remotes/${r}/`, `${r}/`])];
   const prefix = prefixes.find((p) => spelling.startsWith(p));
-  return (prefix ? spelling.slice(prefix.length) : spelling).toLowerCase();
+  return prefix ? spelling.slice(prefix.length) : spelling;
 }
+
+// A fetch that failed because the remote has no ref of the name it asked for: the remote answered.
+const noSuchRef = (fetched) => Boolean(fetched) && fetched.signal == null && /^fatal: couldn't find remote ref/m.test(gitOwnText(fetched.stderr));
 
 // The remotes `git remote` lists.
 function configuredRemotes(cwd) {
@@ -168,23 +170,27 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
   if (!held()) {
     // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
     const fetched = bound.call(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
+    if (noSuchRef(fetched)) return MOVED;
     if (fetched === null || fetched.status !== 0) return networkFailure(cwd, fetched);
     if (!held()) return MOVED;
   }
   if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
+  // The refetch asks the remote for base, so containment takes it by its branch name there.
+  const from = branchName(base, [remote]);
   // The local base judges first, at no cost to the bound. With nothing left of the bound it judges alone.
-  let judged = judgeContainment(cwd, base, tip, null);
+  let judged = judgeContainment(cwd, from, tip, null);
   const ms = bound.left();
   if (judged.verdict !== 'contained' && ms) {
     // simplicity: the refetch runs inside the containment test, so the local reads around it are taken off the bound
     // too. Taking off the refetch alone needs `judgeContainment` to report its duration.
-    judged = bound.timed((left) => judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: left }));
+    judged = bound.timed((left) => judgeContainment(cwd, from, tip, remote, { fetchTimeoutMs: left }));
   }
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if (!ms) return NOT_ATTEMPTED;
   // A refetch of base that failed or was ended leaves no refusal this verb made (INV-0009).
   if (judged.refetch && judged.refetch.signal != null) bound.ended();
+  if (noSuchRef(judged.refetch)) return ['push-failed', `the remote has no branch ${printable(from)} to judge its tip against`];
   if (judged.refetch && judged.refetch.status !== 0) return networkFailure(cwd, judged.refetch);
   const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
   const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
@@ -202,7 +208,8 @@ function verbHandover(cwd, args) {
   const branch = getHeader(ledger, 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
   const remotes = configuredRemotes(cwd);
-  if (shortName(branch, remotes) === shortName(base, remotes)) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
+  // Compared in lower case, because a case-insensitive file system resolves `Main` to `main`.
+  if (branchName(branch, remotes).toLowerCase() === branchName(base, remotes).toLowerCase()) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
   const { remote, unusable } = namedRemote(cwd, given, remotes);
