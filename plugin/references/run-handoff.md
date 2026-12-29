@@ -50,8 +50,8 @@ controller-only discipline. Write `dod.md` alone, through `node "${CLAUDE_PLUGIN
 - **An unmet result** → leave the line unticked with its reason. It never blocks this handoff.
 
 **Set the stage to `merged`.** Applies once the handoff pass is done. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
-stage set merged --root <run-root>`. This stage write is the run's closer: publish the snapshot, the run's one
-publish, per `run-state.md`'s `## Publishing run state`.
+stage set merged --root <run-root>`. This stage write is the run's closer. Run `skills/implement/SKILL.md`'s **The
+tick sync**, then publish the snapshot, the run's one publish, per `run-state.md`'s `## Publishing run state`.
 
 **Leave the run standing.** Applies at the end of the run. Keep the scopetree and `<run-root>/run.lock`, and leave the
 anchor at `in-progress`. `/superdev:review`, `/superdev:document`, and `/superdev:submit-pr` work in the scope checkout

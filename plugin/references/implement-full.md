@@ -282,6 +282,11 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
 
    **Rebuild the interface file.** Applies after the ledger record and the tick: run **Rebuild it**. Only the next
    dispatch reads the file, so a refusal there loses neither record.
+
+   **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice by its merge
+   message once the slice branch is gone, and prints `merged <id>` for each one. Output with no `merged <id>` for the
+   slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
+   slice in the run's report, with the interfaces its progress log holds, and go on.
 5. **Continue.** Recompute the runnable set and go to step 1.
 
 ## After the last merge
