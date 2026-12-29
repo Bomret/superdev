@@ -28,14 +28,15 @@ function ancestor(cwd, commit, of) {
 // Whether `holder` holds the merge of the slice branch `name` and `tip` is a tip of that slice. `range` is the merge's
 // recorded range. Null, where none is recorded, reads as not merged: a merge message names a slice an earlier run of the
 // same scope name may have landed. The range has to hold a commit, and `tip` lies in it or, for a slice rebased after its
-// push, is a tip the record of `root` knows. A tip the slice was cut at is no commit of its own. Every answer git cannot
-// give reads as not merged.
+// push, is a tip the record of `root` knows that the range's end is no ancestor of. A tip on top of that end holds commits
+// the merge never took. A tip the slice was cut at is no commit of its own. Every answer git cannot give reads as not
+// merged.
 function sliceMerged(cwd, root, holder, name, tip, range) {
   if (!range) return false;
   const { base, end } = range;
   if (ancestor(cwd, end, holder) !== true || ancestor(cwd, end, base) !== false) return false;
   if (ancestor(cwd, tip, base) === true) return false;
-  return ancestor(cwd, tip, end) === true || knownTips(root, name).includes(tip);
+  return ancestor(cwd, tip, end) === true || (knownTips(root, name).includes(tip) && ancestor(cwd, end, tip) === false);
 }
 
 // The `ls-remote` call that lists the remote's slice branches of `scope`, and the `{ name, tip }` list its output holds. The

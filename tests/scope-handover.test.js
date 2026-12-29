@@ -982,6 +982,19 @@ test('#landed-rebased: a slice rebased after its last push loses its remote bran
   assert.deepStrictEqual(remoteSlices(f), []);
 });
 
+test('#landed-wip-on-top: a remote slice branch at a pushed commit on top of the recorded range is kept, since no other branch holds that commit.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  const range = land(f, SLICE);
+  const wip = commitOn(f, SLICE, 'wip.md', range.split('..')[1]);
+  rows(f, { '01': 'in-progress' });
+  assert.deepStrictEqual(handover(f).lines, [...both, `pushed ${SLICE}`]);
+  rows(f, { '01': ['merged', range] });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, SLICE), wip);
+});
+
 test('#landed-moved: a landed slice\'s remote branch that another machine moved is kept and named with its tip.', () => {
   const f = fixture();
   pushedSlice(f);

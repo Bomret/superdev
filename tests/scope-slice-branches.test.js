@@ -143,7 +143,17 @@ test('#rebased: a landed slice\'s remote branch at a tip from before its rebase 
   assert.deepStrictEqual(slicesIn(f.origin), KEPT);
 });
 
-test('#remote-ahead: branches are judged against the scope branch the remote holds, not the local one.', () => {
+test('#wip-on-top: a pushed commit on top of a landed slice\'s recorded range reads unmerged in both places and stays.', () => {
+  const f = fixture();
+  const wip = commitOn(f.repo, slice('01'), 'wip.md');
+  git(['push', '-q', 'origin', slice('01')], f.repo);
+  recordPushed(f, slice('01'), wip);
+  const r = run(f, { del: true });
+  for (const place of ['local', 'remote']) assert.ok(r.lines.includes(`unmerged ${place} ${slice('01')} ${wip}`), r.out + r.err);
+  assert.deepStrictEqual([tip(f.repo, slice('01')), tip(f.origin, slice('01'))], [wip, wip]);
+});
+
+test('#remote-ahead:branches are judged against the scope branch the remote holds, not the local one.', () => {
   const f = fixture();
   // The remote's scope branch never got the merge of 02.
   git(['push', '-q', '-f', 'origin', `${git(['rev-parse', `${BRANCH}~1`], f.repo)}:refs/heads/${BRANCH}`], f.repo);
