@@ -363,3 +363,9 @@ test('A refusal prints a store line with no control character, on a lone and on 
     fs.rmSync(slices);
   }
 });
+
+test('An edges-file refusal prints the line with no control character.', () => {
+  r = check(body(null), file('01 API'), file('\u001b[31mbroken\u001b[0m\u0007'));
+  assert.ok(!r.ok && r.err.includes('not a "<from> <to>" or "<from> <to> gate" line: broken'), JSON.stringify(r.err));
+  assert.ok(!/[\u001b\u0007]/.test(r.err), JSON.stringify(r.err));
+});
