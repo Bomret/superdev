@@ -44,15 +44,16 @@ and stops.
    machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
    confirm, because a later run of the same scope name would take it for its own started work.
-8. A push replaces a remote scope or integration tip in two cases. This machine pushed the tip, or fetched and built on
-   it, and base holds its content. Or the remote's own base has the tip in its history. The push alone takes this rule,
+8. A push replaces a remote scope or integration tip in two cases. This machine's record says that it pushed the tip, or
+   fetched and built on it, and base holds its content. Or the remote's own base has the tip in its history. The push alone takes this rule,
    because it can drop another machine's commit with nobody asked. The test of point 6 does not suffice for it: once base
    holds a part of the branch, a tip that takes back work base never had passes that test. After a squash merge, a
-   machine that did not push the branch is therefore refused, and a person deletes or renames the branch the host kept. A push that writes
+   machine with no record of the branch's last commit is therefore refused, and a person deletes or renames the branch the host kept. A push that writes
    no record ends in the same refusal: a push by hand, the pushes of submit-pr and ship, and a scope or integration push
    its bound cut off. When a new run takes a finished run's scope name, the record keeps the scope and integration tip as
    tips a push may replace. It does not keep them as tips the remote is expected to hold, because the host can have deleted
-   the branch.
+   the branch. The record is one of the run's local files. It goes with them when the prune after a close, an abandon, or
+   a discard removes them, and a later run of the name is then refused where the host kept the branch.
 
 **Considered options.**
 

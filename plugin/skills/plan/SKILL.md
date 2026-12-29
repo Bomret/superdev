@@ -296,7 +296,7 @@ A kept design sketch still under its draft name → after `cut`, `reused`, or `e
 3. **Check the save.** The save exited 0, and the file is non-empty whenever `git -C <run-root>/scopetree diff --cached --quiet` exits 1. A save that fails the check removes nothing: name the file and stop.
 4. `git worktree remove --force <run-root>/scopetree`.
 5. `git branch -D <old-type>/<old-slug>`.
-6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, and lock, and the run root when that leaves it empty.
+6. `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" discard --root <old-run-root>`, which removes its ledger, run trace, lock, and push and fetch records, and the run root when that leaves it empty.
 7. Delete `<main>/.superdev/dod-draft-<old-slug>.md` if the derive pass wrote one, and `<main>/.superdev/slice-draft-<old-slug>.md` if this plan wrote one.
 8. Run `open` under the revised Scope name, with §2's `--session ${CLAUDE_SESSION_ID}`.
 9. **Apply.** An empty saved file skips this step. Otherwise run `git -C <new-run-root>/scopetree apply --index <main>/.superdev/captures-<old-slug>.patch`, then delete the file. An apply that fails (the new `open` may cut from a moved base or reuse a branch) keeps the file: name it to the operator.

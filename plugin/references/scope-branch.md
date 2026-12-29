@@ -182,17 +182,16 @@ as the branch of that name, never a tag:
 - **A branch the remote held and holds no more**, one this machine did not delete → no push. It prints `remote-gone`.
 - **No remote branch, or a remote tip that is an ancestor of the local tip** → a plain push with an upstream set. It
   prints `pushed`.
-- **A remote tip this machine pushed or built on, whose content `<base>` holds by `## Containment`** → a push through
-  `--force-with-lease` naming that exact tip. It prints `overwritten`. A tip an earlier run of the same scope name pushed
-  from here counts.
+- **A remote tip on this machine's record as pushed or built on, whose content `<base>` holds by `## Containment`** → a
+  push through `--force-with-lease` naming that exact tip. It prints `overwritten`. A tip an earlier run of the same scope
+  name pushed from here counts while that run's root still stands: the record is in the run root and goes with it.
 - **A remote tip in the history of the remote's `<base>`** → the same leased push. It prints `overwritten`.
 - **Any other remote tip** → no push. It prints `refused` and the remote tip's commits that the remote's `<base>` does
-  not have. A branch the host kept after a squash merge reads so where this machine did not push its last commit through
-  this verb or a handover, a push by hand and ship's and submit-pr's own pushes included. The output says how a person
-  resolves it: look at the listed commits, and once none is needed, delete or rename the remote branch and run the printed
-  command. A `refused` that also prints `local <verb> no verdict`
-  had no verdict: a signal ended that local read of the containment test (`## Containment`). Report it as no verdict,
-  name the read, and say the push can run again.
+  not have. A branch the host kept after a squash merge reads so where its last commit is not on this machine's record.
+  A push by hand, by ship, or by submit-pr is not on record. The output says how a person resolves it: look at the listed
+  commits, and once none is needed, delete or rename the remote branch and run the printed command. A `refused` that also
+  prints `local <verb> no verdict` had no verdict: a signal ended that local read of the containment test
+  (`## Containment`). Report it as no verdict, name the read, and say the push can run again.
 
 **Undecided outcomes.** Applies to every case the verb cannot decide. It pushes nothing and prints one of:
 `unreachable` and `credential-rejected` (a failed fetch, the read of the remote's `<base>` included, taken under the
@@ -202,7 +201,7 @@ branch moved while it was read, or the remote has no branch `<base>` to judge it
 `local <verb> no verdict` (a signal ended a local read).
 
 - The verb exits 0 on `pushed` and `overwritten`, 3 on every outcome that pushed nothing, and 1 on a usage refusal.
-- A `**Branch:**` line naming `<base>` is a usage refusal, so the verb never pushes base.
+- A `**Branch:**` line naming `<base>`, in any spelling and letter case, is a usage refusal, so the verb never pushes base.
 - It writes nothing to the ledger.
 
 **The push is best-effort.** Applies to an outcome that pushed nothing. Report it once in the command's output: the
