@@ -82,4 +82,7 @@ function typedBase(cwd, base, remotes) {
   return refResolves(full, cwd) || refResolves(`refs/tags/${base}`, cwd) ? full : base;
 }
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, baseRef, typedBase };
+// Whether what `typedBase` answered is a commit, such as an id or `HEAD`, which names no branch a remote could be asked for.
+const namesCommit = (cwd, from) => !from.startsWith('refs/') && refResolves(from, cwd);
+
+module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, baseRef, typedBase, namesCommit };

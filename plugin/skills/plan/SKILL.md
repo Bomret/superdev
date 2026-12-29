@@ -84,7 +84,7 @@ A new-feature plan loads neither reference.
 - **The branch exists** (`git -C <main> rev-parse --verify --quiet refs/heads/<branch>`) → name the branch to the operator. Where `git -C <main> worktree list --porcelain` shows a worktree on it, name that worktree too, and read its uncommitted changes and untracked files.
 - **The cut holds** (it is a hexadecimal commit id, and `git -C <main> merge-base --is-ancestor <cut> refs/heads/<branch>` exits 0) → read the branch's commits, `git -C <main> log -p <cut>..refs/heads/<branch>`.
 - **The branch exists and the cut is missing or does not hold** → say so in one line, naming the branch, and read no commit of it, since its own commits cannot be told apart.
-- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> <base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
+- **The cut holds and `<base>` lacks it** (`git -C <main> merge-base --is-ancestor <cut> refs/heads/<base>` exits non-zero) → tell the operator that the work rests on commits `<base>` lacks.
 - **Uncommitted changes in that worktree** → tell the operator to commit them there, so the branch carries the whole work.
 - **The branch is gone** → say so in one line, naming it, and go on with the rest of the argument.
 - **The slices** → name `<branch>` in the `spec` of each slice whose work it holds. The implementer may take that work over. The scope branch is cut from `<base>` as on every plan.

@@ -65,7 +65,13 @@ function judgeFrom(cwd, recorded, target, base) {
   const broke = [];
   let probed = false;
   // Never the tag of the base branch's name, which git resolves first and whose commit may be no part of base.
-  const baseCommitish = typedBase(cwd, base, []);
+  let baseCommitish;
+  try {
+    baseCommitish = typedBase(cwd, base, []);
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return uncovered('git-failed');
+  }
   for (const c of chain) {
     if (c.parents.length !== 2) {
       broke.push(c);

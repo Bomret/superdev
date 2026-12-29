@@ -195,7 +195,7 @@ Applies to a run root at stage `submitted`. Read `node "${CLAUDE_PLUGIN_ROOT}/sc
 
 ## In-flight acts
 
-Applies to an `in flight` row's act. Name the chain command its stage has not reached, per `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` and each chain command's next-command line. A range argument is `<BASE>..<scope branch>`, `<scope branch>` being the anchor's Scope name, with `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`. `<BASE>` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch <scope branch> --base <base> --root <run-root>` for a row with a run root (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`), and `git merge-base <base> <scope branch>` otherwise.
+Applies to an `in flight` row's act. Name the chain command its stage has not reached, per `${CLAUDE_PLUGIN_ROOT}/references/run-handoff.md` and each chain command's next-command line. A range argument is `<BASE>..<scope branch>`, `<scope branch>` being the anchor's Scope name, with `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`. `<BASE>` is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" base resolve --branch <scope branch> --base <base> --root <run-root>` for a row with a run root (`${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md`'s `## The scope's range base`), and `git merge-base refs/heads/<base> <scope branch>` otherwise.
 
 ## The table
 
