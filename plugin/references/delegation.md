@@ -17,7 +17,7 @@ places an implementer no deeper than the second layer under the main loop, so an
 children (INV-0257).
 
 **The size.** Applies to every spawn of a `superdev:` agent. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`
-before the first, and size each by it.
+before the first, and again after a compaction or a resume, and size each by it.
 
 **A refused spawn.** Applies to a spawn the platform refuses, and to one at its nesting limit. Do the work
 yourself, or report `BLOCKED` with the reason.

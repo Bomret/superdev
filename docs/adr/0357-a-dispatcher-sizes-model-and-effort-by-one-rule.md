@@ -14,15 +14,16 @@ ask for it (read in a session on Claude Code 2.1.358, 2026-12-29). Silence there
 
 The [sub-agents docs](https://code.claude.com/docs/en/sub-agents.md), section "Choose an effort level" (checked
 2026-12-29), state that the call's `effort` overrides the definition's `effort` field and stays in effect when the
-subagent is resumed. The call's parameter needs Claude Code v2.1.292 or later. A subagent with neither takes
-`CLAUDE_CODE_EFFORT_LEVEL`, then the effort set for the subagent that spawned it, then `CLAUDE_CODE_SUBAGENT_EFFORT`. An
+subagent is resumed. The call's parameter needs Claude Code v2.1.292 or later. A dispatch with neither takes
+`CLAUDE_CODE_EFFORT_LEVEL`, then the effort set for the subagent that made it, then `CLAUDE_CODE_SUBAGENT_EFFORT`. An
 agent sized low would pass its effort on to every agent it dispatches without one.
 
 ## Decision
 
 1. One reference states the sizing rule, and every dispatch of a superdev agent cites it. The dispatcher passes the model
    and the effort it judges right for the work, up or down, a model costlier than its own included, or omits either for
-   the agent's default. The rule carries no table that maps work to a model or an effort.
+   the agent's default. A model or an effort the operator names for a dispatch holds over that judgment, within the
+   floor of point 3. The rule carries no table that maps work to a model or an effort.
 2. Every agent definition carries `effort: medium` beside its `model`. An omitted effort then means the agent's own
    default, and no effort passes from a sized agent to the agents it dispatches. `medium` is the default level of the
    current models ([model configuration docs](https://code.claude.com/docs/en/model-config.md), "Adjust effort level",

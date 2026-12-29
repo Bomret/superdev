@@ -13,6 +13,8 @@ over, higher or lower than the agent's default, a model costlier than your own i
 - Choose each value on its own. One you leave out takes the default in the agent's frontmatter.
 - A default of `model: inherit` reads as your own model.
 - `effort` takes a level. `inherit` is none.
+- A model or an effort the operator names for a dispatch is the value it runs at. A `final-reviewer` dispatch keeps
+  **The floor**.
 
 **What to weigh.** Applies when you choose the size. Weigh the work itself:
 
@@ -34,9 +36,6 @@ changes neither.
 **A tool without `effort`.** Applies when your own `Agent` tool offers no `effort` parameter. Leave `effort` out, choose
 the model alone, and dispatch. It is no stop and no degraded pass.
 
-**Outside this rule.** Applies to an `Explore` or `Plan` child, and to a session `/superdev:conduct` or `/superdev:afk`
-starts. This file sizes neither.
-
 ## The note
 
 **The note.** Applies to each dispatch you passed a model or an effort that differs from the agent's default. Write one
@@ -48,8 +47,8 @@ line in the report that gives that dispatch's result:
 - A value equal to the default counts as the default. A dispatch with no other value gets no note.
 - Parallel dispatches of one kind at one size may share a line.
 
-**A worker's notes.** Applies to every report you receive. Carry each note it holds into your own report, unchanged. A
-`--chained` report returns the notes to its caller the same way, so each one reaches the operator through every layer.
+**A worker's notes.** Applies to every report you receive. Carry each note it holds into your own report, unchanged, a
+`--chained` return included.
 
 **The place.** Applies to every note. Put it above each line that must come last: a step marker, a `conducted:` line, the
 Next block, an `Unread:` line. The note replaces none of them. The main loop prints its own note on a step agent as a

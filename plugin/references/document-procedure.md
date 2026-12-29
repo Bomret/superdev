@@ -28,7 +28,7 @@ Applies to every path of this command: the pass, its fix round, an audit, a boot
 
 Applies to every start. Read `docs/agents/documentation.md` (the in-repo documentation convention) and `docs/agents/knowledge-base.md` (KB backend, audience, language, outline; it may read "none"). Neither present → suggest `/superdev:setup` and stop.
 
-**The size of a dispatch.** Applies before every dispatch of `superdev:doc-writer` and `superdev:doc-reader`, on every path of this command. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and size the dispatch by it.
+**The size of a dispatch.** Applies before every dispatch of `superdev:doc-writer` and `superdev:doc-reader`, on every path of this command. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
 
 **The write probe.** Applies to a start that is a live run by §2's **Scope mode** verdict, or whose `docs/agents/knowledge-base.md` names a remote backend (§3's **The knowledge-base pass** stages every page), before §2's run-lock refresh and any other write. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `document`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent. An ad-hoc start with no remote backend, and an `audit --chained` start, make no probe.
 

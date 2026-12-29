@@ -87,7 +87,7 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **The dispatch message.** Applies when both audits run. Dispatch both audits in one message, so they run in parallel.
 
-**The size of a dispatch.** Applies before every auditor dispatch. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and size the dispatch by it.
+**The size of a dispatch.** Applies before every auditor dispatch. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and again after a compaction or a resume, and size the dispatch by it.
 
 **The cost dispatch.** Applies when the cost audit runs. Dispatch `superdev:test-auditor` once over the whole test set. Hand it the test set and the duration table or the label `unmeasured`, and ask for all five of its categories: redundant coverage, overweight fixture, tautological test, dead test, expensive test. Tell it to assess the test files themselves and to check the duration table rather than adopt it.
 
@@ -118,6 +118,8 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 - `not reported` for an auditor report with no `Unread:` line, naming its audit or batch.
 
 It reads `Unread: none` only when every part does.
+
+**The size notes.** Applies to the report. Put each size note (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) below the tables and above the Unread line.
 
 **The wording.** Applies to every finding. A dead-test finding states a fact. Every other finding, a gap finding included, reads as a labelled judgment, never a violation or a required change.
 

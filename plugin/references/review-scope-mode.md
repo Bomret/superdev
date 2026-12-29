@@ -41,7 +41,7 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 2. Review
 
-**The size of a dispatch.** Applies before every worker dispatch of a scope review: a reviewer, a fix implementer, and a fresh agent in place of a failed resume. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and size the dispatch by it.
+**The size of a dispatch.** Applies before every worker dispatch of a scope review: a reviewer, a fix implementer, and a fresh agent in place of a failed resume. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
 
 **The dispatch of `final-reviewer`.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### What the dispatch hands you` owns each input's handling below. The dispatch hands these inputs. It restates none of those rules.
 

@@ -78,7 +78,7 @@ A subagent whose `tools:` lists `Agent` spawns subagents of its own, nested up t
 conversation. An `Agent(type)` allowlist in a subagent's definition is ignored: it restricts only a main thread
 started with `claude --agent`. A spawned subagent's model is the call's `model`, then the definition's `model`, then
 `CLAUDE_CODE_SUBAGENT_MODEL`, then the parent's. Its effort is `CLAUDE_CODE_EFFORT_LEVEL`, then the call's `effort`,
-then the definition's `effort`, and a plugin agent's definition counts. A definition with neither can take the effort of
+then the definition's `effort`, and a plugin agent's definition counts. A dispatch with neither can take the effort of
 the agent that spawned it. A resumed subagent keeps the effort its call passed. The call's `effort` needs Claude Code
 2.1.292 or later. A subagent's own `Agent` call fires `PreToolUse` carrying that
 subagent's `agent_id` and `agent_type`, and the controller's carries no `agent_id`. A plugin agent's `agent_type` is
