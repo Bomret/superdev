@@ -101,9 +101,11 @@ function compare(cwd, root, remote, ledger, published) {
   const tips = new Map(wanted.map((name) => [name, onRemote.get(name)]));
 
   const local = [branch, `integration/${scope}`].map((name) => ({ name, tip: localTip(cwd, name) })).filter((b) => b.tip).concat(localSlices(cwd, scope));
-  const localTips = local.map((b) => b.tip);
-  // A remote tip this machine pushed or built on is no news, also where the local branch was rewritten since.
-  const news = wanted.filter((name) => !knownTips(root, name).includes(tips.get(name)) && !heldBy(cwd, tips.get(name), localTips));
+  const judged = new Map(local.map((b) => [b.name, b.tip]));
+  // A remote tip this machine pushed or built on is no news, also where the local branch was rewritten since. Any other is held
+  // here by the branch of its own name. Only for a branch this machine lacks does another one that holds the tip count.
+  const heldHere = (name) => heldBy(cwd, tips.get(name), judged.has(name) ? [judged.get(name)] : [...judged.values()]);
+  const news = wanted.filter((name) => !knownTips(root, name).includes(tips.get(name)) && !heldHere(name));
   const stage = getHeader(ledger, 'Stage');
   const later = stage !== published.stage && stageMoveAllowed(stage, published.stage);
   if (!later && !news.length) return { word: 'current', details: [] };

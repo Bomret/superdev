@@ -496,6 +496,20 @@ test('A worktree whose move was cut off among its files is finished by the next 
   finishes(f, body);
 });
 
+test('A switch cut off at the scopetree is finished by the next start where the replaced slice branch already holds the new scope tip.', () => {
+  const f = fixture();
+  commitOn(f.b, BRANCH, 'more.md');
+  git(['checkout', '-q', S2], f.b);
+  git(['rebase', '-q', BRANCH], f.b);
+  git(['checkout', '-q', 'main'], f.b);
+  handover(f.b);
+  const body = publish(f.b);
+  const cut = follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
+  assert.deepStrictEqual([cut.status, tip(f.a, S2)], [3, tip(f.b, S2)], cut.out + cut.err);
+  fs.writeFileSync(path.join(f.scopetree, 'more.md'), 'mor');
+  finishes(f, body);
+});
+
 test('A run the other machine moved on is behind, with the stage and the branches that hold more, and nothing changes.', () => {
   const f = fixture();
   const body = land(f, { stage: ['merged'] });
