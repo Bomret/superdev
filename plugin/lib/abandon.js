@@ -131,16 +131,22 @@ function containmentMarks(cwd, base, tip) {
 }
 
 // The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history or `landed` says so,
-// else its containment marks, with `loss` where base lacks commits of it. A read a signal ended says neither.
+// and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the holder too, so `held-by` stands
+// alone only where the holder's own containment marks tell of the loss, or where base holds the tip's content. A holder base
+// holds by content can have reverted the tip's work. An ancestry read a signal ended says neither held nor lost.
 function heldMarks(cwd, base, tip, holders, landed) {
+  const held = [];
   try {
     const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || landed(h.tip));
-    if (holder) return [`held-by ${holder.branch}`];
+    if (holder) {
+      held.push(`held-by ${holder.branch}`);
+      if (containmentMarks(cwd, base, holder.tip).length) return held;
+    }
   } catch (e) {
     if (!e.noVerdict) throw e;
     return [unknown(`${e.noVerdict.verb} signal ${e.noVerdict.signal}`)];
   }
-  const marks = containmentMarks(cwd, base, tip);
+  const marks = [...held, ...containmentMarks(cwd, base, tip)];
   return marks.some((m) => m.startsWith('uncontained')) ? [...marks, 'loss'] : marks;
 }
 

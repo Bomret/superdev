@@ -1183,6 +1183,30 @@ test('a slice branch the scope branch holds is no loss, nor is an earlier tip of
   assert.deepStrictEqual(find(r, 'slice-remote', '/02').slice(2), [pushed, `held-by ${BRANCH}`], r.out);
 });
 
+// A commit on the integration branch in a tree of its own: `change` runs there, and the branch's new tip is pushed.
+function onIntegration(f, change) {
+  const tree = path.join(f.copy, 'integration-tree');
+  git(['worktree', 'add', '-q', tree, INTEGRATION], f.repo);
+  change(tree);
+  git(['worktree', 'remove', '--force', tree], f.repo);
+  git(['push', '-q', 'origin', INTEGRATION], f.repo);
+}
+
+test('a slice landed and reverted in a branch whose content base holds is marked as a loss, and one base holds by a squash merge is not', () => {
+  const f = handedOver();
+  onIntegration(f, (tree) => {
+    git(['revert', '--no-edit', '-m', '1', 'HEAD'], tree);
+    git(['merge', '-q', '--no-ff', '-m', 'feat: merge slice 02', `slice/${SCOPE}/02`], tree);
+  });
+  git(['merge', '-q', '--squash', INTEGRATION], f.repo);
+  git(['commit', '-q', '-m', 'feat: squashed'], f.repo);
+  const r = inv(f);
+  const marks = (group, id) => r.items.filter((i) => i[0].startsWith(`${group}-`) && i[1].endsWith(id)).map((i) => i.slice(3));
+  assert.deepStrictEqual(marks('integration', INTEGRATION), Array(3).fill([]), r.out);
+  assert.deepStrictEqual(marks('slice', '/01'), Array(3).fill([`held-by ${INTEGRATION}`, 'uncontained 2', 'loss']), r.out);
+  assert.deepStrictEqual(marks('slice', '/02'), Array(3).fill([`held-by ${INTEGRATION}`]), r.out);
+});
+
 test('a remote slice or integration tip this machine does not hold is listed unknown and marked as a possible loss', () => {
   const f = handedOver();
   for (const name of [`slice/${SCOPE}/01`, INTEGRATION]) {
