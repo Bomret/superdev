@@ -118,7 +118,8 @@ function escapeLine(text) {
   if (ANCHOR_START.test(t)) return t.replace(/^\*\*/, '\\*\\*');
   const fence = fenceOpener(t);
   if (fence) return fence.replace(/./g, '\\$&') + t.slice(fence.length);
-  if (/^(?:#{1,6}(?:\s|$)|[-+*](?:\s|$)|>|\||\[[ xX]\]|([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+\s*$|-+\s*$)/.test(t)) return `\\${t}`;
+  if (CHECKLIST.test(t)) return `\\${t}`;
+  if (/^(?:#{1,6}(?:\s|$)|[-+*](?:\s|$)|>|\||([-*_])(?:[ \t]*\1){2,}[ \t]*$|=+\s*$|-+\s*$)/.test(t)) return `\\${t}`;
   const ordered = /^(\d{1,9})([.)])(?=\s|$)/.exec(t);
   if (ordered) return `${ordered[1]}\\${t.slice(ordered[1].length)}`;
   // A table's separator row, which makes a table of the line above it.

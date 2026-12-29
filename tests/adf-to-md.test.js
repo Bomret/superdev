@@ -95,7 +95,9 @@ test('A plain paragraph with the text of a heading, a fence, a list, or a table,
 });
 
 test('A checklist or anchor line after a line end that is no hard break, and an anchor label after a hard break, read as neither.', () => {
-  for (const content of [p('lead\n[ ] x'), p('lead\n- [ ] x'), p('lead\n**Gate:** base PROJ-1'), p('lead', br, '**Deploy:** prod')]) {
+  // Every form of a checklist line the edit verbs read: with a dash or none, spaced or not, ticked or not.
+  const forms = ['[ ] x', '[x]x', '- [ ] x', '-[ ] x', '-[X] x', '  -  [ ] x'];
+  for (const content of [...forms.map((form) => p(`lead\n${form}`)), p('lead\n**Gate:** base PROJ-1'), p('lead', br, '**Deploy:** prod')]) {
     const out = print(content);
     assert.ok(!out.split('\n').some((l) => DOD_LINE_RE.test(l) || l.startsWith('**')), out);
   }
@@ -123,11 +125,11 @@ test('An anchor label in bold marks, and a line whose value is a card or a link,
 
 test('A task item prints as a list item named a task, never as a checklist line.', () => {
   const item = (state, ...content) => ({ type: 'taskItem', attrs: { localId: '1', state }, content: content.map(inline) });
-  const out = lines(node('taskList', item('TODO', '[ ] looks like one', br, '[ ] and this'), item('DONE', 'done'), node('taskList', item('TODO', 'nested'))), {
+  const out = lines(node('taskList', item('TODO', '[ ] looks like one', br, '[ ] and this', br, '-[ ] and that'), item('DONE', 'done'), node('taskList', item('TODO', 'nested'))), {
     type: 'blockTaskItem',
     content: [p('[ ] block task')],
   });
-  assert.deepStrictEqual(out.slice(0, 4), ['- (task) \\[ ] looks like one', '  \\[ ] and this', '- (task done) done', '  - (task) nested']);
+  assert.deepStrictEqual(out.slice(0, 5), ['- (task) \\[ ] looks like one', '  \\[ ] and this', '  \\-[ ] and that', '- (task done) done', '  - (task) nested']);
   assert.ok(!out.some((l) => DOD_LINE_RE.test(l)), out.join('\n'));
 });
 
