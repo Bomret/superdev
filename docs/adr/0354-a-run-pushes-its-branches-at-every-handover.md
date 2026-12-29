@@ -20,8 +20,9 @@ and stops.
 **Decision.**
 
 1. The main session makes a **Handover push** when an implementer returns and after each slice lands. It also makes one
-   when implement, a review step, or a document step ends or stops. The push covers the scope branch, every open slice
-   branch, and the integration branch. Submit-pr and ship keep their own pushes, and no other agent pushes.
+   when a review step or a document step asks an attended operator a question, and when implement or such a step ends or
+   stops. The push covers the scope branch, every open slice branch, and the integration branch. Submit-pr and ship keep
+   their own pushes, and no other agent pushes.
 2. The push goes to the scope branch also while its pull request is open. `scope.js merge` refuses an uncovered tip.
 3. A slice branch is pushed under a lease on a tip from a record superdev keeps itself. The record holds each tip this
    machine pushed or set out to push, or fetched and then built on. superdev records the local tip before the first

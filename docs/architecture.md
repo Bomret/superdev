@@ -99,6 +99,7 @@ config, then run state, then the rest.
 | `plugin/lib/status.js`, `abandon.js` | run state and branch reach the knowledge base only through its interface | they require kb-merge-stamp and kb-staged-page | |
 | `plugin/lib/md-sections.js` | foundation depends on nothing | it requires kb-frontmatter | |
 | `plugin/lib/run-starts.js` | run state depends on nothing above it | it requires test-slots | |
+| `plugin/lib/consent.js` | run state depends on nothing above it | it requires afk-record | |
 | `plugin/lib/scope-branch.js`, `run-tree.js`, `tree-hash.js` | git runs through `git-spawn` | they spawn git themselves | |
 | `plugin/skills/conduct/SKILL.md`, `plugin/skills/abandon/SKILL.md` | skills stay backend-agnostic | they name the Jira store and its Abandoned resolution | |
 | `plugin/lib/kb-apply.js`, `kb-backend.js`, `kb-backend-config.js`, `md-to-storage.js` | backend specifics live in the seeds | Confluence storage conversion and folder handling sit in backend-neutral code | |
