@@ -328,7 +328,7 @@ function readRemoteRefs(cwd, remote, scope, names) {
 // checked out outside the run root. `named` says whether the remote keeps tracking refs, and `remoteUnread` is why that was
 // not read, which leaves each tracking ref at tip `-`. An item carries the name of its `branch`, which ends in `/` where the
 // item stands for every slice branch. `merged` maps each landed slice to its recorded range (`slice-merge.js`).
-function branchItems({ mwt, base, root, scope, branch, remote, remotes, named, remoteUnread, outside, merged }) {
+function branchItems({ mwt, root, scope, branch, remote, baseMarks, named, remoteUnread, outside, merged }) {
   const integration = `integration/${scope}`;
   const onRemote = remote ? readRemoteRefs(mwt, remote, scope, [integration, branch]) : { refs: [] };
   const heads = 'refs/heads/';
@@ -362,7 +362,7 @@ function branchItems({ mwt, base, root, scope, branch, remote, remotes, named, r
   // Each tip is judged against base once, so a `held-by` line and its holder's own line rest on the same reads.
   const judged = new Map();
   const contained = (tip) => {
-    if (!judged.has(tip)) judged.set(tip, containmentMarks(mwt, baseRef(base, remotes), tip));
+    if (!judged.has(tip)) judged.set(tip, baseMarks(tip));
     return judged.get(tip);
   };
   return [
@@ -384,7 +384,7 @@ function intentItem(cwd, mwt, arg) {
 
 // The items of the named prototype branches, each a `prototype-worktree` item (where git registers its detour worktree) then a
 // `prototype-branch` item (where the branch exists).
-function prototypeItems(mwt, base, remotes, namesBase, names) {
+function prototypeItems(mwt, base, namesBase, baseMarks, names) {
   const items = [];
   const listed = names.length ? listWorktrees(mwt) : null;
   const protos = realish(path.join(mwt, '.superdev', 'prototypes'));
@@ -399,7 +399,7 @@ function prototypeItems(mwt, base, remotes, namesBase, names) {
     }
     const ref = `refs/heads/${name}`;
     const read = readTip(mwt, ref);
-    if (read.tip) items.push(makeItem('prototype-branch', ref, read.tip, containmentMarks(mwt, baseRef(base, remotes), read.tip)));
+    if (read.tip) items.push(makeItem('prototype-branch', ref, read.tip, baseMarks(read.tip)));
     else if (read.why) items.push(makeItem('prototype-branch', ref, null, [unknown(read.why)]));
   }
   return items;
@@ -421,21 +421,28 @@ function designItems(sd, name) {
   return items;
 }
 
-// What the configured remotes decide, as `{ remotes, namesBase, named }`: `remotes` are those whose prefix a base may be
-// spelled with, `namesBase` says whether a branch name is base, which may be
-// spelled with the prefix of any remote, `remote` included where it is not configured, and `named` is true where `remote` is
-// configured. A `git remote` read with no verdict (ADR 0290) adds `remoteUnread`, why it was not read, leaves `remote` alone in `remotes`, and `namesBase` then
-// also takes a base that ends in `/<name>`, because the part before it may be a remote.
+// What the configured remotes decide, as `{ namesBase, baseMarks, named }`. `namesBase` says whether a branch name is base,
+// which may be spelled with the prefix of any remote, `remote` included where it is not configured. `baseMarks` gives the
+// containment marks of a tip against base. `named` is true where `remote` is configured. A `git remote` read with no verdict
+// (ADR 0290) adds `remoteUnread`, why it was not read. `namesBase` then also takes a base that ends in `/<name>`, because the
+// part before it may be a remote. For the same reason `baseMarks` judges nothing and marks each tip `unknown` where base has
+// a slash and opens with neither `refs/`, `heads/`, `remotes/`, nor the prefix of `remote`.
 function readRemotes(cwd, base, remote) {
   const own = remote ? [remote] : [];
+  const against = (remotes) => {
+    const full = baseRef(base, remotes);
+    return (tip) => containmentMarks(cwd, full, tip);
+  };
   try {
     const configured = configuredRemotes(cwd, 'abandon');
     const remotes = [...own, ...configured];
-    return { remotes, namesBase: (name) => sameBranch(name, base, remotes), named: configured.includes(remote), remoteUnread: null };
+    return { namesBase: (name) => sameBranch(name, base, remotes), baseMarks: against(remotes), named: configured.includes(remote), remoteUnread: null };
   } catch (e) {
     if (!e.noVerdict) throw e;
     const namesBase = (name) => sameBranch(name, base, own) || base.toLowerCase().endsWith(`/${name.toLowerCase()}`);
-    return { remotes: own, namesBase, named: false, remoteUnread: e.message };
+    const ambiguous = base.includes('/') && !/^(refs|heads|remotes)\//.test(base) && !own.some((r) => base.startsWith(`${r}/`));
+    const baseMarks = ambiguous ? () => [unknown(`remote not read: ${e.message}`)] : against(own);
+    return { namesBase, baseMarks, named: false, remoteUnread: e.message };
   }
 }
 
@@ -444,14 +451,14 @@ function detourInventory(cwd, { base, remote: given, intentFile, prototypes, des
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
-  const { remotes, namesBase } = readRemotes(mwt, base, remote);
+  const { namesBase, baseMarks } = readRemotes(mwt, base, remote);
   const items = [];
   if (intentFile !== undefined) {
     const it = intentItem(cwd, mwt, intentFile);
     if (it) items.push(it);
   }
   for (const name of designSketches) items.push(...designItems(path.join(mwt, '.superdev'), name));
-  items.push(...prototypeItems(mwt, base, remotes, namesBase, prototypes));
+  items.push(...prototypeItems(mwt, base, namesBase, baseMarks, prototypes));
   const lines = items.map((i) => i.line);
   return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, namesBase, mainTree: mwt };
 }
@@ -499,7 +506,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches });
   const run = checkRun(cwd, rootArg, base, given, session);
   // `remoteUnread` leaves the tracking ref unread: it is listed at tip `-`, marked unknown.
-  const { mwt, root, scope, stage, branch, remote, remotes, lock, namesBase, named } = run;
+  const { mwt, root, scope, stage, branch, remote, lock, namesBase, baseMarks, named } = run;
   const remoteUnread = remote ? run.remoteUnread : null;
   const items = [];
 
@@ -541,7 +548,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   }
 
   // Branches. A branch of this run checked out outside the run root's worktrees stays where it is checked out.
-  items.push(...branchItems({ mwt, base, root, scope, branch, remote, remotes, named, remoteUnread, outside, merged: mergedSlices(readLines(root)) }));
+  items.push(...branchItems({ mwt, root, scope, branch, remote, baseMarks, named,remoteUnread, outside, merged: mergedSlices(readLines(root)) }));
 
   // Drafts, captures, staged pages, the design sketch and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
@@ -553,7 +560,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   if (pending) items.push(pending);
   items.push(...designItems(sd, scope));
   if (lock) items.push(makeItem('lock', path.join(root, 'run.lock'), sha(lock.text).slice(0, 16), ['stale']));
-  items.push(...prototypeItems(mwt, base, remotes, namesBase, prototypes));
+  items.push(...prototypeItems(mwt, base, namesBase, baseMarks, prototypes));
   items.push(...unregistered);
   items.push(makeItem('run-root', root, null, [`stage=${stage}`]));
 

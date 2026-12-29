@@ -1047,9 +1047,16 @@ test('a base spelled with another configured remote\'s prefix judges each branch
   assert.strictEqual(r.status, 0, r.err);
   assert.deepStrictEqual(find(r, 'prototype-branch')[3], 'uncontained 1', r.out);
   assert.deepStrictEqual(r.items, run('main').items, r.out);
-  const unread = abandonCall(f, 'inventory', ['--prototype', 'prototype/y', '--remote', 'origin', '--base', 'upstream/main'], { env: require('./fake-git.js').fakeGit({ match: '^remote$' }).env });
-  assert.strictEqual(unread.status, 0, unread.err);
-  assert.match(find(unread, 'prototype-branch')[3], /^unknown /, unread.out);
+  // A local branch spelled as the base, holding the scope branch's tip, is no base while the remotes are unread.
+  git(['branch', 'upstream/main', BRANCH], f.repo);
+  const env = require('./fake-git.js').fakeGit({ match: '^remote$' }).env;
+  for (const target of [['--root', f.root, '--prototype', 'prototype/y'], ['--prototype', 'prototype/y']]) {
+    const unread = abandonCall(f, 'inventory', [...target, '--remote', 'origin', '--base', 'upstream/main'], { env });
+    assert.strictEqual(unread.status, 0, unread.err);
+    const judged = unread.items.filter((i) => /-(branch|remote)$/.test(i[0]));
+    assert.ok(judged.length >= 1, unread.out);
+    for (const item of judged) assert.ok(item.slice(3).some((m) => m.startsWith('unknown remote not read: ')), unread.out);
+  }
 });
 
 // The no-verdict reads (ADR 0290, INV-0009): a fake git ends one read with SIGKILL and runs every other call.
