@@ -10,6 +10,8 @@ remote slice and integration branches. [ADR 0065](0065-containment-refetches-the
 whose retest reads the commit the remote's base branch names instead of `FETCH_HEAD`, which a parallel fetch can replace.
 [ADR 0274](0274-wrap-up-offers-to-delete-the-scope-branch.md), whose delete of a branch this machine holds no local
 branch of takes the test of point 6 too.
+[ADR 0053](0053-containment-not-ancestry-decides-that-a-scope-branch-reached-base.md), whose containment proof permits a
+forced push only for a tip this machine pushed or built on.
 
 **Context.** The scope branch reaches the remote when a plan ends and when the pull request opens. Every commit in
 between exists on one machine. A run adopted elsewhere reads slices as merged whose commits the remote does not hold,
