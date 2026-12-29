@@ -135,8 +135,8 @@ test('#base-with-remote-prefix: a base spelled origin/main is asked of the remot
   assert.match(r.out, /docs: a foreign plan/, r.out);
 });
 
-// Local work, never pushed, that holds the content of the foreign remote tip: on the local base branch, or under a tag
-// spelled like base. Only a base that names the local branch authorizes the overwrite.
+// Local work, never pushed, that holds the content of a remote tip this machine pushed: on the local base branch, or under a
+// tag spelled like base. Only a base that names the local branch authorizes the overwrite.
 const UNPUSHED_SQUASH = [
   ['local-branch', 'main', 'overwritten'],
   ['local-branch', 'heads/main', 'overwritten'],
@@ -146,15 +146,46 @@ const UNPUSHED_SQUASH = [
   ['tag', 'refs/heads/main', 'refused'],
 ];
 for (const [holder, base, word] of UNPUSHED_SQUASH) {
-  test(`#unpushed-squash-${holder}-${base}: the remote tip's content on a local ${holder} main reads ${word} under base ${base}.`, () => {
+  test(`#unpushed-squash-${holder}-${base}: the content of a tip this machine pushed on a local ${holder} main reads ${word} under base ${base}.`, () => {
     const f = fixture();
-    const foreign = tip(foreignCommit(f, BRANCH), BRANCH);
-    git(['fetch', '-q', 'origin', BRANCH], f.repo);
+    handover(f);
+    const [pushed, fork] = [tip(f.repo, BRANCH), tip(f.repo, 'main')];
     if (holder === 'tag') git(['checkout', '-q', '--detach'], f.repo);
-    git(['merge', '-q', '--squash', 'FETCH_HEAD'], f.repo);
+    git(['merge', '-q', '--squash', BRANCH], f.repo);
     git(['commit', '-q', '-m', 'feat: squashed, not pushed'], f.repo);
     if (holder === 'tag') git(['tag', 'main'], f.repo);
+    commitOn(f, BRANCH, 'again.md', fork);
     const r = handover(f, { base });
+    assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, BRANCH), word === 'refused' ? pushed : tip(f.repo, BRANCH));
+  });
+}
+
+// Where a remote tip this machine never pushed is part of a history: only the remote's own base authorizes the overwrite.
+const mergeTo = (repo, commitish) => git(['merge', '-q', '--no-ff', '-m', 'chore: merge', commitish], repo);
+const IN_HISTORY = {
+  'remote-base-unfetched': ['overwritten', () => {}],
+  'remote-base-fetched': ['overwritten', (f) => git(['pull', '-q', '--ff-only', 'origin', 'main'], f.repo)],
+  'remote-base-and-squashed-here': ['overwritten', (f, foreign) => {
+    git(['fetch', '-q', 'origin', BRANCH], f.repo);
+    git(['merge', '-q', '--squash', foreign], f.repo);
+    git(['commit', '-q', '-m', 'feat: squashed, not pushed'], f.repo);
+  }],
+  'local-base-alone': ['refused', (f, foreign) => (git(['fetch', '-q', 'origin', BRANCH], f.repo), mergeTo(f.repo, foreign))],
+  'tag-alone': ['refused', (f) => (git(['fetch', '-q', 'origin', BRANCH], f.repo), git(['tag', 'main', 'FETCH_HEAD'], f.repo))],
+};
+for (const [name, [word, here]] of Object.entries(IN_HISTORY)) {
+  test(`#in-history-${name}: a remote tip this machine never pushed reads ${word}.`, () => {
+    const f = fixture();
+    const other = foreignCommit(f, BRANCH);
+    const foreign = tip(other, BRANCH);
+    if (word === 'overwritten') {
+      git(['checkout', '-q', 'main'], other);
+      mergeTo(other, BRANCH);
+      git(['push', '-q', 'origin', 'main'], other);
+    }
+    here(f, foreign);
+    const r = handover(f);
     assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
     assert.strictEqual(tip(f.origin, BRANCH), word === 'refused' ? foreign : tip(f.repo, BRANCH));
   });
@@ -169,8 +200,7 @@ test('#base-not-on-remote: a base the remote has no branch of is named, never re
   assert.match(r.out, /the remote has no branch release to judge its tip against/, r.out);
 });
 
-// A remote copy left by a squash-merged run: base holds its content and the local branch was re-pointed to base.
-test('#contained-remote-tip: a remote tip base already holds is overwritten under a lease, also when this machine first has to fetch it.', () => {
+test('#squash-merged-leftover: a remote tip base holds by content alone, which this machine never pushed, is refused, and the output says how a person resolves it.', () => {
   const f = fixture();
   const other = foreignCommit(f, BRANCH);
   git(['checkout', '-q', 'main'], other);
@@ -179,9 +209,16 @@ test('#contained-remote-tip: a remote tip base already holds is overwritten unde
   git(['push', '-q', 'origin', 'main'], other);
   git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
   const r = handover(f);
-  assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
-  assert.strictEqual(r.status, 0);
-  assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
+  assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, BRANCH), tip(other, BRANCH), 'the remote keeps its tip');
+  assert.match(r.out, /is no tip this machine pushed/, r.out);
+  assert.match(r.out, /docs: a foreign plan/, 'lists the commit');
+  assert.match(r.out, /delete or rename the remote branch/, r.out);
+  assert.doesNotMatch(r.out, /--force/, r.out);
+  // The command it prints works once the person did that.
+  git(['branch', '-q', '-D', BRANCH], f.origin);
+  git(['push', '-q', '-u', 'origin', BRANCH], f.repo);
+  assert.deepStrictEqual(handover(f).lines, both);
 });
 
 // A second clone that has the scope branch this machine handed over.
@@ -225,32 +262,45 @@ for (const [name, takeBack] of Object.entries(TAKEN_BACK)) {
   });
 }
 
-// The case the lease push exists for, at more than one commit: a branch that merged base, landed as a squash, and was
-// then edited on base.
-test('#landed-and-edited: a remote branch of several commits that plainly landed is overwritten, also after base edited its lines.', () => {
-  const f = fixture();
-  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
-  made.push(other);
-  git(['clone', '-q', f.origin, other], f.repo);
-  identify(other);
-  git(['checkout', '-q', '-b', BRANCH], other);
-  commit(other, 'design.md', 'first\n', 'docs: first');
+// A branch whose first part base took, and what another machine then does to it. Its tip equals a state base holds or held, so
+// content alone would let a push drop the other machine's commit.
+const landContent = (other, msg) => {
   git(['checkout', '-q', 'main'], other);
-  commit(other, 'base.md', 'base\n', 'feat: base moves');
-  git(['checkout', '-q', BRANCH], other);
-  git(['merge', '-q', '--no-edit', 'main'], other);
-  commit(other, 'design.md', 'second\n', 'docs: second');
-  git(['push', '-q', 'origin', BRANCH], other);
-  git(['checkout', '-q', 'main'], other);
-  git(['merge', '-q', '--squash', BRANCH], other);
-  git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
-  commit(other, 'design.md', 'third\n', 'fix: edit on base');
+  git(['checkout', '-q', BRANCH, '--', '.'], other);
+  git(['commit', '-q', '-m', msg], other);
   git(['push', '-q', 'origin', 'main'], other);
-  git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
-  const r = handover(f);
-  assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
-  assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
-});
+  git(['checkout', '-q', BRANCH], other);
+};
+const HELD_BY_CONTENT = {
+  'reverts-unlanded-work': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  'rewritten-by-hand': (other) => {
+    git(['reset', '-q', '--hard', 'HEAD~1'], other);
+    git(['commit', '-q', '--amend', '-m', 'docs: reworded elsewhere'], other);
+  },
+  'landed-in-two-parts': (other) => {
+    landContent(other, 'feat: second part (#2)');
+    git(['revert', '--no-edit', 'HEAD'], other);
+  },
+};
+for (const [name, act] of Object.entries(HELD_BY_CONTENT)) {
+  test(`#held-by-content-${name}: another machine's tip is refused and keeps its commit once part of the branch is on base.`, () => {
+    const f = fixture();
+    handover(f);
+    const other = otherMachine(f);
+    landContent(other, 'feat: first part (#1)');
+    git(['checkout', '-q', BRANCH], f.repo);
+    commit(f.repo, 'design.md', 'second\n', 'docs: second part');
+    git(['checkout', '-q', 'main'], f.repo);
+    assert.deepStrictEqual(handover(f).lines, both);
+    git(['pull', '-q', '--ff-only'], other);
+    act(other);
+    git(['push', '-q', '-f', 'origin', BRANCH], other);
+    commitOn(f, BRANCH, 'more.md');
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, BRANCH), tip(other, BRANCH), 'the remote keeps its tip');
+  });
+}
 
 // The bound is taken from this run: ten times the slowest of three healthy remote listings, never below 1000 ms.
 const measuredBound = (f) => boundFromSamples(() => git(['ls-remote', 'origin'], f.repo));
@@ -385,8 +435,9 @@ const KILLED = [
   ['remote-tip-present', 'cat-file', 'cat-file*', 1, ahead],
   ['fetched-tip-present', 'cat-file', 'cat-file*', 2, (f) => foreignCommit(f, BRANCH)],
   ['fast-forward', 'merge-base', 'merge-base --is-ancestor*', 1, ahead],
-  // The first `merge-tree` probes for `--write-tree`; the second compares the tip with base.
-  ['containment', 'merge-tree', 'merge-tree*', 2, (f) => foreignCommit(f, BRANCH)],
+  ['base-history', 'merge-base', 'merge-base --is-ancestor*', 2, (f) => foreignCommit(f, BRANCH)],
+  // A tip this machine pushed. The first `merge-tree` probes for `--write-tree`; the second compares the tip with base.
+  ['containment', 'merge-tree', 'merge-tree*', 2, (f) => (handover(f), commitOn(f, BRANCH, 'again.md', 'main'))],
   ['hook-path', 'rev-parse', 'rev-parse --git-path*', 1, (f) => hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`)],
 ];
 for (const [name, verb, pattern, nth, prepare] of KILLED) {
@@ -496,7 +547,7 @@ SPELLINGS.forEach(([branch, base], i) => {
 
 test('#push-flags: no push skips a hook or forces without naming the tip it replaces.', () => {
   const f = fixture();
-  git(['push', '-q', 'origin', BRANCH], f.repo);
+  handover(f);
   const stale = tip(f.repo, BRANCH);
   git(['merge', '-q', '--squash', BRANCH], f.repo);
   git(['commit', '-q', '-m', 'feat: squashed (#1)'], f.repo);
@@ -744,7 +795,31 @@ test('#slice-record-rotated: a fresh run of a closed run\'s scope name knows non
   assert.strictEqual(tip(f.origin, SLICE), old);
 });
 
-test('#slice-record-stuck: a record that cannot be removed stops the rotation, and the closed ledger stays.', () => {
+// A run of a closed run's scope name, whose scope and integration branch this machine pushed and base took as squashes.
+for (const [host, word] of [['kept', 'overwritten'], ['deleted', 'pushed']]) {
+  test(`#replanned-${host}: a new run under a closed run's scope name reads ${word} where the host ${host} the old branches.`, () => {
+    const f = underSuperdev(fixture());
+    assert.deepStrictEqual(handover(f).lines, both);
+    const old = tip(f.repo, BRANCH);
+    for (const branch of [BRANCH, INTEGRATION]) {
+      git(['merge', '-q', '--squash', branch], f.repo);
+      git(['commit', '-q', '-m', `feat: squashed ${branch}`], f.repo);
+      if (host === 'deleted') git(['branch', '-q', '-D', branch], f.origin);
+    }
+    git(['push', '-q', 'origin', 'main'], f.repo);
+    closeRun(f);
+    assert.strictEqual(freshRun(f).status, 0);
+    for (const branch of [BRANCH, INTEGRATION]) commitOn(f, branch, 'again.md', 'main');
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `${word} ${INTEGRATION}`], r.out + r.err);
+    for (const branch of [BRANCH, INTEGRATION]) assert.strictEqual(tip(f.origin, branch), tip(f.repo, branch));
+    // The new run's own push takes the place of the old run's tip in the record.
+    git(['push', '-q', '-f', 'origin', `${old}:refs/heads/${BRANCH}`], f.repo);
+    assert.deepStrictEqual(handover(f).lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`]);
+  });
+}
+
+test('#slice-record-stuck:a record that cannot be removed stops the rotation, and the closed ledger stays.', () => {
   const f = underSuperdev(fixture());
   closeRun(f);
   fs.mkdirSync(path.join(f.root, 'pushed-tips.json'));

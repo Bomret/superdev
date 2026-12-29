@@ -264,7 +264,9 @@ function heldInHistory(reads, cwd, base, ref, writeTreeSupported) {
 
 // Whether `base` holds `tip` together with every change the branch made on the way to it, so replacing `tip` loses
 // nothing. Content alone does not say so: a tip that takes the branch's own work back equals an earlier state of it,
-// which base can hold. Asked of a tip the containment test reads contained.
+// which base can hold. Asked of a tip the containment test reads contained. It still reads as held a tip that takes back work
+// base never had, so it authorizes no push over a remote tip (INV-0169): `follow` asks it of this machine's own work, and
+// `branch delete` runs on the operator's yes.
 //
 // A tip in base's history is held. A tip past base has to change something since the fork point. The newest base commit
 // that holds its content, base itself first and then each commit base gained since the fork point that touches its
@@ -323,8 +325,7 @@ function testContainment(cwd, base, branch, remote) {
   return judgeContainment(cwd, base, branch, remote).verdict;
 }
 
-// The same test, returning what a caller that must tell an undecided verdict apart needs beside it (`push.js`,
-// INV-0009): `verdict`, `refetch` (the refetch's spawn result, or null when no refetch ran), `judgedBase`
+// The same test, returning what a caller that must tell an undecided verdict apart needs beside it (INV-0009): `verdict`, `refetch` (the refetch's spawn result, or null when no refetch ran), `judgedBase`
 // (the base the verdict was judged against: `base`, or the commit id the refetch brought), and `fallback` (true when
 // the git lacks `--write-tree` and the ancestry fallback judged). `fetchTimeoutMs` replaces the refetch's bound. A
 // `remote` of null, or none passed, runs no refetch and answers from the local base alone (INV-0203). `unread` names
@@ -370,13 +371,11 @@ function judgeOnce(reads, cwd, base, branch, remote, { fetchTimeoutMs = FETCH_TI
   // standing rather than erroring. Its calls share one bound, which holds a black-holed host to a short
   // wait: `spawnSync` otherwise blocks on the connect for as long as the kernel's own TCP timeout runs,
   // which is minutes, not the "leaves the first verdict standing" scope-branch.md already promises.
-  // The failed call's result is kept for a caller that reads why the refetch failed (`push.js` tells a
-  // rejected credential from an unreachable remote); the verdict reads the status alone.
+  // The failed call's result is kept for `refetchMark`; the verdict reads the status alone.
   const read = readRemoteTip(cwd, boundedNetwork(cwd, fetchTimeoutMs), remote, baseRef(base, []));
   if (!read.tip) {
-    // A remote that answered with no such branch, or moved it between the calls, is told from one that failed.
-    const answeredNo = { status: 1, signal: null, stderr: '', noSuchBase: !read.moved, moved: Boolean(read.moved) };
-    const fetched = 'failed' in read ? read.failed || { status: null, signal: 'SIGKILL', stderr: '' } : answeredNo;
+    // A remote that answered with no such branch, or moved it between the calls, brought no base either.
+    const fetched = 'failed' in read ? read.failed || { status: null, signal: 'SIGKILL' } : { status: 1, signal: null };
     // The discriminator ADR 0086 names: `spawnSync` sets `signal` exactly when the `timeout`/
     // `killSignal` ended the call before it could return a status of its own — a killed process
     // carries "No verdict" (INV-0009), never a duration to eyeball. This line fires only on the one case
