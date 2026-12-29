@@ -316,6 +316,8 @@ const KILLED = [
   ['remote-tip-present', 'cat-file', 'cat-file*', 1, ahead],
   ['fetched-tip-present', 'cat-file', 'cat-file*', 2, (f) => foreignCommit(f, BRANCH)],
   ['fast-forward', 'merge-base', 'merge-base --is-ancestor*', 1, ahead],
+  // The first `merge-tree` probes for `--write-tree`; the second compares the tip with base.
+  ['containment', 'merge-tree', 'merge-tree*', 2, (f) => foreignCommit(f, BRANCH)],
   ['hook-path', 'rev-parse', 'rev-parse --git-path*', 1, (f) => hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`)],
 ];
 for (const [name, verb, pattern, nth, prepare] of KILLED) {
@@ -330,6 +332,14 @@ for (const [name, verb, pattern, nth, prepare] of KILLED) {
     assert.match(r.out, new RegExp(`git ${verb} was ended by signal SIGKILL`), r.out);
   });
 }
+
+test('#killed-top-level: a killed read of the top level is no verdict for each branch, never an unreadable configuration.', () => {
+  const f = fixture({ doc: REMOTE_DOC('origin') });
+  const r = handover(f, { remote: null, env: gitShim(f, 'case "$*" in *--show-toplevel*) kill -9 $$;; esac') });
+  assert.deepStrictEqual(r.lines, [`no-verdict ${BRANCH}`, `no-verdict ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(r.status, 3);
+  assert.match(r.out, /git rev-parse was ended by signal SIGKILL/, r.out);
+});
 
 // A remote may answer a listing and refuse at the push, as a public one does with a credential it rejects.
 const atPush = (line) => `if [ "$1" = push ]; then echo "${line}" >&2; exit 128; fi`;
@@ -358,6 +368,17 @@ for (const [name, fetch] of [['tip', 'exit 0'], ['branch', `echo "fatal: couldn'
     assert.match(r.out, /the remote branch moved since it was read/, r.out);
   });
 }
+
+test('#moved-base: a remote base gone before its fetch reads as a moved remote base branch.', () => {
+  const f = fixture();
+  const other = foreignCommit(f, BRANCH);
+  git(['checkout', '-q', 'main'], other);
+  commit(other, 'base.md', 'base\n', 'docs: base moves');
+  git(['push', '-q', 'origin', 'main'], other);
+  const r = handover(f, { env: gitShim(f, 'if [ "$1" = fetch ]; then case "$*" in *refs/heads/main) exit 0;; esac; fi') });
+  assert.deepStrictEqual(r.lines, [`push-failed ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.match(r.out, /the remote base branch moved since it was read/, r.out);
+});
 
 test('#remote-value: with no --remote the Remote: value of the code-management document names the remote.', () => {
   const f = fixture({ doc: REMOTE_DOC('origin') });

@@ -15,7 +15,7 @@ const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
-const { judgeContainment, unreadMark } = require('./containment.js');
+const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
@@ -29,6 +29,9 @@ function answered(verb, args, cwd) {
   refuseKilled(verb, result);
   return result;
 }
+
+// The outcome of a branch whose local read a signal ended, from the refusal that names the read.
+const noVerdict = (e) => ['no-verdict', `git ${e.noVerdict.verb} was ended by signal ${e.noVerdict.signal}`];
 
 // The commit `refs/heads/<branch>` itself names, or null. `for-each-ref` reads no other namespace, where `rev-parse`
 // would fall back to a tag or remote-tracking ref of that spelling.
@@ -128,6 +131,8 @@ function namedRemote(cwd, given, remotes) {
   try {
     remote = resolveRemote(cwd, given, 'handover');
   } catch (e) {
+    // A killed read of the top level is a refusal too, and the document was then never read.
+    if (e.noVerdict) return { unusable: noVerdict(e) };
     if (!e.isRefusal) throw e;
     return { unusable: ['config-unreadable', e.message] };
   }
@@ -169,21 +174,25 @@ function handoverBranch(cwd, network, remote, base, localBase, name, local) {
   if (!tip) return push([], 'pushed');
   if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
   // The base this machine holds judges first, at no network cost, then the remote's own base where that is another commit.
-  let judged = judgeContainment(cwd, localBase, tip, null);
+  const judge = (against) => {
+    const result = judgeContainment(cwd, against, tip, null);
+    // A local read a signal ended leaves the not-contained answer no verdict (INV-0009).
+    if (result.unread) fail(`git ${result.unread.verb} was ended by signal ${result.unread.signal}`, { noVerdict: result.unread });
+    return result;
+  };
+  let judged = judge(localBase);
   if (judged.verdict !== 'contained') {
     const from = branchName(base, [remote]);
     const fresh = remoteTip(cwd, network, remote, `refs/heads/${from}`, BASE_MOVED);
     if (fresh.failure) return fresh.failure;
     if (!fresh.tip) return ['push-failed', `the remote has no branch ${printable(from)} to judge its tip against`];
-    if (fresh.tip !== resolveCommit(localBase, cwd)) judged = judgeContainment(cwd, fresh.tip, tip, null);
+    if (fresh.tip !== resolveCommit(localBase, cwd)) judged = judge(fresh.tip);
   }
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
   const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
-  // A local read a signal ended leaves the not-contained answer no verdict: its mark sits beside the answer.
-  const unread = unreadMark(judged);
-  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits, ...(unread ? [unread] : [])];
+  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits];
 }
 
 function verbHandover(cwd, args) {
@@ -212,7 +221,7 @@ function verbHandover(cwd, args) {
       outcome = unusable || (local ? handoverBranch(cwd, network, remote, base, baseRef(base, remotes), name, local) : ['missing', 'no local branch of that name']);
     } catch (e) {
       if (!e.noVerdict) throw e;
-      outcome = ['no-verdict', `git ${e.noVerdict.verb} was ended by signal ${e.noVerdict.signal}`];
+      outcome = noVerdict(e);
     }
     const [word, ...details] = outcome;
     total++;
