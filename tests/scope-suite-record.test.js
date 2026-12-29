@@ -408,7 +408,8 @@ test('suite reusable: a refusal quoting a ledger header prints no control or inv
     [`**Suite:** x${EVIL}y`, 'unreadable suite record: xy'],
     [`**Suite:** x${EVIL}y @ ${tip}`, 'suite record is xy, not green'],
     [`**Suite:** green @ a${EVIL}b`, 'no full run recorded at ab '],
-    [`**Suite:** red @ ${tip}\n**Rerun:** a.test.js @ ${tip} #1`, 'suite record is red'],
+    // The sha reaches the refusal inside git's own answer to the ancestor question.
+    [`**Suite:** red @ a${EVIL}b`, 'suite record is red, not green (could not tell whether ab is an ancestor of '],
   ];
   cases.forEach(([header, want], i) => {
     const root = path.join(repo, `run${i}`);
