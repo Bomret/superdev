@@ -919,7 +919,7 @@ pairs also where the tags differ.
 `dod-sync --root <run-root> [--component <name>]` reads an anchor body on stdin and `<run-root>/dod.md` and prints the
 body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line takes the
 verdict and note of `dod.md`, the note holding the local-path placeholders (INV-0276), and keeps its own criterion text,
-tag, and line ending. Every other line stays byte-identical. It matches lines in the `## Definition of Done` section where
+tag, and line ending. A `dod.md` line with an empty note counts as not judged (INV-0014). Every other line stays byte-identical. It matches lines in the `## Definition of Done` section where
 the body has one, outside fences. It names on stderr, one tab-separated line each with tag and criterion, a `dod.md` line
 with no anchor line, an ambiguous one, and a line judged on the anchor alone. With `--component`, a line with a foreign
 `scope` or `docs` qualifier, or with slice refs none of which `dod.md` carries, is not reported. Exit 0 prints the body.

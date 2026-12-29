@@ -33,7 +33,9 @@ function prepareDodSync(args) {
     const file = path.join(root, 'dod.md');
     const text = readPresent(file, 'utf8');
     if (text === null) fail(`dod-sync: no dod.md at ${file}`);
-    const dod = dodCriterionLines(text, file, 'synced').map(read);
+    // A verdict with an empty note is no judgment: copied, it would be a tick without evidence (INV-0014).
+    const dod = dodCriterionLines(text, file, 'synced').map(read)
+      .map((d) => (parseDodLineReadings(d.line)[0].note ? d : { ...d, verdict: 'none' }));
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (isAdf(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, and the verb reads Markdown');

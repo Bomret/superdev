@@ -244,7 +244,7 @@ included (INV-0004, INV-0015).
 through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --root
 <run-root>`, reading the anchor's body on stdin. The verb rewrites every paired line whose verdict differs, with the
 verdict and the note of `dod.md`, and keeps the line's own criterion text and tag. A paired line whose verdict agrees
-stays as it is.
+stays as it is. A `dod.md` line whose note is empty counts as not judged.
 
 - **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
   no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync

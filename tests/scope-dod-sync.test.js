@@ -79,6 +79,12 @@ test('Judged anchor lines that duplicate each other are named where the only dod
   }
 });
 
+test('A dod.md line with an empty note counts as not judged, so no tick is written without evidence.', () => {
+  const r = sync(body('- [ ] one — 01', '- [x] two — 02 — met: anchor'), ['- [x] one — 01 — met: ', '- [x] two — 02 — met: ']);
+  assert.deepStrictEqual([r.status, r.stdout], [3, ''], r.stderr);
+  assert.strictEqual(r.stderr, 'dod-sync: judged on the anchor alone\t02\ttwo\ndod-sync: nothing to write\n');
+});
+
 test('A second call on the first call\'s output, and a box that differs over one verdict, exit 3 with nothing on stdout.', () => {
   const dod = ['- [x] one — 01 — met: a', '- [ ] two — 02'];
   const first = sync(body('- [ ] one — 01', '- [ ] two — 02'), dod);
