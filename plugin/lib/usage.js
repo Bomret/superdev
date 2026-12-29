@@ -123,6 +123,7 @@ function usage() {
     '                                     holds its content, no push otherwise; prints the outcome (pushed|overwritten|refused|',
     '                                     unreachable|credential-rejected|timed-out|push-failed) on stdout; exits 0 (pushed or',
     '                                     overwritten), 3 (nothing pushed), or 1 (a usage refusal); writes nothing to the ledger',
+    '                                     and notes a pushed tip in <run-root>/pushed-tips.json',
     '  handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]',
     '                                     pushes the ledger\'s **Branch:** and integration/<scope>, where that local branch exists,',
     '                                     each in the push mode of push, then slice/<scope>/<id> of each row not at merged that',

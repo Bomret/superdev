@@ -142,6 +142,28 @@ function adoptLines(root, body, shipped = false) {
   return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('(Covered|Waived)').test(l))];
 }
 
+// Whether an anchor body carries a published state: an opening marker outside a fence. A body whose fence never closes counts
+// as one, so `adoptLines` refuses it by name.
+function hasRunState(body) {
+  try {
+    return maskFencedLines(splitLines(body), 'anchor body', 'adopted').some((l) => l.trim() === RUN_STATE_OPEN);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return true;
+  }
+}
+
+// The published state as `{ stage, branch, lines }`, `lines` the ledger an adopt of it writes, null at stage `closed`, which
+// nothing adopts. Refuses what `adoptLines` refuses.
+function readPublished(root, body) {
+  const payload = extractRunState(body);
+  const stage = getHeader(payload, 'Stage');
+  const branch = getHeader(payload, 'Branch');
+  if (stage !== 'closed') return { stage, branch, lines: adoptLines(root, body, stage === 'shipped') };
+  if (!branch || validateLabel(branch).slug !== path.basename(root)) fail('the run-state payload names another run\'s branch');
+  return { stage, branch, lines: null };
+}
+
 function verbAdopt(root, body, shipped) {
   const exists = () => { if (fs.existsSync(ledgerPath(root))) fail(`ledger already exists: ${ledgerPath(root)}`); };
   // A standing ledger refuses before the payload is read; the check repeats inside the hold below, where it decides.
@@ -169,4 +191,4 @@ function verbAdopt(root, body, shipped) {
   });
 }
 
-module.exports = { publishText, verbPublish, verbAdopt };
+module.exports = { publishText, verbPublish, verbAdopt, hasRunState, readPublished };

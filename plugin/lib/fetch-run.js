@@ -24,7 +24,7 @@ const { parseArgs, shownRemote, shellWord } = require('./push.js');
 const { printable } = require('./printable.js');
 const { answered, localTip, sharedBound, networkFailure, invalidSliceName } = require('./handover.js');
 const { ancestor, slicePrefix } = require('./slice-merge.js');
-const { knownTips, recordTips } = require('./push-record.js');
+const { knownTips, recordTips, recordConfirmed } = require('./push-record.js');
 const { clearPending } = require('./fetch-pending.js');
 
 const STOP_EXIT = 3;
@@ -41,6 +41,39 @@ const stopNetwork = (remote, [word, detail]) => stop(`${word} ${shownRemote(remo
 function listed(stdout) {
   const lines = stdout.split('\n').map((l) => /^([0-9a-f]{40,64})\trefs\/heads\/(.+)$/.exec(l)).filter(Boolean);
   return new Map(lines.map(([, tip, name]) => [name, tip]));
+}
+
+// The live listing of the run's branches on `remote`: `branch` where given, the integration branch, and every slice branch.
+const listRun = (network, remote, scope, branch) =>
+  network(['ls-remote', '--end-of-options', remote, ...(branch ? [`refs/heads/${branch}`] : []), `refs/heads/integration/${scope}`, `${slicePrefix(scope)}*`]);
+
+// The listed branches that belong to the run, as `{ wanted, foreign }`: `foreign` names each slice branch no id of `ids` has.
+function runBranches(cwd, onRemote, scope, branch, ids) {
+  const prefix = `slice/${scope}/`;
+  const wanted = [branch, `integration/${scope}`].filter((name) => onRemote.has(name));
+  const foreign = [];
+  for (const name of onRemote.keys()) {
+    if (!name.startsWith(prefix)) continue;
+    const id = name.slice(prefix.length);
+    // Only an id a row holds and a branch name takes reaches a git argument or a path.
+    if (ids.has(id) && !invalidSliceName(cwd, id, name)) wanted.push(name);
+    else foreign.push(name);
+  }
+  return { wanted, foreign };
+}
+
+// Brings the listed tips of `wanted` to this machine and writes no ref. Returns null, or the stop as `{ word, name, detail }`,
+// `name` the branch that moved meanwhile or null for a network outcome of `handover.js`.
+function fetchTips(cwd, network, remote, onRemote, wanted) {
+  if (!wanted.length) return null;
+  // `--refmap=` moves no remote-tracking ref, and the full ref names reach a clone that fetches a single branch only.
+  const fetched = network(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ...wanted.map((name) => `refs/heads/${name}`)]);
+  if (fetched === null || fetched.status !== 0) {
+    const [word, detail] = networkFailure(cwd, fetched);
+    return { word, name: null, detail };
+  }
+  const gone = wanted.find((name) => answered('cat-file', ['cat-file', '-e', `${onRemote.get(name)}^{commit}`], cwd).status !== 0);
+  return gone ? { word: 'moved', name: gone, detail: 'the remote branch moved while it was fetched; run the call again' } : null;
 }
 
 // What the local branch `name` needs to hold `tip`, as `{ name, tip, local, word }`.
@@ -92,36 +125,20 @@ function verbFetchRun(cwd, args) {
   const root = path.resolve(cwd, given);
   const scope = path.basename(root);
   if (!SLUG_RE.test(scope)) fail(`fetch-run: the run root's name "${printable(scope)}" is no scope name`);
-  const integration = `integration/${scope}`;
   const network = sharedBound(cwd);
   const ledger = firstStart ? null : readLines(root);
   const branch = ledger && getHeader(ledger, 'Branch');
   if (ledger && !branch) fail(`fetch-run: the ledger under ${root} carries no **Branch:** line`);
 
-  const listing = network(['ls-remote', '--end-of-options', remote, ...(branch ? [`refs/heads/${branch}`] : []), `refs/heads/${integration}`, `${slicePrefix(scope)}*`]);
+  const listing = listRun(network, remote, scope, branch);
   if (listing === null || listing.status !== 0) return stopNetwork(remote, networkFailure(cwd, listing));
   const onRemote = listed(listing.stdout);
   if (firstStart) return showTaken(scope, remote, onRemote);
   const ids = new Set(tableRowIndexes(ledger).map((i) => splitRow(ledger[i])[0]));
   if (!onRemote.has(branch) && !localTip(cwd, branch)) return stop(`missing ${printable(branch)}`, 'neither the remote nor this machine has the scope branch');
-  const prefix = `slice/${scope}/`;
-  const wanted = [branch, integration].filter((name) => onRemote.has(name));
-  const foreign = [];
-  for (const name of onRemote.keys()) {
-    if (!name.startsWith(prefix)) continue;
-    const id = name.slice(prefix.length);
-    // Only an id a row holds and a branch name takes reaches a git argument or a path.
-    if (ids.has(id) && !invalidSliceName(cwd, id, name)) wanted.push(name);
-    else foreign.push(name);
-  }
-
-  if (wanted.length) {
-    // `--refmap=` moves no remote-tracking ref, and the full ref names reach a clone that fetches a single branch only.
-    const fetched = network(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ...wanted.map((name) => `refs/heads/${name}`)]);
-    if (fetched === null || fetched.status !== 0) return stopNetwork(remote, networkFailure(cwd, fetched));
-  }
-  const gone = wanted.find((name) => answered('cat-file', ['cat-file', '-e', `${onRemote.get(name)}^{commit}`], cwd).status !== 0);
-  if (gone) return stop(`moved ${printable(gone)}`, 'the remote branch moved while it was fetched; run the call again');
+  const { wanted, foreign } = runBranches(cwd, onRemote, scope, branch, ids);
+  const unfetched = fetchTips(cwd, network, remote, onRemote, wanted);
+  if (unfetched) return stop(`${unfetched.word} ${unfetched.name === null ? shownRemote(remote) : printable(unfetched.name)}`, unfetched.detail);
 
   const judged = wanted.map((name) => judge(cwd, name, onRemote.get(name)));
   const diverged = judged.filter((b) => b.word === 'diverged');
@@ -139,11 +156,12 @@ function verbFetchRun(cwd, args) {
       continue;
     }
     // The local branch holds the remote tip here, so a later push may replace it (INV-0169).
-    if (b.name.startsWith(prefix)) recordTips(root, b.name, [...knownTips(root, b.name), b.tip]);
+    if (b.name.startsWith(`slice/${scope}/`)) recordTips(root, b.name, [...knownTips(root, b.name), b.tip]);
+    recordConfirmed(root, b.name, b.tip);
     console.log(`${b.word} ${b.name} ${b.tip}`);
   }
   for (const name of foreign) console.log(`not-in-ledger ${printable(name)} ${onRemote.get(name)}`);
   if (clean) clearPending(root);
 }
 
-module.exports = { verbFetchRun };
+module.exports = { verbFetchRun, listed, listRun, runBranches, fetchTips };

@@ -88,4 +88,4 @@ function verbSliceBranches(cwd, args) {
   }
 }
 
-module.exports = { verbSliceBranches };
+module.exports = { verbSliceBranches, localSlices };
