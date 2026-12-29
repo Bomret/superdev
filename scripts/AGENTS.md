@@ -750,12 +750,12 @@ instead of restating by hand — a store seed fetches the checklist text through
 `dod-line` on it as the producer in its gated **Edit an issue's body** rule, and writes back what comes
 out on stdout only when `dod-line` exited 0 with non-empty output (ADR 0115), the same shape `kb-patch.js`
 already gives a staged knowledge-base patch (ADR 0027). Exactly one of `--match-file`, holding the whole
-criterion, and `--prefix-file`, holding its beginning, names the line. These two and `--note-file` read their text from a
-file instead of a shell-interpolated argument, one trailing newline stripped and verbatim otherwise — the text a
-controller pipes in this way is typically report-derived, and may carry a quote, a backtick, a `$(`, or worse
-(`references/dod-ticks.md`, triage #680); an inline `--match` or `--note` refuses and names the file option. A match
-text or a note that is empty or whitespace alone is refused. The verb writes the verdict's own label, so a note that
-already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label
+criterion, and `--prefix-file`, holding its beginning, names the line. These two and `--note-file` read their text from
+a file, not from a shell-interpolated argument. One trailing newline is stripped, and the text is verbatim otherwise.
+Text that a controller pipes in this way is typically report-derived. It may carry a quote, a backtick, a `$(`, or
+worse (`references/dod-ticks.md`, triage #680). An inline `--match` or `--note` refuses and names the file option. A
+match text or a note that is empty or whitespace alone is refused. The verb writes the verdict's own label, so a note
+that already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label
 once. A note opening with any other verdict's label is note text and stays as given. The written note holds the
 local-path placeholders (**Local paths**, above).
 
@@ -768,17 +768,16 @@ The default mode takes a whole markdown body on stdin and prints the transformed
 `--checkout <path>`, a git checkout whose paths the note's placeholders replace, and `--checkout` is refused without it.
 It matches the lines of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
 none. A checklist line is `- [ ]
-<criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format) — the tag absent on a
-single-slice feature's own DoD or one untagged line inside an
-otherwise-tagged DoD; a line of an ADF paragraph has no leading `- `. The tag — slice ids (`01`, `01, 02`), store refs
-(`#667`, `#672, #673`), Jira issue keys (`PROJ-12`), or the literal `scope` or `docs`, each standing alone (ADR 0161) —
-and any verdict note past it are parsed off the line's *right* end, greedily handing
-everything before that to the criterion, which is what keeps a criterion carrying its own " — "
-(`plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; … — scope") intact
-instead of splitting at its first dash. On a shared anchor the tag may be the qualified `scope (<component>)` or
-`docs (<component>)` (ADR 0285). The component is non-empty and holds no `,`, `(`, `)`, or ` — `, because `dod-check`'s
-form check reads only a line's rightmost ` — ` segment and cannot see a malformed tag whose component holds one. An untagged criterion that merely ends in something shaped like a
-tag (`- [ ] Retries capped — 3`) offers a second reading alongside the rightmost-tag one — the whole line,
+<criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format). The tag is absent on a single-slice
+feature's own DoD, and may be absent on one line of a tagged DoD. A line of an ADF paragraph has no leading `- `. The
+tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), Jira issue keys (`PROJ-12`), or the literal
+`scope` or `docs`, each standing alone (ADR 0161). The parser reads the tag and any verdict note from the line's *right*
+end. Everything before them is the criterion. So a criterion carrying its own " — " stays intact instead of splitting at
+its first dash, as in `plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; … — scope". On a
+shared anchor the tag may be the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component is
+non-empty and holds no `,`, `(`, `)`, or ` — `, because `dod-check`'s form check reads only a line's rightmost ` — `
+segment and cannot see a malformed tag whose component holds one. An untagged criterion that merely ends in something
+shaped like a tag (`- [ ] Retries capped — 3`) offers a second reading alongside the rightmost-tag one — the whole line,
 untagged — and a line matches when either reading's criterion fits the given text (triage #679); a genuinely
 tagged line still parses its tag as before. The same offer reaches a line that already carries a note
 (`- [x] Retries capped — 3 — met: e`), so a re-judge against the same untagged criterion still finds it —
@@ -800,13 +799,23 @@ sibling's. The written line keeps the line's own tag text. `met` renders `- [x] 
 re-write always leaves it unchanged, and the new note always replaces whatever note the line carried
 (INV-0014's own note rule, never appended beside it). `accepted` is an operator's own decision that an
 unmet criterion stands accepted as unmet (ADR 0095) — the box stays unticked, since the criterion is
-honestly unmet. Refuses, printing nothing on stdout, on zero matching lines, naming the line that shares the longest
-beginning with the given text, on two or more, naming each (which one to edit cannot be resolved — a line offering two
-readings counts once), on a `--verdict` outside the four named values, on both or neither of `--match-file` and
-`--prefix-file`, on a missing `--note-file`, on an unreadable option file, on an inline `--match` or `--note`, on
-`--line`, on an unknown argument, on a flag with no value or a value that starts with `--`, on `--component` without
-`--tag-file`, on `--adf` beside `--root` or with input that is no ADF document, or on a note holding a newline or a
-U+2028 or U+2029 separator.
+honestly unmet. A refusal prints nothing on stdout. The verb refuses:
+
+- zero matching lines, and it names the line that shares the longest beginning with the given text
+- two or more matching lines, and it names each one, because it cannot resolve which to
+  edit. A line offering two readings counts once.
+- a `--verdict` outside the four named values
+- both or neither of `--match-file` and `--prefix-file`
+- a missing `--note-file`
+- an unreadable option file
+- an inline `--match` or `--note`
+- `--line`
+- an unknown argument
+- a flag with no value, or a value that starts with `--`
+- `--component` without `--tag-file`
+- `--adf` beside `--root`, or `--adf` with input that is no ADF document
+- a note holding a newline or a U+2028 or U+2029 separator
+
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
 verdict to the file in body mode. It then writes the file back and reseals the run digest inside one hold of the run's digest
@@ -818,8 +827,8 @@ A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope
 and note of the line of the existing `dod.md` it pairs with, when that line carries a note. Every other line stays as
 the anchor states it. An anchor line pairs first with the one `dod.md` line that holds its criterion and tag as written,
 whitespace runs aside. Anchor lines written alike share that line. The lines left over pair through `pairCriteria`
-(**The pairing** under `dod compare`). There a qualified tag is a tag of its own, and lines pair across differing tags only for a text that
-one line on each side carries before the first pass. `tests/scope-dod-merge.test.js` holds its cases.
+(**The pairing** under `dod compare`). There a qualified tag is a tag of its own. Lines pair across differing tags only
+for a text that one line on each side carries before the first pass. `tests/scope-dod-merge.test.js` holds its cases.
 
 `interfaces --base <range base> --root <run-root>` rewrites `<run-root>/interfaces.md` from the slice merges on the ledger's
 branch, and on a local `integration/<scope>`, that the base does not hold, in `plugin/lib/interfaces.js` (ADR 0353). The
@@ -842,11 +851,11 @@ byte-identical, and passes every other line, an untagged one included, through u
 when a join makes an anchor shared (ADR 0285). It reads lines
 through `dod-line.js`'s own line, tag, and section rules. A line is judged where its note holds text. An empty note
 leaves it unjudged, so its tag is checked and rewritten before the note, which stays byte-identical. A note is a label,
-its colon, and a space before any text, so a label with no space after its colon is no note, and its line is refused as
-carrying no tag. Without `--map-file` it only checks. `--adf` takes
-and prints a whole ADF document, edited in place (INV-0277), and refuses `--line`. It refuses, printing nothing and naming every
-offending line, when an unjudged checklist line carries no tag `dod-line` reads, a tag names a slice id the
-map lacks, or a tag joins `scope` or `docs` with other entries. It also refuses a map with a duplicate id or a
+its colon, and a space before any text. A label with no space after its colon is no note, so its line is refused as
+carrying no tag. With neither `--map-file` nor `--qualify` it only checks. `--qualify` makes no tag check. `--adf`
+takes and prints a whole ADF document, edited in place (INV-0277), and refuses `--line`. It refuses, printing nothing
+and naming every offending line, when an unjudged checklist line carries no tag `dod-line` reads, a tag names a slice
+id the map lacks, or a tag joins `scope` or `docs` with other entries. It also refuses a map with a duplicate id or a
 reference not in store notation, empty input, a body with no `## Definition of Done` section, an unknown
 argument, and a flag with no value or a value that starts with `--`.
 `/superdev:plan` runs it on the drafted Definition of Done before it creates the epic, and as the producer
@@ -925,21 +934,25 @@ slices-file line, and a body with no `## Definition of Done` section. Run init p
 before `dod-merge` (`references/run-init.md`). `tests/scope-dod-own.test.js` holds its cases.
 
 `adf from-md|to-md` converts the text on stdin and prints the result, with no ledger read or store call (INV-0278).
-`from-md` prints an Atlassian Document Format (ADF) document for Markdown (`plugin/lib/adf-from-md.js`), and `to-md`
-prints Markdown for an ADF document, its checklist and anchor lines one per line (`plugin/lib/adf-to-md.js`). Empty
+`from-md` prints an Atlassian Document Format (ADF) document for Markdown (`plugin/lib/adf-from-md.js`). `to-md` prints
+Markdown for an ADF document, with one checklist or anchor line per line (`plugin/lib/adf-to-md.js`). Empty
 input, input to `to-md` that is no ADF document, another subcommand, and another argument exit 1 with nothing printed on
 stdout. Each module's header states the Markdown it reads or prints. `tests/adf-from-md.test.js` and
 `tests/adf-to-md.test.js` hold their cases.
 
 **The ADF module**, `plugin/lib/adf-paragraph.js` (ADR 0355, INV-0277), reads and edits the paragraphs of an ADF
-document for `dod-line --adf`, `dod-sync --adf`, and `dod-tags --adf`. A paragraph's text is its inline nodes joined: a
-text node's string, in backticks where it is `code`, a card (`inlineCard`) as its URL or, where the URL ends in
-`/browse/<key>`, as the key, a `hardBreak` as a line end, and any other node as its `text` attribute or nothing. A
-paragraph holds one line for each part between line ends. Each verb searches the paragraphs at any depth, never a
+document for `dod-line --adf`, `dod-sync --adf`, and `dod-tags --adf`. A paragraph's text is its inline nodes joined:
+
+- a text node as its string, in backticks where it is `code`
+- a card (`inlineCard`) as its URL or, where the URL ends in `/browse/<key>`, as the key
+- a `hardBreak` as a line end
+- any other node as its `text` attribute or nothing
+
+A paragraph holds one line for each part between line ends. Each verb searches the paragraphs at any depth, never a
 `codeBlock`, in the section under the `Definition of Done` heading: the heading's following siblings up to the next
 heading of the same or a higher level. `dod-line` and `dod-sync` search the whole document where it has no such heading,
 and `dod-tags` refuses it. An edit changes one part of one paragraph. A code span of the new text becomes a text node
-with the `code` mark alone, no text node is empty, and every node outside the replaced text stays as it is. An edit that
+with the `code` mark alone. No text node is empty. Every node outside the replaced text stays as it is. An edit that
 would cut a card, a mention, or a `code` node apart is refused. `parseAdf` refuses input that is no JSON, or whose root
 is no `doc` with content, and `adf to-md` reads its input through it too. `dod-tags --adf` takes no `--checkout`, and a
 tag it leaves unchanged keeps its nodes, a card included. `tests/adf-paragraph.test.js`,
@@ -964,21 +977,22 @@ with no control character (INV-0216).
 
 `dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and prints the
 body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line takes the
-verdict and note of `dod.md`, the note holding the local-path placeholders (INV-0276), and keeps its own criterion text,
-tag, and line ending. A `dod.md` line with an empty note has no verdict, as in `dod compare`, and is not copied
-(INV-0014). Every other line stays byte-identical. It matches lines in the `## Definition of Done` section where
-the body has one, outside fences. It names on stderr, one tab-separated line each with tag and criterion, a `dod.md` line
-with no anchor line, an ambiguous one, and a line judged on the anchor alone. With `--component`, a line with a foreign
-`scope` or `docs` qualifier, or with slice refs none of which `dod.md` carries, is not reported. Exit 0 prints the body.
-Exit 3 prints `dod-sync: nothing to write` and no body. Exit 1 prints no body: an argument error, refused before stdin
+verdict and note of `dod.md`, and the note holds the local-path placeholders (INV-0276). The line keeps its own
+criterion text, tag, and line ending. A `dod.md` line with an empty note has no verdict, as in `dod compare`, and is
+not copied (INV-0014). Every other line stays byte-identical. It matches lines in the `## Definition of Done` section
+where the body has one, outside fences. It names some lines on stderr, one tab-separated line each with tag and
+criterion. These are a `dod.md` line with no anchor line, an ambiguous one, and a line judged on the anchor alone. With
+`--component`, a line with a foreign `scope` or `docs` qualifier, or with slice refs none of which `dod.md` carries, is
+not reported. Exit 0 prints the body. Exit 3 prints `dod-sync: nothing to write` and no body. Exit 1 prints no body: an
+argument error, refused before stdin
 is read, an unusable `dod.md`, or a body that is empty, fence-broken, without a checklist line, or an ADF document. The
 verb writes nothing.
 
 With `--adf` the body is an ADF document, printed as JSON, with the same pairing, reports, and exit statuses (INV-0277).
-The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has none,
-and each is edited as `dod-line --adf` edits its one line (`judgeAdfLine` in `plugin/lib/dod-line.js`), so every other
-node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused. `tests/scope-dod-sync.test.js`
-holds its cases.
+The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
+none. Each is edited as `dod-line --adf` edits its one line (`judgeAdfLine` in `plugin/lib/dod-line.js`). Every other
+node stays as it was. It needs no `--checkout`. An input that is no ADF document is refused.
+`tests/scope-dod-sync.test.js` holds its cases.
 
 `ci` judges a commit's check status against its **Named check**s (ADR 0255, INV-0191), in `plugin/lib/ci.js`.
 It reads `name<TAB>state` lines on stdin. Each line is one check run or commit status, as the code-host document's

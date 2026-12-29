@@ -2132,7 +2132,7 @@ Paths: plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/dod-tags.js, p
 
 Class: architecture
 Concepts: Slice store, Scope anchor, Triage record, Intent record
-Statement: On a slice store whose bodies are structured documents, `scope.js` converts every body and comment superdev creates from Markdown, and every one it reads into Markdown. This holds whatever a store document says (ADR 0355).
+Statement: This rule applies to a slice store whose bodies are structured documents. There `scope.js` converts every body and comment superdev creates from Markdown, and every one it reads into Markdown. This holds whatever a store document says (ADR 0355).
 Breaks: silently
 Check: none — the plan contract's store calls are prose an agent follows; final-reviewer's invariant compliance judges them
 Paths: plugin/references/plan-contract.md, plugin/references/store-records.md, plugin/references/run-init.md, plugin/references/shipped-run.md

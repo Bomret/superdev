@@ -227,14 +227,15 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
 `dod-sync`, `dod-merge`, and `route` share that pairing. A line's **verdict** is its note's verdict (`met:`, `not met:`,
 `ceiling:`, `accepted:`, or no note), never the box alone.
 
-- **The text** compares with backticks, emphasis marks, the kind of dash, and runs of whitespace ignored.
+- **The text** compares with backticks, emphasis marks, the kind of dash, and runs of whitespace ignored. A
+  `/browse/<key>` URL counts as its key.
 - **Differing tags.** With no Repository component, a text that exactly one line on each side carries pairs also where
   the tags differ.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
-- **The merge's first pass.** `dod-merge` first pairs each anchor line with the one `dod.md` line that holds its
-  criterion and tag as written, runs of whitespace aside. Anchor lines written alike share that one line. **Differing
-  tags** counts the lines of each side before this pass. `dod-merge` takes no component: the lines left over pair as
-  with no Repository component, and a qualified tag counts as a tag of its own.
+- **The merge's first pass.** `dod-merge` first pairs lines as written, runs of whitespace aside. An anchor line pairs
+  with the one `dod.md` line that holds its criterion and tag. Anchor lines written alike share that one line.
+  **Differing tags** counts the lines of each side before this pass. `dod-merge` takes no component: the lines left
+  over pair as with no Repository component, and a qualified tag counts as a tag of its own.
 
 **A shared anchor.** Applies to every pairing but `dod-merge`'s, and to every anchor sync and anchor tick, when
 `docs/agents/issue-tracker.md` configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs
@@ -247,7 +248,7 @@ included (INV-0004, INV-0015).
 **The anchor sync.** Applies to every command that runs the sync. It is one **Edit an issue's body** of the scope anchor
 through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --root
 <run-root>`, reading the anchor's body on stdin. The verb rewrites every paired line whose verdict differs, with the
-verdict and the note of `dod.md`, and keeps the line's own criterion text and tag. A paired line whose verdict agrees
+verdict and the note of `dod.md`. The line keeps its own criterion text and tag. A paired line whose verdict agrees
 stays as it is. A `dod.md` line with no verdict is not copied.
 
 - **A body that is a structured document** → the producer is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync
@@ -255,8 +256,8 @@ stays as it is. A `dod.md` line with no verdict is not copied.
   of one line.
 - **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
   no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
-  carries those lines. With a Repository component, a line judged on the anchor alone whose slice refs `dod.md` never
-  carries reads as a sibling repository's, so the verb does not name it.
+  carries those lines. With a Repository component, the verb does not name a line judged on the anchor alone whose
+  slice refs `dod.md` never carries. Such a line reads as a sibling repository's.
 - **Nothing to write.** The stderr line `dod-sync: nothing to write` ends the sync with no store edit, no read-back, and
   no failure report. Judge by that line, never by the status 3 of the edit chain, which another command of the chain can
   end with too.

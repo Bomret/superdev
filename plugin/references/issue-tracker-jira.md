@@ -113,10 +113,10 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   node plus its body nodes, a `codeBlock` for a graph.
 - **A checklist line is read across all its text nodes:** Jira splits a line holding inline code into
   several `text` nodes and moves the backticks into a `code` mark, and it turns an issue reference into an
-  `inlineCard` node. Every reader of a description line (a checklist line, a gate line, an anchor line) joins
-  each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and renders each
-  `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline node
-  type is dropped:
+  `inlineCard` node. Each read through the `joined` filter below (a gate line, an anchor line, and an edit's read-back
+  of a checklist line) joins each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and
+  renders each `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline
+  node type is dropped:
 
   ```jq
   def joined: [.content[]? | if .type == "text" then (if any(.marks[]?; .type == "code") then "`" + .text + "`" else .text end) elif .type == "inlineCard" then (.attrs.url // "") else empty end] | join("");
