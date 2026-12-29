@@ -10,7 +10,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { parseAdf, paragraphsOf, paragraphText, replaceRange } = require('./adf-paragraph.js');
+const { parseAdf, paragraphsOf, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -266,16 +266,16 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
 // The same edit on an ADF document, in place: the box, and everything past the tag, or past the criterion of an
 // untagged line. The criterion's and the tag's own nodes stay as they are.
 function transformAdfDod(doc, match, verdict, note, tagMatch) {
-  const paragraphs = paragraphsOf(doc.content);
-  const texts = paragraphs.map(paragraphText);
+  const lines = paragraphsOf(doc.content).flatMap(paragraphLines);
+  const texts = lines.map((l) => l.text);
   const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
   const { prefix, criterion, tag } = reading;
   const { marker, label } = DOD_VERDICTS[verdict];
-  const line = texts[index];
+  const { paragraph, from, text: line } = lines[index];
   const rest = line.match(DOD_LINE_RE)[2];
   const kept = line.length - rest.length + criterion.length + (tag ? 3 + tag.length : 0);
-  replaceRange(paragraphs[index], kept, line.length, noteSuffix(label, note));
-  replaceRange(paragraphs[index], prefix.length + 1, prefix.length + 2, marker);
+  replaceRange(paragraph, from + kept, from + line.length, noteSuffix(label, note));
+  replaceRange(paragraph, from + prefix.length + 1, from + prefix.length + 2, marker);
   return changedLine(label, criterion);
 }
 

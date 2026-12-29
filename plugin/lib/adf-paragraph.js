@@ -36,10 +36,21 @@ const isCode = (node) => (node.marks || []).some((mark) => mark?.type === 'code'
 function inlineText(node) {
   if (node?.type === 'text') return isCode(node) ? `\`${string(node.text)}\`` : string(node.text);
   if (node?.type === 'inlineCard') return string(node.attrs?.url);
+  if (node?.type === 'hardBreak') return '\n';
   return string(node?.attrs?.text);
 }
 
 const paragraphText = (paragraph) => (paragraph.content || []).map(inlineText).join('');
+
+// The lines a paragraph holds, each with its offset in the paragraph's text.
+function paragraphLines(paragraph) {
+  let from = 0;
+  return paragraphText(paragraph).split('\n').map((text) => {
+    const line = { paragraph, from, text };
+    from += text.length + 1;
+    return line;
+  });
+}
 
 // Puts the string `insert` in place of the text range `from`..`to` of `paragraph`. A range inside one text node edits
 // that node's string, so it keeps its marks. Every node outside the range stays as it is.
@@ -76,4 +87,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { parseAdf, paragraphsOf, paragraphText, replaceRange };
+module.exports = { parseAdf, paragraphsOf, paragraphLines, replaceRange };

@@ -66,3 +66,18 @@ test('A criterion holding inline code, a card, a link, or bold text is found by 
     assert.deepStrictEqual(r.doc, dod(p(...want)), criterion);
   }
 });
+
+test('A criterion in a list item, a panel, and one of several lines of a paragraph is ticked.', () => {
+  const list = (line) => node('bulletList', node('listItem', p(line)));
+  const panel = (line) => ({ type: 'panel', attrs: { panelType: 'note' }, content: [p(line)] });
+  const expand = (line) => ({ type: 'expand', attrs: { title: 't' }, content: [p(line)] });
+  for (const wrap of [list, panel, expand]) {
+    const r = tick(dod(wrap('[ ] the widget renders')), 'the widget renders');
+    assert.ok(r.ok, r.err);
+    assert.strictEqual(JSON.stringify(r.doc).includes('[x] the widget renders'), true, r.out);
+  }
+  const br = { type: 'hardBreak' };
+  const r = tick(dod(p('[ ] first', br, '[ ] second — 01', br, '[ ] third')), 'second');
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(r.doc, dod(p('[ ] first', br, '[x] second — 01', ' — met: seen', br, '[ ] third')));
+});
