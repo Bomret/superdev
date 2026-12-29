@@ -31,7 +31,7 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 `scope.js` owns the CLI and the verbs, and requires only modules from `plugin/lib/` (ADR 0151). Each verb's code lives in
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
 `suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`. The verbs `dod-line`, `dod-sync`, `dod-tags`, `dod-check`, `dod-own`, `ci`, `prepare`,
-`citations`, `collisions`, `source-set`, `push`, `handover`, `fetch-run`, `follow`, `slice-branches`, `wip`, `discard`, `status`, `section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `merge`, `route`, and `config` are each in the module of their name. `check` is `after-step-check.js`'s `verbBaseline` and `verbAfter`. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js`, `fail` from `refusal.js`, and `maskFencedLines` and `startsWithGateMarker` from `md-sections.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `deployment-doc.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes its network calls, its failure words, and the lines it quotes from `push.js`. It takes `judgeContainment`, `holdsEveryChange`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` and `shownRemote` from `remote.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, `confirmedTips` from `push-record.js`, and `ancestor` from `slice-merge.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` and `shownRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote` and `KEPT_EXIT` from `branch-delete.js`, and `configuredRemotes` from `remote-ref.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211). Its `computeInventory` is the in-process inventory `abandon apply` recomputes. `abandon.js` takes `gitCall`, `lastLine`, and `boundEnded` from `push.js`, and `realish` from `discard.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, and its judgment of a landed slice from `slice-merge.js`. It takes `judgeContainment` from `containment.js`, `resolveRemote` and `shownRemote` from `remote.js`, and `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`: it takes `computeInventory` and `readTip` from `abandon.js`, `gitCall`, `lastLine`, and `shellWord` from `push.js`, `shownRemote` from `remote.js`, `sharedBound` from `handover.js`, and `deleteLeased`, `shownDelete`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js`. `deleteLeased` is the leased remote delete that `branch delete`, `handover`, and `slice-branches` also run. `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` lives in `scope.js` over `trace-log.js`'s `readRunTrace`, `jsonLine`, and `traceFlags`, its flag parser. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
+`citations`, `collisions`, `source-set`, `push`, `handover`, `fetch-run`, `follow`, `slice-branches`, `wip`, `discard`, `status`, `section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `merge`, `route`, and `config` are each in the module of their name. `check` is `after-step-check.js`'s `verbBaseline` and `verbAfter`. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js`, `fail` from `refusal.js`, and `maskFencedLines` and `startsWithGateMarker` from `md-sections.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `deployment-doc.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes its network calls, its failure words, and the lines it quotes from `push.js`. It takes `judgeContainment`, `holdsEveryChange`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` and `shownRemote` from `remote.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, `confirmedTips` from `push-record.js`, and `ancestor` from `slice-merge.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` and `shownRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote` and `KEPT_EXIT` from `branch-delete.js`, and `configuredRemotes` from `remote-ref.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211). Its `computeInventory` is the in-process inventory `abandon apply` recomputes. `abandon.js` takes `gitCall`, `lastLine`, and `boundEnded` from `push.js`, and `realish` from `discard.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, and its judgment of a landed slice from `slice-merge.js`. It takes `judgeContainment` from `containment.js`, `resolveRemote` and `shownRemote` from `remote.js`, and `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`. It takes `computeInventory` and `readTip` from `abandon.js`, `gitCall`, `lastLine`, and `shellWord` from `push.js`, `shownRemote` from `remote.js`, and `sharedBound` from `handover.js`. It takes `deleteLeased`, `shownDelete`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js`. `deleteLeased` is the leased remote delete that `branch delete`, `handover`, and `slice-branches` also run. `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` lives in `scope.js` over `trace-log.js`'s `readRunTrace`, `jsonLine`, and `traceFlags`, its flag parser. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
 a ledger's header lines, bullets, and table rows), `refusal.js` (the refusal error `fail`, `exitWith`, and `readPresent`), `verification.js` (`verificationCommands`,
 `verificationCommandsOf`, `prepareCommandOf`, `namedChecksOf`, `completeSelector`, `isTestPath`), `git-spawn.js` (`LOCAL_READ_TIMEOUT_MS`, `gitSpawn`, `localRead`, `refuseKilled`, `gitThrow`, `parseBranchList`, `resolveCommit`, `refResolves`, `literalEnv`, `existsAt`, `fileAt`, `listWorktrees`),
 `containment.js` (`testContainment`, `judgeContainment`, `holdsEveryChange`, `refetchMark`, `unreadMark`, `baseHistoryHasPatch`, `baseCommitHoldsBranch`, `patchInBaseHistory`, `commitInBaseHistory`), `main-work-tree.js` (`mainWorkTree`, `scopesDirFor`, `mainTreePath`), and
@@ -181,15 +181,14 @@ positional words with spaces as it always has.
 No step end, stage write, or `adopt` reaches a git remote: the run trace and the reports stay in the local run root
 (ADR 0353, INV-0276), and `tests/scope-step-end.test.js` holds those cases.
 
-**Local paths** (INV-0276). `lib/local-paths.js`'s `localPathScrubber(cwd)` replaces the main checkout's path, each run's own
-worktrees under it, and the home directory with `[checkout]` and `[home]`. It also replaces the top level of the checkout
-`cwd` lies in with `[checkout]`, so a linked worktree outside the main checkout is covered. It matches each directory's
-own spelling and its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet, and each note
-`dod-line` and `dod-sync` write with the placeholders.
-The `dod-line` criterion and tag stay as given, so the line still pairs with the anchor's. A bullet add dedupes, and
-`deferred resolve` and `related resolve` match, with the placeholders on both sides, so a bullet stored with its path
-still matches. A `resolve` text that held a local path and ends in no date matches the bullet under any date.
-`tests/scope-local-paths.test.js` holds these cases.
+**Local paths** (INV-0276). `lib/local-paths.js`'s `localPathScrubber(cwd)` replaces the main checkout's path, each
+run's own worktrees under it, and the home directory with `[checkout]` and `[home]`. It also replaces the top level of
+the checkout that holds `cwd` with `[checkout]`. This covers a linked worktree outside the main checkout. It matches
+each directory's own spelling and its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet,
+and each note `dod-line` and `dod-sync` write with the placeholders. The `dod-line` criterion and tag stay as given, so
+the line still pairs with the anchor's. A bullet add dedupes, and `deferred resolve` and `related resolve` match, with
+the placeholders on both sides, so a bullet stored with its path still matches. A `resolve` text that held a local path
+and ends in no date matches the bullet under any date. `tests/scope-local-paths.test.js` holds these cases.
 
 **Outside text** (INV-0216). `plugin/lib/printable.js` is the one filter for text that a store, a remote, a backend, a test,
 an agent, or another session chose. INV-0216 states which text that is, which characters are unsafe, and what passes
@@ -421,17 +420,18 @@ branch with the same function.
   A base with another configured remote's prefix is never a branch of `<remote>`.
 - A local read a signal ended prints `refused` with `local <verb> no verdict`.
 
-A usage refusal, a missing ledger, a ledger with no `**Branch:**` line, or a `**Branch:**` line that names `<base-ref>` in any spelling exits 1.
-A push that landed is noted in `<run-root>/pushed-tips.json` (**The record of pushed tips**, below).
-Every git call runs with `GIT_TERMINAL_PROMPT=0` and
-`--end-of-options` ahead of a remote or revision argument, and every network call carries a time bound of 60000 ms, or whatever `code-host.pushTimeoutMs` of the operator configuration (`### The operator configuration`) names, and a
-kill signal, the read of the remote's base included. The code lives in `plugin/lib/push.js`, and
-`tests/scope-push.test.js` holds its cases. `remote.js`'s `shownRemote` gives the form in which a line of a module that
-calls it names a remote: its name, or `<remote>` where it holds `://` or `@`. `config remote` prints the configured value as
-it is stored. `lastLine` and `remoteRejection` quote git's stderr as lines cut at `\r` and `\n`. Each line passes
-through `printable` and is trimmed, and the lines left empty are dropped (**Outside text**, above). The filter runs before any URL is replaced, so a control character spliced into a
-credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as
-`shownRemote` prints it, and reads `git exited <status>` where no line is left.
+A usage refusal, a missing ledger, a ledger with no `**Branch:**` line, or a `**Branch:**` line that names `<base-ref>`
+in any spelling exits 1. A push that landed is noted in `<run-root>/pushed-tips.json` (**The record of pushed tips**,
+below). Every git call runs with `GIT_TERMINAL_PROMPT=0` and `--end-of-options` ahead of a remote or revision argument,
+and every network call carries a time bound of 60000 ms, or whatever `code-host.pushTimeoutMs` of the operator
+configuration (`### The operator configuration`) names, and a kill signal, the read of the remote's base included. The
+code lives in `plugin/lib/push.js`, and `tests/scope-push.test.js` holds its cases. A module that calls `shownRemote` of
+`remote.js` names a remote in that function's form. The form is the remote's name, or `<remote>` where the name holds
+`://` or `@`. `config remote` prints the configured value as it is stored. `lastLine` and `remoteRejection` quote git's
+stderr as lines cut at `\r` and `\n`. Each line passes through `printable` and is trimmed, and the lines left empty are
+dropped (**Outside text**, above). The filter runs before any URL is replaced, so a control character spliced into a
+credential URL cannot hide the URL. `lastLine` replaces every URL in the last such line with the remote as `shownRemote`
+prints it, and reads `git exited <status>` where no line is left.
 
 `statusLine` is git's own status line for a one-ref push: the first stderr line, cut at `\r` and `\n`, whose first
 non-blank character is `!`. Git prints it before any line a remote's reason adds. `remoteRejection` returns that line
@@ -836,23 +836,22 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   stage. A run root with no stage reads `absent`, and one whose ledger cannot be read or names a stage outside the ledger's stages
   reads `unreadable`; neither qualifies. The code lives in `plugin/lib/candidates.js`, over `scanRunRoots` of `run-roots.js`.
 
-`dod-line` is another verb that touches no ledger, and makes no store call of its own
-(`references/dod-ticks.md`, INV-0014, triage #664): `dod-line --match-file <path>|--prefix-file <path>
---verdict met|not-met|ceiling|accepted --note-file <path> [--tag-file <path> [--component <name>]]
-[--adf --checkout <path> | --root <run-root>]`, in `plugin/lib/dod-line.js`. It is the one
-Definition-of-Done checklist-line edit every store's own `## Definition of Done ticks` section cites
-instead of restating by hand — a store seed fetches the checklist text through its own call, runs
-`dod-line` on it as the producer in its gated **Edit an issue's body** rule, and writes back what comes
-out on stdout only when `dod-line` exited 0 with non-empty output (ADR 0115), the same shape `kb-patch.js`
-already gives a staged knowledge-base patch (ADR 0027). Exactly one of `--match-file`, holding the whole
-criterion, and `--prefix-file`, holding its beginning, names the line. These two and `--note-file` read their text from
-a file, not from a shell-interpolated argument. One trailing newline is stripped, and the text is verbatim otherwise.
-Text that a controller pipes in this way is typically report-derived. It may carry a quote, a backtick, a `$(`, or
-worse (`references/dod-ticks.md`, triage #680). An inline `--match` or `--note` refuses and names the file option. The
-verb refuses a match text or a note that is empty or whitespace alone. It writes the verdict's own label, so a note
-that already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label
-once. A note opening with any other verdict's label is note text and stays as given. The written note holds the
-local-path placeholders (**Local paths**, above).
+`dod-line` is another verb that touches no ledger, and makes no store call of its own (`references/dod-ticks.md`,
+INV-0014, triage #664): `dod-line --match-file <path>|--prefix-file <path> --verdict met|not-met|ceiling|accepted
+--note-file <path> [--tag-file <path> [--component <name>]] [--adf --checkout <path> | --root <run-root>]`, in
+`plugin/lib/dod-line.js`. It is the one Definition-of-Done checklist-line edit every store's own `## Definition of Done
+ticks` section cites instead of restating by hand — a store seed fetches the checklist text through its own call, runs
+`dod-line` on it as the producer in its gated **Edit an issue's body** rule, and writes back what comes out on stdout
+only when `dod-line` exited 0 with non-empty output (ADR 0115), the same shape `kb-patch.js` already gives a staged
+knowledge-base patch (ADR 0027). Exactly one of `--match-file`, holding the whole criterion, and `--prefix-file`,
+holding its beginning, names the line. These two and `--note-file` read their text from a file, not from a
+shell-interpolated argument. The verb strips one trailing newline and takes the text verbatim otherwise. Text that a
+controller pipes in this way is typically report-derived. It may carry a quote, a backtick, a `$(`, or worse
+(`references/dod-ticks.md`, triage #680). An inline `--match` or `--note` refuses and names the file option. The verb
+refuses a match text or a note that is empty or whitespace alone. It writes the verdict's own label, so a note that
+already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label once. A note
+opening with any other verdict's label is note text and stays as given. The written note holds the local-path
+placeholders (**Local paths**, above).
 
 With no argument it prints its help on stderr and exits 2. It checks every argument and reads every option file before
 stdin, so a bad call never waits on input. A success names the changed line on stderr as `dod-line: <label>:
@@ -860,44 +859,51 @@ stdin, so a bad call never waits on input. A success names the changed line on s
 
 The default mode takes a whole markdown body on stdin and prints the transformed body, and refuses an ADF document.
 `--adf` takes a whole ADF document, edits the one line in place, and prints the document as JSON (INV-0277). It needs
-`--checkout <path>`, a git checkout whose paths the note's placeholders replace, and `--checkout` is refused without `--adf`.
-It matches the lines of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
-none. A checklist line is `- [ ]
-<criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format). The tag is absent on a single-slice
-feature's own DoD, and may be absent on one line of a tagged DoD. A line of an ADF paragraph has no leading `- `. The
-tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), Jira issue keys (`PROJ-12`), or the literal
-`scope` or `docs`, each standing alone (ADR 0161). On a line with no note, the parser reads the tag from the line's
-*right* end, and everything before the tag is the criterion. So a criterion carrying its own " — " stays intact instead
-of splitting at its first dash, as in `plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; …
-— scope". On a line with a note, the parser reads the tag-and-note boundary, or the note boundary of an untagged line,
-at its leftmost occurrence. The reading with the shortest criterion wins, because the free text of a note can quote the
-same shape. On a
-shared anchor the tag may be the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component is
-non-empty and holds no `,`, `(`, `)`, or ` — `, because `dod-check`'s form check reads only a line's rightmost ` — `
-segment and cannot see a malformed tag whose component holds one. An untagged criterion can end in something
-shaped like a tag (`- [ ] Retries capped — 3`). Such a line offers a second reading beside the tagged one: the whole
-line, untagged (triage #679). A line matches when either reading's criterion fits the given text. A genuinely tagged
-line matches by its tagged reading. A line that carries a note offers both readings too
-(`- [x] Retries capped — 3 — met: e`), so a re-judge against the same untagged criterion finds it. A line that offers
-two readings counts once toward the match limit below. Matching runs after both the line's own
-criterion text and the given text collapse internal whitespace to one space and trim. A criterion fits `--match-file`
-text it equals and `--prefix-file` text it begins with, a `/browse/<key>` URL counting as its key. Body mode matches
-after `lib/md-sections.js`'s `maskFencedLines` blanks every fenced line, so a line
-shown inside a fenced illustrative example is never a candidate. Body mode further scopes matching to the
-body's own `## Definition of Done` section — the heading whose text starts "Definition of Done," up to
-the next heading of the same or a higher level — when one exists, so an identical checkbox elsewhere in
-the same document is never a candidate; a body with no such heading matches over the whole body, as a
-single-slice feature's own acceptance-only checklist does (triage #679). `--tag-file <path>` also holds a match to its
-tag. A line matches only when its criterion text fits and its tag equals the given one. An empty tag file matches an
-untagged line only. `--component <name>`, beside `--tag-file`, counts `scope` and `scope (<name>)` as one tag, and
-`docs` and `docs (<name>)`, so a run's plain tag pairs with its own qualified line on a shared anchor and never with a
-sibling's. The written line keeps the line's own tag text. `met` renders `- [x] <criterion>
-— <tag> — met: <note>`; `not-met`, `ceiling`, and `accepted` each render `- [ ]` with
-`not met:`/`ceiling:`/`accepted:` — the marker is derived from the verdict alone, so a same-verdict
-re-write always leaves it unchanged, and the new note always replaces whatever note the line carried
-(INV-0014's own note rule, never appended beside it). `accepted` is an operator's own decision that an
-unmet criterion stands accepted as unmet (ADR 0095) — the box stays unticked, since the criterion is
-honestly unmet. A refusal exits 1, prints nothing on stdout, and changes no line. The verb refuses:
+`--checkout <path>`, a git checkout whose paths the note's placeholders replace, and the verb refuses `--checkout`
+without `--adf`. It matches the lines of the paragraphs in the `## Definition of Done` section, or of the whole document
+where it has none.
+
+A checklist line is `- [ ] <criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format). The tag is
+absent on a single-slice feature's own DoD, and may be absent on one line of a tagged DoD. A line of an ADF paragraph
+has no leading `- `. The tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), Jira issue keys
+(`PROJ-12`), or the literal `scope` or `docs`, each standing alone (ADR 0161).
+
+On a line with no note, the parser reads the tag from the line's *right* end, and everything before the tag is the
+criterion. So a criterion carrying its own " — " stays intact instead of splitting at its first dash, as in
+`plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; … — scope". On a line with a note, the
+parser reads the tag-and-note boundary, or the note boundary of an untagged line, at its leftmost occurrence. The
+reading with the shortest criterion wins, because the free text of a note can quote the same shape.
+
+On a shared anchor the tag may be the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component
+is non-empty and holds no `,`, `(`, `)`, or ` — `, because `dod-check`'s form check reads only a line's rightmost ` — `
+segment and cannot see a malformed tag whose component holds one.
+
+An untagged criterion can end in something shaped like a tag (`- [ ] Retries capped — 3`). Such a line offers a second
+reading beside the tagged one: the whole line, untagged (triage #679). A line matches when either reading's criterion
+fits the given text. A genuinely tagged line matches by its tagged reading. A line that carries a note offers both
+readings too (`- [x] Retries capped — 3 — met: e`), so a re-judge against the same untagged criterion finds it. A line
+that offers two readings counts once toward the match limit below.
+
+Matching runs after both the line's own criterion text and the given text collapse internal whitespace to one space and
+trim. A criterion fits `--match-file` text it equals and `--prefix-file` text it begins with, a `/browse/<key>` URL
+counting as its key. Body mode matches after `lib/md-sections.js`'s `maskFencedLines` blanks every fenced line, so a
+line shown inside a fenced illustrative example is never a candidate. Body mode further scopes matching to the body's
+own `## Definition of Done` section — the heading whose text starts "Definition of Done," up to the next heading of the
+same or a higher level — when one exists, so an identical checkbox elsewhere in the same document is never a candidate;
+a body with no such heading matches over the whole body, as a single-slice feature's own acceptance-only checklist does
+(triage #679).
+
+`--tag-file <path>` also holds a match to its tag. A line matches only when its criterion text fits and its tag equals
+the given one. An empty tag file matches an untagged line only. `--component <name>`, beside `--tag-file`, counts
+`scope` and `scope (<name>)` as one tag, and `docs` and `docs (<name>)`, so a run's plain tag pairs with its own
+qualified line on a shared anchor and never with a sibling's. The written line keeps the line's own tag text.
+
+`met` renders `- [x] <criterion> — <tag> — met: <note>`; `not-met`, `ceiling`, and `accepted` each render `- [ ]` with
+`not met:`/`ceiling:`/`accepted:` — the marker is derived from the verdict alone, so a same-verdict re-write always
+leaves it unchanged, and the new note always replaces whatever note the line carried (INV-0014's own note rule, never
+appended beside it). `accepted` is an operator's own decision that an unmet criterion stands accepted as unmet (ADR
+0095) — the box stays unticked, since the criterion is honestly unmet. A refusal exits 1, prints nothing on stdout, and
+changes no line. The verb refuses:
 
 - Zero matching lines, and it names the line that shares the longest beginning with the given text
 - Two or more matching lines, and it names each one, because it cannot resolve which to
@@ -1065,12 +1071,16 @@ document for `dod-line --adf`, `dod-sync --adf`, and `dod-tags --adf`. A paragra
 A paragraph holds one line for each part between line ends. Each verb searches the paragraphs at any depth, never a
 `codeBlock`, in the section under the `Definition of Done` heading: the heading's following siblings up to the next
 heading of the same or a higher level. `dod-line` and `dod-sync` search the whole document where it has no such heading,
-and `dod-tags` refuses it. An edit changes one part of one paragraph. A code span of the new text becomes a text node
-with the `code` mark alone. No text node is empty. Every node outside the replaced text stays as it is. An edit that
-would cut a card, a mention, or a `code` node apart is refused. `parseAdf` refuses input that is no JSON, or whose root
-is no `doc` with content, and `adf to-md` reads its input through it too. `dod-tags --adf` takes no `--checkout`, and a
-tag it leaves unchanged keeps its nodes, a card included. `tests/adf-paragraph.test.js`,
-`tests/scope-dod-line-adf.test.js`, `tests/scope-dod-sync.test.js`, and `tests/scope-dod-tags.test.js` hold its cases.
+and `dod-tags` refuses it.
+
+An edit changes one part of one paragraph. A code span of the new text becomes a text node with the `code` mark alone.
+No text node is empty. Every node outside the replaced text stays as it is. An edit that would cut a card, a mention, or
+a `code` node apart is refused.
+
+`parseAdf` refuses input that is no JSON, or whose root is no `doc` with content, and `adf to-md` reads its input
+through it too. `dod-tags --adf` takes no `--checkout`, and a tag it leaves unchanged keeps its nodes, a card included.
+`tests/adf-paragraph.test.js`, `tests/scope-dod-line-adf.test.js`, `tests/scope-dod-sync.test.js`, and
+`tests/scope-dod-tags.test.js` hold its cases.
 
 `dod compare --root <run-root> --component <name> --slices-file <path>` compares the anchor's owned Definition-of-Done lines
 with `<run-root>/dod.md`, in `plugin/lib/dod-compare.js`. It reads the anchor body on stdin, trims it through `dod-own`'s own
@@ -1086,18 +1096,20 @@ printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.
 **The pairing** is `pairCriteria` in the same module, which `dod-sync`, `dod-merge`, and `route` call too. Without a
 component, a text that exactly one line on each side carries pairs also where the tags differ.
 
-`dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and prints the
-body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line takes the
-verdict and note of `dod.md`, and the note holds the local-path placeholders (INV-0276). The line keeps its own
-criterion text, tag, and line ending. A `dod.md` line with an empty note has no verdict, as in `dod compare`, and is
+`dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and
+prints the body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line
+takes the verdict and note of `dod.md`, and the note holds the local-path placeholders (INV-0276). The line keeps its
+own criterion text, tag, and line ending. A `dod.md` line with an empty note has no verdict, as in `dod compare`, and is
 not copied (INV-0014). Every other line stays byte-identical. It matches lines in the `## Definition of Done` section
-where the body has one, outside fences. It names some lines on stderr, one tab-separated line each with tag and
-criterion. These are a `dod.md` line with no anchor line, an ambiguous one, and a line judged on the anchor alone. With
-`--component`, a line with a foreign `scope` or `docs` qualifier, or with slice refs none of which `dod.md` carries, is
-not reported. Exit 0 prints the body. Exit 3 prints `dod-sync: nothing to write` and no body. Exit 1 prints no body: an
-argument error, refused before stdin
-is read, an unusable `dod.md`, or a body that is empty, fence-broken, without a checklist line, or an ADF document. The
-verb writes nothing.
+where the body has one, outside fences.
+
+It names some lines on stderr, one tab-separated line each with tag and criterion. These are a `dod.md` line with no
+anchor line, an ambiguous one, and a line judged on the anchor alone. With `--component`, the verb does not report a
+line with a foreign `scope` or `docs` qualifier, or with slice refs none of which `dod.md` carries.
+
+Exit 0 prints the body. Exit 3 prints `dod-sync: nothing to write` and no body. Exit 1 prints no body: an argument
+error, refused before stdin is read, an unusable `dod.md`, or a body that is empty, fence-broken, without a checklist
+line, or an ADF document. The verb writes nothing.
 
 With `--adf` the body is an ADF document, printed as JSON, with the same pairing, reports, and exit statuses (INV-0277).
 The lines are those of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
