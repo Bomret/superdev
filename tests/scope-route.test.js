@@ -218,3 +218,10 @@ test('A deployment.md that git cannot read at the merge commit refuses with one 
   assert.equal(r.err.trim().split('\n').length, 1, 'with one line');
   assert.match(r.err, /deployment\.md/, 'naming the file');
 });
+
+test('route ignores code marks and dashes when it pairs, and --component holds the pairing to the tag.', () => {
+  const dod = '## Definition of Done\n\n- [x] the `marks` hold - always — scope — met: ok\n';
+  const anchor = '## Definition of Done\n\n- [x] the marks hold – always — scope (web) — met: ok\n- [ ] the marks hold – always — scope (api)\n';
+  assert.deepEqual(route(setup({ dod }), anchor, '--component', 'web'), ['wrap-up'], 'the own line pairs, a sibling\'s does not');
+  assert.deepEqual(route(setup({ dod }), anchor), ['wrap-up', 'hand-sync'], 'with no component two lines could pair, so neither does');
+});

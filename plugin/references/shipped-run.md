@@ -38,7 +38,7 @@ original. Ask `scope.js route`; compute no route yourself (ADR 0263, INV-0116). 
 the route, and what it does when the anchor cannot be read.
 
 ```sh
-node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--merge <sha>] [--target <name>]… \
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--component <name>] [--merge <sha>] [--target <name>]… \
   [--repair open|closed <key>]… [--repairs-failed | --repairs-none] < <anchor-dod-file>
 ```
 
@@ -49,7 +49,7 @@ backend call and writes nothing. Hand it what you read from the store, as data:
    `dod-merge` takes. The verb pairs its lines with `dod.md`'s per `dod-ticks.md`'s `## Pairing dod.md with the
    anchor`. On a shared anchor, the checklist reaches the verb through `scope.js dod-own` first, rendered and
    trimmed as `run-init.md`'s `#### A shared anchor` states, so the route pairs and counts only this repository's
-   lines. A `dod-own` refusal is reported, naming the line it refuses, and the route runs as for an anchor that
+   lines. With a Repository component configured, add `--component <component>`. A `dod-own` refusal is reported, naming the line it refuses, and the route runs as for an anchor that
    cannot be read. An anchor that cannot be read hands an empty stdin, and the route is `verify-ship` only when `dod.md` holds no
    observed `not met:` line carrying a repair citation; such lines route to a repair first.
 2. **The deploy facts.** `--merge <sha>` names the merge commit, read per `## Reading the posture at the merge commit`
@@ -90,7 +90,7 @@ backend call and writes nothing. Hand it what you read from the store, as data:
   line, and the caller prints it. `/superdev:plan` stays the named command.
 - **`needs-repairs`** → an observed `not met:` line makes the repairs matter and none were handed. Read them (step 3)
   and call again.
-- **`hand-sync`** → an extra line where a `dod.md` line has no text-matching line on the anchor, whatever the route.
+- **`hand-sync`** → an extra line where a `dod.md` line pairs with no anchor line, whatever the route.
   The hand-sync of the anchor's criterion text comes first, then the named command.
 
 **The repair citation.** Applies to every `not met:` note `/superdev:verify-ship` writes or rewrites. End it with

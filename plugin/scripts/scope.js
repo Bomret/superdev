@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-sync, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -34,6 +34,7 @@ const libLedgerLifecycle = () => require('../lib/ledger-lifecycle.js');
 const libLedgerRecords = () => require('../lib/ledger-records.js');
 const libDodLine = () => require('../lib/dod-line.js');
 const libDodTags = () => require('../lib/dod-tags.js');
+const libDodSync = () => require('../lib/dod-sync.js');
 const libDodCheck = () => require('../lib/dod-check.js');
 const libDodOwn = () => require('../lib/dod-own.js');
 const libDodCompare = () => require('../lib/dod-compare.js');
@@ -641,6 +642,10 @@ function run(argv, cwd, stdinJson) {
       if (args[0] !== 'compare') fail(`dod takes the subcommand compare, not "${args[0] || ''}"`);
       libDodCompare().verbDodCompare(args.slice(1), stdinJson);
       break;
+    // Reads the anchor body on stdin and `<run-root>/dod.md`, and writes nothing: `dod-sync` prints the body with the differing lines rewritten.
+    case 'dod-sync':
+      libDodSync().verbDodSync(args, stdinJson);
+      break;
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
       libPreRunLock().verbPrerun(cwd, args);
@@ -725,7 +730,7 @@ const isConductStdinInvocation = (argv) => {
 };
 
 // The verbs `run()` hands the whole stdin text to; `main()` reads stdin for these alone, plus a bullet verb given `-` and `suite waive`.
-const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route'];
+const STDIN_VERBS = ['init', 'adopt', 'dod-line', 'dod-tags', 'dod-check', 'dod-own', 'dod', 'dod-merge', 'ci', 'section', 'route', 'dod-sync'];
 
 function main() {
   const argv = process.argv.slice(2);
@@ -756,6 +761,15 @@ function main() {
       settle(e);
     }
   }
+  // `dod-sync` checks its arguments first too.
+  let dodSyncRun = null;
+  if (argv[0] === 'dod-sync') {
+    try {
+      dodSyncRun = libDodSync().prepareDodSync(argv.slice(1));
+    } catch (e) {
+      settle(e);
+    }
+  }
   const go = (stdinJson) => {
     try {
       if (argv[0] === 'test') libTestVerb().verbTest(process.cwd(), argv.slice(1)).catch(settle);
@@ -763,6 +777,7 @@ function main() {
       else if (argv[0] === 'child') libChildRun().verbChild(process.cwd(), argv.slice(1));
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
       else if (dodLineEdit) dodLineEdit(stdinJson);
+      else if (dodSyncRun) dodSyncRun(stdinJson);
       else run(argv, process.cwd(), stdinJson);
       // Let the process exit naturally on success, so stdout is guaranteed to flush first;
       // a refusal still exits nonzero below.

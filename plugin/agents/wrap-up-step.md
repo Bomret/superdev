@@ -95,7 +95,7 @@ Then read the stage and the pull request number with one `node "${CLAUDE_PLUGIN_
 **The anchor disagrees with a settled `dod.md`.** Applies when `dod.md` is present. Read the anchor's lines too, and pair them per `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`. Never close an anchor with its criterion text out of sync.
 
 - **A paired line whose verdict differs from `dod.md`** → name the line and `/superdev:verify-ship <scope>`.
-- **A `dod.md` line with no text-matching line on the anchor** → name the line. Say to hand-sync the anchor's criterion text to `dod.md`'s, then rerun `/superdev:wrap-up`. Name no verify-ship.
+- **A `dod.md` line that pairs with no anchor line** → name the line. Say to hand-sync the anchor's criterion text to `dod.md`'s, then rerun `/superdev:wrap-up`. Name no verify-ship.
 
 **A deploy target is not `deployed`.** Applies when the pull request is merged; otherwise skip this read. Read the posture, the anchor's `**Deploy:**` line, and the deploy record per `${CLAUDE_PLUGIN_ROOT}/references/shipped-run.md`'s `## Reading the posture at the merge commit`.
 

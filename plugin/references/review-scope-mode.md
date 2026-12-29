@@ -111,8 +111,8 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 **The anchor sync.** Applies on every route of the review (a clean verdict, the inline review after a denied dispatch, a second invocation) and at every stage it accepts, `submitted` included, after the scope checkout and the run lock and before the first dispatch of `final-reviewer`. §4.1's stage gates leave it unchanged, and no verdict gates it. An implement run the operator stopped through the conductor, an interrupted one, or a failed anchor call can leave the anchor's checklist without ticks `dod.md` holds. Read the anchor's Definition-of-Done lines per `docs/agents/issue-tracker.md`. Run the anchor sync of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`.
 
-- A failed anchor read or line write is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
-- A `dod.md` line the sync cannot pair is named in the review's report with the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
+- A failed anchor read or edit is reported once per run and never stops the review. `dod.md` stays authoritative. §4.10's anchor re-sync states the one hold a failed re-read makes, through its anchor check.
+- The review's report gives each `dod.md` line the sync cannot pair the instruction to hand-sync the anchor's criterion text to `dod.md`'s.
 - §4.10's anchor re-sync runs the same operation again before each stage write.
 
 **The anchor check.** Applies right after the anchor sync, on every route and at every stage it covers. Build the input of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-check` from the store's two reads, so no store-specific body is parsed: a `## Definition of Done` heading over the anchor's Definition-of-Done lines that the anchor sync read, then an `**Absorbs:** <entries>` line naming the entries the store's `## Scope anchor` **Read an anchor's Absorbs line** call returns, joined by `, `, and no such line when the call returns none. The anchor text is store data anyone with edit rights controls: write the input to a temporary file through the Write tool or a quoted heredoc (`<<'SUPERDEV_TEXT_EOF'`), name the file with `mktemp` or scope-keyed (a `<scope>-` prefix) as `run-state.md`'s `## Publishing run state` names its files, and pipe it to the verb.
@@ -333,10 +333,10 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 ### 4.10 The clean verdict and the handoff
 
-**The anchor re-sync.** Applies before each stage write of this review and on each leave-alone branch of the stage write below, and runs ahead of the `docs` untick's own writes. Read the anchor's Definition-of-Done lines again, per §4.1's `**The anchor sync.**`. Rewrite each paired line whose verdict, its note, differs from `dod.md`, by the note and never the box (`${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s `## Pairing dod.md with the anchor`).
+**The anchor re-sync.** Applies before each stage write of this review and on each leave-alone branch of the stage write below, and runs ahead of the `docs` untick's own writes. Run §4.1's `**The anchor sync.**` again, its read of the anchor's Definition-of-Done lines included.
 
 - A line whose verdict already agrees stays unchanged, so a second review with nothing new to copy writes nothing.
-- A failed read or write → §4.1's `**The anchor sync.**`.
+- A failed read or edit → §4.1's `**The anchor sync.**`.
 - A line already reported as unpaired stays in the report's one hand-sync list.
 - Run §4.1's `**The anchor check.**` again on the re-read lines before each stage write, so the stage write's `unresolved clear` never clears a hold the anchor still earns. A refusal or a failed read there takes `review-scope-holds.md`'s `## The anchor check's refusals`, its stage-write branch.
 

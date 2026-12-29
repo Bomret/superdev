@@ -2117,7 +2117,7 @@ Concepts: Run trace, Output tail, Run root, Scope anchor
 Statement: A run's trace, its reports, and its Output tails stay in the local run root. No superdev command sends one to a remote, to the slice store, or to a pull request, since they quote command output, which can hold secrets and local paths. Every ledger note and Definition-of-Done note `scope.js` writes holds a placeholder in place of the checkout's path and the home directory, because the scope anchor and the pull request copy those notes. Text an agent composes for the slice store, a pull request, or a commit message names neither path (ADR 0353).
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
-Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/dod-sync.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
 
 ### INV-0277
 
