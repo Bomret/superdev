@@ -90,13 +90,16 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 
   ```sh
   (
-    d=$(mktemp -d) || exit 1
-    trap 'cd / && rm -rf -- "$d"' EXIT
+    tmp_dir=$(mktemp -d) || exit 1
+    trap 'cd / && rm -rf -- "$tmp_dir"' EXIT
     trap 'exit 1' HUP INT TERM
-    cd "$d" || exit 1
+    cd "$tmp_dir" || exit 1
     # the call sequence
   )
   ```
+
+  - **The directory variable.** The sequence never sets `tmp_dir`, so the trap removes the directory this shell
+    created and nothing else.
 
   - **One sequence** is every step that uses its files: the reads before a write, the payload build, the send, the
     read of a rejected write's answer, and the read-back. A retry is a new sequence that builds its files again.
