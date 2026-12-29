@@ -765,23 +765,26 @@ stdin, so a bad call never waits on input. A success names the changed line on s
 
 The default mode takes a whole markdown body on stdin and prints the transformed body, and refuses an ADF document.
 `--adf` takes a whole ADF document, edits the one line in place, and prints the document as JSON (INV-0277). It needs
-`--checkout <path>`, a git checkout whose paths the note's placeholders replace, and `--checkout` is refused without it.
+`--checkout <path>`, a git checkout whose paths the note's placeholders replace, and `--checkout` is refused without `--adf`.
 It matches the lines of the paragraphs in the `## Definition of Done` section, or of the whole document where it has
 none. A checklist line is `- [ ]
 <criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format). The tag is absent on a single-slice
 feature's own DoD, and may be absent on one line of a tagged DoD. A line of an ADF paragraph has no leading `- `. The
 tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), Jira issue keys (`PROJ-12`), or the literal
-`scope` or `docs`, each standing alone (ADR 0161). The parser reads the tag and any verdict note from the line's *right*
-end. Everything before them is the criterion. So a criterion carrying its own " — " stays intact instead of splitting at
-its first dash, as in `plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; … — scope". On a
+`scope` or `docs`, each standing alone (ADR 0161). On a line with no note, the parser reads the tag from the line's
+*right* end, and everything before the tag is the criterion. So a criterion carrying its own " — " stays intact instead
+of splitting at its first dash, as in `plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; …
+— scope". On a line with a note, the parser reads the tag-and-note boundary, or the note boundary of an untagged line,
+at its leftmost occurrence. The reading with the shortest criterion wins, because the free text of a note can quote the
+same shape. On a
 shared anchor the tag may be the qualified `scope (<component>)` or `docs (<component>)` (ADR 0285). The component is
 non-empty and holds no `,`, `(`, `)`, or ` — `, because `dod-check`'s form check reads only a line's rightmost ` — `
-segment and cannot see a malformed tag whose component holds one. An untagged criterion that merely ends in something
-shaped like a tag (`- [ ] Retries capped — 3`) offers a second reading alongside the rightmost-tag one — the whole line,
-untagged — and a line matches when either reading's criterion fits the given text (triage #679); a genuinely
-tagged line still parses its tag as before. The same offer reaches a line that already carries a note
-(`- [x] Retries capped — 3 — met: e`), so a re-judge against the same untagged criterion still finds it —
-a line offering two readings still counts once toward the match limit below. Matching runs after both the line's own
+segment and cannot see a malformed tag whose component holds one. An untagged criterion can end in something
+shaped like a tag (`- [ ] Retries capped — 3`). Such a line offers a second reading beside the tagged one: the whole
+line, untagged (triage #679). A line matches when either reading's criterion fits the given text. A genuinely tagged
+line matches by its tagged reading. A line that carries a note offers both readings too
+(`- [x] Retries capped — 3 — met: e`), so a re-judge against the same untagged criterion finds it. A line that offers
+two readings counts once toward the match limit below. Matching runs after both the line's own
 criterion text and the given text collapse internal whitespace to one space and trim. A criterion fits `--match-file`
 text it equals and `--prefix-file` text it begins with, a `/browse/<key>` URL counting as its key. Body mode matches
 after `lib/md-sections.js`'s `maskFencedLines` blanks every fenced line, so a line
@@ -790,7 +793,7 @@ body's own `## Definition of Done` section — the heading whose text starts "De
 the next heading of the same or a higher level — when one exists, so an identical checkbox elsewhere in
 the same document is never a candidate; a body with no such heading matches over the whole body, as a
 single-slice feature's own acceptance-only checklist does (triage #679). `--tag-file <path>` also holds a match to its
-tag: a line matches only when its criterion text fits and its tag equals the given one, and an empty tag file matches an
+tag. A line matches only when its criterion text fits and its tag equals the given one. An empty tag file matches an
 untagged line only. `--component <name>`, beside `--tag-file`, counts `scope` and `scope (<name>)` as one tag, and
 `docs` and `docs (<name>)`, so a run's plain tag pairs with its own qualified line on a shared anchor and never with a
 sibling's. The written line keeps the line's own tag text. `met` renders `- [x] <criterion>
@@ -801,20 +804,20 @@ re-write always leaves it unchanged, and the new note always replaces whatever n
 unmet criterion stands accepted as unmet (ADR 0095) — the box stays unticked, since the criterion is
 honestly unmet. A refusal prints nothing on stdout. The verb refuses:
 
-- zero matching lines, and it names the line that shares the longest beginning with the given text
-- two or more matching lines, and it names each one, because it cannot resolve which to
+- Zero matching lines, and it names the line that shares the longest beginning with the given text
+- Two or more matching lines, and it names each one, because it cannot resolve which to
   edit. A line offering two readings counts once.
-- a `--verdict` outside the four named values
-- both or neither of `--match-file` and `--prefix-file`
-- a missing `--note-file`
-- an unreadable option file
-- an inline `--match` or `--note`
-- `--line`
-- an unknown argument
-- a flag with no value, or a value that starts with `--`
-- `--component` without `--tag-file`
-- `--adf` beside `--root`, or `--adf` with input that is no ADF document
-- a note holding a newline or a U+2028 or U+2029 separator
+- A `--verdict` outside the four named values
+- Both or neither of `--match-file` and `--prefix-file`
+- A missing `--note-file`
+- An unreadable option file
+- An inline `--match` or `--note`
+- A `--line` argument
+- An unknown argument
+- A flag with no value, or a value that starts with `--`
+- A `--component` without `--tag-file`
+- An `--adf` beside `--root`, or `--adf` with input that is no ADF document
+- A note holding a newline or a U+2028 or U+2029 separator.
 
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
@@ -980,8 +983,8 @@ printing no verdict. `tests/scope-dod-compare.test.js` holds its cases.
 **The pairing** is `pairCriteria` in the same module, which `dod-sync`, `dod-merge`, and `route` call too. Without a
 component, a text that exactly one line on each side carries pairs also where the tags differ.
 
-`dod-check`, `dod compare`, `dod-line`, `dod-open`, `dod-own`, `dod-sync`, and `dod-tags` print the store text they quote
-through `plugin/lib/printable.js`, the shared filter of INV-0216, so it holds no control character.
+`dod-check`, `dod compare`, `dod-line`, `dod-open`, `dod-own`, `dod-sync`, and `dod-tags` quote store text. They print it
+through `plugin/lib/printable.js`, the shared filter of INV-0216, so the output holds no control character.
 
 `dod-sync --root <run-root> [--component <name>] [--adf]` reads an anchor body on stdin and `<run-root>/dod.md` and prints the
 body with every paired line whose verdict differs rewritten, in `plugin/lib/dod-sync.js`. A rewritten line takes the
