@@ -242,18 +242,25 @@ default.
 
 1. Stop the run on the first machine, and let the step end. The stop commits the unfinished changes, pushes the branches,
    and publishes the run state on the scope anchor.
-2. On the other machine, open a clone of the repository that has no run of this scope.
+2. On the other machine, open a clone of the repository.
 3. Run `/superdev:implement <anchor reference>`.
 
 superdev then reads the run state from the anchor and fetches the scope branch, the integration branch, and each slice
 branch of the run. A slice whose merge the branch holds counts as merged, also when the published state is older. An
 unfinished slice continues on its branch.
 
+The other machine can already have this run in an older state, for example when you go back to the first machine. Each
+step of the run then checks the remote at its start. If the machine has no work of its own, superdev moves its branches
+and worktrees to the newer state. It keeps the old record in the run root as `ledger-<stage>-<time>.md`. A merge
+approval, a review result for the merge, and a passed test from before the move do not count after it.
+
 superdev stops before it changes or starts a slice in these cases:
 
-- The remote does not answer, or a fetch fails. Run the command again when the remote is available.
-- A local branch and its remote branch each have commits that the other does not have. Decide which commits to keep, and
-  then run the command again.
+- The machine is new to the run, and the remote does not answer or a fetch fails. Run the command again when the remote
+  is available. A machine that already has the run reports the failure and continues with its own state.
+- The remote has newer work, and this machine has commits that the remote does not have, or uncommitted changes. superdev
+  names both sides. Decide which work to keep, and then run the command again.
+- Another machine closed the run.
 
 A crash loses the work since the last push: the changes that were not committed, and the commits that were not pushed.
 

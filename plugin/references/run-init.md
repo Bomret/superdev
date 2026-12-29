@@ -15,6 +15,10 @@ on its verdict as `scope-mode.md`'s `## The run lock` states, before any later s
 continue; step 4 creates a `fresh` run's root. A conducted session resumed from a relayed stop runs no liveness check
 and reads the lock as `scope-mode.md`'s `## Conducted` states.
 
+**Another machine's progress.** Applies to a run root that holds a `ledger.md`, once the liveness check lets the run
+continue. Take `run-state.md`'s `## Following a run another machine moved on` before step 2 reads the stage. A run it
+switched is a `resumed` run.
+
 ### 2. The shipped-route stop
 
 **A run wrap-up has not closed.** Applies before every step that writes. Read the stage: a local

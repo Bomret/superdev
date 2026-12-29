@@ -235,6 +235,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 - **A stop ordered through the conductor** (`scope-mode.md`'s `## Conducted` **A stop**). Say in one line that this stop
   pushed nothing.
 - **A run another session took over** (its **Resuming** step 1), because that session hands the run over.
+- **A start that stopped on another machine's newer run** (`run-state.md`'s **A stopped start**).
 - **A refused write probe** (`write-probe.md`'s **The stop**), because the step made no commit.
 
 **The order at a step's end.** Applies to every final handover. Write the stage or the `step block` first and run the

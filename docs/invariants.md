@@ -488,10 +488,10 @@ Paths: plugin/skills/implement/SKILL.md, plugin/skills/review/SKILL.md, plugin/r
 
 Class: process
 Concepts: Published snapshot, Adopt, Ledger, Scope anchor, Run kind
-Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A store that declares itself snapshot-less publishes and adopts nothing.
+Statement: The ledger drives control flow, and the anchor's snapshot only mirrors it. A command that makes a ledger write the snapshot shows publishes once, at the end of the exit that ends it, and a failed publish changes nothing in the run. Run init adopts only where no local ledger exists and the snapshot's stage is not `shipped`, and reports that run as `resumed`. A local ledger gives way to the snapshot through `scope.js follow --apply` alone. That verb replaces it only where the remote or the snapshot is newer, the machine has no work of its own, and no other live session holds the run lock, and it keeps the old ledger (ADR 0354). An answer git or the remote did not give replaces nothing. A store that declares itself snapshot-less publishes and adopts nothing.
 Breaks: silently
-Check: none — final-reviewer's invariant compliance judges it
-Paths: plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
+Check: tests/scope-follow.test.js — the verdicts, a held lock, the kept ledger, the evidence that ends with the switch, and a switch cut off; final-reviewer's invariant compliance judges the rest
+Paths: plugin/lib/follow.js, plugin/references/scope-mode.md, plugin/references/run-state.md, plugin/references/run-init.md, plugin/skills/**, plugin/references/implement-full.md, plugin/references/run-handoff.md, plugin/references/step-dispatch.md
 
 ### INV-0059
 
@@ -1046,7 +1046,7 @@ Paths: plugin/skills/plan/**, plugin/references/plan-contract.md, plugin/skills/
 
 Class: architecture
 Concepts: Adopt, Repair, Run root, Scope anchor, Stage
-Statement: A `shipped` run whose run root is missing locally is recreated only from its own scope anchor's `## Run state` snapshot at stage `shipped`, through `scope.js adopt --shipped`, which refuses every other stage. Plain `adopt` and run init keep refusing a `shipped` snapshot, adoption writes nothing to the anchor, and `/superdev:status` adopts nothing (ADR 0124).
+Statement: A `shipped` run whose run root is missing locally is recreated only from its own scope anchor's `## Run state` snapshot at stage `shipped`, through `scope.js adopt --shipped`, which refuses every other stage. A local run at an earlier stage takes the same snapshot through `scope.js follow --apply` (INV-0058). Plain `adopt` and run init keep refusing a `shipped` snapshot, adoption writes nothing to the anchor, and `/superdev:status` adopts nothing (ADR 0124).
 Breaks: silently
 Check: tests/scope-publish-adopt.test.js — `adopt --shipped` adopts a shipped payload and refuses a live, closed, or stage-less one while plain adopt refuses shipped; final-reviewer's invariant compliance judges each caller
 Symbols: adoptLines
