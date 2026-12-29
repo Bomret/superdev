@@ -155,7 +155,7 @@ function usage() {
     '                                     does not fetch; a stop changes no branch and prints diverged|missing|moved, or',
     '                                     unreachable|credential-rejected|timed-out|not-attempted with the remote; blocked names a',
     '                                     branch git did not move, the others being written; exits 0, 3 (a stop or a blocked one),',
-    '                                     or 1 (a usage refusal or a read with no verdict); writes each slice tip the local branch',
+    '                                     or 1 (a usage refusal or a read with no verdict); writes each tip the local branch',
     '                                     holds to <run-root>/pushed-tips.json, removes <run-root>/fetch-pending on exit 0, and',
     '                                     changes no ledger row',
     '  fetch-run --first-start --root <run-root> --remote <remote>',
