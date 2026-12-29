@@ -130,3 +130,8 @@ test('#exact-underscore: untagged lines differing only in an underscore keep the
 test('#exact-twice: one local line against two identical anchor lines gives both its verdict.', () => {
   keeps('- [x] works — 01 — met: a\n', '- [ ] works — 01\n- [ ] works — 01\n', '- [x] works — 01 — met: a\n- [x] works — 01 — met: a\n', 2);
 });
+
+test('#other-tag: the first pass leaves one line of a repeated text; it takes no verdict from another tag.', () => {
+  const local = '- [x] works — 01 — met: a\n- [x] works — 03 — met: c\n';
+  keeps(local, '- [ ] works — 01\n- [ ] works — 02\n', '- [x] works — 01 — met: a\n- [ ] works — 02\n', 1);
+});

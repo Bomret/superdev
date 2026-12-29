@@ -13,8 +13,9 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 
 // `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
 // `other` holding its criterion and tag as written, whitespace runs aside. The lines left pair through `pairCriteria`
-// (lib/dod-compare.js), every tag as written. A base line takes its partner's verdict and note when the partner carries
-// a note. Every other base line stays.
+// (lib/dod-compare.js), every tag as written, and across differing tags only for a text that one line on each side
+// carries before the first pass. A base line takes its partner's verdict and note when the partner carries a note.
+// Every other base line stays.
 // Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
   const read = (line) => {
@@ -33,7 +34,10 @@ function mergeDod(base, other) {
   const exact = new Map(own.flat().filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
   const taken = new Set(exact.values());
   const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), own.flat().filter((a) => !exact.has(a)));
-  const partner = new Map([...exact, ...rest.partner]);
+  const textOf = (c) => c.key.split('\u0000')[0];
+  const once = (items, text) => items.filter((c) => textOf(c) === text).length === 1;
+  const across = [...rest.partner].filter(([a, t]) => a.key === t.key || (once(own.flat(), textOf(a)) && once(theirLines, textOf(a))));
+  const partner = new Map([...exact, ...across]);
   let kept = 0;
   const merged = lines.map((line, i) => {
     const theirs = partner.get(own[i][0]);

@@ -232,12 +232,13 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
   the tags differ.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
 - **The merge's first pass.** `dod-merge` first pairs each anchor line with the one `dod.md` line that holds its
-  criterion and tag as written, runs of whitespace aside. Anchor lines written alike share that one line. The lines left
-  over pair by the rules above, each tag compared as written.
+  criterion and tag as written, runs of whitespace aside. Anchor lines written alike share that one line. **Differing
+  tags** counts the lines of each side before this pass. `dod-merge` takes no component: the lines left over pair as
+  with no Repository component, and a qualified tag counts as a tag of its own.
 
-**A shared anchor.** Applies to every pairing, anchor sync, and anchor tick when `docs/agents/issue-tracker.md`
-configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs by criterion text and tag, the
-tag matching always: `dod-sync` and `route` take `--component <component>`, and a tick takes `dod-line`'s `--tag-file`
+**A shared anchor.** Applies to every pairing but `dod-merge`'s, and to every anchor sync and anchor tick, when
+`docs/agents/issue-tracker.md` configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs
+by criterion text and tag, the tag matching always: `dod-sync` and `route` take `--component <component>`, and a tick takes `dod-line`'s `--tag-file`
 with the `dod.md` line's tag and `--component` with the run's component. A plain `scope` or `docs` tag in `dod.md` pairs
 with its own `scope (<component>)` or `docs (<component>)` line on the anchor. A sibling repository's line is no
 `dod.md` line's pair, so it is never paired, synced, or reported unpaired, and it stays exactly as it was, its note
