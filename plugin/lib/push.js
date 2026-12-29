@@ -27,6 +27,9 @@ const boundEnded = (cwd, signal) => `ended by its own bound of ${pushTimeoutMs(c
 // reads as an unreachable remote.
 const CREDENTIAL_RE = /Authentication failed|could not read (Username|Password)|terminal prompts disabled|returned error: 40[13]|Permission denied \(|Access denied/i;
 
+// Git's own words for a remote it could not talk to.
+const UNREACHABLE_RE = /^fatal: (unable to access|Could not read from remote repository)|does not appear to be a git repository/m;
+
 // Git's own status line for a one-ref push or delete: the first line of raw stderr, cut at `\n` and `\r`, whose first
 // non-blank character is `!`, or null where git printed none. Git prints it before any line a remote's rejection reason
 // adds, and opens the remote's other text with `remote: `, so every verdict reads this line alone (INV-0216).
@@ -168,4 +171,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, parseArgs, gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, parseArgs, gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };

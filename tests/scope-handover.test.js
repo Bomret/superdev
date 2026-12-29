@@ -858,6 +858,24 @@ test('#landed-bound: a delete the shared bound ends reads delete-failed with its
   assert.strictEqual(handover(f).out, `${SKIPPED}\n`);
 });
 
+for (const [name, text, next] of [
+  ['unreachable', "fatal: unable to access 'https://user:SECRET@example.invalid/': Could not resolve host", 'skipped'],
+  ['hook-refused', "fatal: unable to access 'https://user:SECRET@example.invalid/'\nerror: failed to push some refs to 'origin'", 'pushed'],
+]) {
+  test(`#landed-${name}: a delete push that reads ${name} is delete-failed, and the step's next handover starts ${next}.`, () => {
+    const f = fixture();
+    pushedSlice(f);
+    rows(f, { '01': ['merged', land(f, SLICE)] });
+    const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *--delete*) printf '%s\\n' "${text}" >&2; exit 128;; esac; fi`);
+    const r = handover(f, { env });
+    assert.deepStrictEqual(r.lines, [...both, `delete-failed ${SLICE}`], r.out + r.err);
+    assert.match(r.out, /run by hand: git push --force-with-lease=\S+ --delete origin/, r.out);
+    assert.doesNotMatch(r.out + r.err, /SECRET/);
+    assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+    assert.strictEqual(handover(f).lines[0].split(' ')[0], next);
+  });
+}
+
 test('#landed-unlisted: slice branches the remote does not list are none deleted, and the failure is named without a remote URL.', () => {
   const f = fixture();
   pushedSlice(f);

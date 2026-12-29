@@ -14,7 +14,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
-const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -204,16 +204,20 @@ function readRemote(network, remote, branch) {
   return { answered: true, tip: hit ? hit[0].trim() : null };
 }
 
-// Why a network call deleted nothing, as `{ word, text }`. `result` is null where the time its caller's calls share was spent.
+// Why a network call deleted nothing, as `{ word, text, away }`, `away` true where the remote was unreachable or its answer
+// timed out. `result` is null where the time its caller's calls share was spent. A push that ends in `failed to push some
+// refs` was refused, by the remote or a local pre-push hook whose own output may read like an unreachable remote.
 function notDeleted(cwd, remote, branch, call, result, tip) {
   const byHand = deleteByHand(remote, branch, tip);
   if (result === null) return { word: 'not-attempted', text: `: the time these network calls share was spent; ${byHand}` };
-  if (result.signal != null) return { word: 'timed-out', text: `: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand}` };
-  const word = !remoteDeclined(result.stderr) && CREDENTIAL_RE.test(gitOwnText(result.stderr)) ? 'credential-rejected' : 'failed';
-  return { word, text: `: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand}` };
+  if (result.signal != null) return { word: 'timed-out', text: `: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand}`, away: true };
+  const own = gitOwnText(result.stderr);
+  const word = !remoteDeclined(result.stderr) && CREDENTIAL_RE.test(own) ? 'credential-rejected' : 'failed';
+  const away = word === 'failed' && UNREACHABLE_RE.test(own) && !/^error: failed to push some refs/m.test(own);
+  return { word, text: `: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand}`, away };
 }
 
-// The remote branch deleted under a lease on `tip`, the tip its caller judged, as `{ word, text }`. `network` runs one git
+// The remote branch deleted under a lease on `tip`, the tip its caller judged, as `{ word, text }`, with `notDeleted`'s `away` where it did not go through. `network` runs one git
 // call under its caller's bound, or answers null where that bound was spent.
 function deleteLeased(cwd, network, remote, branch, tip) {
   const ref = `refs/heads/${branch}`;

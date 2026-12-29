@@ -22,7 +22,7 @@ const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 const { knownTips, recordTips } = require('./push-record.js');
@@ -80,9 +80,6 @@ function networkFailure(cwd, call) {
   if (call.signal != null) return ['timed-out', `a network call was ${boundEnded(cwd, call.signal)}`];
   return [CREDENTIAL_RE.test(gitOwnText(call.stderr)) ? 'credential-rejected' : 'unreachable'];
 }
-
-// Git's own words for a remote it could not talk to.
-const UNREACHABLE_RE = /^fatal: (unable to access|Could not read from remote repository)|does not appear to be a git repository/m;
 
 // Whether this checkout runs a pre-push hook, `core.hooksPath` included. Git prints a relative path from `cwd`.
 function hasPrePushHook(cwd) {
@@ -296,10 +293,10 @@ function* deleteLanded(cwd, network, remote, root, scope, ledger, held) {
       yield { outcome: 'kept', name, details: noVerdict(e).slice(1) };
       continue;
     }
-    const { word, text } = deleteLeased(cwd, network, remote, name, tip);
+    const { word, text, away } = deleteLeased(cwd, network, remote, name, tip);
     if (word === 'gone') continue;
     const outcome = word === 'deleted' ? word : word === 'kept-moved' ? 'kept' : 'delete-failed';
-    yield { outcome, name, details: [printable(text.replace(/^:? /, ''))], away: AWAY.includes(word) };
+    yield { outcome, name, details: [printable(text.replace(/^:? /, ''))], away };
   }
 }
 
