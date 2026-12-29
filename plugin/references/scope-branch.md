@@ -182,19 +182,21 @@ as the branch of that name, never a tag:
 - **A branch the remote held and holds no more**, one this machine did not delete → no push. It prints `remote-gone`.
 - **No remote branch, or a remote tip that is an ancestor of the local tip** → a plain push with an upstream set. It
   prints `pushed`.
-- **A remote tip that `## Containment` proves contained in `<base>`** → a push through `--force-with-lease` naming
-  that exact tip. It prints `overwritten`. A tip this machine neither pushed nor fetched takes a second proof, because a
-  tip that takes the branch's work back reads contained: it is in base's history, or it changes something since the fork
-  point and the newest base commit that holds it also holds the change from each commit of the branch to it. Without that
-  proof it is **Any other remote tip**. The proof needs git 2.40 for a branch with more than one commit past base.
-- **Any other remote tip** → no push. It prints `refused` and the remote tip's commits that the judged base does not
-  hold, the base refetched from the remote when the refetch ran. A `refused` that also prints `local <verb> no verdict`
+- **A remote tip this machine pushed or built on, whose content `<base>` holds by `## Containment`** → a push through
+  `--force-with-lease` naming that exact tip. It prints `overwritten`. A tip an earlier run of the same scope name pushed
+  from here counts.
+- **A remote tip in the history of the remote's `<base>`** → the same leased push. It prints `overwritten`.
+- **Any other remote tip** → no push. It prints `refused` and the remote tip's commits that the remote's `<base>` does
+  not have. A branch the host kept after a squash merge reads so where this machine did not push its last commit through
+  this verb or a handover, a push by hand and ship's and submit-pr's own pushes included. The output says how a person
+  resolves it: look at the listed commits, and once none is needed, delete or rename the remote branch and run the printed
+  command. A `refused` that also prints `local <verb> no verdict`
   had no verdict: a signal ended that local read of the containment test (`## Containment`). Report it as no verdict,
   name the read, and say the push can run again.
 
 **Undecided outcomes.** Applies to every case the verb cannot decide. It pushes nothing and prints one of:
-`unreachable` and `credential-rejected` (a failed fetch, the containment refetch of `<base>` included, read under the
-C locale), `timed-out` (a git call its own bound ended, the refetch included; the line names the bound in milliseconds
+`unreachable` and `credential-rejected` (a failed fetch, the read of the remote's `<base>` included, taken under the
+C locale), `timed-out` (a git call its own bound ended; the line names the bound in milliseconds
 and its key, `code-host.pushTimeoutMs`), `push-failed` (the remote rejected the push, a moved lease included, a remote
 branch moved while it was read, or the remote has no branch `<base>` to judge its tip against), or `refused` with
 `local <verb> no verdict` (a signal ended a local read).
@@ -206,7 +208,8 @@ branch moved while it was read, or the remote has no branch `<base>` to judge it
 **The push is best-effort.** Applies to an outcome that pushed nothing. Report it once in the command's output: the
 outcome word, the `git push -u <remote> <branch>` line the verb printed for the operator, and the consequence that
 `/superdev:implement` on another machine stops at `run-init.md`'s **The fetch** until the branch is on the remote. On
-`refused`, also list the commits the verb printed, and name no command that would overwrite them. Then continue as if the push
+`refused`, also list the commits the verb printed and the way it names to resolve them, and name no command that would
+overwrite them. Then continue as if the push
 had succeeded: no ledger stage, step, or published snapshot changes because of it.
 
 ## The handover
@@ -259,7 +262,8 @@ where that section applies. Publish the run state last (`run-state.md`'s `## Pub
 no stage, step, or slice row changes because of it.
 
 - The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
-- On `refused`, name no command that would overwrite the remote's commits.
+- On `refused`, the `run by hand` command fails until a person resolved the remote branch as the detail lines say. Name
+  no command that would overwrite the remote's commits.
 - A plain handover's failure waits for that report, and so does a `skipped` line.
 
 ## Unfinished work at a stop

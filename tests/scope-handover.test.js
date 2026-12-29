@@ -783,7 +783,7 @@ const closeRun = (f) => {
   fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('**Stage:** implementing', '**Stage:** closed'));
 };
 
-test('#slice-record-rotated: a fresh run of a closed run\'s scope name knows none of its pushed tips.', () => {
+test('#slice-record-rotated: a fresh run of a closed run\'s scope name knows none of its pushed slice tips.', () => {
   const f = underSuperdev(fixture());
   const old = pushedSlice(f);
   closeRun(f);

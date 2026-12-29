@@ -9,9 +9,9 @@
 // list therefore does not prove that the remote ever held a tip. The scope and integration branch have such a list only where
 // an earlier run of the scope name left them a tip (`carryOver`), until the new run's first push. The key `confirmed` proves
 // that the remote held a tip: it maps each branch to the last one a push of this machine or a fetch confirmed there. For the
-// scope and integration branch it is also the tip a push may replace where base holds its content. The key `deleted` lists the branches this machine
-// deleted on the remote since, so a confirmed tip whose branch is gone and not listed there was deleted elsewhere. The file is
-// no git ref, so no fetch changes it.
+// scope and integration branch it is also the tip a push may replace where base holds its content. The key `deleted` lists the
+// branches this machine deleted on the remote since, so a confirmed tip whose branch is gone and not listed there was deleted
+// elsewhere. The file is no git ref, so no fetch changes it.
 
 const fs = require('fs');
 const path = require('path');

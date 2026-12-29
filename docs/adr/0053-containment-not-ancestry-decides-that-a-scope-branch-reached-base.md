@@ -10,7 +10,8 @@ exit 1 below takes the patch id of the branch's cumulative diff and looks for it
 gained since the fork point, so a base that edits the branch's files after taking its work still reads
 contained.
 And by [ADR 0167](0167-plan-pushes-the-scope-branch.md), which permits one forced push on the
-test's proof: a lease push of a remote scope branch whose tip the test proves contained in base.
+test's proof: a lease push of a remote scope branch whose tip the test proves contained in base. [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md)
+point 8 limits that push to a tip this machine pushed or built on.
 And by [ADR 0278](0278-publish-kb-gates-on-the-ledger-stage.md), which takes `/superdev:publish-kb` off this
 test: it gates on the ledger stage instead.
 

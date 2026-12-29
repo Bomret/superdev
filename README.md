@@ -233,6 +233,10 @@ Know these effects before you start a run:
   commit, but superdev does not guard a merge that a person or an auto-merge makes on the host. Only the host's
   branch protection can prevent that merge.
 
+A host can keep the branch of an earlier feature after a squash merge. When you reuse the feature's name and
+superdev did not push that branch from this machine, it refuses the push and lists the branch's commits. If you need none
+of them, delete or rename the branch on the host, and run the printed `git push` command.
+
 A push that fails stops nothing. The step's report names the branch, the reason, and the `git push` command to run by
 hand. After a timeout or an unreachable remote, superdev waits until the step ends, and then tries once more. The key
 `code-host.pushTimeoutMs` in `.superdev/info.json` sets the time that all pushes at one point share, 60 seconds by

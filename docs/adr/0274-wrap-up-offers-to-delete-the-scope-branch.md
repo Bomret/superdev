@@ -4,7 +4,7 @@
 
 **Amended by:** [ADR 0288](0288-abandon-is-an-operator-command-over-a-local-teardown-verb.md), whose `scope.js abandon` deletes
 a scope branch base does not contain, after the operator's one confirm.
-[ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), whose point 8 also keeps a branch with no local branch
+[ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), whose point 6 also keeps a branch with no local branch
 here whose tip may take its own work back.
 
 **Amends:** [ADR 0071](0071-the-prune-reaps-the-scope-branch-with-its-run-root.md), whose prune stays the

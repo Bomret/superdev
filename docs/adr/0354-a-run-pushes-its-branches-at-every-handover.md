@@ -9,7 +9,7 @@ judges too. [ADR 0288](0288-abandon-is-an-operator-command-over-a-local-teardown
 remote slice and integration branches. [ADR 0065](0065-containment-refetches-the-base-before-it-answers-not-contained.md),
 whose retest reads the commit the remote's base branch names instead of `FETCH_HEAD`, which a parallel fetch can replace.
 [ADR 0274](0274-wrap-up-offers-to-delete-the-scope-branch.md), whose delete of a branch this machine holds no local
-branch of takes point 8's test too.
+branch of takes the test of point 6 too.
 
 **Context.** The scope branch reaches the remote when a plan ends and when the pull request opens. Every commit in
 between exists on one machine. A run adopted elsewhere reads slices as merged whose commits the remote does not hold,
@@ -32,18 +32,25 @@ and stops.
 6. A resume takes the merged slices from the branch where the published rows are older. A machine with an older local
    record follows the remote when it holds no work of its own, and stops otherwise.
    On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own, because a
-   push by hand or by ship records nothing. The base must hold it as point 8 states, a tip confirmed on record included,
-   so an unpushed commit that takes part of the branch's work back still stops the run.
+   push by hand or by ship records nothing. Content alone does not say so, because a tip that takes the branch's work
+   back equals an earlier state of it. A tip past base is held only where it changes something since the fork point, and where the newest base
+   commit that holds it also holds the change from each first-parent commit of the branch to it, a tip confirmed on
+   record included. An unpushed commit that takes part of the branch's work back then still stops the run. That test
+   needs git 2.40 for a branch with more than one commit past base. The delete of a branch this machine holds no local
+   branch of takes it too, on the operator's yes.
    A branch the remote held and holds no more is not put back unless this
    machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
    confirm, because a later run of the same scope name would take it for its own started work.
-8. Content alone does not let a push replace a remote scope or integration tip this machine neither pushed nor fetched,
-   because a tip that takes the branch's work back equals an earlier state of it. A tip past base is replaced only where
-   it changes something since the fork point, and where the newest base commit that holds it also holds the change from
-   each first-parent commit of the branch to it. That test needs git 2.40 for a branch with more than one commit past
-   base. A branch base took and then edited again where the branch had merged base can read as not held, and the push
-   is refused.
+8. A push replaces a remote scope or integration tip in two cases. This machine pushed the tip, or fetched and built on
+   it, and base holds its content. Or the remote's own base has the tip in its history. The push alone takes this rule,
+   because it can drop another machine's commit with nobody asked. The test of point 6 does not suffice for it: once base
+   holds a part of the branch, a tip that takes back work base never had passes that test. After a squash merge, a
+   machine that did not push the branch is therefore refused, and a person deletes or renames the branch the host kept. A push that writes
+   no record ends in the same refusal: a push by hand, the pushes of submit-pr and ship, and a scope or integration push
+   its bound cut off. When a new run takes a finished run's scope name, the record keeps the scope and integration tip as
+   tips a push may replace. It does not keep them as tips the remote is expected to hold, because the host can have deleted
+   the branch.
 
 **Considered options.**
 
@@ -58,6 +65,9 @@ and stops.
   hand work each time.
 - *Name an unmerged slice branch at abandon and keep it.* The dropped work stays recoverable. It lost to the reuse
   danger of decision 7.
+
+- *Let the test of point 6 authorize a push.* A branch the host kept after a squash merge is then replaced on every
+  machine. It lost because it can drop a commit another machine pushed, which nobody sees.
 
 **Consequences.** Unfinished work is readable by everyone who can read the remote, and each push can start continuous
 integration. A person or an auto-merge on the host can merge an unreviewed commit, and only the host's branch protection
