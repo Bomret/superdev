@@ -169,7 +169,7 @@ async function verbCiWait(cwd, args) {
         failedInRow += 1;
         if (failedInRow >= FAILED_READS_CAP) {
           console.log(`ci: read-failed ${commit}`);
-          if (read.err.trim()) console.log(read.err.trimEnd());
+          if (read.err.trim()) console.log(printableLines(read.err).trimEnd());
           process.exitCode = READ_FAILED_EXIT;
           return;
         }
@@ -177,7 +177,7 @@ async function verbCiWait(cwd, args) {
         if (final) {
           // No check report was read at all: the verdict names that, and the read's stderr says why.
           printJudgment(ciJudgment(repo, commit, '', every));
-          if (read.err.trim()) console.log(read.err.trimEnd());
+          if (read.err.trim()) console.log(printableLines(read.err).trimEnd());
           return;
         }
       }

@@ -222,11 +222,12 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
   });
 
   test('Three failed reads in a row, at 0, 30, and 60 s under --timeout 61: exit 5 with the last read\'s stderr.', async () => {
-    const s = readScript([{ out: GREEN, err: 'boom 1', exit: 1 }, { err: 'boom 2', exit: 1 }, { err: 'boom 3', exit: 7 }]);
+    const s = readScript([{ out: GREEN, err: 'boom 1', exit: 1 }, { err: 'boom 2', exit: 1 }, { err: 'boom\u001b[31m\u009b\u200b 3', exit: 7 }]);
     const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '61']);
     assert.equal(r.code, 5, JSON.stringify(r));
     assert.match(r.out, new RegExp(`^ci: read-failed ${named}$`, 'm'));
     assert.match(r.out, /boom 3/);
+    assert.doesNotMatch(r.out, /[\u001b\u009b\u200b]/);
     assert.doesNotMatch(r.out, /^ci: green/m);
     assert.equal(s.reads(), 3);
   });
@@ -240,11 +241,12 @@ describe('scope.js ci --wait', { concurrency: true }, () => {
   });
 
   test('A failed final read with no successful read before it names that no check report was read, and prints that read\'s stderr.', async () => {
-    const s = readScript([{ err: 'boom final', exit: 1 }]);
+    const s = readScript([{ err: 'boom\u001b[31m\u009b\u200b final', exit: 1 }]);
     const r = await wait(['--sha', named, '--wait', '--read', s.file, '--timeout', '1']);
     assert.equal(r.code, 3, JSON.stringify(r));
     assert.match(r.out, /\(no check report read\)/);
     assert.match(r.out, /boom final/);
+    assert.doesNotMatch(r.out, /[\u001b\u009b\u200b]/);
     assert.equal(s.reads(), 2);
   });
 
