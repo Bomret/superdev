@@ -6,7 +6,9 @@
 // tips a push may replace. A confirmed push leaves the pushed tip alone. A push whose result is not known leaves the tip it
 // tried, and the remote tip it was built on, beside the tips known before, so whichever of them the remote holds afterwards
 // is known. The list therefore does not prove that the remote ever held a tip. The key `confirmed` does: it maps each branch
-// to the last tip a push of this machine or a fetch confirmed on the remote. The file is no git ref, so no fetch changes it.
+// to the last tip a push of this machine or a fetch confirmed on the remote. The key `deleted` lists the branches this machine
+// deleted on the remote since, so a confirmed tip whose branch is gone and not listed there was deleted elsewhere. The file is
+// no git ref, so no fetch changes it.
 
 const fs = require('fs');
 const path = require('path');
@@ -38,6 +40,13 @@ function confirmedTips(root) {
   return new Map(Object.entries(objectOr(readRecord(root).confirmed)).filter(([, tip]) => typeof tip === 'string' && /^[0-9a-f]{40,64}$/.test(tip)));
 }
 
+// The tip the remote is expected to hold `branch` at or past: the confirmed one, or null where none is or this machine
+// deleted the branch since.
+function expectedTip(root, branch) {
+  const { deleted } = readRecord(root);
+  return Array.isArray(deleted) && deleted.includes(branch) ? null : confirmedTips(root).get(branch) || null;
+}
+
 // Writes the record `change` makes of the one that stands. The read and the write share one hold of the run's lock. A failed
 // write throws and leaves the record as it was.
 function update(root, change) {
@@ -62,8 +71,18 @@ function stillAt(cwd, branch, tip) {
 // machine alone and stops.
 function recordConfirmed(root, branch, tip) {
   try {
-    update(root, (record) => ({ ...record, confirmed: { ...objectOr(record.confirmed), [branch]: tip } }));
+    update(root, (record) => ({ ...record, confirmed: { ...objectOr(record.confirmed), [branch]: tip }, deleted: deletedBut(record, branch) }));
   } catch { /* the push or fetch it records has succeeded */ }
 }
 
-module.exports = { PUSH_RECORD, knownTips, confirmedTips, recordTips, stillAt, recordConfirmed };
+const deletedBut = (record, branch) => (Array.isArray(record.deleted) ? record.deleted : []).filter((b) => b !== branch);
+
+// Records that this machine deleted `branch` on the remote. A failed write is silent: a later push then reads the branch as
+// deleted elsewhere and stops.
+function recordDeleted(root, branch) {
+  try {
+    update(root, (record) => ({ ...record, deleted: [...deletedBut(record, branch), branch] }));
+  } catch { /* the delete it records has succeeded */ }
+}
+
+module.exports = { PUSH_RECORD, knownTips, confirmedTips, expectedTip, recordTips, stillAt, recordConfirmed, recordDeleted };

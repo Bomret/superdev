@@ -21,6 +21,7 @@ const { printable } = require('./printable.js');
 const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
 const { mergedSlices, sliceMerged, slicePrefix, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLocal, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
+const { recordDeleted } = require('./push-record.js');
 
 // The run's local slice branches as `{ name, tip }`. A failed listing refuses: it never reads as no branch (INV-0194).
 function localSlices(cwd, scope) {
@@ -85,6 +86,7 @@ function verbSliceBranches(cwd, args) {
     const line = b.place === 'local' ? deleteLocal(cwd, b.name, b.tip) : shownDelete(remote, b.name, deleteLeased(cwd, network, remote, b.name, b.tip));
     console.log(printable(line));
     if (!DONE_WORDS.includes(line.split(' ')[1])) process.exitCode = KEPT_EXIT;
+    else if (b.place === 'remote') recordDeleted(root, b.name);
   }
 }
 

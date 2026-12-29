@@ -8,7 +8,8 @@
 // branch's failure keeps no other from being pushed. It then deletes the remote branch of each slice whose merge a scope or
 // integration tip it pushed holds, as `slice-merge.js` judges it (INV-0204). The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
-// Outcomes: pushed, overwritten, refused, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
+// A branch the remote held and holds no more is not put back (`remote-gone`): another machine may have landed or deleted it.
+// Outcomes: pushed, overwritten, refused, remote-gone, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
 // config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed, and for a
 // landed slice deleted, kept, delete-failed, which change no exit status. After a
 // timeout or an unreachable remote, the later calls of the same step print `skipped <reason>` and start no network call,
@@ -26,7 +27,7 @@ const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = requir
 const { parseArgs, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
-const { knownTips, recordTips, stillAt, recordConfirmed } = require('./push-record.js');
+const { knownTips, expectedTip, recordTips, stillAt, recordConfirmed, recordDeleted } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLeased } = require('./branch-delete.js');
 const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
@@ -139,13 +140,18 @@ function commitLines(cwd, range, shown) {
   return listed.status === 0 ? listed.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${shown})`];
 }
 
+// The outcome of a branch the remote held at `tip` and holds no more.
+const remoteGone = (tip) => ['remote-gone', `the remote no longer has this branch, which it held at ${tip}; another machine may have landed or deleted it, so nothing was pushed`];
+
 // The scope or integration branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
 // `localBase` is the full ref `base` names here.
-function handoverBranch(cwd, network, remote, base, localBase, name, local) {
+function handoverBranch(cwd, network, remote, root, base, localBase, name, local) {
   const ref = `refs/heads/${name}`;
   const push = (flags, word) => pushOnce(cwd, network, remote, ['-u', ...flags], `${ref}:${ref}`, word);
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
   if (failure) return failure;
+  const expected = !tip && expectedTip(root, name);
+  if (expected) return remoteGone(expected);
   if (!tip || isAncestor(cwd, tip, local)) return push([], 'pushed');
   const judge = (against) => {
     const result = judgeContainment(cwd, against, tip, null);
@@ -192,12 +198,25 @@ function hasOwnCommit(cwd, local, branches) {
   return own.status !== 0 || own.stdout.trim() !== '';
 }
 
+// Records `tips` as the tips known of the slice branch `name`, and returns null or the outcome of a record that cannot be
+// written.
+function recordOwn(root, name, tips) {
+  try {
+    recordTips(root, name, tips);
+    return null;
+  } catch (e) {
+    return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
+  }
+}
+
 // One slice branch, as `[outcome, ...details]`: a fast-forward where the remote has no tip or one `local` is built on, a
 // push under a lease on a tip the record of `root` knows, and a refusal on any other (INV-0169).
 function handoverSlice(cwd, network, remote, root, name, local) {
   const ref = `refs/heads/${name}`;
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
   if (failure) return failure;
+  const expected = !tip && expectedTip(root, name);
+  if (expected) return remoteGone(expected);
   const known = knownTips(root, name);
   const forward = !tip || isAncestor(cwd, tip, local);
   if (!forward && !known.includes(tip)) {
@@ -205,11 +224,8 @@ function handoverSlice(cwd, network, remote, root, name, local) {
   }
   // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold: a remote
   // tip `local` is built on, or `local` itself.
-  try {
-    recordTips(root, name, [...known, ...(forward && tip ? [tip] : []), local]);
-  } catch (e) {
-    return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
-  }
+  const unwritten = recordOwn(root, name, [...known, ...(forward && tip ? [tip] : []), local]);
+  if (unwritten) return unwritten;
   // The push names the commit judged and recorded: an implementer may move the branch meanwhile. A push of a commit takes no `-u`.
   const outcome = pushOnce(cwd, network, remote, forward ? [] : [`--force-with-lease=${ref}:${tip}`], `${local}:${ref}`, forward ? 'pushed' : 'overwritten');
   if (outcome[0] === 'pushed' || outcome[0] === 'overwritten') {
@@ -245,6 +261,7 @@ function* deleteLanded(cwd, network, remote, root, scope, ledger, held) {
       continue;
     }
     const { word, text, away } = deleteLeased(cwd, network, remote, name, tip);
+    if (word === 'deleted' || word === 'gone') recordDeleted(root, name);
     if (word === 'gone') continue;
     const outcome = word === 'deleted' ? word : word === 'kept-moved' ? 'kept' : 'delete-failed';
     yield { outcome, name, details: [printable(text.replace(/^:? /, ''))], away };
@@ -289,9 +306,10 @@ function verbHandover(cwd, args) {
     if (!local) return name === branch ? unusable || ['missing', 'no local branch of that name'] : null;
     if (id !== undefined) {
       if (!hasOwnCommit(cwd, local, [branch, integration])) return null;
-      return unusable || handoverSlice(cwd, network, remote, root, name, local);
+      // Recorded before any network call: where none answers, the operator pushes this tip by hand.
+      return recordOwn(root, name, [...knownTips(root, name), local]) || unusable || handoverSlice(cwd, network, remote, root, name, local);
     }
-    return unusable || handoverBranch(cwd, network, remote, base, baseRef(base, remotes), name, local);
+    return unusable || handoverBranch(cwd, network, remote, root, base, baseRef(base, remotes), name, local);
   };
   let total = 0;
   let done = 0;

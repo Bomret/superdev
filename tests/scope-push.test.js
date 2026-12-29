@@ -534,3 +534,12 @@ test('#base-not-on-remote: a base the remote has no branch of is named, never re
   assert.match(s.stdout, /the remote has no branch gone/);
   assert.strictEqual(remoteTip(f), foreign);
 });
+
+test('#deleted-elsewhere: a scope branch the remote held and holds no more is not put back.', () => {
+  const f = fixture();
+  assert.strictEqual(push(f).word, 'pushed');
+  git(['branch', '-q', '-D', BRANCH], f.origin);
+  const r = push(f);
+  assert.deepStrictEqual([r.status, r.word], [3, 'remote-gone'], r.out + r.err);
+  assert.strictEqual(remoteTip(f), null);
+});

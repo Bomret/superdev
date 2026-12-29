@@ -11,7 +11,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
 const { printable } = require('./printable.js');
-const { stillAt, recordConfirmed } = require('./push-record.js');
+const { stillAt, recordConfirmed, expectedTip } = require('./push-record.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -100,7 +100,7 @@ function verbPush(cwd, args) {
   };
 
   try {
-    judgeAndSend({ cwd, remote, base, branch, ref, local, send, byHand });
+    judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHand });
   } catch (e) {
     if (!e.noVerdict) throw e;
     // A local read a signal ended leaves no verdict on the remote tip (INV-0009), so nothing is pushed.
@@ -109,7 +109,7 @@ function verbPush(cwd, args) {
 }
 
 // Reads the remote tip of the scope branch and takes the push mode it decides.
-function judgeAndSend({ cwd, remote, base, branch, ref, local, send, byHand }) {
+function judgeAndSend({ cwd, root, remote, base, branch, ref, local, send, byHand }) {
   const shown = shownRemote(remote);
   // A call its bound ended carries no verdict (INV-0009), whatever stderr it left.
   const failed = (result, name) => (result === null || result.signal != null
@@ -119,6 +119,9 @@ function judgeAndSend({ cwd, remote, base, branch, ref, local, send, byHand }) {
   if (read.moved) return report('push-failed', ['the remote branch moved since it was read', byHand]);
   if ('failed' in read) return failed(read.failed, branch);
   const { tip } = read;
+  // A branch the remote held and holds no more is not put back.
+  const expected = !tip && expectedTip(root, branch);
+  if (expected) return report('remote-gone', [`the remote no longer has ${branch}, which it held at ${expected}; another machine may have landed or deleted it, so nothing was pushed`, byHand]);
   if (!tip || answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) {
     return send([], 'pushed');
   }

@@ -993,3 +993,47 @@ test('#no-skip: a branch the remote refused is no reason to skip the step\'s nex
   foreignCommit(f, BRANCH);
   for (const nth of ['first', 'second']) assert.deepStrictEqual(handover(f).lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], nth);
 });
+
+test('#slice-pushed-by-hand: a slice branch whose handover reached no remote is still this machine\'s own after the hand push and an amend.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  const slice = `slice/${SCOPE}/01`;
+  commitOn(f, slice, '01.md', BRANCH);
+  const away = handover(f, { env: gitShim(f, `if [ "$1" = ls-remote ]; then echo "fatal: unable to access 'x'" >&2; exit 128; fi`) });
+  assert.ok(away.lines.includes(`unreachable ${slice}`), away.out + away.err);
+  git(['push', '-q', 'origin', slice], f.repo);
+  git(['checkout', '-q', slice], f.repo);
+  git(['commit', '-q', '--amend', '-m', 'feat: reworded'], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  const r = handover(f, { final: true });
+  assert.ok(r.lines.includes(`overwritten ${slice}`), r.out + r.err);
+  assert.strictEqual(tip(f.origin, slice), tip(f.repo, slice));
+});
+
+test('#deleted-elsewhere: a branch the remote held and holds no more is not put back, whichever branch it is.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  const slice = `slice/${SCOPE}/01`;
+  commitOn(f, slice, '01.md', BRANCH);
+  assert.strictEqual(handover(f).status, 0);
+  for (const name of [BRANCH, INTEGRATION, slice]) git(['branch', '-q', '-D', name], f.origin);
+  const r = handover(f);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.deepStrictEqual(r.lines, [BRANCH, INTEGRATION, slice].map((n) => `remote-gone ${n}`), r.out);
+  assert.match(r.out, /may have landed or deleted it/, r.out);
+  for (const name of [BRANCH, INTEGRATION, slice]) assert.strictEqual(tip(f.origin, name), null, name);
+});
+
+test('#reopened-slice: a slice branch this machine deleted after its landing is pushed again once its row is open.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  const slice = `slice/${SCOPE}/01`;
+  commitOn(f, slice, '01.md', BRANCH);
+  assert.strictEqual(handover(f).status, 0);
+  rows(f, { '01': ['merged', land(f, slice)] });
+  assert.match(handover(f).out, new RegExp(`^deleted ${slice}$`, 'm'));
+  rows(f, { '01': 'in-progress' });
+  commitOn(f, slice, 'again.md', BRANCH);
+  const r = handover(f);
+  assert.ok(r.lines.includes(`pushed ${slice}`), r.out + r.err);
+});
