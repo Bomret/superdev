@@ -225,6 +225,15 @@ test('A run shipped or closed elsewhere is over, also where the host deleted its
   assert.deepStrictEqual(state(f), before);
 });
 
+test('A leftover branch of a landed slice that was never pushed by itself is no work of its own once the run shipped and its remote branches are gone.', () => {
+  const f = fixture();
+  git(['branch', `slice/${SCOPE}/01`, BRANCH], f.a);
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['push', '-q', 'origin', '--delete', BRANCH, S2], f.b);
+  const r = follow(f, publish(f.b));
+  assert.deepStrictEqual([r.status, r.lines], [3, ['over shipped', '  stage implementing here, shipped published']], r.err);
+});
+
 test('A run shipped elsewhere is diverged while this machine holds a commit it never pushed.', () => {
   const f = fixture();
   const sha = commit(f.scopetree, 'own.md');
@@ -495,6 +504,50 @@ test('A worktree whose move was cut off among its files is finished by the next 
   git(['checkout', '--', 'README.md'], f.scopetree);
   finishes(f, body);
 });
+
+// The environment of a call during which another session commits on `branch`: right after the ledger of stage `stage` was kept,
+// so between the verdict and the first branch move. Returns `{ env, sha }`, `sha` that commit.
+function commitMeanwhile(f, branch, stage) {
+  const sha = git(['commit-tree', '-p', branch, '-m', 'feat: meanwhile', `${branch}^{tree}`], f.a);
+  const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  const done = path.join(bin, 'done');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh
+if [ ! -e '${done}' ] && ls '${f.root}/ledger-${stage}-'* >/dev/null 2>&1; then
+  : > '${done}'
+  '${real}' -C '${f.a}' update-ref 'refs/heads/${branch}' ${sha}
+fi
+exec '${real}' "$@"
+`, { mode: 0o755 });
+  return { sha, env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } };
+}
+
+for (const [name, prepare] of [
+  ['a rewritten slice branch with its worktree', (f) => ({ branch: S2, stage: 'implementing', body: rewrite(f) })],
+  ['a rewritten slice branch with no worktree', (f) => {
+    git(['worktree', 'remove', f.slicetree], f.a);
+    return { branch: S2, stage: 'implementing', body: rewrite(f) };
+  }],
+  ['a branch whose worktree was left half moved', (f) => {
+    const body = land(f, { stage: ['merged'] });
+    follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
+    fs.writeFileSync(path.join(f.scopetree, '02-rest.md'), '02-');
+    return { branch: BRANCH, stage: 'merged', body };
+  }],
+]) {
+  test(`A commit made after the verdict stays on ${name}, and the next start names it as work of its own.`, () => {
+    const f = fixture();
+    const { branch, stage, body } = prepare(f);
+    const { env, sha } = commitMeanwhile(f, branch, stage);
+    const r = follow(f, body, ['--apply'], { env });
+    assert.deepStrictEqual([r.status, tip(f.a, branch)], [3, sha], r.out + r.err);
+    assert.match(r.out, new RegExp(`^blocked ${branch} `, 'm'));
+    const next = follow(f, body, ['--apply']);
+    assert.strictEqual(next.lines[0].split(' ')[0], 'diverged', next.out + next.err);
+    assert.ok(next.lines.includes(`  local ${branch} ${sha}`), next.out);
+  });
+}
 
 test('A switch cut off at the scopetree is finished by the next start where the replaced slice branch already holds the new scope tip.', () => {
   const f = fixture();

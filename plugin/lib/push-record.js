@@ -32,10 +32,9 @@ function knownTips(root, branch) {
   return Array.isArray(tips) ? tips : [];
 }
 
-// The last tip of `branch` the remote is confirmed to have held, or null.
-function confirmedTip(root, branch) {
-  const tip = objectOr(readRecord(root).confirmed)[branch];
-  return typeof tip === 'string' && /^[0-9a-f]{40,64}$/.test(tip) ? tip : null;
+// Each branch of the run to the last tip the remote is confirmed to have held of it.
+function confirmedTips(root) {
+  return new Map(Object.entries(objectOr(readRecord(root).confirmed)).filter(([, tip]) => typeof tip === 'string' && /^[0-9a-f]{40,64}$/.test(tip)));
 }
 
 // Writes the record `change` makes of the one that stands. The read and the write share one hold of the run's lock. A failed
@@ -55,4 +54,4 @@ function recordConfirmed(root, branch, tip) {
   } catch { /* the push or fetch it records has succeeded */ }
 }
 
-module.exports = { PUSH_RECORD, knownTips, confirmedTip, recordTips, recordConfirmed };
+module.exports = { PUSH_RECORD, knownTips, confirmedTips,recordTips, recordConfirmed };

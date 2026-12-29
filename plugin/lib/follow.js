@@ -30,7 +30,7 @@ const { answered, localTip, sharedBound, networkFailure } = require('./handover.
 const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
 const { isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
-const { knownTips, confirmedTip } = require('./push-record.js');
+const { knownTips, confirmedTips } = require('./push-record.js');
 const { hasRunState, readPublished, writeAdopted } = require('./run-state.js');
 const { readLock, lockJudge } = require('./run-lock.js');
 const { checkRun } = require('./run-check.js');
@@ -112,6 +112,7 @@ function compare(cwd, root, remote, ledger, published) {
   if (!later && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
+  const confirmed = confirmedTips(root);
   // Whether following loses no commit of the local branch. The remote holds it, or held it by a push or fetch of this machine
   // where it may be gone since: a slice branch rewritten elsewhere, and any branch of a shipped run. Only a slice branch is
   // ever replaced, so any other must also go forward to its own remote tip.
@@ -119,8 +120,9 @@ function compare(cwd, root, remote, ledger, published) {
     const isSlice = b.name.startsWith(`slice/${scope}/`);
     const forward = isSlice || shipped || !tips.has(b.name) || ancestor(cwd, b.tip, tips.get(b.name)) === true;
     if (forward && heldBy(cwd, b.tip, [...tips.values()])) return true;
-    const confirmed = isSlice || shipped ? confirmedTip(root, b.name) : null;
-    return confirmed !== null && ancestor(cwd, b.tip, confirmed) === true;
+    // A shipped run's landed slice may have reached the remote only inside another branch of the run.
+    const pushed = shipped ? [...confirmed.values()] : isSlice && confirmed.has(b.name) ? [confirmed.get(b.name)] : [];
+    return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true);
   };
   const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
   const pending = isPending(root);
