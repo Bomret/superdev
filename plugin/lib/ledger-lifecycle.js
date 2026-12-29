@@ -20,6 +20,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
 const { PUSH_RECORD } = require('./push-record.js');
+const { FETCH_PENDING } = require('./fetch-pending.js');
 const { clearSkip } = require('./handover-skip.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
@@ -57,12 +58,15 @@ const INIT_ENTRY_STAGES = ['planned', 'implementing'];
 // a ledger that cannot be moved puts the moved trace back and stops init, so both files stay in place —
 // and when the trace cannot go back either, init stops naming the stranded trace's path; a run that
 // recorded no trace rotates its ledger alone. The record of pushed slice tips goes first (ADR 0354): the new run's slice
-// branches reuse the names, and a tip the old run pushed is none the new run may replace. A record that cannot go stops init.
+// branches reuse the names, and a tip the old run pushed is none the new run may replace. The record of
+// a fetch still pending goes with it, because the new run has nothing to fetch. A record that cannot go stops init.
 function rotateFinishedLedger(root, stage, log) {
-  try {
-    fs.rmSync(path.join(root, PUSH_RECORD), { force: true });
-  } catch (e) {
-    fail(`cannot remove the ${stage} run's ${PUSH_RECORD} (${e.code}) — the ledger and its trace stay in place`);
+  for (const name of [PUSH_RECORD, FETCH_PENDING]) {
+    try {
+      fs.rmSync(path.join(root, name), { force: true });
+    } catch (e) {
+      fail(`cannot remove the ${stage} run's ${name} (${e.code}) — the ledger and its trace stay in place`);
+    }
   }
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '');
   let stem = `${stage}-${stamp}`;

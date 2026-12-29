@@ -6,9 +6,9 @@
 // row. Every branch is judged before the first is written, so a listing or fetch that did not succeed, a diverged branch,
 // and a local read a signal ended leave every local branch as it was. It prints `<outcome> <branch> <tip>` per branch:
 // `created`, `forwarded` (with its worktree), `current`, `ahead` (the local branch holds more), and `not-in-ledger` for a
-// listed slice branch no row names, which it does not fetch. A stop prints `diverged`, `missing`, `blocked`, or the network
-// outcome of `handover.js`, and exits 3. It writes branches, `<run-root>/pushed-tips.json`, and the removal of
-// `<run-root>/fetch-pending`, and no ledger row.
+// listed slice branch no row names, which it does not fetch. A stop prints `diverged`, `missing`, `moved` (the remote branch
+// was replaced during the call), `blocked`, or the network outcome of `handover.js`, and exits 3. It writes branches,
+// `<run-root>/pushed-tips.json`, and the removal of `<run-root>/fetch-pending`, and no ledger row.
 //
 // `--first-start` fetches and writes nothing and reads no ledger. It names each slice branch and the integration branch the
 // remote already holds under the scope's name as `taken`, with the command that deletes it, and exits 3, or prints

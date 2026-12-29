@@ -175,6 +175,37 @@ test('#pending: an adopt leaves the fetch pending, and a clean fetch-run ends th
   assert.ok(!fs.existsSync(path.join(m.root, 'fetch-pending')));
 });
 
+test('#pending-rotated: a fresh run over a closed ledger inherits no pending fetch.', () => {
+  const m = machineB(fixture());
+  fs.writeFileSync(path.join(m.root, 'ledger.md'), ledger(m).replace('**Stage:** implementing', '**Stage:** closed'));
+  const init = cli(m.b, ['init', BRANCH, 'implementing'], { input: JSON.stringify({ anchor: '#1', slices: [{ id: '01', issue: '#2', title: 't', type: 'behavior' }] }) });
+  assert.strictEqual(init.status, 0, init.stderr);
+  assert.ok(!fs.existsSync(path.join(m.root, 'fetch-pending')));
+});
+
+test('#moved: a branch replaced on the remote between the listing and the fetch stops the call, and no branch and no row changed.', () => {
+  const f = fixture();
+  const replacement = commitOn(f.a, 'replacement', 'other.md', { from: BRANCH });
+  git(['push', '-q', 'origin', 'replacement'], f.a);
+  // This clone holds the scope's branches in no form, so the listed tip can reach it by the fetch alone.
+  const m = machineB(f, { clone: ['--single-branch', '--branch', 'main'] });
+  const before = state(m);
+  // Each remote call starts this in place of git-upload-pack: the first serves the listing, and the second replaces the branch.
+  const wrapper = path.join(f.copy, 'upload-pack.sh');
+  const listing = path.join(f.copy, 'listing-served');
+  fs.writeFileSync(wrapper, `#!/bin/sh
+if [ -e '${listing}' ]; then git --git-dir='${f.origin}' update-ref 'refs/heads/${slice('02')}' ${replacement}; fi
+: > '${listing}'
+exec git upload-pack "$@"
+`, { mode: 0o755 });
+  git(['config', 'remote.origin.uploadpack', `'${wrapper}'`], m.b);
+  const r = fetchRun(m);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.strictEqual(r.lines[0], `moved ${slice('02')}`, r.out);
+  unchanged(m, before);
+  assert.ok(fs.existsSync(path.join(m.root, 'fetch-pending')));
+});
+
 test('#integration: the integration branch of the run comes with its scope branch.', () => {
   const f = fixture();
   const batch = commitOn(f.a, INTEGRATION, 'batch.md', { from: BRANCH });
@@ -197,7 +228,9 @@ test('#not-in-ledger: a slice branch no row names, one that forms no slice id, a
   assert.strictEqual(r.status, 0, r.out + r.err);
   assert.deepStrictEqual(r.lines.filter((l) => l.startsWith('not-in-ledger ')).sort(), [slice('-x'), slice('99'), slice('sub/nested')].map((n) => `not-in-ledger ${n} ${at}`));
   assert.deepStrictEqual(branches(m.b).map((l) => l.split(' ')[0]), [BRANCH, slice('02')]);
-  assert.deepStrictEqual(calls(fake.log).filter((c) => /-x|nested|99|-too/.test(c)), []);
+  // A commit id can hold the digits 99, so the ids are cut out before the names are looked for.
+  const named = calls(fake.log).map((c) => c.replace(/[0-9a-f]{40,64}/g, '<id>'));
+  assert.deepStrictEqual(named.filter((c) => /-x|nested|99|-too/.test(c)), []);
 });
 
 // Machine B with the run fetched once, then machine A going one commit further on the scope branch and on slice 02.
