@@ -1912,3 +1912,31 @@ test('init and slice: a refusal quoting a slice id or status from the store prin
   clean(call(['init', 'feat/printed', 'planned'], slices(['0\u009b1', 'x\u001b[31my'])), 'slice 01 has unknown status "xy"');
   clean(call(['slice', '9\u009b\u200b9', 'merged', ...R]), 'no slice row with id "99"');
 });
+
+test('status: store and ledger text prints no control or invisible character, and each row stays whole.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-selftest-printed-'));
+  made.push(repo);
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  fs.mkdirSync(root, { recursive: true });
+  const bullets = ['Degraded', 'Unresolved', 'Deferred', 'Related', 'Minors'].map((h) => `**${h}:**\n- ${h}${EVIL} [x]\n`).join('');
+  fs.writeFileSync(path.join(root, 'ledger.md'),
+    `# Ledger — demo\n\n**Stage:** implementing${EVIL}\n**Step:** review${EVIL}\n**Deploy:** prod${EVIL} deployed\n${bullets}\n` +
+    '| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n' +
+    `| 0${EVIL}1 | #2 | ti${EVIL}tle [y] | behavior | — | blocked |  |\n`, 'utf8');
+  const logged = [];
+  console.log = (s) => logged.push(String(s));
+  try {
+    run(['status'], repo, '');
+  } finally {
+    console.log = origOnly;
+  }
+  const out = logged.join('\n');
+  assert.ok(!/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b]/.test(out), JSON.stringify(out));
+  assert.ok(out.includes('| demo | implementing, step: review | 1 |'), out);
+  assert.ok(out.includes('| demo | blocked | 01 title \\[y\\] |'), out);
+  for (const h of ['degraded', 'unresolved', 'deferred', 'related', 'minors']) {
+    assert.ok(out.includes(`| demo | ${h} | ${h[0].toUpperCase()}${h.slice(1)} [x] |`), out);
+  }
+  assert.ok(out.includes('| demo | deploy | prod deployed |'), out);
+});

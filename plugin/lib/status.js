@@ -10,6 +10,7 @@ const { fail } = require('./refusal.js');
 const { scanRunRoots } = require('./run-roots.js');
 const { classifyStagedEntry } = require('./kb-staged-page.js');
 const { STAMP_NAME, isFullSha, writeStamp } = require('./kb-merge-stamp.js');
+const { printable } = require('./printable.js');
 
 // Staged knowledge-base pages wait under .superdev/kb-pending/<scope>/ until /superdev:publish-kb sends
 // them (ADR 0023). Nothing else in the chain reports them, and the safe failure this design chose — a
@@ -60,18 +61,19 @@ function stagedPageCounts(cwd) {
 }
 
 // The report is markdown. A name read off disk or out of a ledger row is escaped, so a `|` keeps its table
-// row whole and a `_` or `*` prints as itself; a file name prints as code.
+// row whole and a `_` or `*` prints as itself; a file name prints as code. All three forms filter their text through
+// `printable` (INV-0216), before any escaping, which would otherwise split an escape sequence the filter strips.
 function esc(text) {
-  return String(text).replace(/[\\`*_[\]<>|]/g, '\\$&');
+  return printable(text).replace(/[\\`*_[\]<>|]/g, '\\$&');
 }
 
 // A note's detail keeps its markdown, so only a `|` is escaped, to keep the row whole.
 function cell(text) {
-  return String(text).replace(/\|/g, '\\|');
+  return printable(text).replace(/\|/g, '\\|');
 }
 
 function code(names) {
-  return names.map((n) => `\`${n}\``).join(', ');
+  return names.map((n) => `\`${printable(n)}\``).join(', ');
 }
 
 function pendingLine(scope, pages) {
