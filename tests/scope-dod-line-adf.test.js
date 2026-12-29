@@ -130,3 +130,37 @@ test('A note with inline code and a note with an odd number of backticks produce
     assert.deepStrictEqual(codes, want, note);
   }
 });
+
+test('A tag that Jira turned into a card is read as its issue key, and a criterion pairs whether it holds the key or the card\'s URL.', () => {
+  const url = 'https://acme.atlassian.net/browse/PROJ-7';
+  const tagged = dod(p('[ ] the widget renders — ', card('https://acme.atlassian.net/browse/PROJ-12')));
+  const r = tick(tagged, 'the widget renders', { extra: ['--tag-file', writeFile('PROJ-12')] });
+  assert.ok(r.ok, r.err);
+  assert.deepStrictEqual(r.doc, dod(p('[ ] the widget renders — '.replace('[ ]', '[x]'), card('https://acme.atlassian.net/browse/PROJ-12'), ' — met: seen')));
+  for (const [criterion, content] of [
+    [`fixes PROJ-7 for good`, ['[ ] fixes ', card(url), ' for good']],
+    [`fixes ${url} for good`, ['[ ] fixes PROJ-7 for good']],
+    [`fixes ${url} for good`, ['[ ] fixes ', card(url), ' for good']],
+  ]) {
+    const hit = tick(dod(p(...content)), criterion);
+    assert.ok(hit.ok, `${criterion}: ${hit.err}`);
+  }
+  const prefix = call(['dod-line', '--adf', '--checkout', checkout, '--prefix-file', writeFile(`fixes ${url}`), '--verdict', 'met', '--note-file', writeFile('n')],
+    JSON.stringify(dod(p('[ ] fixes PROJ-7 for good'))));
+  assert.ok(prefix.ok, prefix.err);
+  // A URL that goes on past the key is no issue link.
+  const query = tick(dod(p('[ ] see ', card(`${url}?focus=1`))), 'see PROJ-7');
+  assert.ok(!query.ok, query.out);
+});
+
+test('dod compare pairs an anchor criterion holding a /browse URL with a dod.md criterion holding the key.', () => {
+  const root = fs.mkdtempSync(path.join(fileDir, 'root-'));
+  fs.writeFileSync(path.join(root, 'dod.md'), '- [x] fixes PROJ-7 for good — scope — met: e\n');
+  const r = call(
+    ['dod', 'compare', '--root', root, '--component', 'API', '--slices-file', writeFile('#1 API\n')],
+    '## Definition of Done\n\n- [ ] fixes https://acme.atlassian.net/browse/PROJ-7 for good — scope\n',
+  );
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /^differs\t/);
+  assert.strictEqual(r.out.split('\n').length, 1, r.out);
+});

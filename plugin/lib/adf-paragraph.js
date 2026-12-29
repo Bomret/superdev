@@ -44,14 +44,18 @@ function sectionNodes(nodes, title) {
   return null;
 }
 
+// `text` with every URL that ends in `/browse/<key>` written as the issue key, so the two read as one. Punctuation that
+// closes a sentence after the URL stays.
+const issueKeys = (text) => text.replace(/https?:\/\/[^\s<>"'()[\]`]+/g, (url) => url.replace(/^.*\/browse\/([A-Z][A-Z0-9_]*-\d+)([.,;:!]*)$/, '$1$2'));
+
 const string = (value) => (typeof value === 'string' ? value : '');
 const isCode = (node) => (node.marks || []).some((mark) => mark?.type === 'code');
 
-// One inline node's text: a text node's string, in backticks where it is code, a card's URL, a `hardBreak` as a line
-// end, and any other node's `text` attribute or nothing.
+// One inline node's text: a text node's string, in backticks where it is code, a card's URL or issue key, a `hardBreak`
+// as a line end, and any other node's `text` attribute or nothing.
 function inlineText(node) {
   if (node?.type === 'text') return isCode(node) ? `\`${string(node.text)}\`` : string(node.text);
-  if (node?.type === 'inlineCard') return string(node.attrs?.url);
+  if (node?.type === 'inlineCard') return issueKeys(string(node.attrs?.url));
   if (node?.type === 'hardBreak') return '\n';
   return string(node?.attrs?.text);
 }
@@ -114,4 +118,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange };
+module.exports = { issueKeys, parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange };

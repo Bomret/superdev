@@ -10,7 +10,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
-const { parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
+const { issueKeys, parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -226,8 +226,14 @@ function nearestLine(lines, wanted) {
 // `component`, given, the run's own Repository component, under which `scope` and `scope (<component>)` count as one
 // tag, and so do `docs` and `docs (<component>)`.
 function pickLine(lines, masked, lo, hi, match, tagMatch) {
+  // A `/browse/<key>` URL equals its key. A prefix that ends inside such a URL is compared as written too.
   const wanted = collapseWhitespace(match.text);
-  const fits = (criterion) => (match.prefix ? collapseWhitespace(criterion).startsWith(wanted) : collapseWhitespace(criterion) === wanted);
+  const fits = (criterion) => {
+    const text = collapseWhitespace(criterion);
+    return match.prefix
+      ? text.startsWith(wanted) || issueKeys(text).startsWith(issueKeys(wanted))
+      : issueKeys(text) === issueKeys(wanted);
+  };
   const ownTag = (tag) => {
     const t = collapseWhitespace(tag);
     const m = QUALIFIED_TAG_RE.exec(t);
