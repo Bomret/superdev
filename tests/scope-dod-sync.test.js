@@ -85,6 +85,12 @@ test('A dod.md line with an empty note counts as not judged, so no tick is writt
   assert.strictEqual(r.stderr, 'dod-sync: judged on the anchor alone\t02\ttwo\ndod-sync: nothing to write\n');
 });
 
+test('A report line carries no control character from the tag.', () => {
+  const r = sync(body('- [ ] one — 01'), ['- [x] one — 01 — met: a', '- [x] two — scope (\u001b[31mred) — met: b'], '--component', 'web');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stderr, 'dod-sync: no anchor line\tscope (red)\ttwo\n');
+});
+
 test('A second call on the first call\'s output, and a box that differs over one verdict, exit 3 with nothing on stdout.', () => {
   const dod = ['- [x] one — 01 — met: a', '- [ ] two — 02'];
   const first = sync(body('- [ ] one — 01', '- [ ] two — 02'), dod);

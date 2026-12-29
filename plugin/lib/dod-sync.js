@@ -50,7 +50,7 @@ function prepareDodSync(args) {
     const { partner, ambiguous } = pairCriteria(dod, anchor, component);
     const reports = [];
     // Anchor text is store data: printed as one line with no control character (INV-0216).
-    const report = (what, c) => reports.push(`dod-sync: ${what}\t${c.tag}\t${printable(collapseWhitespace(c.label))}\n`);
+    const report = (what, c) => reports.push(`dod-sync: ${what}\t${printable(c.tag)}\t${printable(collapseWhitespace(c.label))}\n`);
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     const textOf = (c) => c.key.split('\u0000')[0];
