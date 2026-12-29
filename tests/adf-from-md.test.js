@@ -9,6 +9,7 @@ const assert = require('node:assert');
 const { call } = require('./scope-setup');
 const { timePair } = require('./linear-time');
 const { markdownToAdf } = require('../plugin/lib/adf-from-md.js');
+const { link, node, p, text: t } = require('./adf-nodes');
 
 const INLINE = ['text', 'hardBreak'];
 const NESTED = ['paragraph', 'bulletList', 'orderedList', 'codeBlock'];
@@ -51,12 +52,8 @@ function convert(markdown) {
   return doc;
 }
 
-const t = (text, ...marks) => (marks.length ? { type: 'text', text, marks: marks.map((m) => (typeof m === 'string' ? { type: m } : m)) } : { type: 'text', text });
-const p = (...content) => (content.length ? { type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? t(c) : c)) } : { type: 'paragraph' });
-const node = (type, ...content) => ({ type, content });
 const li = (...content) => node('listItem', ...content);
 const body = (markdown) => convert(markdown).content;
-const link = (href) => ({ type: 'link', attrs: { href } });
 const textOf = (n) => (n.type === 'text' ? n.text : n.type === 'hardBreak' ? '\n' : (n.content || []).map(textOf).join(''));
 
 test('Headings, paragraphs, rules, quotes, and fenced code with its language become their nodes.', () => {

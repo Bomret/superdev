@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { withOpenStdin } = require('./spawn-verdict');
+const { br, card, dodDoc: adfDoc, heading, node, p, text } = require('./adf-nodes');
 
 const scope = require.resolve('../plugin/scripts/scope.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-dod-sync-'));
@@ -172,13 +173,6 @@ test('dod compare, dod-sync, and route give the same pairs for the same input wi
   }
 });
 
-const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
-const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
-const node = (type, ...content) => ({ type, content });
-const heading = (level, t) => ({ type: 'heading', attrs: { level }, content: [text(t)] });
-const card = (url) => ({ type: 'inlineCard', attrs: { url } });
-const br = { type: 'hardBreak' };
-const adfDoc = (...content) => ({ type: 'doc', version: 1, content: [heading(2, 'Definition of Done'), ...content] });
 const syncAdf = (document, dodLines, ...flags) => sync(JSON.stringify(document), dodLines, '--adf', ...flags);
 
 test('With --adf, several differing lines are rewritten in one call and every other node is deep-equal.', () => {

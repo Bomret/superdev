@@ -5,9 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { issueKeys, paragraphLines, replaceRange, sectionNodes } = require('../plugin/lib/adf-paragraph.js');
-
-const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
-const p = (...content) => ({ type: 'paragraph', content });
+const { heading, p, text } = require('./adf-nodes');
 
 test('A paragraph reads as its lines: code in backticks, a card as its key or URL, other nodes as their text or nothing.', () => {
   const paragraph = p(
@@ -47,7 +45,6 @@ test('An edit that would cut a card, a mention, or a code node apart is refused.
 });
 
 test('A section ends at the next sibling heading of the same or a higher level.', () => {
-  const heading = (level, t) => ({ type: 'heading', attrs: { level }, content: [text(t)] });
   const a = p(text('a'));
   const b = p(text('b'));
   const panel = { type: 'panel', content: [heading(2, 'Inner'), b] };

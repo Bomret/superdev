@@ -11,15 +11,9 @@ const { adfToMarkdown } = require('../plugin/lib/adf-to-md.js');
 const { readCriterionLine, pairCriteria } = require('../plugin/lib/dod-compare.js');
 const { parseDodLineReadings, DOD_LINE_RE } = require('../plugin/lib/dod-line.js');
 const { maskFencedLines } = require('../plugin/lib/md-sections.js');
+const { br, card, doc, link, node, p, text: t } = require('./adf-nodes');
 
-const t = (text, ...marks) => (marks.length ? { type: 'text', text, marks: marks.map((m) => (typeof m === 'string' ? { type: m } : m)) } : { type: 'text', text });
 const inline = (c) => (typeof c === 'string' ? t(c) : c);
-const p = (...content) => ({ type: 'paragraph', content: content.map(inline) });
-const node = (type, ...content) => ({ type, content });
-const br = { type: 'hardBreak' };
-const card = (url) => ({ type: 'inlineCard', attrs: { url } });
-const link = (href) => ({ type: 'link', attrs: { href } });
-const doc = (...content) => ({ type: 'doc', version: 1, content });
 
 function print(...content) {
   const r = call(['adf', 'to-md'], JSON.stringify(doc(...content)));

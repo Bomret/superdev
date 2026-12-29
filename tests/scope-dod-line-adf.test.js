@@ -12,6 +12,7 @@ const { execFileSync } = require('node:child_process');
 require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { call, scopePath } = require('./scope-setup');
+const { br, card, doc, dodDoc: dod, heading, node, p, text } = require('./adf-nodes');
 
 const fileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-adf-'));
 after(() => fs.rmSync(fileDir, { recursive: true, force: true }));
@@ -23,12 +24,6 @@ const writeFile = (text) => {
 };
 
 const checkout = path.join(__dirname, '..');
-const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
-const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
-const node = (type, ...content) => ({ type, content });
-const heading = (level, t) => ({ type: 'heading', attrs: { level }, content: [text(t)] });
-const doc = (...content) => ({ type: 'doc', version: 1, content });
-const dod = (...content) => doc(heading(2, 'Definition of Done'), ...content);
 
 function tick(document, criterion, { note = 'seen', verdict = 'met', extra = [] } = {}) {
   const r = call(
@@ -49,8 +44,6 @@ test('A tick on a description with a mention, a panel, a table, and an unknown n
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(r.doc, dod(...others(), p('[x] the widget renders — 01', ' — met: seen'), p('[ ] the gadget spins — 02')));
 });
-
-const card = (url) => ({ type: 'inlineCard', attrs: { url } });
 
 test('A criterion holding inline code, a card, a link, or bold text is found by its text, and those nodes survive the tick.', () => {
   const linked = { type: 'text', text: 'the docs', marks: [{ type: 'link', attrs: { href: 'https://example.test/d' } }] };
@@ -79,7 +72,6 @@ test('A criterion in a list item, a panel, and one of several lines of a paragra
     assert.ok(r.ok, r.err);
     assert.strictEqual(JSON.stringify(r.doc).includes('[x] the widget renders'), true, r.out);
   }
-  const br = { type: 'hardBreak' };
   const r = tick(dod(p('[ ] first', br, '[ ] second — 01', br, '[ ] third')), 'second');
   assert.ok(r.ok, r.err);
   assert.deepStrictEqual(r.doc, dod(p('[ ] first', br, '[x] second — 01', ' — met: seen', br, '[ ] third')));
