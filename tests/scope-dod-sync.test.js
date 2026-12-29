@@ -80,3 +80,21 @@ test('A second call on the first call\'s output, and a box that differs over one
     assert.strictEqual(r.stderr, 'dod-sync: nothing to write\n');
   }
 });
+
+test('With a component, lines of another component are byte-identical, unreported, and never a refusal, and the tag must match.', () => {
+  const anchor = body(
+    '- [ ] Reachable: it answers — scope (web)',
+    '- [ ] Reachable: it answers — scope (api)',
+    '- [x] theirs — scope (api) — met: api',
+    '- [x]   their slice — #9 — met: api  ',
+    '- [ ] moved tag — #7'
+  );
+  const r = sync(anchor, ['- [x] Reachable: it answers — scope — met: a', '- [x] moved tag — #5 — met: b'], '--component', 'web');
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, anchor.replace('- [ ] Reachable: it answers — scope (web)', '- [x] Reachable: it answers — scope (web) — met: a'));
+  assert.strictEqual(r.stderr, 'dod-sync: no anchor line\t#5\tmoved tag\n');
+  // A judged line of this component that dod.md does not hold is named.
+  const own = sync(body('- [x] extra — scope (web) — met: x', '- [x] more — #5 — met: y'), ['- [ ] kept — #5'], '--component', 'web');
+  assert.strictEqual(own.status, 3, own.stderr);
+  assert.match(own.stderr, /judged on the anchor alone\tscope\textra\n.*judged on the anchor alone\t#5\tmore\n/);
+});

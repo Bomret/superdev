@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
+const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { splitLines } = require('./ledger.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { printable } = require('./printable.js');
@@ -31,11 +31,16 @@ function prepareDodSync(args) {
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     const textOf = (c) => c.key.split('\u0000')[0];
     const dodTexts = new Set(dod.map(textOf));
+    const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
+    const ownRefs = new Set(dod.flatMap(refsOf));
+    // Another repository's line on a shared anchor: a qualifier plainTag left, or slice refs none of which dod.md carries.
+    const foreign = (c) => component !== undefined
+      && (QUALIFIED_TAG_RE.test(c.tag) || (refsOf(c).length > 0 && !refsOf(c).some((r) => ownRefs.has(r))));
     for (const a of anchor) {
       const d = partner.get(a);
       // An ambiguous line whose text dod.md holds is already named there.
       const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && dodTexts.has(textOf(a)));
-      if (alone && a.verdict !== 'none') report('judged on the anchor alone', a);
+      if (alone && a.verdict !== 'none' && !foreign(a)) report('judged on the anchor alone', a);
     }
     let written = false;
     for (const [a, d] of partner) {
