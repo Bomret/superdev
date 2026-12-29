@@ -1218,7 +1218,28 @@ test('an earlier pushed tip of a landed slice is no loss where the slice was reb
   for (const kind of ['slice-tracking', 'slice-remote']) assert.deepStrictEqual(find(r, kind, '/02').slice(2), [pushed, `held-by ${BRANCH}`], r.out);
 });
 
-// A commit on the integration branch in a tree of its own: `change` runs there, and the branch's new tip is pushed.
+test('an earlier pushed tip of a landed slice whose merge commit holds work of its own is marked as a loss, also where the landing took each ordinary commit', () => {
+  const f = handedOver();
+  const tree = path.join(f.root, 'slicetrees', '02');
+  const own = f.tip(`slice/${SCOPE}/02`);
+  const base = f.tip(BRANCH);
+  // The pushed tip is a merge that adds a file neither parent has. The slice then lands rebased, without that merge.
+  const added = commit(tree, 'only-in-the-merge.md', 'm\n', 'feat: only in the merge');
+  const pushed = git(['commit-tree', `${added}^{tree}`, '-p', own, '-p', base, '-m', 'chore: merge the scope branch'], f.repo);
+  git(['reset', '-q', '--hard', pushed], tree);
+  git(['push', '-q', 'origin', `slice/${SCOPE}/02`], f.repo);
+  const landed = git(['commit-tree', `${own}^{tree}`, '-p', base, '-m', 'feat: slice 02, rebased'], f.repo);
+  git(['update-ref', `refs/heads/${BRANCH}`, landed], f.repo);
+  git(['reset', '-q', '--hard', landed], tree);
+  fs.appendFileSync(path.join(f.root, 'ledger.md'), `\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 02 | #2 | t | behavior | — | merged | ${base}..${landed} |\n`);
+  fs.writeFileSync(path.join(f.root, 'pushed-tips.json'), JSON.stringify({ [`slice/${SCOPE}/02`]: [pushed] }));
+  const r = inv(f);
+  assert.deepStrictEqual(find(r, 'slice-branch', '/02').slice(2), [landed, `held-by ${BRANCH}`], r.out);
+  const { length } = git(['rev-list', `main..${pushed}`], f.repo).split('\n');
+  for (const kind of ['slice-tracking', 'slice-remote']) assert.deepStrictEqual(find(r, kind, '/02').slice(2), [pushed, `uncontained ${length}`, 'loss'], r.out);
+});
+
+// A commit on the integration branch in a tree of its own:`change` runs there, and the branch's new tip is pushed.
 function onIntegration(f, change) {
   const tree = path.join(f.copy, 'integration-tree');
   git(['worktree', 'add', '-q', tree, INTEGRATION], f.repo);
