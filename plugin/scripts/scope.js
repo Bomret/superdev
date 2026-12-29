@@ -24,6 +24,7 @@ const path = require('path');
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
 const { fail } = require('../lib/refusal.js');
+const { printableLines } = require('../lib/printable.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
 const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
@@ -755,10 +756,11 @@ function main() {
   // `dod-line --root` reads the run's dod.md, never stdin.
   const dodLineRoot = argv[0] === 'dod-line' && argv.includes('--root');
   const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineRoot) || isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
-  // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
+  // A refusal prints its message and exits nonzero; any other error is a bug and propagates. The message may quote store,
+  // ledger, host, or caller text, so it prints through `printableLines` (INV-0216).
   const settle = (e) => {
     if (e.isRefusal) {
-      process.stderr.write(e.message + '\n');
+      process.stderr.write(printableLines(e.message) + '\n');
       process.exit(e.exitCode || 1);
     }
     throw e;

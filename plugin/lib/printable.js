@@ -13,4 +13,7 @@ const printable = (v) =>
     // characters. The tag block and the supplementary selectors are astral, so the class needs the `u` flag.
     .replace(/\p{Default_Ignorable_Code_Point}/gu, '');
 
-module.exports = { printable };
+// `printable` for a text of several lines: each line break and tab stays, and what stands between them is filtered.
+const printableLines = (v) => String(v ?? '').split(/([\n\t])/).map((part, i) => (i % 2 ? part : printable(part))).join('');
+
+module.exports = { printable, printableLines };

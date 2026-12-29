@@ -5,6 +5,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { printable } = require('../plugin/lib/printable.js');
 const { timePair } = require('./linear-time');
 
@@ -86,4 +88,11 @@ test('null and undefined read as an empty string, and a number as its text', () 
   assert.strictEqual(printable(null), '');
   assert.strictEqual(printable(undefined), '');
   assert.strictEqual(printable(42), '42');
+});
+
+test('a scope.js refusal keeps its line breaks and tabs and prints no escape sequence', () => {
+  const scope = path.join(__dirname, '..', 'plugin', 'scripts', 'scope.js');
+  const r = spawnSync(process.execPath, [scope, 'branch', 'delete', 'a\tb\nc\u001b[31md'], { encoding: 'utf8' });
+  assert.strictEqual(r.status, 1);
+  assert.strictEqual(r.stderr, 'branch delete: unrecognized argument "a\tb\ncd"\n');
 });
