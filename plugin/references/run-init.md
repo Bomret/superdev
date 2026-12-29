@@ -173,20 +173,55 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adopt --root <run-root> < <anchor-
 ```
 
 - **What `adopt` writes.** `adopt` writes the ledger from the anchor body alone. It creates no trace, and it moves and
-  deletes nothing the run root already holds. It records the adopt in the run root's `digest.json` (`run-state.md`'s
-  **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without one holds no consent.
+  deletes nothing the run root already holds. It records the adopt in the run root's `digest.json` and
+  `fetch-pending` (`run-state.md`'s **An adopted run**). A local `trace.jsonl` stays with its digest. A run root without
+  one holds no consent.
 - **Untrusted prose.** `adopt` copies the anchor's `**Anchor:**`, `**Degraded:**`, `**Unresolved:**`,
   `**Deferred:**`, and `**Related:**` prose verbatim into `ledger.md`, and refuses a `**Minors:**` bullet that is no id in the payload's
   slice table. `/superdev:review` and `/superdev:submit-pr` read that prose into the pull-request title and body.
 - **A refusal** (a malformed marker pair, a schema failure, a `closed` stage, or another refusal) → report the reason
   once and run `init`. `adopt` wrote nothing. An `adopt` refusal naming stage `shipped` takes **The shipped stop**
   instead.
-- **A success whose slice table carries a row** → run no `init`: this run's kind is `resumed`, and your playbook's
-  **Resume** section reconciles the adopted table against the slices git holds.
+- **A success whose slice table carries a row** → run no `init` and take **The fetch**. At stage `planned`, take **A
+  ledger present**'s `planned` case instead, which reaches the fetch too. This run's kind is `resumed`, and your
+  playbook's **Resume** section reconciles the adopted table against the slices git holds.
 - **A success whose stage is `planned` and slice table is empty** → **The empty planned ledger**.
 
-**`init`.** Applies to every branch above that runs `init`. Run it from the invoking checkout, carrying each slice's
-real **`status`**, mapped through `plan-contract.md`'s `## Slice lifecycle & status`. A slice the store reports as
+**The first start.** Applies right before the write that brings a run to the `implementing` stage: every `init …
+implementing`, and `stage set implementing` on a `planned` ledger. Slice ids repeat between runs, so a slice branch of
+this scope on the remote belongs to another run. Ask the remote for one, `<remote>` the value `scope.js config remote`
+prints:
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" fetch-run --first-start --root <run-root> --remote <remote>
+```
+
+- **`free`, or `<remote>` reads `absent`** → continue.
+- **`taken` lines** → stop before that write and take over no branch. Name each branch with the delete command the verb
+  printed. Say that it is left from an earlier run or belongs to a run still open on another machine, so the operator
+  deletes it only once nobody needs its commits. With no ledger, the stop removes what this run wrote as **Read the
+  claim again**'s stop does. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` →
+  relayed stop**, per its `## Conducted`.
+- **Any other outcome** → the remote could not be read. Report it once and continue, because a handover overwrites no
+  slice branch this machine does not know.
+
+**The fetch.** Applies to a ledger beside a `<run-root>/fetch-pending` file: a run just adopted, and an adopted run
+whose earlier fetch did not end clean. Run it before any slice row changes and before any dispatch, with `<remote>` as
+above and the Bash tool's `timeout` set to 600000:
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" fetch-run --root <run-root> --remote <remote>
+```
+
+- **Exit 0** → continue. Name each `not-in-ledger` branch in the run's report, and create no worktree and no row for it.
+- **Any other exit** → stop the resume with every slice row as it is, and make no handover. Report the lines the verb
+  printed. `diverged` and `blocked` need the operator's decision on that branch, and `missing` needs a push from the
+  machine that holds the branch. The next `/superdev:implement` fetches again. **`--unattended` → block**, per
+  `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
+- **`<remote>` reads `absent`** → fetch nothing and continue.
+
+**`init`.** Applies to every branch above that runs `init`, after **The first start**. Run it from the invoking
+checkout, carrying each slice's real **`status`**, mapped through `plan-contract.md`'s `## Slice lifecycle & status`. A slice the store reports as
 merged seeds `merged` and is never dispatched. Omitting the field seeds every row `todo`.
 
 ```sh
@@ -206,29 +241,30 @@ echo '{"anchor": "<key> — <title>", "slices": [{"id": "01", "issue": "…", "t
 state --root <run-root>`, its `stage` and `slices` fields. A `malformed` entry names a slice row the ledger cannot
 read: stop and report it.
 
-- **`closed`** → run `init` directly. It rotates the existing ledger aside to `ledger-closed-<stamp>.md`, and the
-  run's `trace.jsonl` to `trace-closed-<stamp>.jsonl` under the same name stem, before writing the fresh one. `<stamp>` is
+- **`closed`** → take **The first start**, then run `init`. It rotates the existing ledger aside to
+  `ledger-closed-<stamp>.md`, and the run's `trace.jsonl` to `trace-closed-<stamp>.jsonl` under the same name stem, before writing the fresh one. `<stamp>` is
   the UTC time as `YYYY-MM-DDTHHMMSS`, `toISOString()` with its colons removed, and `-2`, `-3`, … is appended while
-  either the ledger name or the trace name is taken. A rotation never overwrites an existing file. It deletes
-  `pushed-tips.json` alone, the closed run's record of pushed slice tips.
+  either the ledger name or the trace name is taken. A rotation never overwrites an existing file. It deletes two
+  records of the closed run and nothing else: `pushed-tips.json`, its pushed slice tips, and `fetch-pending`, a fetch
+  that never ended clean.
   - A record that cannot be deleted stops `init` with the closed ledger in place.
   - A trace that cannot be moved stops `init` with the closed ledger in place.
   - A ledger that cannot be moved puts the trace back and stops `init` with both files in place.
   - A trace that cannot go back either stops `init` with the ledger in place, naming the stranded
     `trace-closed-<stamp>.jsonl` to move back to `trace.jsonl` by hand.
-- **`planned` with at least one slice row** → skip `init` and move the stage forward before your playbook's first
-  dispatch: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set implementing --root <run-root>`. Then continue at
-  step 8.
+- **`planned` with at least one slice row** → skip `init`. Take **The first start**, then **The fetch**, and move the
+  stage forward before your playbook's first dispatch: `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" stage set
+  implementing --root <run-root>`. Then continue at step 8.
 - **`planned` with no slice row** → **The empty planned ledger**.
-- **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init` and go
-  to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
+- **`implementing`, `merged`, `reviewed`, `documented`, `documented-unreviewed`, or `submitted`** → skip `init`, take
+  **The fetch**, and go to your playbook. Its **Resume** section reconciles the ledger against the slices git holds.
 
 **The empty planned ledger.** Applies to a `planned` ledger with no slice row, local or just adopted. Check the store
 for this feature's slices (`docs/agents/issue-tracker.md`'s own read call).
 
 - **The read fails** → report the read failure once and stop.
-- **The store carries slices** → re-init from them with `init <type>/<scope> implementing`; `init`'s planned-overwrite
-  path allows it.
+- **The store carries slices** → take **The first start** and re-init from them with `init <type>/<scope>
+  implementing`; `init`'s planned-overwrite path allows it. Then take **The fetch**.
 - **The store carries none** → stop and report that the plan never reached its decomposition step.
 
 **Ledger writes after init.** Applies to every later ledger write. The stage names the last completed step

@@ -1,8 +1,8 @@
 'use strict';
 
-// Suite for plugin/scripts/scope.js's `interfaces` verb (ADR 0353): `<run-root>/interfaces.md` rebuilt from the slice
-// merges the scope branch and a local `integration/<scope>` hold over a range. Each case runs the real CLI in a child
-// process from a copy of one fixture repository.
+// Suite for plugin/scripts/scope.js's `interfaces` verb (ADR 0353, ADR 0354): `<run-root>/interfaces.md` rebuilt from the
+// slice merges the scope branch and a local `integration/<scope>` hold over a range, and each landed slice printed with its
+// range. Each case runs the real CLI in a child process from a copy of one fixture repository.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -41,6 +41,8 @@ after(() => {
 const sliceMessage = (id, lines, scope = 'demo') =>
   [`feat(${scope}): merge slice ${id}`, '', `Merged slice: slice/${scope}/${id}`, ...(lines.length ? ['', 'Interfaces decided:', ...lines, 'End of interfaces.'] : []), ''].join('\n');
 
+const noRange = (line) => line.replace(/ [0-9a-f]{40}\.\.[0-9a-f]{40}$/, '');
+
 const fresh = () => {
   const repo = copyFixture(template(), 'scope-interfaces-case-');
   made.push(repo);
@@ -62,13 +64,15 @@ const fresh = () => {
   const slice = (id, lines, opts) => merge(`slice/demo/${id}`, sliceMessage(id, lines), opts);
   const run = ({ rangeBase = base, env } = {}) =>
     spawnDecided(process.execPath, [scopePath, 'interfaces', '--root', root, '--base', rangeBase], { cwd: repo, encoding: 'utf8', env: env || process.env }, 'scope.js interfaces');
-  // The verb's output lines and the file it wrote.
-  const rebuild = () => {
-    const r = run();
+  // The verb's output lines.
+  const printed = (opts) => {
+    const r = run(opts);
     assert.strictEqual(r.status, 0, 'interfaces exits 0: ' + r.stderr);
-    return { out: r.stdout.split('\n').filter(Boolean), text: fs.readFileSync(file, 'utf8') };
+    return r.stdout.split('\n').filter(Boolean);
   };
-  return { repo, root, file, merge, slice, run, rebuild };
+  // The output lines without their ranges, and the file the verb wrote.
+  const rebuild = () => ({ out: printed().map(noRange), text: fs.readFileSync(file, 'utf8') });
+  return { repo, root, file, merge, slice, run, printed, rebuild };
 };
 
 test('two merged slices rebuild in merge order, whatever the file held, and a second run changes nothing', () => {
@@ -93,11 +97,10 @@ test('a base merge, another scope\'s merge, and a merge without a block add no s
   git(f.repo, 'merge', '-q', '--no-ff', '-m', 'chore(demo): merge main', 'main');
   f.merge('slice/other/01', sliceMessage('01', ['- `other()`'], 'other'), { keep: true });
   f.slice('02', []);
-  // No slice line: the branch tip as the second parent counts it, and a branch that is no merged tip counts nothing.
+  // The slice line alone names a landed slice: a merge without one lands none, whatever branch it took.
   f.merge('slice/demo/03', "Merge branch 'slice/demo/03'", { keep: true });
-  git(f.repo, 'branch', 'slice/demo/04');
   const { out, text } = f.rebuild();
-  assert.deepStrictEqual(out, ['merged 01', 'merged 02', 'merged 03']);
+  assert.deepStrictEqual(out, ['merged 01', 'merged 02']);
   assert.strictEqual(text, '# Interfaces — demo\n\n## 01\n- `a(x)` reads x\n');
 });
 
@@ -128,9 +131,7 @@ test('a commit that marks work in progress lands no slice, and the marker inside
   const f = fresh();
   const mark = 'Work in progress: this commit finishes no slice.';
   f.slice('01', [mark, '- `a(x)` reads x']);
-  // Two merges that read as a slice's by their line and by their second parent, each marked.
   f.merge('slice/demo/02', `feat(demo): save the unfinished slice\n\n${mark}\n\nMerged slice: slice/demo/02\n`);
-  f.merge('slice/demo/03', `feat(demo): save the unfinished slice\n\n${mark}\n`, { keep: true });
   assert.deepStrictEqual(f.rebuild().out, ['merged 01']);
 });
 
@@ -140,7 +141,7 @@ test('a slice block without its closing line records no section and names the sl
   f.slice('02', ['- `b()` returns a list']);
   const r = f.run();
   assert.strictEqual(r.status, 0, r.stderr);
-  assert.deepStrictEqual(r.stdout.split('\n').filter(Boolean), ['merged 01', 'merged 02']);
+  assert.deepStrictEqual(r.stdout.split('\n').filter(Boolean).map(noRange), ['merged 01', 'merged 02']);
   assert.strictEqual(fs.readFileSync(f.file, 'utf8'), '# Interfaces — demo\n\n## 02\n- `b()` returns a list\n');
   assert.match(r.stderr, /slice 01.*"End of interfaces\."/);
   assert.doesNotMatch(r.stderr, /slice 02/);
@@ -164,4 +165,99 @@ test('a git call that fails refuses and leaves the present file as it was', { sk
     assert.match(r.stderr, /interfaces\.md is left as it was/, name);
     assert.strictEqual(fs.readFileSync(f.file, 'utf8'), 'kept\n', name);
   }
+});
+
+// The range each landed slice prints, its id to `<base>..<tip>`.
+const ranges = (f) => Object.fromEntries(f.printed().map((l) => l.split(' ').slice(1)));
+const rev = (f, ref) => git(f.repo, 'rev-parse', ref);
+// One commit on the checked-out branch, its body holding `lines`.
+let files = 0;
+const commit = (f, ...lines) => {
+  fs.writeFileSync(path.join(f.repo, `own${++files}.txt`), `${files}\n`);
+  git(f.repo, 'add', `own${files}.txt`);
+  git(f.repo, 'commit', '-q', '-m', `feat(demo): own ${files}`, ...(lines.length ? ['-m', lines.join('\n')] : []));
+  return rev(f, 'HEAD');
+};
+const completed = (id, start) => `Completed slice: slice/demo/${id} from ${start}`;
+
+test('a slice merge prints the range from the commit its branch was cut from to its tip, on the scope and on the integration branch', () => {
+  const f = fresh();
+  const cut = rev(f, 'HEAD');
+  git(f.repo, 'switch', '-q', '-c', 'slice/demo/01');
+  const tip = commit(f);
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  commit(f);
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', sliceMessage('01', []), 'slice/demo/01');
+  assert.deepStrictEqual(ranges(f), { '01': `${cut}..${tip}` });
+  git(f.repo, 'switch', '-q', '-c', 'integration/demo');
+  const integrationCut = rev(f, 'HEAD');
+  f.slice('02', [], { keep: true });
+  const second = `${integrationCut}..${rev(f, 'slice/demo/02')}`;
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  assert.deepStrictEqual(ranges(f), { '01': `${cut}..${tip}`, '02': second });
+  // The integrate-and-verify slice names itself on its merge as every slice does. The scope branch still stands where the
+  // integration branch was cut, so the options the playbook gives that merge decide whether a merge commit exists.
+  const integration = rev(f, 'integration/demo');
+  const playbook = fs.readFileSync(path.join(__dirname, '..', 'plugin', 'references', 'implement-full.md'), 'utf8');
+  const [, options] = /scopetree merge ([^`]*)-F <file> integration\/<scope>`/.exec(playbook);
+  const message = path.join(f.root, 'message.txt');
+  fs.writeFileSync(message, 'feat(demo): merge integration/demo\n\nMerged slice: slice/demo/03\n');
+  git(f.repo, 'merge', '-q', ...options.trim().split(/\s+/), '-F', message, 'integration/demo');
+  git(f.repo, 'branch', '-q', '-D', 'integration/demo');
+  assert.deepStrictEqual(ranges(f), { '01': `${cut}..${tip}`, '02': second, '03': `${integrationCut}..${integration}` });
+});
+
+test('a slice built on the scope branch lands with the commit that names its start, and prints that range', () => {
+  const f = fresh();
+  const start = rev(f, 'HEAD');
+  commit(f);
+  assert.deepStrictEqual(f.printed(), [], 'the first of several commits lands nothing');
+  const end = commit(f, completed('01', start));
+  commit(f);
+  assert.deepStrictEqual(ranges(f), { '01': `${start}..${end}` });
+  // A slice whose work an earlier commit already holds ends on an empty commit.
+  const next = rev(f, 'HEAD');
+  git(f.repo, 'commit', '-q', '--allow-empty', '-m', 'feat(demo): finish', '-m', completed('02', next));
+  assert.strictEqual(ranges(f)['02'], `${next}..${rev(f, 'HEAD')}`);
+});
+
+test('a completed-slice line on a work-in-progress commit, on a base merge, of another scope, or from a commit the slice was not built on lands nothing', () => {
+  const f = fresh();
+  const start = rev(f, 'HEAD');
+  commit(f, 'Work in progress: this commit finishes no slice.', completed('01', start));
+  commit(f, `Completed slice: slice/demo-too/02 from ${start}`);
+  commit(f, completed('03', start.slice(0, 12)));
+  commit(f, completed('04', 'f'.repeat(40)));
+  git(f.repo, 'switch', '-q', '-c', 'aside', 'main');
+  const aside = commit(f);
+  git(f.repo, 'switch', '-q', 'main');
+  commit(f);
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  commit(f, completed('05', aside));
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'chore(demo): merge main', '-m', completed('06', start), 'main');
+  assert.deepStrictEqual(f.printed(), []);
+});
+
+test('an earlier run of the same scope name that base took lands no slice of this run, also over a range base from before it', () => {
+  const f = fresh();
+  const old = rev(f, 'main');
+  // The earlier run's slice merge and completed slice, taken by base in a merge and again as one squash that quotes both lines.
+  git(f.repo, 'switch', '-q', '-c', 'earlier', 'main');
+  f.slice('01', []);
+  const start = rev(f, 'HEAD');
+  commit(f, completed('02', start));
+  git(f.repo, 'switch', '-q', 'main');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'feat: the earlier run', 'earlier');
+  git(f.repo, 'switch', '-q', '-c', 'squashed', old);
+  const gone = commit(f);
+  git(f.repo, 'switch', '-q', 'main');
+  commit(f, 'Merged slice: slice/demo/03', completed('04', gone));
+  // Once merged into the branch, and once as the commit the branch stands on.
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--ff-only', 'main');
+  assert.deepStrictEqual(f.printed({ rangeBase: old }), []);
+  git(f.repo, 'reset', '-q', '--hard', old);
+  commit(f);
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'chore(demo): merge main', 'main');
+  assert.deepStrictEqual(f.printed({ rangeBase: old }), []);
 });

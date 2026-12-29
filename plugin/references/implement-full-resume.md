@@ -14,7 +14,8 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
 2. **Reconcile before dispatching.** Read the ledger through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state
    --root <run-root>`, its `slices` and `stage` fields. Rebuild `<run-root>/interfaces.md` as `implement-full.md`'s
    **Rebuild it** states, and read it. Cross-check the ledger against the verb's output and the store's slice statuses.
-   - **A merged slice in git** is one the verb prints `merged <id>` for.
+   - **A merged slice in git** is one the verb prints `merged <id> <base>..<tip>` for. Bring its row to that line first,
+     per `scope-branch.md`'s **A landed slice**.
    - `<branch>` is the ledger's `**Branch:**` line, read in `implement-full.md`'s branch step, never rebuilt as
      `<type>/<scope>`.
    - The change type the implementer dispatch hands is that branch's prefix.
@@ -26,12 +27,12 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
      merge was refused: run that merge again as `implement-full.md`'s **An epic carrying `## Integration branch`**
      states, before the runnable set.
    - A `malformed` entry names a slice row the ledger cannot read: resolve it before dispatching.
-   - A slice the ledger, or the verb, marks `merged` is done: **never re-dispatch it**, whatever a stale
-     in-progress slicetree suggests. A `merged` row whose commits the branch lacks stops the run before this step, per
-     `scope-branch.md`'s `## Merged slices the branch lacks`.
+   - A `merged` row whose commits the branch lacks stopped the run before this step, per `scope-branch.md`'s `## Merged
+     slices the branch lacks`. Handle every other `merged` row as its **A landed slice** states.
 3. **Reconcile leftover slicetrees.** For each `<run-root>/slicetrees/<id>` still present, check its branch against
    the ledger.
-   - **Already merged** → clean it up: `git worktree remove` and `git branch -D slice/<scope>/<id>`.
+   - **Already merged** → clean it up once its row records its range (step 2's **A merged slice in git**): `git worktree
+     remove` and `git branch -D slice/<scope>/<id>`.
    - **Not yet merged, `blocked`, and its progress log `<run-root>/reports/<id>/progress.md` holding the line `merge
      refused` below its last `dispatch:` line, or anywhere in a log that holds no `dispatch:` line** → merge it again by `implement-full.md`'s DAG loop step 4, never
      re-dispatching an implementer (`merge-conflicts.md`'s **A refused merge**).

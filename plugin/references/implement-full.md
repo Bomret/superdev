@@ -38,12 +38,12 @@ dispatch, per `scope-branch.md`'s `## Preparing a worktree`; a failing preparati
 
 **An epic carrying `## Integration branch`.** Applies to a wide refactor whose batches cannot stay green alone
 (`plan-authoring.md` → *Wide refactors*). Cut `integration/<scope>` from `<branch>` at run start, keep it checked out
-in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run whose ledger holds a `merged` row
-cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch. The plan's
-final **integrate-and-verify** slice
-switches that scopetree back with `git -C <run-root>/scopetree switch <branch>` and merges `integration/<scope>` into
-it with `git -C <run-root>/scopetree merge --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
-`commit-messages.md` states, its body naming `integration/<scope>` (its `## A slice merge's body`).
+in the scopetree, and merge every slice into it instead of `<branch>`. A resumed run switches the scopetree to the
+`integration/<scope>` it finds, until the integrate-and-verify slice is `merged`. A resumed run whose ledger holds a
+`merged` row cuts no new `integration/<scope>`: a missing one holds merged commits this repository has yet to fetch.
+The plan's final **integrate-and-verify** slice switches that scopetree back with `git -C <run-root>/scopetree switch
+<branch>` and merges `integration/<scope>` into it with `git -C <run-root>/scopetree merge --no-ff --cleanup=scissors -F <file> integration/<scope>`, `<file>` the message file
+`commit-messages.md` states, its body naming `integration/<scope>` and the slice (its `## A slice merge's body`).
 
 - That merge runs no suite: the full-suite evidence `/superdev:ship` takes verifies it.
 - A failure there follows step 4's **A failed merge**.
@@ -289,7 +289,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    dispatch reads the file, so a refusal there loses neither record.
 
    **The merged slice in the output.** Applies to the rebuild after a slice merge. The verb finds a slice by its merge
-   message once the slice branch is gone, and prints `merged <id>` for each one. Output with no `merged <id>` for the
+   message alone, and prints `merged <id> <base>..<tip>` for each one. Output with no such line for the
    slice just merged, or a stderr line naming that slice, means `interfaces.md` lacks what the slice decided. Name the
    slice in the run's report, with the interfaces its progress log holds, and go on.
 

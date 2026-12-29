@@ -24,6 +24,10 @@ then goes on.
 snapshot carries. `docs restart` then prints `spent` (INV-0229), and no pass the run trace recorded before the adopt
 backs `suite reusable`, the red evidence, or a reused pass of `scope.js test` (ADR 0353).
 
+- `adopt` also writes the empty file `<run-root>/fetch-pending`. A `fetch-run` that exits 0 removes it, and so does
+  `init` over the run's `closed` ledger. While it stands, the run's branches are not yet known to be on this machine
+  (`run-init.md`'s **The fetch**). `adopt --shipped` writes none.
+
 **The slice table.** Applies to the table below the header lines. `init` writes it from the slice JSON it receives,
 `slice <id> <status>` moves it row by row, and `get slices` reads it back. Each row carries the slice id, store issue,
 title, `test-applicability` type, dependencies, `plan-contract.md` status, and commit range.

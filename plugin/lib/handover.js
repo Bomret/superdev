@@ -377,4 +377,4 @@ function verbHandover(cwd, args) {
   if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }
 
-module.exports = { verbHandover, answered, localTip, sharedBound, networkFailure, remoteTip };
+module.exports = { verbHandover, answered, localTip, sharedBound, networkFailure, remoteTip, invalidSliceName };
