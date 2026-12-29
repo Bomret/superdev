@@ -334,7 +334,7 @@ function usage() {
     '                                     branches, integration/<scope>, and the scope branch, each local, tracking, and remote, drafts,',
     '                                     staged pages, the design sketch file and its source directory (subject and kind only, no hash, no loss mark), a stale lock, the named prototype worktrees and branches, each tree',
     '                                     directory of the run git no longer registers, the run root), each with its tip and marks (dirty, uncontained <n>, loss,',
-    '                                     possible-loss, held-by <branch>, kept-checked-out, unknown <reason>; a failed remote listing reads unknown and deletes no remote branch), then `token <hex>`, a SHA-256 over those lines; refuses (exit 1)',
+    '                                     possible-loss, held-by <branch>, a branch the apply deletes too, kept-checked-out, unknown <reason>; a failed remote listing reads unknown and deletes no remote branch), then `token <hex>`, a SHA-256 over those lines; refuses (exit 1)',
     '                                     a shipped or closed run (run /superdev:wrap-up), a live run lock (under an hour old, or held by a session claude agents lists) other than the --session caller\'s own, a code-management.md that cannot be read where no --remote is given, an --intent-file that does not resolve to',
     '                                     .superdev/brainstorm/<slug>.md, a --prototype that is not prototype/<slug> or names base, and a --design-sketch that is not',
     '                                     draft-<slug> or joins --root (a run\'s own sketch is listed by --root); at least one of',

@@ -11,9 +11,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync, execFileSync } = require('node:child_process');
-const { scopePath } = require('./scope-setup');
+const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { spawnDecided } = require('./spawn-verdict');
+const { spawnDecided, boundFromSamples } = require('./spawn-verdict');
 const { verbAbandon } = require('../plugin/lib/abandon.js');
 
 const made = [];
@@ -1278,6 +1278,21 @@ test('a remote slice or integration branch that moved during the apply is kept a
     assert.ok(refExists(f.repo, `refs/remotes/origin/${name}`));
     assert.ok(fs.existsSync(path.join(f.root, 'ledger.md')));
   }
+});
+
+test('a remote that stops answering during the apply spends one shared bound, and every tracking ref and the run root stay', () => {
+  const f = handedOver();
+  const { token } = inv(f);
+  const before = originBranches(f);
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: boundFromSamples(() => git(['ls-remote', 'origin'], f.repo)) } });
+  const r = apply(f, token, { env: shimEnv(f, 'if [ "$1" = push ]; then exec sleep 900; fi') });
+  assert.strictEqual(r.status, 4, r.out + r.err);
+  const remotes = [`slice/${SCOPE}/01`, `slice/${SCOPE}/02`, INTEGRATION, BRANCH];
+  assert.deepStrictEqual(r.lines.filter((l) => l.startsWith('remote ')).map((l) => l.split(/[ :]/).slice(1, 4).join(' ')),
+    remotes.map((name, i) => `${i ? 'not-attempted' : 'timed-out'} origin ${name}`), r.out);
+  for (const name of remotes) assert.ok(refExists(f.repo, `refs/remotes/origin/${name}`), name);
+  assert.deepStrictEqual(originBranches(f), before);
+  assert.ok(fs.existsSync(path.join(f.root, 'ledger.md')));
 });
 
 test('a failed remote listing is named for every branch of the run and deletes no remote branch', () => {
