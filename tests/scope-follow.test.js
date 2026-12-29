@@ -791,3 +791,37 @@ test('A remote base that does not answer is no proof, so a shipped run is unknow
   assert.strictEqual(r.status, 0, r.out + r.err);
   assert.match(r.out, /^unknown /);
 });
+
+// One name in its two Unicode forms: one code point for the accented letter, or the letter and a combining accent.
+const COMPOSED = 'caf\u00e9.txt';
+const DECOMPOSED = 'cafe\u0301.txt';
+const oneForm = (dir) => {
+  fs.writeFileSync(path.join(dir, COMPOSED), '');
+  const same = fs.existsSync(path.join(dir, DECOMPOSED));
+  fs.rmSync(path.join(dir, COMPOSED));
+  return same;
+};
+for (const [theirs, file] of [[COMPOSED, DECOMPOSED], [DECOMPOSED, COMPOSED]]) {
+  for (const [name, move] of [
+    ['the scope branch moves forward', (f) => {
+      commitOn(f.b, BRANCH, theirs);
+      return land(f, { stage: ['merged'] });
+    }],
+    ['the worktree was left half moved', (f) => halfMovedTo(f, 'long.md', theirs)],
+  ]) {
+    test(`An ignored file whose name differs only in Unicode form (${theirs === COMPOSED ? 'composed' : 'decomposed'} there) keeps its text where ${name}.`, (t) => {
+      const f = fixture();
+      // Where the file system keeps the forms apart, the two names are two files.
+      if (!oneForm(f.copy)) return t.skip('the file system keeps Unicode forms apart');
+      // The other machine commits the name in the form written, as one whose file system keeps the forms apart does.
+      git(['config', 'core.precomposeunicode', 'false'], f.b);
+      const body = move(f);
+      fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), 'caf*\n');
+      fs.writeFileSync(path.join(f.scopetree, file), 'mine\n');
+      const r = follow(f, body, ['--apply']);
+      assert.strictEqual(fs.readFileSync(path.join(f.scopetree, file), 'utf8'), 'mine\n');
+      assert.strictEqual(r.status, 3, r.out + r.err);
+      assert.match(r.out, new RegExp(`^blocked ${BRANCH} `, 'm'));
+    });
+  }
+}

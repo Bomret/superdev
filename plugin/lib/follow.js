@@ -24,7 +24,7 @@ const { SESSION_ID_RE } = require('./session-transcript.js');
 const { printable } = require('./printable.js');
 const { listWorktrees, localRead } = require('./git-spawn.js');
 const { normalize } = require('./scope-checkout.js');
-const { runTrees, inspect, ignoresCase, shown } = require('./wip.js');
+const { runTrees, inspect, ignoresCase, nameFold, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
 const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
 const { branchName } = require('./remote-ref.js');
@@ -252,7 +252,8 @@ function adoptPublished(root, judged, { stage, lines }, body) {
 // What the ignored files of the worktree `dir` hold that stand at a path `target` tracks, a file against a directory included. No
 // status names them, and `git reset --hard` replaces them. `nothing`: none stands there. `remainder`: each is what a move to
 // `target` that was cut off left. `own`: one is not, or git gave no answer (INV-0009). Where the file system ignores letter case,
-// a name that differs only in case stands at the path too, and is `own`.
+// a name that differs only in case stands at the path too, and is `own`. So is one that differs only in Unicode form, where
+// the file system takes both forms for one file.
 function ignoredAt(dir, target) {
   const anyCase = ignoresCase(dir);
   if (anyCase === null) return 'own';
@@ -262,7 +263,7 @@ function ignoredAt(dir, target) {
   // Git lists a repository inside the worktree as one path with a slash at its end.
   const [ignored, tracked] = lists.map((l) => l.stdout.split('\0').filter(Boolean).map((p) => p.replace(/\/$/, '')));
   const above = (p) => p.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'));
-  const fold = (p) => (anyCase ? p.toLowerCase() : p);
+  const fold = nameFold(dir, ignored, anyCase);
   const files = new Set(tracked.map(fold));
   const dirs = new Set(tracked.flatMap(above).map(fold));
   const met = ignored.filter((p) => files.has(fold(p)) || dirs.has(fold(p)) || above(p).some((d) => files.has(fold(d))));

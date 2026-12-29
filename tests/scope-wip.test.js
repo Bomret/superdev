@@ -315,6 +315,24 @@ test('a path that replaces a tracked file in another letter case is committed on
   assert.deepStrictEqual(committed(t).sort(), ['A Gone.txt/new.js', 'D gone.txt']);
 });
 
+test('a path that replaces a tracked file in another Unicode form is committed only together with it', (tc) => {
+  const f = fixture();
+  const t = f.slicetree;
+  const [composed, decomposed] = ['caf\u00e9', 'cafe\u0301'];
+  write(t, `${decomposed}/one.js`);
+  // Where the file system keeps the forms apart, the two names are two files.
+  if (!fs.existsSync(path.join(t, composed))) return tc.skip('the file system keeps Unicode forms apart');
+  // Committed in the decomposed form, as a machine whose file system keeps the forms apart commits it.
+  git(t, '-c', 'core.precomposeunicode=false', 'add', `${decomposed}/one.js`);
+  git(t, 'commit', '-q', '-m', 'a tracked directory');
+  const before = head(t);
+  fs.rmSync(path.join(t, decomposed), { recursive: true });
+  write(t, composed);
+  const alone = commit(f, 'slicetrees/01', [composed]);
+  assert.deepStrictEqual([alone.status, head(t)], [1, before], alone.out + alone.err);
+  assert.match(alone.err, /a named path replaces it/);
+});
+
 test('a named, staged submodule commit is committed also where the submodule is set to be ignored', () => {
   const f = fixture();
   const t = f.slicetree;

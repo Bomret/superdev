@@ -116,6 +116,17 @@ function ignoresCase(dir) {
   return r.status === 0 ? r.stdout.trim() === 'true' : r.status === 1 ? false : null;
 }
 
+// The key two spellings of one name in the worktree `dir` share: in lower case where `anyCase`, and in one Unicode form where
+// the file system takes the composed and the decomposed spelling for one file, as it does where a path of `onDisk` is found
+// under the other one.
+function nameFold(dir, onDisk, anyCase) {
+  const oneForm = onDisk.some((p) => ['NFC', 'NFD'].some((form) => p.normalize(form) !== p && fs.existsSync(path.join(dir, p.normalize(form)))));
+  return (p) => {
+    const spelled = oneForm ? p.normalize('NFC') : p;
+    return anyCase ? spelled.toLowerCase() : spelled;
+  };
+}
+
 function verbWip(cwd, root) {
   for (const tree of runTrees(cwd, root)) {
     const { paths, reason } = inspect(tree);
@@ -213,7 +224,7 @@ function verbWipCommit(cwd, root, args, stdin) {
   // compares them with their letter case, and would keep both names of what is one file here.
   const anyCase = ignoresCase(tree.dir);
   if (anyCase === null) fail('wip commit: git gave no answer on core.ignorecase; nothing committed');
-  const fold = (p) => (anyCase ? p.toLowerCase() : p);
+  const fold = nameFold(tree.dir, named.map((p) => p.path), anyCase);
   const replaces = (p, gone) => fold(p.path).startsWith(fold(`${gone.path}/`)) || fold(gone.path).startsWith(fold(`${p.path}/`));
   refuse(changed.filter((c) => c.kind === 'deleted' && !named.includes(c) && named.some((p) => p.kind !== 'deleted' && replaces(p, c))), 'a named path replaces it, so name it too');
   const { sha, unchanged, refused, notes } = commitPaths(tree.dir, named, message);
@@ -229,4 +240,4 @@ function verbWipCommit(cwd, root, args, stdin) {
   for (const line of notes) console.error(`wip commit: ${line}`);
 }
 
-module.exports = { verbWip, verbWipCommit, runTrees, inspect, ignoresCase, shown };
+module.exports = { verbWip, verbWipCommit, runTrees, inspect, ignoresCase, nameFold, shown };
