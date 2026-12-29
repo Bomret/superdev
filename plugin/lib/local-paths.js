@@ -17,16 +17,23 @@ const LONGER = '\\p{L}\\p{M}\\p{N}.\\\\/-';
 // with a quote between or none. A longer path after any other character, or one whose last directory is named `_`, `+`,
 // `~`, or `@` alone, is split.
 const ROOT = `(?:^|[\\s=:,;|(\\[{<])["'\`]?`;
-// A path starts the text or follows no part of a longer path. A literal `\n`, `\r`, or `\t` escape, a terminal
-// escape, a `file://` URL, and a glued flag such as `-I` still start one. So does `_`, `+`, `~`, or `@`, except where it ends a directory name of a rooted longer path such as `/opt/c++`. Every repeat is bounded, so matching
-// stays linear.
-const START = `(?<!${ROOT}(?:/[.${NAME}]{1,255}){1,32}[_+~@])(?<=^|[^${LONGER}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z]|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32})`;
+// A literal `\n`, `\r`, or `\t`, or a terminal escape: a control sequence, with or without its escape character, a character
+// set, or the terminator of a hyperlink.
+const ESCAPED = `\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z]|\\x1b(?:\\[[0-?]{0,32}[ -/]{0,4}[@-~]|[()][A-Z0-9]|\\\\)`;
+// A path starts the text or follows no part of a longer path. An escape, a `file://` URL, a glued flag such as `-I`, and
+// the `a` or `b` of a diff header still start one. So does `_`, `+`, `~`, or `@`, except where it ends a directory name of
+// a rooted longer path such as `/opt/c++`. Every repeat is bounded, so matching stays linear.
+const START = `(?<!${ROOT}(?:/[.${NAME}]{1,255}){1,32}[_+~@])(?<=^|[^${LONGER}]|${ESCAPED}|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32}|(?:^|[\\s"'])[ab]/?)`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
 // A dash-encoded path starts a name, since `-` may go on with another one: it starts the text, follows no part of a
 // name, or follows an escape. It ends where a path does, or before `--` and a letter or digit, which writes a separator
 // and a dot directory, as in a Claude Code worktree of the checkout.
-const DASHED_START = `(?<=^|[^.${NAME}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z])`;
+const DASHED_START = `(?<=^|[^.${NAME}]|${ESCAPED})`;
 const DASHED_END = `(?:(?=--[A-Za-z0-9])|${END})`;
+// A dash-encoded path inside another encoded name, as in the session folder of a temporary directory that is itself named
+// for a session. The `-` before it ends a directory name there, and the `-` after it goes on with the longer path.
+const INNER_START = '(?<=[A-Za-z0-9\\]]-)';
+const INNER_END = `(?:(?=-)|${END})`;
 
 function resolved(dir) {
   try {
@@ -96,7 +103,7 @@ function localPathScrubber(cwd) {
     .flatMap(([dir, suffix, dashedSuffix, placeholder]) => {
       const name = dashed(dir);
       const sources = [START + pattern(dir, sep) + suffix + END];
-      if (name) sources.push(DASHED_START + name + dashedSuffix + DASHED_END);
+      if (name) sources.push(DASHED_START + name + dashedSuffix + DASHED_END, INNER_START + name + dashedSuffix + INNER_END);
       return sources.map((source) => [new RegExp(source, windows() ? 'giu' : 'gu'), placeholder]);
     });
   return (text) => rules.reduce((t, [re, placeholder]) => t.replace(re, placeholder), text);

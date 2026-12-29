@@ -148,6 +148,19 @@ test('a path after a terminal escape is replaced', () => {
   assert.strictEqual(recordedFor(`${ESC}[2J${home} ${ESC}[?25l${home}/x`), `${ESC}[2J[home] ${ESC}[?25l[home]/x`);
 });
 
+test('a path after a hyperlink terminator, a character set, or an escape with other parameters is replaced', () => {
+  const ESC = String.fromCharCode(0x1b);
+  assert.strictEqual(recordedFor(`${ESC}]8;;file://${home}/x${ESC}\\${home}/x`), `${ESC}]8;;file://[home]/x${ESC}\\[home]/x`);
+  assert.strictEqual(recordedFor(`${ESC}(B${home} ${ESC}[>4;1m${home}/x ${ESC}[0 q${checkout}`), `${ESC}(B[home] ${ESC}[>4;1m[home]/x ${ESC}[0 q[checkout]`);
+  assert.strictEqual(recordedFor(`${ESC}(B${dashed(home)}/x`), `${ESC}(B[home]/x`);
+});
+
+test('a path after the a or b prefix of a diff header is replaced, and one under a longer path that ends in a or b stays', () => {
+  assert.strictEqual(recordedFor(`diff --git a${home}/x "b${checkout}/y"`), 'diff --git a[home]/x "b[checkout]/y"');
+  const longer = `/mnt/a${home}/x data${home}/x`;
+  assert.strictEqual(recordedFor(longer), longer);
+});
+
 test('a path glued to a flag of several letters is replaced', () => {
   assert.strictEqual(recordedFor(`-isystem${home}/inc`), '-isystem[home]/inc');
 });
@@ -303,13 +316,19 @@ test('a dash-encoded directory is replaced where a dot directory follows it, and
   const once = recordedFor(`${c}--claude-worktrees-a/x ${h}--claude-spares p/${c}--superdev-scopes-w-scopetree-tests `
     + `${c}--superdev-scopes-w-scopetree--claude ${c}--${h.slice(1)}`);
   assert.strictEqual(once, '[checkout]--claude-worktrees-a/x [home]--claude-spares p/[checkout]--superdev-scopes-w-scopetree-tests '
-    + `[checkout]--claude [checkout]--${h.slice(1)}`);
+    + '[checkout]--claude [checkout]-[home]');
   assert.strictEqual(recordedFor(once), once);
 });
 
+test('a dash-encoded directory inside another encoded name is replaced', () => {
+  const [c, h] = [dashed(checkout), dashed(home)];
+  assert.strictEqual(recordedFor(`-private-tmp-claude-501-${h}-notes-scratchpad p/-private-tmp-claude-501-${c}/x claude-501-${h}`),
+    '-private-tmp-claude-501-[home]-notes-scratchpad p/-private-tmp-claude-501-[checkout]/x claude-501-[home]');
+});
+
 test('a name that only holds a dash-encoded directory stays', () => {
-  const text = [`${dashed(home)}-old`, `${dashed(home)}.bak`, `x${dashed(home)}`, `claude-501-${dashed(home)}`,
-    `${dashed(checkout)}2`, `${dashed(home)}--`].join(' ');
+  const text = [`${dashed(home)}-old`, `${dashed(home)}.bak`, `x${dashed(home)}`,
+    `${dashed(checkout)}2`, `claude-501-${dashed(home)}2`, `${dashed(home)}--`].join(' ');
   assert.strictEqual(recordedFor(`see ${text}`), `see ${text}`);
 });
 
@@ -321,11 +340,11 @@ test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with 
   const matchFile = path.join(base, 'win-match.txt');
   const noteFile = path.join(base, 'win-note.txt');
   fs.writeFileSync(matchFile, 'A');
-  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann C:\\Users\\ann\\repo\\.superdev\\scopes\\w\\scopetree\\a /c/Users/ann/repo/.superdev/scopes/w/slicetrees/02/a');
+  fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann C:\\Users\\ann\\repo\\.superdev\\scopes\\w\\scopetree\\a /c/Users/ann/repo/.superdev/scopes/w/slicetrees/02/a a/C:/Users/ann/e');
   const argv = [scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
   for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
     const env = { ...process.env, HOME: spelling, USERPROFILE: spelling };
     const out = execFileSync(process.execPath, ['-r', windowsPreload, ...argv], { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });
-    assert.strictEqual(out.trim(), '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d @[home] \\n[home] C:\\Users\\anna D:\\Users\\ann [checkout]\\a [checkout]/a', spelling);
+    assert.strictEqual(out.trim(), '- [x] A — met: [home]\\a [home]/b [home]/c [home] [home]\\d @[home] \\n[home] C:\\Users\\anna D:\\Users\\ann [checkout]\\a [checkout]/a a/[home]/e', spelling);
   }
 });
