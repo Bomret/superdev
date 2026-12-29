@@ -32,7 +32,7 @@ reports, which names the bound and `code-host.pushTimeoutMs`.
 a module of its own: the ledger verbs in `ledger-lifecycle.js` and `ledger-records.js`, `suite` and `base` and `get` in
 `suite-base-get.js`, `test` in `test-verb.js`, `child` in `child-run.js` (which also exports `deadlineSeconds`, the deadline validator `afk` and `conduct` share, and runs its command through `run-supervision.js`'s watcher, ADR 0336), `publish` with `adopt` in `run-state.js`, `open` in `plan-open.js`, `dod-merge` in `dod-merge.js`, `interfaces` in `interfaces.js` (ADR 0353), `adf` in `adf-from-md.js` and `adf-to-md.js`. The verbs `dod-line`, `dod-sync`, `dod-tags`, `dod-check`, `dod-own`, `ci`, `prepare`,
 `citations`, `collisions`, `source-set`, `push`, `handover`, `fetch-run`, `follow`, `slice-branches`, `wip`, `discard`, `status`, `section`, `moved-rules`, `tier`, `dod-open`, `contained`, `red-evidence`, `candidates`, `siblings`, `denial`, `consent`, `merge`, `route`, and `config` are each in the module of their name. `check` is `after-step-check.js`'s `verbBaseline` and `verbAfter`. `conduct` is `conduct-record.js`'s `verbConduct` (ADR 0303). It exports `VERSION_RE`, the form of a gate's released version. It takes `agentSessions` from `agent-sessions.js`. It takes `SESSION_ID_RE` and `findTranscript` from `session-transcript.js` (ADR 0318), and `conduct status`'s Now line is `now-line.js`'s `nowLine`, which takes the same two. `gate` is `gate.js`'s `verbGate` (ADR 0305, INV-0222). It takes `VERSION_RE` from `conduct-record.js`, `fail` from `refusal.js`, and `maskFencedLines` and `startsWithGateMarker` from `md-sections.js`. `afk` is `afk-record.js`'s `verbAfk` (ADR 0306, INV-0225). It takes `VERSION_RE` from `conduct-record.js`, `withRunLock` from `run-digest.js`, and `writeFileAtomic` from `atomic-write.js`. `config` reads its document through `config-doc.js`'s `readConfigDoc`. That is the one read of a `docs/agents/` document that tells an absent document from one that cannot be read. INV-0213 states it. `config` reads its values through `remote.js`'s `bulletValue` and `parseRemote`, `deployment-doc.js`'s `readPosture`, and `verification.js`'s `verificationCommandsOf`. `route`'s posture at the merge commit also calls `readPosture`. `resolveRemote` reads through `readConfigDoc` too. It refuses a document that cannot be read. `branch` is `scope-branch.js`'s `resolveScopeBranch`, and `branch delete` is `branch-delete.js`'s `verbBranchDelete` (ADR 0274, INV-0204). It takes its network calls, its failure words, and the lines it quotes from `push.js`. It takes `judgeContainment`, `holdsEveryChange`, `refetchMark`, and `unreadMark` from `containment.js`, and `resolveRemote` and `shownRemote` from `remote.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, `confirmedTips` from `push-record.js`, and `ancestor` from `slice-merge.js`. `prototype push` is `prototype-branch.js`'s `verbPrototypePush` (ADR 0287, INV-0210). It takes `gitCall`, `lastLine`, `remoteRejection`, `boundEnded`, `CREDENTIAL_RE`, `statusLine`, `remoteDeclined`, and `gitOwnText` from `push.js`, and `resolveRemote` and `shownRemote` from `remote.js`. Its `--delete` flag takes `deleteOnRemote` and `KEPT_EXIT` from `branch-delete.js`, and `configuredRemotes` from `remote-ref.js`. `deleteOnRemote` is the remote and remote-tracking delete that `branch delete` also calls. `prototype-branch.js` also holds `prototypeBlock` and `checkPrototypeRecord`. `prototypeBlock` reads the `**Prototypes:**` header that `init` keeps. `checkPrototypeRecord` is the check that `adopt` and `--delete` apply to it. `abandon inventory` is `abandon.js`'s `verbAbandon` (ADR 0288, INV-0211). Its `computeInventory` is the in-process inventory `abandon apply` recomputes. `abandon.js` takes `gitCall`, `lastLine`, and `boundEnded` from `push.js`, and `realish` from `discard.js`. It takes `configuredRemotes`, `sameBranch`, and `baseRef` from `remote-ref.js`, and its judgment of a landed slice from `slice-merge.js`. It takes `judgeContainment` from `containment.js`, `resolveRemote` and `shownRemote` from `remote.js`, and `readLock`, `lockJudge`, and `STALENESS_MS` from `run-lock.js`. `abandon apply` is `abandon-apply.js`'s `verbApply`: it takes `computeInventory` and `readTip` from `abandon.js`, `gitCall`, `lastLine`, and `shellWord` from `push.js`, `shownRemote` from `remote.js`, `sharedBound` from `handover.js`, and `deleteLeased`, `shownDelete`, `DONE_WORDS`, `GATE_EXIT`, and `KEPT_EXIT` from `branch-delete.js`. `deleteLeased` is the leased remote delete that `branch delete`, `handover`, and `slice-branches` also run. `checkout` is `scope-checkout.js`'s `scopeCheckout`, and `lock` is `run-lock.js`'s `verbLock`; `run-lock.js` also holds the run lock's reader, its one-hour bound, and `lockJudge`, the liveness rule (ADR 0322, INV-0244) that `plan-open.js`, `abandon.js`, and `pre-run-lock.js` share, which reads `claude agents --json` through `agent-sessions.js`'s `listAgentSessions`. `prerun` is `pre-run-lock.js`'s `verbPrerun`. `run-roots.js` holds the one scan of `.superdev/scopes/*/` that `status` and `candidates` share. `trace` lives in `scope.js` over `trace-log.js`'s `readRunTrace`, `jsonLine`, and `traceFlags`, its flag parser. The vocabulary beneath them is `ledger.js` (the stage rank and the readers and writers of
-a ledger's header lines, bullets, and table rows), `refusal.js` (the refusal error `fail`), `verification.js` (`verificationCommands`,
+a ledger's header lines, bullets, and table rows), `refusal.js` (the refusal error `fail`, `exitWith`, and `readPresent`), `verification.js` (`verificationCommands`,
 `verificationCommandsOf`, `prepareCommandOf`, `namedChecksOf`, `completeSelector`, `isTestPath`), `git-spawn.js` (`LOCAL_READ_TIMEOUT_MS`, `gitSpawn`, `localRead`, `refuseKilled`, `gitThrow`, `parseBranchList`, `resolveCommit`, `refResolves`, `literalEnv`, `existsAt`, `fileAt`, `listWorktrees`),
 `containment.js` (`testContainment`, `judgeContainment`, `holdsEveryChange`, `refetchMark`, `unreadMark`, `baseHistoryHasPatch`, `baseCommitHoldsBranch`, `patchInBaseHistory`, `commitInBaseHistory`), `main-work-tree.js` (`mainWorkTree`, `scopesDirFor`, `mainTreePath`), and
 `trace-log.js` (`TRACE_KINDS`, `TRACE_FILE`, `appendTrace`, `readTrace`, `readRunTrace`, `jsonLine`, `traceFlags`). Each `plugin/lib/` module opens with its file name and a colon naming its one
@@ -191,27 +191,14 @@ The `dod-line` criterion and tag stay as given, so the line still pairs with the
 still matches. A `resolve` text that held a local path and ends in no date matches the bullet under any date.
 `tests/scope-local-paths.test.js` holds these cases.
 
-**Outside text** (INV-0216). Text a store, a remote, a backend, a test, an agent, or another session chose can hold a
-terminal escape or an invisible character. Such a character can forge a line or hide part of a name.
-`plugin/lib/printable.js` is the one filter for it. INV-0216 states which text is outside text, which characters are
-unsafe, and which values a caller reads back. Each function has its own use:
-
-- `printable` drops every unsafe character and escape sequence from free text, such as a commit subject.
-- `printableLines` does the same for a text of several lines, and keeps each line break and tab.
-- `visible` shows each unsafe character as `\u{<hex>}` in a name, path, ref, or hand command, so none is lost silently.
-- `readBack` prints a value a skill or an agent reads back as it is written. Where the value holds a control character or a
-  line separator, it prints through `visible`.
-
-`shown` of `dod-line.js` joins a criterion or a checklist line onto one line and passes it through `printable`.
-`jsonLine` of `trace-log.js` writes each unsafe character as a `\uXXXX` escape, so the line decodes to the value as written.
-
-`settle` in `scope.js` prints every refusal through `printableLines`. The refusals of `publish-kb.js`, `kb-patch.js`, and
-`sketch-render.js` pass through it too. A module therefore quotes a value in a refusal as written. It filters the value
-itself only where that value can hold a line break. A line printed outside a refusal is filtered where it is printed. Data
-printed for a later read or store write keeps its bytes: a body, a stored value, a JSON document, and the `root` line of
-`open`'s success. Every verb matches and judges outside text as written. The module lists in this document leave out
-each import from `printable.js`. `tests/printable.test.js` holds the filter's cases,
-and `tests/printable-sites.test.js` the print sites no other suite reaches.
+**Outside text** (INV-0216). `plugin/lib/printable.js` is the one filter for text that a store, a remote, a backend, a test,
+an agent, or another session chose. INV-0216 states which text that is, which characters are unsafe, and what passes
+unfiltered. `printable.js` states the use of each function and where a refusal is filtered. `shown` of
+`dod-line.js` joins a criterion or a checklist line onto one line and passes it through `printable`. `jsonLine` of
+`trace-log.js` writes each unsafe character as a `\uXXXX` escape, so the line decodes to the value as written. Every CLI
+under `plugin/scripts/` ends a refusal through `exitWith` of `refusal.js`, which writes the whole message before it exits.
+The module lists in this document leave out each import from `printable.js`. `tests/printable.test.js` holds the filter's
+cases, and `tests/printable-sites.test.js` the print sites no other suite reaches.
 
 `appendTrace(runRoot, record)` in `trace-log.js` is the single writer of `trace.jsonl` (ADR 0328). Only the step verbs
 (`step` records), `scope.js test` (`start` and `run` records), `docs restart` (its `docs-restart` record), and the consent
@@ -910,7 +897,7 @@ sibling's. The written line keeps the line's own tag text. `met` renders `- [x] 
 re-write always leaves it unchanged, and the new note always replaces whatever note the line carried
 (INV-0014's own note rule, never appended beside it). `accepted` is an operator's own decision that an
 unmet criterion stands accepted as unmet (ADR 0095) — the box stays unticked, since the criterion is
-honestly unmet. A refusal prints nothing on stdout. The verb refuses:
+honestly unmet. A refusal exits 1, prints nothing on stdout, and changes no line. The verb refuses:
 
 - Zero matching lines, and it names the line that shares the longest beginning with the given text
 - Two or more matching lines, and it names each one, because it cannot resolve which to
@@ -925,8 +912,6 @@ honestly unmet. A refusal prints nothing on stdout. The verb refuses:
 - A `--component` without `--tag-file`
 - An `--adf` beside `--root`, or `--adf` with input that is no ADF document
 - A note holding a newline or a U+2028 or U+2029 separator.
-
-Each of these refusals exits 1 and changes no line.
 
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
@@ -1337,7 +1322,7 @@ directory, a scopetree or a submodule included, through `mainWorkTree` from `plu
 `kb-frontmatter.js` the one frontmatter splitter, `kb-staged-page.js` the staged-page parse, the `created-by-publish` marker, and the `live-hash` rewrite (`restageLiveHash`), `kb-backend.js` the template runner and the
 `upsert`, `delete`, and `patch` of one page, `kb-apply.js` the per-file application by title group, `kb-parent-link.js` the parent-link
 edit under `- **Hierarchy:** links`, `kb-gate.js` the publish gate, `kb-merge-stamp.js` the Merge stamp's write, read, and removal once publish clears the last page, `kb-staleness.js` the staleness check against the stamp,
-`kb-read.js` the `--read` entry, and `kb-report.js` the report, which prints the scope, the backend, each file name, and each parent through `visible` and its other outside text through `printable` (**Outside text**, above). They take `SLUG_RE`, `STAGES`, and `readLedgerHeader` from `plugin/lib/ledger.js`
+`kb-read.js` the `--read` entry, and `kb-report.js` the report (**Outside text**, above). They take `SLUG_RE`, `STAGES`, and `readLedgerHeader` from `plugin/lib/ledger.js`
 and `fail` from `plugin/lib/refusal.js`, and carry no copy of any of them.
 This is what makes `.superdev/kb-pending/` resolve against the repository root, not one level too
 deep, from inside `.superdev/scopes/<scope>/scopetree`. `--scope <slug>` selects which pending scope to
