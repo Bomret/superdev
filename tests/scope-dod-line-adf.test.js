@@ -202,3 +202,21 @@ test('Run from a temporary directory, a note with a path of the checkout or the 
     assert.strictEqual(res.stderr, 'dod-line: met: w\n');
   }
 });
+
+test('No JSON, null, a root other than doc, and a body of the other format are each refused with empty stdout.', () => {
+  const args = ['--match-file', writeFile('w'), '--verdict', 'met', '--note-file', writeFile('n')];
+  const adfArgs = ['dod-line', '--adf', '--checkout', checkout, ...args];
+  for (const bad of ['', 'not json', 'null', '[]', '"doc"', '{"type":"paragraph","content":[]}', '{"type":"doc"}', '- [ ] w\n']) {
+    const r = call(adfArgs, bad);
+    assert.ok(!r.ok && r.out === '' && /dod-line refused: the input is no/.test(r.err), `${bad}: ${r.err || r.out}`);
+  }
+  const r = call(['dod-line', ...args], JSON.stringify(dod(p('[ ] w'))));
+  assert.ok(!r.ok && r.out === '' && /give --adf/.test(r.err), r.err || r.out);
+  const unmatched = call(adfArgs, JSON.stringify(dod(p('[ ] other'))));
+  assert.ok(!unmatched.ok && unmatched.out === '' && /nearest line: \[ \] other/.test(unmatched.err), unmatched.err);
+});
+
+test('--line is refused, naming --adf.', () => {
+  const r = call(['dod-line', '--line', '--match-file', writeFile('w'), '--verdict', 'met', '--note-file', writeFile('n')], '[ ] w');
+  assert.ok(!r.ok && r.out === '' && /--line/.test(r.err) && /--adf/.test(r.err), r.err || r.out);
+});

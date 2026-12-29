@@ -19,6 +19,15 @@ function parseAdf(raw, verb) {
   return doc;
 }
 
+// Whether `raw` is an ADF document, for a verb that reads Markdown without `--adf`.
+function isAdfDocument(raw) {
+  try {
+    return JSON.parse(raw)?.type === 'doc';
+  } catch {
+    return false;
+  }
+}
+
 // Every paragraph below `nodes`, at any depth, in document order.
 function paragraphsOf(nodes, found = []) {
   for (const node of nodes) {
@@ -118,4 +127,4 @@ function replaceRange(paragraph, from, to, insert) {
   paragraph.content = out;
 }
 
-module.exports = { issueKeys, parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange };
+module.exports = { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange };

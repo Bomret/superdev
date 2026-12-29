@@ -12,7 +12,7 @@ const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { drivePath } = require('./drive-path.js');
 const { mainWorkTree } = require('./main-work-tree.js');
-const { issueKeys, parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
+const { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -21,9 +21,8 @@ const { printable } = require('./printable.js');
 // takes the body out of its fetched response into a file, runs it through `dod-line`, and writes the
 // result back only through the gated **Edit an issue's body** chain (`&&` on every exit status, `[ -s ]`
 // on the output file). Two modes share
-// one core (`transformDodLines` below) — the default, a whole markdown body on stdin/stdout, and
-// `--line`, one checklist line in and one out, for the Jira seed's ADF text node, which is JSON, not
-// markdown lines.
+// one match (`pickLine` below): the default, a whole markdown body on stdin/stdout, and `--adf`, a whole ADF
+// document (a Jira description) on stdin/stdout, edited in place (INV-0277).
 //
 // A checklist line is `- [ ] <criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line
 // format). The tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), a Jira issue key
@@ -73,8 +72,8 @@ const DOD_VERDICTS = {
 };
 const DOD_NOTE_VERDICT_RE = '(?:met|not met|ceiling|accepted)';
 // A checklist line's marker and its text past `] `. The leading `- ` is optional: a markdown body
-// carries it, but the Jira ADF text node this feeds in `--line` mode carries only the bracket
-// (`references/issue-tracker-jira.md`'s own text-node shape, "a `paragraph` or `listItem` node whose
+// carries it, but a line of an ADF paragraph carries only the bracket
+// (`references/issue-tracker-jira.md`'s own shape, "a `paragraph` or `listItem` node whose
 // text begins `[ ] <criterion>`").
 // Trailing whitespace is tolerated on either shape (an editor's or a store's own habit) and dropped
 // only where a matched line is actually rewritten — an untouched line keeps its own trailing bytes.
@@ -220,7 +219,7 @@ function nearestLine(lines, wanted) {
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
 // candidate — the same posture `scope.js`'s own `adopt` marker scan already takes. Candidates are
 // further scoped to the `## Definition of Done` section when the body carries one (`dodSectionRange`
-// above) — `--line` mode's one-line input carries no heading, so it is unaffected. Refuses, changing
+// above). Refuses, changing
 // nothing, on zero or on two-or-more matching lines; a line offering two matching readings (C.1 above)
 // still counts once toward that limit.
 //
@@ -289,8 +288,7 @@ function transformAdfDod(doc, match, verdict, note, tagMatch) {
   return changedLine(label, criterion);
 }
 
-// A caller-supplied file's text, one trailing newline stripped, exactly as `--line` mode already
-// strips it off stdin. Report-derived text (a `"`, a backtick, a `$(`, an embedded newline) reaches
+// A caller-supplied file's text, one trailing newline stripped. Report-derived text (a `"`, a backtick, a `$(`, an embedded newline) reaches
 // `dod-line` this way rather than as a shell-interpolated argument (triage #680).
 function readOptionFile(flag, filePath) {
   let raw;
@@ -317,15 +315,12 @@ function prepareDodLine(args, cwd) {
   const adfIdx = args.indexOf('--adf');
   const adf = adfIdx >= 0;
   if (adf) args.splice(adfIdx, 1);
-  const lineIdx = args.indexOf('--line');
-  const lineMode = lineIdx >= 0;
-  if (lineMode) args.splice(lineIdx, 1);
+  if (args.includes('--line')) fail('dod-line takes no --line: give --adf and the whole ADF document on stdin');
 
   if (args.includes('--match')) fail('dod-line reads the criterion text from a file: give --match-file <path>');
   if (args.includes('--note')) fail('dod-line reads the note from a file: give --note-file <path>');
 
   if (args.length) fail(`dod-line takes no argument "${args[0]}"`);
-  if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
   if (adf && root !== undefined) fail('dod-line takes --root and --adf apart: --root edits the run\'s dod.md, --adf a document on stdin');
   if (adf && checkout === undefined) fail('dod-line --adf needs --checkout <path>, the checkout whose paths the note\'s placeholders replace');
   if (!adf && checkout !== undefined) fail('dod-line --checkout goes with --adf');
@@ -385,11 +380,11 @@ function prepareDodLine(args, cwd) {
       process.stderr.write(changed);
       return;
     }
-    const out = edit(lineMode ? [stdinRaw.replace(/\r?\n$/, '')] : splitLines(stdinRaw));
-    if (lineMode) console.log(out.lines[0]);
+    if (isAdfDocument(stdinRaw)) fail('dod-line refused: stdin holds an ADF document, so give --adf');
+    const out = edit(splitLines(stdinRaw));
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
-    else process.stdout.write(out.lines.join('\n'));
+    process.stdout.write(out.lines.join('\n'));
     process.stderr.write(out.changed);
   };
 }
