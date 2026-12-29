@@ -298,9 +298,18 @@ test("the dash-encoded name of the checkout, of a run's own worktree, and of the
   assert.strictEqual(recordedFor(trees.join(' ')), 'p/[checkout]/y p/[checkout]/y');
 });
 
+test('a dash-encoded directory is replaced where a dot directory follows it, and a second pass changes nothing', () => {
+  const [c, h] = [dashed(checkout), dashed(home)];
+  const once = recordedFor(`${c}--claude-worktrees-a/x ${h}--claude-spares p/${c}--superdev-scopes-w-scopetree-tests `
+    + `${c}--superdev-scopes-w-scopetree--claude ${c}--${h.slice(1)}`);
+  assert.strictEqual(once, '[checkout]--claude-worktrees-a/x [home]--claude-spares p/[checkout]--superdev-scopes-w-scopetree-tests '
+    + `[checkout]--claude [checkout]--${h.slice(1)}`);
+  assert.strictEqual(recordedFor(once), once);
+});
+
 test('a name that only holds a dash-encoded directory stays', () => {
   const text = [`${dashed(home)}-old`, `${dashed(home)}.bak`, `x${dashed(home)}`, `claude-501-${dashed(home)}`,
-    `${dashed(checkout)}2`, `${dashed(checkout)}--claude-worktrees-a`, `${dashed(checkout)}--superdev-scopes-w-scopetree-old`].join(' ');
+    `${dashed(checkout)}2`, `${dashed(home)}--`].join(' ');
   assert.strictEqual(recordedFor(`see ${text}`), `see ${text}`);
 });
 

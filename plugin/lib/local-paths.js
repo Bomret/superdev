@@ -22,9 +22,11 @@ const ROOT = `(?:^|[\\s=:,;|(\\[{<])["'\`]?`;
 // stays linear.
 const START = `(?<!${ROOT}(?:/[.${NAME}]{1,255}){1,32}[_+~@])(?<=^|[^${LONGER}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z]|file:///?|(?:^|[^${LONGER}])-\\p{L}{1,32})`;
 const END = `(?![${NAME}]|\\.[${NAME}])`;
-// A dash-encoded path is a whole name, since `-` may go on with another one: it starts the text, follows no part of a
-// name, or follows an escape.
+// A dash-encoded path starts a name, since `-` may go on with another one: it starts the text, follows no part of a
+// name, or follows an escape. It ends where a path does, or before `--` and a letter or digit, which writes a separator
+// and a dot directory, as in a Claude Code worktree of the checkout.
 const DASHED_START = `(?<=^|[^.${NAME}]|\\\\[nrt]|\\[[0-9;:?]{0,32}[A-Za-z])`;
+const DASHED_END = `(?:(?=--[A-Za-z0-9])|${END})`;
 
 function resolved(dir) {
   try {
@@ -94,7 +96,7 @@ function localPathScrubber(cwd) {
     .flatMap(([dir, suffix, dashedSuffix, placeholder]) => {
       const name = dashed(dir);
       const sources = [START + pattern(dir, sep) + suffix + END];
-      if (name) sources.push(DASHED_START + name + dashedSuffix + END);
+      if (name) sources.push(DASHED_START + name + dashedSuffix + DASHED_END);
       return sources.map((source) => [new RegExp(source, windows() ? 'giu' : 'gu'), placeholder]);
     });
   return (text) => rules.reduce((t, [re, placeholder]) => t.replace(re, placeholder), text);
