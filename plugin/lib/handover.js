@@ -5,10 +5,12 @@
 //
 // The scope and integration branch take the push mode of `scope.js push`. An open slice branch is `slice/<scope>/<id>` of a
 // row not at `merged` that holds a commit of its own, and `push-record.js` says which remote tip its push may replace. One
-// branch's failure keeps no other from being pushed. The
+// branch's failure keeps no other from being pushed. It then deletes the remote branch of each slice whose merge a scope or
+// integration tip it pushed holds, as `slice-merge.js` judges it (INV-0204). The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
 // Outcomes: pushed, overwritten, refused, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
-// config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. After a
+// config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed, and for a
+// landed slice deleted, kept, delete-failed, which change no exit status. After a
 // timeout or an unreachable remote, the later calls of the same step print `skipped <reason>` and start no network call,
 // until its `--final` call tries once more (`handover-skip.js`). The verb writes those two records to the run root and
 // nothing else.
@@ -20,10 +22,12 @@ const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = require('./ledger.js');
-const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 const { knownTips, recordTips } = require('./push-record.js');
+const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
+const { deleteLeased } = require('./branch-delete.js');
 const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
@@ -65,7 +69,10 @@ function sharedBound(cwd) {
   };
 }
 
-const NOT_ATTEMPTED = ['not-attempted', 'the time all pushes of this handover share was spent'];
+// The outcomes that say the remote was away, after which the later calls of the step are skipped.
+const AWAY = ['timed-out', 'unreachable'];
+
+const NOT_ATTEMPTED =['not-attempted', 'the time all pushes of this handover share was spent'];
 
 // The outcome of a network call that did not succeed: `call` is null where it never started.
 function networkFailure(cwd, call) {
@@ -265,8 +272,36 @@ function handoverSlice(cwd, network, remote, root, name, local) {
   return outcome;
 }
 
-// A branch name as one word of a hand command: git allows shell syntax such as `;` or `$` in it, so any name with such a character is quoted.
-const shellWord = (name) => (/^[\w./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'\\''`)}'`);
+// Deletes the remote branch of each `merged` slice whose merge one of `held` holds, the tips this handover put on the
+// remote. Yields `{ outcome, name, details, away }` for each branch it judged, `away` true where the remote was away.
+function* deleteLanded(cwd, network, remote, root, scope, ledger, held) {
+  const merged = mergedSlices(ledger);
+  if (!merged.size || !held.length) return;
+  const listed = network(listRemoteSlices(remote, scope));
+  if (listed === null || listed.status !== 0) {
+    const [word, detail] = networkFailure(cwd, listed);
+    yield { outcome: 'delete-failed', name: `slice/${scope}/*`, details: [`the remote's slice branches could not be listed: ${detail || word}`], away: AWAY.includes(word) };
+    return;
+  }
+  for (const { name, tip } of slicesListed(listed.stdout, scope)) {
+    const id = name.slice(`slice/${scope}/`.length);
+    if (!merged.has(id)) continue;
+    try {
+      if (!held.some((holder) => sliceMerged(cwd, root, holder, name, tip, merged.get(id)))) {
+        yield { outcome: 'kept', name, details: [`the remote branch at ${tip} is no tip of a merge this handover pushed`] };
+        continue;
+      }
+    } catch (e) {
+      if (!e.noVerdict) throw e;
+      yield { outcome: 'kept', name, details: noVerdict(e).slice(1) };
+      continue;
+    }
+    const { word, text } = deleteLeased(cwd, network, remote, name, tip);
+    if (word === 'gone') continue;
+    const outcome = word === 'deleted' ? word : word === 'kept-moved' ? 'kept' : 'delete-failed';
+    yield { outcome, name, details: [printable(text.replace(/^:? /, ''))], away: AWAY.includes(word) };
+  }
+}
 
 function verbHandover(cwd, args) {
   const final = args.includes('--final');
@@ -292,13 +327,16 @@ function verbHandover(cwd, args) {
   const integration = `integration/${scope}`;
   const { remote, unusable } = namedRemote(cwd, given, remotes);
   const network = sharedBound(cwd);
-  // The outcome of one branch, or null where there is nothing of it to push. `id` is a slice's id.
-  const handOver = ({ id, name }) => {
+  // The outcome of one branch, or null where there is nothing of it to push. `id` is a slice's id. It notes the local tip it
+  // pushes on `target`.
+  const handOver = (target) => {
+    const { id, name } = target;
     if (id !== undefined) {
       const invalid = invalidSliceName(cwd, id, name);
       if (invalid) return ['invalid-name', invalid];
     }
     const local = localTip(cwd, name);
+    target.local = local;
     // Only the scope branch has to exist: a run may have no integration branch, and a slice not started has no branch.
     if (!local) return name === branch ? unusable || ['missing', 'no local branch of that name'] : null;
     if (id !== undefined) {
@@ -309,6 +347,8 @@ function verbHandover(cwd, args) {
   };
   let total = 0;
   let done = 0;
+  // The tips of the scope and integration branch this handover put on the remote: a landed slice is judged against them.
+  const held = [];
   // The slices come last, so a spent bound costs the branches that carry landed work last.
   for (const target of [{ name: branch }, { name: integration }, ...openSlices(ledger, scope)]) {
     let outcome;
@@ -324,10 +364,18 @@ function verbHandover(cwd, args) {
     total++;
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
-    if (!final && (word === 'timed-out' || word === 'unreachable')) recordSkip(root);
-    if (word === 'pushed' || word === 'overwritten') done++;
+    if (!final && AWAY.includes(word)) recordSkip(root);
+    if (word === 'pushed' || word === 'overwritten') {
+      done++;
+      if (target.id === undefined) held.push(target.local);
+    }
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
     else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);
+  }
+  for (const { outcome, name, details, away } of deleteLanded(cwd, network, remote, root, scope, ledger, held)) {
+    console.log(`${outcome} ${printable(name)}`);
+    for (const line of details) console.log(`  ${line}`);
+    if (!final && away) recordSkip(root);
   }
   if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }

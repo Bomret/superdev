@@ -152,6 +152,9 @@ function failedFetchWord(result) {
 // or a credential: a remote may be given as a URL, and a URL may carry a token.
 const shownRemote = (remote) => (remote && !/:\/\/|@/.test(remote) ? remote : '<remote>');
 
+// One word of a hand command: git allows shell syntax such as `;` or `$` in a branch name, so any word with such a character is quoted.
+const shellWord = (word) => (/^[\w./:=-]+$/.test(word) ? word : `'${word.replace(/'/g, `'\\''`)}'`);
+
 // The filter (`lib/printable.js`, INV-0216) runs before any URL is replaced, so a control character spliced into a
 // credential URL cannot hide it from `URL_RE`.
 const quotedLines = (result) => (result.stderr || '').split(/[\r\n]/).map((l) => printable(l).trim()).filter(Boolean);
@@ -165,4 +168,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, parseArgs, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, parseArgs, gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };

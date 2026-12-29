@@ -11,7 +11,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
-const { gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
+const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
 // 4. A usage refusal exits 1 through `fail`, and so does a read with no verdict (ADR 0290): its one stderr line follows the
@@ -142,26 +142,56 @@ function deleteTracking(remote, named, ref, tip, cwd) {
 // The remote branch, read first with a bounded `ls-remote`: absent reads gone, equal to the tested tip is deleted under a
 // lease on that tip, and any other tip is kept because it moved.
 function deleteRemote(cwd, remote, branch, tested) {
-  const ref = `refs/heads/${branch}`;
-  const shown = shownRemote(remote);
-  const byHand = (tip) => `run by hand: git push --force-with-lease=${ref}:${tip} --delete ${shown} ${ref}`;
-  const failed = (call, result, tip) => {
-    if (result.signal != null) return `remote timed-out ${shown} ${branch}: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand(tip)}`;
-    const word = !remoteDeclined(result.stderr) && CREDENTIAL_RE.test(gitOwnText(result.stderr)) ? 'credential-rejected' : 'failed';
-    return `remote ${word} ${shown} ${branch}: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand(tip)}`;
-  };
-  const read = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);
-  if (read.signal != null || read.status !== 0) return failed('ls-remote', read, tested);
-  const hit = read.stdout.split('\n').map((l) => l.split('\t')).find((p) => p[1] === ref);
-  if (!hit) return `remote gone ${shown} ${branch} is already absent`;
-  const tip = hit[0].trim();
-  if (tip !== tested) return `remote kept-moved ${shown} ${branch} is at ${tip}, past the tested tip ${tested}; ${byHand(tip)}`;
-  const pushed = gitCall(['push', `--force-with-lease=${ref}:${tested}`, '--delete', '--end-of-options', remote, ref], cwd, true);
-  if (pushed.status === 0 && pushed.signal == null) return `remote deleted ${shown} ${branch} was ${tested}`;
-  if (pushed.signal == null && leaseRejected(pushed.stderr)) {
-    return `remote kept-moved ${shown} ${branch} moved past the tested tip ${tested} before the push: ${lastLine(pushed, remote)}; ${byHand('<its tip>')}`;
-  }
-  return failed('push', pushed, tested);
+  const network = (args) => gitCall(args, cwd, true);
+  const read = readRemote(network, remote, branch);
+  if (!read.answered) return shownDelete(remote, branch, notDeleted(cwd, remote, branch, 'ls-remote', read.call, tested));
+  if (!read.tip) return shownDelete(remote, branch, ALREADY_GONE);
+  if (read.tip !== tested) return shownDelete(remote, branch, { word: 'kept-moved', text: ` is at ${read.tip}, past the tested tip ${tested}; ${deleteByHand(remote, branch, read.tip)}` });
+  return shownDelete(remote, branch, deleteLeased(cwd, network, remote, branch, tested));
 }
 
-module.exports = { verbBranchDelete, deleteOnRemote, deleteRemote, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
+const ALREADY_GONE = { word: 'gone', text: ' is already absent' };
+// The output line of a remote delete's `{ word, text }`.
+const shownDelete = (remote, branch, { word, text }) => `remote ${word} ${shownRemote(remote)} ${branch}${text}`;
+
+function deleteByHand(remote, branch, tip) {
+  const ref = `refs/heads/${branch}`;
+  return `run by hand: git push ${shellWord(`--force-with-lease=${ref}:${tip}`)} --delete ${shownRemote(remote)} ${shellWord(ref)}`;
+}
+
+// The remote branch's tip through `network`, null where the remote has no such branch.
+function readRemote(network, remote, branch) {
+  const ref = `refs/heads/${branch}`;
+  const call = network(['ls-remote', '--end-of-options', remote, ref]);
+  if (call === null || call.signal != null || call.status !== 0) return { answered: false, call };
+  const hit = call.stdout.split('\n').map((l) => l.split('\t')).find((p) => p[1] === ref);
+  return { answered: true, tip: hit ? hit[0].trim() : null };
+}
+
+// Why a network call deleted nothing, as `{ word, text }`. `result` is null where the time its caller's calls share was spent.
+function notDeleted(cwd, remote, branch, call, result, tip) {
+  const byHand = deleteByHand(remote, branch, tip);
+  if (result === null) return { word: 'not-attempted', text: `: the time these network calls share was spent; ${byHand}` };
+  if (result.signal != null) return { word: 'timed-out', text: `: the ${call} was ${boundEnded(cwd, result.signal)}; ${byHand}` };
+  const word = !remoteDeclined(result.stderr) && CREDENTIAL_RE.test(gitOwnText(result.stderr)) ? 'credential-rejected' : 'failed';
+  return { word, text: `: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand}` };
+}
+
+// The remote branch deleted under a lease on `tip`, the tip its caller judged, as `{ word, text }`. `network` runs one git
+// call under its caller's bound, or answers null where that bound was spent.
+function deleteLeased(cwd, network, remote, branch, tip) {
+  const ref = `refs/heads/${branch}`;
+  const pushed = network(['push', `--force-with-lease=${ref}:${tip}`, '--delete', '--end-of-options', remote, ref]);
+  if (pushed && pushed.signal == null) {
+    if (pushed.status === 0) return { word: 'deleted', text: ` was ${tip}` };
+    if (leaseRejected(pushed.stderr)) {
+      // Git rejects the lease on a branch that is gone in the same words as on one that moved.
+      const now = readRemote(network, remote, branch);
+      if (now.answered && !now.tip) return ALREADY_GONE;
+      return { word: 'kept-moved', text: ` moved past the tested tip ${tip} before the push: ${lastLine(pushed, remote)}; ${deleteByHand(remote, branch, now.tip || '<its tip>')}` };
+    }
+  }
+  return notDeleted(cwd, remote, branch, 'push', pushed, tip);
+}
+
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteRemote, deleteLeased, shownDelete, readRemote, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
