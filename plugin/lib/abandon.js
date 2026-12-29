@@ -6,9 +6,10 @@
 //
 // An item line is tab-separated: `<kind>\t<subject>\t<tip>\t<mark>...`. The tip is a commit id, a content hash, or `-`. A mark
 // is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `possible-loss`, `held-by <branch>`, `pages=<n>`, `files=<n>`,
-// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe (INV-0009). A containment test with a local read a
-// signal ended marks its branch `unknown <verb> signal <signal>`, and a `git remote` read with no verdict lists each tracking ref
-// at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290). Items print in removal order.
+// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe
+// (INV-0009). A containment test with a local read a signal ended marks its branch `unknown <verb> signal <signal>`, and a
+// `git remote` read with no verdict lists each tracking ref at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290).
+// Items print in removal order.
 //
 // A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,
 // `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip the run's scope branch, or for a

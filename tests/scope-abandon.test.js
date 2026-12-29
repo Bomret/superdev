@@ -2,7 +2,8 @@
 
 // Suite for `scope.js abandon inventory` and `abandon apply` (ADR 0288, INV-0211, INV-0009): the items a run owns, the marks
 // that show lost work, the refusals, the run lock, the token that hashes the item lines, and the teardown that token binds.
-// Real git repositories, worktrees, and a real bare remote. The repository and its remote are built once into a template and copied for each case.
+// Real git repositories, worktrees, and a real bare remote. The repository and its remote are built once into a template and
+// copied for each case.
 
 const { test, after } = require('node:test');
 const assert = require('node:assert');
