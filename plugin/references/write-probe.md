@@ -52,7 +52,7 @@ working tree. Quote the refusal's reason, name the resolved `<main>`, and name t
 from a session whose working directory is `<main>`. Name no desktop-app menu or setting.
 
 **The stop.** Applies to a command that probes at its start. Make no further write under the main working tree except
-the removal of the pre-run lock, run no step closer, and write no status, label, claim, or comment to the slice store.
+the removal of the pre-run lock and the record a step's final handover keeps, run no step closer, and write no status, label, claim, or comment to the slice store.
 End the stop by its posture:
 
 - **Attended and chained** → end on the Next block (`response-shapes.md`'s `## The Next block`) with a `Blocked:`
@@ -62,7 +62,8 @@ End the stop by its posture:
 - **`--conducted`** → make the relayed stop of `scope-mode.md`'s `## Conducted` without its steps 1 and 3. The question names
   the command to run from `<main>`.
 - **A step agent** → write the `Blocked:` line, then end `step: question <line>` on a conducted run and
-  `step: done <stage>` otherwise (`step-dispatch.md`'s `## The marker`).
+  `step: done <stage>` otherwise (`step-dispatch.md`'s `## The marker`). After a review or document step's return the main
+  loop makes the final handover (its **The step's handover**).
 
 No posture asks a question to get past a refused probe.
 

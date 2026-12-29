@@ -709,7 +709,9 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   base branch (ADR 0334, INV-0254). `--session` is the main session's id. `--sha` is the tested tip as a full commit. `--title-file`
   names a file holding the pull request title. The pull request number comes from the ledger's `**PR:**` line. The verb reads the scope's
   merge consent as `consent --root` does, and refuses where none is recorded. `--unattended` reads
-  no quoted consent. It refuses a stage other than `submitted`, and it refuses under a conductor's stop. Under a run lock
+  no quoted consent. It refuses a stage other than `submitted`, and it refuses under a conductor's stop. Before it reads the consent, it
+  refuses a tip that `plugin/lib/covered-tip.js` reads as uncovered or cannot judge (ADR 0354, INV-0215). The base ref of that verdict is
+  `refs/remotes/<remote>/<Base branch>`, with the `Base branch:` value of the landed document, an absent one reading as `main`. Under a run lock
   reading `conducted <session>`, it accepts only a `yes` read, and it refuses a quoted consent under any conducted lock. It then runs the pinned-merge script of the base branch's
   `docs/agents/code-management.md` `## Merge` section under `sh`. The script takes the pull request number, the tested tip, and the title
   as `$1`, `$2`, and `$3`. The verb reads the consent

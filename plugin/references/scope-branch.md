@@ -236,7 +236,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
   pushed nothing.
 - **A run another session took over** (its **Resuming** step 1), because that session hands the run over.
 - **A start that stopped on another machine's newer run** (`run-state.md`'s **A stopped start**).
-- **A refused write probe** (`write-probe.md`'s **The stop**), because the step made no commit.
+- **An implement start's refused write probe** (`write-probe.md`'s **The stop**), because implement probes before any
+  other write. A review or document step's refused probe ends in the final handover (`step-dispatch.md`'s **The step's
+  handover**).
 
 **The order at a step's end.** Applies to every final handover. Write the stage or the `step block` first and run the
 after-step check where the step has one. Then make the handover, after the commits of `## Unfinished work at a stop`
@@ -325,7 +327,8 @@ in-progress --root <run-root>`, and the store status with it. Then the playbook'
 `<range-base>..<branch>`. They are the commits, merge commits excluded, that name the slice's store reference, its
 `issue` column. Where that reference is also the scope anchor's, as in a single-slice feature, leave out each commit
 that changes only the design documents: `CONTEXT.md`, `docs/adr/`, `docs/invariants.md`, and `docs/architecture.md`. The
-plan, run init, and a renumber commit those under the anchor's reference.
+plan, run init, and a renumber commit those under the anchor's reference. A commit with the marker line of
+`commit-messages.md`'s `## A work-in-progress commit` stays the slice's, whatever it changes.
 
 **The check.** Applies to every `merged` row of `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" state --root <run-root>`.
 A ledger can record a slice as `merged` while the branch here lacks its commits. Take the first case that fits the row.

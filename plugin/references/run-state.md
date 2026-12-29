@@ -237,7 +237,9 @@ a waiver, and a passed test from before the switch count for nothing after it.
 - **A refusal, exit 1** → take **A stopped start** with the refusal's text.
 
 **A stopped start.** Applies where a line above names it. Report the lines the verb printed: `stage` names both stages,
-`local` the work only this machine has, and `remote` the remote's newer branches. Say what the operator decides: which
+`local` the work only this machine has, and `remote` the remote's newer branches. Where `<run-root>/fetch-pending`
+stands, say that a listed changed file can be a remainder of the switch that was cut off, and that the operator compares
+it with the remote branch before keeping it as work. Say what the operator decides: which
 side's work to keep, or, on `over closed`, that the feature is finished and this run ends here. Then stop. Change no branch, no worktree, and no ledger row,
 and make no handover and no publish, because either would put the older state over the newer one. **`--unattended` →
 block**, per `scope-mode.md`'s `## Unattended`, without **Blocking** step 4. **`--conducted` → relayed stop**, per its
@@ -256,9 +258,7 @@ command made.
 - An exit a command reaches with no closer after such a write publishes at that exit.
 - Implement also publishes right after its entry writes `**Stage:** implementing`.
 - Plan publishes at its **The last act**, after `step clear`, only when its `prototype push` recorded a branch.
-- An exit that makes a final handover publishes after it (`scope-branch.md`'s **The order at a step's end**).
-- The main loop publishes for a review step and a document step, once each return that ends the step, whatever the step
-  wrote (`step-dispatch.md`'s **The step's handover**).
+- The main loop publishes for a review step and a document step, per `step-dispatch.md`'s **The step's handover**.
 - Any other command that made none of these writes publishes nothing.
 - Each command names where its publish runs.
 - `plan-contract.md` → *Run state* owns what a **snapshot** is.
