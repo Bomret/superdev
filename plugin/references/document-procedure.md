@@ -214,6 +214,8 @@ A pass in which the writer changed nothing still counts. Each branch above ends 
 
 **The covered advance.** Applies to the stage write's third branch at the rows that write `documented` or `documented-unreviewed`, and at the `submitted` and `documented` rows that leave the line, before that row's stage write or `step clear` (ADR 0299, INV-0215). Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" covered advance --start <doc-start> --branch <branch> --base <base-ref> --root <run-root>`. `<base-ref>` is `refs/remotes/<remote>/<base>`, or the local `refs/heads/<base>` where `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints `absent`, `<base>` being the value `config base` prints, `absent` reading as `main`.
 
+**The base ref's prefix.** Applies to the `<base-ref>` of **The covered advance** where `<base>` has a remote's prefix. It takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**.
+
 - **`covered advance: recorded <sha>`** → the doc pass's own commits are covered. Say nothing.
 - **`covered advance: not recorded <reason>`** → name the reason in one line of §5's report. The pass's commits stay uncovered, so `/superdev:ship` refuses until a scope review covers them, and a re-run of the doc pass records nothing either, since its `<doc-start>` already holds them.
 - **Every other exit writes no covered tip**: the blocked exit with an open `docs` line, the exit after an untick, a standing entry, or a standing `**Related:**` bullet, an ad-hoc run, and a run at `shipped` or `closed`.

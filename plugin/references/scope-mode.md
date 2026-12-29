@@ -337,7 +337,7 @@ candidate is the one the other is an ancestor of.
 range with no run root has no record, so `merge-base(<base>, <branch>)` is its base.
 
 **The base ref.** Applies to every `<base>` of this section. It is the branch `refs/heads/<base>` and never a tag of
-that name. A `<base>` that opens with a configured remote's name and a slash is `refs/remotes/<base>` instead.
+that name. A `<base>` with a remote's prefix takes `scope-branch.md`'s **A remote's prefix** instead.
 
 **Containment is another question.** Applies to a caller asking whether the branch's work is in `<base>`. Ask
 `scope.js contained`, per `scope-branch.md`'s `## Containment`.

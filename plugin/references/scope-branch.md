@@ -18,15 +18,24 @@ not-contained answer against a local base refetches `<base>` from the remote and
 remote's branch of that name names, the second pass (ADR 0065). `<base>` names a branch here and on the remote, or a
 commit, such as an id or `HEAD`, which takes no second pass: a tag of the branch's name answers for nothing.
 
-**A remote's prefix.** Applies to a `<base>` that opens with a configured remote's name and a slash. It names the
-remote-tracking ref `refs/remotes/<base>`. A local branch of that name answers for nothing. Another remote's prefix
-takes no second pass.
-
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
   `docs/agents/code-management.md` at the repository's top level, from any directory of it.
 - **No remote** → with no `--remote` and no `Remote:` value, the verb judges against the local `<base>` alone, fetches from no remote, and prints
   `remote none` and `judged local`. That verdict is authoritative: `contained` is positive local evidence, and
   `not-contained` is the local answer with no second pass to run.
+
+**A remote's prefix.** Applies to a `<base>` that opens with a configured remote's name and a slash, in every verb and
+command that names base. Its bullets override a step's ref and remote. A local branch named `<base>` answers for
+nothing.
+
+- **A `scope.js` verb handed `<base>`** → it takes the value unchanged.
+- **A `git` command that reads base**, a cut and a re-point included → `refs/remotes/<base>`, in place of
+  `refs/heads/<base>`, `refs/remotes/<remote>/<base>`, or the bare `<base>`. `<base-ref>` is spelled the same.
+- **A fetch or a listing of base** → `git fetch <owner> refs/heads/<rest>` or `git ls-remote <owner>
+  refs/heads/<rest>`. `<owner>` is the remote of the prefix, and `<rest>` is `<base>` past its slash.
+- **A fast-forward of the local base branch** → none runs. The fetch moves `refs/remotes/<base>` and counts as that
+  fast-forward.
+- **The second pass** of `scope.js contained` and `scope.js open` → run only where `<owner>` is their `<remote>`.
 
 **The verdict.** Applies to reading the verb's output. The first line is the verdict, and its exit status tells it
 apart in a script:
@@ -91,6 +100,9 @@ execution playbook. `/superdev:plan`'s `scope.js open` computes the same value f
 
 **One scopetree.** Applies to every run kind and tier. One call cuts or reuses the branch into the same
 **scopetree**, `<run-root>/scopetree`. The invoking checkout is never switched.
+
+**The base of a cut.** Applies to a `<base>` of this section with a remote's prefix. It takes
+`## Containment`'s **A remote's prefix**.
 
 **`fresh`.** Applies to a run with no ledger. Cut the branch from `<base>`: `git worktree add <run-root>/scopetree -b
 <type>/<scope> refs/heads/<base>`, the full ref, so a tag of that name is never taken for the branch. Where the name already exists, `-b` fails, and the branch is decided by the cases below.
@@ -329,7 +341,7 @@ status with it.
   `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote>
   refs/heads/<base>`, and hand the commit the first call printed as `--base`. A local `<base>` older than this run can
   put an earlier run of the same scope name into the range. With no `<remote>`, no printed commit, or a failed call,
-  hand `refs/heads/<base>`.
+  hand `refs/heads/<base>`. A `<base>` with a remote's prefix takes `## Containment`'s **A remote's prefix**.
 - **A refusal of the verb** → stop as `implement-full.md`'s **Rebuild it** states.
 
 **A started slice.** Applies to a row at `todo` whose slice did not land and that the run started, by the test of its
@@ -383,6 +395,7 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
 - `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, and `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as
   `main`. `<branch>` is the scope branch the playbook's
   branch step left you on.
+- A `<base>` with a remote's prefix takes `## Containment`'s **A remote's prefix** in every command below.
 - Every commit this step makes, a renumber, a citation fix, or a merge, takes its message per `commit-messages.md`, with
   the change type and the scope anchor's store reference. A renumber or citation commit git refuses is reported with
   git's own output and stops the step, dispatching no slice. **`--unattended` → block**, per `scope-mode.md`'s

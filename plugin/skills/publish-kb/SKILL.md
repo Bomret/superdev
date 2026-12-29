@@ -35,7 +35,7 @@ Applies to every start. Run the script with `--scope <slug>` when `$ARGUMENTS` n
 node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 ```
 
-**Fetch the base first.** Applies before the first call of the script. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and the base with `config base`, an `absent` base reading as `main`. Where the remote reads a name, run `git fetch <remote> refs/heads/<base>` in the main working tree, so the script counts against the current base. An `absent` remote fetches nothing. A failed fetch goes into the report, and the script decides from what the checkout holds.
+**Fetch the base first.** Applies before the first call of the script. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and the base with `config base`, an `absent` base reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**, here and in the base ref below. Where the remote reads a name, run `git fetch <remote> refs/heads/<base>` in the main working tree, so the script counts against the current base. An `absent` remote fetches nothing. A failed fetch goes into the report, and the script decides from what the checkout holds.
 
 ## 2. The human stops
 
