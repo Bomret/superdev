@@ -15,6 +15,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();

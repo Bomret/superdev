@@ -40,8 +40,8 @@ function checkStaleness(mainCheckout, scopeDir) {
   const base = configValue('base', mainCheckout);
   if (base.failure) return cannot(base.failure);
   const branch = base.value || 'main';
-  // Read by its full ref, never the tag of the base branch's name, which git resolves first; `shown` names it in the message.
-  const shown = remote.value ? `${remote.value}/${branch}` : branch;
+  // Read by its full ref, never the tag of the base branch's name, which git resolves first; `label` names it in the message.
+  const label = remote.value ? `${remote.value}/${branch}` : branch;
   const ref = remote.value ? `refs/remotes/${remote.value}/${branch}` : `refs/heads/${branch}`;
   const fetch = remote.value ? `git fetch ${printable(remote.value)} refs/heads/${printable(branch)}` : null;
 
@@ -53,10 +53,10 @@ function checkStaleness(mainCheckout, scopeDir) {
   if (stampRead.status !== 0) return cannot(`the merge stamp commit ${stamp.sha} is not in this checkout`, fetch);
   const refRead = resolves(ref);
   if (ended('rev-parse', refRead)) return ended('rev-parse', refRead);
-  if (refRead.status !== 0) return cannot(`${printable(shown)} is not in this checkout`, fetch);
+  if (refRead.status !== 0) return cannot(`${printable(label)} is not in this checkout`, fetch);
   const list = localRead(['rev-list', `${stamp.sha}..${ref}`], mainCheckout);
   if (ended('rev-list', list)) return ended('rev-list', list);
-  if (list.status !== 0) return cannot(`git rev-list ${stamp.sha.slice(0, 12)}..${printable(shown)} failed`);
+  if (list.status !== 0) return cannot(`git rev-list ${stamp.sha.slice(0, 12)}..${printable(label)} failed`);
   const shas = list.stdout.split('\n').filter(Boolean);
   if (shas.length === 0) return null;
   const shown = localRead(['show', '-s', '--format=%h %s', ...shas.slice(0, LISTED)], mainCheckout);
@@ -66,7 +66,7 @@ function checkStaleness(mainCheckout, scopeDir) {
   const rest = shas.length - LISTED;
   if (rest > 0) lines.push(`  and ${rest} more`);
   const n = shas.length;
-  return `${printable(shown)} holds ${n} commit${n === 1 ? '' : 's'} past the merge stamp ${stamp.sha.slice(0, 12)}, so the staged pages may describe code the base has since changed:\n${lines.join('\n')}`;
+  return `${printable(label)} holds ${n} commit${n === 1 ? '' : 's'} past the merge stamp ${stamp.sha.slice(0, 12)}, so the staged pages may describe code the base has since changed:\n${lines.join('\n')}`;
 }
 
 module.exports = { checkStaleness };
