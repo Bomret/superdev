@@ -74,10 +74,10 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   quotes it.
 - **A payload is built with `jq`, never typed as JSON.** Write each text value from the run or the
   configuration into its own file with a quoted heredoc (`<<'BODY_TEXT_EOF'`), and build the payload
-  with `jq -n --rawfile`, each value trimmed with `rtrimstr("\n")`. A description is an ADF file built the
-  same way, passed with `--slurpfile` and read as `$d[0]`, for example one paragraph per line:
-  `jq -Rs '{type: "doc", version: 1, content: [split("\n")[] | select(. != "") | {type: "paragraph",
-  content: [{type: "text", text: .}]}]}' < "$s" > "$d"`.
+  with `jq -n --rawfile`, each value trimmed with `rtrimstr("\n")`.
+- **A new description or comment is converted from Markdown.** Write its text as Markdown into a file,
+  and turn it into the ADF file `$d` with the automated workflow's own Markdown converter. The payload takes the
+  file with `--slurpfile` and reads it as `$d[0]`. A refused conversion sends nothing.
 - **A JQL query** goes on stdin: `curl -sf <auth> --get --data-urlencode jql@-
   --data-urlencode "fields=<fields>" "<base>/rest/api/3/search/jql"`, the JQL a quoted heredoc.
 - **Non-ASCII text reaches `jq`** through stdin or a file, never through `--arg` or a path argument. A `jq`
@@ -108,9 +108,9 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
     absolute path, taken before the `cd`.
   - **Output.** The sequence prints what a later step needs, such as a created `key` or a rejected write's answer,
     because the files are gone when the shell call ends.
-- **ADF lines.** A line written into a description (an anchor line, a section heading, a checklist line)
-  is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
-  node plus its body nodes, a `codeBlock` for a graph.
+- **ADF lines.** A line written into a description (an anchor line, a gate line, a checklist line) is a single
+  ADF `paragraph` node whose text is the literal line. A span in backticks may stand as a `code`-marked `text`
+  node. A section is a `heading` node plus its body nodes, a `codeBlock` for a graph.
 - **A checklist line is read across all its text nodes:** Jira splits a line holding inline code into
   several `text` nodes and moves the backticks into a `code` mark, and it turns an issue reference into an
   `inlineCard` node. Each read through the `joined` filter below (an anchor line and an edit's read-back
@@ -375,13 +375,12 @@ that absorbed it, and none until a scope absorbs it.
   `fields.summary` starts with `[triage] `, deduplicate on `key`, and keep only the records whose
   `issuetype.id` a role allows.
 - **Comment on it:** write the comment text into `$t` with a quoted heredoc
-  (`cat > "$t" <<'BODY_TEXT_EOF' … BODY_TEXT_EOF`), build the payload with `jq -Rs
-  '{body: {type: "doc", version: 1, content: [{type: "paragraph", content: [{type: "text", text: rtrimstr("\n")}]}]}}'
-  < "$t" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`.
+  (`cat > "$t" <<'BODY_TEXT_EOF' … BODY_TEXT_EOF`), convert it into the ADF file `$d` (*REST conventions*),
+  build the payload with `jq '{body: .}' < "$d" > "$c"`, then `curl -s --fail-with-body <auth> -X POST --data-binary @- "<base>/rest/api/3/issue/<key>/comment" < "$c" > "$o"`.
 - **Read its comments:** `GET <base>/rest/api/3/issue/<key>/comment?orderBy=created&maxResults=100&startAt=<n>`,
   from `startAt=0`, repeated with `startAt` advanced by the number of `comments` returned until `startAt`
-  reaches `total` or a page returns none. Each comment's text is its ADF `body`'s `text` nodes joined in
-  document order, and its `created` orders it.
+  reaches `total` or a page returns none. Each comment's text is its ADF `body`
+  converted to Markdown by the automated workflow, and its `created` orders it.
 - **Close it:** read it with `GET <base>/rest/api/3/issue/<key>?fields=status`, where a done record is
   already closed, and close it into the done status with **Perform a transition**.
 

@@ -551,8 +551,8 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`branch: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`branch: --root "${root}" is not a directory`);
       const r = libScopeBranch().resolveScopeBranch(cwd, root);
-      // A branch name a caller reads back stays as written; a reason is shown, so it prints through `visible` (INV-0216).
-      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${visible(r.reason)}` : r.branch ? `${r.verdict} ${r.branch}` : r.verdict);
+      // A caller reads a branch name back, so it prints through `readBack`; a reason is shown, so it prints through `visible` (INV-0216).
+      console.log(r.verdict === 'ambiguous' ? `ambiguous ${r.branches.map(readBack).join(' ')}` : r.verdict === 'git-failed' ? `git-failed ${visible(r.reason)}` : r.branch ? `${r.verdict} ${readBack(r.branch)}` : r.verdict);
       break;
     }
     // Reads the ledger and git and writes nothing: one scope-checkout verdict, `--root` names the run to read (INV-0196).
@@ -563,8 +563,8 @@ function run(argv, cwd, stdinJson) {
       if (args.length) fail(`checkout: unrecognized argument "${args[0]}"`);
       if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) fail(`checkout: --root "${root}" is not a directory`);
       const r = libScopeCheckout().scopeCheckout(cwd, root);
-      // A path or branch list a caller reads back stays as written; a reason is shown, so it prints through `visible` (INV-0216).
-      const detail = ['unregistered', 'git-failed'].includes(r.verdict) ? visible(r.detail) : r.detail;
+      // A caller reads a path or branch list back, so it prints through `readBack`; a reason is shown, so it prints through `visible` (INV-0216).
+      const detail = ['unregistered', 'git-failed'].includes(r.verdict) ? visible(r.detail) : readBack(r.detail);
       console.log(r.detail ? `${r.verdict} ${detail}` : r.verdict);
       break;
     }
