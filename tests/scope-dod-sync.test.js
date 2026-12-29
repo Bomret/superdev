@@ -35,3 +35,10 @@ test('Several differing lines are rewritten in one call, each with the verdict a
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout, body('- [x] one — 01 — met: tests pass', '- [ ] two — 02 — not met: red', '- [ ] three — 03 — met: kept'));
 });
+
+test('Backticks, emphasis, dash kinds, and a criterion holding a dash pair, and the anchor keeps its own text.', () => {
+  const anchor = body('- [ ] the `code marks` hold – **always** — 01', '- [ ] Reachable: none — entrance unchanged — scope');
+  const r = sync(anchor, ['- [x] the code marks hold - always — 01 — met: a', '- [x] Reachable: none -- entrance unchanged — scope — met: b']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, body('- [x] the `code marks` hold – **always** — 01 — met: a', '- [x] Reachable: none — entrance unchanged — scope — met: b'));
+});
