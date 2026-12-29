@@ -490,6 +490,19 @@ test('A switch cut off before the new ledger leaves the old run, and the next st
   assert.ok(kept(f).every((n) => fs.readFileSync(path.join(f.root, n), 'utf8') === old));
 });
 
+test('Two blocked retries of a switch leave one kept copy of the ledger.', () => {
+  const f = fixture();
+  const old = ledger(f);
+  const body = land(f, { stage: ['merged'] });
+  // A directory in place of the digest sidecar ends each call right before the ledger write.
+  const side = path.join(f.root, 'digest.json');
+  fs.rmSync(side);
+  fs.mkdirSync(side);
+  for (let n = 0; n < 2; n++) assert.strictEqual(follow(f, body, ['--apply']).status, 1);
+  assert.deepStrictEqual([ledger(f), kept(f).length], [old, 1]);
+  assert.strictEqual(fs.readFileSync(path.join(f.root, kept(f)[0]), 'utf8'), old);
+});
+
 for (const [name, match] of [['the move of the scopetree', 'merge --ff-only'], ['the last listing of the remote', null]]) {
   test(`A switch cut off at ${name} is finished by the next start.`, () => {
     const f = fixture();

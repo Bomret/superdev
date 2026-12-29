@@ -214,8 +214,12 @@ function otherHolder(root, session) {
   return own ? null : held;
 }
 
-// Copies the ledger beside itself under a name no file has, and returns the path.
+// Copies the ledger beside itself under a name no file has, and returns the path. A copy an earlier, blocked call kept of the
+// same content serves again.
 function keepLedger(root, stage) {
+  const current = fs.readFileSync(ledgerPath(root));
+  const earlier = fs.readdirSync(root).find((n) => n.startsWith(`ledger-${stage}-`) && n.endsWith('.md') && fs.readFileSync(path.join(root, n)).equals(current));
+  if (earlier) return path.join(root, earlier);
   const stem = `ledger-${stage}-${new Date().toISOString().slice(0, 19).replace(/:/g, '')}`;
   for (let n = 1; ; n++) {
     const dest = path.join(root, `${stem}${n === 1 ? '' : `-${n}`}.md`);
