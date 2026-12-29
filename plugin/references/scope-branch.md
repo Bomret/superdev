@@ -259,7 +259,6 @@ printf '%s\0' '<path>' '<path>' | node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" 
 
 - `<file>` holds the message `commit-messages.md`'s `## A work-in-progress commit` states. Set the second call's
   `timeout` to 600000, because a hook can take minutes.
-- **`clean`** → commit nothing.
 - **`blocked`** → commit nothing in that worktree: it is detached, on another branch than the run's, or in an unfinished
   merge, rebase, cherry-pick, or revert.
 - **A worktree a dispatched agent still works in** → commit nothing in it, and report it as in use.
@@ -305,9 +304,9 @@ branch here lacks its commits, as on a machine that adopted the run without them
   repository does not hold included, reads as lacking.
 - **A row with none, at the full tier** → present when `scope.js interfaces --root <run-root> --base <range-base>`
   prints `merged <id>` for it.
-- **A row with none, at the lite tier** → present when a commit message in `<range-base>..<branch>` names the row's
-  store reference, its `issue` column.
-- **A work-in-progress commit** → proves no row present (`commit-messages.md`'s `## A work-in-progress commit`).
+- **A row with none, at the lite tier** → present when a commit message in `<range-base>..<branch>`, no
+  work-in-progress commit's (`commit-messages.md`'s `## A work-in-progress commit`), names the row's store reference,
+  its `issue` column.
 
 **The stop.** Applies to any slice that reads as lacking. Stop the resume, name each such slice, and say to push
 `<branch>` from the machine that holds it: `git push <remote> <branch>` there, `integration/<scope>` beside it where the
