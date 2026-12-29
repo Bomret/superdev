@@ -21,7 +21,8 @@ const REMERGE_MIN = [2, 36];
 // The verdict on one commit: `{ covered: <recorded sha>, tip: <judged commit> }`, or `{ reason, commits }` where `commits` lists, oldest first,
 // each first-parent commit past the record that broke coverage as `<sha> <subject>`. `target` is `{ branch }`, resolved
 // through `refs/heads/<branch>`, or `{ sha }`. Only a base merge on that chain needs `show --remerge-diff`, so only such a
-// merge reads `git-too-old` on a git older than 2.36. Every git call is bounded by `GIT_BOUND_MS`; one that fails, outlasts the
+// merge reads `git-too-old` on a git older than 2.36. Every git call is bounded, a read that names base by the local-read bound
+// (`typedBase`) and every other by `GIT_BOUND_MS`. One that fails, outlasts its
 // bound, or is ended by a signal reads `git-failed`, never covered (INV-0009). Nothing is fetched.
 // The record is read from the ledger of `root`. `covered check`, `covered advance`, and `scope.js merge` share this verdict.
 function judge(cwd, root, target, base) {

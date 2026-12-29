@@ -9,6 +9,7 @@
 // `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe
 // (INV-0009). A containment test with a local read a signal ended marks its branch `unknown <verb> signal <signal>`, and a
 // `git remote` read with no verdict lists each tracking ref at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290).
+// Where base may carry a remote's prefix, each branch tip then takes that mark too (`readRemotes`).
 // Items print in removal order.
 //
 // A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,

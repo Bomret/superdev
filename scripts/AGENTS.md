@@ -408,6 +408,7 @@ branch with the same function.
 - A failed read of the branch or of the remote's base prints `unreachable` or `credential-rejected`.
 - A git call its own bound ended prints `timed-out` (INV-0009), with the bound and its key, `code-host.pushTimeoutMs`.
 - A push the remote rejected, a remote branch that moved while it was read, and a remote with no branch `<base-ref>` print `push-failed`.
+  A base with another configured remote's prefix is never a branch of `<remote>`.
 - A local read a signal ended prints `refused` with `local <verb> no verdict`.
 
 A usage refusal, a missing ledger, a ledger with no `**Branch:**` line, or a `**Branch:**` line that names `<base-ref>` in any spelling exits 1.
@@ -440,7 +441,8 @@ Every outcome word, exit status, and verdict reads git's raw stderr, never the f
 stderr names a rejected credential or an unreachable remote. `gitOwnText` is that rest: stderr cut at
 `\r` and `\n`, without each line that opens with `remote:`, and each such pattern reads only it. So no text a remote
 writes reads as a moved or refused ref, a credential failure, or an unreachable remote in a push, a
-branch delete, or a prototype push. The fetch paths read raw stderr (Bomret/superdev#715).
+branch delete, or a prototype push. The remote reads of `push` take raw stderr (Bomret/superdev#715). Those of `handover`, `fetch-run`, `follow`, and
+`slice-branches` read `gitOwnText`.
 No line `push`, `handover`, `branch delete`, or `prototype push` prints shows a remote URL or a credential.
 
 **The record of pushed tips.** `<run-root>/pushed-tips.json` names the remote tips this machine knows of the run's branches
@@ -454,16 +456,25 @@ remote branch by its own full ref. It also holds the one judge of how a base is 
 machine lacks them, and moves no remote-tracking ref. `boundedNetwork` is the one time bound its calls share. `sameBranch` is the one comparison of a branch
 with base: it drops `refs/heads/`, `heads/`, and a remote's prefix, and ignores letter case. `baseRef` gives the full ref a base spelling
 names. `typedBase` does the same for a verb whose base may also be a commit: a base names the branch, never a tag of its name.
-`open`, `contained`, `covered`, `collisions`, `reviewed check`, and `base resolve` read their base through it. `namesCommit` says
-that such a base is a commit, which `open` and `contained` never refetch. `config base` prints the branch name without `refs/heads/`,
-`heads/`, or the prefix of the remote the document names.
+`open`, `contained`, `covered`, `collisions`, `reviewed check`, and `base resolve` read their base through it.
+
+A base can carry a configured remote's prefix, such as `upstream/main`. It then names that remote's tracking ref, never a local
+branch of that spelling. `remotesFor` reads the configured remotes for `typedBase`, and only where the spelling could carry such
+a prefix. `refetchRemote` names the remote `open` and `contained` refetch base from. It names none for a base that is a commit,
+or for one with the prefix of a remote other than theirs. `baseHome` says which remote holds base, and under which name. Where
+that is not the remote a verb works on, `push`, `handover`, `follow`, and `slice-branches` read base as missing on their remote.
+`merge` and the knowledge-base staleness check read the tracking ref of the remote that holds it.
+
+`config base` prints the branch name without `refs/heads/`, `heads/`, or the prefix of the remote the document names. `follow`,
+`slice-branches`, and `merge` read the `Base branch:` value as spelled instead, through `config.js`'s `spelledBase`.
 
 `handover --root <run-root> [--remote <remote>] --base <base-ref> [--final]` pushes the run's scope branch, its local
 `integration/<scope>`, and each open slice branch that holds a commit of its own, in one call (ADR 0354, INV-0087). `references/scope-branch.md`'s
 `## The handover` states when the main session calls it. The scope and integration branch take the push mode of `push`. A slice branch takes a
 fast-forward, or a lease on a tip the record of pushed tips knows. One branch's failure keeps no other from its push. After the
 pushes, the verb deletes the remote branch of each landed slice whose merge a scope or integration tip it pushed holds.
-`lib/slice-merge.js`'s `sliceMerged` judges that (INV-0204). All network calls share one bound, `code-host.pushTimeoutMs`. After a `timed-out` or `unreachable`
+`lib/slice-merge.js`'s `sliceMerged` judges that (INV-0204). A slice branch whose tip holds commits on top of the row's recorded
+range is kept. All network calls share one bound, `code-host.pushTimeoutMs`. After a `timed-out` or `unreachable`
 outcome, `<run-root>/handover-skipped` makes the later calls print `skipped` and start no network call. The `--final` call
 and `step set` clear that file. A `shipped` or `closed` run and a repository with no remote print `nothing <reason>`. The verb
 never pushes base and passes no hook bypass. The header of `plugin/lib/handover.js` lists the outcome words, `remote-gone` among them. It exits 0 when every
@@ -492,7 +503,8 @@ code lives in `plugin/lib/wip.js`, and `tests/scope-wip.test.js` holds the cases
 
 `slice-branches --root <run-root> [--remote <remote>] [--delete-merged]` lists the run's own local and remote slice branches as `merged` or
 `unmerged`, and deletes the merged ones with the flag (ADR 0354, INV-0204). `/superdev:wrap-up` calls it. A branch counts as merged only where its ledger row
-reads `merged` and records a range that the scope branch the verb judges against holds. A branch with no commit of its own is `unmerged`.
+reads `merged` and records a range that the scope branch the verb judges against holds. A branch with no commit of its own is `unmerged`,
+and so is one whose tip holds commits on top of that range.
 A remote that cannot be read deletes nothing. The code lives in `plugin/lib/slice-branches.js`, and `tests/scope-slice-branches.test.js` holds the cases.
 
 `branch delete --root <run-root> --base <base-ref> [--remote <remote>]` deletes the scope branch base contains, then the run's `integration/<scope>` under
@@ -546,7 +558,7 @@ without one, it prints a line `refetch timed-out` or `refetch failed`, and where
 signal, a last line `local <verb> no verdict`. The refetch names `--remote` where given, else
 the `Remote:` value of `docs/agents/code-management.md` at the repository top level, through `remote.js`'s
 `resolveRemote`, the resolution `contained` shares; with neither it refetches nothing and judges against the local base
-(INV-0203). `code-host.pushTimeoutMs` bounds the refetch. A ledger at a later stage, a `planned` ledger
+(INV-0203). A base with another configured remote's prefix is never refetched. Where its tracking ref does not resolve, `open` exits 1. `code-host.pushTimeoutMs` bounds the refetch. A ledger at a later stage, a `planned` ledger
 naming another branch, a missing `--base`, and a failed git call exit 1. A run lock that is no regular file (a
 directory, a symlink, or another kind) or that cannot be read, and a ledger that cannot be read, exit 1 before the cut
 and write nothing. A lock write that fails after the cut exits 1 and names the branch and scopetree already set up, and
@@ -565,7 +577,9 @@ MSYS drive-path translator, is the only path helper `discard.js` and `prepare.js
 `planned` through `submitted` (ADR 0288, INV-0211). `inventory` writes nothing: it prints one tab-separated item line per local item and per
 remote slice, integration, and scope branch of the run, marks what would lose work, and ends in a `token <hex>` line hashing every item line. `apply --token <hex>` recomputes the inventory,
 deletes nothing where the hash differs, and otherwise removes each item in the removal order `lib/abandon-apply.js`'s header states,
-printing one outcome line per item. A run lock younger than its bound refuses both. The target forms (`--root`, `--intent-file`,
+printing one outcome line per item. Where `git remote` gave no verdict, the inventory cannot tell whether a base with a slash carries a remote's prefix. Unless
+base opens with `refs/`, `heads/`, `remotes/`, or the prefix of the remote in use, each branch tip is then marked `unknown`. A tip this machine
+does not hold is marked `possible-loss` too. A run lock younger than its bound refuses both. The target forms (`--root`, `--intent-file`,
 `--prototype`), the marks, the outcome words, and the exits belong to the headers of `plugin/lib/abandon.js` and `abandon-apply.js`.
 `/superdev:abandon` is the only caller. `tests/scope-abandon.test.js` holds its cases.
 
@@ -672,7 +686,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   no verdict on the work (INV-0003, INV-0009). Only `--remote` is an option, so an option-shaped operand stays an operand. The remote
   defaults to the `Remote:` value of `docs/agents/code-management.md` read at the repository top level. With neither, it judges
   against the local base alone, runs no fetch, and prints `remote none` and `judged local`. The refetch is bounded by
-  `code-host.pushTimeoutMs` of the operator configuration and writes no remote-tracking ref (`--refmap=`). A `<base>` that is a commit is never refetched. Exit 0 is `contained`, 3
+  `code-host.pushTimeoutMs` of the operator configuration and writes no remote-tracking ref (`--refmap=`). A `<base>` that is a commit is never
+  refetched, and neither is one with the prefix of another configured remote. Exit 0 is `contained`, 3
   `not-contained`, 4 `could-not-resolve`, and 1 a usage refusal. It writes tree objects.
   A refetch of a base commit this repository lacks also writes the fetched objects and `FETCH_HEAD`. It writes no ledger, trace, ref, index, or working tree. The code lives in
   `plugin/lib/contained.js`.
@@ -780,7 +795,8 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
   merge consent as `consent --root` does, and refuses where none is recorded. `--unattended` reads
   no quoted consent. It refuses a stage other than `submitted`, and it refuses under a conductor's stop. Before it reads the consent, it
   refuses a tip that `plugin/lib/covered-tip.js` reads as uncovered or cannot judge (ADR 0354, INV-0215). The base ref of that verdict is
-  `refs/remotes/<remote>/<Base branch>`, with the `Base branch:` value of the landed document, an absent one reading as `main`. Under a run lock
+  `refs/remotes/<remote>/<Base branch>`, with the `Base branch:` value of the landed document, an absent one reading as `main`.
+  A value with another configured remote's prefix names that remote's tracking ref. Under a run lock
   reading `conducted <session>`, it accepts only a `yes` read, and it refuses a quoted consent under any conducted lock. It then runs the pinned-merge script of the base branch's
   `docs/agents/code-management.md` `## Merge` section under `sh`. The script takes the pull request number, the tested tip, and the title
   as `$1`, `$2`, and `$3`. The verb reads the consent
@@ -1373,7 +1389,8 @@ a run prints never carries a page's body, only filenames, titles, and reasons.
 
 After the gate, `kb-staleness.js`'s `checkStaleness` reads the scope's Merge stamp (`kb-merge-stamp.js`'s `readStamp`) and counts
 `git rev-list <stamp>..<ref>`, `<ref>` being `refs/remotes/<remote>/<base>` where `scope.js config remote` names a remote and `refs/heads/<base>` otherwise
-(`config base`, an absent base reading as `main`) (ADR 0302, INV-0219). A staging directory with no stamp takes no check. Any commit
+(`config base`, an absent base reading as `main`) (ADR 0302, INV-0219). A base with another configured remote's prefix names that
+remote's tracking ref, and the fetch the stop names goes to that remote. A staging directory with no stamp takes no check. Any commit
 past the stamp stops the run before any backend call with every page kept, listing up to ten commits (short sha and subject through
 `printable.js`) and a count of the rest. An unreadable stamp, a stamp that is no full hex sha (it reaches git as no argument), a
 stamp commit or comparison ref the checkout lacks, a refused `config` read, a failed `git rev-list`, and a git read a signal ended (named by its signal, never read as an absence) each stop the run as
