@@ -233,3 +233,14 @@ test('A red record at the tip prints the commit and the failed files its paired 
     assert.strictEqual(snap(), before, 'the ledger, the trace, the run root, and git are unchanged');
   }
 });
+
+test('The red and ci-failed lines print no control or invisible character, from the Failed record and from the host\'s check report.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const h = make('\n## CI\n\n- `lint`\n');
+  const red = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/a${EVIL}.test.js tests/b.test.js @ ${h.T}`]);
+  assert.strictEqual(verb(h.args(red), h.repo).out, `red ${h.T} files=tests/a.test.js tests/b.test.js`);
+  const tsv = path.join(h.repo, '.superdev', 'evil.tsv');
+  fs.writeFileSync(tsv, `lint\tfailure\thttps://ci/${EVIL}1\n`);
+  const out = verb(h.args(h.root([]), ['--ci-head', h.T, '--ci-file', tsv]), h.repo).out;
+  assert.strictEqual(out, `ci: failed ${h.T}\nci-failed lint https://ci/1 ${h.T}`);
+});
