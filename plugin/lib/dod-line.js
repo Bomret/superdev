@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
-const { takeOption, takeRootOption } = require('./options.js');
+const { takeOption, takeRootOption, takeSwitch } = require('./options.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
@@ -316,10 +316,7 @@ function prepareDodLine(args, cwd) {
   const tagFile = takeOption(args, '--tag-file');
   const component = takeOption(args, '--component');
   const checkout = takeOption(args, '--checkout');
-  const adfIdx = args.indexOf('--adf');
-  const adf = adfIdx >= 0;
-  if (adf) args.splice(adfIdx, 1);
-  if (args.includes('--line')) fail('dod-line takes no --line: give --adf and the whole ADF document on stdin');
+  const adf = takeSwitch(args, '--adf');
 
   if (args.includes('--match')) fail('dod-line reads the criterion text from a file: give --match-file <path>');
   if (args.includes('--note')) fail('dod-line reads the note from a file: give --note-file <path>');

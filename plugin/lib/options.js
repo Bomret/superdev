@@ -1,6 +1,6 @@
 'use strict';
 
-// options.js: the shared reader of one value-taking option, and of `--root` through the Git Bash drive-path rule (ADR 0150).
+// options.js: the shared readers of one value-taking option, of one switch, and of `--root` through the Git Bash drive-path rule (ADR 0150).
 
 const { fail } = require('./refusal.js');
 const { drivePath } = require('./drive-path.js');
@@ -24,4 +24,11 @@ function takeRootOption(args, prefix = '') {
   return value === undefined ? undefined : drivePath(value);
 }
 
-module.exports = { takeOption, takeRootOption };
+// Removes the value-less `flag` from `args` once and returns whether it stood there. A second occurrence stays for the caller to refuse.
+function takeSwitch(args, flag) {
+  const i = args.indexOf(flag);
+  if (i >= 0) args.splice(i, 1);
+  return i >= 0;
+}
+
+module.exports = { takeOption, takeRootOption, takeSwitch };

@@ -250,7 +250,7 @@ test('No JSON, null, a root other than doc, and a body of the other format are e
   assert.ok(!unmatched.ok && unmatched.out === '' && /nearest line: \[ \] other/.test(unmatched.err), unmatched.err);
 });
 
-test('--line is refused, naming --adf.', () => {
+test('--line is refused as an unknown argument.', () => {
   const r = call(['dod-line', '--line', '--match-file', writeFile('w'), '--verdict', 'met', '--note-file', writeFile('n')], '[ ] w');
-  assert.ok(!r.ok && r.out === '' && /--line/.test(r.err) && /--adf/.test(r.err), r.err || r.out);
+  assert.ok(!r.ok && r.out === '' && /takes no argument "--line"/.test(r.err), r.err || r.out);
 });

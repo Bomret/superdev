@@ -5,7 +5,7 @@
 
 const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
-const { takeOption, takeRootOption } = require('./options.js');
+const { takeOption, takeRootOption, takeSwitch } = require('./options.js');
 const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, judgeAdfLine, collapseWhitespace, ADF_DOD_HEADING_RE, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { localPathScrubber } = require('./local-paths.js');
@@ -48,9 +48,7 @@ function adfBody(raw, scrub) {
 function prepareDodSync(args) {
   const root = takeRootOption(args);
   const component = takeOption(args, '--component');
-  const adfIdx = args.indexOf('--adf');
-  const adf = adfIdx >= 0;
-  if (adf) args.splice(adfIdx, 1);
+  const adf = takeSwitch(args, '--adf');
   if (args.length) fail(`dod-sync takes no argument "${args[0]}"`);
   if (!root) fail('dod-sync needs --root <run-root>');
   if (component !== undefined && !component.trim()) fail('dod-sync --component needs a component name');
@@ -73,7 +71,7 @@ function prepareDodSync(args) {
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     // What a dod.md line's report names: the text, and with a component the tag too, which must match there.
-    const textOf = (c) => (component === undefined ? c.key.split('\u0000')[0] : c.key);
+    const textOf = (c) => (component === undefined ? c.text : c.key);
     const ambiguousTexts = new Set(dod.filter((d) => ambiguous.has(d)).map(textOf));
     const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
     const ownRefs = new Set(dod.flatMap(refsOf));

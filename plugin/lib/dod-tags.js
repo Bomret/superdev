@@ -12,7 +12,7 @@ const {
   dodLineHasNote, dodSectionRange, readOptionFile, parseDodLineReadings, shown, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, ADF_DOD_HEADING_RE,
 } = require('./dod-line.js');
 const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
-const { takeOption } = require('./options.js');
+const { takeOption, takeSwitch } = require('./options.js');
 
 const SLICE_ID_RE = /^\d+$/;
 const STORE_REF_RE = /^(?:#\d+|[A-Z][A-Z0-9_]*-\d+)$/;
@@ -97,10 +97,7 @@ function rewriteAdf(raw, rewrite) {
 function verbDodTags(args, stdinRaw) {
   const mapFile = takeOption(args, '--map-file');
   const qualify = takeOption(args, '--qualify');
-  const adfIdx = args.indexOf('--adf');
-  const adf = adfIdx >= 0;
-  if (adf) args.splice(adfIdx, 1);
-  if (args.includes('--line')) fail('dod-tags takes no --line: give --adf and the whole ADF document on stdin');
+  const adf = takeSwitch(args, '--adf');
   if (args.length) fail(`dod-tags takes no argument "${args[0]}"`);
   if (qualify !== undefined && mapFile !== undefined) fail('dod-tags takes --qualify and --map-file one at a time');
   if (qualify !== undefined && (!qualify.trim() || /[,()]/.test(qualify) || qualify.includes(' — '))) {

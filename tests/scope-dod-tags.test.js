@@ -167,7 +167,7 @@ test('--adf --qualify qualifies plain scope and docs tags, judged and unjudged.'
   assert.deepStrictEqual(JSON.parse(r.out), dod(p('[ ] a — scope (API)'), p('[x] b — docs (API) — met: e'), p('[ ] c — PROJ-1')));
 });
 
-test('--adf checks without a map, one refusal prints nothing, and --line is refused naming --adf.', () => {
+test('--adf checks without a map, one refusal prints nothing, and --line is refused as an unknown argument.', () => {
   const good = dod(p('[ ] a — PROJ-1'));
   r = adf([], good);
   assert.ok(r.ok, r.err);
@@ -183,7 +183,7 @@ test('--adf checks without a map, one refusal prints nothing, and --line is refu
   r = call(['dod-tags'], JSON.stringify(good));
   assert.ok(!r.ok && r.out === '' && /give --adf/.test(r.err), r.err || r.out);
   r = call(['dod-tags', '--line'], '[ ] a — PROJ-1');
-  assert.ok(!r.ok && r.out === '' && /--line/.test(r.err) && /--adf/.test(r.err), r.err || r.out);
+  assert.ok(!r.ok && r.out === '' && /takes no argument "--line"/.test(r.err), r.err || r.out);
 });
 
 test('A line with an empty note is unjudged: its tag is rewritten before the note, which stays byte for byte.', () => {

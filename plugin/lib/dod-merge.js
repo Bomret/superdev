@@ -34,7 +34,7 @@ function mergeDod(base, other) {
   const exact = new Map(own.flat().filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
   const taken = new Set(exact.values());
   const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), own.flat().filter((a) => !exact.has(a)));
-  const textOf = (c) => c.key.split('\u0000')[0];
+  const textOf = (c) => c.text;
   const once = (items, text) => items.filter((c) => textOf(c) === text).length === 1;
   const across = [...rest.partner].filter(([a, t]) => a.key === t.key || (once(own.flat(), textOf(a)) && once(theirLines, textOf(a))));
   const partner = new Map([...exact, ...across]);

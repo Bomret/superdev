@@ -23,7 +23,7 @@ function readCriterionLine(line, component) {
     .replace(/--|[\u2013\u2014]/g, '-')
     .replace(/\*\*|[*_]/g, ''));
   const tag = plainTag(collapseWhitespace(r.tag), component);
-  return { key: `${text}\u0000${tag}`, label: r.criterion.trim(), tag: tag || '-', verdict: r.note ? r.verdict : 'none' };
+  return { key: `${text}\u0000${tag}`, text, label: r.criterion.trim(), tag: tag || '-', verdict: r.note ? r.verdict : 'none' };
 }
 
 // The criteria of `<root>/dod.md`. A file that is missing, unreadable, or holds no criterion line refuses with exit 2.
@@ -64,7 +64,7 @@ function pairCriteria(dod, anchor, component) {
     else if (mine.length) partner.set(a, mine[0]);
   }
   if (component === undefined) {
-    const textOf = (c) => c.key.split('\u0000')[0];
+    const textOf = (c) => c.text;
     const paired = new Set([...partner.keys(), ...partner.values()]);
     const free = (c) => !paired.has(c) && !ambiguous.has(c);
     const anchorByText = group(anchor, textOf);
