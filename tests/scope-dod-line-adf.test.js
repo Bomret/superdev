@@ -164,3 +164,18 @@ test('dod compare pairs an anchor criterion holding a /browse URL with a dod.md 
   assert.match(r.out, /^differs\t/);
   assert.strictEqual(r.out.split('\n').length, 1, r.out);
 });
+
+test('dod-line --adf without --checkout is refused, as are a --checkout that names no checkout, --checkout without --adf, and --adf beside --root.', () => {
+  const stdin = JSON.stringify(dod(p('[ ] the widget renders')));
+  const args = ['--match-file', writeFile('the widget renders'), '--verdict', 'met', '--note-file', writeFile('n')];
+  for (const [argv, message] of [
+    [['--adf'], /needs --checkout <path>/],
+    [['--adf', '--checkout', ''], /--checkout needs a value/],
+    [['--adf', '--checkout', fileDir], /is no git checkout/],
+    [['--checkout', checkout], /--checkout goes with --adf/],
+    [['--adf', '--checkout', checkout, '--root', fileDir], /--root and --adf/],
+  ]) {
+    const r = call(['dod-line', ...argv, ...args], stdin);
+    assert.ok(!r.ok && r.out === '' && message.test(r.err), `${argv.join(' ')}: ${r.err || r.out}`);
+  }
+});

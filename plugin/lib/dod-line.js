@@ -10,6 +10,8 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
+const { drivePath } = require('./drive-path.js');
+const { mainWorkTree } = require('./main-work-tree.js');
 const { issueKeys, parseAdf, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
@@ -324,6 +326,12 @@ function prepareDodLine(args, cwd) {
 
   if (args.length) fail(`dod-line takes no argument "${args[0]}"`);
   if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
+  if (adf && root !== undefined) fail('dod-line takes --root and --adf apart: --root edits the run\'s dod.md, --adf a document on stdin');
+  if (adf && checkout === undefined) fail('dod-line --adf needs --checkout <path>, the checkout whose paths the note\'s placeholders replace');
+  if (!adf && checkout !== undefined) fail('dod-line --checkout goes with --adf');
+  // A path that names no checkout would leave that checkout's paths in the note.
+  const checkoutPath = adf ? drivePath(checkout) : undefined;
+  if (adf && mainWorkTree(checkoutPath) === null) fail(`dod-line --checkout "${checkout}" is no git checkout`);
   if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
   if ((matchFile === undefined) === (prefixFile === undefined)) {
@@ -349,7 +357,7 @@ function prepareDodLine(args, cwd) {
   if (!unlabelled.trim()) fail('dod-line needs --note-file <path> to hold the note: a tick with no note is invalid');
   // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
   // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
-  const noteText = localPathScrubber(checkout ?? root ?? cwd)(unlabelled);
+  const noteText = localPathScrubber(checkoutPath ?? root ?? cwd)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
