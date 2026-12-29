@@ -238,6 +238,16 @@ for (const [label, line] of Object.entries(OPEN_LINES)) {
   });
 }
 
+test('#close-printable: the refusal lists an open criterion with no escape sequence, control character, or invisible character, and the criterion stays open as written', () => {
+  const run = shippedRun('## Definition of Done\n\n- [ ] It \u001b[31mholds\u001b[0m\u009b\u200b red — 01\n');
+  const before = ledgerOf(run.root);
+  const r = close(run);
+  assert.ok(!r.ok, 'closed refuses over the open line');
+  assert.ok(r.err.includes('Open: It holds red'), JSON.stringify(r.err));
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), JSON.stringify(r.err));
+  assert.strictEqual(ledgerOf(run.root), before, 'the ledger is unchanged');
+});
+
 test('#close-settled: every line noted met: or accepted:, a docs line included, closes', () => {
   const run = shippedRun('## Definition of Done\n\n- [x] It holds — 01 — met: shown\n- [ ] It stays unmet — 02 — accepted: operator, 2026-12-19\n- [x] The guide says so — docs — met: written\n');
   const r = close(run);
