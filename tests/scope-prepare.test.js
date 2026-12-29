@@ -275,3 +275,9 @@ test('`scope.js help` lists the verb.', () => {
   const help = spawnDecided(process.execPath, [scopePath, '--help'], { encoding: 'utf8' }, 'scope.js --help');
   assert.match(help.stdout, /^ {2}prepare <tree>/m);
 });
+
+test('The command the verification document states prints with no control or invisible character.', () => {
+  const failing = worktree(repo, 'printed', section('`false # a\u009b\u200bb`'));
+  r = prepare(failing, { env });
+  assert.match(r.stderr, /^prepare: `false # ab` did not succeed: /m);
+});
