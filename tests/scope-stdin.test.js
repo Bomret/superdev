@@ -159,6 +159,12 @@ fs.mkdirSync(syncRoot);
 fs.writeFileSync(path.join(syncRoot, 'dod.md'), '- [x] a piped criterion — met: piped\n');
 cases['dod-sync'] = [[['dod-sync', '--root', syncRoot], '- [ ] a piped criterion\n', () => assert.strictEqual(pipedOut, '- [x] a piped criterion — met: piped\n', 'dod-sync rewrote the piped body')]];
 
+// adf converts the piped text in both directions.
+cases.adf = [
+  [['adf', 'from-md'], 'a piped line\n', () => assert.match(pipedOut, /a piped line/, 'adf from-md read the piped Markdown')],
+  [['adf', 'to-md'], '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a piped line"}]}]}', () => assert.strictEqual(pipedOut, 'a piped line\n', 'adf to-md read the piped document')],
+];
+
 // conduct classify reads one headless result on stdin and prints the verdict for its last line.
 const conducted = JSON.stringify({ subtype: 'success', is_error: false, session_id: 'abc', result: 'conducted: waiting' });
 cases.conduct = [[['conduct', 'classify', '--exit', '0'], conducted, () => assert.match(pipedOut, /^waiting\nsession abc/, 'conduct classify read the piped result')]];

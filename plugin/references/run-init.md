@@ -118,8 +118,9 @@ repositories, and a run owns only its own repository's lines (`plan-contract.md`
   <component>` line per slice to a `mktemp` slices file. A failed listing stops run init, naming the failure. A slice
   carrying no component or several stops run init, naming the slice and the fix the call states.
 - **The rendering.** Render the anchor's Definition of Done as `dod-own` reads it: a `## Definition of Done` heading,
-  then one `- [ ] …` or `- [x] …` line per anchor checklist line, its text as the store reads it. On Jira that text is
-  the paragraph's joined text, the same text the store's tick producer matches.
+  then one `- [ ] …` or `- [x] …` line per anchor checklist line, its text as the store reads it. A structured body is
+  read through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md`, whose lines hold the text the tick producer
+  matches (INV-0278).
 - **The trim.** Pipe the rendering through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-own --component
   <component> --slices-file <file>`, and pipe its stdout to `dod-merge` as above. On an anchor that is not shared
   `dod-own` prints the section unchanged.

@@ -45,7 +45,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" route --root <run-root> [--compone
 The verb reads `<run-root>/dod.md`, the run's ledger, and `docs/agents/deployment.md` at the merge commit. It makes no
 backend call and writes nothing. Hand it what you read from the store, as data:
 
-1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read: the checklist
+1. **The anchor's Definition of Done** on stdin, read through the store document's anchor read, a structured body
+   through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` (INV-0278): the checklist
    `dod-merge` takes. The verb pairs its lines with `dod.md`'s per `dod-ticks.md`'s `## Pairing dod.md with the
    anchor`. On a shared anchor, the checklist reaches the verb through `scope.js dod-own` first, rendered and
    trimmed as `run-init.md`'s `#### A shared anchor` states, so the route pairs and counts only this repository's

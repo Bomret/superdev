@@ -27,6 +27,7 @@ A name no heading claims is the store document's own call, and the body's fallba
 these with the store document's calls:
 
 - **A list, a body edit, a close, and loading slices** → `## Store calls`.
+- **A create, a comment, or a read of a structured body** → `## Structured bodies`.
 - **A read of a scope anchor**, its slices, blockers, and body lines included, and a write of the `repair` label →
   `## Scope anchor`.
 - **A status move** of a slice or of the anchor → `## Slice lifecycle & status`.
@@ -732,6 +733,22 @@ out in parallel. A blocker that is a slice beneath the anchor becomes that slice
 stays with its slice, keyed by repository and number, and is weighed each time a consumer weighs the slice, never once
 at load (`### Outside blocker`). A feature with no slice beneath its anchor (a single-slice feature) takes the lone
 slice issue's own `acceptance` as its global Definition of Done.
+
+## Structured bodies
+
+**Structured bodies.** Applies to a slice store whose bodies and comments are structured documents, to every body and
+comment a command creates or reads. The store document states the calls, and this rule holds whatever it says of the
+text they carry (INV-0278).
+
+- **A create or a comment** → write the text as Markdown into a file and send what
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf from-md` prints for it on stdin as the call's structured body
+  (INV-0278). Each checklist line and each anchor line stands on a line of its own, as this file writes it. A refusal
+  sends nothing.
+- **A read whose text a command uses** → pipe the body, or each comment's body by itself, to
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` and use what it prints (INV-0278). That covers a Definition
+  of Done, a slice's specification and its gates, a triage or intent record, and comments.
+- **An anchor line** → read it by the store document's own rule, which reads the structured document.
+- **An edit of an existing body** → works on the structured document and converts nothing (INV-0277).
 
 ## Plan writes
 

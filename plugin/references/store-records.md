@@ -10,6 +10,9 @@ rule keeps working unchanged. The override never reaches a rule an invariant sta
 `INV-` number: that rule holds whatever a store document says (INV-0263). A store seed states its backend's calls,
 fields, and quirks, and leaves the rest to this file (INV-0261).
 
+**A structured body.** Applies to every record body and comment on a store whose bodies are structured documents.
+`plan-contract.md`'s `## Structured bodies` converts each one a command writes or reads (INV-0278).
+
 ## Triage record
 
 ### What gets one
