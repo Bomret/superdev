@@ -8,6 +8,7 @@ const { fail } = require('./refusal.js');
 const { localRead, refuseKilled } = require('./git-spawn.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { writeFileAtomic } = require('./atomic-write.js');
+const { printable } = require('./printable.js');
 
 const OPEN = 'Interfaces decided:';
 const CLOSE = 'End of interfaces.';
@@ -61,12 +62,12 @@ function verbInterfaces(cwd, root, base) {
   for (let i = 0; i + 1 < fields.length; i += 2) {
     const { id: named, block, unclosed } = parseMessage(fields[i + 1], scope);
     const id = named ?? tips.get(fields[i].split(' ')[1]);
-    if (id !== undefined && unclosed) console.error(`interfaces: slice ${id}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
+    if (id !== undefined && unclosed) console.error(`interfaces: slice ${printable(id)}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
     if (id !== undefined && (block.length || !merged.has(id))) merged.set(id, block);
   }
   const text = [`# Interfaces — ${scope}`, ...[...merged].filter(([, block]) => block.length).map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
-  for (const id of merged.keys()) console.log(`merged ${id}`);
+  for (const id of merged.keys()) console.log(`merged ${printable(id)}`);
 }
 
 module.exports = { verbInterfaces };
