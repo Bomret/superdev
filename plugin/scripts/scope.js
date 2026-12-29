@@ -37,6 +37,7 @@ const libDodLine = () => require('../lib/dod-line.js');
 const libDodTags = () => require('../lib/dod-tags.js');
 const libDodSync = () => require('../lib/dod-sync.js');
 const libAdfFromMd = () => require('../lib/adf-from-md.js');
+const libAdfToMd = () => require('../lib/adf-to-md.js');
 const libDodCheck = () => require('../lib/dod-check.js');
 const libDodOwn = () => require('../lib/dod-own.js');
 const libDodCompare = () => require('../lib/dod-compare.js');
@@ -648,9 +649,9 @@ function run(argv, cwd, stdinJson) {
     // adf touches no ledger and makes no store call: it converts the text on stdin and prints the result.
     case 'adf': {
       const sub = args.shift();
-      if (sub !== 'from-md' || args.length) fail('adf needs from-md, and takes no other argument');
-      if (!stdinJson.trim()) fail('adf from-md refused: the input is empty');
-      process.stdout.write(JSON.stringify(libAdfFromMd().markdownToAdf(stdinJson)));
+      if ((sub !== 'from-md' && sub !== 'to-md') || args.length) fail('adf needs from-md or to-md, and takes no other argument');
+      if (sub === 'from-md' && !stdinJson.trim()) fail('adf from-md refused: the input is empty');
+      process.stdout.write(sub === 'from-md' ? JSON.stringify(libAdfFromMd().markdownToAdf(stdinJson)) : libAdfToMd().adfToMarkdown(stdinJson));
       break;
     }
     case 'dod-sync':
