@@ -385,6 +385,87 @@ test('#read-verb: `branch --root` prints the verdict it printed before, and `bra
   assert.notStrictEqual(localTip(f), null, 'nothing is deleted');
 });
 
+// The run's integration branch, in both places. The scope branch took it in and then rewrote its file, and base holds the
+// scope branch squashed, so only the scope branch's history shows that base holds the integration branch's work.
+function integrated(f) {
+  const name = `integration/${path.basename(f.root)}`;
+  git(['checkout', '-q', '-b', name, BRANCH], f.repo);
+  const at = commit(f.repo, 'batch.md', 'first\n', 'feat: batch');
+  git(['checkout', '-q', BRANCH], f.repo);
+  git(['merge', '-q', '--no-ff', '-m', `feat: merge ${name}`, name], f.repo);
+  commit(f.repo, 'batch.md', 'second\n', 'fix: batch');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['merge', '-q', '--squash', BRANCH], f.repo);
+  git(['commit', '-q', '-m', 'feat: batch (#2)'], f.repo);
+  git(['push', '-q', 'origin', 'main', BRANCH, name], f.repo);
+  const places = () => [refAt(f.repo, `refs/heads/${name}`), refAt(f.repo, `refs/remotes/origin/${name}`), refAt(f.origin, `refs/heads/${name}`)];
+  return { name, at, places };
+}
+
+for (const where of ['both places', 'the remote alone']) {
+  test(`#integration-deleted: the integration branch, in ${where}, goes together with the scope branch.`, () => {
+    const f = fixture();
+    const { name, places } = integrated(f);
+    if (where === 'the remote alone') {
+      git(['branch', '-q', '-D', name], f.repo);
+      git(['update-ref', '-d', `refs/remotes/origin/${name}`], f.repo);
+    }
+    const r = del(f);
+    assert.strictEqual(r.status, 0, `exits 0: ${r.out} ${r.err}`);
+    assert.match(r.out, new RegExp(`^contained ${name} `, 'm'), r.out);
+    assert.deepStrictEqual([...allRefs(f), ...places()], [null, null, null, null, null, null], r.out);
+  });
+}
+
+test('#integration-uncontained: an integration branch holding a commit base lacks is kept in both places and named with its tip, exit 4, and the scope branch goes.', () => {
+  const f = fixture();
+  const { name, places } = integrated(f);
+  git(['checkout', '-q', name], f.repo);
+  const tip = commit(f.repo, 'late.md', 'late\n', 'feat: late batch');
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['push', '-q', 'origin', name], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^not-contained ${name} ${tip}$`, 'm'), r.out);
+  assert.deepStrictEqual(places(), [tip, tip, tip], 'the integration branch stays');
+  assert.deepStrictEqual(allRefs(f), [null, null, null], 'the scope branch goes');
+});
+
+test('#integration-moved: a remote integration branch past the tested tip is kept, and named.', () => {
+  const f = fixture();
+  const { name, at, places } = integrated(f);
+  const moved = refAt(f.repo, 'main');
+  git(['push', '-q', '-f', 'origin', `main:refs/heads/${name}`], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^remote kept-moved origin ${name} is at ${moved}, past the tested tip ${at}`, 'm'), r.out);
+  assert.strictEqual(places()[2], moved);
+});
+
+test('#integration-with-scope: a scope branch base does not contain keeps the integration branch too, exit 3.', () => {
+  const f = fixture();
+  const { at, places } = integrated(f);
+  notContained(f);
+  const r = del(f);
+  assert.strictEqual(r.status, 3, `exits 3: ${r.out} ${r.err}`);
+  assert.deepStrictEqual(places(), [at, at, at]);
+});
+
+test('#integration-unread: with no local integration branch and a remote that cannot be read, the integration branch is named as unknown, exit 4.', () => {
+  const f = fixture();
+  git(['remote', 'set-url', 'origin', path.join(f.origin, 'gone')], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^unknown integration/${path.basename(f.root)} `, 'm'), r.out);
+});
+
+test('#integration-none: a run with no integration branch prints no line about one.', () => {
+  const f = fixture();
+  const r = del(f);
+  assert.strictEqual(r.status, 0, `exits 0: ${r.out} ${r.err}`);
+  assert.doesNotMatch(r.out, /integration/, r.out);
+});
+
 test('#usage: a missing, duplicate, or unknown flag, and a --root that is no directory, refuse with exit 1.', () => {
   const f = fixture();
   const run = (args) => {

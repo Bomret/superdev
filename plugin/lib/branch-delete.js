@@ -2,15 +2,18 @@
 
 // branch-delete.js: the `branch delete` verb, which deletes a run's scope branch that base contains, locally, as its
 // remote-tracking ref, and on the remote, leased on the tip the containment test judged (ADR 0274, INV-0204). The
-// remote-tracking ref is deleted only once the remote branch reads deleted or gone.
+// remote-tracking ref is deleted only once the remote branch reads deleted or gone. The run's `integration/<scope>` goes
+// with it under the same rule (ADR 0354).
 
 const fs = require('fs');
+const path = require('path');
 const { localRead, refuseKilled, resolveCommit } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
+const { ancestor } = require('./slice-merge.js');
 const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
@@ -89,6 +92,14 @@ function verbBranchDelete(cwd, args) {
     return;
   }
 
+  const done = deleteContained(cwd, remote, named, branch, localTip, tested, head);
+  const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
+  const integrationDone = namesBase(integration, base, remote) || deleteIntegration(cwd, integration, base, remote, named, tested);
+  if (!done || !integrationDone) process.exitCode = KEPT_EXIT;
+}
+
+// Deletes a branch judged contained, in each place, and prints `head` and one line per place. True where every line reads done.
+function deleteContained(cwd, remote, named, branch, localTip, tested, head) {
   // The remote goes first, so the tracking ref is deleted only once the remote branch reads deleted or gone. A kept
   // remote branch keeps its tracking ref as the clone's pointer to it. The printed order stays local, tracking, remote.
   const local = deleteLocal(cwd, branch, localTip);
@@ -103,7 +114,32 @@ function verbBranchDelete(cwd, args) {
   const { tracking, remoteLine } = onRemote;
   const lines = [local, tracking, remoteLine];
   console.log([...head, ...lines].join('\n'));
-  if (!lines.every((l) => DONE_WORDS.includes(l.split(' ')[1]))) process.exitCode = KEPT_EXIT;
+  return lines.every((l) => DONE_WORDS.includes(l.split(' ')[1]));
+}
+
+// The run's integration branch, once base contains the scope branch at `scopeTip`. Base contains the integration branch where that
+// tip has it in its history, or where the containment test says so. Prints nothing where no place holds one. False where it is kept.
+function deleteIntegration(cwd, branch, base, remote, named, scopeTip) {
+  const localTip = resolveCommit(`refs/heads/${branch}`, cwd);
+  let tested = localTip || (named ? resolveCommit(`refs/remotes/${remote}/${branch}`, cwd) : null);
+  if (!tested && remote) {
+    const read = readRemote((args) => gitCall(args, cwd, true), remote, branch);
+    if (!read.answered) {
+      const why = read.call.signal != null ? boundEnded(cwd, read.call.signal) : lastLine(read.call, remote);
+      console.log(`unknown ${branch} on ${shownRemote(remote)}: the ls-remote did not answer: ${why}; nothing deleted`);
+      return false;
+    }
+    tested = read.tip;
+  }
+  if (!tested) return true;
+  if (ancestor(cwd, tested, scopeTip) !== true) {
+    const judged = judgeContainment(cwd, base, tested, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+    if (judged.verdict !== 'contained') {
+      console.log([`${judged.verdict} ${branch} ${tested}`, refetchMark(judged), unreadMark(judged), 'nothing deleted'].filter(Boolean).join('\n'));
+      return false;
+    }
+  }
+  return deleteContained(cwd, remote, named, branch, localTip, tested, [`contained ${branch} ${tested}`]);
 }
 
 function deleteLocal(cwd, branch, tip) {
@@ -194,4 +230,4 @@ function deleteLeased(cwd, network, remote, branch, tip) {
   return notDeleted(cwd, remote, branch, 'push', pushed, tip);
 }
 
-module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteRemote, deleteLeased, shownDelete, readRemote, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };

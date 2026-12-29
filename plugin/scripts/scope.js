@@ -544,7 +544,7 @@ function run(argv, cwd, stdinJson) {
       break;
     // Reads the ledger and git and writes nothing: one scope-branch verdict, `--root` names the run to read (INV-0196).
     // Prints `ledger <b>`, `guess <b>`, `guess-remote <b>`, `ambiguous <b> <b>…`, `none`, or `git-failed <reason>`; every verdict exits 0 and the caller judges it.
-    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274).
+    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274), and of the run's integration branch with it (ADR 0354).
     // It reads `delete` only as the first argument, so `branch --root delete` reads `delete` as the root path.
     case 'branch': {
       if (args[0] === 'delete') {

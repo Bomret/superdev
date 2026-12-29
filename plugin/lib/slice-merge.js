@@ -68,4 +68,4 @@ function slicesListed(stdout, scope) {
     .map(([tip, ref]) => ({ name: ref.slice('refs/heads/'.length), tip }));
 }
 
-module.exports = { mergedSlices, sliceMerged, slicePrefix, listRemoteSlices, slicesListed };
+module.exports = { ancestor, mergedSlices, sliceMerged, slicePrefix, listRemoteSlices, slicesListed };
