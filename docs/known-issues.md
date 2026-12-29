@@ -86,6 +86,7 @@ plugin-scoped, such as `superdev:doc-reader`, never the bare frontmatter name.
 
 **Mitigation:** `references/delegation.md` states the types an agent spawns (ADR 0307, ADR 0334), and no hook refuses a
 spawn. Every superdev agent's definition states `effort: medium`, so no agent takes its dispatcher's effort (ADR 0357).
+`references/dispatch-sizing.md` states how a dispatcher sizes a call, and leaves `effort` out where the tool has none.
 Steering's stop and hint delivery read a call's `agent_id` and `agent_type` (`lib/steering.js`), resting on the
 prefixed `agent_type` observation below (Claude Code 2.1.327, 2026-12-06). A call with no `agent_id` is the main loop's.
 
