@@ -9,6 +9,7 @@ const { takeOption, takeRootOption } = require('./options.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { parseDodLineReadings, dodCriterionLines, plainTag, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
 const { readSlices } = require('./dod-owner.js');
+const { issueKeys } = require('./adf-paragraph.js');
 const { trimAnchor } = require('./dod-own.js');
 const { printable } = require('./printable.js');
 
@@ -16,7 +17,7 @@ const { printable } = require('./printable.js');
 // `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare.
 function readCriterionLine(line, component) {
   const [r] = parseDodLineReadings(line);
-  const text = collapseWhitespace(r.criterion
+  const text = collapseWhitespace(issueKeys(r.criterion)
     .replace(/`/g, '')
     .replace(/--|[\u2013\u2014]/g, '-')
     .replace(/\*\*|[*_]/g, ''));

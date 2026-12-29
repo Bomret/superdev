@@ -31,8 +31,9 @@ anchor in every repository** call, and run the join steps beside §6's writes:
   Name each unsettled one to the operator.
 - **The qualify step.** When the join makes the anchor shared (every slice before it carried one component), qualify
   that first repository's lines: the anchor-body edit runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags
-  --qualify <first repository's component>` as its producer, per paragraph with `--line` on Jira, through the store's
-  **Edit an issue's body** rule.
+  --qualify <first repository's component>` as its producer through the store's **Edit an issue's body** rule. A body
+  that is a structured document takes `dod-tags --adf --qualify <first repository's component>` once on the whole
+  document (INV-0277). That call also replaces a store document's qualification of one paragraph at a time.
 - **The deploy line.** The anchor's unqualified `**Deploy:**` line, when it holds one, belongs to the first repository:
   qualify it as `**Deploy (<first repository's component>):**` in the same write, then write this repository's own
   `**Deploy (<component>):**` line, a question or `none` as `plan-contract.md` → *The deploy line* states.

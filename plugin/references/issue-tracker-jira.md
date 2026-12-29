@@ -83,7 +83,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
 - **Non-ASCII text reaches `jq`** through stdin or a file, never through `--arg` or a path argument. A `jq`
   filter carries no title, body, or label.
 - **A file path is an argument** only where the program reads a file by path alone: the tick's line edit with
-  its match, note, and tag files, and `jq --rawfile` and `--slurpfile`. Name those files with
+  its match, note, and tag files and its checkout path, and `jq --rawfile` and `--slurpfile`. Name those files with
   `mktemp ./sd-XXXXXXXX` and remove them afterwards.
 - **ADF lines.** A line written into a description (an anchor line, a section heading, a checklist line)
   is a single ADF `paragraph` node whose one `text` node is the literal line. A section is a `heading`
@@ -429,30 +429,17 @@ a live shape that differs.
 
 - **Set a criterion to its judged state:** write the criterion text and the note each to their own file
   through a quoted heredoc (`<<'BODY_TEXT_EOF'`), named as **Transport** states. Then edit the anchor
-  description through **Edit an issue's body**. The producer joins each `paragraph` node's text nodes with
-  the `joined` filter, as **A checklist line is read across all its text nodes** (*REST conventions*)
-  states. It takes the paragraph whose joined text starts `[ ] ` or `[x] ` and holds the criterion out of `"$b"`
-  with `jq -er` into its own file, and runs the tick's one-line edit on that file, with the match and note
-  files and the verdict `met`, `not-met`, `ceiling`, or `accepted`. Only when that edit succeeds with
-  non-empty output does a second `jq --rawfile o <path>` replace that paragraph's
-  content with the output, splitting it on backticks back into text nodes with `code` marks:
-
-  ```jq
-  def nodes: rtrimstr("\n") | split("`") | if length % 2 == 1 then to_entries | map(select(.value != "") | {type: "text", text: .value} + (if .key % 2 == 1 then {marks: [{type: "code"}]} else {} end)) else [{type: "text", text: join("`")}] end;
-  ```
-
-  The filter is applied with the matched line's file as `--rawfile l <path>`:
-  `(.content[] | select(.type == "paragraph" and joined == ($l | rtrimstr("\n")))).content = ($o | nodes)`.
-  A line holding an issue reference matches through the card's URL that `joined` renders, and the
-  rebuild writes that URL back as plain text, so the written line carries no `inlineCard` node.
-  Write the amended ADF body to `"$f"`. On no matching line the edit prints nothing and fails, so the gate
-  stops the edit. Its read-back looks for a paragraph whose joined text is the line the edit wrote.
+  description through **Edit an issue's body**. The producer is the tick's edit of the whole ADF
+  description: it runs once on `"$b"` with the match and note files, the verdict `met`, `not-met`,
+  `ceiling`, or `accepted`, and the path of this repository's checkout. It changes the targeted line's
+  box and note and leaves every other node as it was, so cards, mentions, and marks survive. On no
+  matching line, or on several, it prints nothing and fails, so the gate stops the edit. Its read-back
+  takes the paragraph the producer changed from `"$f"` and looks for its joined text (**A checklist
+  line is read across all its text nodes**) among the read-back's paragraphs, joined the same way.
 - **With a *Repository component* configured** the producer matches by criterion text and tag, so a sibling
   repository's line with the same text is never edited. Write the line's tag as the run's local Definition of
-  Done carries it, empty for an untagged line, to its own file too. The producer runs the one-line edit with
-  that tag file and this repository's component on each paragraph whose joined text starts `[ ] ` or `[x] ` and
-  holds the criterion, and takes the one paragraph on which it succeeds with non-empty output. No such
-  paragraph, or two, stops the edit at the gate. With the component given, a plain `scope` or `docs` tag in the
+  Done carries it, empty for an untagged line, to its own file too. The producer also takes that tag file and
+  this repository's component. With the component given, a plain `scope` or `docs` tag in the
   local Definition of Done matches its own `scope (<component>)` or `docs (<component>)` line on the anchor.
 - **A criterion's tag renders as the issue `key`** (`<PROJ>-<n>`, for example `PROJ-12`), several as
   `<PROJ>-<n>, <PROJ>-<m>`, never bracketed. A `scope` tag stays `scope`, and a `docs` tag `docs`, in their

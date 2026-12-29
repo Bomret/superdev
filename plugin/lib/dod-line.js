@@ -10,6 +10,9 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
+const { drivePath } = require('./drive-path.js');
+const { mainWorkTree } = require('./main-work-tree.js');
+const { issueKeys, parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -18,9 +21,8 @@ const { printable } = require('./printable.js');
 // takes the body out of its fetched response into a file, runs it through `dod-line`, and writes the
 // result back only through the gated **Edit an issue's body** chain (`&&` on every exit status, `[ -s ]`
 // on the output file). Two modes share
-// one core (`transformDodLines` below) — the default, a whole markdown body on stdin/stdout, and
-// `--line`, one checklist line in and one out, for the Jira seed's ADF text node, which is JSON, not
-// markdown lines.
+// one match (`pickLine` below): the default, a whole markdown body on stdin/stdout, and `--adf`, a whole ADF
+// document (a Jira description) on stdin/stdout, edited in place (INV-0277).
 //
 // A checklist line is `- [ ] <criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line
 // format). The tag is slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), a Jira issue key
@@ -70,8 +72,8 @@ const DOD_VERDICTS = {
 };
 const DOD_NOTE_VERDICT_RE = '(?:met|not met|ceiling|accepted)';
 // A checklist line's marker and its text past `] `. The leading `- ` is optional: a markdown body
-// carries it, but the Jira ADF text node this feeds in `--line` mode carries only the bracket
-// (`references/issue-tracker-jira.md`'s own text-node shape, "a `paragraph` or `listItem` node whose
+// carries it, but a line of an ADF paragraph carries only the bracket
+// (`references/issue-tracker-jira.md`'s own shape, "a `paragraph` or `listItem` node whose
 // text begins `[ ] <criterion>`").
 // Trailing whitespace is tolerated on either shape (an editor's or a store's own habit) and dropped
 // only where a matched line is actually rewritten — an untouched line keeps its own trailing bytes.
@@ -85,6 +87,8 @@ const DOD_NO_NOTE_TAG_RE = new RegExp(`^([^\\n\\r]+) — (${DOD_TAG_PATTERN})\\s
 // happens to repeat a DoD criterion's text elsewhere in the same document is never a match candidate.
 const DOD_SECTION_HEADING_RE = /^\s{0,3}(#{1,6})\s+Definition of Done\b/;
 const HEADING_RE = /^\s{0,3}(#{1,6})\s+/;
+// The same heading in an ADF document, whose heading text carries no `#`.
+const ADF_DOD_HEADING_RE = /^\s*Definition of Done\b/;
 
 // Whitespace-insensitive equality (`--match-file`'s own contract), collapsed within one physical line only:
 // a criterion text itself carrying an embedded newline, or a run of spaces a web UI's autoformat
@@ -142,11 +146,13 @@ function readDodLine(line) {
   return [{ prefix, criterion: rest.trimEnd(), tag: '', verdict: '', note: '' }];
 }
 
+const markerOf = (label) => Object.values(DOD_VERDICTS).find((x) => x.label === label).marker;
+const noteSuffix = (label, note) => ` — ${label}: ${note}`;
+
 // A judged line: the box, the criterion, the tag, and the note under the verdict's own `label` (`met`, `not met`, …).
 function renderJudgedLine(prefix, criterion, tag, label, note) {
-  const v = Object.values(DOD_VERDICTS).find((x) => x.label === label);
   const tagSuffix = tag ? ` — ${tag}` : '';
-  return `${prefix}[${v.marker}] ${criterion}${tagSuffix} — ${label}: ${note}`;
+  return `${prefix}[${markerOf(label)}] ${criterion}${tagSuffix}${noteSuffix(label, note)}`;
 }
 
 // The `## Definition of Done` section's line range in a fence-masked body: from the heading whose text
@@ -213,20 +219,22 @@ function nearestLine(lines, wanted) {
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
 // candidate — the same posture `scope.js`'s own `adopt` marker scan already takes. Candidates are
 // further scoped to the `## Definition of Done` section when the body carries one (`dodSectionRange`
-// above) — `--line` mode's one-line input carries no heading, so it is unaffected. Refuses, changing
+// above). Refuses, changing
 // nothing, on zero or on two-or-more matching lines; a line offering two matching readings (C.1 above)
 // still counts once toward that limit.
 //
 // `tagMatch`, given, also holds a reading to its tag: `tag` the wanted tag text (empty for an untagged line), and
 // `component`, given, the run's own Repository component, under which `scope` and `scope (<component>)` count as one
 // tag, and so do `docs` and `docs (<component>)`.
-function transformDodLines(lines, match, verdict, note, tagMatch) {
-  const masked = maskFencedLines(lines, 'dod-line input', 'edited');
+function pickLine(lines, masked, lo, hi, match, tagMatch) {
+  // A `/browse/<key>` URL equals its key. A prefix that ends inside such a URL is compared as written too.
   const wanted = collapseWhitespace(match.text);
-  const fits = (criterion) => (match.prefix ? collapseWhitespace(criterion).startsWith(wanted) : collapseWhitespace(criterion) === wanted);
-  const range = dodSectionRange(masked);
-  const lo = range ? range.start : 0;
-  const hi = range ? range.end : lines.length;
+  const fits = (criterion) => {
+    const text = collapseWhitespace(criterion);
+    return match.prefix
+      ? text.startsWith(wanted) || issueKeys(text).startsWith(issueKeys(wanted))
+      : issueKeys(text) === issueKeys(wanted);
+  };
   const ownTag = (tag) => {
     const t = collapseWhitespace(tag);
     const m = QUALIFIED_TAG_RE.exec(t);
@@ -248,16 +256,39 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
     const named = hits.map((h) => `\n  ${shown(lines[h.index])}`).join('');
     fail(`${hits.length} checklist lines match criterion "${shown(match.text)}" — which one to edit cannot be resolved:${named}`);
   }
-  const { index: i, reading } = hits[0];
+  return hits[0];
+}
+
+const changedLine = (label, criterion) => `dod-line: ${label}: ${shown(criterion)}\n`;
+
+function transformDodLines(lines, match, verdict, note, tagMatch) {
+  const masked = maskFencedLines(lines, 'dod-line input', 'edited');
+  const range = dodSectionRange(masked);
+  const { index: i, reading } = pickLine(lines, masked, range ? range.start : 0, range ? range.end : lines.length, match, tagMatch);
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
   const { label } = DOD_VERDICTS[verdict];
   out[i] = renderJudgedLine(prefix, criterion, tag, label, note);
-  return { lines: out, changed: `dod-line: ${label}: ${shown(criterion)}\n` };
+  return { lines: out, changed: changedLine(label, criterion) };
 }
 
-// A caller-supplied file's text, one trailing newline stripped, exactly as `--line` mode already
-// strips it off stdin. Report-derived text (a `"`, a backtick, a `$(`, an embedded newline) reaches
+// The same edit on an ADF document, in place: the box, and everything past the tag, or past the criterion of an
+// untagged line. The criterion's and the tag's own nodes stay as they are.
+function transformAdfDod(doc, match, verdict, note, tagMatch) {
+  const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
+  const texts = lines.map((l) => l.text);
+  const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
+  const { prefix, criterion, tag } = reading;
+  const { marker, label } = DOD_VERDICTS[verdict];
+  const { paragraph, from, text: line } = lines[index];
+  const rest = line.match(DOD_LINE_RE)[2];
+  const kept = line.length - rest.length + criterion.length + (tag ? 3 + tag.length : 0);
+  replaceRange(paragraph, from + kept, from + line.length, noteSuffix(label, note));
+  replaceRange(paragraph, from + prefix.length + 1, from + prefix.length + 2, marker);
+  return changedLine(label, criterion);
+}
+
+// A caller-supplied file's text, one trailing newline stripped. Report-derived text (a `"`, a backtick, a `$(`, an embedded newline) reaches
 // `dod-line` this way rather than as a shell-interpolated argument (triage #680).
 function readOptionFile(flag, filePath) {
   let raw;
@@ -280,15 +311,22 @@ function prepareDodLine(args, cwd) {
   const noteFile = takeOption(args, '--note-file');
   const tagFile = takeOption(args, '--tag-file');
   const component = takeOption(args, '--component');
-  const lineIdx = args.indexOf('--line');
-  const lineMode = lineIdx >= 0;
-  if (lineMode) args.splice(lineIdx, 1);
+  const checkout = takeOption(args, '--checkout');
+  const adfIdx = args.indexOf('--adf');
+  const adf = adfIdx >= 0;
+  if (adf) args.splice(adfIdx, 1);
+  if (args.includes('--line')) fail('dod-line takes no --line: give --adf and the whole ADF document on stdin');
 
   if (args.includes('--match')) fail('dod-line reads the criterion text from a file: give --match-file <path>');
   if (args.includes('--note')) fail('dod-line reads the note from a file: give --note-file <path>');
 
   if (args.length) fail(`dod-line takes no argument "${args[0]}"`);
-  if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
+  if (adf && root !== undefined) fail('dod-line takes --root and --adf apart: --root edits the run\'s dod.md, --adf a document on stdin');
+  if (adf && checkout === undefined) fail('dod-line --adf needs --checkout <path>, the checkout whose paths the note\'s placeholders replace');
+  if (!adf && checkout !== undefined) fail('dod-line --checkout goes with --adf');
+  // A path that names no checkout would leave that checkout's paths in the note.
+  const checkoutPath = adf ? drivePath(checkout) : undefined;
+  if (adf && mainWorkTree(checkoutPath) === null) fail(`dod-line --checkout "${checkout}" is no git checkout`);
   if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
   if ((matchFile === undefined) === (prefixFile === undefined)) {
@@ -314,7 +352,7 @@ function prepareDodLine(args, cwd) {
   if (!unlabelled.trim()) fail('dod-line needs --note-file <path> to hold the note: a tick with no note is invalid');
   // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
   // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
-  const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
+  const noteText = localPathScrubber(checkoutPath ?? root ?? cwd)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
@@ -335,11 +373,18 @@ function prepareDodLine(args, cwd) {
       process.stderr.write(changed);
       return;
     }
-    const out = edit(lineMode ? [stdinRaw.replace(/\r?\n$/, '')] : splitLines(stdinRaw));
-    if (lineMode) console.log(out.lines[0]);
+    if (adf) {
+      const doc = parseAdf(stdinRaw, 'dod-line');
+      const changed = transformAdfDod(doc, match, verdict, noteText, tagMatch);
+      process.stdout.write(JSON.stringify(doc));
+      process.stderr.write(changed);
+      return;
+    }
+    if (isAdfDocument(stdinRaw)) fail('dod-line refused: stdin holds an ADF document, so give --adf');
+    const out = edit(splitLines(stdinRaw));
     // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
     // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
-    else process.stdout.write(out.lines.join('\n'));
+    process.stdout.write(out.lines.join('\n'));
     process.stderr.write(out.changed);
   };
 }
@@ -356,5 +401,5 @@ function dodLineHasNote(line) {
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };

@@ -8,8 +8,9 @@
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
 // path, anchored to the repository's main working tree regardless of which checkout invoked it (ADR
-// 0080); `dod-line` edits one Definition-of-Done checklist line handed to it on stdin, on behalf of a
-// store seed's own fetch/write pair, or with `--root` the run's own dod.md (references/dod-ticks.md, INV-0014).
+// 0080); `dod-line` edits one Definition-of-Done checklist line of a body handed to it on stdin, markdown or with
+// `--adf` an ADF document, on behalf of a store seed's own fetch/write pair, or with `--root` the run's own dod.md
+// (references/dod-ticks.md, INV-0014, INV-0277).
 
 const fs = require('fs');
 const path = require('path');
@@ -501,7 +502,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
       break;
-    // dod-line touches no ledger and makes no store call: it edits one line on stdin, or with --root the run's dod.md (references/dod-ticks.md).
+    // dod-line touches no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
       libDodLine().verbDodLine(args, stdinJson, cwd);
       break;
@@ -685,7 +686,7 @@ function isBulletStdinInvocation(argv) {
 
 // `--help` / `-h` asks for usage unless it is the value of a flag that takes one or the text of a bullet
 // verb (`unresolved add -h`): those are data, and usage text standing in for them would be written on.
-const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--qualify', '--slices-file', '--edges-file', '--note','--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed'];
+const VALUE_FLAGS = ['--sha', '--root', '--range', '--exit', '--branch', '--tip', '--slice', '--match', '--match-file', '--prefix-file', '--tag-file', '--checkout', '--qualify', '--slices-file', '--edges-file', '--note','--note-file', '--verdict', '--map-file', '--base', '--ci-head', '--ci-file', '--remote', '--lock', '--kind', '--last', '--stage', '--range-base', '--also', '--merge', '--target', '--repair', '--tag', '--since', '--listed', '--read', '--timeout', '--at', '--start', '--component', '--gate', '--path', '--mode', '--version', '--filter', '--anchor', '--state', '--session', '--reason', '--run', '--agent', '--question-file', '--message-file', '--yes', '--wait', '--title-file', '--deadline', '--deploy-file', '--ending', '--failed'];
 // How many values a flag of VALUE_FLAGS takes: `--repair` reads two (`open|closed <key>`), every other flag one.
 const flagArity = (flag) => (flag === '--repair' ? 2 : 1);
 // Whether `flag` takes values in `argv`: `--wait` takes one only for `consent record`, and is a boolean of `ci`.
