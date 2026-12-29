@@ -244,9 +244,10 @@ function handoverSlice(cwd, network, remote, root, name, local) {
   if (!forward && !known.includes(tip)) {
     return ['refused', `the remote branch at ${tip} is no tip this machine pushed or built on, and holds commits the local branch does not:`, ...commitLines(cwd, `${local}..${tip}`, `${local}..${tip}`)];
   }
-  // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold.
+  // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold: a remote
+  // tip `local` is built on, or `local` itself.
   try {
-    recordTips(root, name, [...known, local]);
+    recordTips(root, name, [...known, ...(forward && tip ? [tip] : []), local]);
   } catch (e) {
     return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
   }

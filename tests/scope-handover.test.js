@@ -606,7 +606,35 @@ test('#slice-moves-during-push: a slice branch its agent rewrites while it is pu
   assert.strictEqual(tip(f.origin, SLICE), later);
 });
 
-test('#slice-record-unwritable: a record that cannot be written pushes no slice branch, and names the reason.', () => {
+// A handover whose push of the slice branch the bound ends, before the remote took it or right after. The branch is
+// rewritten in between, so the next handover has to know what the remote holds.
+for (const [taken, before] of [[true, 'recorded'], [false, 'recorded'], [true, 'built-on'], [false, 'built-on']]) {
+  test(`#slice-cut-off-${taken ? 'taken' : 'not-taken'}-${before}: after a push the bound cut off the next handover succeeds, the earlier remote tip ${before} and the push ${taken ? '' : 'not '}taken.`, () => {
+    const f = fixture();
+    let old;
+    if (before === 'recorded') old = pushedSlice(f);
+    else {
+      // The remote tip comes from another machine, and the local branch is cut from it, so no push here recorded it.
+      slices(f, { '01': 'in-progress' });
+      git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${SLICE}`], f.repo);
+      old = foreignOnTop(f, SLICE);
+      git(['fetch', '-q', 'origin'], f.repo);
+      git(['branch', '-q', '--no-track', SLICE, old], f.repo);
+    }
+    const cut = commitOn(f, SLICE, 'cut.md');
+    writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
+    const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *${SLICE}*) ${taken ? '"$real" "$@"; ' : ''}exec sleep 900;; esac; fi`);
+    const first = handover(f, { env });
+    assert.deepStrictEqual(first.lines, [...both, `timed-out ${SLICE}`], first.out + first.err);
+    assert.strictEqual(tip(f.origin, SLICE), taken ? cut : old);
+    const rewritten = commitOn(f, SLICE, 'rewritten.md', BRANCH);
+    const second = handover(f);
+    assert.deepStrictEqual(second.lines, [...both, `overwritten ${SLICE}`], second.out + second.err);
+    assert.strictEqual(tip(f.origin, SLICE), rewritten);
+  });
+}
+
+test('#slice-record-unwritable:a record that cannot be written pushes no slice branch, and names the reason.', () => {
   const f = fixture();
   slices(f, { '01': 'in-progress' });
   commitOn(f, SLICE, 'one.md', BRANCH);

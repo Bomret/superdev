@@ -3,8 +3,8 @@
 // push-record.js: the run root's record of the remote tips this machine knows of each slice branch, the tips a push may replace (ADR 0354, INV-0169).
 //
 // `<run-root>/pushed-tips.json` is one JSON object: a slice branch's name to the list of full commit ids known for it. A
-// confirmed push leaves the pushed tip alone. A push whose result is not known leaves the tip it tried beside the tips known
-// before, so whichever of them the remote holds afterwards is known. The file is no git ref, so no fetch changes it.
+// confirmed push leaves the pushed tip alone. A push whose result is not known leaves the tip it tried, and the remote tip
+// it was built on, beside the tips known before, so whichever of them the remote holds afterwards is known. The file is no git ref, so no fetch changes it.
 
 const fs = require('fs');
 const path = require('path');
