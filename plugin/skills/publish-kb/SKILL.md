@@ -35,7 +35,7 @@ Applies to every start. Run the script with `--scope <slug>` when `$ARGUMENTS` n
 node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 ```
 
-**Fetch the base first.** Applies before the first call of the script. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and the base with `config base`, an `absent` base reading as `main`. Where the remote reads a name, run `git fetch <remote> <base>` in the main working tree, so the script counts against the current base. An `absent` remote fetches nothing. A failed fetch goes into the report, and the script decides from what the checkout holds.
+**Fetch the base first.** Applies before the first call of the script. Read the remote with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` and the base with `config base`, an `absent` base reading as `main`. A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**, here and in the base ref below. Where the remote reads a name, run `git fetch <remote> refs/heads/<base>` in the main working tree, so the script counts against the current base. An `absent` remote fetches nothing. A failed fetch goes into the report, and the script decides from what the checkout holds.
 
 ## 2. The human stops
 
@@ -52,7 +52,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 **A stale scope.** Applies when the refusal ends with `nothing published, every page kept (pass --allow-stale to publish anyway)` and opens with `<ref> holds <n> commits past the merge stamp` (`1 commit past` for one commit) or with `could not check`. The script keeps every page staged. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`, and dispatch `superdev:doc-reader`, sized by it, as a **publish-time dispatch**, handing it:
 
 - the staged page paths of the scope: every `.md` file under `.superdev/kb-pending/<scope>/` in the main working tree whose frontmatter `action` is not `delete`
-- the base ref, `<remote>/<base>` where a remote is configured and `<base>` otherwise, as §1 read them
+- the base ref, `refs/remotes/<remote>/<base>` where a remote is configured and `refs/heads/<base>` otherwise, with the values §1 read
 - the commit list the refusal printed, or the `could not check` reason it printed
 
 The reader grounds each page's claims against the code at that ref, read through git, and carries no commit range and no write. Relay each finding with its page and line. A reader with no finding says so, and you relay that. Then ask the operator once, per `question-form.md`:

@@ -4,7 +4,9 @@
 
 **Amended by:** [ADR 0082](0082-containment-asks-whether-base-history-took-the-patch.md), which overturns
 the `Considered options` entry below that rejects fixing the conflicting-base case. The Decision here
-stands unchanged.
+stands unchanged. And
+[ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), whose retest reads the commit the remote's base
+branch names instead of `FETCH_HEAD`.
 
 **Amends:** [ADR 0053](0053-containment-not-ancestry-decides-that-a-scope-branch-reached-base.md), whose
 Decision states the containment test as a single pass against whatever `<base>` the caller resolves.

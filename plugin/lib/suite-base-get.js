@@ -15,6 +15,7 @@ const { readEvidenceRuns } = require('./trace-log.js');
 const { denialCount, withDate, insertBullet } = require('./ledger-records.js');
 const { localPathScrubber } = require('./local-paths.js');
 const { rootRelative, lazyToplevel } = require('./run-tree.js');
+const { typedBase } = require('./remote-ref.js');
 
 const VERIFICATION = 'docs/agents/verification.md';
 
@@ -514,7 +515,8 @@ function verbBaseSet(cwd, root, sha) {
 function rangeBase(g, root, branch, base) {
   const tip = g.commit(branch);
   if (!tip) fail(`branch "${branch}" does not resolve to a commit`);
-  const found = gitSpawn(['merge-base', '--end-of-options', base, tip], g.cwd);
+  // Never the tag of the base branch's name, which git resolves first.
+  const found = gitSpawn(['merge-base', '--end-of-options', typedBase(g.cwd, base, 'base resolve'), tip], g.cwd);
   const mb = found.status === 0 ? found.stdout.trim() : '';
   if (!mb) fail(`no merge-base of "${base}" and "${branch}"`);
   const raw = getHeader(readLines(root), 'Base');

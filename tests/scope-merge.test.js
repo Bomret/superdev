@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's pull-request merge verb (ADR 0334, INV-0254). It covers the consent read, the stage and stop
-// refusals, and a merge that meets a withdrawal (ADR 0345). It covers the base branch's pinned-merge script, run with the pull request,
+// refusals, the refusal of an uncovered tip (ADR 0354, INV-0215), and a merge that meets a withdrawal (ADR 0345). It covers the base branch's pinned-merge script, run with the pull request,
 // the tested tip, and the title as data, and the exit status of each script outcome. Each case copies one fixture repository. Its `main`
 // holds a code-management document with a merge script, and its scope branch holds another. The script writes the arguments it received
 // to `args.out` in the checkout.
@@ -50,7 +50,8 @@ const step = (op, name) => op === 'consent'
 const CARRIED = [['set', 'submit'], ['clear'], ['set', 'ship'], ['block', 'ship']];
 
 // A copy of the fixture on `main` with a run root for the scope `alpha`: a ledger naming the branch and the pull request, and
-// a trace sealed by its digest that holds `events` (carried consent by default). `mainDoc` replaces main's document text.
+// a trace sealed by its digest that holds `events` (carried consent by default). The ledger records the scope tip as the covered
+// tip. `mainDoc` replaces main's document text.
 function setup({ events = CARRIED, mainDoc } = {}) {
   const cwd = copyFixture(fixture(), 'scope-merge-');
   checkouts.push(cwd);
@@ -61,12 +62,12 @@ function setup({ events = CARRIED, mainDoc } = {}) {
   }
   const root = path.join(cwd, '.superdev', 'scopes', 'alpha');
   fs.mkdirSync(root, { recursive: true });
-  fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger — alpha\n\n**Stage:** submitted\n**Branch:** feat/alpha\n**PR:** #7\n');
+  const tip = git(cwd, 'rev-parse', 'refs/heads/feat/alpha');
+  fs.writeFileSync(path.join(root, 'ledger.md'), `# Ledger — alpha\n\n**Stage:** submitted\n**Branch:** feat/alpha\n**PR:** #7\n**Covered:** ${tip}\n`);
   const bytes = Buffer.from(events.map((e) => step(...e)).join(''), 'utf8');
   fs.writeFileSync(tracePath(root), bytes);
   const state = { size: bytes.length, sha256: crypto.createHash('sha256').update(bytes).digest('hex') };
   fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ journal: state }) + '\n');
-  const tip = git(cwd, 'rev-parse', 'feat/alpha');
   const titleFile = path.join(cwd, '.superdev', 'title.txt');
   const write = (title) => fs.writeFileSync(titleFile, title + '\n');
   write('feat(alpha): the title');
@@ -83,6 +84,200 @@ const withSteerFile = (text, fn) => {
   process.env.SUPERDEV_STEER_FILE = file;
   try { return fn(); } finally { delete process.env.SUPERDEV_STEER_FILE; }
 };
+
+// A commit on `branch` that adds `file`. It returns `<sha> <subject>`, and `s.tip` is the scope branch's new tip where it moved.
+function commitOn(s, branch, file, subject) {
+  git(s.cwd, 'checkout', '-q', '-B', branch, `refs/heads/${branch}`);
+  fs.writeFileSync(path.join(s.cwd, file), `${subject}\n`);
+  git(s.cwd, 'add', file);
+  git(s.cwd, 'commit', '-q', '-m', subject);
+  return settle(s);
+}
+// A merge of `ref` into the scope branch, named the same way.
+function mergeIn(s, ref) {
+  git(s.cwd, 'checkout', '-q', 'feat/alpha');
+  git(s.cwd, 'merge', '-q', '--no-ff', '-m', `merge ${ref}`, ref);
+  return settle(s);
+}
+function settle(s) {
+  const made = git(s.cwd, 'log', '-1', '--format=%H %s');
+  git(s.cwd, 'checkout', '-q', 'main');
+  s.tip = git(s.cwd, 'rev-parse', 'refs/heads/feat/alpha');
+  return made;
+}
+const editLedger = (s, from, to) => {
+  const ledger = path.join(s.root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace(from, to));
+};
+const COVERED_LINE = /^\*\*Covered:\*\* .*\n/m;
+// Runs `fn` with a `git` first on PATH that runs `line` before it hands the call to the real git.
+const realGit = cp.execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
+function withGit(line, fn) {
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-merge-git-'));
+  dirs.push(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\n${line}\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  const PATH = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${PATH}`;
+  try { return fn(); } finally { process.env.PATH = PATH; }
+}
+// The refusal of an uncovered tip: exit 2, the script not run, no merge start in the trace, and the scope review named.
+function assertUncovered(s, r, label) {
+  assert.strictEqual(r.ok, false, label);
+  assert.strictEqual(r.exitCode, 2, `${label}: ${r.err}`);
+  assert.match(r.err, /^merge: .*nothing merged.*\/superdev:review alpha/, label);
+  assert.strictEqual(ran(s), false, label);
+  assert.doesNotMatch(fs.readFileSync(tracePath(s.root), 'utf8'), /"merging"/, label);
+}
+
+test('a tip holding commits no review covered merges nothing and names each of them, a work-in-progress commit included', () => {
+  const s = setup();
+  const commits = [commitOn(s, 'feat/alpha', 'a.txt', 'fix: by hand'), commitOn(s, 'feat/alpha', 'b.txt', 'wip: stopped here')];
+  const r = merge(s);
+  assertUncovered(s, r, 'two commits past the record');
+  assert.deepStrictEqual(r.err.split('\n').slice(1), commits);
+});
+
+test('a tag of the scope branch\'s name changes neither which commit merges nor which one is judged', () => {
+  const s = setup();
+  git(s.cwd, 'tag', 'feat/alpha', 'main');
+  assert.ok(merge(s).ok);
+  assert.strictEqual(fs.readFileSync(s.argsOut, 'utf8').split('\n')[1], s.tip);
+  const moved = setup();
+  const covered = moved.tip;
+  commitOn(moved, 'feat/alpha', 'a.txt', 'fix: by hand');
+  git(moved.cwd, 'tag', 'feat/alpha', covered);
+  const r = merge(moved, { sha: covered });
+  assert.strictEqual(r.exitCode, 2);
+  assert.match(r.err, /local tip/);
+  assert.strictEqual(ran(moved), false);
+});
+
+test('clean merges of the remote base past the covered tip merge, and a merge of a local base the remote lacks does not', () => {
+  const s = setup();
+  for (const file of ['m.txt', 'n.txt']) {
+    commitOn(s, 'main', file, `base adds ${file}`);
+    git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+    mergeIn(s, 'refs/remotes/origin/main');
+  }
+  assert.ok(merge(s).ok);
+  assert.ok(ran(s));
+  const local = setup();
+  commitOn(local, 'main', 'm.txt', 'never pushed');
+  const merged = mergeIn(local, 'main');
+  const r = merge(local);
+  assertUncovered(local, r, 'a local base ahead of the remote');
+  assert.deepStrictEqual(r.err.split('\n').slice(1), [merged]);
+});
+
+test('the base a merge past the covered tip is judged against is the one the landed document names, whatever the working copy says', () => {
+  const documented = doc(scripted(0));
+  const s = setup({ mainDoc: documented.replace('`main`', '`develop`') });
+  git(s.cwd, 'branch', 'develop', 'feat/alpha~1');
+  commitOn(s, 'develop', 'd.txt', 'develop moves');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/develop', 'develop');
+  mergeIn(s, 'refs/remotes/origin/develop');
+  assert.ok(merge(s).ok);
+  const edited = setup();
+  git(edited.cwd, 'branch', 'side', 'main');
+  commitOn(edited, 'side', 's.txt', 'side work');
+  git(edited.cwd, 'update-ref', 'refs/remotes/origin/side', 'side');
+  const merged = mergeIn(edited, 'side');
+  fs.writeFileSync(path.join(edited.cwd, 'docs', 'agents', 'code-management.md'), documented.replace('`main`', '`side`'));
+  const r = merge(edited);
+  assertUncovered(edited, r, 'a working copy naming another base');
+  assert.deepStrictEqual(r.err.split('\n').slice(1), [merged]);
+});
+
+test('a landed document that names origin/main as its base branch reads as main, so a clean merge of the remote main past the covered tip merges', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', '`origin/main`') });
+  commitOn(s, 'main', 'm.txt', 'base moves');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+  mergeIn(s, 'refs/remotes/origin/main');
+  const r = merge(s);
+  assert.ok(r.ok, r.err);
+  assert.ok(ran(s));
+});
+
+test('a landed document that names no base branch reads as main, so a clean merge of the remote main past the covered tip merges', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('- **Base branch:** `main`\n', '') });
+  commitOn(s, 'main', 'm.txt', 'base moves');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+  mergeIn(s, 'refs/remotes/origin/main');
+  const r = merge(s);
+  assert.ok(r.ok, r.err);
+  assert.ok(ran(s));
+});
+
+test('neither an uncovered commit\'s subject nor the host\'s message puts a control or bidirectional character on the terminal', () => {
+  const s = setup();
+  commitOn(s, 'feat/alpha', 'a.txt', 'fix: \u001b[31mby \u009b\u202ehand');
+  assert.match(merge(s).err, /fix: by hand$/);
+  const refused = setup({ mainDoc: doc(scripted(3, 'printf "host \\033[31msaid \\342\\200\\256no\\n"\n')) });
+  assert.match(merge(refused).err, /: host said no$/);
+});
+
+test('a tip whose coverage cannot be judged merges nothing and names the reason', () => {
+  // A record one commit back, with a clean base merge past it: covered wherever git answers.
+  const behind = () => {
+    const s = setup();
+    commitOn(s, 'main', 'm.txt', 'base moves');
+    git(s.cwd, 'update-ref', 'refs/remotes/origin/main', 'main');
+    mergeIn(s, 'refs/remotes/origin/main');
+    return s;
+  };
+  assert.ok(withGit(':', () => merge(behind())).ok, 'the wrapper alone refuses nothing');
+  const cases = [
+    ['no-record', setup, (s) => editLedger(s, COVERED_LINE, '')],
+    ['unreadable-record', setup, (s) => editLedger(s, COVERED_LINE, '**Covered:** abc123\n')],
+    ['git-too-old', behind, () => {}, 'if [ "$1" = "--version" ]; then echo "git version 2.35.1"; exit 0; fi'],
+    ['git-failed', behind, () => {}, 'if [ "$1" = "merge-base" ]; then kill -9 $$; fi'],
+    ['git-failed', behind, () => {}, 'if [ "$1" = "show" ] && [ "$2" = "--remerge-diff" ]; then kill -9 $$; fi'],
+  ];
+  for (const [reason, make, arrange, line] of cases) {
+    const s = make();
+    arrange(s);
+    const r = line === undefined ? merge(s) : withGit(line, () => merge(s));
+    assertUncovered(s, r, reason);
+    assert.match(r.err, new RegExp(`\\(${reason}\\)`));
+  }
+});
+
+test('a run adopted from its published snapshot holds no covered record and merges nothing', () => {
+  const s = setup();
+  const published = call(['publish', '--root', s.root], '', s.cwd);
+  assert.ok(published.ok, published.err);
+  assert.match(published.out, COVERED_LINE);
+  fs.rmSync(path.join(s.root, 'ledger.md'));
+  fs.writeFileSync(path.join(s.root, 'dod.md'), '## Definition of Done\n\n- [ ] It holds — scope\n');
+  const adopted = call(['adopt', '--root', s.root], published.out, s.cwd);
+  assert.ok(adopted.ok, adopted.err);
+  const r = merge(s);
+  assertUncovered(s, r, 'an adopted run');
+  assert.match(r.err, /\(no-record\)/);
+});
+
+test('no consent kind gets an uncovered tip past the refusal: attended, conducted, and unattended', () => {
+  const submit = [['set', 'submit'], ['clear']];
+  const uncovered = (events) => {
+    const s = setup({ events });
+    commitOn(s, 'feat/alpha', 'a.txt', 'fix: by hand');
+    return s;
+  };
+  const attended = [['typed', [...submit, ['consent', 'typed']]], ['yes', [...submit, ['consent', 'yes']]], ['quoted', [['consent', 'quoted'], ...submit]], ['carried', CARRIED]];
+  for (const [kind, events] of attended) {
+    const s = uncovered(events);
+    assertUncovered(s, merge(s), kind);
+  }
+  const relayed = uncovered([...submit, ['consent', 'yes']]);
+  fs.writeFileSync(path.join(relayed.root, 'run.lock'), `conducted ${SESSION}\n`);
+  assertUncovered(relayed, merge(relayed), 'relayed');
+  const alone = uncovered([]);
+  const afk = (...argv) => call(['afk', ...argv], '', alone.cwd);
+  assert.ok(afk('init', '--mode', 'auto', '--deadline', '3600', '--version', '0.140.0', '--anchor', '#1:feat/alpha').ok);
+  const run = /^run (\S+)$/m.exec(afk('get').out)[1];
+  assert.ok(afk('anchor', '#1', '--state', 'running', '--session', SESSION, '--run', run).ok);
+  assertUncovered(alone, merge(alone, { extra: ['--unattended'] }), 'afk');
+});
 
 test('no recorded consent refuses with exit 2, names /superdev:ship <scope>, and runs nothing', () => {
   const s = setup({ events: [] });
@@ -468,4 +663,28 @@ test('a refusal naming a remote that is a URL with a login prints <remote> and n
   assert.match(r.err, /remote <remote> names no default branch \(refs\/remotes\/<remote>\/HEAD\)/);
   assert.doesNotMatch(r.err, /s3cret/);
   assert.strictEqual(ran(s), false);
+});
+
+test('a base branch documented with another remote\'s prefix is that remote\'s branch, never the tracking ref of a namesake', () => {
+  const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', '`upstream/main`') });
+  git(s.cwd, 'remote', 'add', 'upstream', path.join(s.cwd, 'nowhere'));
+  git(s.cwd, 'update-ref', 'refs/remotes/upstream/main', 'main');
+  git(s.cwd, 'branch', 'side', 'main');
+  commitOn(s, 'side', 's.txt', 'side work');
+  git(s.cwd, 'update-ref', 'refs/remotes/origin/upstream/main', 'side');
+  mergeIn(s, 'side');
+  assertUncovered(s, merge(s), 'a merge of the namesake is no merge of base');
+});
+
+test('a base branch documented with its own remote\'s prefix is that remote\'s branch, also where the rest opens with another remote\'s name', () => {
+  for (const spelling of ['origin/upstream/main', 'refs/remotes/origin/upstream/main']) {
+    const s = setup({ mainDoc: doc(scripted(0)).replace('`main`', `\`${spelling}\``) });
+    git(s.cwd, 'remote', 'add', 'upstream', path.join(s.cwd, 'nowhere'));
+    git(s.cwd, 'update-ref', 'refs/remotes/origin/upstream/main', 'main');
+    git(s.cwd, 'branch', 'side', 'main');
+    commitOn(s, 'side', 's.txt', 'side work');
+    git(s.cwd, 'update-ref', 'refs/remotes/upstream/main', 'side');
+    mergeIn(s, 'side');
+    assertUncovered(s, merge(s), `${spelling}: a merge of the other remote's branch is no merge of base`);
+  }
 });

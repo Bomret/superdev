@@ -2,6 +2,9 @@
 
 **Status:** Accepted
 
+**Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which adds the remote slice and
+integration branches to the inventory.
+
 **Amends:** [ADR 0208](0208-deleting-run-state-is-a-write.md), whose `discard` stays the planned-only removal, and
 [ADR 0274](0274-wrap-up-offers-to-delete-the-scope-branch.md), whose containment gate stays wrap-up's. It also amends
 [ADR 0287](0287-a-prototype-branch-is-pushed-on-a-yes-and-torn-down-with-its-run.md)'s consequence that a run that never reaches wrap-up keeps its prototype branches on the remote.

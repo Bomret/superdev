@@ -12,7 +12,7 @@ states what it does with the result.
 1. **The merge commit.** Read the pull request by the ledger's `**PR:**` number, per `docs/agents/code-management.md`'s
    `## Merge` section, and take its `merge_commit_sha`. A ledger with no `**PR:**` header (`scope.js get pr` prints
    `absent`, as a `push-only` run's does) has no merge commit and reads as posture `none`.
-2. **The posture.** Fetch base (`git fetch <remote> <base>`, `<remote>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`
+2. **The posture.** A `<base>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix**. Fetch base (`git fetch <remote> refs/heads/<base>`, `<remote>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote`
    prints) when the checkout lacks that commit; a fetch moves no checkout. `absent` → fetch nothing. Read the posture
    with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config posture --at <merge-commit-sha>` from the invoking checkout, never the working
    tree: it prints the first valid `Posture:` line anywhere in `docs/agents/deployment.md` at that commit. **At a commit

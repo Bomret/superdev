@@ -25,6 +25,8 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **A start with no run.** Applies to an ad-hoc start of a step that also runs off a live run. Write `none` in `run root:` and `scopetree:`, and take no after-step pair, because the pair needs a run root.
 
+**Another machine's progress.** Applies to every start of a step on a live run, before its dispatch prompt is filled and its baseline is taken. Take `run-state.md`'s `## Following a run another machine moved on`. Fill the prompt from the run as that section leaves it. A resumed dispatch is no start.
+
 **The after-step pair.** Applies to every dispatch call on a live run. Run `scope.js check baseline` before the call and `scope.js check after` once the agent has returned, with `--session <main session>` and the dispatch id `<step>-step`, per `scope-findings.md`'s `## The after-step check`. A resumed dispatch takes a pair of its own with the id `<step>-step-<n>`, `<n>` counting the resumes.
 
 ## The marker
@@ -42,6 +44,14 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 - **A launch result is no return.** The `Agent` call's async-launch result is no return and no **A failed return**. Wait for the completion **The dispatch call** calls the same return, and start no second dispatch of the step meanwhile.
 - **A copy or a late return changes nothing.** A further copy of one return (a hand-back or a task notification), and a return that arrives after the main loop acted on that agent's terminal return, are printed in no part and acted on in no part, whatever their marker kind. A terminal return is a `next`, `done`, or `stopped` marker, a `ship-question` the main loop answers itself (**The answer**), or **A failed return**.
 - **One message.** The main loop sends a step agent a message only through **The relay**.
+
+**The step's handover.** Applies to every return of `review-step` and `document-step` on a live run, after the after-step check and before the main loop acts on the marker. Take the bullet that fits, per `scope-branch.md`'s `## The handover`.
+
+- **An attended `step: question`** → make a plain handover and publish nothing, because the step goes on.
+- **A return that section's **No handover** names**, `## A stop`'s included → make none and publish nothing.
+- **A return on a refused write probe** (`write-probe.md`'s **The stop**), in every posture → make the final handover alone: no commit of unfinished work and no publish, because the step changed nothing. The handover runs through Bash, which the refused `Write` says nothing about. Where the run root itself takes no write, the verb still pushes the scope branch and the integration branch, and it prints `push-failed` for an open slice branch that needs a push, because it pushes none before it records the tip. Report that as **The report of a handover** states.
+- **Every other return**, an attended or conducted failed return and a conducted question included → make the final handover, after the commits `scope-branch.md`'s `## Unfinished work at a stop` states where the step ended before it was done. Then publish the run state per `run-state.md`'s `## Publishing run state`, whatever the step wrote. **The report of a handover** stands above the step's Next block.
+- **An `--unattended` failed return** → block first. `scope-mode.md`'s **Blocking** step 4 is then that return's final handover and publish.
 
 **The text above the marker.** Applies to every return. The agent's text above its marker is the step's report: print it unchanged, and print the Next block it carries at the end of the chain. A `next` whose `<step>` is not the step's default successor carries a reason line directly above the marker, which the main loop prints before it dispatches.
 

@@ -10,9 +10,11 @@ const { maskFencedLines } = require('./md-sections.js');
 const { validateLabel, STEPS } = require('./ledger-lifecycle.js');
 const { checkDocsValue, checkPrValue, checkDeployValue } = require('./ledger-records.js');
 const { checkDodWritten } = require('./dod-gate.js');
-const { withRunLock, readSide, writeSide } = require('./run-digest.js');
+const { SIDECAR, withRunLock, readSide, writeSide } = require('./run-digest.js');
 const { readRunTrace, TRACE_FILE } = require('./trace-log.js');
 const { checkPrototypeRecord } = require('./prototype-branch.js');
+const { recordPending, clearPending } = require('./fetch-pending.js');
+const { printable } = require('./printable.js');
 
 // scope.js performs no store I/O here — slice-store I/O stays in-agent (ADR 0022). `publish`
 // renders the ledger as a single `## Run state` section; `adopt` reverses that, reconstructing a
@@ -141,11 +143,40 @@ function adoptLines(root, body, shipped = false) {
   return [`# Ledger — ${slug}`, ...payload.filter((l) => !headerRe('(Covered|Waived)').test(l))];
 }
 
+// Whether an anchor body carries a published state: an opening marker outside a fence. A body whose fence never closes counts
+// as one, so `adoptLines` refuses it by name.
+function hasRunState(body) {
+  try {
+    return maskFencedLines(splitLines(body), 'anchor body', 'adopted').some((l) => l.trim() === RUN_STATE_OPEN);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return true;
+  }
+}
+
+// The published state as `{ stage, branch, lines }`, `lines` the ledger an adopt of it writes, null at stage `closed`, which
+// nothing adopts. Refuses what `adoptLines` refuses.
+function readPublished(root, body) {
+  const payload = extractRunState(body);
+  const stage = getHeader(payload, 'Stage');
+  const branch = getHeader(payload, 'Branch');
+  if (stage !== 'closed') return { stage, branch, lines: adoptLines(root, body, stage === 'shipped') };
+  if (!branch || validateLabel(branch).slug !== path.basename(root)) fail('the run-state payload names another run\'s branch');
+  return { stage, branch, lines: null };
+}
+
 function verbAdopt(root, body, shipped) {
   const exists = () => { if (fs.existsSync(ledgerPath(root))) fail(`ledger already exists: ${ledgerPath(root)}`); };
   // A standing ledger refuses before the payload is read; the check repeats inside the hold below, where it decides.
   exists();
-  const lines = adoptLines(root, body, shipped);
+  let lines;
+  try {
+    lines = adoptLines(root, body, shipped);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    // The reason can quote the payload, which others can write.
+    fail(printable(e.message));
+  }
   // A snapshot at `implementing` or later needs the Definition of Done run init wrote from the anchor (triage #4).
   // `--shipped` writes its `dod.md` after the adopt (shipped-run.md's `## Adopting a shipped original`), so it passes.
   if (!shipped && STAGES.indexOf(getHeader(lines, 'Stage')) > STAGES.indexOf('planned')) checkDodWritten(root);
@@ -153,17 +184,27 @@ function verbAdopt(root, body, shipped) {
   // The absence check and the write share one hold (INV-0202), so of two adopts at once one writes and the other refuses.
   withRunLock(root, () => {
     exists();
-    // Counted before the ledger write, so a trace that cannot be read leaves nothing adopted.
-    let adopted;
-    try {
-      adopted = readRunTrace(root).length;
-    } catch (e) {
-      fail(`adopt: cannot read ${TRACE_FILE} in ${root} (${e.code || e.message}) — nothing is adopted`);
-    }
-    writeLines(root, lines);
-    // The run's own records start here: what the trace already holds is from before the adopt (ADR 0353, INV-0229).
-    writeSide(root, { ...readSide(root), adopted });
+    writeAdopted(root, lines, shipped);
   });
 }
 
-module.exports = { publishText, verbPublish, verbAdopt };
+// Writes the adopted ledger `lines`, for a caller that holds the run's lock. The ledger comes last, so none stands without the
+// two records that qualify it, and a refusal leaves the run as it was.
+function writeAdopted(root, lines, shipped) {
+  let adopted;
+  try {
+    adopted = readRunTrace(root).length;
+  } catch (e) {
+    fail(`cannot read ${TRACE_FILE} in ${root} (${e.code || e.message}) — nothing is adopted`);
+  }
+  // A shipped run has no branch left to continue.
+  if (!shipped) recordPending(root);
+  // The run's own records start here: what the trace already holds is from before the adopt (ADR 0353, INV-0229).
+  writeSide(root, { ...readSide(root), adopted });
+  if (readSide(root).adopted !== adopted) fail(`cannot write ${SIDECAR} in ${root} — nothing is adopted`);
+  writeLines(root, lines);
+  // Nor may the fetch of an earlier switch that was cut off stop it.
+  if (shipped) clearPending(root);
+}
+
+module.exports = { publishText, verbPublish, verbAdopt, hasRunState, readPublished, writeAdopted };

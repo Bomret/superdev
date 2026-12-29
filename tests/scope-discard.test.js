@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `discard` verb (ADR 0208, INV-0181): the one sanctioned removal of a run's ledger and run trace.
-// It removes `ledger.md`, `trace.jsonl`, an older release's `trace.log`, `run.lock`, and the digest sidecar `digest.json` and its lock `digest.lock`, each fixture
+// It removes `ledger.md`, `trace.jsonl`, an older release's `trace.log`, `run.lock`, the digest sidecar `digest.json` and its lock `digest.lock`, and the records `pushed-tips.json`, `fetch-pending`, and `handover-skipped`, each fixture
 // writing them in their production shapes, then the run root when that leaves it empty, and refuses a root outside the main
 // working tree's `.superdev/scopes/<scope>/` and a run whose stage is later than `planned`.
 
@@ -31,7 +31,7 @@ const call = (argv) => {
     throw e;
   }
 };
-const RUN_FILES = ['ledger.md', 'trace.jsonl', 'trace.log', 'run.lock', 'digest.json', 'digest.lock'];
+const RUN_FILES = ['ledger.md', 'trace.jsonl', 'trace.log', 'run.lock', 'digest.json', 'digest.lock', 'pushed-tips.json', 'fetch-pending', 'handover-skipped'];
 function makeRun(scope, stage, extra) {
   const root = path.join(scopes, scope);
   fs.mkdirSync(root, { recursive: true });
@@ -43,6 +43,10 @@ function makeRun(scope, stage, extra) {
   // The digest sidecar is one JSON object, and its lock a plain file holding its owner's token (run-digest.js).
   fs.writeFileSync(path.join(root, 'digest.json'), JSON.stringify({ ledger: { size: 1, sha256: 'a' }, journal: { size: 2, sha256: 'b' } }) + '\n');
   fs.writeFileSync(path.join(root, 'digest.lock'), '123-00000000-0000-0000-0000-000000000000');
+  // The records a push, an adopt, and a handover leave (push-record.js, fetch-pending.js, handover-skip.js).
+  fs.writeFileSync(path.join(root, 'pushed-tips.json'), JSON.stringify({ confirmed: { [`feat/${scope}`]: 'a'.repeat(40) } }) + '\n');
+  fs.writeFileSync(path.join(root, 'fetch-pending'), '');
+  fs.writeFileSync(path.join(root, 'handover-skipped'), '');
   for (const e of extra || []) {
     if (e.endsWith('/')) fs.mkdirSync(path.join(root, e), { recursive: true });
     else fs.writeFileSync(path.join(root, e), 'x\n');
@@ -50,7 +54,7 @@ function makeRun(scope, stage, extra) {
   return root;
 }
 
-test('A planned run holding only the three files: all go, and the root with them.', () => {
+test('A planned run holding only its own run files: all go, and the root with them.', () => {
   const root = makeRun('a', 'planned');
   assert.ok(call(['discard', '--root', root]).ok, 'discard of a planned run succeeds');
   assert.equal(fs.existsSync(root), false, 'the emptied run root is removed');

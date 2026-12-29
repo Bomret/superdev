@@ -8,6 +8,7 @@ const { judgeContainment, refetchMark, unreadMark } = require('./containment.js'
 const { resolveRemote, shownRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
 const { visible } = require('./printable.js');
+const { typedBase, refetchRemote } = require('./remote-ref.js');
 
 // Each verdict's exit status. A usage refusal exits 1. `not-contained` and `could-not-resolve` stay apart so a caller
 // never reads an undecided answer as a verdict on the work (INV-0003, INV-0009).
@@ -32,19 +33,29 @@ function parseArgs(args) {
 }
 
 // Prints the verdict, `base <full sha>` (the base judged against: the refetched one when the refetch ran), `remote <name>`
-// (`remote none` where no remote is named, which runs no refetch),
+// (`remote none` where no remote is named, which runs no refetch, as a `<base>` that is a commit or carries another
+// remote's prefix runs none either),
 // and `judged local|refetched`, then `fallback ancestor` where the git lacks `--write-tree`, and `refetch timed-out` or
 // `refetch failed` where the refetch ended without a base to judge, and `local <verb> no verdict` where a signal ended a
 // local read (`unreadMark`). Writes no ledger, trace, or digest, and changes no ref,
-// index, or working tree: the test writes tree objects and the refetch writes fetched commit objects and `FETCH_HEAD`.
+// index, or working tree: the test writes tree objects, and the refetch of a base commit this repository lacks writes the
+// fetched objects and `FETCH_HEAD`.
 function verbContained(cwd, args) {
   const { base, branch, remote: given } = parseArgs(args);
   const remote = resolveRemote(cwd, given, 'contained');
-  const judged = judgeContainment(cwd, base, branch, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  let judged;
+  try {
+    const from = typedBase(cwd, base, 'contained');
+    judged = judgeContainment(cwd, from, branch, refetchRemote(cwd, base, from, remote), { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    // The read that names base was ended by a signal: the answer is no verdict, as for any other local read.
+    judged = { verdict: 'not-contained', refetch: null, judgedBase: null, fallback: false, unread: e.noVerdict };
+  }
   const refetched = judged.refetch !== null && judged.refetch.status === 0;
   const lines = [
     judged.verdict,
-    `base ${resolveCommit(judged.judgedBase, cwd) || 'unresolved'}`,
+    `base ${(judged.judgedBase && resolveCommit(judged.judgedBase, cwd)) || 'unresolved'}`,
     `remote ${remote ? shownRemote(remote) : 'none'}`,
     `judged ${refetched ? 'refetched' : 'local'}`,
   ];

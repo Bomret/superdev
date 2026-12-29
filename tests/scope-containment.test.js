@@ -72,8 +72,8 @@ test('testContainment: the exported containment test (ADR 0053, ADR 0065)', () =
   // #genuinely-unmerged-with-remote: the branch's content lives nowhere base can reach, not locally
   // and not on the remote either — so a refetch cannot flip the answer. The verdict must still only
   // land after the refetch actually ran (ADR 0065's second pass is not skipped just because the first
-  // pass already looked conclusive): FETCH_HEAD carries whatever that fetch wrote, and its presence is
-  // the one observable trace of the attempt.
+  // pass already looked conclusive): the remote's base holds a commit this repository lacks, so the refetch
+  // has to fetch it, and FETCH_HEAD is the observable trace of that fetch.
   const unmergedRepo = makeRepo();
   const unmergedOrigin = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-containment-origin-'));
   made.push(unmergedOrigin);
@@ -81,6 +81,11 @@ test('testContainment: the exported containment test (ADR 0053, ADR 0065)', () =
   gitTest(['remote', 'add', 'origin', unmergedOrigin], unmergedRepo);
   gitTest(['push', '-q', 'origin', 'main'], unmergedRepo);
   makeWorkBranch(unmergedRepo, 'fix/unmerged', 'app.txt', 'v2\n');
+  const unmergedPeer = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-containment-peer-'));
+  made.push(unmergedPeer);
+  gitTest(['clone', '-q', unmergedOrigin, unmergedPeer], unmergedRepo);
+  gitTest(['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'chore: moved'], unmergedPeer);
+  gitTest(['push', '-q', 'origin', 'main'], unmergedPeer);
   assert.strictEqual(
     fs.existsSync(path.join(unmergedRepo, '.git', 'FETCH_HEAD')),
     false,

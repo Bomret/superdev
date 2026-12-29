@@ -11,7 +11,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
-const { run } = require('./scope-setup');
+const { run, scopePath } = require('./scope-setup');
+const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const made = [];
 after(() => {
@@ -229,6 +231,9 @@ test('base: the scope\'s range base — the recorded merged base tip and the rul
 
   // No record: the merge-base, today's behaviour.
   assert.strictEqual(resolve('main').out, A, 'no record prints merge-base(base, branch)');
+  g(['tag', 'main', 'feat/base-demo'], repo);
+  assert.strictEqual(resolve('main').out, A, 'a tag named like the base branch is not the base');
+  g(['tag', '-d', 'main'], repo);
 
   // base set writes the resolved full commit, overwrites rather than adding a second line.
   assert.ok(callIn(['base', 'set', T.slice(0, 8), ...RT], repo).ok, 'base set <short sha>');
@@ -307,4 +312,39 @@ test('base: the scope\'s range base — the recorded merged base tip and the rul
     'adopt reconstructs the Base line'
   );
   fs.rmSync(repo, { recursive: true, force: true });
+});
+
+test('base: a base with a configured remote\'s prefix names its remote-tracking ref, never a local branch of that name', () => {
+  const g = (args, cwd) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
+  const repo = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'scope-base-prefix-')));
+  made.push(repo);
+  const commit = (msg) => {
+    g(['commit', '-q', '--allow-empty', '-m', msg], repo);
+    return g(['rev-parse', 'HEAD'], repo);
+  };
+  g(['init', '-q', '-b', 'main'], repo);
+  const A = commit('a');
+  g(['checkout', '-q', '-b', 'feat/demo'], repo);
+  const side = commit('side');
+  commit('own');
+  g(['branch', 'upstream/main', side], repo);
+  g(['branch', 'topic/main', side], repo);
+  g(['remote', 'add', 'upstream', path.join(repo, 'nowhere')], repo);
+  const root = path.join(repo, '.superdev', 'scopes', 'demo');
+  fs.mkdirSync(root, { recursive: true });
+  fs.writeFileSync(path.join(root, 'ledger.md'), '# Ledger\n');
+  const resolve = (base, env = process.env) => spawnDecided(process.execPath, [scopePath, 'base', 'resolve', '--branch', 'feat/demo', '--base', base, '--root', root], { cwd: repo, encoding: 'utf8', env }, `base resolve ${base}`);
+
+  const unresolved = resolve('upstream/main');
+  assert.strictEqual(unresolved.status, 1, `the unresolved tracking ref is refused, never the namesake: ${unresolved.stdout}`);
+  assert.match(unresolved.stderr, /no merge-base of "upstream\/main"/);
+  g(['update-ref', 'refs/remotes/upstream/main', A], repo);
+  assert.strictEqual(resolve('upstream/main').stdout.trim(), A, 'the tracking ref is the base');
+  assert.strictEqual(resolve('topic/main').stdout.trim(), side, 'a slash whose first segment is no remote stays a local branch');
+
+  const { env } = fakeGit({ match: '^remote$' });
+  const killed = resolve('upstream/main', env);
+  assert.strictEqual(killed.status, 1, `no base is guessed: ${killed.stdout}`);
+  assert.match(killed.stderr, /git remote was ended by signal/);
+  assert.strictEqual(resolve('main', env).stdout.trim(), A, 'a bare name reads no remote');
 });

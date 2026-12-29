@@ -1,7 +1,7 @@
 'use strict';
 
 // merge.js: the `merge` verb, the one way a scope's pull request reaches the base branch (ADR 0334, INV-0254). In one call it refuses
-// a run that is not at `submitted` or is under a conductor's stop. It reads the operator's consent for the scope as its last check. It marks
+// a run that is not at `submitted` or is under a conductor's stop. It refuses a tip `covered-tip.js` reads as uncovered (ADR 0354, INV-0215). It reads the operator's consent for the scope as its last check. It marks
 // in the run trace that its script starts (`merging`), and that an exit surely merged nothing (`unmerged`). It runs the pinned-merge script of the base branch's
 // (the remote's default branch, `refs/remotes/<remote>/HEAD`, read at the fully qualified `refs/remotes/<remote>/<base>`, so a tag or a local branch of the base's name moves nothing) `docs/agents/code-management.md` `## Merge` section under `sh`, with the pull request number, the tested tip, and the title as
 // `$1`, `$2`, and `$3`: data, never text of the script. The `Remote:` name is read from the main work tree's working copy: with one configured remote it can name no other, and with several an edit to the bullet selects among the configured remotes only. Exits: 0 merged; 3 the host refused (the script's exit 3, its stdout the host's
@@ -21,7 +21,11 @@ const { appendTrace } = require('./trace-log.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
+const { spelledBase } = require('./config.js');
 const { parseRemote, shownRemote } = require('./remote.js');
+const { judge } = require('./covered-tip.js');
+const { remotesFor, baseHome } = require('./remote-ref.js');
+const { printable } = require('./printable.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { resolveCommit, localRead, refuseKilled } = require('./git-spawn.js');
 const { fenceOpener, fenceCloses, headingLevel, headingKeyOf, readLines } = require('./md-sections.js');
@@ -30,7 +34,8 @@ const REFUSED = 2;
 const SCRIPT_BOUND_MS = 300000;
 const OUTPUT_BOUND = 16 * 1024 * 1024;
 const refuse = (msg) => fail(`merge: ${msg}`, { exitCode: REFUSED });
-const oneLine = (text) => text.replace(/\s+/g, ' ').trim();
+// The script's output holds the host's own text (INV-0216).
+const oneLine = (text) => printable(text.replace(/\s+/g, ' ')).trim();
 
 // The text of the first `sh` fence of the document's `## Merge` section, or null where the section or the fence is absent or the
 // fence is unterminated. A heading or fence shown inside another fence is no section start or end.
@@ -108,7 +113,8 @@ function verbMerge(cwd, root, args) {
 
   const main = mainWorkTree(cwd);
   if (main === null) refuse(`${cwd} is no git repository`);
-  const tip = resolveCommit(branch, main);
+  // Fully qualified: a tag of the branch's name would win the short name.
+  const tip = resolveCommit(`refs/heads/${branch}`, main);
   if (tip === null) refuse(`scope branch ${branch} resolves to no commit`);
   if (tip !== sha) refuse(`--sha ${sha} is not the local tip of ${branch} (${tip}); nothing merged`);
 
@@ -118,7 +124,8 @@ function verbMerge(cwd, root, args) {
   // A remote may be a URL that holds a login, so a message names it through `shownRemote`.
   const shown = shownRemote(remote);
   if (!base) refuse(`remote ${shown} names no default branch (refs/remotes/${shown}/HEAD); nothing merged. Resolve it with git remote set-head ${shown} --auto`);
-  const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
+  const landedDoc = readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '';
+  const script = mergeScript(landedDoc);
   if (!script || !script.trim()) {
     refuse(`docs/agents/code-management.md at refs/remotes/${shown}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${shown}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
   }
@@ -126,6 +133,24 @@ function verbMerge(cwd, root, args) {
   let title;
   try { title = fs.readFileSync(path.resolve(cwd, drivePath(titleFile)), 'utf8').replace(/\r?\n$/, ''); } catch { refuse(`--title-file "${titleFile}" cannot be read`); }
   if (title.includes('\0')) refuse('the title holds a NUL byte');
+
+  // The commit judged is the one the script is pinned to, so a branch that moves meanwhile lands nothing unjudged. No consent kind passes this.
+  // The base ref comes from the landed document's `Base branch:` value, an absent one reading as `main`, so neither the scope tip nor an edited
+  // working copy chooses which merges count as merges of base. Ship's covered-tip gate reads the working copy's value, so the two refs differ only
+  // while a changed value has not landed. A value with another configured remote's prefix names that remote's tracking ref.
+  const named = spelledBase(landedDoc) || 'main';
+  let home;
+  try {
+    home = baseHome(named, remote, remotesFor(main, named, 'merge'));
+  } catch (e) {
+    if (!e.noVerdict && !e.isRefusal) throw e;
+    refuse(`${e.message}; nothing merged`);
+  }
+  const coverage = judge(main, root, { sha }, `refs/remotes/${home.remote}/${home.name}`);
+  if (!coverage.covered) {
+    const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;
+    refuse([`the tip ${sha} of ${branch} ${why}; nothing merged. Run /superdev:review ${scope}`, ...coverage.commits].join('\n'));
+  }
 
   // The consent read and the mark that the script starts share one hold of the run lock, which a withdrawal takes too. A withdrawal that lands
   // before the read makes this refuse. One that lands after the mark says that the merge may have landed.

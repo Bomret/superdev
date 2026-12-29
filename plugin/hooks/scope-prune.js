@@ -182,7 +182,7 @@ function selectPrunable(scopeNames, isContained, mtimeOf, stageOf, allBranchSet,
 // later tier would answer (ADR 0290). Only `false` is recorded (`testRecorded` below).
 //
 // The mirror stops at the local test. That section's second pass fetches the base and retests against
-// `FETCH_HEAD` before it answers not contained, and names this hook as the one caller that never does
+// the remote's commit before it answers not contained, and names this hook as the one caller that never does
 // (ADR 0065): a `Stop` hook fires on every finished turn, and a stale base only defers a reap ADR 0007's
 // seven-day TTL has already delayed — the same direction every other failure here falls.
 function containedInBase(branch, cwd) {

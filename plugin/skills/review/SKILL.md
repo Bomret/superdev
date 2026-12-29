@@ -27,7 +27,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 **The config reads.** Applies to every run. Every file below is optional. A missing file costs the command only its hint.
 
-- `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` → the **base branch** to diff against; `absent` reads as `main`.
+- `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` → the **base branch** to diff against; `absent` reads as `main`. In every git command, `base` is `refs/heads/<name>`, so a tag of the base branch's name never stands for it. A `<name>` with a remote's prefix takes `${CLAUDE_PLUGIN_ROOT}/references/scope-branch.md`'s **A remote's prefix** instead.
 - `docs/agents/verification.md`'s `## Verify skill` → the **verify skill**'s path a live scope's fix loop hands (`${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`'s `## 0. Config`).
 - `docs/agents/verification.md` → the **test command**. The controller runs it and hands `final-reviewer` the result and never the command: §2's file run states the ad-hoc run.
 
@@ -175,7 +175,7 @@ Review a change end to end. §1 decides the mode before any dispatch.
 **The reviewers' integration limit.** Applies to both reviewer dispatches. Ask neither reviewer to integrate: the base branch changes only through `scope.js merge` (ADR 0334), and each command below is the controller's.
 
 - `git merge`, `git push`, `git rebase`, `git pull`, or `git subtree push`;
-- `scope.js push`;
+- `scope.js push` or `scope.js handover`;
 - any code-host call that writes to a pull request.
 
 **The slice reviewer.** Applies to every review. Dispatch no `superdev:slice-reviewer`.

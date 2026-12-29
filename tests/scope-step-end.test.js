@@ -133,7 +133,7 @@ test('adopt writes the same ledger with no remote, an unreachable remote, and an
     assert.strictEqual(r.status, 0, r.stderr);
     assert.strictEqual(r.stdout, '');
     assert.deepStrictEqual(r.network, []);
-    assert.deepStrictEqual(fs.readdirSync(f.root).sort(), ['digest.json', 'ledger.md'], 'nothing is unpacked and no trace is made');
+    assert.deepStrictEqual(fs.readdirSync(f.root).sort(), ['digest.json', 'fetch-pending', 'ledger.md'], 'nothing is unpacked and no trace is made');
     ledgers.push(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'));
   }
   assert.strictEqual(new Set(ledgers).size, 1);
