@@ -144,3 +144,11 @@ test('CRLF lines and a missing final newline survive, and only the section\'s li
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout, anchor.replace('- [ ] one — 01  ', '- [x] one — 01 — met: a'));
 });
+
+test('A note naming the checkout or the home directory is written with a placeholder.', () => {
+  const root = runRoot([`- [x] one — 01 — met: see ${os.homedir()}/log`]);
+  const r = cli(['dod-sync', '--root', root], body('- [ ] one — 01'));
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.ok(!r.stdout.includes(os.homedir()), r.stdout);
+  assert.match(r.stdout, /- \[x\] one — 01 — met: see .*log/);
+});

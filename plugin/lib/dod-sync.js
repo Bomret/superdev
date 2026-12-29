@@ -7,6 +7,7 @@ const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, collapseWhitespace, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
+const { localPathScrubber } = require('./local-paths.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { printable } = require('./printable.js');
 
@@ -64,11 +65,12 @@ function prepareDodSync(args) {
       if (alone && a.verdict !== 'none' && !foreign(a)) report('judged on the anchor alone', a);
     }
     let written = false;
+    const scrub = localPathScrubber(root);
     for (const [a, d] of partner) {
       if (a.verdict === d.verdict || d.verdict === 'none') continue;
       const [kept] = parseDodLineReadings(a.line);
       const [judged] = parseDodLineReadings(d.line);
-      const line = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, judged.note);
+      const line = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, scrub(judged.note));
       parts[a.index] = line + parts[a.index].slice(out[a.index].length);
       written = true;
     }
