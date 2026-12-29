@@ -184,6 +184,74 @@ test('#contained-remote-tip: a remote tip base already holds is overwritten unde
   assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
 });
 
+// A second clone that has the scope branch this machine handed over.
+function otherMachine(f) {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
+  made.push(other);
+  git(['clone', '-q', f.origin, other], f.repo);
+  identify(other);
+  git(['checkout', '-q', BRANCH], other);
+  return other;
+}
+
+// What the other machine does to the handed-over branch so that its tip takes work back, and whether base took the branch first.
+const TAKEN_BACK = {
+  'nothing-landed': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  landed: (other) => {
+    git(['checkout', '-q', 'main'], other);
+    git(['merge', '-q', '--squash', BRANCH], other);
+    git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
+    git(['push', '-q', 'origin', 'main'], other);
+    git(['checkout', '-q', BRANCH], other);
+    git(['rm', '-q', 'faulty.md'], other);
+    git(['commit', '-q', '-m', 'fix: drop faulty'], other);
+  },
+};
+for (const [name, takeBack] of Object.entries(TAKEN_BACK)) {
+  test(`#taken-back-${name}: a remote tip of another machine that takes back the branch's work is refused and keeps its commit.`, () => {
+    const f = fixture();
+    git(['checkout', '-q', BRANCH], f.repo);
+    commit(f.repo, 'faulty.md', 'faulty\n', 'feat: faulty');
+    handover(f);
+    const other = otherMachine(f);
+    takeBack(other);
+    git(['push', '-q', 'origin', BRANCH], other);
+    const theirs = tip(other, BRANCH);
+    commit(f.repo, 'more.md', 'more\n', 'docs: more');
+    git(['checkout', '-q', 'main'], f.repo);
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, BRANCH), theirs, 'the remote keeps its tip');
+  });
+}
+
+// The case the lease push exists for, at more than one commit: a branch that merged base, landed as a squash, and was
+// then edited on base.
+test('#landed-and-edited: a remote branch of several commits that plainly landed is overwritten, also after base edited its lines.', () => {
+  const f = fixture();
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
+  made.push(other);
+  git(['clone', '-q', f.origin, other], f.repo);
+  identify(other);
+  git(['checkout', '-q', '-b', BRANCH], other);
+  commit(other, 'design.md', 'first\n', 'docs: first');
+  git(['checkout', '-q', 'main'], other);
+  commit(other, 'base.md', 'base\n', 'feat: base moves');
+  git(['checkout', '-q', BRANCH], other);
+  git(['merge', '-q', '--no-edit', 'main'], other);
+  commit(other, 'design.md', 'second\n', 'docs: second');
+  git(['push', '-q', 'origin', BRANCH], other);
+  git(['checkout', '-q', 'main'], other);
+  git(['merge', '-q', '--squash', BRANCH], other);
+  git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
+  commit(other, 'design.md', 'third\n', 'fix: edit on base');
+  git(['push', '-q', 'origin', 'main'], other);
+  git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
+});
+
 // The bound is taken from this run: ten times the slowest of three healthy remote listings, never below 1000 ms.
 const measuredBound = (f) => boundFromSamples(() => git(['ls-remote', 'origin'], f.repo));
 

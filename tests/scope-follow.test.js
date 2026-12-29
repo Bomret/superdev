@@ -784,6 +784,23 @@ for (const [name, work] of [
   });
 }
 
+test('A tip pushed by hand after a handover is no work of its own once the run shipped, also where the base edited the same lines since.', () => {
+  const f = fixture();
+  commit(f.scopetree, 'keep.md');
+  handover(f.a);
+  fs.writeFileSync(path.join(f.scopetree, 'keep.md'), 'second\n');
+  git(['commit', '-q', '-am', 'feat: second'], f.scopetree);
+  git(['push', '-q', 'origin', BRANCH], f.a);
+  git(['fetch', '-q', 'origin'], f.b);
+  git(['branch', '-q', '-f', BRANCH, `origin/${BRANCH}`], f.b);
+  const body = ship(f);
+  fs.writeFileSync(path.join(f.b, 'keep.md'), 'edited on base\n');
+  git(['commit', '-q', '-am', 'fix: edit on base'], f.b);
+  git(['push', '-q', 'origin', 'main'], f.b);
+  const r = follow(f, body);
+  assert.deepStrictEqual([r.status, r.lines], [3, ['over shipped', '  stage implementing here, shipped published']], r.out + r.err);
+});
+
 // The content test from the fork point reads such a tip as an earlier state of the branch.
 test('A run shipped elsewhere stays diverged while an unpushed commit takes back part of what this machine handed over.', () => {
   const f = fixture();

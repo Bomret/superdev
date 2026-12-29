@@ -229,6 +229,9 @@ test('base: the scope\'s range base — the recorded merged base tip and the rul
 
   // No record: the merge-base, today's behaviour.
   assert.strictEqual(resolve('main').out, A, 'no record prints merge-base(base, branch)');
+  g(['tag', 'main', 'feat/base-demo'], repo);
+  assert.strictEqual(resolve('main').out, A, 'a tag named like the base branch is not the base');
+  g(['tag', '-d', 'main'], repo);
 
   // base set writes the resolved full commit, overwrites rather than adding a second line.
   assert.ok(callIn(['base', 'set', T.slice(0, 8), ...RT], repo).ok, 'base set <short sha>');

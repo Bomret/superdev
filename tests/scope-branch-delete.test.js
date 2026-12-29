@@ -431,6 +431,21 @@ test('#integration-uncontained: an integration branch holding a commit base lack
   assert.deepStrictEqual(allRefs(f), [null, null, null], 'the scope branch goes');
 });
 
+test('#integration-taken-back: an integration branch only the remote names, at a tip that takes its own work back, is kept.', () => {
+  const f = fixture();
+  const { name, places } = integrated(f);
+  git(['checkout', '-q', name], f.repo);
+  git(['revert', '--no-edit', 'HEAD'], f.repo);
+  const theirs = refAt(f.repo, `refs/heads/${name}`);
+  git(['push', '-q', 'origin', name], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['branch', '-q', '-D', name], f.repo);
+  const r = del(f);
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  assert.match(r.out, new RegExp(`^not-contained ${name} ${theirs}$`, 'm'), r.out);
+  assert.strictEqual(places()[2], theirs, 'the remote keeps its tip');
+});
+
 test('#integration-moved: a remote integration branch past the tested tip is kept, and named.', () => {
   const f = fixture();
   const { name, at, places } = integrated(f);

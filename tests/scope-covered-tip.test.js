@@ -15,6 +15,7 @@ const { execFileSync, spawnSync } = require('node:child_process');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { scopePath, sliceJson } = require('./scope-setup');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const git = (cwd, ...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).trim();
 const realGit = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['git'], { encoding: 'utf8' }).split(/\r?\n/)[0].trim();
@@ -178,6 +179,13 @@ test('a tag named like the base branch makes no merge of its commit a base merge
   git(f.repo, 'switch', '-q', 'feat/demo');
   git(f.repo, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
   assert.deepStrictEqual(f.check(), ['uncovered commits', `${f.rev('HEAD')} merge side`]);
+});
+
+test('a killed read of the base branch reads uncovered git-failed, never a crash', () => {
+  const f = fresh();
+  f.set();
+  f.handCommit('hand fix');
+  assert.deepStrictEqual(f.check({ env: fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env }), ['uncovered git-failed']);
 });
 
 test('each reason a record cannot vouch for the tip reads uncovered with its own reason, exits 0, and writes nothing', () => {

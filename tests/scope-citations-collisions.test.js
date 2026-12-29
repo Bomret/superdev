@@ -234,6 +234,12 @@ test('collisions: a numbering collision found by number, never by a git conflict
   assert.equal(res.status, 1, 'collisions found → exit 1');
   assert.equal(res.stdout.trim().split('\n').length, 3, 'one line per collision');
   assert.match(res.stdout, /^adr docs\/adr 0002 docs\/adr\/0002-mine\.md docs\/adr\/0002-base\.md next 0007$/m);
+  // A tag named like the base branch, on the scope branch's tip, stands for nothing.
+  g(['tag', 'main', 'scope'], repo);
+  res = cli(['--base', 'main', '--branch', 'scope', '--range-base', fork]);
+  assertSpawnDecided(res, 'collisions CLI, tag namesake');
+  assert.equal(res.stdout.trim().split('\n').length, 3, `the base branch is judged: ${res.stdout}${res.stderr}`);
+  g(['tag', '-d', 'main'], repo);
   res = cli(['--base', 'main', '--branch', 'scope', '--range-base', 'scope']);
   assertSpawnDecided(res, 'collisions CLI, none');
   assert.equal(res.status, 0, 'nothing collides → exit 0');

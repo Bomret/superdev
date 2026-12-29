@@ -14,6 +14,7 @@ const { scopePath, call, fetchBound, writeOperatorConfig } = require('./scope-se
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
 const { STALENESS_MS } = require('../plugin/lib/run-lock.js');
+const { fakeGit } = require('./fake-git');
 
 after(() => {
   for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
@@ -172,6 +173,15 @@ test('#tag-namesake: a tag named like the base branch decides nothing — the cu
   const r = open(fresh);
   assert.deepStrictEqual([r.status, r.word], [0, 'cut'], r.out + r.err);
   assert.strictEqual(git(['rev-parse', 'HEAD'], fresh.scopetree), git(['rev-parse', 'refs/heads/main'], fresh.repo), 'cut from the branch');
+});
+
+test('#unread-base: a killed read of the base branch stops the cut as not-contained and names the read.', () => {
+  const f = fixture();
+  git(['branch', BRANCH], f.repo);
+  const { env } = fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' });
+  const r = spawnDecided(process.execPath, [scopePath, 'open', BRANCH, '--base', 'main'], { cwd: f.repo, encoding: 'utf8', env }, 'scope.js open');
+  assert.deepStrictEqual([r.status, r.stdout.split('\n')[0]], [3, 'not-contained'], r.stdout + r.stderr);
+  assert.match(r.stdout, /no verdict/, 'names the read');
 });
 
 // The code-management document names the remote every refetch below reaches (INV-0203).

@@ -68,6 +68,19 @@ test('a recorded ancestor tip, unchanged criteria, and a recent git: the delta s
   assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('main')}`, 'delta <recorded sha> <old range base>');
 });
 
+test('a tag named like the base branch gives the delta no other old range base', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  git(f.repo, 'tag', 'main', 'feat/demo~1');
+  assert.strictEqual(f.check(), `delta ${f.rev('feat/demo~1')} ${f.rev('refs/heads/main')}`);
+});
+
+test('a killed read of the base branch reads whole git-failed', () => {
+  const f = fresh();
+  f.set('feat/demo~1');
+  assert.strictEqual(f.check(fakeGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env), 'whole git-failed');
+});
+
 const ledgerFile = (f) => path.join(f.root, 'ledger.md');
 const runFiles = (f) => ['ledger.md', 'trace.jsonl', 'digest.json'].map((n) => (fs.existsSync(path.join(f.root, n)) ? fs.readFileSync(path.join(f.root, n), 'utf8') : null));
 // Rewrites the record's line in the fixture's ledger, as a ledger from another run or a hand edit would carry it.

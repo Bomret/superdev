@@ -93,6 +93,18 @@ test('a stamp equal to the base tip publishes with no stop', () => {
   });
 });
 
+test('a tag named like the base branch hides no commit the base moved past the stamp by', () => {
+  withState((stateFile) => {
+    const repo = stampedRepo();
+    git(['tag', 'main'], repo);
+    commit(repo, 'feat: later change');
+    const res = call(['--scope', SCOPE], repo);
+    assert.equal(res.ok, false);
+    assert.match(res.err, /later change/);
+    assert.ok(!fs.existsSync(stateFile), 'nothing reached the backend');
+  });
+});
+
 test('a stamp with a remote configured is counted against <remote>/<base>', () => {
   withState(() => {
     const repo = stampedRepo();
@@ -115,7 +127,7 @@ test('a stamp naming a commit the checkout lacks stops as could-not-check naming
     const res = call(['--scope', SCOPE], repo);
     assert.equal(res.ok, false);
     assert.match(res.err, /could not check/);
-    assert.ok(res.err.includes('git fetch origin main'), res.err);
+    assert.ok(res.err.includes('git fetch origin refs/heads/main'), res.err);
     assert.ok(fs.existsSync(pagePath(repo)));
     assert.ok(!fs.existsSync(stateFile));
     assert.equal(call(['--scope', SCOPE, '--allow-stale'], repo).ok, true);
@@ -167,7 +179,7 @@ test('a remote configured with <remote>/<base> absent locally stops as could-not
     assert.equal(res.ok, false);
     assert.match(res.err, /could not check/);
     assert.ok(res.err.includes('origin/main'), res.err);
-    assert.ok(res.err.includes('git fetch origin main'), res.err);
+    assert.ok(res.err.includes('git fetch origin refs/heads/main'), res.err);
     assert.equal(call(['--scope', SCOPE, '--allow-stale'], repo).ok, true);
   });
 });

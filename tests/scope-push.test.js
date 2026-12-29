@@ -133,6 +133,41 @@ test('#contained-remote-tip: the verb overwrites the remote through a lease on t
   assert.strictEqual(remoteTip(f), localTip(f), 'the remote holds the re-pointed local tip');
 });
 
+// What another machine does to the pushed branch so that its tip takes work back, with nothing landed or after base took it.
+const TAKEN_BACK = {
+  'nothing-landed': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  landed: (other) => {
+    git(['checkout', '-q', 'main'], other);
+    git(['merge', '-q', '--squash', BRANCH], other);
+    git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
+    git(['push', '-q', 'origin', 'main'], other);
+    git(['checkout', '-q', BRANCH], other);
+    git(['rm', '-q', 'faulty.md'], other);
+    git(['commit', '-q', '-m', 'fix: drop faulty'], other);
+  },
+};
+for (const [name, takeBack] of Object.entries(TAKEN_BACK)) {
+  test(`#taken-back-${name}: a remote tip of another machine that takes back the branch's work is refused and keeps its commit.`, () => {
+    const f = fixture();
+    git(['checkout', '-q', BRANCH], f.repo);
+    commit(f.repo, 'faulty.md', 'faulty\n', 'feat: faulty');
+    assert.strictEqual(push(f).word, 'pushed');
+    const other = tmp('scope-push-other-');
+    git(['clone', '-q', f.origin, other], f.repo);
+    git(['config', 'user.email', 'test@example.com'], other);
+    git(['config', 'user.name', 'test'], other);
+    git(['checkout', '-q', BRANCH], other);
+    takeBack(other);
+    git(['push', '-q', 'origin', BRANCH], other);
+    const theirs = remoteTip(f);
+    commit(f.repo, 'more.md', 'more\n', 'docs: more');
+    git(['checkout', '-q', 'main'], f.repo);
+    const r = push(f);
+    assert.strictEqual(r.word, 'refused', r.out + r.err);
+    assert.strictEqual(remoteTip(f), theirs, 'the remote keeps its tip');
+  });
+}
+
 test('#remote-moved-before-the-push: a pre-push hook moves the remote after the verb\'s fetch, so the lease no longer matches, the push is rejected, and the remote keeps the newer tip.', () => {
   const { f, stale } = staleRemote();
   const other = tmp('scope-push-other-');

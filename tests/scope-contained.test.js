@@ -100,6 +100,14 @@ test('#tag-namesake: a tag named like the base branch answers for nothing.', () 
   assert.deepStrictEqual([r.status, r.lines[0], r.lines[1]], [3, 'not-contained', `base ${mainTip}`], r.out + r.err);
 });
 
+test('#commit-base: a base that is a commit is judged as it stands, with no refetch and so no refetch mark.', () => {
+  const repo = fixture();
+  const mainTip = git(['rev-parse', 'main'], repo);
+  const r = contained(repo, [mainTip, 'fix/open']);
+  assert.deepStrictEqual(r.lines, ['not-contained', `base ${mainTip}`, 'remote origin', 'judged local'], r.out + r.err);
+  assert.strictEqual(r.status, 3);
+});
+
 test('#remote: `--remote` wins; the default is code-management.md\'s `Remote:` value; with neither the verb refuses.', () => {
   const repo = fixture();
   git(['remote', 'rename', 'origin', 'upstream'], repo);
@@ -246,6 +254,12 @@ test('#unread-ref: a killed rev-parse of the branch answers not-contained, never
   assert.strictEqual(r.lines[0], 'not-contained', `a killed ref read is no absent branch: ${r.out}`);
   assert.strictEqual(r.lines[r.lines.length - 1], 'local rev-parse no verdict', `the mark names the read: ${r.out}`);
   assert.strictEqual(r.status, 3, 'exits 3');
+});
+
+test('#unread-base: a killed read of the base branch answers not-contained and names the read.', () => {
+  const repo = fixture();
+  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^rev-parse --verify --quiet --end-of-options refs/heads/main' }).env.PATH });
+  assert.deepStrictEqual([r.status, r.lines[0], r.lines[r.lines.length - 1]], [3, 'not-contained', 'local rev-parse no verdict'], r.out + r.err);
 });
 
 test('#unread-probe: a killed --write-tree probe is no git without --write-tree: no `fallback ancestor` line, and no read runs after it.', () => {
