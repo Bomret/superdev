@@ -48,3 +48,23 @@ test('A Definition of Done without tags pairs line by line, and a unique text pa
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout, body('- [x] one — met: a', '- [ ] two — not met: b', '- [x] three — #5 — met: c'));
 });
+
+test('A dod.md line with no anchor line, an ambiguous pair, and a line judged on the anchor alone are named and unchanged; the rest is written.', () => {
+  const anchor = body(
+    '- [ ] written — 01',
+    '- [ ] twice — 02',
+    '- [ ] twice — 03',
+    '- [x] judged here — 04 — met: anchor',
+    '- [x] only on the anchor — 05 — met: anchor',
+    '- [ ] unjudged extra — 06'
+  );
+  const r = sync(anchor, ['- [x] written — 01 — met: a', '- [x] twice — 07 — met: b', '- [ ] judged here — 04', '- [x] nowhere — 08 — met: c']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, anchor.replace('- [ ] written — 01', '- [x] written — 01 — met: a'));
+  assert.deepStrictEqual(r.stderr.trimEnd().split('\n').sort(), [
+    'dod-sync: ambiguous\t07\ttwice',
+    'dod-sync: judged on the anchor alone\t04\tjudged here',
+    'dod-sync: judged on the anchor alone\t05\tonly on the anchor',
+    'dod-sync: no anchor line\t08\tnowhere',
+  ]);
+});
