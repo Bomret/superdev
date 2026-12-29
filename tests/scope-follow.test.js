@@ -133,6 +133,48 @@ test('A run whose branches and stage equal the published ones is current, and no
   assert.deepStrictEqual(state(f), before);
 });
 
+for (const [name, change, line] of [
+  ['a commit the remote lacks on the scope branch', (f) => commit(f.scopetree, 'own.md'), (f, sha) => `local ${BRANCH} ${sha}`],
+  ['a commit the remote lacks on a slice branch', (f) => commit(f.slicetree, 'own.md'), (f, sha) => `local ${S2} ${sha}`],
+  ['a commit on a branch no published row names', (f) => commitOn(f.a, `slice/${SCOPE}/09`, 'own.md', 'main'), (f, sha) => `local slice/${SCOPE}/09 ${sha}`],
+  ['an uncommitted change in the scopetree', (f) => fs.writeFileSync(path.join(f.scopetree, 'design.md'), 'mine\n'), () => 'local scopetree modified design.md'],
+  ['an untracked file in a slicetree', (f) => fs.writeFileSync(path.join(f.slicetree, 'new.md'), 'mine\n'), () => 'local slicetrees/02 untracked new.md'],
+  ['an unfinished merge', (f) => git(['merge', '-q', '--no-commit', '--no-ff', S2], f.scopetree), () => 'local scopetree an unfinished merge'],
+]) {
+  test(`Work of its own, ${name}, stops the run, names both sides, and changes nothing.`, () => {
+    const f = fixture();
+    const made = change(f);
+    const body = land(f, { stage: ['merged'] });
+    const before = state(f);
+    for (const args of [[], ['--apply']]) {
+      const r = follow(f, body, args);
+      assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged merged'], r.out + r.err);
+      assert.ok(r.lines.includes(`  ${line(f, made)}`), r.out);
+      assert.ok(r.lines.includes(`  remote ${BRANCH} ${tip(f.b, BRANCH)}`), r.out);
+      assert.deepStrictEqual(state(f), before);
+    }
+  });
+}
+
+test('Work of its own is no stop while the other machine has nothing newer.', () => {
+  const f = fixture();
+  const body = publish(f.b);
+  commit(f.scopetree, 'own.md');
+  fs.writeFileSync(path.join(f.slicetree, 'new.md'), 'mine\n');
+  const r = follow(f, body);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['current']], r.err);
+});
+
+test('A local stage later than the published one is not behind: current on equal branches, diverged where the remote also holds more.', () => {
+  const f = fixture();
+  const old = publish(f.b);
+  run(f.a, ['stage', 'set', 'merged']);
+  const equal = follow(f, old);
+  assert.deepStrictEqual([equal.status, equal.lines], [0, ['current']], equal.err);
+  const more = follow(f, land(f));
+  assert.deepStrictEqual([more.status, more.lines], [3, ['diverged implementing', '  stage merged here, implementing published', `  remote ${BRANCH} ${tip(f.b, BRANCH)}`]], more.err);
+});
+
 test('A run the other machine moved on is behind, with the stage and the branches that hold more, and nothing changes.', () => {
   const f = fixture();
   const body = land(f, { stage: ['merged'] });
