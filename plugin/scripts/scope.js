@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, handover, prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -51,6 +51,7 @@ const libChildRun = () => require('../lib/child-run.js');
 const libCitations = () => require('../lib/citations.js');
 const libSourceSet = () => require('../lib/source-set.js');
 const libPush = () => require('../lib/push.js');
+const libHandover = () => require('../lib/handover.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
 const libDodMerge = () => require('../lib/dod-merge.js');
 const libInterfaces = () => require('../lib/interfaces.js');
@@ -152,7 +153,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`). `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no run file (`discard`, `push`, `handover`). `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -480,6 +481,10 @@ function run(argv, cwd, stdinJson) {
     // Reads the ledger's branch and writes nothing to it (ADR 0167); `verbPush` takes `--root` itself.
     case 'push':
       libPush().verbPush(cwd, args);
+      break;
+    // Reads the ledger's stage and branch and writes nothing to the run (ADR 0354); `verbHandover` takes `--root` itself.
+    case 'handover':
+      libHandover().verbHandover(cwd, args);
       break;
     // `prototype push` pushes a run's prototype branches and records each pushed one in the ledger (ADR 0287, INV-0210).
     case 'prototype': {

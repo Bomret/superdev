@@ -52,25 +52,26 @@ function remoteRejection(result, remote) {
 }
 
 // Every git call: no credential prompt, and the C locale, so the stderr the outcome is read from is git's own
-// English text.
-function gitCall(args, cwd, network) {
+// English text. `timeoutMs` replaces the bound of a network call, for `handover.js`, whose calls share one bound.
+function gitCall(args, cwd, network, timeoutMs) {
   const opts = { env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] };
-  if (network) Object.assign(opts, { timeout: pushTimeoutMs(cwd), killSignal: 'SIGKILL' });
+  if (network) Object.assign(opts, { timeout: timeoutMs ?? pushTimeoutMs(cwd), killSignal: 'SIGKILL' });
   return gitSpawn(args, cwd, opts);
 }
 
-function parseArgs(args) {
+// The `--root`, `--remote`, and `--base` flags of `verb`, each named in `required` given. `handover.js` parses with it too.
+function parseArgs(args, verb, required) {
   const opts = {};
   const flags = { '--root': 'root', '--remote': 'remote', '--base': 'base' };
   const ownFlag = (v) => Object.hasOwn(flags, v);
   const rest = [...args];
   while (rest.length) {
     const flag = rest[0];
-    if (!ownFlag(flag)) fail(`push: unrecognized argument "${flag}"`);
+    if (!ownFlag(flag)) fail(`${verb}: unrecognized argument "${flag}"`);
     // A remote or base is free text that may start with `--` and reaches git as an operand; `--root` is a path, so any option-shaped word refuses.
-    opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, 'push: ') : takeOption(rest, flag, 'push: ', ownFlag);
+    opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, `${verb}: `) : takeOption(rest, flag, `${verb}: `, ownFlag);
   }
-  for (const flag of Object.keys(flags)) if (opts[flags[flag]] === undefined) fail(`push needs ${flag} <value>`);
+  for (const flag of required) if (opts[flags[flag]] === undefined) fail(`${verb} needs ${flag} <value>`);
   return opts;
 }
 
@@ -80,7 +81,7 @@ function report(word, lines) {
 }
 
 function verbPush(cwd, args) {
-  const { root, remote, base } = parseArgs(args);
+  const { root, remote, base } = parseArgs(args, 'push', ['--root', '--remote', '--base']);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail(`push: the ledger under ${root} carries no **Branch:** line`);
   const ref = `refs/heads/${branch}`;
@@ -164,4 +165,4 @@ function lastLine(result, remote) {
   return lines[lines.length - 1].replace(URL_RE, shownRemote(remote));
 }
 
-module.exports = { verbPush, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
+module.exports = { verbPush, parseArgs, gitCall, lastLine, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, remoteDeclined, gitOwnText };
