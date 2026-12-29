@@ -116,14 +116,39 @@ function parseArgs(sub, args) {
   return opts;
 }
 
-// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, `unknown <reason>` where the test could not
-// judge, a local read a signal ended included (its `unread` field, ADR 0290). A tip this machine does not hold is also marked
-// `possible-loss`. The test runs against the local base alone, so
+const signalled = ({ verb, signal }) => unknown(`${verb} signal ${signal}`);
+
+// Whether the commits of `tip` past base cancel out and base lacks the content of one, such as work that was reverted: base
+// holds such a tip by content, and the work is in its history alone. `{ lost }`, or `{ mark }` where a read gave no answer.
+function cancelledWork(cwd, base, tip) {
+  const notRead = (result) => ({ mark: unknown(`commits past base not read: ${whyNot(result)}`) });
+  const fork = localCall(['merge-base', '--end-of-options', base, tip], cwd);
+  if (fork.status !== 0) return notRead(fork);
+  const net = localCall(['diff-tree', '--quiet', fork.stdout.trim(), tip], cwd);
+  if (net.status === 1) return { lost: false };
+  if (net.status !== 0) return notRead(net);
+  const own = localCall(['rev-list', '--no-merges', '--reverse', '--end-of-options', `${base}..${tip}`], cwd);
+  if (own.status !== 0) return notRead(own);
+  for (const commit of own.stdout.split('\n').filter(Boolean)) {
+    const judged = judgeContainment(cwd, base, commit, null);
+    if (judged.unread) return { mark: signalled(judged.unread) };
+    if (judged.verdict !== 'contained') return { lost: true };
+  }
+  return { lost: false };
+}
+
+// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, commits that cancel out included, `unknown
+// <reason>` where the test could not judge, a local read a signal ended included (its `unread` field, ADR 0290). A tip this
+// machine does not hold is also marked `possible-loss`. The test runs against the local base alone, so
 // it fetches and writes nothing; a squash-merged branch whose base was not pulled reads uncontained, which keeps its commits.
 function containmentMarks(cwd, base, tip) {
   const judged = judgeContainment(cwd, base, tip, null);
-  if (judged.unread) return [unknown(`${judged.unread.verb} signal ${judged.unread.signal}`)];
-  if (judged.verdict === 'contained') return [];
+  if (judged.unread) return [signalled(judged.unread)];
+  if (judged.verdict === 'contained') {
+    const { lost, mark } = cancelledWork(cwd, base, tip);
+    if (mark) return [mark];
+    if (!lost) return [];
+  }
   if (judged.verdict === 'could-not-resolve') return [unknown('the tip does not resolve to a commit here'), 'possible-loss'];
   const count = localCall(['rev-list', '--count', '--end-of-options', `${base}..${tip}`], cwd);
   if (count.status !== 0 || !/^\d+$/.test(count.stdout.trim())) return [unknown(`commits past base not counted: ${whyNot(count)}`)];
@@ -144,7 +169,7 @@ function heldMarks(cwd, base, tip, holders, landed) {
     }
   } catch (e) {
     if (!e.noVerdict) throw e;
-    return [unknown(`${e.noVerdict.verb} signal ${e.noVerdict.signal}`)];
+    return [signalled(e.noVerdict)];
   }
   const marks = [...held, ...containmentMarks(cwd, base, tip)];
   return marks.some((m) => m.startsWith('uncontained')) ? [...marks, 'loss'] : marks;

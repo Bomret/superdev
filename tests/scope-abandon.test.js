@@ -1207,6 +1207,20 @@ test('a slice landed and reverted in a branch whose content base holds is marked
   assert.deepStrictEqual(marks('slice', '/02'), Array(3).fill([`held-by ${INTEGRATION}`]), r.out);
 });
 
+test('a branch whose commits cancel out is marked as lost work, also where the slice branch that landed in it is gone', () => {
+  const f = handedOver();
+  // Base takes the scope's own work, so the landed and reverted slice is all the integration branch adds to it.
+  git(['merge', '-q', '--ff-only', BRANCH], f.repo);
+  onIntegration(f, (tree) => git(['revert', '--no-edit', '-m', '1', 'HEAD'], tree));
+  git(['worktree', 'remove', '--force', path.join(f.root, 'slicetrees', '01')], f.repo);
+  git(['branch', '-q', '-D', `slice/${SCOPE}/01`], f.repo);
+  git(['push', '-q', 'origin', '--delete', `slice/${SCOPE}/01`], f.repo);
+  const r = inv(f);
+  assert.strictEqual(r.items.filter((i) => i[1].endsWith('/01')).length, 0, r.out);
+  assert.deepStrictEqual(r.items.filter((i) => i[0].startsWith('integration-')).map((i) => i.slice(3)), Array(3).fill(['uncontained 3', 'loss']), r.out);
+  assert.deepStrictEqual(find(r, 'scope-branch').slice(3), [], r.out);
+});
+
 test('a remote slice or integration tip this machine does not hold is listed unknown and marked as a possible loss', () => {
   const f = handedOver();
   for (const name of [`slice/${SCOPE}/01`, INTEGRATION]) {
