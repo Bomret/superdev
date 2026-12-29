@@ -377,6 +377,7 @@ Return the report only to the controller that dispatched you. You never talk to 
 - On a review fix dispatch that followed a verify skill: per behavior-changing finding, what you observed in the running app, quoted, or `not observable` with its reason (`## The verify skill`).
 - On a dispatch that repairs a defect: the ranked hypotheses your diagnosis wrote, in rank order (`### Defect repair`).
 - On a sweep fix dispatch: each collected finding as fixed, closed with its evidence, or reported unedited (`## The sweep fix dispatch`).
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`).
 
 ### Listed lines
 

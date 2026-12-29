@@ -111,4 +111,5 @@ Return:
 - per doc note, its outcome;
 - the commit range, and any concerns;
 - the items `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` directs into the report (`## Writing standard`, `## Pass 1 — in-repo docs`, `## Pass 2 — knowledge base`);
-- on a bootstrap dispatch, the `CONTEXT.md` candidates.
+- on a bootstrap dispatch, the `CONTEXT.md` candidates;
+- each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`).

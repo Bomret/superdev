@@ -56,6 +56,8 @@ After the paraphrase, give each lens its own heading. Each finding is one line. 
 - <what breaks> · <when> · <what prevents it>
 ```
 
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the last lens.
+
 ## Read-only
 
 Applies to the challenge dispatch.

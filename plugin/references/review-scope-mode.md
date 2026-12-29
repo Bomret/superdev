@@ -41,6 +41,8 @@ Rare branches live in files of their own, each read only when its branch fires: 
 
 ## 2. Review
 
+**The size of a dispatch.** Applies before every worker dispatch of a scope review: a reviewer, a fix implementer, and a fresh agent in place of a failed resume. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and size the dispatch by it.
+
 **The dispatch of `final-reviewer`.** Applies to every dispatch of `final-reviewer` in a scope review. `final-reviewer`'s `### What the dispatch hands you` owns each input's handling below. The dispatch hands these inputs. It restates none of those rules.
 
 - **Summary**: the scope anchor's title, from the `anchor` field of a `scope.js state --root <run-root>` call (`${CLAUDE_PLUGIN_ROOT}/references/run-state.md`'s `## The ledger`). The field reads `absent` → say so in one line and hand a diff-derived summary.
@@ -276,12 +278,11 @@ line each, with the follow-up `/superdev:plan`. Omit this section when there is 
 
 - The implementer's contract owns the RED-test rule, the diagnosis loop, the test-run bound, and the report.
 - One fixer takes the whole list and never one per finding.
-- **Model**: the one you judge right for the list, weighing `skills/implement/SKILL.md`'s `## A mechanical finding`, or none for the agent's default.
 - **Working directory**: the scope checkout, where its fix commits must land.
 - **Findings**: the list, with `<cycle-base>` and the bases the previous concept names.
 - **Range-base input**: `<base>`, handed as `<base-branch>` for the implementer's `scope.js base resolve`.
 - **Commit values**: the feature's change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference. Its fix commits' messages take both, per `${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`.
-- **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, a fresh dispatch after a failed, denied, or model-changing resume included. The implementer's `## The verify skill` owns when it follows it.
+- **Verify skill**: the path §0 read, or `none`, on every fresh dispatch, one in place of a resume included (`scope-findings.md`'s `## Warm cycles`). The implementer's `## The verify skill` owns when it follows it.
 - **Red-evidence findings**: a red-evidence finding that names failed test files adds a `scope.js test path` run of each of them at the cycle's tip, beside the cycle's final `test path --listed <cycle-base>` run over its changed test files. A red-evidence finding that names no failed test file, a failed named check or a red record whose `failed` field prints none, adds the one full run of its closer (§4.2). Both follow the runs §4.2's `red-evidence` call reads as covering a record, and `${CLAUDE_PLUGIN_ROOT}/references/test-selection.md`'s `## The build loop`. Name the finding as red evidence with its closer.
 - **Definition of Done**: the `<run-root>/dod.md` path plus exactly the lines this cycle unticked or found broken, a listed-lines case of `${CLAUDE_PLUGIN_ROOT}/references/dod-ticks.md`'s mapping gate.
 - **Sibling surfaces**: require the implementer to bring each sibling surface in its own checkout into agreement with the rule or behaviour its fix changes, and to report each place it checked and each it changed. It reports a place outside its checkout, the `AGENTS.md` hierarchy, and the knowledge base unedited.

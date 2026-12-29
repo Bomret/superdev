@@ -87,6 +87,8 @@ Applies to the whole run. Apply no finding, fix nothing, write no test, and run 
 
 **The dispatch message.** Applies when both audits run. Dispatch both audits in one message, so they run in parallel.
 
+**The size of a dispatch.** Applies before every auditor dispatch. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and size the dispatch by it.
+
 **The cost dispatch.** Applies when the cost audit runs. Dispatch `superdev:test-auditor` once over the whole test set. Hand it the test set and the duration table or the label `unmeasured`, and ask for all five of its categories: redundant coverage, overweight fixture, tautological test, dead test, expensive test. Tell it to assess the test files themselves and to check the duration table rather than adopt it.
 
 **The gap dispatch.** Applies when the gap audit runs. Dispatch `superdev:test-gap-auditor` once per batch, all batches in parallel. Hand each dispatch its batch of source paths, the directories the batch was derived from, and the whole test-file list, and ask for both of its categories: `untested` and `missing case`.
@@ -133,7 +135,7 @@ It reads `Unread: none` only when every part does.
 
 ## 6. Hand off to plan
 
-**The chained return.** Applies under `--chained`. Write no intent and print no handoff. Return §5's labelled, ranked findings to the caller, cost findings, gap findings, and §3's observations each under their own heading, then §4's Unread line, last, an empty finding set included.
+**The chained return.** Applies under `--chained`. Write no intent and print no handoff. Return §5's labelled, ranked findings to the caller, cost findings, gap findings, and §3's observations each under their own heading, then the size notes, then §4's Unread line, last, an empty finding set included.
 
 **The intent file.** Applies without `--chained`, when a finding survives §5. Write the survivors to `.superdev/brainstorm/test-audit-<date>-<swept-slug>.md`, and append `.superdev/` to `.gitignore` when absent. The file opens with YAML frontmatter `status: ready`, and gives every finding its id by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`'s `## Finding ids`. Then hand it off as an intent record by `${CLAUDE_PLUGIN_ROOT}/references/intent-handoff.md`.
 

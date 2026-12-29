@@ -10,6 +10,8 @@ Applies to the main loop of every chain command that runs as a **Step agent** (C
 
 **The dispatch call.** Applies to every start of a step, whether the operator typed it or a predecessor's marker named it. Call the `Agent` tool with `subagent_type` `superdev:<step>-step` and `run_in_background` set to `false`, because a main-session call that sets none can run in the background (`docs/known-issues.md`). Wait for the return before any other act but **The operator's words during a wait**. A result that arrives as a background completion is the same return: read it through **The marker** once it arrives.
 
+**The size of a dispatch.** Applies before every dispatch call, the fresh one after **A resume that fails** included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per session, and size the step agent by it.
+
 **The operator's words during a wait.** Applies to every wait of this file, while a step agent runs. An operator's message that approves or withdraws the merge is read by `merge-approval.md` at once, and its recording or withdrawal is the one other act a wait allows. Send the step agent nothing about it, because the merge verb reads the consent itself.
 
 **The dispatch prompt.** Applies to every dispatch call. The prompt carries these fields, each on a line of its own, because the step agent starts in the main conversation's directory with no memory of it.

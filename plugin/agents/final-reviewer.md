@@ -232,6 +232,7 @@ document order: `<criterion>` — holds | broken: <why> | ceiling: <partial evid
 Test run: [pass | fail | not run | denied — degraded pass]
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
+[each size note on a child of yours, per `dispatch-sizing.md`'s `## The note`; omit when there is none]
 Unread: [none | <path>, <path>, … — the last line; `Unread (<base>..<head>): …` on a scope dispatch]
 ```
 
@@ -331,7 +332,7 @@ Read every handed changed-file path. Name the failure-mode classes in that code:
 
 Applies to a derive dispatch.
 
-Return every derived criterion and every failure-mode class, each with a one-line reason and a lean. Your answer is the derived list and the failure-mode classes, and it ends with the `Unread:` line over the handed paths, per `### The Unread line`. It writes no `### Issues`, `### Criteria`, `### Ceiling`, or `### Assessment` section.
+Return every derived criterion and every failure-mode class, each with a one-line reason and a lean. Your answer is the derived list, the failure-mode classes, and each size note on a child of yours (`dispatch-sizing.md`'s `## The note`), and it ends with the `Unread:` line over the handed paths, per `### The Unread line`. It writes no `### Issues`, `### Criteria`, `### Ceiling`, or `### Assessment` section.
 
 - **criterion**: the feature is incomplete without it.
 - **non-goal**: it is a reasonable thing to leave out.

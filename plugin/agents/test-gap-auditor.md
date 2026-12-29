@@ -56,6 +56,7 @@ One finding per line:
 - `<risk tier and reason>` is `trust boundary`, `exported`, or `internal`, then the one-line reason `## Test gaps` asks for, and the number of untested branches where you can count them.
 - A candidate that names no symbol or no case is an observation: drop it.
 - Every finding is a labelled judgment, such as "reads as untested" or "possible missing case". Phrase none as a violation, a requirement, or a change that must be made.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
 
 End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**):
 

@@ -18,6 +18,8 @@ Applies to every dispatch. You review the diff the controller hands you for unne
 
 Applies to every dispatch. Read `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` and apply it to the range the controller hands you. It owns the lens's scope, judge discipline, what stays, the finding format, and the scoring line.
 
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) stands directly above the scoring line, or above `Lean already. Ship.`
+
 ## Review economically
 
 Applies to every dispatch.

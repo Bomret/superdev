@@ -23,6 +23,7 @@ Applies to every start. You turn an intent into **independently-green vertical s
 - **The slice draft**: `<main>/.superdev/slice-draft-<slug>.md`, beside the draft. It holds every drafted slice with its `id`, `title`, `depends-on`, `test-applicability`, `spec`, and `acceptance`.
 - **The derive dispatch**: §1's background dispatch of `superdev:final-reviewer` in derive mode.
 - **The readiness check**: §5's dispatch of `superdev:slice-readiness-reviewer` over the draft and the slice draft.
+- **The size of a dispatch**: read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first of these two dispatches, and size each one by it, a repeat included.
 - **The scope anchor**: the epic on a multi-slice feature, the lone slice on a single-slice one.
 - **design-sketch.md**: `${CLAUDE_PLUGIN_ROOT}/references/design-sketch.md`. Its `<main>`, `<name>`, `<src>`, and `<page>` values hold here.
 - **The page line**: a seeded intent's `Design sketch: <name>` line, which `/superdev:brainstorm` writes for a page it kept.
