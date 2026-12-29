@@ -91,6 +91,11 @@ test('An open line, a paired line whose verdict differs, or a manual target not 
   assert.deepEqual(route(n, SETTLED, '--target', 'pve'), ['wrap-up'], 'no --merge reads none');
 });
 
+test('A line with an empty note is open, also where the anchor holds the same line: verify-ship.', () => {
+  const empty = '## Definition of Done\n\n- [x] a — met: \n';
+  assert.deepEqual(route(setup({ dod: empty }), empty), ['verify-ship']);
+});
+
 test('A run root with no ledger takes verify-ship ahead of wrap-up.', () => {
   assert.deepEqual(route(setup({ dod: SETTLED, ledger: null }), SETTLED), ['verify-ship'], 'no local ledger');
 });

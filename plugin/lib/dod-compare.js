@@ -14,7 +14,8 @@ const { trimAnchor } = require('./dod-own.js');
 const { printable } = require('./printable.js');
 
 // A criterion line (domain shape): its normalised text and plain tag pair it with its counterpart, its verdict (`met`,
-// `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare.
+// `not met`, `ceiling`, `accepted`, or `none`) is what the two sides compare. An empty note is no judgment, so its line reads
+// `none`: copied, it would be a tick without evidence (INV-0014).
 function readCriterionLine(line, component) {
   const [r] = parseDodLineReadings(line);
   const text = collapseWhitespace(issueKeys(r.criterion)
@@ -22,7 +23,7 @@ function readCriterionLine(line, component) {
     .replace(/--|[\u2013\u2014]/g, '-')
     .replace(/\*\*|[*_]/g, ''));
   const tag = plainTag(collapseWhitespace(r.tag), component);
-  return { key: `${text}\u0000${tag}`, label: r.criterion.trim(), tag: tag || '-', verdict: r.verdict || 'none' };
+  return { key: `${text}\u0000${tag}`, label: r.criterion.trim(), tag: tag || '-', verdict: r.note ? r.verdict : 'none' };
 }
 
 // The criteria of `<root>/dod.md`. A file that is missing, unreadable, or holds no criterion line refuses with exit 2.

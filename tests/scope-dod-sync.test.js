@@ -85,6 +85,29 @@ test('A dod.md line with an empty note counts as not judged, so no tick is writt
   assert.strictEqual(r.stderr, 'dod-sync: judged on the anchor alone\t02\ttwo\ndod-sync: nothing to write\n');
 });
 
+test('An empty note on either side reads as no verdict in dod compare, and dod-sync writes the judged side over it.', () => {
+  const slicesFile = path.join(dir, 'slices-empty-note.txt');
+  fs.writeFileSync(slicesFile, 'API-1 web\n');
+  const compare = (anchor, dodLine) => cli(['dod', 'compare', '--root', runRoot([dodLine]), '--component', 'web', '--slices-file', slicesFile], anchor);
+  assert.strictEqual(compare(body('- [ ] one — API-1'), '- [x] one — API-1 — met: ').stdout, 'agree\tAPI-1\tone\n');
+  const anchor = body('- [x] one — API-1 — met: ');
+  assert.strictEqual(compare(anchor, '- [x] one — API-1 — met: a').stdout, 'differs\tAPI-1\tone\n');
+  assert.strictEqual(sync(anchor, ['- [x] one — API-1 — met: a']).stdout, body('- [x] one — API-1 — met: a'));
+});
+
+test('With a component, judged anchor lines whose tag differs from that of the ambiguous dod.md lines of their text are named.', () => {
+  const anchor = body('- [x] A — met: y', '- [x] A — met: y');
+  const r = sync(anchor, ['- [x] A — scope — met: x', '- [x] A — scope — met: x'], '--component', 'web');
+  assert.deepStrictEqual([r.status, r.stdout], [3, ''], r.stderr);
+  assert.deepStrictEqual(r.stderr.trimEnd().split('\n'), [
+    'dod-sync: ambiguous\tscope\tA',
+    'dod-sync: ambiguous\tscope\tA',
+    'dod-sync: judged on the anchor alone\t-\tA',
+    'dod-sync: judged on the anchor alone\t-\tA',
+    'dod-sync: nothing to write',
+  ]);
+});
+
 test('A report line carries no control character from the tag.', () => {
   const r = sync(body('- [ ] one — 01'), ['- [x] one — 01 — met: a', '- [x] two — scope (\u001b[31mred) — met: b'], '--component', 'web');
   assert.strictEqual(r.status, 0, r.stderr);

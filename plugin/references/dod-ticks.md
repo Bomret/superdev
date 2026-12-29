@@ -154,7 +154,7 @@ shorter criterion, as `lib/dod-line.js`'s parser reads it, matched as a whole la
 - **Settled line**: a line whose note's label is `met:` or `accepted:`, whatever its checkbox shows. A `[ ] … met:`
   line is settled.
 - **Open line**: every other line: a note labelled `not met:` or `ceiling:`, or no note at all. A bare `[x]` carries
-  no note, so it is open.
+  no note, so it is open. A label with no text after it is no note.
 
 **The listing verb.** Applies to a caller that reads `dod.md`. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
 dod-open --root <run-root>` and take each line's state from it. The caller keeps the judgment of what an open line
@@ -244,12 +244,11 @@ included (INV-0004, INV-0015).
 through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --root
 <run-root>`, reading the anchor's body on stdin. The verb rewrites every paired line whose verdict differs, with the
 verdict and the note of `dod.md`, and keeps the line's own criterion text and tag. A paired line whose verdict agrees
-stays as it is. A `dod.md` line whose note is empty counts as not judged.
+stays as it is. A `dod.md` line with no verdict is not copied.
 
 - **A body that is a structured document** → the producer is `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync
-  --adf --root <run-root>` (INV-0277). It runs once on the whole document and writes every differing line in that run.
-  It also replaces a store document's edit of one line.
-
+  --adf --root <run-root>` (INV-0277). It runs once on the whole document, and it also replaces a store document's edit
+  of one line.
 - **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
   no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
   carries those lines. With a Repository component, a line judged on the anchor alone whose slice refs `dod.md` never

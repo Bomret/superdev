@@ -74,6 +74,10 @@ test('Each label with both checkbox states: the note decides open or settled, th
   );
 });
 
+test('A note that is empty is no note: the line reads open and none.', () => {
+  assert.deepEqual(listing('## Definition of Done\n- [x] w — 01 — met: \n'), [['open', 'none', '01', '-', 'w'].join(T)]);
+});
+
 test('Tags: single, several, a store ref, `scope`, `docs`, and none.', () => {
   const lines = listing(
     [

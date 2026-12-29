@@ -59,9 +59,7 @@ function prepareDodSync(args) {
     const file = path.join(root, 'dod.md');
     const text = readPresent(file, 'utf8');
     if (text === null) fail(`dod-sync: no dod.md at ${file}`);
-    // A verdict with an empty note is no judgment: copied, it would be a tick without evidence (INV-0014).
-    const dod = dodCriterionLines(text, file, 'synced').map(read)
-      .map((d) => (parseDodLineReadings(d.line)[0].note ? d : { ...d, verdict: 'none' }));
+    const dod = dodCriterionLines(text, file, 'synced').map(read);
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (!adf && isAdfDocument(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, so give --adf');
@@ -74,7 +72,8 @@ function prepareDodSync(args) {
     const report = (what, c) => reports.push(`dod-sync: ${what}\t${printable(c.tag)}\t${printable(collapseWhitespace(c.label))}\n`);
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
-    const textOf = (c) => c.key.split('\u0000')[0];
+    // What a dod.md line's report names: the text, and with a component the tag too, which must match there.
+    const textOf = (c) => (component === undefined ? c.key.split('\u0000')[0] : c.key);
     const ambiguousTexts = new Set(dod.filter((d) => ambiguous.has(d)).map(textOf));
     const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
     const ownRefs = new Set(dod.flatMap(refsOf));
@@ -83,7 +82,7 @@ function prepareDodSync(args) {
       && (QUALIFIED_TAG_RE.test(c.tag) || (refsOf(c).length > 0 && !refsOf(c).some((r) => ownRefs.has(r))));
     for (const a of anchor) {
       const d = partner.get(a);
-      // An ambiguous line whose text an ambiguous dod.md line holds is named by that line's report.
+      // An ambiguous line whose text, with a component its tag too, an ambiguous dod.md line holds is named by that line's report.
       const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && ambiguousTexts.has(textOf(a)));
       if (alone && a.verdict !== 'none' && !foreign(a)) report('judged on the anchor alone', a);
     }

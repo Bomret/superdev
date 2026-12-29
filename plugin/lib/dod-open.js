@@ -17,7 +17,8 @@ const OBSERVED_RE = /\(observed(?:; after ([^)]*))?\)$/;
 // tag as its plain `scope` or `docs`. `cited` holds the keys an observed note's citation names.
 function readCriterion(line) {
   const [reading] = parseDodLineReadings(line);
-  const label = reading.verdict ? reading.verdict.replace(' ', '-') : 'none';
+  // An empty note is no note (INV-0014).
+  const label = reading.note ? reading.verdict.replace(' ', '-') : 'none';
   const observed = label === 'not-met' ? OBSERVED_RE.exec(reading.note) : null;
   return {
     criterion: reading.criterion.trim(),
