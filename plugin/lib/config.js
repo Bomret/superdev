@@ -7,18 +7,21 @@
 const { fail } = require('./refusal.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { bulletValue, parseRemote } = require('./remote.js');
+const { branchName } = require('./remote-ref.js');
 const { readPosture } = require('./deployment-doc.js');
 const { verificationCommandsOf } = require('./verification.js');
 
 // The `Base branch:` bullet's value: a leading backtick span, trimmed, or else the whole value where it is one bare token once
-// trailing `.,;:` is stripped. Null where the bullet is absent, opens with prose, or holds an empty span. The seeds' unfilled
-// value opens with prose, so it reads as absent.
+// trailing `.,;:` is stripped, as the branch name alone: `refs/heads/` and a prefix naming the document's own remote go. Null
+// where the bullet is absent, opens with prose, or holds an empty span. The seeds' unfilled value opens with prose, so it reads
+// as absent.
 function parseBase(docText) {
   const raw = bulletValue(docText, 'Base branch') || '';
   const span = /^`([^`\n]*)`/.exec(raw);
-  if (span) return span[1].trim() || null;
-  const token = raw.replace(/[.,;:]+$/, '');
-  return token && !/\s/.test(token) ? token : null;
+  const value = span ? span[1].trim() : raw.replace(/[.,;:]+$/, '');
+  if (!value || (!span && /\s/.test(value))) return null;
+  const remote = parseRemote(docText);
+  return branchName(value, remote ? [remote] : []);
 }
 
 // Whether `verification.md` fills the full test-command slot: `full` or `none`.

@@ -113,6 +113,23 @@ test('base reads a value written as one bare token, with or without trailing pun
   assert.equal(value(r, 'base'), 'develop', 'a bare token ending in a period');
 });
 
+test('base prints the branch name alone: a prefix naming the configured remote goes, and any other slash stays.', () => {
+  const r = repo();
+  const base = (remote, text) => {
+    write(r, 'code-management.md', `${remote ? `- **Remote:** \`${remote}\`.\n` : ''}- **Base branch:** \`${text}\`.\n`);
+    return value(r, 'base');
+  };
+  for (const text of ['origin/main', 'refs/remotes/origin/main', 'refs/heads/main', 'main']) assert.equal(base('origin', text), 'main', text);
+  assert.equal(base('origin', 'origin/release/1.x'), 'release/1.x');
+  assert.equal(base('origin', 'release/1.x'), 'release/1.x', 'a branch name with a slash');
+  assert.equal(base('origin', 'upstream/main'), 'upstream/main', 'another remote\'s name');
+  assert.equal(base(null, 'origin/main'), 'origin/main', 'no configured remote');
+  base('origin', 'origin/main');
+  git(['commit', '-qam', 'prefixed'], r);
+  write(r, 'code-management.md', '- **Remote:** `upstream`.\n- **Base branch:** `origin/main`.\n');
+  assert.equal(value(r, 'base', '--at', 'HEAD'), 'main', 'the remote of the document at the commit');
+});
+
 test('commands counts no Prepare-command, CI, Complete-selector, or Test-runners fence and no unclosed fence, and a second fence runs nowhere.', () => {
   const r = repo();
   write(r, 'verification.md', '# V\n\n## Prepare command\n\n```sh\nnpm ci\n```\n\n## CI\n\n```\nbuild\n```\n\n## Complete selector\n\n```sh\nnode sel.js {paths}\n```\n\n## Test runners\n\n```sh\nnode\n```\n');
