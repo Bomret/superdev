@@ -3,6 +3,7 @@ name: slice-readiness-reviewer
 description: Slice readiness reviewer. Reads a plan's drafted slices and Definition of Done as their implementer and reports what a slice leaves undecided or the code contradicts. Read-only; dispatched by /superdev:plan before the breakdown.
 tools: Read, Grep, Bash, Agent
 model: opus
+effort: medium
 ---
 
 ## Role and terms
@@ -71,6 +72,7 @@ After the paraphrase, list every finding. Each finding names the slice and the l
 - **A misplaced reproduction** names the slice that carries the red-capable command, or `plan` when no slice carries one, in the slice-id position.
 - Where you find nothing, write `No readiness findings.` under `### Findings`.
 - A return without `### Paraphrase` is no result.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
 
 ## Read-only
 

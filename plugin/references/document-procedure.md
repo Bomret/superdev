@@ -28,6 +28,8 @@ Applies to every path of this command: the pass, its fix round, an audit, a boot
 
 Applies to every start. Read `docs/agents/documentation.md` (the in-repo documentation convention) and `docs/agents/knowledge-base.md` (KB backend, audience, language, outline; it may read "none"). Neither present → suggest `/superdev:setup` and stop.
 
+**The size of a dispatch.** Applies before every dispatch of `superdev:doc-writer` and `superdev:doc-reader`, on every path of this command. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
+
 **The write probe.** Applies to a start that is a live run by §2's **Scope mode** verdict, or whose `docs/agents/knowledge-base.md` names a remote backend (§3's **The knowledge-base pass** stages every page), before §2's run-lock refresh and any other write. Run the probe of `${CLAUDE_PLUGIN_ROOT}/references/write-probe.md` with command `document`, typed and chained starts alike. A refused probe ends as that file's **The stop** states for a step agent. An ad-hoc start with no remote backend, and an `audit --chained` start, make no probe.
 
 ## 2. Range
@@ -131,6 +133,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 - every outline entry the writer added to the KB config, with its reason
 - the reader test's result, on every doc pass: the reader's tally with the findings left unresolved after the fix round; or, on an empty file list, the writer's reason and that the reader had no in-repo doc to test; or a denied reader's degraded entry; then the Unread line below
 - the **writing standard** that applied, or that none did
+- each size note (`dispatch-sizing.md`'s `## The note`), above the Unread line
 - on a live run whose stage reads `shipped` or `closed`, every open `docs` line
 
 **Staged pages.** Applies when pages were staged. Name `/superdev:publish-kb`, and say how many pages wait and under which scope.
@@ -143,7 +146,7 @@ Applies to an `audit` start. The reader runs first, and a writer only fixes what
 
 1. **The audit set.** The default doc tree: the `AGENTS.md` hierarchy, `README.md`, `CONTEXT.md`, `docs/invariants.md` when present, a marked `docs/architecture.md` when present, and the local KB pages when the KB backend is local `docs/kb/`. Add the globs listed under a `## Audit set` section in `docs/agents/documentation.md`. That section absent → use the default tree alone and say so in the report.
 2. **The reader.** Make a reader dispatch with the full audit set and the `docs/agents/documentation.md` path, cold, and with no writer commit range. Tell it that hook and guardrail enforcement claims ("a hook blocks X", "the gate re-runs Y") are always load-bearing and are verified against the hooks' source (`hooks/*.js`).
-3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list, with §5's Unread line beside them in both cases. Stop here.
+3. **`--chained` present.** Dispatch no `doc-writer` and commit nothing. Return the findings to the caller most-severe-first, in the reader's order, or an empty list, with each size note and §5's Unread line beside them in both cases. Stop here.
 4. **`--chained` absent.** On findings, run §4's fix round.
 5. **Report** per §5.
 

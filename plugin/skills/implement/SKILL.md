@@ -37,13 +37,15 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 **Who dispatches.** Applies to every run. `full` dispatches `superdev:implementer` and `superdev:slice-reviewer` with per-slice specifics, never the whole plan. A `full` run's **tiny slice**, a `docs` slice or a `mechanical` slice whose `spec` names a single file, gets no dispatch: you build it yourself in its slicetree, and its merge, ledger, and trace steps stay the same (`implement-full.md`'s DAG loop step 2). `lite` dispatches none, and you carry the TDD discipline yourself.
 
+**The size of a dispatch.** Applies before every `superdev:implementer` and `superdev:slice-reviewer` dispatch of a `full` run: a first one, a re-dispatch, a fix, a re-review, and the Minor sweep's. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` before the first, and again after a compaction or a resume, and size the dispatch by it.
+
 **The `dispatch:` line.** Applies before each dispatch. Mark the log with a `dispatch:` line. Only an entry below the last such line is current (`${CLAUDE_PLUGIN_ROOT}/references/implement-full.md`'s `## Progress log (per slice)`).
 
 **A slice-reviewer's entry.** Applies to every `superdev:slice-reviewer` report. It appends its full findings, with their remedies, to the log its dispatch names, under the heading the dispatch names, and returns a summary (`${CLAUDE_PLUGIN_ROOT}/agents/slice-reviewer.md`'s `## Report`). Read its current entry for any step that needs more than the summary. A missing current entry goes back to that same reviewer through SendMessage first.
 
 **An implementer's entry.** Applies to a `superdev:implementer` that builds a slice, fixes a slice, or fixes a Minor sweep. Before it reports, it appends a self-check entry to its log, headed with its dispatch kind and cycle, marking an item `covered` only where the entry quotes what the item demands beside what the work does and naming each `not observable` item in its concerns, and returns its required report (`${CLAUDE_PLUGIN_ROOT}/agents/implementer.md`'s `## Self-check` and `## Report`). A report whose log holds no current entry under the dispatch's heading goes back to it before the review, and no slice-review dispatch carries the entry.
 
-**Narration.** Applies between dispatches. Tell the operator which slice moved and what comes next.
+**Narration.** Applies between dispatches. Tell the operator which slice moved and what comes next, with the size notes of the dispatch that returned.
 
 ## Invariants (both playbooks)
 
@@ -161,7 +163,7 @@ Applies to the `lite` tier. Its playbook runs the documentation pass in the same
 
 ## A mechanical finding
 
-**A mechanical finding.** Applies to every dispatcher weighing a fix list's findings when it chooses that dispatch's model, and to every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer, the scope review's observation check, and the sweep re-review. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo).
+**A mechanical finding.** Applies to every dispatcher weighing a fix list's findings when it sizes that dispatch (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`), and to every reader of `${CLAUDE_PLUGIN_ROOT}/references/verify-skill.md`'s **A behavior-changing finding**: the fixer, the scope review's observation check, and the sweep re-review. A mechanical finding's fix changes no stated rule or behavior (a rename, a rewrap, a typo).
 
 ## Red flags
 

@@ -44,8 +44,8 @@ This outline is a living skeleton. `/superdev:document` extends it.
     command asks its questions, response shapes, the operator configuration, and Windows.
   - `Scope runs`: the scope branch and its worktrees, the run lock, the run root, who holds a feature (the
     claim), run state, the guards, and the run trace.
-  - `Review`: slice review, the fix loop, Minor findings, ad-hoc review, review models, unresolved
-    defects, and triage records.
+  - `Review`: slice review, the fix loop, Minor findings, ad-hoc review, the model and effort of each agent,
+    unresolved defects, and triage records.
   - `Tests`: test cost, where a run runs the suite, suite reuse, and the test audit.
   - `Definition of Done and verification`: criterion ticks, settled and open criteria, the verification
     ceiling, and the criteria the doc pass settles.

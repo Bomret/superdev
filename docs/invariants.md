@@ -2145,3 +2145,21 @@ Statement: A store call writes no file into the repository's working tree. Its t
 Breaks: silently
 Check: none — the store documents are prose an agent follows; final-reviewer's invariant compliance judges them
 Paths: plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.md, plugin/references/issue-tracker-jira-plan.md
+
+### INV-0282
+
+Class: architecture
+Concepts: Dispatch sizing, Dispatch prose
+Statement: One reference states how a dispatcher sizes the model and the effort of a dispatch. Every place that dispatches a superdev agent cites it and states no sizing rule of its own, and no shipped prose maps work to a model or an effort in a table (ADR 0357).
+Breaks: silently
+Check: none — dispatch prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/**, plugin/references/**, plugin/agents/**
+
+### INV-0283
+
+Class: safety
+Concepts: Dispatch sizing, Reviewed tip
+Statement: No dispatch of `final-reviewer` passes a model or an effort below that agent's default. Its clean verdict is recorded as the reviewed tip, so a defect a weakened review misses is not read again (ADR 0357, ADR 0273).
+Breaks: silently
+Check: none — the dispatcher picks the size at runtime; final-reviewer's invariant compliance judges the prose that states the floor
+Paths: plugin/skills/**, plugin/references/**, plugin/agents/**

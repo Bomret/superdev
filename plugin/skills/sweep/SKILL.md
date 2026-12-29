@@ -84,6 +84,8 @@ Applies to every message this command ends on. Close it per `${CLAUDE_PLUGIN_ROO
 
 `(none)` marks an empty leg only (§2's **An empty leg**).
 
+**The size notes.** Applies to every size note a leg returns (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`). Print it unchanged as the last lines of that leg's section, an empty leg's included. It is neither a fact nor a judgment, and the intent carries none.
+
 **The reconciled swept-set statement.** Applies to every report, **Nothing survives** included. Reconcile §1's size caution against what each leg reported, one row per leg against that leg's own set. Re-dispatch nothing: the statement only reports.
 
 - **Its set.** Code: the diff it reviewed on a non-clean path, otherwise the swept path at `HEAD`. Docs: its fixed doc tree. Tests: the narrowed test set and the source set its gap batches come from. Config: its fixed set. Say where a leg's set differs from the swept path.

@@ -3,6 +3,7 @@ name: verify-ship-step
 description: Verify-ship step. Runs `/superdev:verify-ship` on a shipped scope run in a fresh context, relays its questions, and ends on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
 tools: Read, Edit, Write, Bash, Grep, Glob
 model: inherit
+effort: medium
 ---
 
 ## Every dispatch

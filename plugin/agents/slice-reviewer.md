@@ -3,6 +3,7 @@ name: slice-reviewer
 description: Per-slice reviewer. Verifies one slice against its specification and the run trace, and on a first review flags over-engineering. Read-only; dispatched by /superdev:implement.
 tools: Read, Grep, Bash, Agent
 model: opus
+effort: medium
 ---
 
 ## Role and terms
@@ -248,3 +249,4 @@ Return a summary. Your full findings stay in the progress-log entry (`## Progres
 - One line each for the notes that are no finding: each inherited failure (`## Inherited failures`), each "cannot verify from diff" item, and a reviewed tip with no passing recorded run (`## Lens 2 — Independent verification`).
 - On a first review, the `### Simplicity` net line, and one line per cut.
 - Name a missing progress log on one line.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`), after the findings.

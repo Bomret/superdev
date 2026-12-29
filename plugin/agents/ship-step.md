@@ -3,6 +3,7 @@ name: ship-step
 description: Ship step. Runs `/superdev:ship` on a live scope run in a fresh context: merges the pull request through the merge verb, applies the deploy posture, and ends on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
 tools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage
 model: inherit
+effort: medium
 ---
 
 ## Every dispatch
