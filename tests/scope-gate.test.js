@@ -92,6 +92,38 @@ test('A Gate line naming a key no --blocker passes, and an unknown gate kind, ar
   refused(check('**Gate:** weekly #5\n', '#5=API'), /unknown gate kind/);
 });
 
+const ESC = '\u001b[31m';
+const clean = (r, message) => {
+  assert.strictEqual(r.ok, false);
+  assert.strictEqual(r.err, message);
+};
+
+test('A malformed Gate line is refused with no control character.', () => {
+  clean(check(`**Gate:** base  ${ESC}#5\n`, '#5=API'), 'gate: "**Gate:** base  #5" is a malformed Gate line (<kind> <key>[ <target>], single spaces)');
+  clean(check(`**Gate:** ${ESC}weekly #5\n`, '#5=API'), 'gate: unknown gate kind in "**Gate:** weekly #5" (base or release)');
+  clean(check('**Gate:** base\u000b\n', '#5=API'), 'gate: no producer slice key in "**Gate:** base"');
+  clean(check(`**Gate:** release ${ESC}#5\n`, '#5=API'), 'gate: a release gate names the producer target after the key: "**Gate:** release #5"');
+  clean(check(`**Gate:** base ${ESC}#5 Prod\n`, '#5=API'), 'gate: a base gate takes no target: "**Gate:** base #5 Prod"');
+});
+
+test('A Gate-cleared refusal and a marker in another form print the line with no control character.', () => {
+  clean(check(`**Gate cleared:** ${ESC}deploy API\n`), 'gate: "**Gate cleared:** deploy API" is no Gate-cleared line (unknown kind)');
+  clean(
+    check(`- **Gate:** base ${ESC}#5\n`, '#5=API'),
+    'gate: "- **Gate:** base #5" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "',
+  );
+});
+
+test('A --blocker refusal and an unnamed Gate key print no control character.', () => {
+  clean(check(`**Gate:** base ${ESC}#9\n`, '#5=API'), 'gate check: the Gate line for #9 names no cross-repository blocker: "**Gate:** base #9"');
+  clean(check('x\n', `${ESC}#5`), 'gate check: --blocker "#5" is not <key>=<component>');
+  clean(check('x\n', `${ESC}#5=API`, `${ESC}#5=API`), 'gate check: --blocker #5 given twice');
+});
+
+test('A malformed edge line is refused with no control character.', () => {
+  clean(cycle(`${ESC}A\n`), 'gate cycle: "A" is not "<from> <to>"');
+});
+
 test('Edges A1 B1, B1 B2, B2 A1 print the cycle from its smallest key; a diamond prints none.', () => {
   assert.strictEqual(cycle('A1 B1\nB1 B2\nB2 A1\n').out, 'cycle A1 B1 B2');
   assert.strictEqual(cycle('A B\nA C\nB D\nC D\n').out, 'none');

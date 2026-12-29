@@ -5,6 +5,7 @@
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');
 const { maskFencedLines, startsWithGateMarker } = require('./md-sections.js');
+const { printable } = require('./printable.js');
 
 const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
@@ -12,14 +13,15 @@ const CLEARED_PREFIX = '**Gate cleared:** ';
 const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 
 // `**Gate:** base <key>` or `**Gate:** release <key> <target>`; the target is the rest of the line after the key, trimmed.
+// Store or caller text in a message or an output line passes `printable` (INV-0216); every decision reads it as written.
 function parseGate(line) {
   const m = /^(\S+)(?: (\S+)(?:\s+([\s\S]*\S))?)?\s*$/.exec(line.slice(GATE_PREFIX.length).trim());
-  if (!m) fail(`gate: "${line}" is a malformed Gate line (<kind> <key>[ <target>], single spaces)`);
+  if (!m) fail(`gate: "${printable(line)}" is a malformed Gate line (<kind> <key>[ <target>], single spaces)`);
   const [, kind, key, target] = m;
-  if (!KINDS.includes(kind)) fail(`gate: unknown gate kind in "${line}" (base or release)`);
-  if (!key) fail(`gate: no producer slice key in "${line}"`);
-  if (kind === 'release' && !target) fail(`gate: a release gate names the producer target after the key: "${line}"`);
-  if (kind === 'base' && target) fail(`gate: a base gate takes no target: "${line}"`);
+  if (!KINDS.includes(kind)) fail(`gate: unknown gate kind in "${printable(line)}" (base or release)`);
+  if (!key) fail(`gate: no producer slice key in "${printable(line)}"`);
+  if (kind === 'release' && !target) fail(`gate: a release gate names the producer target after the key: "${printable(line)}"`);
+  if (kind === 'base' && target) fail(`gate: a base gate takes no target: "${printable(line)}"`);
   return { kind, key, line };
 }
 
@@ -27,7 +29,7 @@ function parseGate(line) {
 // `components` holds the passed blocker components: a component name may hold spaces and digits, so they decide where a name ends.
 function parseCleared(line, components) {
   const rest = line.slice(CLEARED_PREFIX.length);
-  const bad = (why) => fail(`gate: "${line}" is no Gate-cleared line (${why})`);
+  const bad = (why) => fail(`gate: "${printable(line)}" is no Gate-cleared line (${why})`);
   if (rest !== rest.trim() || rest.includes('  ')) bad('fields are separated by single spaces');
   const sp = rest.indexOf(' ');
   const kind = sp < 0 ? rest : rest.slice(0, sp);
@@ -54,9 +56,9 @@ function check(args, stdin) {
     const value = argv.shift();
     if (flag !== '--blocker' || !value) fail('gate check takes only --blocker <key>=<component>');
     const eq = value.indexOf('=');
-    if (eq < 1 || eq === value.length - 1) fail(`gate check: --blocker "${value}" is not <key>=<component>`);
+    if (eq < 1 || eq === value.length - 1) fail(`gate check: --blocker "${printable(value)}" is not <key>=<component>`);
     const key = value.slice(0, eq);
-    if (blockers.has(key)) fail(`gate check: --blocker ${key} given twice`);
+    if (blockers.has(key)) fail(`gate check: --blocker ${printable(key)} given twice`);
     blockers.set(key, value.slice(eq + 1));
   }
   if (!stdin.trim()) fail('gate check: the slice body on stdin is empty');
@@ -67,9 +69,9 @@ function check(args, stdin) {
   for (const line of maskFencedLines(linesOf(stdin), 'gate check: the slice body', 'read')) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
     else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
-    else if (startsWithGateMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
+    else if (startsWithGateMarker(line)) fail(`gate: "${printable(line)}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
   }
-  for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker: "${g.line}"`);
+  for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${printable(g.key)} names no cross-repository blocker: "${printable(g.line)}"`);
   let satisfied = true;
   for (const g of gates) {
     const ok = cleared.some((c) => c.kind === g.kind && c.component === blockers.get(g.key));
@@ -85,7 +87,7 @@ function cycle(stdin) {
   for (const line of linesOf(stdin)) {
     if (!line.trim()) continue;
     const m = /^(\S+) (\S+)$/.exec(line);
-    if (!m) fail(`gate cycle: "${line}" is not "<from> <to>"`);
+    if (!m) fail(`gate cycle: "${printable(line)}" is not "<from> <to>"`);
     if (!out.has(m[1])) out.set(m[1], new Set());
     out.get(m[1]).add(m[2]);
   }
