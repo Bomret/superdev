@@ -693,9 +693,12 @@ page size the call passes. A page that fails is a failed read of the whole list,
 **Edit an issue's body.** Applies to every edit of an issue's body or description. Read the current body into a file,
 build the new body into a file with the calling step's producer, and edit by path only when every step succeeded. The
 producer builds the new body from the current body the chain read, and the step that calls this rule says what its
-producer changes. Name each file with `mktemp`. A failed read, a response without the body, a failed producer, an
-empty result, or a failed payload build stops the chain before the edit, and the body stays as it was. Every body edit
-goes through this rule, and a producer's output is never spliced into the edit inline.
+producer changes. Name each file with `mktemp`, or keep it in a directory `mktemp -d` made. A failed read, a response
+without the body, a failed producer, an empty result, or a failed payload build stops the chain before the edit, and the
+body stays as it was. Every body edit goes through this rule, and a producer's output is never spliced into the edit
+inline. No store call, a body edit or any other, writes a file into the repository's working tree: its temporary files
+lie outside every checkout and are removed when the call ends, a failure included. That holds whatever a store document
+says (INV-0279).
 
 ### The body-edit read-back
 
