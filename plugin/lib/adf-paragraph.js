@@ -4,6 +4,7 @@
 // part of one paragraph (ADR 0355, INV-0277).
 
 const { fail } = require('./refusal.js');
+const { printable } = require('./printable.js');
 
 // The document `raw` holds. Every other input is refused: no JSON, `null`, or a root that is no `doc` with content.
 function parseAdf(raw, verb) {
@@ -119,7 +120,7 @@ function replaceRange(paragraph, from, to, insert) {
       // A node with no text, an attachment for one, is no part of the replaced text.
       if (start === end) out.push(node);
     } else {
-      if (node.type !== 'text' || isCode(node)) fail(`the edit would change a part of a ${isCode(node) ? 'code' : `"${node.type}"`} node, and nothing is written`);
+      if (node.type !== 'text' || isCode(node)) fail(`the edit would change a part of a ${isCode(node) ? 'code' : `"${printable(node.type)}"`} node, and nothing is written`);
       if (start < from) out.push({ ...node, text: node.text.slice(0, from - start) });
       place();
       if (end > to) out.push({ ...node, text: node.text.slice(to - start) });

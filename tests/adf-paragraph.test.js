@@ -55,3 +55,7 @@ test('A section ends at the next sibling heading of the same or a higher level.'
   assert.deepStrictEqual(sectionNodes(nodes, /^Definition/), [a, panel]);
   assert.strictEqual(sectionNodes(nodes, /^Nothing/), null);
 });
+
+test('A refused edit names the node type with no control character.', () => {
+  assert.throws(() => replaceRange(p(text('x '), { type: '\u001b[31mmention\u0007', attrs: { text: '@c' } }), 0, 3, 'y'), (e) => e.isRefusal && e.message.includes('a "mention" node'));
+});
