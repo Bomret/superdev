@@ -8,8 +8,9 @@
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
 // path, anchored to the repository's main working tree regardless of which checkout invoked it (ADR
-// 0080); `dod-line` edits one Definition-of-Done checklist line handed to it on stdin, on behalf of a
-// store seed's own fetch/write pair, or with `--root` the run's own dod.md (references/dod-ticks.md, INV-0014).
+// 0080); `dod-line` edits one Definition-of-Done checklist line of a body handed to it on stdin, markdown or with
+// `--adf` an ADF document, on behalf of a store seed's own fetch/write pair, or with `--root` the run's own dod.md
+// (references/dod-ticks.md, INV-0014, INV-0277).
 
 const fs = require('fs');
 const path = require('path');
@@ -500,7 +501,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-merge':
       libDodMerge().verbDodMerge(takeRoot(args), stdinJson);
       break;
-    // dod-line touches no ledger and makes no store call: it edits one line on stdin, or with --root the run's dod.md (references/dod-ticks.md).
+    // dod-line touches no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
       libDodLine().verbDodLine(args, stdinJson, cwd);
       break;

@@ -594,12 +594,10 @@ with the criterion text and the note each written to its own file through a quot
 and no matching line prints nothing and exits 1, so the edit stops.
 
 - **A body that is a structured document** → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --line --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
-  on one checklist paragraph's text in its own file, the paragraph starting `[ ] ` or `[x] ` and holding the criterion.
-  Only an exit of 0 with output replaces that paragraph's content.
-- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**). On a
-  structured body, run it on every paragraph that holds the criterion and take the one it accepts, and stop on none or
-  several.
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-line --adf --checkout <checkout> --match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>`
+  (INV-0277). It runs once on the whole document with `<checkout>` set to the path of this repository's checkout. It
+  also replaces a store document's edit of one paragraph.
+- **A shared anchor** → add `--tag-file <path> --component <component>` (`dod-ticks.md`'s **A shared anchor**).
 - **The read-back** → looks for the judged line as the verb wrote it.
 
 **Tags into store notation.** Applies to `/superdev:plan` §6. It writes each criterion's tag in this file's notation,
@@ -784,8 +782,8 @@ as the dependency writes, each rewrite a body edit through **Edit an issue's bod
 pair per slice (INV-0182).
 
 - **A body that is a structured document** → the producer is
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --line --map-file <path>`, run on each checklist paragraph's
-  text in its own file, the output replacing that paragraph's content. Any one refusal stops the whole edit.
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-tags --adf --map-file <path>` (INV-0277). It runs once on the whole
+  document. It also replaces a store document's rewrite of one paragraph at a time.
 - **The controller** types no store tag itself.
 - **The gate** → `dod-tags` refuses, printing nothing, on any unjudged line whose tag `dod-line` cannot read or whose
   slice id the map lacks, so the edit stops and the body stays as it was.
