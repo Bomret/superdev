@@ -228,9 +228,10 @@ test('#not-in-ledger: a slice branch no row names, one that forms no slice id, a
   assert.strictEqual(r.status, 0, r.out + r.err);
   assert.deepStrictEqual(r.lines.filter((l) => l.startsWith('not-in-ledger ')).sort(), [slice('-x'), slice('99'), slice('sub/nested')].map((n) => `not-in-ledger ${n} ${at}`));
   assert.deepStrictEqual(branches(m.b).map((l) => l.split(' ')[0]), [BRANCH, slice('02')]);
-  // A commit id can hold the digits 99, so the ids are cut out before the names are looked for.
-  const named = calls(fake.log).map((c) => c.replace(/[0-9a-f]{40,64}/g, '<id>'));
-  assert.deepStrictEqual(named.filter((c) => /-x|nested|99|-too/.test(c)), []);
+  // Whole names are compared, because a path in a call holds the fixture directory's random name.
+  const words = calls(fake.log).flatMap((c) => c.split(/[\s:]+/)).map((w) => w.replace(/^[+^]/, '').replace(/[\^~].*$/, ''));
+  assert.ok(words.includes(`refs/heads/${slice('02')}`), 'a name that is fetched is found');
+  assert.deepStrictEqual(words.filter((w) => names.some((n) => w === n || w.endsWith(`/${n}`))), []);
 });
 
 // Machine B with the run fetched once, then machine A going one commit further on the scope branch and on slice 02.
