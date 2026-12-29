@@ -3,7 +3,7 @@
 
 // scope.js: the run-state CLI (ADR 0022). Owns every ledger.md write and read in the chain.
 // Verbs: open, init, stage, step, slice, check (`check baseline` and `check after`), degraded, unresolved, deferred, related, minors, docs, pr, reviewed, covered, deploy, suite, base, discard, abandon (`abandon inventory` and `abandon apply`), get, state, status,
-// publish, adopt, trace, collisions, citations, source-set, push, handover, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
+// publish, adopt, trace, collisions, citations, source-set, push, handover, slice-branches, wip (the read-only `wip` and the committing `wip commit`), prototype (`prototype push` and its deleting `prototype push --delete`), root, staging, dod-merge, interfaces, dod-line, dod-tags, dod-check, dod-own, ci, section, moved-rules, tier, dod-open, contained, red-evidence, branch (the read-only `branch --root` and the deleting `branch delete`), checkout, lock, route, denial, consent (`consent` and `consent terms` are read-only; `consent pending`, `consent record`, `consent quote`, and `consent withdraw` write trace records), candidates, siblings, config, conduct, afk, gate, merge; `main()` also runs test, prepare, and child. Exit
 // nonzero with a one-line stderr reason on any refusal. Every verb that writes to a run first checks the run's
 // digest sidecar and reports an outside edit of its ledger, trace, or dod.md once (lib/run-check.js, ADR 0328).
 // `root` and `dod-line` touch no ledger: `root` resolves a run root's absolute
@@ -53,6 +53,7 @@ const libSourceSet = () => require('../lib/source-set.js');
 const libPush = () => require('../lib/push.js');
 const libHandover = () => require('../lib/handover.js');
 const libWip = () => require('../lib/wip.js');
+const libSliceBranches = () => require('../lib/slice-branches.js');
 const libPrototypeBranch = () => require('../lib/prototype-branch.js');
 const libDodMerge = () => require('../lib/dod-merge.js');
 const libInterfaces = () => require('../lib/interfaces.js');
@@ -495,6 +496,10 @@ function run(argv, cwd, stdinJson) {
       else libWip().verbWip(cwd, root);
       break;
     }
+    // Reads the ledger's branch and slice rows and writes nothing of the run; `--delete-merged` deletes merged slice branches, local and remote (ADR 0354, INV-0204).
+    case 'slice-branches':
+      libSliceBranches().verbSliceBranches(cwd, args);
+      break;
     // `prototype push` pushes a run's prototype branches and records each pushed one in the ledger (ADR 0287, INV-0210).
     case 'prototype': {
       if (args[0] !== 'push') fail('prototype: expected "push"\n' + libUsage().usage());
@@ -548,7 +553,7 @@ function run(argv, cwd, stdinJson) {
       break;
     // Reads the ledger and git and writes nothing: one scope-branch verdict, `--root` names the run to read (INV-0196).
     // Prints `ledger <b>`, `guess <b>`, `guess-remote <b>`, `ambiguous <b> <b>…`, `none`, or `git-failed <reason>`; every verdict exits 0 and the caller judges it.
-    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274).
+    // `branch delete` deletes the local ref, its remote-tracking ref, and the remote branch of a contained scope branch (ADR 0274), and of the run's integration branch with it (ADR 0354).
     // It reads `delete` only as the first argument, so `branch --root delete` reads `delete` as the root path.
     case 'branch': {
       if (args[0] === 'delete') {

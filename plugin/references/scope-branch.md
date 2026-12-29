@@ -213,6 +213,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 
 - The verb finds the remote and the branches itself: the scope branch, the integration branch, and every open slice
   branch. It prints one outcome line per branch, or one `nothing` or `skipped` line.
+- After the pushes, the verb deletes the remote branch of each landed slice whose merge a tip it pushed holds
+  (INV-0204). It prints `deleted`, `kept`, or `delete-failed` for each.
 - After a timeout or an unreachable remote, the verb answers each later call of the step with `skipped`, until the
   `--final` call tries once more. A new step starts without that record.
 
@@ -239,9 +241,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 after-step check where the step has one. Then make the handover, after the commits of `## Unfinished work at a stop`
 where that section applies. Publish the run state last (`run-state.md`'s `## Publishing run state`).
 
-**The report of a handover.** Applies to every branch whose line reads anything but `pushed` or `overwritten`. Name it
-once in the step's report, from the final handover's output. Then go on as if the push had succeeded: no stage, step, or
-slice row changes because of it.
+**The report of a handover.** Applies to every branch whose line reads anything but `pushed`, `overwritten`, or
+`deleted`. Name it once in the step's report, from the final handover's output. Then go on as if the call had succeeded:
+no stage, step, or slice row changes because of it.
 
 - The report gives the outcome word, the detail lines, and the `run by hand` command the verb printed.
 - On `refused`, name no command that would overwrite the remote's commits.

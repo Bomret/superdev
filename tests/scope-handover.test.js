@@ -480,10 +480,13 @@ test('#both-branches: a handover puts both branches on the remote, their new com
   assert.strictEqual(third.err, '', 'no error');
 });
 
-// Slice branches. `slices(f, { <id>: <status> })` writes the ledger's rows.
+// Slice branches. `slices(f, { <id>: <status> })` writes the ledger's rows; `[<status>, <range>]` records a merge range too.
 const SLICE = `slice/${SCOPE}/01`;
 function slices(f, rows) {
-  const table = Object.entries(rows).map(([id, status]) => `| ${id} | #1 | t | behavior | — | ${status} | — |`);
+  const table = Object.entries(rows).map(([id, value]) => {
+    const [status, range = '—'] = [value].flat();
+    return `| ${id} | #1 | t | behavior | — | ${status} | ${range} |`;
+  });
   fs.appendFileSync(path.join(f.root, 'ledger.md'), ['', '| id | issue | title | type | depends-on | status | range |', '|---|---|---|---|---|---|---|', ...table, ''].join('\n'));
 }
 
@@ -719,6 +722,169 @@ test('#slice-invalid-id: a slice id that forms no branch name of this scope read
   assert.strictEqual(r.status, 5);
   assert.doesNotMatch(r.out, /run by hand/, 'an invalid name goes into no hand command');
   assert.strictEqual(tip(f.origin, `slice/${SCOPE}/a/b`), null);
+});
+
+// A slice that landed. `land` merges `branch` into `into` as the full playbook does, deletes the local branch, and returns
+// the range the ledger records. `rows` replaces the ledger's slice table.
+function land(f, branch, into = BRANCH) {
+  const range = `${git(['merge-base', into, branch], f.repo)}..${tip(f.repo, branch)}`;
+  git(['checkout', '-q', into], f.repo);
+  git(['merge', '-q', '--no-ff', '-m', `feat: merge\n\nMerged slice: ${branch}`, branch], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  git(['branch', '-q', '-D', branch], f.repo);
+  return range;
+}
+function rows(f, table) {
+  const ledger = path.join(f.root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').split('\n| id |')[0]);
+  slices(f, table);
+}
+const remoteSlices = (f) => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/slice'], f.origin).split('\n').filter(Boolean);
+
+for (const into of [BRANCH, INTEGRATION]) {
+  test(`#landed-${into}: a slice that landed on ${into} loses its remote branch, a second handover names it no more, and an open slice keeps its own.`, () => {
+    const f = fixture();
+    pushedSlice(f);
+    const open = `slice/${SCOPE}/011`;
+    commitOn(f, open, 'open.md', BRANCH);
+    const range = land(f, SLICE, into);
+    rows(f, { '01': ['merged', range], '011': 'in-progress' });
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [...both, `pushed ${open}`, `deleted ${SLICE}`], r.out + r.err);
+    assert.strictEqual(r.status, 0);
+    assert.deepStrictEqual(remoteSlices(f), [open]);
+    assert.deepStrictEqual(handover(f).lines, [...both, `pushed ${open}`]);
+  });
+}
+
+test('#landed-no-range: a merged row with no recorded range keeps its remote branch, whatever the pushed history says of its merge.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  land(f, SLICE);
+  rows(f, { '01': 'merged' });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+});
+
+for (const recorded of ['range', 'no-range']) {
+  test(`#landed-reused-name-${recorded}: base's merge of an earlier run's slice of the same name is not taken for this one's, whose own merge failed to reach the remote, with ${recorded} recorded.`, () => {
+    const f = fixture();
+    commitOn(f, SLICE, 'earlier.md', 'main');
+    land(f, SLICE, 'main');
+    for (const branch of [BRANCH, INTEGRATION]) {
+      git(['checkout', '-q', branch], f.repo);
+      git(['merge', '-q', '-m', 'chore: merge main', 'main'], f.repo);
+    }
+    git(['push', '-q', 'origin', 'main'], f.repo);
+    const pushed = pushedSlice(f);
+    const range = land(f, SLICE);
+    rows(f, { '01': recorded === 'range' ? ['merged', range] : 'merged' });
+    hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`);
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [`hook-refused ${BRANCH}`, `pushed ${INTEGRATION}`, `kept ${SLICE}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, SLICE), pushed);
+  });
+}
+
+test('#landed-push-failed: a landed slice keeps its remote branch while the push of the branch that holds its merge fails.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [`hook-refused ${BRANCH}`, `pushed ${INTEGRATION}`, `kept ${SLICE}`], r.out + r.err);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+});
+
+test('#landed-rebased: a slice rebased after its last push loses its remote branch once it lands.', () => {
+  const f = fixture();
+  const old = pushedSlice(f);
+  commitOn(f, SLICE, 'rewritten.md', BRANCH);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  assert.notStrictEqual(spawnSync('git', ['merge-base', '--is-ancestor', old, BRANCH], { cwd: f.repo }).status, 0, 'the pushed tip did not land');
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `deleted ${SLICE}`], r.out + r.err);
+  assert.deepStrictEqual(remoteSlices(f), []);
+});
+
+test('#landed-moved: a landed slice\'s remote branch that another machine moved is kept and named with its tip.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  const foreign = foreignOnTop(f, SLICE);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.ok(r.out.includes(foreign), r.out);
+  assert.strictEqual(r.status, 0, 'every push landed');
+  assert.strictEqual(tip(f.origin, SLICE), foreign);
+});
+
+test('#landed-moves-after-judged: a remote slice branch that moves between its judgment and its delete is kept and named.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  const moved = commitOn(f, 'moved', 'moved.md', SLICE);
+  git(['push', '-q', 'origin', 'moved'], f.repo);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *--delete*) "$real" --git-dir='${f.origin}' update-ref refs/heads/${SLICE} ${moved};; esac; fi`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, SLICE), moved);
+});
+
+test('#landed-no-commit: a merged row whose remote branch holds no commit of its own is not taken for merged.', () => {
+  const f = fixture();
+  git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${SLICE}`], f.repo);
+  commitOn(f, SLICE, 'one.md', BRANCH);
+  const second = `slice/${SCOPE}/02`;
+  git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${second}`], f.repo);
+  const at = tip(f.repo, BRANCH);
+  rows(f, { '01': ['merged', land(f, SLICE)], '02': ['merged', `${at}..${at}`] });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`, `kept ${second}`], r.out + r.err);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE, second]);
+});
+
+test('#landed-bound: a delete the shared bound ends reads delete-failed with its hand command, and the next call of the step is skipped.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
+  const env = gitShim(f, 'if [ "$1" = push ]; then case "$*" in *--delete*) exec sleep 900;; esac; fi');
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [...both, `delete-failed ${SLICE}`], r.out + r.err);
+  assert.match(r.out, /run by hand: git push --force-with-lease=\S+ --delete origin/, r.out);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+  assert.strictEqual(handover(f).out, `${SKIPPED}\n`);
+});
+
+for (const [name, text, next] of [
+  ['unreachable', "fatal: unable to access 'https://user:SECRET@example.invalid/': Could not resolve host", 'skipped'],
+  ['hook-refused', "fatal: unable to access 'https://user:SECRET@example.invalid/'\nerror: failed to push some refs to 'origin'", 'pushed'],
+]) {
+  test(`#landed-${name}: a delete push that reads ${name} is delete-failed, and the step's next handover starts ${next}.`, () => {
+    const f = fixture();
+    pushedSlice(f);
+    rows(f, { '01': ['merged', land(f, SLICE)] });
+    const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *--delete*) printf '%s\\n' "${text}" >&2; exit 128;; esac; fi`);
+    const r = handover(f, { env });
+    assert.deepStrictEqual(r.lines, [...both, `delete-failed ${SLICE}`], r.out + r.err);
+    assert.match(r.out, /run by hand: git push --force-with-lease=\S+ --delete origin/, r.out);
+    assert.doesNotMatch(r.out + r.err, /SECRET/);
+    assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+    assert.strictEqual(handover(f).lines[0].split(' ')[0], next);
+  });
+}
+
+test('#landed-unlisted: slice branches the remote does not list are none deleted, and the failure is named without a remote URL.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  const env = gitShim(f, `case "$*" in ls-remote*slice/*) echo "fatal: unable to access 'https://user:SECRET@example.invalid/'" >&2; exit 128;; esac`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [...both, `delete-failed slice/${SCOPE}/*`], r.out + r.err);
+  assert.doesNotMatch(r.out + r.err, /SECRET/);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE]);
 });
 
 // The calls of one step after a handover that found the remote away. `away` breaks the remote; `calls` counts the network

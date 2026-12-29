@@ -158,26 +158,33 @@ Applies once the gate passed. Read every bullet from the `unresolved` field of t
 **The cleanup order.** Applies to every cleanup. Run the steps below in order.
 
 1. Remove `<run-root>/scopetree`. Remove each slicetree at `<run-root>/slicetrees/*`. Remove the emptied `<run-root>/slicetrees/` directory. Run `git worktree prune`.
-2. Delete any leftover `slice/<scope>/*` branch.
+2. Run **The slice branches** below.
 3. Run **The branch question** below.
 4. Run **The prototype teardown** below.
 5. Remove `<run-root>/run.lock` and `<run-root>/tree-snapshots/` if they exist.
 
 **A refused tree removal.** Applies when `git worktree remove` refuses a tree. Report the refusal, name the path, and leave the stage at `shipped`. Stop, never force-remove, and end `step: done shipped`.
 
+**The slice branches.** Applies to cleanup step 2, on every cleanup. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice-branches --root <run-root> --delete-merged`, with no `--remote`, so it resolves the `Remote:` value itself. It deletes this scope's merged slice branches, locally and on the remote. Ask nothing, and continue the cleanup and §7 whatever it exits, 0, 3, 4, or 1.
+
+- **An `unmerged` line** → report the branch as kept, with its place, `local` or `remote`, and its tip.
+- **An `unknown remote` line** → report its reason and each branch an `unknown local` line names. The verb deleted nothing.
+- **A kept or failed branch** → report it with the command to run by hand that the verb printed.
+- **A refusal** (exit 1) → report its message, and say that the slice branches stay.
+
 **The branch question.** Applies to cleanup step 3, once the trees are removed. Test the scope branch with `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" contained <base> <scope-branch>`, called exactly as §3 calls it: `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as `main`, `<scope-branch>` the `branch` field of §2's `scope.js state` read, and no `--remote`, so the verb resolves the `Remote:` value itself.
 
-- **A first line of `contained`**, with or without a `fallback ancestor` line → ask one question: delete the scope branch now, locally and on the remote the `remote <name>` line `contained` printed names, or keep both. With a `remote none` line, the question names the local branch alone.
-- **Any other verdict** → ask nothing. Report that the scope branch stays, with the verdict and any `refetch …` or `local <verb> no verdict` line, and go on to step 4.
+- **A first line of `contained`**, with or without a `fallback ancestor` line → ask one question: delete the scope branch now, locally and on the remote the `remote <name>` line `contained` printed names, or keep both. With a `remote none` line, the question names the local branch alone. Say in the same question that the answer also covers the run's integration branch, `integration/<scope>`, where one exists.
+- **Any other verdict** → ask nothing. Report that the scope branch and any integration branch stay, with the verdict and any `refetch …` or `local <verb> no verdict` line, and go on to step 4.
 
 **The answer.** Applies to the branch question's answer.
 
-- **Yes** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" branch delete --root <run-root> --base <base>`, with no `--remote`, so it resolves the same remote `contained` did. Print its lines. Whatever it exits, 0, 3, 4, or 1, continue the cleanup and §7, and report each kept or failed ref with the command to run by hand that the verb printed.
+- **Yes** → run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" branch delete --root <run-root> --base <base>`, with no `--remote`, so it resolves the same remote `contained` did. It deletes the scope branch, then the integration branch where base contains it. Print its lines. Whatever it exits, 0, 3, 4, or 1, continue the cleanup and §7, and report each kept or failed ref with the command to run by hand that the verb printed.
 - **Keep** → run nothing. The prune reaps the local ref later.
 
 **The prototype teardown.** Applies to cleanup step 4, on every cleanup, whatever the branch question's verdict or answer. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" prototype push --delete --root <run-root>`, with no `--remote`, so it resolves the `Remote:` value itself (`${CLAUDE_PLUGIN_ROOT}/references/prototype.md`'s `## The push and its teardown`). It deletes each recorded remote branch under a lease on its recorded commit, and the local `prototype/<slug>` only in this clone and only at that commit. Ask nothing. Print its lines, and report each kept or failed branch with the command to run by hand that the verb printed. Whatever it exits, 0, 4, or 1, continue the cleanup and §7. A sibling repository on a shared anchor holds no record of its own, so its teardown deletes nothing.
 
-**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch unless the operator answers yes to the branch question, or **The afk start** answers it.
+**What stays.** Applies to every cleanup. Keep the rest of `<run-root>`. Keep `.superdev/kb-pending/<scope>/`. Keep the scope branch and the integration branch unless the operator answers yes to the branch question, or **The afk start** answers it.
 
 ## 7. Finish
 
