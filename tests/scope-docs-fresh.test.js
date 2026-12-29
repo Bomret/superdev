@@ -84,7 +84,7 @@ test('fresh, with the listed paths, when the record is the branch tip and the li
   assert.deepStrictEqual(f.check(), ['fresh', 'README.md', 'docs/guide.md']);
 });
 
-test('a listed path prints with each unsafe character shown as an escape', () => {
+test('a listed path that holds a control character prints with its unsafe characters as escapes', () => {
   const f = fresh();
   const doc = 'docs/gu\u009b\u200bide.md';
   fs.writeFileSync(path.join(f.repo, doc), '# guide\n');

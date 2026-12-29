@@ -83,7 +83,7 @@ test('push: a refused push names the branch with escapes and prints the remote c
   printed(r, 'theirs ab');
 });
 
-test('collisions: each path prints with escapes.', () => {
+test('collisions: a path that holds a control character prints with escapes.', () => {
   const repo = initRepo(tmp());
   commit(repo, 'adr', 'docs/adr/0001-a.md');
   const fork = git(repo, 'rev-parse', 'HEAD');
@@ -178,7 +178,7 @@ test('conduct classify: a relayed question and a limit reset clause print withou
   printed(sc(dir, ['conduct', 'classify', '--exit', '1'], result(`You've hit your session limit · resets 3pm ${ESC}a${EVIL}b`)), 'reset resets 3pm ab');
 });
 
-test('test verb: the line asking for a progress-log entry shows the paths with escapes.', () => {
+test('test verb: the line asking for a progress-log entry shows paths that hold a control character with escapes.', () => {
   const root = path.join(tmp(), `d${EVIL}`, '.superdev', 'scopes', 'demo');
   put(root, 'ledger.md', '# Ledger — demo\n\n**Stage:** implementing\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 03 | #3 | t | behavior | — | in-progress | — |\n');
   put(root, 'reports/03/progress.md');
