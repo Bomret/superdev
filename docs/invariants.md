@@ -1653,10 +1653,10 @@ Paths: plugin/skills/ship/SKILL.md, plugin/skills/submit-pr/SKILL.md, plugin/age
 
 Class: safety
 Concepts: Gate, Gate-cleared line, Shared anchor
-Statement: A cross-repository blocker marked as a gate is satisfied only by a `**Gate cleared:**` line on the gated slice whose kind and producer component match that gate, read afresh each time the slice is weighed. Jira Done alone never satisfies a marked gate, and a blocker closed with the Abandoned resolution never satisfies an unmarked one.
+Statement: A cross-repository blocker marked as a gate is satisfied only by a `**Gate cleared:**` line on the gated slice whose kind and producer component match that gate, read afresh each time the slice is weighed. Jira Done alone never satisfies a marked gate, and a blocker closed with the Abandoned resolution never satisfies an unmarked one. A marker line the gate check cannot read as written refuses the check, so it never reads as no gate.
 Breaks: silently
-Check: tests/scope-gate.test.js — a Gate-cleared line clears a gate only where its kind and producer component match
-Paths: plugin/lib/gate.js, plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
+Check: tests/scope-gate.test.js — a Gate-cleared line clears a gate only where its kind and producer component match, and a marker line `adf to-md` does not print as written is refused
+Paths: plugin/lib/gate.js, plugin/lib/adf-to-md.js, plugin/references/plan-contract.md, plugin/references/issue-tracker-jira.md, plugin/references/implement-lite.md, plugin/references/implement-full.md
 
 ### INV-0223
 

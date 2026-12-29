@@ -102,3 +102,49 @@ test('The repository-expanded edges of two crossed gates print the cycle; the ga
 test('A cycle reached through a tail starts at its own smallest key.', () => {
   assert.strictEqual(cycle('A B\nB D\nD C\nC B\n').out, 'cycle B D C');
 });
+
+// A slice description of a Jira store, read as `plan-contract.md`'s **Read a slice's gates** states: `adf to-md`, then
+// the check.
+const text = (value, ...marks) => (marks.length ? { type: 'text', text: value, marks } : { type: 'text', text: value });
+const strong = { type: 'strong' };
+const link = { type: 'link', attrs: { href: 'https://x.atlassian.net/browse/PROJ-12' } };
+const card = { type: 'inlineCard', attrs: { url: 'https://x.atlassian.net/browse/PROJ-12' } };
+const br = { type: 'hardBreak' };
+const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
+const node = (type, ...content) => ({ type, content });
+const checkAdf = (...content) => {
+  const printed = call(['adf', 'to-md'], JSON.stringify({ type: 'doc', version: 1, content }));
+  assert.ok(printed.ok, printed.err);
+  return check(printed.out, 'PROJ-12=API');
+};
+
+test('A Gate or Gate-cleared line that adf to-md does not print as written never reads as satisfied.', () => {
+  const forms = (label, rest) => [
+    p(`**${label}:** ${rest} `, card),
+    p(`**${label}:** ${rest} `, text('PROJ-12', link)),
+    p(text(`${label}:`, strong), ` ${rest} PROJ-12`),
+    p(text(`${label}: ${rest} PROJ-12`, strong)),
+    p(text(`${label}:`, strong, { type: 'em' }), ` ${rest} PROJ-12`),
+    p(text(`${label}:`, strong, { type: 'strike' }), ` ${rest} PROJ-12`),
+    p(text(`${label}:`, strong, link), ` ${rest} PROJ-12`),
+    p(text(`**${label}:** ${rest} `, strong), card),
+    p('lead', br, `**${label}:** ${rest} PROJ-12`),
+    p(`lead\n**${label}:** ${rest} PROJ-12`),
+    p(`- **${label}:** ${rest} PROJ-12`),
+    p(`> **${label}:** ${rest} PROJ-12`),
+    p(`# **${label}:** ${rest} PROJ-12`),
+    p(`1. **${label}:** ${rest} PROJ-12`),
+    node('taskList', { type: 'taskItem', attrs: { state: 'TODO' }, content: [text(`**${label}:** ${rest} PROJ-12`)] }),
+    node('table', node('tableRow', node('tableCell', p('note')), node('tableCell', p(`**${label}:** ${rest} `, card)))),
+  ];
+  const gates = [...forms('Gate', 'base'), ...forms('Gate', 'release').map((form) => structuredClone(form))];
+  for (const content of gates) refused(checkAdf(content), /holds a Gate marker/);
+  for (const content of forms('Gate cleared', 'base')) refused(checkAdf(p('**Gate:** base PROJ-12'), content), /holds a Gate marker/);
+});
+
+test('A Gate line that adf to-md prints as written is open, and cleared with its Gate-cleared line.', () => {
+  const gate = p('**Gate:** base PROJ-12');
+  assert.strictEqual(checkAdf(gate).out, 'open base PROJ-12\nunsatisfied');
+  assert.strictEqual(checkAdf(gate, p('**Gate cleared:** base API')).out, 'cleared base PROJ-12\nsatisfied');
+  assert.strictEqual(checkAdf(p('A gate line is ', text('**Gate:** base <key>', { type: 'code' }), '.'), p('see ', text('Gate:', strong))).out, 'satisfied');
+});

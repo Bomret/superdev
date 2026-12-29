@@ -4,18 +4,11 @@
 
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');
-const { maskFencedLines } = require('./md-sections.js');
+const { maskFencedLines, startsWithGateMarker } = require('./md-sections.js');
 
 const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
 const CLEARED_PREFIX = '**Gate cleared:** ';
-// A marker that starts its line after leading whitespace, a blockquote run, a heading prefix, or a list bullet but is no
-// valid line: a mid-line mention (in backticks, say) is prose.
-const startsWithMarker = (line) => {
-  const rest = line.replace(/^\s*(?:(?:>\s*|#{1,6}\s+|(?:[-*+]|\d+[.)])\s+))*/, '');
-  return rest.startsWith('**Gate:**') || rest.startsWith('**Gate cleared:**');
-};
-
 const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 
 // `**Gate:** base <key>` or `**Gate:** release <key> <target>`; the target is the rest of the line after the key, trimmed.
@@ -73,7 +66,7 @@ function check(args, stdin) {
   for (const line of maskFencedLines(linesOf(stdin), 'gate check: the slice body', 'read')) {
     if (line.startsWith(GATE_PREFIX)) gates.push(parseGate(line));
     else if (line.startsWith(CLEARED_PREFIX)) cleared.push(parseCleared(line, components));
-    else if (startsWithMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
+    else if (startsWithGateMarker(line)) fail(`gate: "${line}" holds a Gate marker but does not start with "**Gate:** " or "**Gate cleared:** "`);
   }
   for (const g of gates) if (!blockers.has(g.key)) fail(`gate check: the Gate line for ${g.key} names no cross-repository blocker: "${g.line}"`);
   let satisfied = true;

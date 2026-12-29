@@ -17,7 +17,7 @@
 // Cost grows linearly with the input.
 
 const { parseAdf, paragraphLines } = require('./adf-paragraph.js');
-const { fenceOpener } = require('./md-sections.js');
+const { fenceOpener, startsWithGateMarker } = require('./md-sections.js');
 const { ANCHOR_LABEL } = require('./adf-from-md.js');
 
 const CHECKLIST = /^\s*(?:-\s*)?\[[ xX]\]/;
@@ -251,8 +251,9 @@ function listLines(node, depth, context) {
 function tableLines(node, depth, context) {
   const rows = list(node.content).map((row) => list(row.content).map((cell) => joined(list(cell.content).map((child) => blockLines(child, depth + 1, context)))));
   if (!rows.length) return [];
-  // A checklist or anchor line cannot stand in a row, so such a table prints its cells one after another.
-  if (rows.some((row) => row.some((cell) => cell.some((l) => l.literal)))) return joined(rows.flat());
+  // A checklist or anchor line cannot stand in a row, and the gate check reads a gate marker at a line start alone, so a
+  // table holding either prints its cells one after another.
+  if (rows.some((row) => row.some((cell) => cell.some((l) => l.literal || startsWithGateMarker(l.text))))) return joined(rows.flat());
   const print = (cells) => line(`| ${cells.join(' | ')} |`);
   const out = rows.map((row) => print(row.map((cell) => cell.map(fullText).filter(Boolean).join(' ').replace(/\|/g, '\\|'))));
   out.splice(1, 0, print(rows[0].map(() => '---')));

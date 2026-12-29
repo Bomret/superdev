@@ -113,7 +113,7 @@ Auth header: `-u "$JIRA_EMAIL:$JIRA_API_TOKEN"`, `-H "Content-Type: application/
   node plus its body nodes, a `codeBlock` for a graph.
 - **A checklist line is read across all its text nodes:** Jira splits a line holding inline code into
   several `text` nodes and moves the backticks into a `code` mark, and it turns an issue reference into an
-  `inlineCard` node. Each read through the `joined` filter below (a gate line, an anchor line, and an edit's read-back
+  `inlineCard` node. Each read through the `joined` filter below (an anchor line and an edit's read-back
   of a checklist line) joins each `paragraph` node's text nodes, wrapping each `code`-marked node in backticks, and
   renders each `inlineCard` node as its `attrs.url`, a card with no `attrs.url` as the empty string. Every other inline
   node type is dropped:
@@ -297,10 +297,10 @@ repository with a *Repository component* configured makes them.
 - **Tell a shared anchor.** The anchor is shared when **List an anchor's slices in every repository** holds a
   slice whose one component is not this repository's *Repository component*. With no *Repository component*
   configured, no anchor is shared and none of these calls runs.
-- **Read a slice's gates.** Read the slice through **Read a slice** and turn its description into text, one line per
-  `paragraph` node with its text nodes joined as **A checklist line is read across all its text nodes** states. Pipe
-  that text to the gate check, naming each sibling blocker of the slice with that blocker's Repository component
-  from **List an anchor's slices in every repository**. It answers `cleared` or `open` with the gate's kind and
+- **Read a slice's gates.** Read the slice through **Read a slice**, turn its description into text with
+  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md`, and run the gate check on that text as
+  `plan-contract.md`'s **Read a slice's gates** states, naming each sibling blocker of the slice with that blocker's
+  Repository component from **List an anchor's slices in every repository**. It answers `cleared` or `open` with the gate's kind and
   key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line is
   `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as `unsatisfied`, and its caller
   reads the gates afresh each time it weighs the slice.

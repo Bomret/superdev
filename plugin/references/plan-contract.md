@@ -466,6 +466,14 @@ one line per line or paragraph, to
 sibling blocker of the slice and that blocker's Repository component. It prints `cleared|open <kind> <key>` per gate
 line and then `satisfied` or `unsatisfied`.
 
+- **A structured body** → its plain text is what `scope.js adf to-md` prints for it (**Structured bodies**). Write that
+  to a file, and run the check on the file only where `adf to-md` succeeded: the check reads an empty input as
+  `satisfied`.
+- **A line opening with `\*\*Gate`** → a Gate line too, so its slice is gated. `adf to-md` prints a marker it does not
+  take as written that way, and the check refuses it.
+- **A refusal of a marker line** → report the line it quotes. The operator retypes it in the store's editor as a
+  paragraph of its own, as **A gate** writes it: the `**` typed as characters, the key as plain text, and no link, card,
+  or formatting.
 - **No `**Gate:**` line** → it prints `satisfied`.
 
 **The sibling record.** Applies to every read of this repository's sibling repositories. Run
@@ -750,7 +758,9 @@ text they carry (INV-0278).
 - **A read whose text a command uses** → pipe the body, or each comment's body by itself, to
   `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md` and use what it prints (INV-0278). That covers a Definition
   of Done, a slice's specification and its gates, a triage or intent record, and comments.
-- **An anchor line** → read it by the store document's own rule, which reads the structured document.
+- **An anchor line** (`### Writing anchor lines`) → read it by the store document's own rule, which reads the
+  structured document. A slice's `**Gate:**` and `**Gate cleared:**` lines are no anchor lines: **Read a slice's
+  gates** reads them from what `adf to-md` prints.
 - **An edit of an existing body** → works on the structured document and converts nothing (INV-0277).
 
 ## Plan writes

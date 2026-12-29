@@ -1,6 +1,6 @@
 'use strict';
 
-// md-sections.js: the markdown section rules, the fence rule (`fenceOpener`, `fenceCloses`) every markdown reader shares, the fence masking, and the heading-keyed section merge that `kb-patch.js`, the Definition-of-Done edit, and the run-state adopt share (ADR 0022, ADR 0027).
+// md-sections.js: the markdown section rules, the fence rule (`fenceOpener`, `fenceCloses`) every markdown reader shares, the fence masking, the gate marker at a line start, and the heading-keyed section merge that `kb-patch.js`, the Definition-of-Done edit, and the run-state adopt share (ADR 0022, ADR 0027).
 
 const { fail } = require('./refusal.js');
 const { splitFrontmatter } = require('./kb-frontmatter.js');
@@ -211,4 +211,16 @@ function merge(liveText, stagedText) {
   return `${live.slice(0, start).concat(body, gap, tail).join('\n')}`;
 }
 
-module.exports = { fenceOpener, fenceCloses, maskFencedLines, merge, headingKeyOf, headingLevel, hasSetextHeading, readLines };
+// The gate markers, `**Gate:**` and `**Gate cleared:**`, for `gate check` and `adf to-md`. What may stand before one:
+// whitespace, a blockquote run, a heading prefix, a list bullet, or a task label, each also as `adf to-md` escapes it.
+const PREFIXES = /^\s*(?:(?:\\?>\s*|\\?#{1,6}\s+|(?:\\?[-*+]|\d+\\?[.)])\s+|\(task(?: done)?\)\s+))*/;
+// A marker as `adf to-md` prints a line it does not take as written: its opening escaped, or inside link, strikethrough,
+// or added bold or italic marks.
+const MARKED_UP = /^(?:\\\*\\\*|\*{3}|\[[*_~]*\*\*|\*\*~~|~~\*\*)[*_~]*Gate(?: cleared)?[*_~]*:/;
+// A marker that starts its line after those prefixes but is no valid line: a mid-line mention (in backticks, say) is prose.
+const startsWithGateMarker = (line) => {
+  const rest = line.replace(PREFIXES, '');
+  return rest.startsWith('**Gate:**') || rest.startsWith('**Gate cleared:**') || MARKED_UP.test(rest);
+};
+
+module.exports = { fenceOpener, fenceCloses, maskFencedLines, merge, headingKeyOf, headingLevel, hasSetextHeading, readLines, startsWithGateMarker };
