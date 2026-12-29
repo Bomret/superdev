@@ -257,6 +257,29 @@ test('a call that names an unchanged path, a nested repository, an unknown tree,
   assert.deepStrictEqual([head(t), git(f.repo, 'rev-parse', 'HEAD')], [before, git(f.repo, 'rev-parse', 'main')]);
 });
 
+test('a path that replaces tracked files is committed only together with each of them', () => {
+  const f = fixture();
+  const t = f.slicetree;
+  write(t, 'dir/one.js');
+  git(t, 'add', 'dir/one.js');
+  git(t, 'commit', '-q', '-m', 'a tracked directory');
+  const before = head(t);
+  fs.rmSync(path.join(t, 'gone.txt'));
+  write(t, 'gone.txt/new.js');
+  fs.rmSync(path.join(t, 'dir'), { recursive: true });
+  write(t, 'dir');
+  for (const [named, replaced] of [['gone.txt/new.js', 'gone.txt'], ['dir', 'dir/one.js']]) {
+    const r = commit(f, 'slicetrees/01', [named]);
+    assert.strictEqual(r.status, 1, r.out + r.err);
+    assert.ok(r.err.includes(`: ${replaced}: `), r.err);
+    assert.strictEqual(head(t), before);
+  }
+  const r = commit(f, 'slicetrees/01', ['gone.txt/new.js', 'gone.txt', 'dir', 'dir/one.js']);
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(committed(t).sort(), ['A dir', 'A gone.txt/new.js', 'D dir/one.js', 'D gone.txt']);
+  assert.deepStrictEqual(status(t), []);
+});
+
 test('a staged removal whose file stays on disk commits the removal and leaves the file', () => {
   const f = fixture();
   git(f.slicetree, 'rm', '-q', '--cached', 'edit.txt');

@@ -134,7 +134,7 @@ function failure(args, result) {
 function stage(dir, named, env) {
   const deleted = named.filter((p) => p.kind === 'deleted');
   const kept = named.filter((p) => p.kind !== 'deleted');
-  for (const [flags, paths] of [[['--force-remove'], deleted], [['--add', '--replace'], kept]]) {
+  for (const [flags, paths] of [[['--force-remove'], deleted], [['--add'], kept]]) {
     if (!paths.length) continue;
     const args = ['update-index', ...flags, '-z', '--stdin'];
     const result = writing(args, dir, { env, input: paths.map((p) => `${p.path}\0`).join('') });
@@ -195,6 +195,9 @@ function verbWipCommit(cwd, root, args, stdin) {
   refuse(named.filter((p) => p.kind === 'credential'), 'a new file whose name marks a credential or key');
   // Git lists a repository inside the worktree as one untracked directory, and would commit none of its files.
   refuse(named.filter((p) => p.path.endsWith('/')), 'a repository of its own');
+  // A file where a directory was, or the reverse, removes the tracked paths it replaces, so the call names those too.
+  const replaces = (p, gone) => p.path.startsWith(`${gone.path}/`) || gone.path.startsWith(`${p.path}/`);
+  refuse(changed.filter((c) => c.kind === 'deleted' && !named.includes(c) && named.some((p) => p.kind !== 'deleted' && replaces(p, c))), 'a named path replaces it, so name it too');
   const { sha, refused, notes } = commitPaths(tree.dir, named, message);
   if (refused) {
     const [reason, ...output] = refused;
