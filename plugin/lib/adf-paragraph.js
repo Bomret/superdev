@@ -68,21 +68,32 @@ function paragraphLines(paragraph) {
   });
 }
 
+// The text nodes of `text`: each span in backticks is a `code` node with that one mark, the rest is unmarked. No node
+// is empty, and a backtick with no partner stays text.
+function inlineNodes(text) {
+  return text.split(/(`[^`]+`)/).flatMap((part, i) => {
+    if (!part) return [];
+    return [i % 2 ? { type: 'text', text: part.slice(1, -1), marks: [{ type: 'code' }] } : { type: 'text', text: part }];
+  });
+}
+
 // Puts the string `insert` in place of the text range `from`..`to` of `paragraph`. A range inside one text node edits
-// that node's string, so it keeps its marks. Every node outside the range stays as it is.
+// that node's string, so it keeps its marks, unless the string holds a code span. Every node outside the range stays as it is.
 function replaceRange(paragraph, from, to, insert) {
   const out = [];
+  const nodes = inlineNodes(insert);
+  const plain = nodes.length === 1 && !isCode(nodes[0]);
   let at = 0;
   let placed = false;
   const place = () => {
-    if (!placed) out.push({ type: 'text', text: insert });
+    if (!placed) out.push(...nodes);
     placed = true;
   };
   for (const node of paragraph.content || []) {
     const start = at;
     const end = start + inlineText(node).length;
     at = end;
-    if (!placed && node.type === 'text' && !isCode(node) && start <= from && to <= end && from < to) {
+    if (plain && !placed && node.type === 'text' && !isCode(node) && start <= from && to <= end && from < to) {
       out.push({ ...node, text: node.text.slice(0, from - start) + insert + node.text.slice(to - start) });
       placed = true;
     } else if (end <= from) {

@@ -98,3 +98,35 @@ test('A checklist line in a code block, or outside the Definition of Done sectio
   assert.ok(headless.ok, 'a body with no such heading matches anywhere: ' + headless.err);
   assert.deepStrictEqual(headless.doc.content[0], code);
 });
+
+// Every text node of a document, in order.
+const textNodes = (n, found = []) => {
+  if (n.type === 'text') found.push(n);
+  for (const child of n.content || []) textNodes(child, found);
+  return found;
+};
+
+test('A note with inline code and a note with an odd number of backticks produce no empty text node and no invalid mark combination.', () => {
+  const line = () => dod(p(text('[ ] the widget renders', 'strong')));
+  const cases = [
+    ['`a.js` shows `b`', [['a.js', ['code']], [' shows '], ['b', ['code']]]],
+    ['ran `npm test` and a stray ` mark', [[' ran '], ['npm test', ['code']], [' and a stray ` mark']]],
+    ['`` empty', []],
+    ['one ` only', []],
+  ];
+  for (const [note, parts] of cases) {
+    const r = tick(line(), 'the widget renders', { note });
+    assert.ok(r.ok, `${note}: ${r.err}`);
+    const nodes = textNodes(r.doc);
+    for (const n of nodes) {
+      assert.notStrictEqual(n.text, '', `${note}: no empty text node`);
+      const marks = (n.marks || []).map((m) => m.type);
+      assert.ok(!marks.includes('code') || marks.every((m) => m === 'code' || m === 'link'), `${note}: ${marks}`);
+    }
+    const joined = nodes.slice(2).map((n) => ((n.marks || []).some((m) => m.type === 'code') ? `\`${n.text}\`` : n.text)).join('');
+    assert.strictEqual(joined, `[x] the widget renders — met: ${note}`.slice('[x] the widget renders'.length), note);
+    const codes = nodes.filter((n) => (n.marks || []).some((m) => m.type === 'code')).map((n) => n.text);
+    const want = parts.filter(([, m]) => m).map(([t]) => t);
+    assert.deepStrictEqual(codes, want, note);
+  }
+});
