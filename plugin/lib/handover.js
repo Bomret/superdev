@@ -7,7 +7,13 @@ const { localRead, refuseKilled } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { gitCall } = require('./push.js');
+const { gitCall, shownRemote, pushTimeoutMs } = require('./push.js');
+const { judgeContainment } = require('./containment.js');
+const { printable } = require('./printable.js');
+
+// Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
+const SOME_PUSHED_EXIT = 5;
+const NONE_PUSHED_EXIT = 3;
 
 function parseArgs(args) {
   const opts = {};
@@ -33,19 +39,56 @@ function localTip(cwd, branch) {
   return line ? line.slice(0, line.indexOf(' ')) : null;
 }
 
+// The remote's tip of `ref` as `{ tip }` (null where the remote holds none) or `{ failed }`, the ended ls-remote. The
+// answer comes from the call's own stdout, which no parallel fetch can replace, as it can FETCH_HEAD.
+function remoteTipOf(cwd, remote, ref) {
+  const listed = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);
+  if (listed.signal != null || listed.status !== 0) return { failed: listed };
+  // ls-remote matches a pattern against the tail of each ref name, so only the exact name counts.
+  const line = listed.stdout.split('\n').find((l) => l.split('\t')[1] === ref);
+  return { tip: line ? line.split('\t')[0] : null };
+}
+
+// One branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
+function handoverBranch(cwd, remote, base, name, local) {
+  const ref = `refs/heads/${name}`;
+  const push = (flags, word) => {
+    const pushed = gitCall(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`], cwd, true);
+    return pushed.status === 0 ? [word] : ['push-failed'];
+  };
+  const { tip, failed } = remoteTipOf(cwd, remote, ref);
+  if (failed) return ['unreachable'];
+  if (tip === null) return push([], 'pushed');
+  if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) {
+    // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
+    const fetched = gitCall(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref], cwd, true);
+    if (fetched.status !== 0) return ['unreachable'];
+  }
+  if (localRead(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
+  const judged = judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  // The lease names the exact tip judged: a remote that moved since rejects the push.
+  if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
+  const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
+  const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
+  return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits];
+}
+
 function verbHandover(cwd, args) {
-  const { root, remote } = parseArgs(args);
+  const { root, remote, base } = parseArgs(args);
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
-  const branches = [branch];
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
-  if (localTip(cwd, integration)) branches.push(integration);
-  for (const name of branches) {
-    const ref = `refs/heads/${name}`;
-    const pushed = gitCall(['push', '-u', '--end-of-options', remote, `${ref}:${ref}`], cwd, true);
-    console.log(`${pushed.status === 0 ? 'pushed' : 'push-failed'} ${name}`);
-    if (pushed.status !== 0) process.exitCode = 3;
+  const names = localTip(cwd, integration) ? [branch, integration] : [branch];
+  let done = 0;
+  for (const name of names) {
+    const local = localTip(cwd, name);
+    const [word, ...details] = local ? handoverBranch(cwd, remote, base, name, local) : ['missing', 'no local branch of that name'];
+    console.log(`${word} ${name}`);
+    for (const line of details) console.log(`  ${line}`);
+    if (word === 'pushed' || word === 'overwritten') done++;
+    else console.log(`  run by hand: git push -u ${shownRemote(remote)} ${name}`);
   }
+  if (done < names.length) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }
 
 module.exports = { verbHandover };

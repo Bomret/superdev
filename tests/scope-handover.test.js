@@ -88,6 +88,62 @@ const tip = (cwd, branch) => {
 };
 const both = [`pushed ${BRANCH}`, `pushed ${INTEGRATION}`];
 
+// A second clone commits on `branch` and pushes it, so the remote holds a commit this repository lacks.
+function foreignCommit(f, branch) {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
+  made.push(other);
+  git(['clone', '-q', f.origin, other], f.repo);
+  identify(other);
+  git(['checkout', '-q', '-b', branch], other);
+  const sha = commit(other, 'foreign.md', 'someone else\n', 'docs: a foreign plan');
+  git(['push', '-q', 'origin', branch], other);
+  return sha;
+}
+
+for (const [refused, pushed] of [[BRANCH, INTEGRATION], [INTEGRATION, BRANCH]]) {
+  test(`#refused-${refused}: a remote tip holding commits this machine lacks is refused and listed, ${pushed} is still pushed, and no overwrite command is shown.`, () => {
+    const f = fixture();
+    const foreign = foreignCommit(f, refused);
+    const r = handover(f);
+    assert.strictEqual(r.status, 5, r.out + r.err);
+    assert.deepStrictEqual(r.lines, [BRANCH, INTEGRATION].map((b) => `${b === refused ? 'refused' : 'pushed'} ${b}`), r.out);
+    assert.strictEqual(tip(f.origin, refused), foreign, 'the remote keeps its tip');
+    assert.strictEqual(tip(f.origin, pushed), tip(f.repo, pushed), 'the other branch landed');
+    assert.match(r.out, /docs: a foreign plan/, 'lists the commit');
+    assert.match(r.out, new RegExp(`run by hand: git push -u origin ${refused}`), r.out);
+    assert.doesNotMatch(r.out, /--force|\+refs/, r.out);
+  });
+}
+
+// A remote copy left by a squash-merged run: base holds its content and the local branch was re-pointed to base.
+test('#contained-remote-tip: a remote tip base already holds is overwritten under a lease, also when this machine first has to fetch it.', () => {
+  const f = fixture();
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
+  made.push(other);
+  git(['clone', '-q', f.origin, other], f.repo);
+  identify(other);
+  git(['checkout', '-q', '-b', BRANCH], other);
+  commit(other, 'foreign.md', 'landed\n', 'docs: landed');
+  git(['push', '-q', 'origin', BRANCH], other);
+  git(['checkout', '-q', 'main'], other);
+  git(['merge', '-q', '--squash', BRANCH], other);
+  git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
+  git(['push', '-q', 'origin', 'main'], other);
+  git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
+});
+
+test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {
+  const f = fixture();
+  git(['branch', '-q', '-D', INTEGRATION], f.repo);
+  git(['tag', `refs/heads/${INTEGRATION}`, 'main'], f.repo);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [`pushed ${BRANCH}`], r.out + r.err);
+});
+
 test('#both-branches: a handover puts both branches on the remote, their new commits too, and an up-to-date branch reads pushed.', () => {
   const f = fixture();
   const first = handover(f);
