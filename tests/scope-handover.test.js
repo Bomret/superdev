@@ -9,9 +9,9 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
-const { scopePath } = require('./scope-setup');
+const { scopePath, writeOperatorConfig } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
-const { spawnDecided } = require('./spawn-verdict');
+const { spawnDecided, boundFromSamples } = require('./spawn-verdict');
 
 const SCOPE = 'push-me';
 const BRANCH = `feat/${SCOPE}`;
@@ -134,6 +134,35 @@ test('#contained-remote-tip: a remote tip base already holds is overwritten unde
   assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
   assert.strictEqual(r.status, 0);
   assert.strictEqual(tip(f.origin, BRANCH), tip(f.repo, BRANCH));
+});
+
+// The bound is taken from this run: ten times the slowest of three healthy remote listings, never below 1000 ms.
+const measuredBound = (f) => boundFromSamples(() => git(['ls-remote', 'origin'], f.repo));
+
+test('#one-bound: against an unresponsive remote the first call spends the one bound, and each branch not reached is named.', () => {
+  const f = fixture();
+  const bound = measuredBound(f);
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: bound } });
+  git(['config', 'remote.origin.uploadpack', 'exec sleep 900;'], f.repo);
+  const r = handover(f);
+  assert.strictEqual(r.status, 3, r.out + r.err);
+  assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out);
+  assert.match(r.out, new RegExp(`bound of ${bound} ms \\(code-host\\.pushTimeoutMs`), r.out);
+  for (const branch of [BRANCH, INTEGRATION]) assert.match(r.out, new RegExp(`run by hand: git push -u origin ${branch}`), r.out);
+});
+
+test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-out, and the next branch is not attempted.', () => {
+  const f = fixture();
+  foreignCommit(f, BRANCH);
+  // A git on PATH whose fetch of base never answers; every other call reaches the real git.
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = main ]; then exec sleep 900; fi; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
+  const r = handover(f, { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, INTEGRATION), null);
 });
 
 test('#tag-namesake: a tag spelled like the integration branch is no branch, so only the scope branch is pushed.', () => {

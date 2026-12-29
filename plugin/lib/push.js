@@ -52,10 +52,10 @@ function remoteRejection(result, remote) {
 }
 
 // Every git call: no credential prompt, and the C locale, so the stderr the outcome is read from is git's own
-// English text.
-function gitCall(args, cwd, network) {
+// English text. `timeoutMs` replaces the bound of a network call, for `handover.js`, whose calls share one bound.
+function gitCall(args, cwd, network, timeoutMs) {
   const opts = { env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] };
-  if (network) Object.assign(opts, { timeout: pushTimeoutMs(cwd), killSignal: 'SIGKILL' });
+  if (network) Object.assign(opts, { timeout: timeoutMs ?? pushTimeoutMs(cwd), killSignal: 'SIGKILL' });
   return gitSpawn(args, cwd, opts);
 }
 

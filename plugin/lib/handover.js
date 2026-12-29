@@ -7,7 +7,7 @@ const { localRead, refuseKilled } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { gitCall, shownRemote, pushTimeoutMs } = require('./push.js');
+const { gitCall, shownRemote, boundEnded, pushTimeoutMs } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 
@@ -39,35 +39,63 @@ function localTip(cwd, branch) {
   return line ? line.slice(0, line.indexOf(' ')) : null;
 }
 
-// The remote's tip of `ref` as `{ tip }` (null where the remote holds none) or `{ failed }`, the ended ls-remote. The
-// answer comes from the call's own stdout, which no parallel fetch can replace, as it can FETCH_HEAD.
-function remoteTipOf(cwd, remote, ref) {
-  const listed = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);
-  if (listed.signal != null || listed.status !== 0) return { failed: listed };
-  // ls-remote matches a pattern against the tail of each ref name, so only the exact name counts.
-  const line = listed.stdout.split('\n').find((l) => l.split('\t')[1] === ref);
-  return { tip: line ? line.split('\t')[0] : null };
+// The one time bound every network call of a handover shares (`code-host.pushTimeoutMs`). `left` is what remains of it,
+// 0 once it is spent. A call the bound ended spends it, whatever the clock then reads.
+function sharedBound(cwd) {
+  const end = Date.now() + pushTimeoutMs(cwd);
+  let spent = false;
+  const left = () => (spent ? 0 : Math.max(0, end - Date.now()));
+  const ended = () => { spent = true; };
+  // A git network call under what remains, or null where nothing remains and it did not start.
+  const call = (args) => {
+    const ms = left();
+    if (!ms) return null;
+    const result = gitCall(args, cwd, true, ms);
+    if (result.signal != null) ended();
+    return result;
+  };
+  return { left, ended, call };
+}
+
+const NOT_ATTEMPTED = ['not-attempted', 'the time all pushes of this handover share was spent'];
+
+// The outcome of a network call that did not succeed: `call` is null where it never started.
+function networkFailure(cwd, call) {
+  if (call === null) return NOT_ATTEMPTED;
+  if (call.signal != null) return ['timed-out', `a network call was ${boundEnded(cwd, call.signal)}`];
+  return ['unreachable'];
 }
 
 // One branch by the push mode of `scope.js push` (ADR 0167, INV-0169), as `[outcome, ...details]`.
-function handoverBranch(cwd, remote, base, name, local) {
+function handoverBranch(cwd, bound, remote, base, name, local) {
   const ref = `refs/heads/${name}`;
   const push = (flags, word) => {
-    const pushed = gitCall(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`], cwd, true);
+    const pushed = bound.call(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`]);
+    if (pushed === null || pushed.signal != null) return networkFailure(cwd, pushed);
     return pushed.status === 0 ? [word] : ['push-failed'];
   };
-  const { tip, failed } = remoteTipOf(cwd, remote, ref);
-  if (failed) return ['unreachable'];
-  if (tip === null) return push([], 'pushed');
+  // The remote's tip comes from the call's own stdout, which no parallel fetch can replace, as it can FETCH_HEAD.
+  const listed = bound.call(['ls-remote', '--end-of-options', remote, ref]);
+  if (listed === null || listed.status !== 0) return networkFailure(cwd, listed);
+  // ls-remote matches a pattern against the tail of each ref name, so only the exact name counts.
+  const line = listed.stdout.split('\n').find((l) => l.split('\t')[1] === ref);
+  if (!line) return push([], 'pushed');
+  const tip = line.split('\t')[0];
   if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) {
     // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
-    const fetched = gitCall(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref], cwd, true);
-    if (fetched.status !== 0) return ['unreachable'];
+    const fetched = bound.call(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
+    if (fetched === null || fetched.status !== 0) return networkFailure(cwd, fetched);
   }
   if (localRead(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
-  const judged = judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  // With nothing left of the bound the local base alone judges, and no refetch runs.
+  const ms = bound.left();
+  const judged = judgeContainment(cwd, base, tip, ms ? remote : null, { fetchTimeoutMs: ms });
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
+  if (!ms) return NOT_ATTEMPTED;
+  // A refetch of base that failed or was ended leaves no refusal this verb made (INV-0009).
+  if (judged.refetch && judged.refetch.signal != null) bound.ended();
+  if (judged.refetch && judged.refetch.status !== 0) return networkFailure(cwd, judged.refetch);
   const ahead = localRead(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
   const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
   return ['refused', `the remote branch at ${tip} carries commits base ${base} does not hold:`, ...commits];
@@ -79,10 +107,11 @@ function verbHandover(cwd, args) {
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
   const names = localTip(cwd, integration) ? [branch, integration] : [branch];
+  const bound = sharedBound(cwd);
   let done = 0;
   for (const name of names) {
     const local = localTip(cwd, name);
-    const [word, ...details] = local ? handoverBranch(cwd, remote, base, name, local) : ['missing', 'no local branch of that name'];
+    const [word, ...details] = local ? handoverBranch(cwd, bound, remote, base, name, local) : ['missing', 'no local branch of that name'];
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
     if (word === 'pushed' || word === 'overwritten') done++;
