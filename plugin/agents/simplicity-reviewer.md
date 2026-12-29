@@ -3,6 +3,7 @@ name: simplicity-reviewer
 description: Over-engineering reviewer. Reviews the diff it is handed for unnecessary complexity only. Read-only; dispatched by /superdev:review.
 tools: Read, Grep, Bash, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms
@@ -16,6 +17,8 @@ Applies to every dispatch. You review the diff the controller hands you for unne
 ## The lens
 
 Applies to every dispatch. Read `${CLAUDE_PLUGIN_ROOT}/references/simplicity-lens.md` and apply it to the range the controller hands you. It owns the lens's scope, judge discipline, what stays, the finding format, and the scoring line.
+
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) stands directly above the scoring line, or above `Lean already. Ship.`
 
 ## Review economically
 

@@ -4,6 +4,8 @@
 
 **Supersedes:** [ADR 0245](0245-the-run-trace-hook-holds-the-model-guard.md)
 
+**Amended by:** [ADR 0357](0357-a-dispatcher-sizes-model-and-effort-by-one-rule.md)
+
 ## Context
 
 A model guard in `hooks/run-trace.js` denied a dispatch to a superdev agent that set no `model`, on the premise that

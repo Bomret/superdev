@@ -227,6 +227,22 @@ test('INV-0255: no `.js` file under plugin/ reads a Bash call\'s `tool_input.com
   }
 });
 
+// The scan takes a directory, so the fixture is a temporary one outside plugin/.
+test('Every shipped agent definition carries `effort: medium` beside its `model` (ADR 0357).', () => {
+  const offDefault = (dir) => fs.readdirSync(dir).filter((n) => n.endsWith('.md'))
+    .filter((n) => !/^model: .+\neffort: medium$/m.test(fs.readFileSync(path.join(dir, n), 'utf8').split(/^---$/m)[1]))
+    .sort();
+  assert.deepStrictEqual(offDefault(path.join(plugin, 'agents')), [], 'every agent runs at the default effort');
+  const T = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-effort-'));
+  made.push(T);
+  const agent = (name, effort) => fs.writeFileSync(path.join(T, name), `---\nname: x\nmodel: opus\n${effort}---\n\neffort: medium\n`);
+  agent('default.md', 'effort: medium\n');
+  agent('high.md', 'effort: high\n');
+  agent('inherit.md', 'effort: inherit\n');
+  agent('none.md', '');
+  assert.deepStrictEqual(offDefault(T), ['high.md', 'inherit.md', 'none.md'], 'a missing, other, or inherited effort is found');
+});
+
 // ADR 0333: a chain command is a thin entry that dispatches its step agent, and the agent's body ends on a step marker.
 test('verify-ship and wrap-up each run as a step agent: the skill dispatches superdev:<step>-step through step-dispatch.md, and the agent body carries the marker contract.', () => {
   for (const step of ['verify-ship', 'wrap-up']) {
@@ -235,7 +251,7 @@ test('verify-ship and wrap-up each run as a step agent: the skill dispatches sup
     assert.ok(skill.includes(`superdev:${step}-step`), `${step} skill names its agent`);
     assert.ok(skill.split('\n').length < 80, `${step} skill is a thin entry`);
     const agent = fs.readFileSync(path.join(plugin, 'agents', `${step}-step.md`), 'utf8');
-    assert.match(agent, new RegExp(`^---\\nname: ${step}-step\\ndescription: .+\\ntools: Read, Edit, Write, Bash, Grep, Glob\\nmodel: inherit\\n---`), `${step}-step frontmatter`);
+    assert.match(agent, new RegExp(`^---\\nname: ${step}-step\\ndescription: .+\\ntools: Read, Edit, Write, Bash, Grep, Glob\\nmodel: inherit\\neffort: medium\\n---`), `${step}-step frontmatter`);
     assert.ok(!agent.includes('### No `Agent` tool'), `${step}-step dispatches no worker, so it carries no depth check`);
     assert.ok(agent.includes('Refresh `<run-root>/run.lock` per'), `${step}-step refreshes the run lock as an act`);
     assert.ok(agent.includes('A conducted run first runs `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block'), `${step}-step blocks its step before a conducted question`);

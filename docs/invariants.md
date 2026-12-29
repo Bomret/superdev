@@ -2118,3 +2118,21 @@ Statement: A run's trace, its reports, and its Output tails stay in the local ru
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
 Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+
+### INV-0282
+
+Class: architecture
+Concepts: Dispatch sizing, Dispatch prose
+Statement: One reference states how a dispatcher sizes the model and the effort of a dispatch. Every place that dispatches a superdev agent cites it and states no sizing rule of its own, and no shipped prose maps work to a model or an effort in a table (ADR 0357).
+Breaks: silently
+Check: none — dispatch prose an agent follows at runtime; final-reviewer's invariant compliance judges it
+Paths: plugin/skills/**, plugin/references/**, plugin/agents/**
+
+### INV-0283
+
+Class: safety
+Concepts: Dispatch sizing, Reviewed tip
+Statement: No dispatch of `final-reviewer` passes a model or an effort below that agent's default. Its clean verdict is recorded as the reviewed tip, so a defect a weakened review misses is not read again (ADR 0357, ADR 0273).
+Breaks: silently
+Check: none — the dispatcher picks the size at runtime; final-reviewer's invariant compliance judges the prose that states the floor
+Paths: plugin/skills/**, plugin/references/**, plugin/agents/**

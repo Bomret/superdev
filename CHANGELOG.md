@@ -1,3 +1,10 @@
+# [0.149.0](https://github.com/Bomret/superdev/compare/v0.148.0...v0.149.0) (2026-12-29)
+
+
+### Features
+
+* **dispatch-sizing:** size every agent's model and effort to its work ([#1182](https://github.com/Bomret/superdev/issues/1182)) ([2d8a04c](https://github.com/Bomret/superdev/commit/2d8a04cadb05d0446fbfc3c41698903f1f6b3540)), closes [#1183](https://github.com/Bomret/superdev/issues/1183) [#1184](https://github.com/Bomret/superdev/issues/1184)
+
 # [0.148.0](https://github.com/Bomret/superdev/compare/v0.147.1...v0.148.0) (2026-12-29)
 
 

@@ -49,7 +49,7 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/publish-kb.js" [--scope <slug>]
 - **`--allow-unmerged` confirmed** by an unambiguous yes (`question-form.md`'s **An acting question**) → re-invoke the same command with `--allow-unmerged` added.
 - **Declined**, or any other reply → publish nothing, delete nothing, and report that.
 
-**A stale scope.** Applies when the refusal ends with `nothing published, every page kept (pass --allow-stale to publish anyway)` and opens with `<ref> holds <n> commits past the merge stamp` (`1 commit past` for one commit) or with `could not check`. The script keeps every page staged. Dispatch `superdev:doc-reader` as a **publish-time dispatch**, handing it:
+**A stale scope.** Applies when the refusal ends with `nothing published, every page kept (pass --allow-stale to publish anyway)` and opens with `<ref> holds <n> commits past the merge stamp` (`1 commit past` for one commit) or with `could not check`. The script keeps every page staged. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`, and dispatch `superdev:doc-reader`, sized by it, as a **publish-time dispatch**, handing it:
 
 - the staged page paths of the scope: every `.md` file under `.superdev/kb-pending/<scope>/` in the main working tree whose frontmatter `action` is not `delete`
 - the base ref, `refs/remotes/<remote>/<base>` where a remote is configured and `refs/heads/<base>` otherwise, with the values §1 read

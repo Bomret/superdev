@@ -3,6 +3,7 @@ name: submit-pr-step
 description: Submit-pr step. Runs `/superdev:submit-pr` on a live scope run in a fresh context: the stage gate, the pull request, and the ship question, ending on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
 tools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage
 model: inherit
+effort: medium
 ---
 
 ## Every dispatch

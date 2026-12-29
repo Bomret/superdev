@@ -138,6 +138,8 @@ Review a change end to end. §1 decides the mode before any dispatch.
 
 **The dispatch.** Applies to every review. Dispatch both reviewers in parallel. Scale the dispatch by the skip rules below.
 
+**The size of a dispatch.** Applies before every reviewer and implementer dispatch of an ad-hoc review, the inline fix's and its fresh re-reviewer included. Read `${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md` once per run, and again after a compaction or a resume, and size the dispatch by it.
+
 **The `final-reviewer` dispatch.** Applies to every dispatch of `superdev:final-reviewer`. Its `### What the dispatch hands you` owns each input's handling. This dispatch restates none of it. A scope review's inputs take the shapes of `## 2. Review` in `${CLAUDE_PLUGIN_ROOT}/references/review-scope-mode.md`.
 
 - **Summary**: one line of what changed, derived from the diff unless the trailing description supplied one.
@@ -206,6 +208,7 @@ Test run: [pass | fail | not run | denied — degraded pass]
 Correctness: [ready | not ready]. Simplicity: [N cuts warranted, M declined | Lean already | not dispatched — <reason>].
 Ready to merge? [Yes | No | With fixes]
 Reasoning: [1–2 sentences]
+[each size note of `dispatch-sizing.md`'s `## The note`, one per line; omit when there is none]
 Unread: [none | <path>, … | not reported | not run — <reason>]
 ```
 

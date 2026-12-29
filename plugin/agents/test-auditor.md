@@ -3,6 +3,7 @@ name: test-auditor
 description: Test-cost auditor. Prices a whole test tree against a duration table and reports what it costs more than it proves. Read-only; dispatched by a test audit.
 tools: Read, Grep, Bash, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms
@@ -66,6 +67,7 @@ One finding per line:
 - `<duration>` is the measured time from the table, or `unmeasured`.
 - The last slot holds the lighter form or the covering test's location. A finding with neither is an observation: drop it.
 - A `dead test` finding states a fact. Each of the other four categories is a labelled judgment: open its what-it-proves slot with `possible:`. Phrase none as a violation, a requirement, or a change that must be made.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) follows the findings.
 
 End every report with exactly one `Unread:` line, its last line (`CONTEXT.md` → **Unread line**):
 

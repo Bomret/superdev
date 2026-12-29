@@ -178,7 +178,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    - **DONE** → go on.
    - **DONE_WITH_CONCERNS** → address real concerns first.
    - **NEEDS_CONTEXT** → provide it and re-dispatch.
-   - **BLOCKED** → assess: more context, a stronger model, a split slice, or escalation to the human. Move the slice
+   - **BLOCKED** → assess: more context, a larger size, a split slice, or escalation to the human. Move the slice
      → `blocked` while it is stuck. **`--unattended` → block** once the cheap remedies are spent, per `scope-mode.md`'s
      `## Unattended`; **`--conducted` → relayed stop** then, per its `## Conducted`.
 
@@ -267,7 +267,7 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    `${CLAUDE_PLUGIN_ROOT}/references/merge-conflicts.md`. With no `MERGE_HEAD` set, follow its **A failed merge with no
    `MERGE_HEAD`**. With `MERGE_HEAD` set, apply its **A refusal is no conflict** test first. Resolve a conflict yourself
    as it states, which includes concluding, aborting, and escalating, and handle a refusal by its **A refused merge**.
-   Dispatch a fix subagent only where a conflict needs real code work.
+   Dispatch a `superdev:implementer` fix only where a conflict needs real code work.
 
    **A slice merge runs no suite.** Applies to every slice merge, clean or concluded with `merge --continue`. Go
    straight on to the next dispatch or merge. A break red evidence names goes to the scope review's fix loop.

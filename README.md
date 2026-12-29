@@ -406,7 +406,8 @@ Next: /superdev:afk
 
 superdev runs on macOS, Linux, WSL, and native Windows with Git Bash. Install these prerequisites first:
 
-- [Claude Code](https://code.claude.com/docs/en/setup).
+- [Claude Code](https://code.claude.com/docs/en/setup). From version 2.1.292 on, superdev can also set the effort level of
+  each agent it starts, to fit the work. On an older version superdev works without that.
 - [Node.js](https://nodejs.org/en/download), with `node` on PATH. Claude Code does not install it, and superdev's
   hooks and scripts run on it. Use a current LTS release.
 - [Git](https://git-scm.com/install/), with `git` on PATH. On native Windows, install

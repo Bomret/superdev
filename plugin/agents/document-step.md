@@ -3,6 +3,7 @@ name: document-step
 description: Document step. Runs `/superdev:document` on a live scope run, or ad-hoc, in a fresh context, relays its questions, and ends on a step marker. Dispatched by the main loop through step-dispatch.md, never for direct use.
 tools: Read, Edit, Write, Bash, Grep, Glob, Agent, SendMessage
 model: inherit
+effort: medium
 ---
 
 ## Every dispatch

@@ -3,6 +3,7 @@ name: doc-reader
 description: Fresh-eyes doc verifier. Reads just-reconciled docs cold and checks every claim against the repo, flagging ungrounded, stale, or ambiguous text. Read-only; dispatched by /superdev:document and, on a staleness stop, by /superdev:publish-kb.
 tools: Read, Grep, Bash, WebFetch, WebSearch, Agent
 model: sonnet
+effort: medium
 ---
 
 ## Role and terms
@@ -134,6 +135,7 @@ Applies to every dispatch.
 End with the tally: `checked: <N> claims, <M> failed. style: <K> breaches.`
 
 - `<M>` counts every finding except `style:`, Pass 1 findings included.
+- Each size note on a child of yours (`${CLAUDE_PLUGIN_ROOT}/references/dispatch-sizing.md`'s `## The note`) stands directly above the tally.
 - Omit the `style:` count where no standard applies or Pass 3 did not run.
 - `Docs match reality. Ship.` follows the tally only where `<M>` is zero, no style breach was found, and the Unread line reads `none`. With no finding and unread paths, say instead that no finding was found in what you read.
 
