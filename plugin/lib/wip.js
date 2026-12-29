@@ -88,8 +88,9 @@ function changes(dir) {
 }
 
 // What git leaves in a worktree's git directory while an operation is unfinished. A rebase also detaches HEAD, so it is named
-// before the branch is judged.
-const OPERATIONS = [['MERGE_HEAD', 'merge'], ['rebase-merge', 'rebase'], ['rebase-apply', 'rebase'], ['CHERRY_PICK_HEAD', 'cherry-pick'], ['REVERT_HEAD', 'revert']];
+// before the branch is judged. `sequencer/todo` alone is a cherry-pick or revert of several commits, one of them concluded by
+// `git commit`, which removes the HEAD file and keeps the rest of the sequence.
+const OPERATIONS = [['MERGE_HEAD', 'merge'], ['rebase-merge', 'rebase'], ['rebase-apply', 'rebase'], ['CHERRY_PICK_HEAD', 'cherry-pick'], ['REVERT_HEAD', 'revert'], ['sequencer/todo', 'cherry-pick or revert']];
 
 // The worktree's changed paths and why it can take no commit, as `{ paths, reason }`, `reason` null where it can. A read that
 // gave no answer is a reason of this worktree alone, so the others are still judged.

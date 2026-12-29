@@ -91,10 +91,12 @@ const blocked = [
   ['an unfinished merge', { op: ['merge', 'rival'] }, 'an unfinished merge'],
   ['an unfinished cherry-pick', { op: ['cherry-pick', 'rival'] }, 'an unfinished cherry-pick'],
   ['an unfinished revert', { op: ['revert', 'HEAD~1'] }, 'an unfinished revert'],
+  ['a cherry-pick of several commits with one concluded by a commit', { op: ['cherry-pick', 'rival', 'main'], conclude: true }, 'an unfinished cherry-pick or revert'],
+  ['a revert of several commits with one concluded by a commit', { op: ['revert', 'HEAD~1', 'HEAD'], conclude: true }, 'an unfinished cherry-pick or revert'],
   ['an unfinished rebase', { op: ['rebase', 'rival'] }, 'an unfinished rebase'],
   ['a conflict no operation records', { op: ['merge', '--squash', 'rival'] }, 'unmerged paths'],
 ];
-for (const [name, { detach, on, op }, reason] of blocked) {
+for (const [name, { detach, on, op, conclude }, reason] of blocked) {
   test(`${name} gets no commit and is named with the reason`, () => {
     const f = fixture();
     const t = f.slicetree;
@@ -110,6 +112,10 @@ for (const [name, { detach, on, op }, reason] of blocked) {
         git(t, 'commit', '-qam', 'ours');
       }
       spawnSync('git', op, { cwd: t, stdio: 'ignore' });
+      if (conclude) {
+        write(t, 'edit.txt', 'resolved\n');
+        git(t, 'commit', '-qam', 'resolved');
+      }
     }
     write(t, 'new.js');
     const before = [head(t), ...status(t)];
