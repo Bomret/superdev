@@ -15,7 +15,7 @@ const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, gitOwnText } = require('./push.js');
+const { gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { printable } = require('./printable.js');
 
@@ -77,25 +77,31 @@ function networkFailure(cwd, call) {
 // Git's own words for a remote it could not talk to.
 const UNREACHABLE_RE = /^fatal: (unable to access|Could not read from remote repository)|does not appear to be a git repository/m;
 
-// Whether this checkout runs a pre-push hook, `core.hooksPath` included. A relative path is read from the top level.
+// Whether this checkout runs a pre-push hook, `core.hooksPath` included. Git prints a relative path from `cwd`.
 function hasPrePushHook(cwd) {
-  const top = localRead(['rev-parse', '--show-toplevel'], cwd);
   const at = localRead(['rev-parse', '--git-path', 'hooks/pre-push'], cwd);
-  if (top.status !== 0 || at.status !== 0) return false;
-  return fs.existsSync(path.resolve(drivePath(top.stdout.trim()), drivePath(at.stdout.trim())));
+  if (at.status !== 0) return false;
+  return fs.existsSync(path.resolve(cwd, drivePath(at.stdout.trim())));
 }
+
+const MOVED = ['push-failed', 'the remote branch moved since it was read'];
+
+// Git's status line for a push it refused itself because the remote tip, a commit this machine holds, is no ancestor.
+const NON_FAST_FORWARD_RE = /^[ \t]*! \[rejected\].*\(non-fast-forward\)/;
 
 // The outcome of a push git answered with a failure. No line of git's or a hook's stderr is quoted but the remote's own
 // rejection line, so no output shows a remote URL or a token (INV-0216). A hook that refuses leaves git no status line,
-// only its closing `failed to push some refs`.
+// only its closing `failed to push some refs`. That case is judged first: the hook's own output is part of stderr and
+// may read like a credential failure or an unreachable remote.
 function pushFailure(cwd, remote, pushed) {
+  const status = statusLine(pushed.stderr);
+  const own = gitOwnText(pushed.stderr);
+  if (status === null && /^error: failed to push some refs/m.test(own) && hasPrePushHook(cwd)) return ['hook-refused', 'the local pre-push hook refused the push'];
   const rejected = remoteRejection(pushed, remote);
   if (rejected) return ['remote-rejected', rejected];
-  if (leaseRejected(pushed.stderr)) return ['push-failed', 'the remote branch moved since it was read'];
-  const own = gitOwnText(pushed.stderr);
+  if (leaseRejected(pushed.stderr) || NON_FAST_FORWARD_RE.test(status || '')) return MOVED;
   if (CREDENTIAL_RE.test(own)) return ['credential-rejected'];
   if (UNREACHABLE_RE.test(own)) return ['unreachable'];
-  if (/^error: failed to push some refs/m.test(own) && hasPrePushHook(cwd)) return ['hook-refused', 'the local pre-push hook refused the push'];
   return ['push-failed', `git exited ${pushed.status}`];
 }
 
@@ -149,7 +155,7 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
     // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
     const fetched = bound.call(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
     if (fetched === null || fetched.status !== 0) return networkFailure(cwd, fetched);
-    if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) return ['push-failed', 'the remote branch moved since it was read'];
+    if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) return MOVED;
   }
   if (localRead(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
   // With nothing left of the bound the local base alone judges, and no refetch runs.

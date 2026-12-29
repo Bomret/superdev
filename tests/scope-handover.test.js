@@ -74,10 +74,10 @@ function fixture({ stage = 'implementing', branch = BRANCH, doc = null } = {}) {
   return { copy, repo, origin, root };
 }
 
-function handover(f, { remote = 'origin', base = 'main', env = {} } = {}) {
+function handover(f, { remote = 'origin', base = 'main', env = {}, cwd = f.repo } = {}) {
   const args = [scopePath, 'handover', '--root', f.root, '--base', base];
   if (remote !== null) args.push('--remote', remote);
-  const r = spawnDecided(process.execPath, args, { cwd: f.repo, encoding: 'utf8', env: { ...process.env, ...env } }, 'scope.js handover');
+  const r = spawnDecided(process.execPath, args, { cwd, encoding: 'utf8', env: { ...process.env, ...env } }, 'scope.js handover');
   // One line per branch starts at the margin; every detail line is indented.
   return { status: r.status, out: r.stdout, err: r.stderr, lines: r.stdout.split('\n').filter((l) => l && !l.startsWith(' ')) };
 }
@@ -88,22 +88,33 @@ const tip = (cwd, branch) => {
 };
 const both = [`pushed ${BRANCH}`, `pushed ${INTEGRATION}`];
 
-// A second clone commits on `branch` and pushes it, so the remote holds a commit this repository lacks.
+// A git on PATH that runs `body` first and then the real git, which `$real` names; the env that puts it there.
+function gitShim(f, body) {
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  fs.mkdirSync(bin);
+  hook(path.join(bin, 'git'), `real='${realGit}'\n${body}\nexec "$real" "$@"`);
+  return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
+}
+
+const hook = (file, body) => fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+
+// A second clone commits on `branch` and pushes it, so the remote holds a commit this repository lacks. Returns the clone.
 function foreignCommit(f, branch) {
   const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
   made.push(other);
   git(['clone', '-q', f.origin, other], f.repo);
   identify(other);
   git(['checkout', '-q', '-b', branch], other);
-  const sha = commit(other, 'foreign.md', 'someone else\n', 'docs: a foreign plan');
+  commit(other, 'foreign.md', 'someone else\n', 'docs: a foreign plan');
   git(['push', '-q', 'origin', branch], other);
-  return sha;
+  return other;
 }
 
 for (const [refused, pushed] of [[BRANCH, INTEGRATION], [INTEGRATION, BRANCH]]) {
   test(`#refused-${refused}: a remote tip holding commits this machine lacks is refused and listed, ${pushed} is still pushed, and no overwrite command is shown.`, () => {
     const f = fixture();
-    const foreign = foreignCommit(f, refused);
+    const foreign = tip(foreignCommit(f, refused), refused);
     const r = handover(f);
     assert.strictEqual(r.status, 5, r.out + r.err);
     assert.deepStrictEqual(r.lines, [BRANCH, INTEGRATION].map((b) => `${b === refused ? 'refused' : 'pushed'} ${b}`), r.out);
@@ -118,13 +129,7 @@ for (const [refused, pushed] of [[BRANCH, INTEGRATION], [INTEGRATION, BRANCH]]) 
 // A remote copy left by a squash-merged run: base holds its content and the local branch was re-pointed to base.
 test('#contained-remote-tip: a remote tip base already holds is overwritten under a lease, also when this machine first has to fetch it.', () => {
   const f = fixture();
-  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
-  made.push(other);
-  git(['clone', '-q', f.origin, other], f.repo);
-  identify(other);
-  git(['checkout', '-q', '-b', BRANCH], other);
-  commit(other, 'foreign.md', 'landed\n', 'docs: landed');
-  git(['push', '-q', 'origin', BRANCH], other);
+  const other = foreignCommit(f, BRANCH);
   git(['checkout', '-q', 'main'], other);
   git(['merge', '-q', '--squash', BRANCH], other);
   git(['commit', '-q', '-m', 'feat: squashed (#1)'], other);
@@ -154,13 +159,10 @@ test('#one-bound: against an unresponsive remote the first call spends the one b
 test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-out, and the next branch is not attempted.', () => {
   const f = fixture();
   foreignCommit(f, BRANCH);
-  // A git on PATH whose fetch of base never answers; every other call reaches the real git.
-  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-  const bin = path.join(f.copy, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = main ]; then exec sleep 900; fi; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  // A git whose fetch of base never answers.
+  const env = gitShim(f, 'if [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = main ]; then exec sleep 900; fi; fi');
   writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
-  const r = handover(f, { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  const r = handover(f, { env });
   assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out + r.err);
   assert.strictEqual(tip(f.origin, INTEGRATION), null);
 });
@@ -168,22 +170,15 @@ test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-ou
 // Each way a handover fails to reach or move a branch has a word of its own, and no output shows the remote's URL or a
 // token. `set` breaks the fixture; `opts` are handover's.
 const REMOTE_DOC = (value) => `# Code management\n\n- **Remote**: \`${value}\` (test).\n`;
-const hook = (file, body) => fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
-// A git on PATH whose ls-remote answers the way a host rejecting the credential does.
-const credentialGit = (f) => {
-  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-  const bin = path.join(f.copy, 'bin');
-  fs.mkdirSync(bin);
-  hook(path.join(bin, 'git'), `if [ "$1" = ls-remote ]; then echo "fatal: Authentication failed for 'https://user:SECRET@example.invalid/r.git/'" >&2; exit 128; fi\nexec '${realGit}' "$@"`);
-  return { PATH: `${bin}${path.delimiter}${process.env.PATH}` };
-};
+// A shim line that makes `git <verb>` fail the way a host rejecting the credential does.
+const rejectedCredential = (verb) => `if [ "$1" = ${verb} ]; then echo "fatal: Authentication failed for 'https://user:SECRET@example.invalid/r.git/'" >&2; exit 128; fi`;
 const FAILURES = [
   ['no-remote-value', { doc: '# Code management\n' }, () => ({ remote: null })],
   ['config-unreadable', {}, (f) => (fs.mkdirSync(path.join(f.repo, 'docs', 'agents', 'code-management.md'), { recursive: true }), { remote: null })],
   ['unknown-remote', { doc: REMOTE_DOC('https://user:SECRET@example.invalid/r.git') }, () => ({ remote: null })],
   ['unknown-remote', {}, () => ({ remote: 'upstream' })],
   ['unreachable', {}, (f) => (git(['remote', 'set-url', 'origin', 'https://user:SECRET@127.0.0.1:1/r.git'], f.repo), {})],
-  ['credential-rejected', {}, (f) => ({ env: credentialGit(f) })],
+  ['credential-rejected', {}, (f) => ({ env: gitShim(f, rejectedCredential('ls-remote')) })],
   ['remote-rejected', {}, (f) => (hook(path.join(f.origin, 'hooks', 'pre-receive'), 'echo "branch is protected" >&2\nexit 1'), {})],
   ['hook-refused', {}, (f) => (hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), 'echo "no" >&2\nexit 1'), {})],
   ['hook-refused', {}, (f) => {
@@ -208,6 +203,40 @@ FAILURES.forEach(([word, make, set], i) => {
     assert.ok(!r.out.includes(f.origin), `no remote path: ${r.out}`);
   });
 });
+
+test('#hook-output: a hook refusal reads hook-refused, whatever the hook itself prints.', () => {
+  const f = fixture();
+  hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), 'echo "curl: returned error: 401" >&2\necho "fatal: unable to access \'https://example.invalid/\'" >&2\nexit 1');
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [`hook-refused ${BRANCH}`, `hook-refused ${INTEGRATION}`], r.out + r.err);
+});
+
+test('#moved-before-push: a push git itself rejects reads as a moved remote branch, also with a pre-push hook that passed.', () => {
+  const f = fixture();
+  hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), 'exit 0');
+  git(['checkout', '-q', '-b', 'ahead', BRANCH], f.repo);
+  const ahead = commit(f.repo, 'ahead.md', 'ahead\n', 'docs: ahead');
+  git(['checkout', '-q', 'main'], f.repo);
+  // The remote moves to a commit this machine holds, between the listing and the push of the scope branch.
+  const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *${BRANCH}*) "$real" push -q origin ${ahead}:refs/heads/${BRANCH};; esac; fi`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [`push-failed ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+  assert.match(r.out, /the remote branch moved since it was read/, r.out);
+});
+
+for (const [kind, hooksDir] of [['default', '.git/hooks'], ['configured', 'my-hooks']]) {
+  test(`#hook-from-subdirectory-${kind}: a refusal of the ${kind} pre-push hook reads hook-refused from a subdirectory too.`, () => {
+    const f = fixture();
+    const dir = path.join(f.repo, hooksDir);
+    fs.mkdirSync(dir, { recursive: true });
+    hook(path.join(dir, 'pre-push'), 'exit 1');
+    if (kind === 'configured') git(['config', 'core.hooksPath', hooksDir], f.repo);
+    const sub = path.join(f.repo, 'sub');
+    fs.mkdirSync(sub);
+    const r = handover(f, { cwd: sub });
+    assert.deepStrictEqual(r.lines, [`hook-refused ${BRANCH}`, `hook-refused ${INTEGRATION}`], r.out + r.err);
+  });
+}
 
 test('#remote-value: with no --remote the Remote: value of the code-management document names the remote.', () => {
   const f = fixture({ doc: REMOTE_DOC('origin') });
@@ -262,12 +291,8 @@ test('#push-flags: no push skips a hook or forces without naming the tip it repl
   git(['commit', '-q', '-m', 'feat: squashed (#1)'], f.repo);
   git(['push', '-q', 'origin', 'main'], f.repo);
   git(['branch', '-q', '-f', BRANCH, 'main'], f.repo);
-  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
-  const bin = path.join(f.copy, 'bin');
   const log = path.join(f.copy, 'argv.log');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then echo "$@" >> '${log}'; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
-  const r = handover(f, { env: { PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  const r = handover(f, { env: gitShim(f, `if [ "$1" = push ]; then echo "$@" >> '${log}'; fi`) });
   assert.deepStrictEqual(r.lines, [`overwritten ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
   const pushes = fs.readFileSync(log, 'utf8').trim().split('\n').map((l) => l.split(' '));
   assert.strictEqual(pushes.length, 2);
