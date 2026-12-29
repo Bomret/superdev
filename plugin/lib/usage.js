@@ -30,7 +30,7 @@ function usage() {
     '  deferred add <text>   --root <run-root>',
     '  deferred resolve <text>   --root <run-root>',
     '  related add <text>|-   --root <run-root>   a related defect awaiting the scope review; `-` reads the text on stdin (ADR 0325)',
-    '  related resolve <text>|-   --root <run-root>   removes every bullet reading exactly <text>; while one stands, stage set refuses reviewed through submitted',
+    '  related resolve <text>|-   --root <run-root>   removes every bullet reading exactly <text>, given as stored or with the local paths it was added with; while one stands, stage set refuses reviewed through submitted',
     '  minors add <id>|clear   --root <run-root>   the Minor queue: one bullet per slice merged with open Minors',
     '  docs set <value>|clear   --root <run-root>   the inline doc pass records inline@<sha>, the scope branch tip after its last doc commit',
     '  docs fresh --branch <b> --base <base-ref>   --root <run-root>   read-only: fresh and the judged-current list\'s lines, or stale <reason>; exits 0 either way (ADR 0301)',
