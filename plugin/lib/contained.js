@@ -36,7 +36,8 @@ function parseArgs(args) {
 // and `judged local|refetched`, then `fallback ancestor` where the git lacks `--write-tree`, and `refetch timed-out` or
 // `refetch failed` where the refetch ended without a base to judge, and `local <verb> no verdict` where a signal ended a
 // local read (`unreadMark`). Writes no ledger, trace, or digest, and changes no ref,
-// index, or working tree: the test writes tree objects and the refetch writes fetched commit objects and `FETCH_HEAD`.
+// index, or working tree: the test writes tree objects, and the refetch of a base commit this repository lacks writes the
+// fetched objects and `FETCH_HEAD`.
 function verbContained(cwd, args) {
   const { base, branch, remote: given } = parseArgs(args);
   const remote = resolveRemote(cwd, given, 'contained');

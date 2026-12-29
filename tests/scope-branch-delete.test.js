@@ -1,7 +1,8 @@
 'use strict';
 
 // Suite for `scope.js branch delete` (ADR 0274, INV-0204, INV-0203, INV-0009): how the verb deletes a run's scope
-// branch that base contains, locally, as its remote-tracking ref, and on the remote, leased on the tip it tested.
+// branch that base contains, locally, as its remote-tracking ref, and on the remote, leased on the tip it tested, and the
+// run's integration branch with it (ADR 0354).
 // Real git repositories and a real bare remote throughout. The repository and its remote are built once into a
 // template and copied for each case.
 

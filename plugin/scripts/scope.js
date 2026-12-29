@@ -157,7 +157,7 @@ function takeRoot(args) {
 }
 
 // The run root a verb writes to, or null for a verb that only reads (`get`, `state`, `publish`, `trace`, `status`,
-// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
+// `base resolve`, `deploy get`, `reviewed check`, `covered check`, `docs fresh`) or writes no file the digest seals (`discard`, `push`, `handover`, `fetch-run`, `slice-branches`, `wip`). `follow` checks its root itself, right before `--apply` writes. `init` and `open` find their
 // root themselves: `init` checks it in `lib/ledger-lifecycle.js`'s `verbInit`, and `open` in `lib/plan-open.js`'s `verbOpen`, once for every path it takes; `test` checks it in its own verb.
 // Every other verb of this CLI that writes to a run names its root with `--root`, and is checked here, once.
 function writtenRoot(verb, args) {
@@ -421,7 +421,7 @@ function run(argv, cwd, stdinJson) {
       libSuiteBaseGet().verbBaseSet(cwd, root, args[1]);
       break;
     }
-    // `abandon inventory` reads git and the run root and prints a run's local items and a token; `abandon apply` removes them under that
+    // `abandon inventory` reads git and the run root and prints a run's local items, its remote branches, and a token; `abandon apply` removes them under that
     // token and the run root with them (ADR 0288, INV-0211). Neither is a run-writing verb, so the digest check does not run.
     case 'abandon':
       libAbandon().verbAbandon(cwd, args);
@@ -486,11 +486,11 @@ function run(argv, cwd, stdinJson) {
     case 'push':
       libPush().verbPush(cwd, args);
       break;
-    // Reads the ledger's stage, branch, and slice rows and writes only the run's records of pushed slice tips and of a skipped handover (ADR 0354); `verbHandover` takes `--root` itself.
+    // Reads the ledger's stage, branch, and slice rows and writes only the run's records of pushed tips and of a skipped handover (ADR 0354); `verbHandover` takes `--root` itself.
     case 'handover':
       libHandover().verbHandover(cwd, args);
       break;
-    // Reads the ledger's branch and slice rows and writes local branches and the run's record of slice tips (ADR 0354); `verbFetchRun` takes `--root` itself.
+    // Reads the ledger's branch and slice rows and writes local branches and the run's records of pushed tips and of a pending fetch (ADR 0354); `verbFetchRun` takes `--root` itself.
     case 'fetch-run':
       libFetchRun().verbFetchRun(cwd, args);
       break;
@@ -506,7 +506,7 @@ function run(argv, cwd, stdinJson) {
       else libWip().verbWip(cwd, root);
       break;
     }
-    // Reads the ledger's branch and slice rows and writes nothing of the run; `--delete-merged` deletes merged slice branches, local and remote (ADR 0354, INV-0204).
+    // Reads the ledger's branch and slice rows. `--delete-merged` deletes merged slice branches, local and remote, and notes each remote delete in the run's record of pushed tips, the one file of the run it writes (ADR 0354, INV-0204).
     case 'slice-branches':
       libSliceBranches().verbSliceBranches(cwd, args);
       break;
@@ -557,7 +557,7 @@ function run(argv, cwd, stdinJson) {
     case 'dod-open':
       libDodOpen().verbDodOpen(args);
       break;
-    // No --root: contained reads git and writes no ledger, trace, or digest; the test writes tree objects and the refetch writes fetched commit objects and `FETCH_HEAD` (ADR 0065, INV-0195).
+    // No --root: contained reads git and writes no ledger, trace, or digest; the test writes tree objects, and the refetch of a base commit this repository lacks writes the fetched objects and `FETCH_HEAD` (ADR 0065, INV-0195).
     case 'contained':
       libContained().verbContained(cwd, args);
       break;

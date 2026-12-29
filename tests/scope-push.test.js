@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for `scope.js push` (ADR 0167, INV-0169): how the verb puts a run's scope branch on the remote, decided
-// from the remote tip it fetched. Real git repositories and a real bare remote throughout: the git plumbing and
+// from the remote tip it read and the run's record of pushed tips. Real git repositories and a real bare remote throughout: the git plumbing and
 // the lease are the thing under test, not a stub over them. Each case builds its own fixture.
 
 const { test, after } = require('node:test');
