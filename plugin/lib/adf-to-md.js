@@ -32,6 +32,19 @@ const placeholder = (type) => `[node: ${/^[A-Za-z]+$/.test(type) ? type : 'unkno
 
 // --- inline ------------------------------------------------------------------
 
+const linkOf = (node) => list(node.marks).find((mark) => mark.type === 'link')?.attrs || {};
+// A link target holds no space, so the Markdown link stays whole.
+const target = (href) => string(href).replace(/\s/g, '%20');
+// What a node with no Markdown form still says beside its type: an alternative text, an address, and a link on it.
+const details = (node) => [string(node.attrs?.alt), string(node.attrs?.url) || string(node.attrs?.data?.url), string(linkOf(node).href)]
+  .filter(Boolean)
+  .map((value) => value.replace(/\n/g, ' '));
+const titled = (title) => {
+  const value = string(title).replace(/\s+/g, ' ');
+  if (!value) return '';
+  return value.includes('"') ? ` '${value.replace(/'/g, '"')}'` : ` "${value}"`;
+};
+
 // The text of an inline node that is no text node: a card's URL, a mention's or a status's text, a date's day, and
 // otherwise the text of its content or a placeholder.
 function inlineValue(node) {
@@ -42,7 +55,7 @@ function inlineValue(node) {
     if (!Number.isNaN(day.getTime())) return day.toISOString().slice(0, 10);
   }
   const own = string(node.text) || string(attrs.text) || string(attrs.shortName);
-  return own || list(node.content).map(inlineValue).join('') || placeholder(string(node.type));
+  return own || list(node.content).map(inlineValue).join('') || [placeholder(string(node.type)), ...details(node)].join(' ');
 }
 
 function codeSpan(text) {
@@ -60,7 +73,7 @@ function wrap(text, marks) {
   if (marks.strike) out = `~~${out}~~`;
   if (marks.em) out = `*${out}*`;
   if (marks.strong) out = `**${out}**`;
-  if (marks.href) out = `[${out}](${marks.href})`;
+  if (marks.href) out = `[${out}](${marks.href}${marks.title})`;
   return `${text.slice(0, text.length - text.trimStart().length)}${out}${text.slice(text.trimEnd().length)}`;
 }
 
@@ -79,9 +92,9 @@ function markdownLines(nodes) {
       continue;
     }
     const isText = node.type === 'text';
-    const href = isText ? list(node.marks).find((m) => m.type === 'link')?.attrs?.href : undefined;
+    const { href, title } = isText ? linkOf(node) : {};
     const marks = isText
-      ? { code: hasMark(node, 'code'), strike: hasMark(node, 'strike'), em: hasMark(node, 'em'), strong: hasMark(node, 'strong'), href: string(href).replace(/\s/g, '%20') }
+      ? { code: hasMark(node, 'code'), strike: hasMark(node, 'strike'), em: hasMark(node, 'em'), strong: hasMark(node, 'strong'), href: target(href), title: titled(title) }
       : {};
     const key = JSON.stringify(marks);
     (isText ? string(node.text) : inlineValue(node)).split('\n').forEach((part, i) => {
@@ -113,6 +126,20 @@ function escapeLine(text) {
   return t.includes('|') && cells.every((cell) => /^:?-+:?$/.test(cell.trim())) ? `\\${t}` : t;
 }
 
+// What a literal line leaves out, because the edit verbs do not read it: a link's address, and the text of a node
+// that carries it in no \`text\` attribute, such as a date.
+function unreadOf(nodes) {
+  const found = new Set();
+  for (const node of nodes) {
+    const href = node.type === 'text' ? target(linkOf(node).href) : '';
+    if (href && !string(node.text).includes(href)) found.add(href);
+    else if (!['text', 'inlineCard', 'hardBreak'].includes(node.type) && !string(node.attrs?.text)) {
+      found.add(inlineValue(node).replace(/\n/g, ' '));
+    }
+  }
+  return [...found];
+}
+
 // The lines of one paragraph. A `literal` one may be a checklist or an anchor line.
 function paragraphToLines(content, literalAllowed) {
   const groups = [[]];
@@ -123,6 +150,7 @@ function paragraphToLines(content, literalAllowed) {
   const unreadable = content.some((node) => node.type === 'inlineCard' || (node.type === 'text' && hasMark(node, 'link')));
   const out = [];
   groups.forEach((group, g) => {
+    const before = out.length;
     const raw = paragraphLines({ content: group });
     const rendered = markdownLines(group);
     raw.forEach(({ text }, i) => {
@@ -133,6 +161,10 @@ function paragraphToLines(content, literalAllowed) {
         if (escaped) out.push(line(escaped));
       }
     });
+    if (out.length > before && out[before].literal) {
+      const unread = unreadOf(group);
+      if (unread.length) out.push(line(`[above: ${unread.join(', ')}]`));
+    }
   });
   return out;
 }
@@ -225,8 +257,10 @@ function blockLines(node, depth, context = { literal: true }) {
       const code = content.map((child) => string(child.text)).join('').split('\n');
       const longest = code.reduce((n, l) => Math.max(n, /^ {0,3}(`*)/.exec(l)[1].length), 2);
       const fence = '`'.repeat(longest + 1);
-      const language = /^[^\s`]+$/.test(string(node.attrs?.language)) ? node.attrs.language : '';
-      const out = [line(fence + language)];
+      const language = string(node.attrs?.language);
+      const fits = !/[\n`]/.test(language);
+      const out = fits ? [] : [line(`[language: ${language.replace(/\n/g, ' ')}]`)];
+      out.push(line(fence + (fits ? language : '')));
       for (const l of code) if (content.length) out.push(line(l));
       out.push(line(fence));
       return out;
@@ -248,12 +282,20 @@ function blockLines(node, depth, context = { literal: true }) {
       if (INLINE.has(node.type)) return paragraphToLines([node], false);
       const title = string(node.attrs?.title);
       const own = title ? [line(escapeLine(title.replace(/\n/g, ' ')))] : [];
+      const kind = node.type === 'panel' ? [string(node.attrs?.panelType), string(node.attrs?.panelIconText)].filter(Boolean).join(' ') : '';
+      if (kind) own.push(line(`[panel: ${kind.replace(/[\n\]]/g, ' ')}]`));
       if (content.length) {
+        // A link on a node with content, such as a medium with a caption.
+        if (linkOf(node).href) own.push(line(escapeLine(target(linkOf(node).href))));
         const body = content.every((child) => INLINE.has(child.type)) ? paragraphToLines(content, false) : children();
         return joined([own, body]);
       }
       const text = string(node.attrs?.text);
-      return own.length ? own : [line(text ? escapeLine(text.replace(/\n/g, ' ')) : placeholder(string(node.type)))];
+      if (own.length) return own;
+      if (text) return [line(escapeLine(text.replace(/\n/g, ' ')))];
+      // A card is its address.
+      const said = details(node);
+      return [line(/Card$/.test(node.type) && said.length ? escapeLine(said.join(' ')) : [placeholder(string(node.type)), ...said].join(' '))];
     }
   }
 }

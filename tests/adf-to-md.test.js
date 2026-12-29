@@ -71,7 +71,7 @@ test('A mention, a panel, a hard break, media, and an unknown node are readable 
     { type: 'expand', attrs: { title: 'More' }, content: [p('hidden')] },
     { type: '[x] evil' },
   );
-  assert.deepStrictEqual(out, ['@Ann look', 'now WIP[node: somethingInline]', 'careful', '[node: media]', '[node: somethingNew]', 'inside', 'More', 'hidden', '[node: unknown]']);
+  assert.deepStrictEqual(out, ['@Ann look', 'now WIP[node: somethingInline]', '[panel: info]', 'careful', '[node: media]', '[node: somethingNew]', 'inside', 'More', 'hidden', '[node: unknown]']);
 });
 
 test('Two paragraphs of a comment read as two lines.', () => {
@@ -190,4 +190,33 @@ test('Hostile documents print in linear time.', () => {
     const [a, b] = timePair(adfToMarkdown, make(1000), make(4000), 10);
     assert.ok(b < a * 10, `case ${i}: ${a} ns, then ${b} ns`);
   });
+});
+
+test('A panel\'s kind, a card\'s or a medium\'s address, a link\'s title, and a code language with a space are printed.', () => {
+  const media = (attrs, marks) => ({ type: 'media', attrs, ...(marks ? { marks } : {}) });
+  const out = lines(
+    { type: 'panel', attrs: { panelType: 'custom', panelIconText: 'X' }, content: [p('careful')] },
+    { type: 'blockCard', attrs: { url: 'https://x.test/card' } },
+    { type: 'embedCard', attrs: { url: 'https://x.test/embed' } },
+    node('mediaSingle', media({ type: 'external', url: 'https://x.test/i.png', alt: 'a diagram' }, [link('https://x.test/more')])),
+    node('mediaGroup', media({ type: 'file', id: '1', alt: 'notes.pdf' })),
+    p('see ', { type: 'mediaInline', attrs: { id: '2', alt: 'log.txt' } }),
+    p(t('docs', link('https://x.test'))),
+    p({ type: 'text', text: 'titled', marks: [{ type: 'link', attrs: { href: 'https://x.test', title: 'the "big"\none' } }] }),
+    { type: 'codeBlock', attrs: { language: 'objective c' }, content: [t('x')] },
+  );
+  assert.deepStrictEqual(out, [
+    '[panel: custom X]', 'careful', 'https://x.test/card', 'https://x.test/embed',
+    '[node: media] a diagram https://x.test/i.png https://x.test/more', '[node: media] notes.pdf', 'see [node: mediaInline] log.txt',
+    '[docs](https://x.test)', '[titled](https://x.test \'the "big" one\')', '```objective c', 'x', '```',
+  ]);
+});
+
+test('A checklist line keeps the text the edit verbs read, and a line after it names what they do not: a link\'s address and a date.', () => {
+  const content = ['[ ] ship ', t('the docs', link('https://x.test/d')), ' by ', { type: 'date', attrs: { timestamp: '1735689600000' } }, ' — 01'];
+  assert.deepStrictEqual(lines(p(...content)), ['- [ ] ship the docs by  — 01', '[above: https://x.test/d, 2025-01-01]']);
+});
+
+test('A code language that a fence line cannot hold is named before the block.', () => {
+  assert.deepStrictEqual(lines({ type: 'codeBlock', attrs: { language: 'a`b\nc' }, content: [t('x')] }), ['[language: a`b c]', '```', 'x', '```']);
 });
