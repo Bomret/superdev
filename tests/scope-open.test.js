@@ -408,10 +408,10 @@ test('#printed: the lock content and a commit subject print no control or invisi
   const EVIL = '\u001b[31m\u009b\u200b';
   const locked = fixture();
   fs.mkdirSync(locked.root, { recursive: true });
-  fs.writeFileSync(locked.lock, `plan ab${EVIL}c123\nstep=plan\n`);
+  fs.writeFileSync(locked.lock, `plan ab${EVIL}c123\n`);
   const l = open(locked);
   assert.strictEqual(l.word, 'locked', l.out);
-  assert.match(l.out, /names another session: plan abc123\nstep=plan\n/);
+  assert.match(l.out, /names another session: plan abc123\n/);
   const ahead = fixture();
   git(['checkout', '-q', '-b', BRANCH], ahead.repo);
   commit(ahead.repo, 'work.md', 'w\n', `real ${EVIL}work`);
