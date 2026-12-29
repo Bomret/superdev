@@ -10,6 +10,7 @@ const cp = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { withOpenStdin } = require('./spawn-verdict');
 
 const scope = require.resolve('../plugin/scripts/scope.js');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-dod-sync-'));
@@ -252,22 +253,6 @@ test('With --adf, only the Definition of Done section is synced, and an input th
   }
 });
 
-// The exit status and stdout of a process whose stdin nobody writes to or closes, so a verb that reads it first never exits.
-// The ceiling only turns that hang into a failure.
-const withOpenStdin = (args) => new Promise((resolve, reject) => {
-  const child = cp.spawn(process.execPath, [scope, ...args], { cwd: dir, stdio: ['pipe', 'pipe', 'ignore'] });
-  let out = '';
-  child.stdout.on('data', (d) => (out += d));
-  const ceiling = setTimeout(() => child.kill('SIGKILL'), 120000);
-  child.on('error', reject);
-  child.on('close', (status, signal) => {
-    clearTimeout(ceiling);
-    child.stdin.destroy();
-    if (signal) reject(new Error(`${args.join(' ')}: still running at the ceiling, stdin open (${signal})`));
-    else resolve([status, out]);
-  });
-});
-
 test('A missing, broken, or criterion-free dod.md, a bad body, and a bad call are refused with exit 1 and nothing on stdout.', async () => {
   const anchor = body('- [ ] one — 01');
   const dod = ['- [x] one — 01 — met: a'];
@@ -286,7 +271,8 @@ test('A missing, broken, or criterion-free dod.md, a bad body, and a bad call ar
     assert.match(r.stderr, message);
   }
   for (const args of [['dod-sync'], ['dod-sync', '--root', runRoot(dod), '--nope'], ['dod-sync', '--root', runRoot(dod), '--component', ' '], ['dod-sync', '--component', 'web']]) {
-    assert.deepStrictEqual(await withOpenStdin(args), [1, ''], args.join(' '));
+    const r = await withOpenStdin([scope, ...args], dir);
+    assert.deepStrictEqual([r.status, r.out], [1, ''], args.join(' '));
   }
 });
 

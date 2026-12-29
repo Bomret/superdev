@@ -10,8 +10,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawn } = require('node:child_process');
-const { SPAWN_CEILING_MS, spawnDecided } = require('./spawn-verdict');
+const { execFileSync } = require('node:child_process');
+const { spawnDecided, withOpenStdin } = require('./spawn-verdict');
 const { call: rawCall, scopePath } = require('./scope-setup');
 
 const made = [];
@@ -707,27 +707,8 @@ test('dod-line --root: a missing dod.md refuses and creates no file.', () => {
   assert.ok(!fs.existsSync(path.join(root, 'dod.md')), 'no dod.md created');
 });
 
-// One real `scope.js` process whose stdin is a pipe nobody writes to or closes, so a verb that reads it first never
-// exits. The case waits for the exit itself; the ceiling only turns that hang into a failure.
-const withOpenStdin = (argv) =>
-  new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [scopePath, ...argv], { cwd: fileDir, stdio: ['pipe', 'pipe', 'pipe'] });
-    let out = '';
-    let err = '';
-    child.stdout.on('data', (d) => (out += d));
-    child.stderr.on('data', (d) => (err += d));
-    const ceiling = setTimeout(() => child.kill('SIGKILL'), SPAWN_CEILING_MS);
-    child.on('error', reject);
-    child.on('close', (status, signal) => {
-      clearTimeout(ceiling);
-      child.stdin.destroy();
-      if (signal) reject(new Error(`${argv.join(' ')}: still running at the ceiling, stdin open (${signal})`));
-      else resolve({ status, out, err });
-    });
-  });
-
 test('dod-line: with no argument it prints its own help on stderr and exits 2 while stdin is still open.', async () => {
-  const res = await withOpenStdin(['dod-line']);
+  const res = await withOpenStdin([scopePath, 'dod-line'], fileDir);
   assert.strictEqual(res.status, 2, res.err);
   assert.strictEqual(res.out, '');
   assert.strictEqual(res.err, require('../plugin/lib/usage.js').helpText('dod-line') + '\n');
@@ -862,7 +843,7 @@ test('dod-line: every argument error and unreadable option file is refused with 
     [['--match-file'], 'needs a value'],
   ];
   for (const [args, named] of cases) {
-    const res = await withOpenStdin(['dod-line', ...args]);
+    const res = await withOpenStdin([scopePath, 'dod-line', ...args], fileDir);
     assert.strictEqual(res.status, 1, `${args.join(' ')}: ${res.err}`);
     assert.strictEqual(res.out, '', args.join(' '));
     assert.ok(res.err.includes(named), `${args.join(' ')} names ${named}: ${res.err}`);
