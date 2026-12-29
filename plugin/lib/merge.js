@@ -21,6 +21,7 @@ const { appendTrace } = require('./trace-log.js');
 const { parseEntries } = require('./steering.js');
 const { readLedgerHeader } = require('./ledger.js');
 const { readConfigDoc } = require('./config-doc.js');
+const { parseBase } = require('./config.js');
 const { parseRemote } = require('./remote.js');
 const { judge } = require('./covered-tip.js');
 const { mainWorkTree } = require('./main-work-tree.js');
@@ -118,7 +119,8 @@ function verbMerge(cwd, root, args) {
   if (!remote) refuse('docs/agents/code-management.md names no remote');
   const base = remoteDefaultBranch(main, remote);
   if (!base) refuse(`remote ${remote} names no default branch (refs/remotes/${remote}/HEAD); nothing merged. Resolve it with git remote set-head ${remote} --auto`);
-  const script = mergeScript(readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '');
+  const landedDoc = readConfigDoc(main, 'code-management.md', `refs/remotes/${remote}/${base}`, 'merge') || '';
+  const script = mergeScript(landedDoc);
   if (!script || !script.trim()) {
     refuse(`docs/agents/code-management.md at refs/remotes/${remote}/${base} holds no merge script in its \`## Merge\` section; nothing merged. The script must reach ${remote}/${base}: re-run /superdev:setup, which offers the seed's script as a seed gap, commit its change, merge it into ${base} by hand, then run /superdev:ship ${scope} again`);
   }
@@ -128,7 +130,9 @@ function verbMerge(cwd, root, args) {
   if (title.includes('\0')) refuse('the title holds a NUL byte');
 
   // The commit judged is the one the script is pinned to, so a branch that moves meanwhile lands nothing unjudged. No consent kind passes this.
-  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${base}`);
+  // The base ref is the one ship's covered-tip gate names: the `Base branch:` value on the remote, an absent one reading as `main`. It is read from
+  // the landed document, so neither the scope tip nor an edited working copy chooses which merges count as merges of base.
+  const coverage = judge(main, root, { sha }, `refs/remotes/${remote}/${parseBase(landedDoc) || 'main'}`);
   if (!coverage.covered) {
     const why = coverage.commits.length ? 'holds commits no scope review or doc pass covered' : `reads uncovered (${coverage.reason})`;
     refuse([`the tip ${sha} of ${branch} ${why}; nothing merged. Run /superdev:review ${scope}`, ...coverage.commits].join('\n'));
