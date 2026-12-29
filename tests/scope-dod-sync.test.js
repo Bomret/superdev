@@ -1,0 +1,37 @@
+'use strict';
+
+// Suite for plugin/scripts/scope.js's `dod-sync` verb: an anchor body on stdin brought in line with a run's dod.md in one pass,
+// and the pairing it shares with `dod compare` and `route`. Each case runs the CLI, so stdout, stderr, and the exit status are
+// read as a caller reads them.
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const cp = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+
+const scope = require.resolve('../plugin/scripts/scope.js');
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-dod-sync-'));
+process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
+
+let n = 0;
+const body = (...lines) => ['# Epic', '', '## Definition of Done', '', ...lines, '', '## Non-goals', '', '- none', ''].join('\n');
+// A run root whose dod.md holds `lines`; null writes none.
+const runRoot = (lines) => {
+  const root = path.join(dir, `run-${n++}`);
+  fs.mkdirSync(root);
+  if (lines) fs.writeFileSync(path.join(root, 'dod.md'), body(...lines));
+  return root;
+};
+const cli = (args, stdin) => cp.spawnSync(process.execPath, [scope, ...args], { input: stdin, encoding: 'utf8', cwd: dir });
+const sync = (anchor, dodLines, ...flags) => cli(['dod-sync', '--root', runRoot(dodLines), ...flags], anchor);
+
+test('Several differing lines are rewritten in one call, each with the verdict and note of dod.md.', () => {
+  const r = sync(
+    body('- [ ] one — 01', '- [x] two — 02 — met: old', '- [ ] three — 03 — met: kept'),
+    ['- [x] one — 01 — met: tests pass', '- [ ] two — 02 — not met: red', '- [x] three — 03 — met: other words']
+  );
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, body('- [x] one — 01 — met: tests pass', '- [ ] two — 02 — not met: red', '- [ ] three — 03 — met: kept'));
+});
