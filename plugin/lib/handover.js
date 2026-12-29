@@ -13,29 +13,14 @@ const { localRead, refuseKilled } = require('./git-spawn.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
-const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
-const { gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
+const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { printable } = require('./printable.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
 const SOME_PUSHED_EXIT = 5;
 const NONE_PUSHED_EXIT = 3;
-
-function parseArgs(args) {
-  const opts = {};
-  const flags = { '--root': 'root', '--remote': 'remote', '--base': 'base' };
-  const ownFlag = (v) => Object.hasOwn(flags, v);
-  const rest = [...args];
-  while (rest.length) {
-    const flag = rest[0];
-    if (!ownFlag(flag)) fail(`handover: unrecognized argument "${flag}"`);
-    opts[flags[flag]] = flag === '--root' ? takeRootOption(rest, 'handover: ') : takeOption(rest, flag, 'handover: ', ownFlag);
-  }
-  for (const flag of ['--root', '--base']) if (opts[flags[flag]] === undefined) fail(`handover needs ${flag} <value>`);
-  return opts;
-}
 
 // A local read whose answer a branch's outcome stands on. One a signal ended refuses as no verdict (INV-0009), and the
 // verb reports that branch as `no-verdict`.
@@ -200,7 +185,7 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
 }
 
 function verbHandover(cwd, args) {
-  const { root, remote: given, base } = parseArgs(args);
+  const { root, remote: given, base } = parseArgs(args, 'handover', ['--root', '--base']);
   const ledger = readLines(root);
   // A shipped or closed run's branches were deleted or are about to be, so a push would recreate one.
   const stage = getHeader(ledger, 'Stage');
