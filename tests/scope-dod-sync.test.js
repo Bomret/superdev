@@ -136,3 +136,11 @@ test('A missing, broken, or criterion-free dod.md, a bad body, and a bad call ar
     assert.deepStrictEqual(await withOpenStdin(args), [1, ''], args.join(' '));
   }
 });
+
+test('CRLF lines and a missing final newline survive, and only the section\'s lines outside a fence are rewritten.', () => {
+  const lines = ['- [ ] one — 01', '', '## Definition of Done', '', '- [ ] one — 01  ', '```', '- [ ] one — 01', '```', 'tail  '];
+  const anchor = lines.join('\r\n');
+  const r = sync(anchor, ['- [x] one — 01 — met: a']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, anchor.replace('- [ ] one — 01  ', '- [x] one — 01 — met: a'));
+});

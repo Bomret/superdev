@@ -6,7 +6,6 @@ const path = require('path');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { parseDodLineReadings, dodCriterionLines, dodSectionRange, renderJudgedLine, collapseWhitespace, DOD_LINE_RE, QUALIFIED_TAG_RE } = require('./dod-line.js');
-const { splitLines } = require('./ledger.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { printable } = require('./printable.js');
@@ -37,7 +36,9 @@ function prepareDodSync(args) {
     if (!dod.length) fail(`dod-sync: ${file} holds no criterion line`);
     if (!stdinRaw.trim()) fail('dod-sync: the body on stdin is empty');
     if (isAdf(stdinRaw)) fail('dod-sync: the body on stdin is an ADF document, and the verb reads Markdown');
-    const out = splitLines(stdinRaw);
+    // Each part keeps its own line ending, so an untouched line stays byte-identical.
+    const parts = stdinRaw.split(/(?<=\n)/);
+    const out = parts.map((p) => p.replace(/\r?\n$/, ''));
     const masked = maskFencedLines(out, 'dod-sync input', 'synced');
     // The `## Definition of Done` section where the body has one, as `dod-line` scopes its match.
     const { start, end } = dodSectionRange(masked) || { start: 0, end: out.length };
@@ -67,12 +68,13 @@ function prepareDodSync(args) {
       if (a.verdict === d.verdict || d.verdict === 'none') continue;
       const [kept] = parseDodLineReadings(a.line);
       const [judged] = parseDodLineReadings(d.line);
-      out[a.index] = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, judged.note);
+      const line = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, judged.note);
+      parts[a.index] = line + parts[a.index].slice(out[a.index].length);
       written = true;
     }
     if (!written) fail(`${reports.join('')}dod-sync: nothing to write`, { exitCode: 3 });
     process.stderr.write(reports.join(''));
-    process.stdout.write(out.join('\n'));
+    process.stdout.write(parts.join(''));
   };
 }
 
