@@ -1027,6 +1027,16 @@ test('--prototype naming the base through a remote-qualified --base refuses', ()
   assert.match(r.err, /names the base branch/);
 });
 
+test('a base named through another configured remote refuses for the scope branch and for --prototype', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'upstream')], f.repo);
+  for (const target of [['--root', f.root, '--base', `upstream/${BRANCH}`], ['--prototype', 'prototype/y', '--base', 'upstream/prototype/y']]) {
+    const r = abandonCall(f, 'inventory', [...target, '--remote', 'origin']);
+    assert.strictEqual(r.status, 1, r.out);
+    assert.match(r.err, /names the base branch/);
+  }
+});
+
 // The no-verdict reads (ADR 0290, INV-0009): a fake git ends one read with SIGKILL and runs every other call.
 const { fakeGit, calls } = require('./fake-git.js');
 

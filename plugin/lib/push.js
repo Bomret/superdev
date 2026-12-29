@@ -7,7 +7,7 @@
 // and that it holds no more, is not put back.
 
 const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
-const { answered, gitOwnText, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef } = require('./remote-ref.js');
+const { answered, gitOwnText, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -89,8 +89,8 @@ function verbPush(cwd, args) {
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail(`push: the ledger under ${root} carries no **Branch:** line`);
   const ref = `refs/heads/${branch}`;
-  // The verb pushes only the scope branch, never base, whichever way --base spells it.
-  if (sameBranch(branch, base, [remote])) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
+  // The verb pushes only the scope branch, never base, whichever way --base spells it and whichever remote it names.
+  if (sameBranch(branch, base, [remote, ...configuredRemotes(cwd, 'push')])) fail(`push: the **Branch:** line names the base branch ${base}; push never pushes base`);
   const local = resolveCommit(ref, cwd);
   if (!local) fail(`push: the branch ${branch} does not resolve to a commit`);
   // Run by hand on any outcome that pushed nothing. A plain push never overwrites: the remote rejects a push that

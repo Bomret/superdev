@@ -4,6 +4,7 @@
 // INV-0009).
 
 const { gitSpawn, localRead, refResolves, refuseKilled } = require('./git-spawn.js');
+const { fail } = require('./refusal.js');
 
 // A local read whose answer an outcome stands on. One a signal ended refuses as no verdict (INV-0009).
 function answered(verb, args, cwd) {
@@ -59,6 +60,13 @@ function readRemoteTip(cwd, network, remote, ref) {
   return held() ? { tip } : { moved: true };
 }
 
+// The remotes `git remote` lists. A read a signal ended refuses as no verdict, never as an unnamed remote (ADR 0290).
+function configuredRemotes(cwd, verb) {
+  const listed = answered('remote', ['remote'], cwd);
+  if (listed.status !== 0) fail(`${verb}: git cannot list the remotes (exit ${listed.status})`);
+  return listed.stdout.split('\n').filter(Boolean);
+}
+
 // A branch or ref spelling as the branch name alone: without `refs/heads/`, `heads/`, or a remote's prefix.
 function branchName(spelling, remotes) {
   const prefixes = ['refs/heads/', 'heads/', ...remotes.flatMap((r) => [`refs/remotes/${r}/`, `remotes/${r}/`, `${r}/`])];
@@ -88,4 +96,4 @@ function typedBase(cwd, base, remotes) {
 // Whether what `typedBase` answered is a commit, such as an id or `HEAD`, which names no branch a remote could be asked for.
 const namesCommit = (cwd, from) => !from.startsWith('refs/') && refResolves(from, cwd);
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef, typedBase, namesCommit };
+module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef, typedBase, namesCommit };

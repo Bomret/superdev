@@ -42,11 +42,10 @@ const { realish } = require('./discard.js');
 const { resolveRemote } = require('./remote.js');
 const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
-const { namesBase, isNamedRemote } = require('./branch-delete.js');
 const { ancestor, mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { printable } = require('./printable.js');
 const { gitCall, lastLine, shownRemote, boundEnded } = require('./push.js');
-const { baseRef } = require('./remote-ref.js');
+const { configuredRemotes, sameBranch, baseRef } = require('./remote-ref.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
@@ -74,7 +73,7 @@ function makeItem(kind, subject, tip, marks = [], extra = {}) {
 const unknown = (reason) => `unknown ${reason}`;
 
 // A `--prototype` value: `prototype/<slug>` with a slug `SLUG_RE` accepts, checked before any git process runs, as is a name
-// equal to `--base`. A remote-qualified spelling of base needs the resolved remote, so `prototypeItems` checks it again.
+// equal to `--base`. A remote-qualified spelling of base needs the remotes, so `prototypeItems` checks it again.
 const PROTOTYPE_PREFIX = 'prototype/';
 const isDraftSketchName = (v) => v.startsWith(DRAFT_PREFIX) && SLUG_RE.test(v.slice(DRAFT_PREFIX.length));
 const isPrototypeName = (v) => v.startsWith(PROTOTYPE_PREFIX) && SLUG_RE.test(v.slice(PROTOTYPE_PREFIX.length));
@@ -114,7 +113,7 @@ function parseArgs(sub, args) {
   if (opts.root !== undefined && designSketches.length) fail(`abandon ${sub}: --design-sketch cannot join --root: a run's own sketch is listed by --root`);
   if (opts.root === undefined && opts.intentFile === undefined && !prototypes.length && !designSketches.length) fail(`abandon ${sub} needs --root <run-root>, --intent-file <path>, --prototype <branch>, or --design-sketch <name>`);
   if (opts.base === undefined) fail(`abandon ${sub} needs --base <base-ref>`);
-  for (const name of prototypes) if (namesBase(name, opts.base, null)) fail(`${prefix}--prototype ${name} names the base branch ${opts.base}; abandon never removes base`);
+  for (const name of prototypes) if (sameBranch(name, opts.base, [])) fail(`${prefix}--prototype ${name} names the base branch ${opts.base}; abandon never removes base`);
   opts.prototypes = prototypes;
   opts.designSketches = designSketches;
   return opts;
@@ -385,12 +384,12 @@ function intentItem(cwd, mwt, arg) {
 
 // The items of the named prototype branches, each a `prototype-worktree` item (where git registers its detour worktree) then a
 // `prototype-branch` item (where the branch exists).
-function prototypeItems(mwt, base, remote, names) {
+function prototypeItems(mwt, base, remote, remotes, names) {
   const items = [];
   const listed = names.length ? listWorktrees(mwt) : null;
   const protos = realish(path.join(mwt, '.superdev', 'prototypes'));
   for (const name of names) {
-    if (namesBase(name, base, remote)) fail(`abandon: --prototype ${name} names the base branch ${base}; abandon never removes base`);
+    if (sameBranch(name, base, remotes)) fail(`abandon: --prototype ${name} names the base branch ${base}; abandon never removes base`);
     const treePath = path.join(protos, name.slice(PROTOTYPE_PREFIX.length));
     if (listed.failure) items.push(makeItem('prototype-worktree', treePath, null, [unknown(listed.failure)]));
     else {
@@ -422,20 +421,35 @@ function designItems(sd, name) {
   return items;
 }
 
+// The remotes a spelling of base may be prefixed with, `remote` included where it is not configured, as `{ remotes, named }`,
+// `named` true where `remote` is configured. A `git remote` read with no verdict (ADR 0290) leaves `remote` alone and adds
+// `remoteUnread`, why it was not read.
+function readRemotes(cwd, remote) {
+  const own = remote ? [remote] : [];
+  try {
+    const configured = configuredRemotes(cwd, 'abandon');
+    return { remotes: [...own, ...configured], named: configured.includes(remote), remoteUnread: null };
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return { remotes: own, named: false, remoteUnread: e.message };
+  }
+}
+
 // The inventory of a target with no run root: an intent file, prototype branches, design sketches, or a mix.
 function detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches }) {
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
+  const { remotes } = readRemotes(mwt, remote);
   const items = [];
   if (intentFile !== undefined) {
     const it = intentItem(cwd, mwt, intentFile);
     if (it) items.push(it);
   }
   for (const name of designSketches) items.push(...designItems(path.join(mwt, '.superdev'), name));
-  items.push(...prototypeItems(mwt, base, remote, prototypes));
+  items.push(...prototypeItems(mwt, base, remote, remotes, prototypes));
   const lines = items.map((i) => i.line);
-  return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, mainTree: mwt };
+  return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, remotes, mainTree: mwt };
 }
 
 // Refuses a run that cannot be abandoned and returns what the inventory reads from: the run root, its scope, ledger values,
@@ -457,7 +471,8 @@ function checkRun(cwd, rootArg, base, given, session) {
   const branch = readLedgerHeader(text, 'Branch');
   if (!branch) fail(`abandon: the ledger at ${ledgerFile} carries no **Branch:** line`);
   const remote = resolveRemote(cwd, given, 'abandon');
-  if (namesBase(branch, base, remote)) fail(`abandon: the **Branch:** line names the base branch ${base}; abandon never removes base`);
+  const read = readRemotes(mwt, remote);
+  if (sameBranch(branch, base, read.remotes)) fail(`abandon: the **Branch:** line names the base branch ${base}; abandon never removes base`);
   const type = branch.split('/')[0];
   if (branch !== `${type}/${scope}` || !CHANGE_TYPES.includes(type)) fail(`abandon: the **Branch:** line ${branch} is not <type>/${scope}`);
   const lock = readLock(path.join(root, 'run.lock'), 'abandon');
@@ -471,25 +486,18 @@ function checkRun(cwd, rootArg, base, given, session) {
     const staleAt = new Date(Date.now() - lock.age + STALENESS_MS).toISOString();
     fail(`abandon: the run lock ${lockFile} is under an hour old (${text}); it goes stale at ${staleAt}. Abandon cannot tell a stopped session from a live one and offers no override`);
   }
-  return { mwt, root, scope, stage, branch, remote, lock };
+  return { mwt, root, scope, stage, branch, remote, lock, ...read };
 }
 
-// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, mainTree, stage }`. A refusal throws
+// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, remotes, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
 function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designSketches = [], session }) {
   if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches });
   const run = checkRun(cwd, rootArg, base, given, session);
-  const { mwt, root, scope, stage, branch, remote, lock } = run;
+  // `remoteUnread` leaves the tracking ref unread: it is listed at tip `-`, marked unknown.
+  const { mwt, root, scope, stage, branch, remote, lock, remotes, named } = run;
+  const remoteUnread = remote ? run.remoteUnread : null;
   const items = [];
-  // A `git remote` read with no verdict (ADR 0290) leaves the tracking ref unread: it is listed at tip `-`, marked unknown.
-  let named = false;
-  let remoteUnread = null;
-  try {
-    named = remote ? isNamedRemote(mwt, remote) : false;
-  } catch (e) {
-    if (!e.noVerdict) throw e;
-    remoteUnread = e.message;
-  }
 
   // Worktrees: every one git registers under the run root, the scopetree last; the others elsewhere only hold branches.
   const listed = listWorktrees(mwt);
@@ -541,13 +549,13 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   if (pending) items.push(pending);
   items.push(...designItems(sd, scope));
   if (lock) items.push(makeItem('lock', path.join(root, 'run.lock'), sha(lock.text).slice(0, 16), ['stale']));
-  items.push(...prototypeItems(mwt, base, remote, prototypes));
+  items.push(...prototypeItems(mwt, base, remote, remotes, prototypes));
   items.push(...unregistered);
   items.push(makeItem('run-root', root, null, [`stage=${stage}`]));
 
   const lines = items.map((i) => i.line);
   const token = sha(`${lines.join('\n')}\n`);
-  return { items, lines, token, root, scope, branch, remote, mainTree: mwt, stage };
+  return { items, lines, token, root, scope, branch, remote, remotes, mainTree: mwt, stage };
 }
 
 function verbAbandon(cwd, args) {

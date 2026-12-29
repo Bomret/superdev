@@ -19,7 +19,8 @@ const path = require('path');
 const { fail } = require('./refusal.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { realish } = require('./discard.js');
-const { namesBase, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
+const { deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT } = require('./branch-delete.js');
+const { sameBranch } = require('./remote-ref.js');
 const { sharedBound } = require('./handover.js');
 const { printable } = require('./printable.js');
 const { gitCall, lastLine, shownRemote, shellWord } = require('./push.js');
@@ -88,7 +89,7 @@ function removeBranch(ctx, item) {
   const name = branchOf(item.subject);
   const byHand = `git branch -D ${shellWord(name)}`;
   const label = item.kind === 'slice-branch' ? 'slice-branch' : 'local';
-  if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
+  if (sameBranch(name, ctx.base, ctx.remotes)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
   if (ctx.listFailure) return `${label} failed ${name}: worktrees not listed (${ctx.listFailure}), so a checked-out branch cannot be ruled out; run by hand: ${byHand}`;
   const at = ctx.checkedOut.get(name);
   if (at) return `${label} kept-checked-out ${name} is checked out at ${at} and stays there; run by hand: switch that tree to another branch, then ${byHand}`;
@@ -104,7 +105,7 @@ function removeRemote(ctx, item) {
     const byHand = `git push --delete ${shownRemote(ctx.remote)} ${every ? '<each branch it lists>' : shellWord(`refs/heads/${item.branch}`)}`;
     return `remote failed ${shown}: the inventory could not read the remote tip; run by hand: ${every ? `git ls-remote ${shownRemote(ctx.remote)} ${q(`refs/heads/${item.branch}*`)}, then ` : ''}${byHand}`;
   }
-  if (namesBase(item.branch, ctx.base, ctx.remote)) return `remote failed ${shown} names the base branch ${ctx.base}; abandon never removes base`;
+  if (sameBranch(item.branch, ctx.base, ctx.remotes)) return `remote failed ${shown} names the base branch ${ctx.base}; abandon never removes base`;
   return shownDelete(ctx.remote, item.branch, deleteLeased(ctx.mainTree, ctx.network, ctx.remote, item.branch, item.tip));
 }
 
@@ -148,7 +149,7 @@ function removePrototypeBranch(ctx, item) {
   const name = branchOf(item.subject);
   const label = 'prototype-branch';
   if (!name.startsWith('prototype/')) return `${label} failed ${name} is no prototype branch; abandon deletes none else`;
-  if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
+  if (sameBranch(name, ctx.base, ctx.remotes)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
   return leasedDelete(ctx, label, item.subject, item.tip, name, `git branch -D ${shellWord(name)}`, ['branch', '-D', name]);
 }
 

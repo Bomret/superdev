@@ -18,8 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { localRead, refuseKilled } = require('./git-spawn.js');
-const { answered, boundedNetwork, readRemoteTip, branchName, sameBranch, baseRef } = require('./remote-ref.js');
+const { answered, boundedNetwork, readRemoteTip, configuredRemotes, branchName, sameBranch, baseRef } = require('./remote-ref.js');
 const { drivePath } = require('./drive-path.js');
 const { resolveRemote } = require('./remote.js');
 const { fail } = require('./refusal.js');
@@ -89,14 +88,6 @@ function pushFailure(cwd, remote, pushed) {
   if (CREDENTIAL_RE.test(own)) return ['credential-rejected'];
   if (UNREACHABLE_RE.test(own)) return ['unreachable'];
   return ['push-failed', `git exited ${pushed.status}`];
-}
-
-// The remotes `git remote` lists.
-function configuredRemotes(cwd) {
-  const listed = localRead(['remote'], cwd);
-  refuseKilled('remote', listed);
-  if (listed.status !== 0) fail(`handover: git cannot list the remotes (exit ${listed.status})`);
-  return listed.stdout.split('\n').filter(Boolean);
 }
 
 // The configured remote to push to as `{ remote }`, or `{ unusable }`: the outcome every branch then takes. `given` is
@@ -259,7 +250,7 @@ function verbHandover(cwd, args) {
   if (stage === 'shipped' || stage === 'closed') return console.log(`nothing the run is at stage ${stage}`);
   const branch = getHeader(ledger, 'Branch');
   if (!branch) fail(`handover: the ledger under ${root} carries no **Branch:** line`);
-  const remotes = configuredRemotes(cwd);
+  const remotes = configuredRemotes(cwd, 'handover');
   if (sameBranch(branch, base, remotes)) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
   // Cleared before the try, so a `--final` call that is itself cut off leaves the next step no record.

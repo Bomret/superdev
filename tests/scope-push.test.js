@@ -596,9 +596,10 @@ test('#no-ledger and #no-branch-line: a usage refusal, exit 1, and nothing pushe
   assert.strictEqual(remoteTip(g), null, 'nothing pushed');
 });
 
-for (const [branch, base] of [['main', 'main'], ['main', 'origin/main'], ['main', 'refs/heads/main'], ['main', 'heads/main'], ['main', 'refs/remotes/origin/main'], ['main', 'remotes/origin/main'], ['Main', 'main']]) {
+for (const [branch, base] of [['main', 'main'], ['main', 'origin/main'], ['main', 'refs/heads/main'], ['main', 'heads/main'], ['main', 'refs/remotes/origin/main'], ['main', 'remotes/origin/main'], ['main', 'upstream/main'], ['Main', 'main']]) {
   test(`#branch-is-base: a ledger branch ${branch} under base ${base} refuses with exit 1 and pushes nothing to base, even a local base ahead of the remote one.`, () => {
     const f = fixture({ ledger: `# Ledger\n\n**Stage:** planned\n**Branch:** ${branch}\n` });
+    git(['remote', 'add', 'upstream', f.origin], f.repo);
     commit(f.repo, 'unpushed.md', 'local only\n', 'chore: unpushed on base');
     const refs = () => git(['for-each-ref'], f.origin);
     const before = refs();

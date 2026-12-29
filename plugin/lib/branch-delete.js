@@ -16,7 +16,7 @@ const { judgeContainment, holdsEveryChange, refetchMark, unreadMark } = require(
 const { confirmedTips } = require('./push-record.js');
 const { resolveRemote } = require('./remote.js');
 const { ancestor } = require('./slice-merge.js');
-const { sameBranch, baseRef } = require('./remote-ref.js');
+const { configuredRemotes, sameBranch, baseRef } = require('./remote-ref.js');
 const { gitCall, lastLine, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, remoteDeclined, gitOwnText } = require('./push.js');
 
 // A gate refusal (not contained, undecidable, nothing to judge) deletes nothing and exits 3. A ref kept or failed exits
@@ -43,9 +43,6 @@ function parseArgs(args) {
   return opts;
 }
 
-// True where `branch` names `base` in any spelling `sameBranch` reads. `remote` is null where none is known.
-const namesBase = (branch, base, remote) => sameBranch(branch, base, remote ? [remote] : []);
-
 // Base as its full ref, which no tag of that name answers for.
 const fullBase = (base, remote) => baseRef(base, remote ? [remote] : []);
 
@@ -66,10 +63,13 @@ function verbBranchDelete(cwd, args) {
   const branch = getHeader(readLines(root), 'Branch');
   if (!branch) fail(`branch delete: the ledger under ${root} carries no **Branch:** line`);
   const remote = resolveRemote(cwd, given, 'branch delete');
-  if (namesBase(branch, base, remote)) fail(`branch delete: the **Branch:** line names the base branch ${base}; branch delete never deletes base`);
+  const configured = configuredRemotes(cwd, 'branch delete');
+  // A base may be spelled with the prefix of any remote, `remote` included where it is not configured.
+  const namesBase = (name) => sameBranch(name, base, remote ? [remote, ...configured] : configured);
+  if (namesBase(branch)) fail(`branch delete: the **Branch:** line names the base branch ${base}; branch delete never deletes base`);
 
   const localRef = `refs/heads/${branch}`;
-  const named = remote ? isNamedRemote(cwd, remote) : false;
+  const named = configured.includes(remote);
   const trackingRef = named ? `refs/remotes/${remote}/${branch}` : null;
   const localTip = resolveCommit(localRef, cwd);
   const trackingTip = trackingRef ? resolveCommit(trackingRef, cwd) : null;
@@ -99,7 +99,7 @@ function verbBranchDelete(cwd, args) {
 
   const done = deleteContained(cwd, remote, named, branch, localTip, tested, head);
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
-  const integrationDone = namesBase(integration, base, remote) || deleteIntegration(cwd, root, integration, base, remote, named, tested);
+  const integrationDone = namesBase(integration) || deleteIntegration(cwd, root, integration, base, remote, named, tested);
   if (!done || !integrationDone) process.exitCode = KEPT_EXIT;
 }
 
@@ -241,4 +241,4 @@ function deleteLeased(cwd, network, remote, branch, tip) {
   return notDeleted(cwd, remote, branch, 'push', pushed, tip);
 }
 
-module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, KEPT_EXIT };
