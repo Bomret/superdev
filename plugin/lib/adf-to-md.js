@@ -154,14 +154,16 @@ function paragraphToLines(content, literalAllowed) {
     const before = out.length;
     const raw = paragraphLines({ content: group });
     const rendered = markdownLines(group);
-    raw.forEach(({ text }, i) => {
+    // A node with no `text` attribute, whose content holds a line end, prints more lines than the edit verbs read.
+    for (let i = 0; i < Math.max(raw.length, rendered.length); i += 1) {
+      const text = raw[i]?.text || '';
       if (literalAllowed && i === 0 && CHECKLIST.test(text)) out.push(line(`- ${text.replace(/^\s*(?:-\s*)?/, '').trimEnd()}`, true));
       else if (literalAllowed && i === 0 && g === 0 && !unreadable && ANCHOR.test(text)) out.push(line(text.trimEnd(), true));
       else {
         const escaped = escapeLine(rendered[i] || '').trimEnd();
         if (escaped) out.push(line(escaped));
       }
-    });
+    }
     if (out.length > before && out[before].literal) {
       const unread = unreadOf(group);
       if (unread.length) out.push(line(`[above: ${unread.join(', ')}]`));
@@ -188,13 +190,17 @@ function joined(blocks, tight = () => false) {
   return out;
 }
 
+const opensFence = (l) => Boolean(l && !l.literal && fenceOpener(l.text));
+
 // The lines of a list item under `marker`. A literal line stays unprefixed, and an item that opens with one has no marker.
+// A fence stands on a line below the marker: the line readers take no fence that shares a line with a marker.
 function itemLines(lines, marker) {
   if (!lines.length) return [line(marker.trimEnd())];
   const indent = ' '.repeat(marker.length);
-  return lines.map((l, i) => {
+  const all = opensFence(lines[0]) ? [line(''), ...lines] : lines;
+  return all.map((l, i) => {
     if (l.literal) return l;
-    if (i === 0) return line(marker + l.text);
+    if (i === 0) return line((marker + l.text).trimEnd());
     return line(l.text && indent + l.text);
   });
 }
@@ -215,7 +221,7 @@ function listLines(node, depth, context) {
       lines = children.every((child) => INLINE.has(child.type))
         ? paragraphToLines(children, false)
         : joined(children.map((child) => blockLines(child, depth + 1, inside)));
-      const [first = line(''), ...rest] = lines;
+      const [first = line(''), ...rest] = opensFence(lines[0]) ? [line(''), ...lines] : lines;
       lines = [line(`${label} ${first.text}`.trimEnd()), ...rest];
     } else if (node.type === 'taskList') {
       lines = null;

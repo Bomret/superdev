@@ -10,6 +10,7 @@ const { timePair } = require('./linear-time');
 const { adfToMarkdown } = require('../plugin/lib/adf-to-md.js');
 const { readCriterionLine, pairCriteria } = require('../plugin/lib/dod-compare.js');
 const { parseDodLineReadings, DOD_LINE_RE } = require('../plugin/lib/dod-line.js');
+const { maskFencedLines } = require('../plugin/lib/md-sections.js');
 
 const t = (text, ...marks) => (marks.length ? { type: 'text', text, marks: marks.map((m) => (typeof m === 'string' ? { type: m } : m)) } : { type: 'text', text });
 const inline = (c) => (typeof c === 'string' ? t(c) : c);
@@ -72,6 +73,23 @@ test('A mention, a panel, a hard break, media, and an unknown node are readable 
     { type: '[x] evil' },
   );
   assert.deepStrictEqual(out, ['@Ann look', 'now WIP[node: somethingInline]', '[panel: info]', 'careful', '[node: media]', '[node: somethingNew]', 'inside', 'More', 'hidden', '[node: unknown]']);
+});
+
+test('An unknown inline node whose text holds a line end prints every line of it.', () => {
+  const unknown = (text) => node('somethingInline', t(text));
+  assert.deepStrictEqual(lines(p(unknown('a\nb\nc')), p('[ ] x ', unknown('d\n[ ] e'))), ['a', 'b', 'c', '- [ ] x', '\\[ ] e', '[above: d [ ] e]']);
+});
+
+test('A list item or a task that opens with a code block keeps the fence on a line of its own, as the line readers need it.', () => {
+  const code = { type: 'codeBlock', content: [t('- [ ] y')] };
+  const out = print(
+    node('bulletList', node('listItem', code)),
+    node('orderedList', node('listItem', code, p('after'))),
+    { type: 'taskList', content: [{ type: 'blockTaskItem', attrs: { state: 'TODO' }, content: [code] }] },
+  );
+  assert.strictEqual(out, ['-', '  ```', '  - [ ] y', '  ```', '', '1.', '   ```', '   - [ ] y', '   ```', '', '   after', '', '- (task)', '  ```', '  - [ ] y', '  ```', ''].join('\n'));
+  assert.deepStrictEqual(maskFencedLines(out.split('\n'), 'the output', 'read').filter((l) => DOD_LINE_RE.test(l)), []);
+  assert.deepStrictEqual(convert(out).content[0], node('bulletList', node('listItem', code)));
 });
 
 test('Two paragraphs of a comment read as two lines.', () => {
