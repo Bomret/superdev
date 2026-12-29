@@ -126,13 +126,38 @@ for (const [refused, pushed] of [[BRANCH, INTEGRATION], [INTEGRATION, BRANCH]]) 
   });
 }
 
-test('#base-with-remote-prefix: a base spelled origin/main is refetched by its branch name, so a foreign tip is refused and listed.', () => {
+test('#base-with-remote-prefix: a base spelled origin/main is asked of the remote by its branch name, so a foreign tip is refused and listed.', () => {
   const f = fixture();
   foreignCommit(f, BRANCH);
   const r = handover(f, { base: 'origin/main' });
   assert.deepStrictEqual(r.lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
   assert.match(r.out, /docs: a foreign plan/, r.out);
 });
+
+// Local work, never pushed, that holds the content of the foreign remote tip: on the local base branch, or under a tag
+// spelled like base. Only a base that names the local branch authorizes the overwrite.
+const UNPUSHED_SQUASH = [
+  ['local-branch', 'main', 'overwritten'],
+  ['local-branch', 'heads/main', 'overwritten'],
+  ['local-branch', 'origin/main', 'refused'],
+  ['local-branch', 'refs/remotes/origin/main', 'refused'],
+  ['tag', 'main', 'refused'],
+  ['tag', 'refs/heads/main', 'refused'],
+];
+for (const [holder, base, word] of UNPUSHED_SQUASH) {
+  test(`#unpushed-squash-${holder}-${base}: the remote tip's content on a local ${holder} main reads ${word} under base ${base}.`, () => {
+    const f = fixture();
+    const foreign = tip(foreignCommit(f, BRANCH), BRANCH);
+    git(['fetch', '-q', 'origin', BRANCH], f.repo);
+    if (holder === 'tag') git(['checkout', '-q', '--detach'], f.repo);
+    git(['merge', '-q', '--squash', 'FETCH_HEAD'], f.repo);
+    git(['commit', '-q', '-m', 'feat: squashed, not pushed'], f.repo);
+    if (holder === 'tag') git(['tag', 'main'], f.repo);
+    const r = handover(f, { base });
+    assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, BRANCH), word === 'refused' ? foreign : tip(f.repo, BRANCH));
+  });
+}
 
 test('#base-not-on-remote: a base the remote has no branch of is named, never read as an unreachable remote.', () => {
   const f = fixture();
@@ -173,11 +198,14 @@ test('#one-bound: against an unresponsive remote the first call spends the one b
   for (const branch of [BRANCH, INTEGRATION]) assert.match(r.out, new RegExp(`run by hand: git push -u origin ${branch}`), r.out);
 });
 
-test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-out, and the next branch is not attempted.', () => {
+test('#refetch-shares-the-bound: a fetch of base the bound ends reads timed-out, and the next branch is not attempted.', () => {
   const f = fixture();
-  foreignCommit(f, BRANCH);
-  // A git whose fetch of base never answers.
-  const env = gitShim(f, 'if [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = main ]; then exec sleep 900; fi; fi');
+  // The remote's base moved too, so its tip has to be fetched, by a git whose fetch of base never answers.
+  const other = foreignCommit(f, BRANCH);
+  git(['checkout', '-q', 'main'], other);
+  commit(other, 'base.md', 'base\n', 'docs: base moves');
+  git(['push', '-q', 'origin', 'main'], other);
+  const env = gitShim(f, 'if [ "$1" = fetch ]; then for a; do last="$a"; done; if [ "$last" = refs/heads/main ]; then exec sleep 900; fi; fi');
   writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: measuredBound(f) } });
   const r = handover(f, { env });
   assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out + r.err);
