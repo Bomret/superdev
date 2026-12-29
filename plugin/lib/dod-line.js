@@ -10,6 +10,7 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
+const { parseAdf, paragraphsOf, paragraphText, replaceRange } = require('./adf-paragraph.js');
 const { helpText } = require('./usage.js');
 const { printable } = require('./printable.js');
 
@@ -142,11 +143,13 @@ function readDodLine(line) {
   return [{ prefix, criterion: rest.trimEnd(), tag: '', verdict: '', note: '' }];
 }
 
+const markerOf = (label) => Object.values(DOD_VERDICTS).find((x) => x.label === label).marker;
+const noteSuffix = (label, note) => ` — ${label}: ${note}`;
+
 // A judged line: the box, the criterion, the tag, and the note under the verdict's own `label` (`met`, `not met`, …).
 function renderJudgedLine(prefix, criterion, tag, label, note) {
-  const v = Object.values(DOD_VERDICTS).find((x) => x.label === label);
   const tagSuffix = tag ? ` — ${tag}` : '';
-  return `${prefix}[${v.marker}] ${criterion}${tagSuffix} — ${label}: ${note}`;
+  return `${prefix}[${markerOf(label)}] ${criterion}${tagSuffix}${noteSuffix(label, note)}`;
 }
 
 // The `## Definition of Done` section's line range in a fence-masked body: from the heading whose text
@@ -220,13 +223,9 @@ function nearestLine(lines, wanted) {
 // `tagMatch`, given, also holds a reading to its tag: `tag` the wanted tag text (empty for an untagged line), and
 // `component`, given, the run's own Repository component, under which `scope` and `scope (<component>)` count as one
 // tag, and so do `docs` and `docs (<component>)`.
-function transformDodLines(lines, match, verdict, note, tagMatch) {
-  const masked = maskFencedLines(lines, 'dod-line input', 'edited');
+function pickLine(lines, masked, lo, hi, match, tagMatch) {
   const wanted = collapseWhitespace(match.text);
   const fits = (criterion) => (match.prefix ? collapseWhitespace(criterion).startsWith(wanted) : collapseWhitespace(criterion) === wanted);
-  const range = dodSectionRange(masked);
-  const lo = range ? range.start : 0;
-  const hi = range ? range.end : lines.length;
   const ownTag = (tag) => {
     const t = collapseWhitespace(tag);
     const m = QUALIFIED_TAG_RE.exec(t);
@@ -248,12 +247,36 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
     const named = hits.map((h) => `\n  ${shown(lines[h.index])}`).join('');
     fail(`${hits.length} checklist lines match criterion "${shown(match.text)}" — which one to edit cannot be resolved:${named}`);
   }
-  const { index: i, reading } = hits[0];
+  return hits[0];
+}
+
+const changedLine = (label, criterion) => `dod-line: ${label}: ${shown(criterion)}\n`;
+
+function transformDodLines(lines, match, verdict, note, tagMatch) {
+  const masked = maskFencedLines(lines, 'dod-line input', 'edited');
+  const range = dodSectionRange(masked);
+  const { index: i, reading } = pickLine(lines, masked, range ? range.start : 0, range ? range.end : lines.length, match, tagMatch);
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
   const { label } = DOD_VERDICTS[verdict];
   out[i] = renderJudgedLine(prefix, criterion, tag, label, note);
-  return { lines: out, changed: `dod-line: ${label}: ${shown(criterion)}\n` };
+  return { lines: out, changed: changedLine(label, criterion) };
+}
+
+// The same edit on an ADF document, in place: the box, and everything past the tag, or past the criterion of an
+// untagged line. The criterion's and the tag's own nodes stay as they are.
+function transformAdfDod(doc, match, verdict, note, tagMatch) {
+  const paragraphs = paragraphsOf(doc.content);
+  const texts = paragraphs.map(paragraphText);
+  const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
+  const { prefix, criterion, tag } = reading;
+  const { marker, label } = DOD_VERDICTS[verdict];
+  const line = texts[index];
+  const rest = line.match(DOD_LINE_RE)[2];
+  const kept = line.length - rest.length + criterion.length + (tag ? 3 + tag.length : 0);
+  replaceRange(paragraphs[index], kept, line.length, noteSuffix(label, note));
+  replaceRange(paragraphs[index], prefix.length + 1, prefix.length + 2, marker);
+  return changedLine(label, criterion);
 }
 
 // A caller-supplied file's text, one trailing newline stripped, exactly as `--line` mode already
@@ -280,6 +303,10 @@ function prepareDodLine(args, cwd) {
   const noteFile = takeOption(args, '--note-file');
   const tagFile = takeOption(args, '--tag-file');
   const component = takeOption(args, '--component');
+  const checkout = takeOption(args, '--checkout');
+  const adfIdx = args.indexOf('--adf');
+  const adf = adfIdx >= 0;
+  if (adf) args.splice(adfIdx, 1);
   const lineIdx = args.indexOf('--line');
   const lineMode = lineIdx >= 0;
   if (lineMode) args.splice(lineIdx, 1);
@@ -314,7 +341,7 @@ function prepareDodLine(args, cwd) {
   if (!unlabelled.trim()) fail('dod-line needs --note-file <path> to hold the note: a tick with no note is invalid');
   // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
   // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
-  const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
+  const noteText = localPathScrubber(checkout ?? root ?? cwd)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
@@ -332,6 +359,13 @@ function prepareDodLine(args, cwd) {
         writeSealed(root, 'dod.md', 'dod', out.lines.join('\n'));
         changed = out.changed;
       });
+      process.stderr.write(changed);
+      return;
+    }
+    if (adf) {
+      const doc = parseAdf(stdinRaw, 'dod-line');
+      const changed = transformAdfDod(doc, match, verdict, noteText, tagMatch);
+      process.stdout.write(JSON.stringify(doc));
       process.stderr.write(changed);
       return;
     }
