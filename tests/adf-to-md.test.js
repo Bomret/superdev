@@ -87,9 +87,58 @@ test('A list item or a task that opens with a code block keeps the fence on a li
     node('orderedList', node('listItem', code, p('after'))),
     { type: 'taskList', content: [{ type: 'blockTaskItem', attrs: { state: 'TODO' }, content: [code] }] },
   );
-  assert.strictEqual(out, ['-', '  ```', '  - [ ] y', '  ```', '', '1.', '   ```', '   - [ ] y', '   ```', '', '   after', '', '- (task)', '  ```', '  - [ ] y', '  ```', ''].join('\n'));
+  assert.strictEqual(out, ['+', '  ```', '  - [ ] y', '  ```', '', '1.', '   ```', '   - [ ] y', '   ```', '', '   after', '', '- (task)', '  ```', '  - [ ] y', '  ```', ''].join('\n'));
   assert.deepStrictEqual(maskFencedLines(out.split('\n'), 'the output', 'read').filter((l) => DOD_LINE_RE.test(l)), []);
   assert.deepStrictEqual(convert(out).content[0], node('bulletList', node('listItem', code)));
+});
+
+test('A code block that list indentation would put past three columns prints unindented, so the line readers see its fence.', () => {
+  // The inner line of three backticks would close a fence of three, once the indentation is gone.
+  const code = { type: 'codeBlock', content: [t('- [ ] y\n   ```\n- [ ] z')] };
+  const item = (...content) => node('listItem', ...content);
+  const bullets = (...content) => node('bulletList', item(...content));
+  const task = (...content) => ({ type: 'blockTaskItem', attrs: { state: 'TODO' }, content });
+  const table = node('table', node('tableRow', node('tableCell', p('[ ] in a cell'), code)));
+  const shapes = {
+    'two bullet levels': bullets(p('a'), bullets(p('b'), code)),
+    'two levels, the item opening with the code': bullets(p('a'), bullets(code)),
+    'an item numbered 10': { type: 'orderedList', attrs: { order: 10 }, content: [item(p('a'), code)] },
+    'a nested block task': node('taskList', task(p('a')), node('taskList', task(code))),
+    'a task in a list item': bullets(p('a'), node('taskList', task(p('b'), code))),
+    'a panel in two levels': bullets(p('a'), bullets({ type: 'panel', content: [code] })),
+    'a table with a checklist line in two levels': bullets(p('a'), bullets(table)),
+  };
+  for (const [name, shape] of Object.entries(shapes)) {
+    const out = print(shape);
+    assert.ok(out.includes('\n````\n- [ ] y\n   ```\n- [ ] z\n````\n'), `${name}: ${out}`);
+    const read = maskFencedLines(out.split('\n'), 'the output', 'read').filter((l) => DOD_LINE_RE.test(l));
+    assert.deepStrictEqual(read, name.startsWith('a table') ? ['- [ ] in a cell'] : [], `${name}: ${out}`);
+  }
+  // A quote or a table row prefixes the code, so its indentation stays.
+  const quoted = print(bullets(p('a'), bullets(node('blockquote', bullets(code)))));
+  assert.ok(quoted.includes('>   - [ ] y\n'), quoted);
+  assert.deepStrictEqual(quoted.split('\n').filter((l) => DOD_LINE_RE.test(l)), [], quoted);
+});
+
+test('A marker that stands alone reads as no rule and as no heading underline.', () => {
+  const code = { type: 'codeBlock', content: [t('x')] };
+  const item = (...content) => node('listItem', ...content);
+  const bullets = (...items) => node('bulletList', ...items);
+  // `from-md` gives an empty item the one child ADF requires of it.
+  const empty = { type: 'paragraph' };
+  for (const [shape, first] of [
+    [bullets(item(bullets(item(bullets(item(code)))))), '- - +'],
+    [bullets(item(bullets(item(bullets(item(empty)))))), '- - +'],
+    [bullets(item(p('a')), item(code)), '- a'],
+    [bullets(item(p('a')), item(empty)), '- a'],
+  ]) {
+    const out = print(shape);
+    const printed = out.split('\n');
+    assert.strictEqual(printed[0], first, out);
+    assert.ok(!printed.some((l) => /^ *(?:- *)*-$|^ *(?:- *){3,}$/.test(l)), out);
+    // Code three levels deep prints unindented, so it reads back outside the list.
+    if (!out.includes('\n```')) assert.deepStrictEqual(convert(out).content, [shape], out);
+  }
 });
 
 test('Two paragraphs of a comment read as two lines.', () => {

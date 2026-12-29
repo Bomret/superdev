@@ -10,6 +10,10 @@
 // escaped. An anchor paragraph holding a card or a link is such a line, because the store's anchor read takes it for no
 // line. A node with no Markdown form prints its text, or a placeholder naming its type.
 //
+// The line readers take a fence at three columns or less, so a code block that list indentation would put further right
+// prints unindented. An item that opens with a code block has its marker on a line of its own, and a bare bullet is `+`,
+// because a `-` there can read as a rule or a heading underline.
+//
 // Cost grows linearly with the input.
 
 const { parseAdf, paragraphLines } = require('./adf-paragraph.js');
@@ -189,18 +193,27 @@ function joined(blocks, tight = () => false) {
   return out;
 }
 
-const opensFence = (l) => Boolean(l && !l.literal && fenceOpener(l.text));
+// A line of a code block, fences included, holds its indentation apart in \`column\`: whether it prints is decided on the
+// sum of all of it. A quote or a table row prefixes the line, which ends that.
+const codeLine = (text) => ({ ...line(text), column: 0 });
+const isCode = (l) => l?.column !== undefined;
+const indented = (l, columns) =>
+  isCode(l) ? { ...l, column: l.column + columns } : line(l.text && ' '.repeat(columns) + l.text, l.literal);
+const fullText = (l) => (l.text && l.column ? ' '.repeat(l.column) + l.text : l.text);
+// Past three columns \`fenceOpener\` takes no fence, and the code would read as lines of the text.
+const printedText = (l) => (l.column > 3 ? l.text : fullText(l));
+const bare = (marker) => (marker === '- ' ? '+' : marker.trimEnd());
 
 // The lines of a list item under `marker`. A literal line stays unprefixed, and an item that opens with one has no marker.
 // A fence stands on a line below the marker: the line readers take no fence that shares a line with a marker.
 function itemLines(lines, marker) {
-  if (!lines.length) return [line(marker.trimEnd())];
-  const indent = ' '.repeat(marker.length);
-  const all = opensFence(lines[0]) ? [line(''), ...lines] : lines;
+  if (!lines.length) return [line(bare(marker))];
+  const all = isCode(lines[0]) ? [line(bare(marker)), ...lines] : lines;
   return all.map((l, i) => {
     if (l.literal) return l;
-    if (i === 0) return line((marker + l.text).trimEnd());
-    return line(l.text && indent + l.text);
+    if (i) return indented(l, marker.length);
+    // The line put before a fence is the bare marker already.
+    return all === lines ? line((marker + l.text).trimEnd()) : l;
   });
 }
 
@@ -220,11 +233,11 @@ function listLines(node, depth, context) {
       lines = children.every((child) => INLINE.has(child.type))
         ? paragraphToLines(children, false)
         : joined(children.map((child) => blockLines(child, depth + 1, inside)));
-      const [first = line(''), ...rest] = opensFence(lines[0]) ? [line(''), ...lines] : lines;
+      const [first = line(''), ...rest] = isCode(lines[0]) ? [line(''), ...lines] : lines;
       lines = [line(`${label} ${first.text}`.trimEnd()), ...rest];
     } else if (node.type === 'taskList') {
       lines = null;
-      for (const l of listLines(item, depth + 1, context)) out.push(line(l.text && `  ${l.text}`, l.literal));
+      for (const l of listLines(item, depth + 1, context)) out.push(indented(l, 2));
     } else {
       if (node.type === 'orderedList') marker = `${number++}. `;
       const children = list(item.content);
@@ -241,7 +254,7 @@ function tableLines(node, depth, context) {
   // A checklist or anchor line cannot stand in a row, so such a table prints its cells one after another.
   if (rows.some((row) => row.some((cell) => cell.some((l) => l.literal)))) return joined(rows.flat());
   const print = (cells) => line(`| ${cells.join(' | ')} |`);
-  const out = rows.map((row) => print(row.map((cell) => cell.map((l) => l.text).filter(Boolean).join(' ').replace(/\|/g, '\\|'))));
+  const out = rows.map((row) => print(row.map((cell) => cell.map(fullText).filter(Boolean).join(' ').replace(/\|/g, '\\|'))));
   out.splice(1, 0, print(rows[0].map(() => '---')));
   return out;
 }
@@ -266,13 +279,13 @@ function blockLines(node, depth, context = { literal: true }) {
       const language = string(node.attrs?.language);
       const fits = !/[\n`]/.test(language);
       const out = fits ? [] : [line(`[language: ${language.replace(/\n/g, ' ')}]`)];
-      out.push(line(fence + (fits ? language : '')));
-      for (const l of code) if (content.length) out.push(line(l));
-      out.push(line(fence));
+      out.push(codeLine(fence + (fits ? language : '')));
+      for (const l of code) if (content.length) out.push(codeLine(l));
+      out.push(codeLine(fence));
       return out;
     }
     case 'blockquote':
-      return children().map((l) => (l.literal ? l : line(l.text ? `> ${l.text}` : '>')));
+      return children().map((l) => (l.literal ? l : line(l.text ? `> ${fullText(l)}` : '>')));
     case 'bulletList':
     case 'orderedList':
     case 'taskList':
@@ -311,7 +324,7 @@ function adfToMarkdown(raw) {
   parseAdf(raw, 'adf to-md');
   const doc = JSON.parse(raw, (key, value) => (typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
   const lines = joined(list(doc.content).map((node) => blockLines(node, 0)));
-  return lines.map((l) => `${l.text}\n`).join('');
+  return lines.map((l) => `${printedText(l)}\n`).join('');
 }
 
 module.exports = { adfToMarkdown };
