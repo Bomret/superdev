@@ -181,8 +181,9 @@ No step end, stage write, or `adopt` reaches a git remote: the run trace and the
 (ADR 0353, INV-0276), and `tests/scope-step-end.test.js` holds those cases.
 
 **Local paths** (INV-0276). `lib/local-paths.js`'s `localPathScrubber(cwd)` replaces the main checkout's path, each run's own
-worktrees under it, and the home directory with `[checkout]` and `[home]`, in each directory's own spelling and its
-dash-encoded one. Every bullet add, the `suite waive` bullet, and the `dod-line` note are stored with the placeholders.
+worktrees under it, and the home directory with `[checkout]` and `[home]`. It matches each directory's own spelling and
+its dash-encoded one. `scope.js` stores every bullet add, the `suite waive` bullet, and the `dod-line` note with the
+placeholders.
 The `dod-line` criterion and tag stay as given, so the line still pairs with the anchor's. A bullet add dedupes, and
 `deferred resolve` and `related resolve` match, with the placeholders on both sides, so a bullet stored with its path
 still matches. A `resolve` text that held a local path and ends in no date matches the bullet under any date.
@@ -316,7 +317,7 @@ HEAD moved, or the tree was dirty at either end, records `dirty`, so it never ba
 undone between the two ends shows in neither. A command ended by a
 signal, or a verb killed first, writes no record, and the command's run ends with the verb: a Node watcher process supervises it and ends it
 through `endRun` (a process-group kill, `taskkill /pid <pid> /t /f` on Windows), which covers `SIGKILL`. `test` ends the group with `SIGTERM`. The watcher pipes the command's stdout and stderr, so the command sees no terminal on them. A failed trace write prints a note on stderr and leaves the exit status unchanged.
-Every run record holds the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index that is a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared before `add -A` so an edit to such a file still changes the hash, which leaves the real index untouched; `-` where the tree changed or HEAD moved during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, and, on an adopted run, that pass is from after the adopt (**An adopted run**, below), the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` record of its own id with `ms` `0`, and exits 0. A `timing` run is never reused, and a record without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235).
+Every run record holds the tree hash of the working tree (`lib/tree-hash.js`'s `treeHash`, through a temporary index that is a copy of the real index, its `assume-unchanged` and `skip-worktree` bits cleared before `add -A` so an edit to such a file still changes the hash, which leaves the real index untouched; `-` where the tree changed or HEAD moved during the run, `unknown` where git could not compute it). Where the latest run of the same kind, files, command, and directory at the current hash passed, and no later failing run of those files or failing `full` run at that hash follows it, the verb runs nothing, prints `test: passed at <hash> by <timestamp>`, writes a `pass` record of its own id with `ms` `0`, and exits 0. A `timing` run is never reused, and a record without the field, or with `-` or `unknown`, matches nothing (ADR 0315, INV-0235). On an adopted run, only a pass from after the adopt counts (**An adopted run**, below).
 The verb holds a **Test slot** (CONTEXT.md, ADR 0291, INV-0212) while its command runs: it takes the slot after every refusal and
 before `checkRun`, `treeState`, and the `start` record, so the wait reaches no field of the run record.
 

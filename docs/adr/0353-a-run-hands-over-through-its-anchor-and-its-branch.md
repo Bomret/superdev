@@ -15,13 +15,13 @@ published run state on the scope anchor carried local paths too, in the notes of
 
 **Decision.** What another machine needs to resume a run is on the scope anchor or on the scope branch, and nowhere else.
 
-1. The run-state ref is removed, with its send, its fetch, and its delete. The run trace and the reports stay in the
+1. `scope.js` drops the run-state ref, with its send, its fetch, and its delete. The run trace and the reports stay in the
    local run root. A run adopted on another machine starts a new trace.
 2. Implement copies its Definition-of-Done ticks to the anchor when it ends or stops, through the anchor sync. A slice
    merge writes `dod.md` alone, as under ADR 0206. On a line that both copies note, the local `dod.md` wins at a
    resume, because the anchor can hold the note of an earlier stop. Where several local lines carry an anchor line's
    criterion, the one with its tag decides.
-3. The interfaces a merged slice decided are written in the body of that slice's merge commit. A resume rebuilds
+3. The controller writes the interfaces a merged slice decided in the body of that slice's merge commit. A resume rebuilds
    `interfaces.md` from the log of the scope branch.
 4. `scope.js` replaces the checkout's path and the home directory with a placeholder in every ledger note and
    Definition-of-Done note as it writes the note.
@@ -37,5 +37,5 @@ published run state on the scope anchor carried local paths too, in the notes of
 - *Publish the interfaces in the anchor's run state.* It lost because the section would have to carry free-form Markdown,
   and because a store without a snapshot could not carry them.
 
-**Consequences.** A run adopted on another machine has no reports and no trace from before the adopt, so the scope review
-there judges from the diff and its own runs. A ref an earlier release sent stays on the remote until a person deletes it.
+**Consequences.** A run adopted on another machine has no reports and no trace from before the adopt. The scope
+review there judges from the diff and its own runs. A ref an earlier release sent stays on the remote until a person deletes it.
