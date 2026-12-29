@@ -66,7 +66,7 @@ lazily loaded module is a getter that returns that module's own value. No module
 `get stage|step|branch|anchor|slices|unresolved|degraded|deferred|related|minors|denials|docs|pr|reviewed|covered|suite|failed|waived`,
 `state [--json] --root <run-root>` (every field `get` names in one read-only call, from the ledger alone: no git, no trace line, no digest seal; `--json` prints one object with list fields as arrays and `failed` as the failed test files, its `@ <sha>` staying in `get failed` and the text output; `suite-base-get.js`'s `verbState`),
 `status` (which renders the whole `/superdev:status` report), `trace [--slice <id|scope>] [--kind <kind>[,<kind>]] [--last <n>]` (prints the run trace's records as JSON lines, filtered, read-only), `section <file>` (read-only, the heading line on stdin), `moved-rules <seed> <document> [--apply <key>…]` (read-only), `tier --root <run-root>` (read-only), `dod-open --root <run-root> [--tag docs]` (read-only), `contained <base> <branch> [--remote <remote>]` (read-only), `branch --root <run-root>`, `checkout --root <run-root>`, `lock --root <run-root>`, `denial <pass> [--unattended] --root <run-root>`, and `route --root <run-root> …` (each read-only), `candidates --stage <stage>[,<stage>]` (read-only, no run root), `siblings` (read-only, no run root), `red-evidence --root <run-root> --branch <branch> [--ci-head <sha> --ci-file <path>]` (read-only), `publish`, `adopt`, `root <slug>`,
-`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--adf]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
+`staging <scope> [--count|--line|--stamp <sha>]`, `interfaces --base <range base> --root <run-root>`, `collisions --base <ref> --branch <ref> --range-base <ref> [--also <ref> …]`, `citations --range-base <ref> --branch <ref> <id>…`, `source-set [<path>]`, `source-set --tests`, `push --root <run-root> --remote <remote> --base <base-ref>`, `dod-merge --root <run-root>`, `dod-line`, `dod-tags [--map-file <path> | --qualify <component>] [--line]`, `dod-check [--slices-file <path> [--edges-file <path>]]`, `dod-own --component <name> --slices-file <path>`, `dod compare --root <run-root> --component <name> --slices-file <path>`, `ci --sha <sha> [--root <path>]`, `ci --sha <sha> --wait --read <script> [--timeout <s>] [--root <path>]`, `prepare <tree>`, and `test`.
 `--help` or `-h` prints help and exits 0. A flag's value, or the text after `add`, `add-denial`, `reset-denials`, or `resolve`, is data and never a help request.
 The CLI checks for help before any verb reads stdin or touches a ledger.
 An unknown verb, or no verb, refuses with exit 1 and appends the full usage on stderr.
@@ -741,7 +741,7 @@ writes a ledger line, a trace line, or a digest, and none runs a test. A usage r
 
 `dod-line` is another verb that touches no ledger, and makes no store call of its own
 (`references/dod-ticks.md`, INV-0014, triage #664): `--match-file <path>
---verdict met|not-met|ceiling|accepted --note-file <path> [--adf --checkout <path> | --root <run-root>]`. It is the one
+--verdict met|not-met|ceiling|accepted --note-file <path> [--line | --root <run-root>]`. It is the one
 Definition-of-Done checklist-line edit every store's own `## Definition of Done ticks` section cites
 instead of restating by hand — a store seed fetches the checklist text through its own call, runs
 `dod-line` on it as the producer in its gated **Edit an issue's body** rule, and writes back what comes
@@ -752,12 +752,12 @@ typically report-derived, and may carry a quote, a backtick, a `$(`, or worse (`
 triage #680); an inline `--match` or `--note` refuses and names the file option. The verb writes the verdict's own label, so a note that
 already opens with that label (`met: …` under `--verdict met`) loses that one prefix and carries the label
 once. A note opening with any other verdict's label is note text and stays as given. The default mode takes a whole markdown
-body on stdin and prints the transformed body; `--adf` takes and prints a whole ADF document instead, a Jira
-description, which is JSON, not markdown lines (**The ADF mode** below). `--line` is refused, naming `--adf`, and so
-is an ADF document without `--adf`. A checklist line is `- [ ]
+body on stdin and prints the transformed body; `--line` takes and prints exactly one checklist line
+instead, for the Jira seed's ADF text node, which is JSON, not markdown lines. A checklist line is `- [ ]
 <criterion>[ — <tag>][ — <verdict>: <note>]` (`plan-contract.md`'s line format) — the tag absent on a
 single-slice feature's own DoD or one untagged line inside an
-otherwise-tagged DoD; the leading `- ` is optional, because a line of an ADF paragraph carries the bracket alone. The tag — slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), or the
+otherwise-tagged DoD; `--line` mode accepts the same line with no leading `- `, the shape a Jira text
+node's own string carries. The tag — slice ids (`01`, `01, 02`), store refs (`#667`, `#672, #673`), or the
 literal `scope` or `docs`, each standing alone (ADR 0161) — and any verdict note past it are parsed off the line's *right* end, greedily handing
 everything before that to the criterion, which is what keeps a criterion carrying its own " — "
 (`plan-authoring.md`'s own worked example, "Reachable: none — entrance unchanged; … — scope") intact
@@ -793,25 +793,8 @@ holding a U+2028 or U+2029 separator.
 `--root <run-root>` is the run's own write of `<run-root>/dod.md`. It is the one way a step writes a verdict there besides
 `dod-merge` (`references/dod-ticks.md`'s `## Only a controller ticks`). It reads no stdin and applies the same match and
 verdict to the file in body mode. It then writes the file back and reseals the run digest inside one hold of the run's digest
-lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above, on a missing `dod.md`, and on `--root` beside `--adf`.
+lock (`run-digest.js`'s `writeSealed`). It refuses on every refusal above, on a missing `dod.md`, and on `--root` beside `--line`.
 A refusal writes neither `dod.md` nor `digest.json`, though the run check `scope.js` makes first may reseal a pending outside edit.
-
-**The ADF mode** (ADR 0355, INV-0277) edits the description of a Jira issue in place, through
-`plugin/lib/adf-paragraph.js`. A paragraph's text is its text nodes joined, a `code`-marked node in backticks, a card
-(`inlineCard`) as its URL or, where the URL ends in `/browse/<key>`, as the key, a `hardBreak` as a line end, and any
-other inline node as its `text` attribute or nothing. A criterion that holds a `/browse/<key>` URL equals one that holds
-the key, in this match and in `dod compare`'s pairing (`issueKeys`). Lines are searched in the paragraphs at any depth,
-never in a `codeBlock`, and only in the `Definition of Done` section when the document has that heading: the heading's
-following siblings up to the next heading of the same or a higher level. `dod-line` changes the box and everything past
-the tag, or past the criterion of an untagged line. A code span of the note becomes a text node with the `code` mark
-alone, and no text node is empty. Every node outside the paragraph, and every node of the criterion and the tag, stays as
-it is. An edit that would cut a card, a mention, or a `code` node apart is refused. `--adf` needs `--checkout <path>`,
-the checkout whose paths the note's placeholders replace (**Local paths**), because a Jira call runs in a temporary
-directory. A `--checkout` that names no git checkout is refused, and so is `--checkout` without `--adf`. Input that is no
-JSON, or whose root is no `doc` with content, is refused with nothing on stdout. `dod-tags --adf` rewrites, qualifies,
-and checks the tags of the same lines, takes no `--checkout`, and refuses a document without that heading. A tag it
-leaves unchanged keeps its nodes, a card included. `tests/scope-dod-line-adf.test.js`, `tests/scope-dod-tags.test.js`,
-and `tests/adf-paragraph.test.js` hold these cases.
 
 `dod-merge --root <run-root>` writes `<run-root>/dod.md` from the anchor's Definition of Done on stdin, in
 `plugin/lib/dod-merge.js` (ADR 0353). The anchor decides the criteria, their order, and their tags. A line takes the verdict
@@ -827,7 +810,7 @@ merge message's form is `references/commit-messages.md`'s `## A slice merge's bo
 slice. A git read that does not answer, or a ledger with no branch, refuses and leaves the file as it was.
 `tests/scope-interfaces.test.js` holds its cases.
 
-`dod-tags [--map-file <path>] [--adf]` is the criterion-tag rewrite (ADR 0209, INV-0182), in
+`dod-tags [--map-file <path>] [--line]` is the criterion-tag rewrite (ADR 0209, INV-0182), in
 `plugin/lib/dod-tags.js`. It touches no ledger and makes no store call. It reads an anchor body on stdin and
 prints it with every slice-id tag in the `## Definition of Done` section rewritten into the store reference
 the map file gives it, one `<id> <reference>` pair per line. Several references join with `, ` and carry no
@@ -838,8 +821,8 @@ and `docs` tag to `scope (<component>)` or `docs (<component>)` instead, on unju
 byte-identical, and passes every other line, an untagged one included, through unchanged. It refuses beside
 `--map-file`, and for a component that is empty or holds `,`, `(`, `)`, or ` — `. `/superdev:plan`'s extend runs it
 when a join makes an anchor shared (ADR 0285). It reads lines
-through `dod-line.js`'s own line, tag, and section rules. Without `--map-file` it only checks. `--adf` takes
-and prints an ADF document (**The ADF mode** above). `--line` is refused, naming `--adf`. It refuses, printing nothing and naming every
+through `dod-line.js`'s own line, tag, and section rules. Without `--map-file` it only checks. `--line` takes
+and prints one checklist line, for a Jira ADF text node. It refuses, printing nothing and naming every
 offending line, when an unjudged checklist line carries no tag `dod-line` reads, a tag names a slice id the
 map lacks, or a tag joins `scope` or `docs` with other entries. It also refuses a map with a duplicate id or a
 reference not in store notation, empty input, a body with no `## Definition of Done` section, an unknown
