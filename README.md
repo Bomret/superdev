@@ -339,8 +339,9 @@ superdev runs on macOS, Linux, WSL, and native Windows with Git Bash. Install th
 
 - [Claude Code](https://code.claude.com/docs/en/setup).
 - [Node.js](https://nodejs.org/en/download), with `node` on PATH. Claude Code does not install it, and superdev's
-  hooks and scripts run on it.
-- On native Windows, [Git for Windows](https://git-scm.com/downloads/win), which provides Git Bash.
+  hooks and scripts run on it. Use a current LTS release.
+- [Git](https://git-scm.com/install/), with `git` on PATH. On native Windows, install
+  [Git for Windows](https://git-scm.com/downloads/win), which also provides Git Bash.
 
 Some backends also need `jq`, `gh`, `tea`, or an API token.
 
