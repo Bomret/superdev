@@ -259,7 +259,7 @@ test('An open `docs (Billing API)` line shows `docs` in the tag column and lists
   assert.deepStrictEqual(listing(body, '--tag', 'docs'), [`open${T}none${T}docs${T}-${T}the guide reads`]);
 });
 
-test('A listed tag and criterion carry no control character.', () => {
+test('A listed tag and criterion carry no control character; a criterion holding one shows it as an escape.', () => {
   const body = ['## Definition of Done', '', '- [ ] \u001b[31mred\u001b[0m\u0007 — scope (A\u0007B)', ''].join('\n');
-  assert.deepStrictEqual(listing(body), [`open${T}none${T}scope${T}-${T}red`]);
+  assert.deepStrictEqual(listing(body), [`open${T}none${T}scope${T}-${T}\\u{1b}[31mred\\u{1b}[0m\\u{7}`]);
 });
