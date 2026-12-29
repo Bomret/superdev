@@ -196,3 +196,16 @@ test('The words of a fence info string after the language stand before the code 
   assert.deepStrictEqual(body('- ```js  more\n  x\n  ```'), [node('bulletList', li(p(t('more', 'code')), code('js', 'x')))]);
   assert.deepStrictEqual(body('```js  \nx\n```'), [code('js', 'x')]);
 });
+
+test('Code keeps its tabs and leading spaces, in a list item and under an indented fence.', () => {
+  const codeOf = (markdown) => {
+    let found;
+    const find = (n) => (n.type === 'codeBlock' ? (found = textOf(n)) : (n.content || []).forEach(find));
+    find(convert(markdown));
+    return found;
+  };
+  assert.strictEqual(codeOf('- ```make\n  all:\n  \trun\n  \t\n  ```'), 'all:\n\trun\n\t');
+  assert.strictEqual(codeOf('  ```\n\tx\n  ```'), '\tx');
+  assert.strictEqual(codeOf('- a\n\n  - ```\n   y\n    ```'), ' y');
+  assert.strictEqual(codeOf('-\t```\n\t\tz\n\t```'), '\tz');
+});

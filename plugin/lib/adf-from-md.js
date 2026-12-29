@@ -268,6 +268,14 @@ function literal(line) {
 
 const widen = (line) => line.replace(/^[ \t]+/, (space) => space.replace(/\t/g, '    '));
 const indentOf = (line) => line.length - line.trimStart().length;
+// `line` without its first `columns` columns of indentation, a tab counting four. What follows stays as written, and a
+// tab that reaches past the columns leaves spaces.
+function dedent(line, columns) {
+  let at = 0;
+  let column = 0;
+  while (column < columns && (line[at] === ' ' || line[at] === '\t')) column += line[at++] === '\t' ? 4 : 1;
+  return ' '.repeat(Math.max(column - columns, 0)) + line.slice(at);
+}
 const isLiteral = (line, depth) => CHECKLIST.test(line) || (depth === 0 && ANCHOR.test(line));
 
 function cellsOf(line) {
@@ -322,7 +330,12 @@ function fencedBlock(lines, at, open) {
   const rest = info.slice(language.length).trim();
   const code = [];
   let i = at + 1;
-  for (; i < lines.length && !fenceCloses(lines[i], open); i += 1) code.push(lines[i].slice(Math.min(indent, indentOf(lines[i]))));
+  // Up to the fence's own spaces leave a code line. A tab is code and stays.
+  for (; i < lines.length && !fenceCloses(lines[i], open); i += 1) {
+    let spaces = 0;
+    while (spaces < indent && lines[i][spaces] === ' ') spaces += 1;
+    code.push(lines[i].slice(spaces));
+  }
   const text = code.join('\n');
   // A code block has no place for the words past the language, so they stand before it, as code: no store read takes
   // them for a checklist or anchor line.
@@ -367,18 +380,21 @@ function listBlock(lines, at, depth) {
     if (!item || /\d/.test(item[2]) !== ordered || RULE.test(line) || isLiteral(line, depth)) break;
     if (ordered && order === undefined) order = parseInt(item[2], 10);
     const indent = item[1].length;
-    const column = indent + item[2].length + 1;
+    const after = indent + item[2].length;
+    // A tab after the marker starts the content at the next tab stop.
+    const column = lines[i].trimStart()[item[2].length] === '\t' ? after + 4 - (after % 4) : after + 1;
     const body = [item[3] || ''];
-    let blanks = 0;
+    let blanks = [];
     for (i += 1; i < lines.length; i += 1) {
       const next = widen(lines[i]);
       if (!next.trim()) {
-        blanks += 1;
+        blanks.push(dedent(lines[i], column));
       } else if (indentOf(next) >= indent + 2) {
-        for (; blanks; blanks -= 1) body.push('');
-        body.push(next.slice(Math.min(indentOf(next), column)));
-      } else if (!blanks && body[body.length - 1].trim() && !ITEM.test(next) && !interrupts(next, lines[i + 1], depth)) {
-        body.push(next.trimStart());
+        for (const blank of blanks) body.push(blank);
+        blanks = [];
+        body.push(dedent(lines[i], Math.min(indentOf(next), column)));
+      } else if (!blanks.length && body[body.length - 1].trim() && !ITEM.test(next) && !interrupts(next, lines[i + 1], depth)) {
+        body.push(lines[i]);
       } else break;
     }
     items.push({ type: 'listItem', content: toNested(parseBlocks(body, depth + 1)) });
