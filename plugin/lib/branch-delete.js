@@ -8,7 +8,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { localRead, refuseKilled, resolveCommit } = require('./git-spawn.js');
+const { resolveCommit } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { readLines, getHeader } = require('./ledger.js');
@@ -49,14 +49,6 @@ const fullBase = (base, remote) => baseRef(base, remote ? [remote] : []);
 // Whether deleting `tip`, judged contained and named by no local branch, may lose a commit of another machine: one that takes
 // the branch's work back reads as held by content. A tip this machine pushed or fetched is its own.
 const takesBack = (cwd, root, branch, base, tip) => confirmedTips(root).get(branch) !== tip && !holdsEveryChange(cwd, base, tip);
-
-// Whether `remote` names a configured remote. The read carries the local-read bound, and a read a signal ended refuses as
-// no verdict, never as an unnamed remote (ADR 0290).
-function isNamedRemote(cwd, remote) {
-  const r = localRead(['remote'], cwd);
-  refuseKilled('remote', r);
-  return r.status === 0 && r.stdout.split('\n').map((l) => l.trim()).includes(remote);
-}
 
 function verbBranchDelete(cwd, args) {
   const { root, base, remote: given } = parseArgs(args);
@@ -241,4 +233,4 @@ function deleteLeased(cwd, network, remote, branch, tip) {
   return notDeleted(cwd, remote, branch, 'push', pushed, tip);
 }
 
-module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, KEPT_EXIT };
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, KEPT_EXIT };

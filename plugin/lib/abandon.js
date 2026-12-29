@@ -384,12 +384,12 @@ function intentItem(cwd, mwt, arg) {
 
 // The items of the named prototype branches, each a `prototype-worktree` item (where git registers its detour worktree) then a
 // `prototype-branch` item (where the branch exists).
-function prototypeItems(mwt, base, remote, remotes, names) {
+function prototypeItems(mwt, base, remote, namesBase, names) {
   const items = [];
   const listed = names.length ? listWorktrees(mwt) : null;
   const protos = realish(path.join(mwt, '.superdev', 'prototypes'));
   for (const name of names) {
-    if (sameBranch(name, base, remotes)) fail(`abandon: --prototype ${name} names the base branch ${base}; abandon never removes base`);
+    if (namesBase(name)) fail(`abandon: --prototype ${name} names the base branch ${base}; abandon never removes base`);
     const treePath = path.join(protos, name.slice(PROTOTYPE_PREFIX.length));
     if (listed.failure) items.push(makeItem('prototype-worktree', treePath, null, [unknown(listed.failure)]));
     else {
@@ -421,17 +421,19 @@ function designItems(sd, name) {
   return items;
 }
 
-// The remotes a spelling of base may be prefixed with, `remote` included where it is not configured, as `{ remotes, named }`,
-// `named` true where `remote` is configured. A `git remote` read with no verdict (ADR 0290) leaves `remote` alone and adds
-// `remoteUnread`, why it was not read.
-function readRemotes(cwd, remote) {
+// What the configured remotes decide, as `{ namesBase, named }`: `namesBase` says whether a branch name is base, which may be
+// spelled with the prefix of any remote, `remote` included where it is not configured, and `named` is true where `remote` is
+// configured. A `git remote` read with no verdict (ADR 0290) adds `remoteUnread`, why it was not read, and `namesBase` then
+// also takes a base that ends in `/<name>`, because the part before it may be a remote.
+function readRemotes(cwd, base, remote) {
   const own = remote ? [remote] : [];
   try {
     const configured = configuredRemotes(cwd, 'abandon');
-    return { remotes: [...own, ...configured], named: configured.includes(remote), remoteUnread: null };
+    return { namesBase: (name) => sameBranch(name, base, [...own, ...configured]), named: configured.includes(remote), remoteUnread: null };
   } catch (e) {
     if (!e.noVerdict) throw e;
-    return { remotes: own, named: false, remoteUnread: e.message };
+    const namesBase = (name) => sameBranch(name, base, own) || base.toLowerCase().endsWith(`/${name.toLowerCase()}`);
+    return { namesBase, named: false, remoteUnread: e.message };
   }
 }
 
@@ -440,16 +442,16 @@ function detourInventory(cwd, { base, remote: given, intentFile, prototypes, des
   const mwt = mainWorkTree(cwd);
   if (mwt === null) fail(`abandon: not inside a git repository (cwd: ${cwd})`);
   const remote = resolveRemote(cwd, given, 'abandon');
-  const { remotes } = readRemotes(mwt, remote);
+  const { namesBase } = readRemotes(mwt, base, remote);
   const items = [];
   if (intentFile !== undefined) {
     const it = intentItem(cwd, mwt, intentFile);
     if (it) items.push(it);
   }
   for (const name of designSketches) items.push(...designItems(path.join(mwt, '.superdev'), name));
-  items.push(...prototypeItems(mwt, base, remote, remotes, prototypes));
+  items.push(...prototypeItems(mwt, base, remote, namesBase, prototypes));
   const lines = items.map((i) => i.line);
-  return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, remotes, mainTree: mwt };
+  return { items, lines, token: sha(`${lines.join('\n')}\n`), root: null, remote, namesBase, mainTree: mwt };
 }
 
 // Refuses a run that cannot be abandoned and returns what the inventory reads from: the run root, its scope, ledger values,
@@ -471,8 +473,8 @@ function checkRun(cwd, rootArg, base, given, session) {
   const branch = readLedgerHeader(text, 'Branch');
   if (!branch) fail(`abandon: the ledger at ${ledgerFile} carries no **Branch:** line`);
   const remote = resolveRemote(cwd, given, 'abandon');
-  const read = readRemotes(mwt, remote);
-  if (sameBranch(branch, base, read.remotes)) fail(`abandon: the **Branch:** line names the base branch ${base}; abandon never removes base`);
+  const read = readRemotes(mwt, base, remote);
+  if (read.namesBase(branch)) fail(`abandon: the **Branch:** line names the base branch ${base}; abandon never removes base`);
   const type = branch.split('/')[0];
   if (branch !== `${type}/${scope}` || !CHANGE_TYPES.includes(type)) fail(`abandon: the **Branch:** line ${branch} is not <type>/${scope}`);
   const lock = readLock(path.join(root, 'run.lock'), 'abandon');
@@ -489,13 +491,13 @@ function checkRun(cwd, rootArg, base, given, session) {
   return { mwt, root, scope, stage, branch, remote, lock, ...read };
 }
 
-// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, remotes, mainTree, stage }`. A refusal throws
+// The inventory of a run: `{ items, lines, token, root, scope, branch, remote, namesBase, mainTree, stage }`. A refusal throws
 // as `fail` does. `base` is the run's base ref and `given` the `--remote` value, or undefined.
 function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile, prototypes = [], designSketches = [], session }) {
   if (rootArg === undefined) return detourInventory(cwd, { base, remote: given, intentFile, prototypes, designSketches });
   const run = checkRun(cwd, rootArg, base, given, session);
   // `remoteUnread` leaves the tracking ref unread: it is listed at tip `-`, marked unknown.
-  const { mwt, root, scope, stage, branch, remote, lock, remotes, named } = run;
+  const { mwt, root, scope, stage, branch, remote, lock, namesBase, named } = run;
   const remoteUnread = remote ? run.remoteUnread : null;
   const items = [];
 
@@ -549,13 +551,13 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   if (pending) items.push(pending);
   items.push(...designItems(sd, scope));
   if (lock) items.push(makeItem('lock', path.join(root, 'run.lock'), sha(lock.text).slice(0, 16), ['stale']));
-  items.push(...prototypeItems(mwt, base, remote, remotes, prototypes));
+  items.push(...prototypeItems(mwt, base, remote, namesBase, prototypes));
   items.push(...unregistered);
   items.push(makeItem('run-root', root, null, [`stage=${stage}`]));
 
   const lines = items.map((i) => i.line);
   const token = sha(`${lines.join('\n')}\n`);
-  return { items, lines, token, root, scope, branch, remote, remotes, mainTree: mwt, stage };
+  return { items, lines, token, root, scope, branch, remote, namesBase, mainTree: mwt, stage };
 }
 
 function verbAbandon(cwd, args) {

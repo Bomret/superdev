@@ -9,6 +9,7 @@
 
 const { resolveCommit } = require('./git-spawn.js');
 const { resolveRemote } = require('./remote.js');
+const { configuredRemotes } = require('./remote-ref.js');
 const { fail } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
 const { SLUG_RE, readLines, writeLines, getHeader, headerRe, insertHeader } = require('./ledger.js');
@@ -161,13 +162,13 @@ function verbPrototypeDelete(cwd, root, given) {
   }
   const scope = scopeOf(root);
   checkPrototypeRecord(lines, scope, `prototype push --delete: the ledger under ${root}`);
-  const { deleteOnRemote, isNamedRemote, KEPT_EXIT } = require('./branch-delete.js');
+  const { deleteOnRemote, KEPT_EXIT } = require('./branch-delete.js');
   const remote = resolveRemote(cwd, given, 'prototype push');
   // A read with no verdict (ADR 0290) leaves its branch `unknown <branch> <reason>`, and every other branch is still tried.
   let named = false;
   let unread = null;
   try {
-    named = remote ? isNamedRemote(cwd, remote) : false;
+    named = remote ? configuredRemotes(cwd, 'prototype push').includes(remote) : false;
   } catch (e) {
     if (!e.noVerdict) throw e;
     unread = e.message;

@@ -1059,6 +1059,21 @@ test('#no-verdict-remote: a killed `git remote` read lists every item, the track
   assert.ok(fs.existsSync(f.root), 'the run root stays');
 });
 
+test('#no-verdict-base: with `git remote` killed, a base that ends in the branch name refuses in both subverbs, and nothing is deleted', () => {
+  const f = fixture();
+  git(['remote', 'add', 'upstream', path.join(f.copy, 'upstream')], f.repo);
+  git(['branch', 'prototype/y'], f.repo);
+  const { env } = fakeGit({ match: '^remote$' });
+  for (const target of [['--root', f.root, '--base', `upstream/${BRANCH}`], ['--prototype', 'prototype/y', '--base', 'upstream/prototype/y']]) {
+    for (const sub of [['inventory'], ['apply', '--token', '0'.repeat(64)]]) {
+      const r = abandonCall(f, sub[0], [...sub.slice(1), ...target, '--remote', 'origin'], { env });
+      assert.strictEqual(r.status, 1, r.out);
+      assert.match(r.err, /names the base branch/);
+    }
+  }
+  for (const name of [BRANCH, 'prototype/y']) assert.ok(git(['rev-parse', '--verify', `refs/heads/${name}`], f.repo), `${name} stays`);
+});
+
 test('#no-verdict-containment: a killed containment read marks the branch item unknown, never uncontained', () => {
   const f = fixture();
   const r = inv(f, { env: fakeGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' }).env });

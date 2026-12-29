@@ -526,6 +526,17 @@ test('#delete-no-verdict: a branch whose read is killed prints unknown, every ot
   assert.ok(remoteTip(f, `prototype/${SCOPE}/a`), 'the unread branch stays on the remote');
 });
 
+test('#delete-no-verdict-remote: a killed `git remote` read prints every recorded branch unknown and deletes nothing.', () => {
+  const f = pushedBoth();
+  const killed = killGit({ match: '^remote$' });
+  const r = protoDelete(f, { env: { PATH: killed.env.PATH } });
+  assert.strictEqual(r.status, 4, `exits 4: ${r.out} ${r.err}`);
+  for (const slug of ['a', 'b']) {
+    assert.match(r.out, new RegExp(`^unknown prototype/${SCOPE}/${slug} git remote was ended by signal SIGKILL — no verdict$`, 'm'), r.out);
+    assert.ok(remoteTip(f, `prototype/${SCOPE}/${slug}`), `${slug} stays on the remote`);
+  }
+});
+
 test('--delete with no --remote and an unreadable code-management.md refuses naming the failure and deletes nothing; --remote still wins (INV-0213)', () => {
   const f = pushedBoth();
   const doc = path.join(f.repo, 'docs', 'agents', 'code-management.md');
