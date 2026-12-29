@@ -276,8 +276,9 @@ Applies until every slice is `merged`. Run the steps below in order, and repeat.
    1. Read the slice branch's tip with `git -C <run-root>/scopetree rev-parse slice/<scope>/<id>`.
    2. Run `git worktree remove <run-root>/slicetrees/<id>` and `git branch -D slice/<scope>/<id>`.
    3. Move the slice → `merged`/done in the store, and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" slice <id>
-      merged --root <run-root>`. A `behavior` slice adds `--range <base>..<tip>`, both full commits: `<base>` the
-      commit its slice branch was cut from, `<tip>` the tip from item 1.
+      merged --range <base>..<tip> --root <run-root>`, whatever the slice's type, both full commits: `<base>` the
+      commit its slice branch was cut from, `<tip>` the tip from item 1. The slice's remote branch is deleted only by
+      this range (INV-0204).
 
    **Tick after the merge.** Applies once the merge lands, never before. Tick from the implementer's report, or a tiny
    slice's report you wrote yourself, per `dod-ticks.md`: apply the mapping gate to each line the report carried, and

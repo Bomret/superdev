@@ -288,7 +288,7 @@ function* deleteLanded(cwd, network, remote, root, scope, ledger, held) {
     if (!merged.has(id)) continue;
     try {
       if (!held.some((holder) => sliceMerged(cwd, root, holder, name, tip, merged.get(id)))) {
-        yield { outcome: 'kept', name, details: [`the remote branch at ${tip} is no tip of a merge this handover pushed`] };
+        yield { outcome: 'kept', name, details: [`the remote branch at ${tip} is no tip of a merge the ledger records a range for and this handover pushed`] };
         continue;
       }
     } catch (e) {

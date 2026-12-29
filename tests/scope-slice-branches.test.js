@@ -33,7 +33,7 @@ function commitOn(repo, branch, file, from) {
   return git(['rev-parse', branch], repo);
 }
 
-// A shipped run with every slice branch still in both places. 01 landed with its range recorded and 02 with none. 03 holds
+// A shipped run with every slice branch still in both places. 01 and 02 landed, each with its range recorded. 03 holds
 // work that never landed, and 04 holds no commit of its own. The scope branch is on the remote and base holds none of it.
 const RANGES = {};
 const template = templateOnce((dir) => {
@@ -71,7 +71,7 @@ function fixture() {
   fs.writeFileSync(path.join(root, 'ledger.md'), [
     `# Ledger — ${SCOPE}`, '', '**Stage:** shipped', `**Branch:** ${BRANCH}`, '',
     '| id | issue | title | type | depends-on | status | range |', '|---|---|---|---|---|---|---|',
-    `| 01 | #1 | t | behavior | — | merged | ${RANGES['01']} |`, '| 02 | #2 | t | docs | — | merged | — |',
+    `| 01 | #1 | t | behavior | — | merged | ${RANGES['01']} |`, `| 02 | #2 | t | docs | — | merged | ${RANGES['02']} |`,
     '| 03 | #3 | t | behavior | — | in-review | — |', '| 04 | #4 | t | behavior | — | todo | — |', '',
   ].join('\n'));
   return { copy, repo, origin, root };

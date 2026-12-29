@@ -741,19 +741,49 @@ function rows(f, table) {
 }
 const remoteSlices = (f) => git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/slice'], f.origin).split('\n').filter(Boolean);
 
-for (const [recorded, into] of [['range', BRANCH], ['range', INTEGRATION], ['no-range', BRANCH]]) {
-  test(`#landed-${recorded}-${into}: a slice that landed on ${into} with ${recorded} recorded loses its remote branch, a second handover names it no more, and an open slice keeps its own.`, () => {
+for (const into of [BRANCH, INTEGRATION]) {
+  test(`#landed-${into}: a slice that landed on ${into} loses its remote branch, a second handover names it no more, and an open slice keeps its own.`, () => {
     const f = fixture();
     pushedSlice(f);
     const open = `slice/${SCOPE}/011`;
     commitOn(f, open, 'open.md', BRANCH);
     const range = land(f, SLICE, into);
-    rows(f, { '01': recorded === 'range' ? ['merged', range] : 'merged', '011': 'in-progress' });
+    rows(f, { '01': ['merged', range], '011': 'in-progress' });
     const r = handover(f);
     assert.deepStrictEqual(r.lines, [...both, `pushed ${open}`, `deleted ${SLICE}`], r.out + r.err);
     assert.strictEqual(r.status, 0);
     assert.deepStrictEqual(remoteSlices(f), [open]);
     assert.deepStrictEqual(handover(f).lines, [...both, `pushed ${open}`]);
+  });
+}
+
+test('#landed-no-range: a merged row with no recorded range keeps its remote branch, whatever the pushed history says of its merge.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  land(f, SLICE);
+  rows(f, { '01': 'merged' });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.deepStrictEqual(remoteSlices(f), [SLICE]);
+});
+
+for (const recorded of ['range', 'no-range']) {
+  test(`#landed-reused-name-${recorded}: base's merge of an earlier run's slice of the same name is not taken for this one's, whose own merge failed to reach the remote, with ${recorded} recorded.`, () => {
+    const f = fixture();
+    commitOn(f, SLICE, 'earlier.md', 'main');
+    land(f, SLICE, 'main');
+    for (const branch of [BRANCH, INTEGRATION]) {
+      git(['checkout', '-q', branch], f.repo);
+      git(['merge', '-q', '-m', 'chore: merge main', 'main'], f.repo);
+    }
+    git(['push', '-q', 'origin', 'main'], f.repo);
+    const pushed = pushedSlice(f);
+    const range = land(f, SLICE);
+    rows(f, { '01': recorded === 'range' ? ['merged', range] : 'merged' });
+    hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`);
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [`hook-refused ${BRANCH}`, `pushed ${INTEGRATION}`, `kept ${SLICE}`], r.out + r.err);
+    assert.strictEqual(tip(f.origin, SLICE), pushed);
   });
 }
 

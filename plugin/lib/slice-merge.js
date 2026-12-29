@@ -17,46 +17,25 @@ function mergedSlices(ledger) {
   }));
 }
 
-// A local read whose answer the judgment stands on: one a signal ended refuses as no verdict (INV-0009).
-function read(args, cwd) {
-  const result = localRead(args, cwd, { maxBuffer: 1 << 28 });
-  refuseKilled(args[0], result);
-  return result;
-}
-
-// Whether `commit` is an ancestor of `of`, or null where git cannot say, as for a commit this machine lacks.
+// Whether `commit` is an ancestor of `of`, or null where git cannot say, as for a commit this machine lacks. A read a signal
+// ended refuses as no verdict (INV-0009).
 function ancestor(cwd, commit, of) {
-  const { status } = read(['merge-base', '--is-ancestor', '--end-of-options', commit, of], cwd);
-  return status === 0 ? true : status === 1 ? false : null;
-}
-
-// The ranges `holder`'s history took `name` in by: one per merge commit whose message names the slice on its slice line
-// (`references/commit-messages.md`, `## A slice merge's body`).
-function mergeRanges(cwd, holder, name) {
-  const line = `Merged slice: ${name}`;
-  const log = read(['log', '-z', '--merges', '--no-show-signature', '--encoding=UTF-8', '--fixed-strings', `--grep=${line}`, '--format=%P%x00%B', '--end-of-options', holder], cwd);
-  if (log.status !== 0) return [];
-  const fields = log.stdout.split('\0');
-  const ranges = [];
-  for (let i = 0; i + 1 < fields.length; i += 2) {
-    if (!fields[i + 1].split('\n').some((l) => l.trimEnd() === line)) continue;
-    const [into, end] = fields[i].split(' ');
-    const base = read(['merge-base', '--end-of-options', into, end], cwd);
-    if (base.status === 0) ranges.push({ base: base.stdout.trim(), end });
-  }
-  return ranges;
+  const result = localRead(['merge-base', '--is-ancestor', '--end-of-options', commit, of], cwd);
+  refuseKilled('merge-base', result);
+  return result.status === 0 ? true : result.status === 1 ? false : null;
 }
 
 // Whether `holder` holds the merge of the slice branch `name` and `tip` is a tip of that slice. `range` is the merge's
-// recorded range, null where none is. The range has to hold a commit, and `tip` lies in it or, for a slice rebased after
-// its push, is a tip the record of `root` knows. A tip the slice was cut at is no commit of its own. Every answer git
-// cannot give reads as not merged.
+// recorded range. Null, where none is recorded, reads as not merged: a merge message names a slice an earlier run of the
+// same scope name may have landed. The range has to hold a commit, and `tip` lies in it or, for a slice rebased after its
+// push, is a tip the record of `root` knows. A tip the slice was cut at is no commit of its own. Every answer git cannot
+// give reads as not merged.
 function sliceMerged(cwd, root, holder, name, tip, range) {
-  return (range ? [range] : mergeRanges(cwd, holder, name)).some(({ base, end }) => {
-    if (ancestor(cwd, end, holder) !== true || ancestor(cwd, end, base) !== false) return false;
-    if (ancestor(cwd, tip, base) === true) return false;
-    return ancestor(cwd, tip, end) === true || knownTips(root, name).includes(tip);
-  });
+  if (!range) return false;
+  const { base, end } = range;
+  if (ancestor(cwd, end, holder) !== true || ancestor(cwd, end, base) !== false) return false;
+  if (ancestor(cwd, tip, base) === true) return false;
+  return ancestor(cwd, tip, end) === true || knownTips(root, name).includes(tip);
 }
 
 // The `ls-remote` call that lists the remote's slice branches of `scope`, and the `{ name, tip }` list its output holds. The
