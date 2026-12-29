@@ -45,9 +45,9 @@ const group = (items, keyOf = (c) => c.key) => {
 
 // The one pairing of `dod.md` criteria with anchor criteria, both read by `readCriterionLine`: `dod compare`, `dod-sync`, and
 // `route` pair through it. Lines pair by normalised text and tag, and a text and tag that two lines of one side carry is
-// ambiguous. Returns `partner`, each paired anchor item with its `dod.md` item, and `ambiguous`, the items of both sides that
+// ambiguous. With no `component`, a text that exactly one line on each side carries pairs also where the tags differ. Returns `partner`, each paired anchor item with its `dod.md` item, and `ambiguous`, the items of both sides that
 // more than one line could pair.
-function pairCriteria(dod, anchor) {
+function pairCriteria(dod, anchor, component) {
   const partner = new Map();
   const ambiguous = new Set();
   const dodBy = group(dod);
@@ -57,6 +57,18 @@ function pairCriteria(dod, anchor) {
     const mine = dodBy.get(key) || [];
     if (mine.length && (more.length || mine.length > 1)) [a, ...more, ...mine].forEach((c) => ambiguous.add(c));
     else if (mine.length) partner.set(a, mine[0]);
+  }
+  if (component === undefined) {
+    const textOf = (c) => c.key.split('\u0000')[0];
+    const paired = new Set([...partner.keys(), ...partner.values()]);
+    const free = (c) => !paired.has(c) && !ambiguous.has(c);
+    const anchorByText = group(anchor, textOf);
+    for (const [text, mine] of group(dod, textOf)) {
+      const theirs = anchorByText.get(text) || [];
+      if (!mine.some(free) || !theirs.some(free)) continue;
+      if (mine.length === 1 && theirs.length === 1) partner.set(theirs[0], mine[0]);
+      else [...mine, ...theirs].filter(free).forEach((c) => ambiguous.add(c));
+    }
   }
   return { partner, ambiguous };
 }
@@ -77,7 +89,7 @@ function verbDodCompare(args, stdinRaw) {
   const masked = maskFencedLines(trimmed, 'dod-own input', 'trimmed');
   const anchor = trimmed.filter((_, i) => DOD_LINE_RE.test(masked[i])).map((l) => readCriterionLine(l, component));
   const dod = readDodMd(root, component);
-  const { partner, ambiguous } = pairCriteria(dod, anchor);
+  const { partner, ambiguous } = pairCriteria(dod, anchor, component);
   const anchorKeys = new Set(anchor.map((a) => a.key));
   const out = [];
   for (const a of anchor) {

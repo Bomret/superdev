@@ -22,7 +22,7 @@ function prepareDodSync(args) {
     const dod = splitLines(fs.readFileSync(path.join(root, 'dod.md'), 'utf8')).filter((l) => DOD_LINE_RE.test(l)).map(read);
     const out = splitLines(stdinRaw);
     const anchor = out.flatMap((line, i) => (DOD_LINE_RE.test(line) ? [read(line, i)] : []));
-    for (const [a, d] of pairCriteria(dod, anchor).partner) {
+    for (const [a, d] of pairCriteria(dod, anchor, component).partner) {
       if (a.verdict === d.verdict) continue;
       const [kept] = parseDodLineReadings(a.line);
       const [judged] = parseDodLineReadings(d.line);

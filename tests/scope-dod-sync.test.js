@@ -42,3 +42,9 @@ test('Backticks, emphasis, dash kinds, and a criterion holding a dash pair, and 
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(r.stdout, body('- [x] the `code marks` hold – **always** — 01 — met: a', '- [x] Reachable: none — entrance unchanged — scope — met: b'));
 });
+
+test('A Definition of Done without tags pairs line by line, and a unique text pairs across different tags.', () => {
+  const r = sync(body('- [ ] one', '- [ ] two', '- [ ] three — #5'), ['- [x] one — met: a', '- [ ] two — not met: b', '- [x] three — 05 — met: c']);
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.strictEqual(r.stdout, body('- [x] one — met: a', '- [ ] two — not met: b', '- [x] three — #5 — met: c'));
+});
