@@ -54,22 +54,28 @@ function localTip(cwd, branch) {
   return line ? line.slice(0, line.indexOf(' ')) : null;
 }
 
-// The one time bound every network call of a handover shares (`code-host.pushTimeoutMs`). `left` is what remains of it,
-// 0 once it is spent. A call the bound ended spends it, whatever the clock then reads.
+// The one time bound every network call of a handover shares (`code-host.pushTimeoutMs`). Only the time spent in those
+// calls is taken off it, so a local read keeps its own bound. `left` is what remains, 0 once it is spent. A call the
+// bound ended spends all of it, whatever the clock then reads.
 function sharedBound(cwd) {
-  const end = Date.now() + pushTimeoutMs(cwd);
-  let spent = false;
-  const left = () => (spent ? 0 : Math.max(0, end - Date.now()));
-  const ended = () => { spent = true; };
+  let remaining = pushTimeoutMs(cwd);
+  const left = () => remaining;
+  const ended = () => { remaining = 0; };
+  // Runs `network` under what remains, `ms`, and takes its duration off the bound.
+  const timed = (network) => {
+    const start = Date.now();
+    const result = network(remaining);
+    remaining = Math.max(0, remaining - (Date.now() - start));
+    return result;
+  };
   // A git network call under what remains, or null where nothing remains and it did not start.
   const call = (args) => {
-    const ms = left();
-    if (!ms) return null;
-    const result = gitCall(args, cwd, true, ms);
+    if (!remaining) return null;
+    const result = timed((ms) => gitCall(args, cwd, true, ms));
     if (result.signal != null) ended();
     return result;
   };
-  return { left, ended, call };
+  return { left, ended, timed, call };
 }
 
 const NOT_ATTEMPTED = ['not-attempted', 'the time all pushes of this handover share was spent'];
@@ -166,9 +172,14 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
     if (!held()) return MOVED;
   }
   if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
-  // With nothing left of the bound the local base alone judges, and no refetch runs.
+  // The local base judges first, at no cost to the bound. With nothing left of the bound it judges alone.
+  let judged = judgeContainment(cwd, base, tip, null);
   const ms = bound.left();
-  const judged = judgeContainment(cwd, base, tip, ms ? remote : null, { fetchTimeoutMs: ms });
+  if (judged.verdict !== 'contained' && ms) {
+    // simplicity: the refetch runs inside the containment test, so the local reads around it are taken off the bound
+    // too. Taking off the refetch alone needs `judgeContainment` to report its duration.
+    judged = bound.timed((left) => judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: left }));
+  }
   // The lease names the exact tip judged: a remote that moved since rejects the push.
   if (judged.verdict === 'contained') return push([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   if (!ms) return NOT_ATTEMPTED;

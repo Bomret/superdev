@@ -167,6 +167,26 @@ test('#refetch-shares-the-bound: a refetch of base the bound ends reads timed-ou
   assert.strictEqual(tip(f.origin, INTEGRATION), null);
 });
 
+test('#calls-add-up: calls that each answer within the bound spend it together, and the call that passes it reads timed-out.', () => {
+  const f = fixture();
+  const bound = measuredBound(f);
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: bound } });
+  // Each listing and push takes six tenths of the bound, so either alone fits it and the two together do not.
+  const env = gitShim(f, `case "$1" in ls-remote|push) sleep ${(bound * 0.6) / 1000};; esac`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [`timed-out ${BRANCH}`, `not-attempted ${INTEGRATION}`], r.out + r.err);
+});
+
+test('#local-reads-unbilled: time a local read takes is no part of the bound the network calls share.', () => {
+  const f = fixture();
+  const bound = 2 * measuredBound(f);
+  writeOperatorConfig(f.repo, { 'code-host': { pushTimeoutMs: bound } });
+  // Each read of a local tip alone takes longer than the whole bound.
+  const env = gitShim(f, `if [ "$1" = for-each-ref ]; then sleep ${(bound * 1.2) / 1000}; fi`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, both, r.out + r.err);
+});
+
 // Each way a handover fails to reach or move a branch has a word of its own, and no output shows the remote's URL or a
 // token. `set` breaks the fixture; `opts` are handover's.
 const REMOTE_DOC = (value) => `# Code management\n\n- **Remote**: \`${value}\` (test).\n`;
