@@ -25,7 +25,7 @@ const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = requir
 const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
-const { knownTips, recordTips, recordConfirmed } = require('./push-record.js');
+const { knownTips, recordTips, stillAt, recordConfirmed } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLeased } = require('./branch-delete.js');
 const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
@@ -72,7 +72,7 @@ function sharedBound(cwd) {
 // The outcomes that say the remote was away, after which the later calls of the step are skipped.
 const AWAY = ['timed-out', 'unreachable'];
 
-const NOT_ATTEMPTED =['not-attempted', 'the time all pushes of this handover share was spent'];
+const NOT_ATTEMPTED = ['not-attempted', 'the time all pushes of this handover share was spent'];
 
 // The outcome of a network call that did not succeed: `call` is null where it never started.
 function networkFailure(cwd, call) {
@@ -195,7 +195,7 @@ function handoverBranch(cwd, network, remote, base, localBase, name, local) {
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
   if (failure) return failure;
   if (!tip || isAncestor(cwd, tip, local)) return push([], 'pushed');
-  const judge= (against) => {
+  const judge = (against) => {
     const result = judgeContainment(cwd, against, tip, null);
     // A local read a signal ended leaves the not-contained answer no verdict (INV-0009).
     if (result.unread) fail(`git ${result.unread.verb} was ended by signal ${result.unread.signal}`, { noVerdict: result.unread });
@@ -221,13 +221,13 @@ function openSlices(ledger, scope) {
   return [...new Set(ids)].map((id) => ({ id, name: `slice/${scope}/${id}` }));
 }
 
-// Why a slice's branch name is unusable, or null. The id is judged before git reads the name it forms.
+// Why a slice's branch name is unusable, as one printable line, or null. The id is judged before git reads the name it forms.
 function invalidSliceName(cwd, id, name) {
   try {
     checkSliceId(id);
   } catch (e) {
     if (!e.isRefusal) throw e;
-    return e.message;
+    return printable(e.message);
   }
   return answered('check-ref-format', ['check-ref-format', `refs/heads/${name}`], cwd).status === 0 ? null : 'git takes no branch of that name';
 }
@@ -259,8 +259,7 @@ function handoverSlice(cwd, network, remote, root, name, local) {
     return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
   }
   // The push names the commit judged and recorded: an implementer may move the branch meanwhile. A push of a commit takes no `-u`.
-  const refspec = `${local}:${ref}`;
-  const outcome = forward ? pushOnce(cwd, network, remote, [], refspec, 'pushed') : pushOnce(cwd, network, remote, [`--force-with-lease=${ref}:${tip}`], refspec, 'overwritten');
+  const outcome = pushOnce(cwd, network, remote, forward ? [] : [`--force-with-lease=${ref}:${tip}`], `${local}:${ref}`, forward ? 'pushed' : 'overwritten');
   if (outcome[0] === 'pushed' || outcome[0] === 'overwritten') {
     try {
       recordTips(root, name, [local]);
@@ -364,8 +363,11 @@ function verbHandover(cwd, args) {
     if (!final && AWAY.includes(word)) recordSkip(root);
     if (word === 'pushed' || word === 'overwritten') {
       done++;
-      recordConfirmed(root, target.name, target.local);
-      if (target.id === undefined) held.push(target.local);
+      // A slice's push names the commit. The other two name the branch.
+      if (target.id !== undefined || stillAt(cwd, target.name, target.local)) {
+        recordConfirmed(root, target.name, target.local);
+        if (target.id === undefined) held.push(target.local);
+      }
     }
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
     else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);

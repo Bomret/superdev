@@ -370,7 +370,7 @@ for (const [name, fetch] of [['tip', 'exit 0'], ['branch', `echo "fatal: couldn'
   });
 }
 
-test('#moved-base: a remote base gone before its fetch reads as a moved remote base branch.', () => {
+test('#moved-base: a remote base whose listed tip the fetch does not bring reads as a moved remote base branch.', () => {
   const f = fixture();
   const other = foreignCommit(f, BRANCH);
   git(['checkout', '-q', 'main'], other);
@@ -724,6 +724,27 @@ test('#slice-invalid-id: a slice id that forms no branch name of this scope read
   assert.strictEqual(tip(f.origin, `slice/${SCOPE}/a/b`), null);
 });
 
+test('#slice-invalid-id-printable: the reason for an invalid slice id shows none of the id\'s control, bidirectional, or zero-width characters.', () => {
+  const f = fixture();
+  slices(f, { 'a/b\u009b31m\u202e\u200bz': 'in-progress' });
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `invalid-name slice/${SCOPE}/a/b31mz`], r.out + r.err);
+  assert.match(r.out, /slice id "a\/b31mz" is refused/, JSON.stringify(r.out));
+  assert.doesNotMatch(r.out, /[\u009b\u202e\u200b]/, JSON.stringify(r.out));
+});
+
+test('#slice-set-back: a confirmed push leaves the pushed tip alone in the record, so a remote branch set back to an earlier tip of this machine is refused.', () => {
+  const f = fixture();
+  const first = pushedSlice(f);
+  commitOn(f, SLICE, 'second.md', BRANCH);
+  assert.ok(handover(f).lines.includes(`overwritten ${SLICE}`));
+  git(['update-ref', `refs/heads/${SLICE}`, first], f.origin);
+  commitOn(f, SLICE, 'third.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `refused ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, SLICE), first);
+});
+
 // A slice that landed. `land` merges `branch` into `into` as the full playbook does, deletes the local branch, and returns
 // the range the ledger records. `rows` replaces the ledger's slice table.
 function land(f, branch, into = BRANCH) {
@@ -832,7 +853,19 @@ test('#landed-moves-after-judged: a remote slice branch that moves between its j
   assert.strictEqual(tip(f.origin, SLICE), moved);
 });
 
-test('#landed-no-commit: a merged row whose remote branch holds no commit of its own is not taken for merged.', () => {
+test('#landed-scope-moves-during-push: a scope tip its branch left before the push is neither recorded as confirmed nor taken for the holder of a landed slice.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  const before = tip(f.repo, BRANCH);
+  rows(f, { '01': ['merged', land(f, SLICE)] });
+  const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *${BRANCH}:*) "$real" update-ref refs/heads/${BRANCH} ${before};; esac; fi`);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [...both, `kept ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, BRANCH), before);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'pushed-tips.json'), 'utf8')).confirmed[BRANCH], before);
+});
+
+test('#landed-no-commit:a merged row whose remote branch holds no commit of its own is not taken for merged.', () => {
   const f = fixture();
   git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${SLICE}`], f.repo);
   commitOn(f, SLICE, 'one.md', BRANCH);
@@ -918,6 +951,7 @@ for (const away of ['unreachable', 'timed-out']) {
     const remote = awayRemote(f, away);
     const first = remote.call();
     assert.strictEqual(first.lines[0], `${away} ${BRANCH}`, first.out + first.err);
+    assert.ok(first.network > 0, 'the counter sees the network calls of a handover that makes some');
     remote.back();
     for (const nth of ['second', 'third']) {
       const later = remote.call();
@@ -954,7 +988,7 @@ for (const [name, before] of [['next-step', 'implement'], ['same-step-again', 'r
   });
 }
 
-test('#no-skip:a branch the remote refused is no reason to skip the step\'s next handover.', () => {
+test('#no-skip: a branch the remote refused is no reason to skip the step\'s next handover.', () => {
   const f = fixture();
   foreignCommit(f, BRANCH);
   for (const nth of ['first', 'second']) assert.deepStrictEqual(handover(f).lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], nth);

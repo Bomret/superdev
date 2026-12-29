@@ -254,6 +254,35 @@ test('#foreign-remote-tip: the remote branch carries content base does not hold,
   }
 });
 
+test('#foreign-commit-printable: a listed commit of the remote tip shows no control or bidirectional character of its subject.', () => {
+  const f = fixture();
+  git(['checkout', '-q', '-b', 'elsewhere', 'main'], f.repo);
+  commit(f.repo, 'foreign.md', 'someone else\n', 'docs: \u001b[31ma \u009b\u202eplan');
+  git(['push', '-q', 'origin', `elsewhere:refs/heads/${BRANCH}`], f.repo);
+  git(['checkout', '-q', 'main'], f.repo);
+  const r = push(f);
+  assert.strictEqual(r.word, 'refused', r.out + r.err);
+  assert.match(r.out, /docs: a plan/, JSON.stringify(r.out));
+});
+
+test('#moved-during-push: a tip the branch left before the push is not recorded as confirmed on the remote, and one it still holds is.', () => {
+  const f = fixture();
+  const read = localTip(f);
+  const confirmed = () => JSON.parse(fs.readFileSync(path.join(f.root, 'pushed-tips.json'), 'utf8')).confirmed[BRANCH];
+  assert.strictEqual(push(f).word, 'pushed');
+  assert.strictEqual(confirmed(), read);
+  git(['checkout', '-q', BRANCH], f.repo);
+  const next = commit(f.repo, 'next.md', 'next\n', 'docs: next');
+  git(['checkout', '-q', 'main'], f.repo);
+  const amended = git(['commit-tree', '-p', read, '-m', 'docs: next, amended', `${next}^{tree}`], f.repo);
+  const realGit = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = tmp('scope-push-bin-');
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh\nif [ "$1" = push ]; then '${realGit}' update-ref refs/heads/${BRANCH} ${amended}; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+  assert.strictEqual(push(f, [], { PATH: `${bin}${path.delimiter}${process.env.PATH}` }).word, 'pushed');
+  assert.strictEqual(remoteTip(f), amended);
+  assert.strictEqual(confirmed(), read);
+});
+
 test('#stale-local-base: the remote base gained a commit the local base lacks, and the foreign remote tip sits on top of it; the refusal lists only the commits the fetched base does not hold.', () => {
   const f = fixture();
   const other = tmp('scope-push-other-');

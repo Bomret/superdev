@@ -10,6 +10,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { resolveCommit } = require('./git-spawn.js');
 const { withRunLock } = require('./run-digest.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 
@@ -46,7 +47,18 @@ function update(root, change) {
 // Replaces the tips known of `branch`.
 const recordTips = (root, branch, tips) => update(root, (record) => ({ ...record, [branch]: [...new Set(tips)] }));
 
-// Records that the remote holds `branch` at `tip`. A failed write is silent: `follow` then reads the tip as work of this
+// Whether the local `branch` still names `tip`, asked after a push that named the branch: that push sent the commit the branch
+// named when git read it, which is `tip` only where the branch did not move. A read a signal ended says no.
+function stillAt(cwd, branch, tip) {
+  try {
+    return resolveCommit(`refs/heads/${branch}`, cwd) === tip;
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return false;
+  }
+}
+
+// Records that the remote holds `branch` at `tip`.A failed write is silent: `follow` then reads the tip as work of this
 // machine alone and stops.
 function recordConfirmed(root, branch, tip) {
   try {
@@ -54,4 +66,4 @@ function recordConfirmed(root, branch, tip) {
   } catch { /* the push or fetch it records has succeeded */ }
 }
 
-module.exports = { PUSH_RECORD, knownTips, confirmedTips,recordTips, recordConfirmed };
+module.exports = { PUSH_RECORD, knownTips, confirmedTips, recordTips, stillAt, recordConfirmed };

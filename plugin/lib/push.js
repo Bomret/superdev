@@ -10,7 +10,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
 const { printable } = require('./printable.js');
-const { recordConfirmed } = require('./push-record.js');
+const { stillAt, recordConfirmed } = require('./push-record.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -99,7 +99,7 @@ function verbPush(cwd, args) {
   const shown = shownRemote(remote);
   const byHand = `run by hand: git push -u ${shown} ${branch}`;
   const send = (flags, word) => {
-    if (push(cwd, remote, ref, flags, word, byHand)) recordConfirmed(root, branch, local);
+    if (push(cwd, remote, ref, flags, word, byHand) && stillAt(cwd, branch, local)) recordConfirmed(root, branch, local);
   };
 
   const fetched = gitCall(['fetch', '--no-tags', '--end-of-options', remote, ref], cwd, true);
@@ -132,7 +132,7 @@ function verbPush(cwd, args) {
   // The commits listed are those the base containment judged against does not hold: the refetched base, never a
   // stale local one.
   const ahead = gitCall(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..${tip}`], cwd);
-  const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean) : [`(could not list ${base}..${tip})`];
+  const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean).map(printable) : [`(could not list ${base}..${tip})`];
   // A local read a signal ended leaves the not-contained answer no verdict: its mark sits beside the answer.
   const unread = unreadMark(judged);
   return report('refused', [
