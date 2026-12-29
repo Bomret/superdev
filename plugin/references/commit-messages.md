@@ -76,7 +76,24 @@ End of interfaces.
 - **No interface decided** → the slice line alone, with no block.
 - **The readers.** `scope.js interfaces` takes a slice line only above `Interfaces decided:`, so the block's own text
   names no slice. A block without `End of interfaces.` records nothing, and the verb names that slice on stderr.
-- **A merge of `integration/<scope>`** names that branch, with no slice line and no block.
+- **A merge of `integration/<scope>`** names that branch, beside the slice line of the integrate-and-verify slice, with no
+  block.
+
+## A completed slice's line
+
+**The completed line.** Applies to the last commit of a slice the lite tier builds on the scope branch, whatever the
+slice's type. The body holds this line on a line of its own, `<start commit>` the full commit the scope branch stood at
+before the slice's first commit:
+
+```
+Completed slice: slice/<scope>/<id> from <start commit>
+```
+
+- An earlier commit of the slice carries no such line, because the line says that the slice is finished.
+
+**The landed slice's readers.** Applies to every reader that asks which slices landed. This line and the slice line of
+`## A slice merge's body` alone show one, and `scope.js interfaces` reads both and prints each slice's range. It reads
+them over the run's own commits, because base can hold the lines of an earlier run of the same scope name (ADR 0354).
 
 ## A work-in-progress commit
 

@@ -238,6 +238,32 @@ hand. After a timeout or an unreachable remote, superdev waits until the step en
 `code-host.pushTimeoutMs` in `.superdev/info.json` sets the time that all pushes at one point share, 60 seconds by
 default.
 
+**To continue a run on another machine:**
+
+1. Stop the run on the first machine, and let the step end. The stop commits the unfinished changes, pushes the branches,
+   and publishes the run state on the scope anchor.
+2. On the other machine, open a clone of the repository that has no run of this scope.
+3. Run `/superdev:implement <anchor reference>`.
+
+superdev then reads the run state from the anchor and fetches the scope branch, the integration branch, and each slice
+branch of the run. A slice whose merge the branch holds counts as merged, also when the published state is older. An
+unfinished slice continues on its branch.
+
+superdev stops before it changes or starts a slice in these cases:
+
+- The remote does not answer, or a fetch fails. Run the command again when the remote is available.
+- A local branch and its remote branch each have commits that the other does not have. Decide which commits to keep, and
+  then run the command again.
+
+A crash loses the work since the last push: the changes that were not committed, and the commits that were not pushed.
+
+The run state needs a slice store that can carry it. With a store that cannot, superdev still pushes the branches, but
+you cannot resume the run on another machine.
+
+A new run stops before its first slice if the remote already has slice branches with the name of its scope. superdev
+names each branch and the command that deletes it. Such a branch is left from an earlier run, or it belongs to a run on
+another machine. Delete it only if nobody needs its commits.
+
 ### Running afk
 
 `/superdev:afk` starts only when you type it. It takes each eligible scope anchor through merge and close while

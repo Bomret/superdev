@@ -46,7 +46,7 @@ function parseMessage(message, scope) {
     unfinished: isWorkInProgress(above.join('\n')),
     merged: after(`Merged slice: slice/${scope}/`),
     completed: completed && { id: completed[1], start: completed[2] },
-    integrates: above.join('\n').split(/[\s'"`]+/).includes(`integration/${scope}`),
+    integrates: above.join('\n').split(/[^\w/-]+/).includes(`integration/${scope}`),
     block: close < 0 ? [] : lines.slice(open + 1, close).filter((l) => l !== ''),
     unclosed: open >= 0 && close < 0,
   };
