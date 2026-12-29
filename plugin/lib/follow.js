@@ -224,7 +224,7 @@ function replaceBranches(cwd, root, scope, tips, judged) {
     const rewritten = name.startsWith(`slice/${scope}/`) && old !== tip && ancestor(cwd, old, tip) !== true;
     if (!half && !rewritten) continue;
     if (!tree) localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
-    else if (localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout.trim() === old) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
+    else if ((localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout || '').trim() === old) localRead(['reset', '--quiet', half ? '--hard' : '--keep', tip], tree.dir, MOVE_BOUND);
     // The branch itself says whether it moved (INV-0009).
     const now = localTip(cwd, name);
     if (now !== tip) {
