@@ -312,7 +312,8 @@ test('A remote that never answers is unknown once the configured bound ends the 
   git(['config', 'remote.origin.uploadpack', 'sleep 900;'], f.a);
   const before = state(f);
   const r = follow(f, body, ['--apply']);
-  assert.deepStrictEqual([r.status, r.lines], [0, ['unknown timed-out']], r.out + r.err);
+  assert.deepStrictEqual([r.status, r.lines.length], [0, 1], r.out + r.err);
+  assert.match(r.lines[0], /^unknown timed-out .*bound of 500 ms/);
   assert.deepStrictEqual(state(f), before);
 });
 
