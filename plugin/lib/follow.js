@@ -211,19 +211,30 @@ function adoptPublished(root, judged, { stage, lines }, body) {
   });
 }
 
-// Sets the half-moved worktree `dir` back to its own commit. `paths` are the changes `onlyHalfMoved` judged, so what goes is
-// content the target holds. A reset leaves untracked files alone, so those go first.
-function clearHalfMoved(dir, paths) {
-  for (const p of paths) if (p.kind === 'untracked') fs.rmSync(path.join(dir, p.path), { force: true });
-  localRead(['reset', '--quiet', '--hard', 'HEAD'], dir, MOVE_BOUND);
+// What the ignored files of the worktree `dir` hold that stand at a path `target` tracks, a file against a directory included. No
+// status names them, and `git reset --hard` replaces them. `nothing`: none stands there. `remainder`: each is what a move to
+// `target` that was cut off left. `own`: one is not, or git gave no answer (INV-0009).
+function ignoredAt(dir, target) {
+  const lists = [['ls-files', '--others', '--ignored', '--exclude-standard', '-z'], ['ls-tree', '-r', '--name-only', '-z', target]]
+    .map((args) => localRead(args, dir, { maxBuffer: 1 << 28 }));
+  if (lists.some((l) => l.status !== 0)) return 'own';
+  // Git lists a repository inside the worktree as one path with a slash at its end.
+  const [ignored, tracked] = lists.map((l) => l.stdout.split('\0').filter(Boolean).map((p) => p.replace(/\/$/, '')));
+  const above = (p) => p.split('/').slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join('/'));
+  const files = new Set(tracked);
+  const dirs = new Set(tracked.flatMap(above));
+  const met = ignored.filter((p) => files.has(p) || dirs.has(p) || above(p).some((d) => files.has(d)));
+  if (!met.length) return 'nothing';
+  return met.every((p) => files.has(p) && halfMoved(dir, target, { path: p })) ? 'remainder' : 'own';
 }
 
-// Brings each local branch that cannot simply go forwardto its remote tip: a slice branch rewritten elsewhere, and a branch
+// Brings each local branch that cannot simply go forward to its remote tip: a slice branch rewritten elsewhere, and a branch
 // whose worktree an earlier call left half moved. The verdict proved that no commit is lost from the tips it judged, `judged`, so
 // a branch that left its judged tip since stays where it is, and one made since is left to `fetch-run`, which judges it itself.
-// The checkout refuses where a file changed since, and where an ignored file stands at a path the tip tracks: `git reset` has no
-// option that spares such a file. A half-moved worktree is judged again right before `clearHalfMoved` sets it back to its own
-// commit. Returns false after a branch that did not move.
+// A half-moved worktree is judged again here and goes on to the tip alone, so a cut leaves no content but the tip's.
+// `git reset` has no option that spares an ignored file, so `ignoredAt` judges those first. The checkout of a clean worktree
+// refuses by itself where a file changed since and where an ignored file stands at a path the tip tracks. Returns false after a
+// branch that did not move.
 function replaceBranches(cwd, root, scope, tips, judged) {
   const trees = holdingTrees(cwd, root, [...tips.keys()]);
   for (const [name, tip] of tips) {
@@ -231,14 +242,16 @@ function replaceBranches(cwd, root, scope, tips, judged) {
     if (old === undefined) continue;
     const tree = trees.find((t) => t.branch === name);
     const state = tree && inspect(tree);
-    const half = tree !== undefined && onlyHalfMoved(tree, tip, state);
+    const changed = tree !== undefined && onlyHalfMoved(tree, tip, state);
+    const clean = tree !== undefined && state.reason === null && !state.paths.length;
+    const ignored = changed || (clean && old !== tip) ? ignoredAt(tree.dir, tip) : 'nothing';
+    // An ignored file can be all that the cut-off move left.
+    const half = changed || ignored === 'remainder';
     const rewritten = name.startsWith(`slice/${scope}/`) && old !== tip && ancestor(cwd, old, tip) !== true;
     if (!half && !rewritten) continue;
+    const move = half ? ['reset', '--quiet', '--hard', tip] : ['checkout', '--quiet', '--no-overwrite-ignore', '-B', name, tip];
     if (!tree) localRead(['update-ref', '--end-of-options', `refs/heads/${name}`, tip, old], cwd);
-    else if ((localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout || '').trim() === old) {
-      if (half) clearHalfMoved(tree.dir, state.paths);
-      localRead(['checkout', '--quiet', '--no-overwrite-ignore', '-B', name, tip], tree.dir, MOVE_BOUND);
-    }
+    else if (!(half && ignored === 'own') && (localRead(['rev-parse', '--verify', 'HEAD'], tree.dir).stdout || '').trim() === old) localRead(move, tree.dir, MOVE_BOUND);
     // The branch itself says whether it moved (INV-0009).
     const now = localTip(cwd, name);
     if (now !== tip) {

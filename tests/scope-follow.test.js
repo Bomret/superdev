@@ -281,7 +281,7 @@ test('A local run at shipped loses the pending fetch an earlier cut switch left.
   assert.strictEqual(fs.existsSync(path.join(f.root, 'fetch-pending')), false);
 });
 
-test('An anchor with no published state prints nothing,and one shown only inside a fence is none.', () => {
+test('An anchor with no published state prints nothing, and one shown only inside a fence is none.', () => {
   const f = fixture();
   for (const body of ['', `${DOD()}\n`, `\`\`\`\n${publish(f.b)}\n\`\`\`\n`]) {
     const r = follow(f, body, ['--apply'], { remote: 'nowhere' });
@@ -537,7 +537,20 @@ test('A worktree whose move was cut off among its files is finished by the next 
   finishes(f, body);
 });
 
-// An ignored file is no change git lists, so only the move itself can spare it.
+// B adds `files` to the scope branch and lands slice 02. A's move to that state is cut off with the first of `files`, where
+// there is one, half written. Returns the anchor body.
+function halfMovedTo(f, ...files) {
+  for (const file of files) {
+    fs.mkdirSync(path.dirname(path.join(f.b, file)), { recursive: true });
+    commitOn(f.b, BRANCH, file);
+  }
+  const body = land(f, { stage: ['merged'] });
+  follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
+  if (files.length) fs.writeFileSync(path.join(f.scopetree, files[0]), files[0].slice(0, 3));
+  return body;
+}
+
+// An ignored file is no change git lists, so the switch itself has to spare it.
 for (const [name, prepare] of [
   ['the scope branch moves forward', (f) => ({ body: land(f, { stage: ['merged'] }), branch: BRANCH, tree: f.scopetree, file: '02-rest.md' })],
   ['a slice branch was rewritten elsewhere', (f) => {
@@ -545,18 +558,15 @@ for (const [name, prepare] of [
     commit(f.b, '02-rest.md');
     return { body: rewrite(f), branch: S2, tree: f.slicetree, file: '02-rest.md' };
   }],
-  ['the worktree was left half moved', (f) => {
-    commitOn(f.b, BRANCH, 'long.md');
-    const body = land(f, { stage: ['merged'] });
-    follow(f, body, ['--apply'], { env: fakeGit({ match: 'merge --ff-only' }).env });
-    fs.writeFileSync(path.join(f.scopetree, 'long.md'), 'lon');
-    return { body, branch: BRANCH, tree: f.scopetree, file: '02-rest.md' };
-  }],
+  ['the worktree was left half moved', (f) => ({ body: halfMovedTo(f, 'long.md'), branch: BRANCH, tree: f.scopetree, file: '02-rest.md' })],
+  ['the worktree was left half moved and the path is a directory here', (f) => ({ body: halfMovedTo(f, 'long.md', 'out'), branch: BRANCH, tree: f.scopetree, file: 'out/own.txt' })],
+  ['the worktree was left half moved and the path is a directory there', (f) => ({ body: halfMovedTo(f, 'long.md', 'out/theirs.md'), branch: BRANCH, tree: f.scopetree, file: 'out' })],
 ]) {
   test(`An ignored file at a path the other machine tracks keeps its text where ${name}, and the switch ends once it is gone.`, () => {
     const f = fixture();
     const { body, branch, tree, file } = prepare(f);
     fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), `${file}\n`);
+    fs.mkdirSync(path.dirname(path.join(tree, file)), { recursive: true });
     fs.writeFileSync(path.join(tree, file), 'mine\n');
     const r = follow(f, body, ['--apply']);
     assert.strictEqual(fs.readFileSync(path.join(tree, file), 'utf8'), 'mine\n');
@@ -568,7 +578,80 @@ for (const [name, prepare] of [
   });
 }
 
-// The environment of a call during which another session commitson `branch`: right after the ledger of stage `stage` was kept,
+// A move can be cut off after git wrote the index and before it moved the branch: the index is then at the new tip.
+const indexMoved = (f) => git(['read-tree', '-m', '-u', 'HEAD', tip(f.b, BRANCH)], f.scopetree);
+
+test('An ignored file at a path the other machine stopped tracking keeps its text where the worktree was left half moved, and the switch finishes.', () => {
+  const f = fixture();
+  git(['checkout', '-q', BRANCH], f.b);
+  git(['rm', '-q', '01.md'], f.b);
+  git(['commit', '-q', '-m', 'feat: generate 01.md'], f.b);
+  git(['checkout', '-q', 'main'], f.b);
+  const body = halfMovedTo(f, 'long.md');
+  indexMoved(f);
+  fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), '01.md\n');
+  fs.writeFileSync(path.join(f.scopetree, '01.md'), 'precious\n');
+  finishes(f, body);
+  assert.strictEqual(fs.readFileSync(path.join(f.scopetree, '01.md'), 'utf8'), 'precious\n');
+});
+
+test('A half-written file whose name marks a credential is finished by the next start.', () => {
+  const f = fixture();
+  finishes(f, halfMovedTo(f, 'server.key'));
+  assert.strictEqual(fs.readFileSync(path.join(f.scopetree, 'server.key'), 'utf8'), 'server.key\n');
+});
+
+test('A start that is cut off while it finishes a half-moved worktree is finished by the next one.', () => {
+  const f = fixture();
+  git(['checkout', '-q', BRANCH], f.b);
+  fs.writeFileSync(path.join(f.b, 'design.md'), 'the design, reworked\n');
+  git(['commit', '-q', '-am', 'feat: rework'], f.b);
+  git(['checkout', '-q', 'main'], f.b);
+  const body = halfMovedTo(f, 'long.md');
+  indexMoved(f);
+  // Ends the reset after it wrote one file of the commit it was given, its last argument.
+  const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(f.copy, 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh
+if [ "$1" = reset ]; then
+  for last; do :; done
+  '${real}' show "$last:design.md" > design.md
+  kill -KILL $$
+fi
+exec '${real}' "$@"
+`, { mode: 0o755 });
+  const cut = follow(f, body, ['--apply'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assert.match(cut.out, new RegExp(`^blocked ${BRANCH} `, 'm'), cut.err);
+  finishes(f, body);
+});
+
+for (const [name, files] of [['alone', []], ['beside another half-written file', ['long.md']]]) {
+  test(`A half-written file the worktree ignores and the other machine tracks, ${name}, is finished by the next start.`, () => {
+    const f = fixture();
+    const body = halfMovedTo(f, ...files);
+    fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), '02-rest.md\n');
+    fs.writeFileSync(path.join(f.scopetree, '02-rest.md'), '02-');
+    finishes(f, body);
+    assert.strictEqual(fs.readFileSync(path.join(f.scopetree, '02-rest.md'), 'utf8'), '02-rest.md\n');
+  });
+}
+
+for (const [name, match] of [['the ignored files', '^ls-files'], ['the paths the other machine tracks', '^ls-tree']]) {
+  test(`A listing of ${name} that a signal ends leaves a half-moved worktree as it is, and the next start finishes it.`, () => {
+    const f = fixture();
+    const body = halfMovedTo(f, 'long.md');
+    const before = state(f);
+    const r = follow(f, body, ['--apply'], { env: fakeGit({ match }).env });
+    assert.match(r.out, new RegExp(`^blocked ${BRANCH} `, 'm'), r.err);
+    const { branches, trees } = state(f);
+    assert.deepStrictEqual([branches, trees], [before.branches, before.trees]);
+    assert.strictEqual(fs.readFileSync(path.join(f.scopetree, 'long.md'), 'utf8'), 'lon');
+    finishes(f, body);
+  });
+}
+
+// The environment of a call during which another session commits on `branch`: right after the ledger of stage `stage` was kept,
 // so between the verdict and the first branch move. Returns `{ env, sha }`, `sha` that commit.
 function commitMeanwhile(f, branch, stage) {
   const sha = git(['commit-tree', '-p', branch, '-m', 'feat: meanwhile', `${branch}^{tree}`], f.a);
