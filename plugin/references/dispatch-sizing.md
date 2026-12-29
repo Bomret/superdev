@@ -43,7 +43,9 @@ line in the report that gives that dispatch's result:
 
 `<agent>: <model>, <effort> — <reason>`
 
-- Name only the values you passed, and give the reason in a few words. Example: `implementer: low — three renames`.
+- Name both the model and the effort the dispatch runs at, and give the reason in a few words. A value you left out reads
+  as the default in the agent's frontmatter, and `inherit` as your own model. Example: `implementer: sonnet, low — three
+  renames`.
 - A value equal to the default counts as the default. A dispatch with no other value gets no note.
 - Parallel dispatches of one kind at one size may share a line.
 
