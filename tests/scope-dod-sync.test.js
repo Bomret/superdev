@@ -68,3 +68,15 @@ test('A dod.md line with no anchor line, an ambiguous pair, and a line judged on
     'dod-sync: no anchor line\t08\tnowhere',
   ]);
 });
+
+test('A second call on the first call\'s output, and a box that differs over one verdict, exit 3 with nothing on stdout.', () => {
+  const dod = ['- [x] one — 01 — met: a', '- [ ] two — 02'];
+  const first = sync(body('- [ ] one — 01', '- [ ] two — 02'), dod);
+  assert.strictEqual(first.status, 0, first.stderr);
+  for (const anchor of [first.stdout, body('- [ ] one — 01 — met: other', '- [x] two — 02')]) {
+    const r = sync(anchor, dod);
+    assert.strictEqual(r.status, 3, r.stderr);
+    assert.strictEqual(r.stdout, '');
+    assert.strictEqual(r.stderr, 'dod-sync: nothing to write\n');
+  }
+});

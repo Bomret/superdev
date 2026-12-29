@@ -37,12 +37,15 @@ function prepareDodSync(args) {
       const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && dodTexts.has(textOf(a)));
       if (alone && a.verdict !== 'none') report('judged on the anchor alone', a);
     }
+    let written = false;
     for (const [a, d] of partner) {
       if (a.verdict === d.verdict || d.verdict === 'none') continue;
       const [kept] = parseDodLineReadings(a.line);
       const [judged] = parseDodLineReadings(d.line);
       out[a.index] = renderJudgedLine(kept.prefix, kept.criterion, kept.tag, judged.verdict, judged.note);
+      written = true;
     }
+    if (!written) fail(`${reports.join('')}dod-sync: nothing to write`, { exitCode: 3 });
     process.stderr.write(reports.join(''));
     process.stdout.write(out.join('\n'));
   };
