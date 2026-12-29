@@ -774,7 +774,21 @@ test('#final-away: a --final call that finds the remote away names each branch a
   assert.strictEqual(remote.call().lines[0], `unreachable ${BRANCH}`);
 });
 
-test('#no-skip: a branch the remote refused is no reason to skip the step\'s next handover.', () => {
+for (const [name, before] of [['next-step', 'implement'], ['same-step-again', 'review']]) {
+  test(`#step-start-${name}: a step that starts after a skipped handover hands over again.`, () => {
+    const f = fixture();
+    assert.strictEqual(scopeCli(f, ['step', 'set', before, '--root', f.root]).status, 0);
+    const remote = awayRemote(f, 'unreachable');
+    assert.strictEqual(remote.call().lines[0], `unreachable ${BRANCH}`);
+    remote.back();
+    // The step before ended with no --final call, as a session that died leaves it.
+    const started = scopeCli(f, ['step', 'set', 'review', '--root', f.root]);
+    assert.strictEqual(started.status, 0, started.stderr);
+    assert.deepStrictEqual(remote.call().lines, both);
+  });
+}
+
+test('#no-skip:a branch the remote refused is no reason to skip the step\'s next handover.', () => {
   const f = fixture();
   foreignCommit(f, BRANCH);
   for (const nth of ['first', 'second']) assert.deepStrictEqual(handover(f).lines, [`refused ${BRANCH}`, `pushed ${INTEGRATION}`], nth);
