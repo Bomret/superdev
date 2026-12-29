@@ -193,13 +193,13 @@ test('dod-open and dod-line agree on every line of the mod\'s fixtures.', () => 
   const open = src.slice(src.indexOf('DOD_OPEN_LINES'));
   const openLines = [...open.matchAll(/^\s*'(- \[.*)',?$/gm)].map((m) => m[1]);
   const all = [...pinned('dod'), ...pinned('dod-lookalike'), ...openLines];
-  assert.equal(openLines.length, 4, 'the fixture file holds its open lines');
+  assert.equal(openLines.length, 5, 'the fixture file holds its open lines');
   // Each fixture line's expected state, label, and tag, as parse.ts counts it: every criterion reads `the widget renders`.
   const expected = [
     'settled met 01', 'settled met -', 'open not-met 01', 'open not-met -',
     'open ceiling 01', 'open ceiling -', 'settled accepted 01', 'settled accepted -',
     'open not-met 01', 'open not-met -', 'settled met 01', 'settled met -',
-    'open none -', 'open none -', 'open not-met 01', 'open ceiling -',
+    'open none -', 'open none -', 'open not-met 01', 'open ceiling -', 'open none 01',
   ];
   assert.equal(all.length, expected.length, 'the table covers every fixture line');
   all.forEach((line, i) => {

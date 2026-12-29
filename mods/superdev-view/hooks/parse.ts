@@ -59,15 +59,16 @@ export const closedAt = (records: TraceRecord[]): number | null => records.filte
 // tests/scope-dod-line.test.js asserts DOD_TAG and DOD_LABEL match dod-line.js's tag and verdict patterns.
 const DOD_TAG = '(?:(?:scope|docs) \\([^,()\\n\\r]+\\)|scope|docs|(?:#?\\d+|[A-Z][A-Z0-9_]*-\\d+)(?:,\\s*(?:#?\\d+|[A-Z][A-Z0-9_]*-\\d+))*)'
 const DOD_LABEL = '(met|not met|ceiling|accepted)'
-const DOD_NOTE_TAGGED = new RegExp(`^([^\\n\\r]+?) — ${DOD_TAG} — ${DOD_LABEL}: `)
-const DOD_NOTE_UNTAGGED = new RegExp(`^([^\\n\\r]+?) — ${DOD_LABEL}: `)
+const DOD_NOTE_TAGGED = new RegExp(`^([^\\n\\r]+?) — ${DOD_TAG} — ${DOD_LABEL}: ([^\\n\\r]*)$`)
+const DOD_NOTE_UNTAGGED = new RegExp(`^([^\\n\\r]+?) — ${DOD_LABEL}: ([^\\n\\r]*)$`)
 export const progress = (md: string) => {
   const labels = md.split(/\r?\n/).map(l => /^\s*- \[[ xX]\]\s*([^\n\r]*)$/.exec(l)?.[1]).filter((r): r is string => r !== undefined)
     .map(r => {
       const tagged = DOD_NOTE_TAGGED.exec(r)
       const untagged = DOD_NOTE_UNTAGGED.exec(r)
       const read = tagged && untagged && untagged[1]!.length < tagged[1]!.length ? untagged : (tagged ?? untagged)
-      return read?.[2]
+      // A label with no text after it is no note.
+      return read?.[3]?.trim() ? read[2] : undefined
     })
   return {
     done: labels.filter(l => l === 'met' || l === 'accepted').length,
