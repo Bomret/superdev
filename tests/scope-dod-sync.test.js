@@ -148,6 +148,33 @@ test('dod compare, dod-sync, and route give the same pairs for the same input wi
   }
 });
 
+const text = (t, ...marks) => (marks.length ? { type: 'text', text: t, marks: marks.map((type) => ({ type })) } : { type: 'text', text: t });
+const p = (...content) => ({ type: 'paragraph', content: content.map((c) => (typeof c === 'string' ? text(c) : c)) });
+const node = (type, ...content) => ({ type, content });
+const heading = (level, t) => ({ type: 'heading', attrs: { level }, content: [text(t)] });
+const card = (url) => ({ type: 'inlineCard', attrs: { url } });
+const br = { type: 'hardBreak' };
+const adfDoc = (...content) => ({ type: 'doc', version: 1, content: [heading(2, 'Definition of Done'), ...content] });
+const syncAdf = (document, dodLines, ...flags) => sync(JSON.stringify(document), dodLines, '--adf', ...flags);
+
+test('With --adf, several differing lines are rewritten in one call and every other node is deep-equal.', () => {
+  const others = () => [
+    p({ type: 'mention', attrs: { id: 'a1', text: '@Ann' } }, ' please look'),
+    { type: 'panel', attrs: { panelType: 'info' }, content: [p('careful')] },
+    node('table', node('tableRow', node('tableCell', p('cell')))),
+    { type: 'somethingNew', attrs: { x: 1 } },
+  ];
+  const r = syncAdf(
+    adfDoc(...others(), node('bulletList', node('listItem', p('[ ] one — 01'))), p('[x] two — 02', ' — met: old'), p('[ ] three — 03')),
+    ['- [x] one — 01 — met: tests pass', '- [ ] two — 02 — not met: red', '- [ ] three — 03']
+  );
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(
+    JSON.parse(r.stdout),
+    adfDoc(...others(), node('bulletList', node('listItem', p('[x] one — 01', ' — met: tests pass'))), p('[ ] two — 02', ' — not met: red'), p('[ ] three — 03'))
+  );
+});
+
 // The exit status and stdout of a process whose stdin nobody writes to or closes, so a verb that reads it first never exits.
 // The ceiling only turns that hang into a failure.
 const withOpenStdin = (args) => new Promise((resolve, reject) => {

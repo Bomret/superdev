@@ -272,20 +272,25 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   return { lines: out, changed: changedLine(label, criterion) };
 }
 
-// The same edit on an ADF document, in place: the box, and everything past the tag, or past the criterion of an
-// untagged line. The criterion's and the tag's own nodes stay as they are.
+// The edit of one checklist line of an ADF paragraph, in place, for `dod-line --adf` and `dod-sync --adf`: the box, and
+// everything past the tag, or past the criterion of an untagged line. The criterion's and the tag's own nodes stay as they
+// are. `line` is one of `paragraphLines`, `reading` one of its `parseDodLineReadings`. The edit moves the offsets of the
+// later lines of its paragraph.
+function judgeAdfLine({ paragraph, from, text }, { prefix, criterion, tag }, label, note) {
+  const rest = text.match(DOD_LINE_RE)[2];
+  const kept = text.length - rest.length + criterion.length + (tag ? 3 + tag.length : 0);
+  replaceRange(paragraph, from + kept, from + text.length, noteSuffix(label, note));
+  replaceRange(paragraph, from + prefix.length + 1, from + prefix.length + 2, markerOf(label));
+}
+
+// The same edit on an ADF document, on the one matched line.
 function transformAdfDod(doc, match, verdict, note, tagMatch) {
   const lines = paragraphsOf(sectionNodes(doc.content, ADF_DOD_HEADING_RE) ?? doc.content).flatMap(paragraphLines);
   const texts = lines.map((l) => l.text);
   const { index, reading } = pickLine(texts, texts, 0, texts.length, match, tagMatch);
-  const { prefix, criterion, tag } = reading;
-  const { marker, label } = DOD_VERDICTS[verdict];
-  const { paragraph, from, text: line } = lines[index];
-  const rest = line.match(DOD_LINE_RE)[2];
-  const kept = line.length - rest.length + criterion.length + (tag ? 3 + tag.length : 0);
-  replaceRange(paragraph, from + kept, from + line.length, noteSuffix(label, note));
-  replaceRange(paragraph, from + prefix.length + 1, from + prefix.length + 2, marker);
-  return changedLine(label, criterion);
+  const { label } = DOD_VERDICTS[verdict];
+  judgeAdfLine(lines[index], reading, label, note);
+  return changedLine(label, reading.criterion);
 }
 
 // A caller-supplied file's text, one trailing newline stripped. Report-derived text (a `"`, a backtick, a `$(`, an embedded newline) reaches
@@ -401,5 +406,5 @@ function dodLineHasNote(line) {
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE,DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };
