@@ -272,7 +272,7 @@ function verbStage(root, sub, value) {
   // INV-0249). A same-stage write and the post-merge `shipped` and `closed` pass: a merged pull request cannot be held.
   const related = readBullets(lines, 'Related');
   if (cur !== value && RELATED_HELD_STAGES.includes(value) && related.length) {
-    fail(`stage "${value}" is held while a related defect awaits the scope review — run /superdev:review first. Standing: ${related.join('; ')}`);
+    fail(`stage "${value}" is held while a related defect awaits the scope review — run /superdev:review first. Standing: ${related.map(printable).join('; ')}`);
   }
   if (cur !== value) {
     if (!STAGES.includes(cur)) fail(`ledger carries unknown stage "${cur}" — fix the ledger by hand first`);

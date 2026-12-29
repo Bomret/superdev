@@ -88,6 +88,17 @@ test('stage set refuses reviewed, documented-unreviewed, documented, and submitt
   assert.ok(call(['stage', 'set', 'reviewed', ...R]).ok, 'reviewed passes once no bullet stands');
 });
 
+test('stage set: the refusal that lists the standing bullets prints them with no control or invisible character.', () => {
+  const R = freshRun('rel-hold-printed');
+  assert.ok(call(['stage', 'set', 'merged', ...R]).ok);
+  const ledger = path.join(R[1], 'ledger.md');
+  assert.ok(call(['related', 'add', '-', ...R], 'defect A\n').ok);
+  fs.writeFileSync(ledger, ledgerText(R).replace('defect A', 'defect \u001b[31mA\u009b\u200b'));
+  const r = call(['stage', 'set', 'reviewed', ...R]);
+  assert.ok(!r.ok && r.err.includes('Standing: defect A ('), JSON.stringify(r.err));
+  assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(r.err), JSON.stringify(r.err));
+});
+
 test('stage set shipped and closed pass while a bullet stands: a merged pull request cannot be held.', () => {
   const R = freshRun('rel-hold-post');
   for (const s of ['merged', 'reviewed', 'documented', 'submitted']) assert.ok(call(['stage', 'set', s, ...R]).ok, s);
