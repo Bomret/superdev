@@ -59,6 +59,7 @@ function check(args, stdin) {
     if (blockers.has(key)) fail(`gate check: --blocker ${key} given twice`);
     blockers.set(key, value.slice(eq + 1));
   }
+  if (!stdin.trim()) fail('gate check: the slice body on stdin is empty');
   const gates = [];
   const cleared = [];
   const components = new Set(blockers.values());

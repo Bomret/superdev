@@ -297,13 +297,12 @@ repository with a *Repository component* configured makes them.
 - **Tell a shared anchor.** The anchor is shared when **List an anchor's slices in every repository** holds a
   slice whose one component is not this repository's *Repository component*. With no *Repository component*
   configured, no anchor is shared and none of these calls runs.
-- **Read a slice's gates.** Read the slice through **Read a slice**, turn its description into text with
-  `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" adf to-md`, and run the gate check on that text as
-  `plan-contract.md`'s **Read a slice's gates** states, naming each sibling blocker of the slice with that blocker's
-  Repository component from **List an anchor's slices in every repository**. It answers `cleared` or `open` with the gate's kind and
-  key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice with no `**Gate:**` line is
-  `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as `unsatisfied`, and its caller
-  reads the gates afresh each time it weighs the slice.
+- **Read a slice's gates.** Read the slice through **Read a slice**, turn its description into text through the
+  conversion of a structured body to Markdown, and run the gate check on that text, naming each sibling blocker of the
+  slice with that blocker's Repository component from **List an anchor's slices in every repository**. It answers
+  `cleared` or `open` with the gate's kind and key per `**Gate:**` line, and then `satisfied` or `unsatisfied`. A slice
+  with no `**Gate:**` line is `satisfied`. A failed read, a refusal, or a missing `satisfied` line reads as
+  `unsatisfied`, and its caller reads the gates afresh each time it weighs the slice.
 - **Write a Gate cleared line.** The conducting step's call for a gate that cleared, made on the gated slice through **Edit an
   issue's body**. The call appends one `paragraph` node (**ADF lines**) holding `**Gate cleared:** base
   <component>` or `**Gate cleared:** release <component> <version>`, `<component>` the producer's Repository component

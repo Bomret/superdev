@@ -245,6 +245,8 @@ test('Hostile documents print in linear time.', () => {
   const many = (make) => (n) => JSON.stringify(doc(...Array.from({ length: n }, make)));
   const one = (make) => (n) => JSON.stringify(doc(p(...Array.from({ length: n }, (_, i) => make(i)))));
   const cases = [
+    // A table cell's line is read for a gate marker: a bracket before a long run of marks.
+    (n) => JSON.stringify(doc(node('table', node('tableRow', node('tableCell', p(`[${'*'.repeat(n * 4)}`)))))),
     many(() => p('- a')),
     one(() => br),
     one((i) => t('a ', i % 2 ? 'em' : 'strong')),

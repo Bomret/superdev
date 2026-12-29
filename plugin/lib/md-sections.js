@@ -214,9 +214,10 @@ function merge(liveText, stagedText) {
 // The gate markers, `**Gate:**` and `**Gate cleared:**`, for `gate check` and `adf to-md`. What may stand before one:
 // whitespace, a blockquote run, a heading prefix, a list bullet, or a task label, each also as `adf to-md` escapes it.
 const PREFIXES = /^\s*(?:(?:\\?>\s*|\\?#{1,6}\s+|(?:\\?[-*+]|\d+\\?[.)])\s+|\(task(?: done)?\)\s+))*/;
-// A marker as `adf to-md` prints a line it does not take as written: its opening escaped, or inside link, strikethrough,
-// or added bold or italic marks.
-const MARKED_UP = /^(?:\\\*\\\*|\*{3}|\[[*_~]*\*\*|\*\*~~|~~\*\*)[*_~]*Gate(?: cleared)?[*_~]*:/;
+// A marker as `adf to-md` prints a line it does not take as written: its opening escaped, inside link, strikethrough, or
+// added bold or italic marks, or bold that closes before the colon. The link's alternative only looks ahead, so that one
+// repetition alone reads a run of marks and the cost stays linear.
+const MARKED_UP = /^(?:\\\*\\\*|\*{3}|\[(?=[*_~]*\*\*)|\*\*(?:~~)?|~~\*\*)[*_~]*Gate(?: cleared)?[*_~]*:/;
 // A marker that starts its line after those prefixes but is no valid line: a mid-line mention (in backticks, say) is prose.
 const startsWithGateMarker = (line) => {
   const rest = line.replace(PREFIXES, '');

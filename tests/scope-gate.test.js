@@ -76,6 +76,13 @@ test('A slice body with no Gate line prints satisfied.', () => {
   assert.strictEqual(check('## Spec\n\nplain\n').out, 'satisfied');
 });
 
+test('Empty input is refused, so a failed read piped through adf to-md never reads as satisfied.', () => {
+  for (const body of ['', '\n', '  \n\t\n']) refused(check(body, 'PROJ-12=API'), /the slice body on stdin is empty/);
+  const printed = call(['adf', 'to-md'], 'null');
+  assert.strictEqual(printed.ok, false);
+  refused(check(printed.out, 'PROJ-12=API'), /the slice body on stdin is empty/);
+});
+
 test('A release gate line with no target is refused.', () => {
   refused(check('**Gate:** release #5\n', '#5=API'), /names the producer target/);
 });
@@ -123,6 +130,7 @@ test('A Gate or Gate-cleared line that adf to-md does not print as written never
     p(`**${label}:** ${rest} `, card),
     p(`**${label}:** ${rest} `, text('PROJ-12', link)),
     p(text(`${label}:`, strong), ` ${rest} PROJ-12`),
+    p(text(label, strong), `: ${rest} PROJ-12`),
     p(text(`${label}: ${rest} PROJ-12`, strong)),
     p(text(`${label}:`, strong, { type: 'em' }), ` ${rest} PROJ-12`),
     p(text(`${label}:`, strong, { type: 'strike' }), ` ${rest} PROJ-12`),

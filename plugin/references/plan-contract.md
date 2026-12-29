@@ -460,17 +460,18 @@ document's `## Scope anchor` section lists the anchor's slices in every reposito
 - **Run state.** The one store with a Repository component, Jira, is snapshot-less, so no two repositories publish a
   snapshot to one anchor.
 
-**Read a slice's gates.** Applies to every read of a slice's `**Gate:**` lines. Pipe the slice's body as plain text,
+**Read a slice's gates.** Applies to every slice with a sibling blocker a run weighs, and to every read of a slice's
+`**Gate:**` lines. Pipe the slice's body as plain text,
 one line per line or paragraph, to
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" gate check --blocker <key>=<component>`, with one `--blocker` per
 sibling blocker of the slice and that blocker's Repository component. It prints `cleared|open <kind> <key>` per gate
 line and then `satisfied` or `unsatisfied`.
 
-- **A structured body** → its plain text is what `scope.js adf to-md` prints for it (**Structured bodies**). Write that
-  to a file, and run the check on the file only where `adf to-md` succeeded: the check reads an empty input as
-  `satisfied`.
-- **A line opening with `\*\*Gate`** → a Gate line too, so its slice is gated. `adf to-md` prints a marker it does not
-  take as written that way, and the check refuses it.
+- **A structured body** → its plain text is what `scope.js adf to-md` prints for it (**Structured bodies**).
+- **An empty body** → a body that a successful read returns with no content carries no gate. It reads `satisfied`, and
+  no check runs. The check refuses an empty input, so a failed read or conversion never reads so.
+- **A marker the check cannot read as written**, such as `\*\*Gate:` or `**Gate**:` → the check refuses it. Whether a
+  slice is gated is read from the check's output, never judged by eye from its body.
 - **A refusal of a marker line** → report the line it quotes. The operator retypes it in the store's editor as a
   paragraph of its own, as **A gate** writes it: the `**` typed as characters, the key as plain text, and no link, card,
   or formatting.
