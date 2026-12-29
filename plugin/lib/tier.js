@@ -3,6 +3,7 @@
 // tier.js: the `tier` verb, the execution tier and the simplicity skip read from the ledger's slice rows. It reads the ledger and writes nothing; the tier is never stored (INV-0056).
 
 const { fail } = require('./refusal.js');
+const { printable } = require('./printable.js');
 const { readLines, tableRowIndexes, splitRow } = require('./ledger.js');
 
 const TYPES = ['behavior', 'mechanical', 'docs'];
@@ -14,9 +15,9 @@ const FULL_OVER = 3;
 function unknownReason(rows) {
   if (!rows.length) return 'no slice rows in the ledger';
   const bad = rows.find((r) => r.cells.length !== 7);
-  if (bad) return `malformed slice row: ${bad.raw}`;
+  if (bad) return `malformed slice row: ${printable(bad.raw)}`;
   const odd = rows.find((r) => !TYPES.includes(r.cells[3]));
-  return odd ? `slice ${odd.cells[0]} has type "${odd.cells[3]}", outside behavior, mechanical, docs` : '';
+  return odd ? `slice ${printable(odd.cells[0])} has type "${printable(odd.cells[3])}", outside behavior, mechanical, docs` : '';
 }
 
 // `tier --root <run-root>` prints `tier: full|lite|unknown`, `simplicity: skip|dispatch`, and, for `unknown`, a third
