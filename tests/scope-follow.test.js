@@ -587,7 +587,7 @@ test('An ignored file at a path the other machine stopped tracking keeps its tex
   git(['rm', '-q', '01.md'], f.b);
   git(['commit', '-q', '-m', 'feat: generate 01.md'], f.b);
   git(['checkout', '-q', 'main'], f.b);
-  const body = halfMovedTo(f, 'long.md');
+  const body = halfMovedTo(f);
   indexMoved(f);
   fs.appendFileSync(path.join(f.a, '.git', 'info', 'exclude'), '01.md\n');
   fs.writeFileSync(path.join(f.scopetree, '01.md'), 'precious\n');
@@ -607,9 +607,9 @@ test('A start that is cut off while it finishes a half-moved worktree is finishe
   fs.writeFileSync(path.join(f.b, 'design.md'), 'the design, reworked\n');
   git(['commit', '-q', '-am', 'feat: rework'], f.b);
   git(['checkout', '-q', 'main'], f.b);
-  const body = halfMovedTo(f, 'long.md');
+  const body = halfMovedTo(f);
   indexMoved(f);
-  // Ends the reset after it wrote one file of the commit it was given, its last argument.
+  // Ends the reset after it wrote one file of the commit it was given, its last argument, and lets no checkout go on from there.
   const real = execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
   const bin = path.join(f.copy, 'bin');
   fs.mkdirSync(bin);
@@ -619,6 +619,7 @@ if [ "$1" = reset ]; then
   '${real}' show "$last:design.md" > design.md
   kill -KILL $$
 fi
+[ "$1" = checkout ] && kill -KILL $$
 exec '${real}' "$@"
 `, { mode: 0o755 });
   const cut = follow(f, body, ['--apply'], { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
