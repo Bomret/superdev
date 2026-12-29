@@ -138,11 +138,11 @@ test('a path or criterion a caller reads back prints as written where it holds n
   const cited = sc(repo, ['citations', '--range-base', fork, '--branch', 'scope', '0002']);
   assert.ok(cited.stdout.includes(`${EMOJI}.md:1 0002`), cited.stdout + cited.stderr);
 
-  // An unreadable session listing leaves the lock's age to decide, and starts no real `claude`.
-  const bin = tmp();
-  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\nexit 3\n', { mode: 0o755 });
-  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+  // A stand-in `claude` lists the session, so the write records it and no real `claude` starts.
   const session = '11111111-2222-4333-8444-555555555555';
+  const bin = tmp();
+  fs.writeFileSync(path.join(bin, 'claude'), `#!/bin/sh\necho '[{"pid":1,"kind":"interactive","status":"waiting","sessionId":"${session}"}]'\n`, { mode: 0o755 });
+  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
   const prerun = (argv) => spawnDecided(process.execPath, [scopePath, 'prerun', ...argv, '--session', session], { cwd: repo, encoding: 'utf8', env }, 'scope.js prerun');
   prerun(['write', '--command', 'plan']);
   const listed = prerun(['list']);
