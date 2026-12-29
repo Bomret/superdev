@@ -12,7 +12,7 @@ over, higher or lower than the agent's default, a model costlier than your own i
 
 - Choose each value on its own. One you leave out takes the default in the agent's frontmatter.
 - A default of `model: inherit` reads as your own model.
-- `effort` takes a level. `inherit` is none.
+- `effort` takes a level. `inherit` is not a level.
 - A model or an effort the operator names for a dispatch is the value it runs at. A `final-reviewer` dispatch keeps
   **The floor**.
 

@@ -113,7 +113,9 @@ were not captured.
 Verified 2026-12-29, against the sub-agents docs. "Choose an effort level" states that the call's `effort` overrides the
 definition's field and stays in effect on a resume, that `CLAUDE_CODE_EFFORT_LEVEL` takes precedence over both, and that
 the call's parameter needs Claude Code v2.1.292 or later. "When a subagent has no `effort` field or parameter" lists the
-effort set for the subagent that spawned it. The docs do not say outright that a plugin agent's field counts.
+effort set for the subagent that spawned it. The
+[plugin components docs](https://code.claude.com/docs/en/plugins/components.md), "Frontmatter fields in plugin agents",
+list `effort` among the supported fields.
 
 Verified 2026-12-29, on Claude Code 2.1.358, with this plugin loaded through `claude -p --effort high --plugin-dir`. The
 main loop dispatched `superdev:simplicity-reviewer`, whose definition states `effort: medium`, twice. The first call
