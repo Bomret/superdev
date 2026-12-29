@@ -110,6 +110,16 @@ test('#resolve: deferred resolve with the text get deferred printed removes the 
   assert.deepStrictEqual(bulletsUnder(R, 'Deferred'), []);
 });
 
+test('#printable: a resolve that matches nothing and minors add on an unknown slice quote their text with no control or invisible character.', () => {
+  const R = freshRun();
+  const clean = (res, want) => {
+    assert.ok(!res.ok && res.err.includes(want), JSON.stringify(res.err));
+    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(res.err), JSON.stringify(res.err));
+  };
+  clean(call(['deferred', 'resolve', 'no \u001b[31msuch\u009b\u200b one', ...R]), 'no deferred bullet reads exactly "no such one"');
+  clean(call(['minors', 'add', '9\u009b\u200b9', ...R]), 'no slice "99"');
+});
+
 const A40 = 'a'.repeat(40);
 const B40 = 'b'.repeat(40);
 const A64 = 'c'.repeat(64);
