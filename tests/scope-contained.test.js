@@ -234,7 +234,7 @@ const { fakeGit: killGit, calls: killCalls } = require('./fake-git.js');
 
 test('#unread-merge-tree: a killed local merge-tree answers not-contained for a branch base holds, and prints the `local merge-tree no verdict` mark.', () => {
   const repo = fixture();
-  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^merge-tree --write-tree --end-of-options main ' }).env.PATH });
+  const r = contained(repo, ['main', 'fix/squashed'], { PATH: killGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' }).env.PATH });
   assert.strictEqual(r.lines[0], 'not-contained', `a killed read never answers contained: ${r.out}`);
   assert.strictEqual(r.lines[r.lines.length - 1], 'local merge-tree no verdict', `the mark names the read: ${r.out}`);
   assert.strictEqual(r.status, 3, 'exits 3');
@@ -262,11 +262,11 @@ test('#unread-probe: a killed --write-tree probe is no git without --write-tree:
 
 test('#unread-early: a killed local merge-tree runs no history tier, since the answer is already not contained.', () => {
   const repo = fixture();
-  const fake = killGit({ match: '^merge-tree --write-tree --end-of-options main ' });
+  const fake = killGit({ match: '^merge-tree --write-tree --end-of-options refs/heads/main ' });
   const r = contained(repo, ['main', 'fix/squashed'], { PATH: fake.env.PATH });
   assert.strictEqual(r.lines[r.lines.length - 1], 'local merge-tree no verdict', `the mark names the read: ${r.out}`);
   const seen = killCalls(fake.log);
-  const killed = seen.findIndex((c) => c.startsWith('merge-tree --write-tree --end-of-options main '));
+  const killed = seen.findIndex((c) => c.startsWith('merge-tree --write-tree --end-of-options refs/heads/main '));
   assert.deepStrictEqual(seen.slice(killed + 1).filter((c) => /^(merge-tree|merge-base|rev-list|diff|log|patch-id|fetch)\b/.test(c)), [], 'no tier read runs after the killed read');
 });
 
