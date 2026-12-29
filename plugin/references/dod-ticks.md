@@ -223,21 +223,37 @@ dod-line --root <run-root>`, which rewrites the one matched line and refuses no 
 ## Pairing dod.md with the anchor
 
 **Pairing and verdicts.** Applies to every command that compares `dod.md` with the scope anchor. `dod.md` is
-authoritative. An anchor line **pairs** with a `dod.md` line by criterion text, the match `scope.js dod-line` uses.
-A line's **verdict** is its note's verdict (`met:`, `not met:`, `ceiling:`, `accepted:`, or no note), never the box
-alone.
+authoritative. An anchor line **pairs** with a `dod.md` line by criterion text and tag, and `scope.js dod compare`,
+`dod-sync`, and `route` share that pairing. A line's **verdict** is its note's verdict (`met:`, `not met:`,
+`ceiling:`, `accepted:`, or no note), never the box alone.
+
+- **The text** compares with backticks, emphasis marks, the kind of dash, and runs of whitespace ignored.
+- **Differing tags.** With no Repository component, a text that exactly one line on each side carries pairs also where
+  the tags differ.
+- **Several candidates** → the lines are ambiguous, and none of them pairs.
 
 **A shared anchor.** Applies to every pairing, anchor sync, and anchor tick when `docs/agents/issue-tracker.md`
-configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs by criterion text and tag:
-`dod-line`'s `--tag-file` with the `dod.md` line's tag and `--component` with the run's component. A plain `scope` or
-`docs` tag in `dod.md` pairs with its own `scope (<component>)` or `docs (<component>)` line on the anchor. A
-sibling repository's line is no `dod.md` line's pair, so it is never paired, synced, or reported unpaired, and it
-stays exactly as it was, its note included (INV-0004, INV-0015).
+configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs by criterion text and tag, the
+tag matching always: `dod-sync` and `route` take `--component <component>`, and a tick takes `dod-line`'s `--tag-file`
+with the `dod.md` line's tag and `--component` with the run's component. A plain `scope` or `docs` tag in `dod.md` pairs
+with its own `scope (<component>)` or `docs (<component>)` line on the anchor. A sibling repository's line is no
+`dod.md` line's pair, so it is never paired, synced, or reported unpaired, and it stays exactly as it was, its note
+included (INV-0004, INV-0015).
 
-**The anchor sync.** Applies to a paired line whose verdict on the anchor differs from `dod.md`. Rewrite each such
-anchor line from `dod.md` through the store's `## Definition of Done ticks` section (`scope.js dod-line`), one line at
-a time, and leave a paired line whose verdict agrees untouched. A failed anchor call is reported once and stops
-nothing. The sync writes no stage and no step.
+**The anchor sync.** Applies to every command that runs the sync. It is one **Edit an issue's body** of the scope anchor
+through the store document's rule, its producer `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-sync --root
+<run-root>`, reading the anchor's body on stdin. The verb rewrites every paired line whose verdict differs, with the
+verdict and the note of `dod.md`, and keeps the line's own criterion text and tag. A paired line whose verdict agrees
+stays as it is.
+
+- **The report.** The verb names on stderr, with tag and criterion, each line it leaves unchanged: a `dod.md` line with
+  no anchor line, an ambiguous one, and a line judged on the anchor alone. The report of the command that ran the sync
+  carries those lines.
+- **Nothing to write.** The stderr line `dod-sync: nothing to write` ends the sync with no store edit, no read-back, and
+  no failure report. Judge by that line, never by the status 3 of the edit chain, which another command of the chain can
+  end with too.
+- **The read-back** looks for each judged line as the verb wrote it.
+- **A rejected edit** is reported once and stops nothing. The sync writes no stage and no step.
 
 - **`/superdev:implement`** runs it when it ends or stops (`skills/implement/SKILL.md`'s **The tick sync**).
 - **The scope review** runs it at entry, before its first dispatch of `final-reviewer`, at every stage it accepts,
@@ -245,9 +261,9 @@ nothing. The sync writes no stage and no step.
   stage write (`### 4.10 The clean verdict and the handoff`).
 - **`/superdev:verify-ship`** runs it before it observes anything.
 
-**An unpaired line.** Applies to a `dod.md` line with no text-matching line on the anchor. It is never counted as a
-verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion text to
-`dod.md`'s, and the report of the command that ran the sync names it.
+**An unpaired line.** Applies to a `dod.md` line that pairs with no anchor line, an ambiguous one included. It is never
+counted as a verdict disagreement and never retried by the anchor sync. It needs a hand-sync of the anchor's criterion
+text to `dod.md`'s, and the report of the command that ran the sync names it.
 
 ## Reading the report
 
