@@ -205,13 +205,14 @@ function verbOpen(cwd, args) {
     verbStep(root, 'set', 'plan');
     appendTrace(root, { kind: 'step', op: 'set', name: 'plan' });
   }
-  return report({ word: outcome.word, lines: [visible(`root ${root}`), `lock ${nonce}`] });
+  return report({ word: outcome.word, lines: [`lock ${nonce}`], root });
 }
 
 // A stop's lines can quote the lock's text and commit subjects, so the report prints through `printableLines` (INV-0216). A line that
-// names a branch, a path, or a hand command passes `visible` where it is built.
-function report({ word, lines, exitCode }) {
-  console.log(printableLines([word, ...lines].join('\n')));
+// names a branch, a path, or a hand command passes `visible` where it is built. A success's `root` line is data its caller reads
+// back, so it prints as written.
+function report({ word, lines, exitCode, root }) {
+  console.log([printableLines(word), ...(root ? [`root ${root}`] : []), printableLines(lines.join('\n'))].join('\n'));
   if (exitCode) process.exitCode = exitCode;
 }
 

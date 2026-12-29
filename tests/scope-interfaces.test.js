@@ -156,7 +156,7 @@ test('a git call that fails refuses and leaves the present file as it was', { sk
   }
 });
 
-test('a slice id from a merge message prints no control or invisible character, and the file keeps it as written', () => {
+test('a slice id from a merge message that holds a control character prints escaped, and the file keeps it as written', () => {
   const f = fresh();
   const id = '0\u009b\u200b1';
   f.merge('slice/demo/01', sliceMessage(id, ['- `a()`']));
@@ -166,4 +166,11 @@ test('a slice id from a merge message prints no control or invisible character, 
   assert.strictEqual(r.stdout, 'merged 0\\u{9b}\\u{200b}1\nmerged 0\\u{9b}\\u{200b}2\n');
   assert.strictEqual(r.stderr, 'interfaces: slice 0\\u{9b}\\u{200b}2\'s merge message has no "End of interfaces." line — its interfaces are not recorded\n');
   assert.ok(fs.readFileSync(f.file, 'utf8').includes(`## ${id}\n`), 'the file keeps the id as written');
+});
+
+test('a merged line prints a slice id that holds no control character as written', () => {
+  const f = fresh();
+  f.merge('slice/demo/01', sliceMessage('\u2764\ufe0f', ['- `a()`']));
+  const r = f.run();
+  assert.strictEqual(r.stdout, 'merged \u2764\ufe0f\n', r.stderr);
 });

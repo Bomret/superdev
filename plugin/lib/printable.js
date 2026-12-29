@@ -4,6 +4,9 @@
 // `printable` drops the unsafe characters, for free text. `visible` shows each of them as an escape, for a name, path, ref, or hand command the
 // operator acts on, which must not silently lose a character.
 //
+// A value a skill or agent reads back from an output line passes `readBack`: it stays as written, so it still names its file or line, unless it
+// holds a control character or a line separator, which could forge a line or drive the terminal.
+//
 // A refusal quotes its value as written: the CLI filters the whole message, line by line, and keeps its line breaks. A site filters a quoted
 // value itself only where that value can hold a line break (a CLI argument, a JSON field, a path git lists), so the value forges no line.
 
@@ -24,4 +27,6 @@ const printableLines = (v) => String(v ?? '').split(/([\n\t])/).map((part, i) =>
 // Each unsafe character as `\u{<hex>}`; every other character stays.
 const visible = (v) => String(v ?? '').replace(UNSAFE_RE, (c) => `\\u{${c.codePointAt(0).toString(16)}}`);
 
-module.exports = { printable, printableLines, visible };
+const readBack = (v) => (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(v) ? visible(v) : String(v));
+
+module.exports = { printable, printableLines, readBack, visible };

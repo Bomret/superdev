@@ -8,7 +8,7 @@ const { fail } = require('./refusal.js');
 const { localRead, refuseKilled } = require('./git-spawn.js');
 const { readLines, getHeader } = require('./ledger.js');
 const { writeFileAtomic } = require('./atomic-write.js');
-const { visible } = require('./printable.js');
+const { readBack, visible } = require('./printable.js');
 
 const OPEN = 'Interfaces decided:';
 const CLOSE = 'End of interfaces.';
@@ -67,7 +67,7 @@ function verbInterfaces(cwd, root, base) {
   }
   const text = [`# Interfaces — ${scope}`, ...[...merged].filter(([, block]) => block.length).map(([id, block]) => `\n## ${id}\n${block.join('\n')}`)].join('\n') + '\n';
   writeFileAtomic(path.join(root, 'interfaces.md'), text);
-  for (const id of merged.keys()) console.log(`merged ${visible(id)}`);
+  for (const id of merged.keys()) console.log(`merged ${readBack(id)}`);
 }
 
 module.exports = { verbInterfaces };

@@ -24,7 +24,7 @@ const path = require('path');
 // load cost of its own modules alone. Each accessor names its module in a literal `require`, which the suite
 // selector of `scripts/run-tests.js` reads.
 const { fail } = require('../lib/refusal.js');
-const { printableLines, visible } = require('../lib/printable.js');
+const { printableLines, readBack, visible } = require('../lib/printable.js');
 const { SLUG_RE, readLines, getHeader, readLedgerHeader, inProgressSlices } = require('../lib/ledger.js');
 const { TRACE_KINDS, appendTrace, readTrace, readRunTrace, jsonLine, traceFlags } = require('../lib/trace-log.js');
 const libVerification = () => require('../lib/verification.js');
@@ -144,8 +144,8 @@ function verbCollisions(cwd, args) {
   if (missing) throw collisions.collisionRefusal(`collisions needs ${missing} <ref>`);
   if (args.length) throw collisions.collisionRefusal(`collisions: unrecognized argument "${args[0]}"`);
   const found = collisions.findCollisions(cwd, opts);
-  // The paths are a commit's, read with `-z`, so each field prints through `visible` (INV-0216).
-  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].map(visible).join(' '));
+  // The renumber reads each path back, so each field prints through `readBack` (INV-0216).
+  for (const c of found) console.log([c.kind, c.home, c.number, c.scopePath, c.basePath, 'next', c.next].map(readBack).join(' '));
   if (found.length) process.exitCode = 1;
 }
 

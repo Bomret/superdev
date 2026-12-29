@@ -234,12 +234,14 @@ test('A red record at the tip prints the commit and the failed files its paired 
   }
 });
 
-test('The red and ci-failed lines print no control or invisible character, from the Failed record and from the host\'s check report.', () => {
+test('The red and ci-failed lines print no control character, from the Failed record and from the host\'s check report; a file name holding none prints as written.', () => {
   const EVIL = '\u001b[31m\u009b\u200b';
   const h = make('\n## CI\n\n- `lint`\n');
   const red = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/a${EVIL}.test.js tests/b.test.js @ ${h.T}`]);
   const shown = '\\u{1b}[31m\\u{9b}\\u{200b}';
   assert.strictEqual(verb(h.args(red), h.repo).out, `red ${h.T} files=tests/a${shown}.test.js tests/b.test.js`);
+  const named = h.root([`**Suite:** red @ ${h.T}`, `**Failed:** tests/\u2764\ufe0f.test.js @ ${h.T}`]);
+  assert.strictEqual(verb(h.args(named), h.repo).out, `red ${h.T} files=tests/\u2764\ufe0f.test.js`);
   const tsv = path.join(h.repo, '.superdev', 'evil.tsv');
   fs.writeFileSync(tsv, `lint\tfailure\thttps://ci/${EVIL}1\n`);
   const out = verb(h.args(h.root([]), ['--ci-head', h.T, '--ci-file', tsv]), h.repo).out;

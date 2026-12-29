@@ -2,7 +2,8 @@
 
 // Suite for the print sites of `lib/printable.js` (INV-0216) that no other suite's fixture reaches: each case runs the real
 // CLI, feeds a name, path, or text holding a C1 control and a zero-width space (and an escape sequence where the input can
-// carry one), and reads what prints. A name, path, or ref shows each such character as an escape; free text drops it.
+// carry one), and reads what prints. A name, path, or ref shows each such character as an escape; free text drops it. A value a
+// caller reads back prints as written where it holds no control character, and `open`'s root line always does.
 
 const { test, after } = require('node:test');
 require('./fixture-git');
@@ -17,6 +18,8 @@ const { renderReport } = require('../plugin/lib/kb-report.js');
 
 // A C1 control and a zero-width space, and the escapes `visible` shows for them. No git ref or path refuses either.
 const EVIL = '\u009b\u200b';
+// An emoji with its variation selector: default-ignorable, and part of many real names.
+const EMOJI = '\u2764\ufe0f';
 const SHOWN = '\\u{9b}\\u{200b}';
 const ESC = '\u001b[31m';
 const RAW = /[\u001b\u009b\u200b]/;
@@ -108,11 +111,42 @@ test('kb report: a file name and a parent print with escapes.', () => {
   assert.doesNotMatch(report, RAW);
 });
 
-test('open: the root line shows the run root with escapes.', () => {
-  const repo = evilRepo();
+test('open: the root line prints the run root as written.', () => {
+  const repo = initRepo(path.join(tmp(), `r${EVIL}${EMOJI}`));
   const r = sc(repo, ['open', 'feat/demo', '--base', 'main']);
   assert.match(r.stdout, /^cut$/m, r.stdout + r.stderr);
-  printed(r, `r${SHOWN}`);
+  const root = r.stdout.match(/^root (.*)$/m)[1];
+  assert.strictEqual(root, path.join(repo, '.superdev', 'scopes', 'demo'));
+  assert.ok(fs.existsSync(root));
+});
+
+test('a path or criterion a caller reads back prints as written where it holds no control character.', () => {
+  const repo = initRepo(path.join(tmp(), `r${EMOJI}`));
+  const root = runRoot(repo, 'planned');
+  put(root, 'dod.md', `## Definition of Done\n\n- [ ] ${EMOJI} works — docs\n`);
+  assert.match(sc(repo, ['dod-open', '--root', root]).stdout, new RegExp(`\tdocs\t-\t${EMOJI} works\n`));
+
+  put(repo, `docs/adr/0001-a.md`);
+  const fork = commit(repo, 'adr');
+  git(repo, 'checkout', '-q', '-b', 'scope');
+  commit(repo, 'mine', `docs/adr/0002-${EMOJI}.md`);
+  commit(repo, 'cite', `${EMOJI}.md`, 'ADR 0002\n');
+  git(repo, 'checkout', '-q', 'main');
+  commit(repo, 'base', 'docs/adr/0002-base.md');
+  const c = sc(repo, ['collisions', '--base', 'main', '--branch', 'scope', '--range-base', fork]);
+  assert.ok(c.stdout.includes(` docs/adr/0002-${EMOJI}.md `), c.stdout + c.stderr);
+  const cited = sc(repo, ['citations', '--range-base', fork, '--branch', 'scope', '0002']);
+  assert.ok(cited.stdout.includes(`${EMOJI}.md:1 0002`), cited.stdout + cited.stderr);
+
+  // An unreadable session listing leaves the lock's age to decide, and starts no real `claude`.
+  const bin = tmp();
+  fs.writeFileSync(path.join(bin, 'claude'), '#!/bin/sh\nexit 3\n', { mode: 0o755 });
+  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH };
+  const session = '11111111-2222-4333-8444-555555555555';
+  const prerun = (argv) => spawnDecided(process.execPath, [scopePath, 'prerun', ...argv, '--session', session], { cwd: repo, encoding: 'utf8', env }, 'scope.js prerun');
+  prerun(['write', '--command', 'plan']);
+  const listed = prerun(['list']);
+  assert.ok(listed.stdout.includes(`\t${path.join(repo, '.superdev', 'locks', `${session}.lock`)}\t`), listed.stdout + listed.stderr);
 });
 
 test('status: a pending scope\'s publish command and a deploy target print with escapes.', () => {
@@ -155,6 +189,19 @@ test('test verb: the line asking for a progress-log entry shows the paths with e
   const r = sc(tree, ['test', 'path', 'a.test.js', '--', 'false']);
   assert.match(r.stdout, /append one line to /, r.stdout + r.stderr);
   printed(r, `d${SHOWN}`);
+});
+
+test('test verb: the progress-log and output tail paths print as written where they hold no control character.', () => {
+  const root = path.join(tmp(), `d${EMOJI}`, '.superdev', 'scopes', 'demo');
+  put(root, 'ledger.md', '# Ledger — demo\n\n**Stage:** implementing\n\n| id | issue | title | type | depends-on | status | range |\n|---|---|---|---|---|---|---|\n| 03 | #3 | t | behavior | — | in-progress | — |\n');
+  put(root, 'reports/03/progress.md');
+  const tree = initRepo(path.join(root, 'slicetrees', '03'));
+  put(tree, 'a.test.js', '');
+  put(tree, 'docs/agents/verification.md', '# V\n\n```sh\nfalse\n```\n');
+  commit(tree, 'tests');
+  const r = sc(tree, ['test', 'path', 'a.test.js', '--', 'false']);
+  assert.ok(r.stdout.includes(`append one line to ${path.join(root, 'reports', '03', 'progress.md')} saying`), r.stdout + r.stderr);
+  assert.ok(fs.existsSync(r.stdout.match(/\(output tail: (.*)\)$/m)[1]), r.stdout);
 });
 
 // A repository whose own directory name holds the characters, so every path the CLI builds under it carries them.

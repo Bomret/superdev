@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { printableLines, visible } = require('./printable.js');
+const { printableLines, readBack, visible } = require('./printable.js');
 const { mainWorkTree, scopesDirFor } = require('./main-work-tree.js');
 const { ensureSuperdevIgnored } = require('./ledger-lifecycle.js');
 const { readLock, lockJudge } = require('./run-lock.js');
@@ -159,7 +159,8 @@ function list(cwd, session) {
       cell(value('step')) || '-',
       records.join(',') || '-',
       held.session,
-      cell(visible(p)),
+      // /superdev:status compares the lock path with the paths it resolves itself (INV-0216).
+      readBack(p).replace(/\|/g, ' '),
       // A session name's tab or line break prints as a space, and every other unsafe character as an escape.
       cell(visible(name.replace(/[\t\r\n\u2028\u2029]+/g, ' '))) || '-',
     ].join('\t'));
