@@ -10,8 +10,8 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
-const { spawnDecided } = require('./spawn-verdict');
+const { execFileSync, spawn } = require('node:child_process');
+const { SPAWN_CEILING_MS, spawnDecided } = require('./spawn-verdict');
 const { call: rawCall, scopePath } = require('./scope-setup');
 
 const made = [];
@@ -737,4 +737,170 @@ test('dod-line --root: a missing dod.md refuses and creates no file; --root with
   r = call(['dod-line', '--root', full, '--line', '--match', 'x', '--verdict', 'met', '--note', 'ok'], '[ ] x');
   assert.ok(!r.ok && /--root and --line/.test(r.err), '--root with --line refuses: ' + r.err);
   assert.strictEqual(fs.readFileSync(path.join(full, 'dod.md'), 'utf8'), '- [ ] x\n', 'dod.md unchanged');
+});
+
+// One real `scope.js` process whose stdin is a pipe nobody writes to or closes, so a verb that reads it first never
+// exits. The case waits for the exit itself; the ceiling only turns that hang into a failure.
+const withOpenStdin = (argv) =>
+  new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [scopePath, ...argv], { cwd: fileDir, stdio: ['pipe', 'pipe', 'pipe'] });
+    let out = '';
+    let err = '';
+    child.stdout.on('data', (d) => (out += d));
+    child.stderr.on('data', (d) => (err += d));
+    const ceiling = setTimeout(() => child.kill('SIGKILL'), SPAWN_CEILING_MS);
+    child.on('error', reject);
+    child.on('close', (status, signal) => {
+      clearTimeout(ceiling);
+      child.stdin.destroy();
+      if (signal) reject(new Error(`${argv.join(' ')}: still running at the ceiling, stdin open (${signal})`));
+      else resolve({ status, out, err });
+    });
+  });
+
+test('dod-line: with no argument it prints its own help on stderr and exits 2 while stdin is still open.', async () => {
+  const res = await withOpenStdin(['dod-line']);
+  assert.strictEqual(res.status, 2, res.err);
+  assert.strictEqual(res.out, '');
+  assert.strictEqual(res.err, require('../plugin/lib/usage.js').helpText('dod-line') + '\n');
+});
+
+test('dod-line: --prefix-file edits the one line whose criterion begins with its text, on stdin, with --line, and with --root.', () => {
+  const prefix = writeTag('the   widget\n');
+  const note = writeTag('seen');
+  const args = ['dod-line', '--prefix-file', prefix, '--verdict', 'met', '--note-file', note];
+  const body = '- [ ] the widget renders — 01\n- [ ] the gadget spins — 02';
+  r = rawCall(args, body);
+  assert.strictEqual(r.out, '- [x] the widget renders — 01 — met: seen\n- [ ] the gadget spins — 02', r.err);
+  r = rawCall([...args, '--line'], '[ ] the widget renders — 01');
+  assert.strictEqual(r.out, '[x] the widget renders — 01 — met: seen', r.err);
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-root-'));
+  made.push(root);
+  fs.writeFileSync(path.join(root, 'dod.md'), body + '\n');
+  r = rawCall([...args, '--root', root]);
+  assert.ok(r.ok, r.err);
+  assert.strictEqual(r.out, '');
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), '- [x] the widget renders — 01 — met: seen\n- [ ] the gadget spins — 02\n');
+
+  r = rawCall([...args, '--match-file', prefix], body);
+  assert.ok(!r.ok && /--match-file.*--prefix-file|--prefix-file.*--match-file/.test(r.err), 'both forms refuse: ' + r.err);
+  r = rawCall(['dod-line', '--verdict', 'met', '--note-file', note], body);
+  assert.ok(!r.ok && r.err.includes('--prefix-file'), 'neither form refuses naming both: ' + r.err);
+});
+
+test('dod-line: a beginning that fits several lines is refused naming each, control characters removed, and nothing is written; a line with two readings counts once.', () => {
+  const note = writeTag('seen');
+  const args = ['dod-line', '--prefix-file', writeTag('the widget'), '--verdict', 'met', '--note-file', note];
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-several-'));
+  made.push(root);
+  const body = '- [ ] the widget renders — 01\n- [ ] the \u001b[31mgadget spins\n- [ ] the widget \u001b[31mspins — 02\n';
+  fs.writeFileSync(path.join(root, 'dod.md'), body);
+  r = rawCall([...args, '--root', root]);
+  assert.ok(!r.ok, 'two lines fit');
+  assert.ok(r.err.startsWith('2 checklist lines'), r.err);
+  assert.ok(r.err.includes('\n  - [ ] the widget renders — 01\n  - [ ] the widget spins — 02'), r.err);
+  assert.ok(!r.err.includes('\u001b'), r.err);
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), body);
+
+  r = rawCall(['dod-line', '--prefix-file', writeTag('Retries'), '--verdict', 'met', '--note-file', note], '- [ ] Retries capped — 3');
+  assert.strictEqual(r.out, '- [x] Retries capped — 3 — met: seen', r.err);
+});
+
+test('dod-line: an empty or whitespace-only --match-file, --prefix-file, or --note-file is refused in every mode.', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-empty-'));
+  made.push(root);
+  const body = '- [ ] the widget renders';
+  fs.writeFileSync(path.join(root, 'dod.md'), body);
+  const good = writeTag('the widget renders');
+  for (const blank of ['', '\n', '   \n', ' \t ', 'met:  ']) {
+    const file = writeTag(blank);
+    const calls = [['--match-file', good, '--note-file', file]];
+    if (blank !== 'met:  ') calls.push(['--match-file', file, '--note-file', good], ['--prefix-file', file, '--note-file', good]);
+    for (const files of calls) {
+      for (const mode of [[], ['--line'], ['--root', root]]) {
+        r = rawCall(['dod-line', ...files, '--verdict', 'met', ...mode], body);
+        const label = `${JSON.stringify(blank)} ${files[0]} ${files[1] === file ? '' : files[2]} ${mode[0] || 'body'}`;
+        assert.ok(!r.ok, label);
+        assert.strictEqual(r.out, '', label);
+      }
+    }
+  }
+  assert.strictEqual(fs.readFileSync(path.join(root, 'dod.md'), 'utf8'), body);
+});
+
+test('dod-line: a refusal for no match names the line with the longest common beginning, the first of equal ones, and none where the body has no checklist line.', () => {
+  const note = writeTag('seen');
+  const refusal = (flag, text, body) => {
+    const res = rawCall(['dod-line', flag, writeTag(text), '--verdict', 'met', '--note-file', note], body);
+    assert.ok(!res.ok, text);
+    assert.strictEqual(res.out, '', text);
+    return res.err;
+  };
+  const body = [
+    '```',
+    '- [ ] the widget renders at once',
+    '```',
+    '- [ ] the gadget spins — 01',
+    '- [ ]  the   widget renders\u001b[31m — 02',
+    '- [ ] the widget rotates — 03',
+  ].join('\n');
+  // --match-file stays exact: a beginning is no match.
+  let err = refusal('--match-file', 'the widget ren', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget renders — 02'), err);
+  err = refusal('--match-file', 'the widget r', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget renders — 02'), 'the first of equal ones: ' + err);
+  err = refusal('--prefix-file', 'the   widget rotates twice', body);
+  assert.ok(err.endsWith('\nnearest line: - [ ] the widget rotates — 03'), err);
+  err = refusal('--match-file', 'anything', '# No checklist here\n\ntext');
+  assert.ok(!err.includes('nearest'), err);
+});
+
+test('dod-line: a success names the changed line, its criterion and new verdict, on stderr, and stdout holds the body alone.', () => {
+  const note = writeTag('seen');
+  const run = (args, input) =>
+    spawnDecided(process.execPath, [scopePath, 'dod-line', ...args, '--note-file', note], { cwd: fileDir, input, encoding: 'utf8' }, 'dod-line success');
+  const prefix = ['--prefix-file', writeTag('the widget'), '--verdict', 'not-met'];
+  const line = '- [ ] the widget \u001b[31mrenders — 01';
+  const named = 'dod-line: not met: the widget renders\n';
+  let res = run(prefix, line + '\n');
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.strictEqual(res.stdout, line + ' — not met: seen\n');
+  assert.strictEqual(res.stderr, named);
+  res = run([...prefix, '--line'], line);
+  assert.strictEqual(res.stderr, named);
+  assert.strictEqual(res.stdout, line + ' — not met: seen\n');
+
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-named-'));
+  made.push(root);
+  fs.writeFileSync(path.join(root, 'dod.md'), line + '\n');
+  res = run([...prefix, '--root', root]);
+  assert.strictEqual(res.status, 0, res.stderr);
+  assert.strictEqual(res.stdout, '');
+  assert.strictEqual(res.stderr, named);
+});
+
+test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
+  const ok = writeTag('x');
+  const gone = path.join(fileDir, 'no-such-file');
+  const full = ['--match-file', ok, '--verdict', 'met', '--note-file', ok];
+  const cases = [
+    [['--match-file', ok, '--verdict', 'met'], '--note-file'],
+    [['--verdict', 'met', '--note-file', ok], '--match-file'],
+    [['--match-file', ok, '--note-file', ok], '--verdict'],
+    [['--match-file', gone, '--verdict', 'met', '--note-file', ok], gone],
+    [['--match-file', ok, '--verdict', 'met', '--note-file', gone], gone],
+    [['--prefix-file', gone, '--verdict', 'met', '--note-file', ok], gone],
+    [[...full, '--tag-file', gone], gone],
+    [[...full, '--bogus'], '--bogus'],
+    [[...full, '--component', 'API'], '--tag-file'],
+    [[...full, '--match-file', ok], 'given twice'],
+    [['--match-file'], 'needs a value'],
+  ];
+  for (const [args, named] of cases) {
+    const res = await withOpenStdin(['dod-line', ...args]);
+    assert.strictEqual(res.status, 1, `${args.join(' ')}: ${res.err}`);
+    assert.strictEqual(res.out, '', args.join(' '));
+    assert.ok(res.err.includes(named), `${args.join(' ')} names ${named}: ${res.err}`);
+  }
 });

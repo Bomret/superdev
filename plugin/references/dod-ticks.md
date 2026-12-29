@@ -208,7 +208,8 @@ note from the report.
 that runs the controller's step (`step-dispatch.md`), never another subagent's, and never `/superdev:submit-pr`'s or `/superdev:ship`'s. Judge one criterion at a time, from one report or from one direct
 check on a pass with no dispatched worker, never batched from an assumption about what several reports covered. Each
 write lands in `<run-root>/dod.md`, the run's own working copy, through `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js"
-dod-line --root <run-root>`, which rewrites the one matched line and refuses no match or several.
+dod-line --root <run-root>`, which rewrites the one matched line and refuses no match or several. For this write,
+`--prefix-file <path>`, holding the criterion's unique beginning, may stand in place of `--match-file <path>`.
 
 - **Implement's case and run handoff's pass write `dod.md` alone.** The anchor sync copies their ticks onto the
   scope anchor (`## Pairing dod.md with the anchor`).

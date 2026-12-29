@@ -10,6 +10,8 @@ const { withRunLock, writeSealed } = require('./run-digest.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const { localPathScrubber } = require('./local-paths.js');
+const { helpText } = require('./usage.js');
+const { printable } = require('./printable.js');
 
 // The one line edit every store's own `## Definition of Done ticks` section names (`plan-contract.md`
 // → *Definition of Done ticks*). `dod-line` touches no ledger and makes no store call: a store seed
@@ -98,7 +100,7 @@ function collapseWhitespace(s) {
 // Returns every plausible reading, not just one: an untagged criterion that merely ends in something
 // shaped like a tag (`- [ ] Retries capped — 3`) reads as tagged `3` under the rightmost-tag rule above,
 // so the whole-line-untagged reading is offered alongside it (triage #679's C.1) — a line matches when
-// either reading's criterion equals the criterion text, and rendering keeps whichever one matched. The same offer
+// either reading's criterion fits the given text, and rendering keeps whichever one matched. The same offer
 // reaches the tag-with-note shape too: `<criterion> — <tag> — <verdict>: <note>` could also be
 // `<criterion — tag> — <verdict>: <note>` with an empty tag, once the line already carries a note (Minor
 // review find #4) — a tagged criterion that already carries a note is otherwise unreadable by its
@@ -184,8 +186,30 @@ function dodCriterionLines(text, source, verb) {
   return masked.slice(range ? range.start : 0, range ? range.end : masked.length).filter((l) => DOD_LINE_RE.test(l));
 }
 
-// The core: find the one non-fenced checklist line whose criterion equals `match` once both sides
-// collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
+// Store or caller text as a message on stderr shows it: one line, with no control character (INV-0216).
+const shown = (text) => printable(collapseWhitespace(text));
+
+// The checklist line whose criterion shares the longest common beginning with `wanted` (both whitespace-collapsed), the
+// first of equal ones, or null where `lines` holds no checklist line.
+function nearestLine(lines, wanted) {
+  let near = null;
+  let longest = -1;
+  for (const line of lines) {
+    for (const reading of parseDodLineReadings(line)) {
+      const criterion = collapseWhitespace(reading.criterion);
+      let shared = 0;
+      while (shared < wanted.length && criterion[shared] === wanted[shared]) shared += 1;
+      if (shared > longest) {
+        near = line;
+        longest = shared;
+      }
+    }
+  }
+  return near;
+}
+
+// The core: find the one non-fenced checklist line whose criterion equals `match.text`, or begins with it where
+// `match.prefix` is set, once both sides collapse whitespace, and replace it with the judged line. Matching runs on `maskFencedLines()`'s
 // output (md-sections.js's own fence rule), so a line inside a fenced illustrative example is never a
 // candidate — the same posture `scope.js`'s own `adopt` marker scan already takes. Candidates are
 // further scoped to the `## Definition of Done` section when the body carries one (`dodSectionRange`
@@ -198,7 +222,8 @@ function dodCriterionLines(text, source, verb) {
 // tag, and so do `docs` and `docs (<component>)`.
 function transformDodLines(lines, match, verdict, note, tagMatch) {
   const masked = maskFencedLines(lines, 'dod-line input', 'edited');
-  const wanted = collapseWhitespace(match);
+  const wanted = collapseWhitespace(match.text);
+  const fits = (criterion) => (match.prefix ? collapseWhitespace(criterion).startsWith(wanted) : collapseWhitespace(criterion) === wanted);
   const range = dodSectionRange(masked);
   const lo = range ? range.start : 0;
   const hi = range ? range.end : lines.length;
@@ -211,18 +236,24 @@ function transformDodLines(lines, match, verdict, note, tagMatch) {
   const hits = [];
   for (let i = lo; i < hi; i += 1) {
     const readings = parseDodLineReadings(masked[i]);
-    const reading = readings.find((r) => collapseWhitespace(r.criterion) === wanted && tagOk(r));
+    const reading = readings.find((r) => fits(r.criterion) && tagOk(r));
     if (reading) hits.push({ index: i, reading });
   }
-  if (hits.length === 0) fail(`no checklist line matches criterion "${match}"`);
+  if (hits.length === 0) {
+    const near = nearestLine(masked.slice(lo, hi), wanted);
+    const named = near === null ? '' : `\nnearest line: ${shown(near)}`;
+    fail(`no checklist line matches criterion "${shown(match.text)}"${named}`);
+  }
   if (hits.length > 1) {
-    fail(`${hits.length} checklist lines match criterion "${match}" — which one to edit cannot be resolved`);
+    const named = hits.map((h) => `\n  ${shown(lines[h.index])}`).join('');
+    fail(`${hits.length} checklist lines match criterion "${shown(match.text)}" — which one to edit cannot be resolved:${named}`);
   }
   const { index: i, reading } = hits[0];
   const { prefix, criterion, tag } = reading;
   const out = lines.slice();
-  out[i] = renderJudgedLine(prefix, criterion, tag, DOD_VERDICTS[verdict].label, note);
-  return out;
+  const { label } = DOD_VERDICTS[verdict];
+  out[i] = renderJudgedLine(prefix, criterion, tag, label, note);
+  return { lines: out, changed: `dod-line: ${label}: ${shown(criterion)}\n` };
 }
 
 // A caller-supplied file's text, one trailing newline stripped, exactly as `--line` mode already
@@ -238,9 +269,13 @@ function readOptionFile(flag, filePath) {
   return raw.replace(/\r?\n$/, '');
 }
 
-function verbDodLine(args, stdinRaw, cwd) {
+// Every argument check and option-file read of one `dod-line` call, done before stdin is read, so a bad call is refused
+// at once. Returns the edit itself, which takes the stdin text (ignored with `--root`).
+function prepareDodLine(args, cwd) {
+  if (!args.length) fail(helpText('dod-line'), { exitCode: 2 });
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
+  const prefixFile = takeOption(args, '--prefix-file');
   const verdict = takeOption(args, '--verdict');
   const noteFile = takeOption(args, '--note-file');
   const tagFile = takeOption(args, '--tag-file');
@@ -256,9 +291,13 @@ function verbDodLine(args, stdinRaw, cwd) {
   if (root !== undefined && lineMode) fail('dod-line takes --root and --line apart: --root edits the run\'s dod.md, --line one line on stdin');
   if (component !== undefined && tagFile === undefined) fail('dod-line --component needs --tag-file <path>');
   if (component !== undefined && !component.trim()) fail('dod-line --component needs a component name');
-  if (matchFile === undefined) fail('dod-line needs --match-file <path>');
-  const resolvedMatch = readOptionFile('--match-file', matchFile);
-  if (!resolvedMatch) fail('dod-line needs --match-file <path> to hold the criterion text');
+  if ((matchFile === undefined) === (prefixFile === undefined)) {
+    fail('dod-line needs one of --match-file <path> (the whole criterion) and --prefix-file <path> (its beginning), and not both');
+  }
+  const prefix = prefixFile !== undefined;
+  const matchFlag = prefix ? '--prefix-file' : '--match-file';
+  const match = { text: readOptionFile(matchFlag, prefix ? prefixFile : matchFile), prefix };
+  if (!collapseWhitespace(match.text)) fail(`dod-line needs ${matchFlag} <path> to hold the criterion text`);
   if (!DOD_VERDICTS[verdict]) {
     fail(`dod-line needs --verdict one of ${Object.keys(DOD_VERDICTS).join('|')} — got "${verdict || ''}"`);
   }
@@ -271,33 +310,42 @@ function verbDodLine(args, stdinRaw, cwd) {
   const unlabelled = resolvedNote.toLowerCase().startsWith(ownLabel)
     ? resolvedNote.slice(ownLabel.length).trimStart()
     : resolvedNote;
+  // A tick with no note is invalid (INV-0014).
+  if (!unlabelled.trim()) fail('dod-line needs --note-file <path> to hold the note: a tick with no note is invalid');
   // The note alone holds the local-path placeholders (INV-0276): the criterion and the tag stay as they are, so the line
   // still pairs with the anchor's. Without --root the checkout is the one the command runs in.
   const noteText = localPathScrubber(root === undefined ? cwd : root)(unlabelled);
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
-  if (root !== undefined) {
-    // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
-    withRunLock(root, () => {
-      const file = path.join(root, 'dod.md');
-      const text = readPresent(file, 'utf8');
-      if (text === null) fail(`no dod.md at ${file}`);
-      const out = transformDodLines(splitLines(text), resolvedMatch, verdict, noteText, tagMatch);
-      writeSealed(root, 'dod.md', 'dod', out.join('\n'));
-    });
-    return;
-  }
-  if (lineMode) {
-    const line = stdinRaw.replace(/\r?\n$/, '');
-    const [out] = transformDodLines([line], resolvedMatch, verdict, noteText, tagMatch);
-    console.log(out);
-    return;
-  }
-  const out = transformDodLines(splitLines(stdinRaw), resolvedMatch, verdict, noteText, tagMatch);
-  // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
-  // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
-  process.stdout.write(out.join('\n'));
+  const edit = (lines) => transformDodLines(lines, match, verdict, noteText, tagMatch);
+  // A success names the changed line on stderr, so stdout stays the body alone.
+  return (stdinRaw) => {
+    if (root !== undefined) {
+      // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
+      let changed;
+      withRunLock(root, () => {
+        const file = path.join(root, 'dod.md');
+        const text = readPresent(file, 'utf8');
+        if (text === null) fail(`no dod.md at ${file}`);
+        const out = edit(splitLines(text));
+        writeSealed(root, 'dod.md', 'dod', out.lines.join('\n'));
+        changed = out.changed;
+      });
+      process.stderr.write(changed);
+      return;
+    }
+    const out = edit(lineMode ? [stdinRaw.replace(/\r?\n$/, '')] : splitLines(stdinRaw));
+    if (lineMode) console.log(out.lines[0]);
+    // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
+    // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
+    else process.stdout.write(out.lines.join('\n'));
+    process.stderr.write(out.changed);
+  };
+}
+
+function verbDodLine(args, stdinRaw, cwd) {
+  prepareDodLine(args, cwd)(stdinRaw);
 }
 
 // True when a checklist line carries a verdict note (`met:`, `not met:`, `ceiling:`, `accepted:`).
@@ -307,6 +355,6 @@ function dodLineHasNote(line) {
 }
 
 module.exports = {
-  verbDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
+  verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
   plainTag, renderJudgedLine, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };
