@@ -1,7 +1,7 @@
 'use strict';
 
 // Suite for plugin/scripts/scope.js's `config` verb (INV-0213, INV-0196, INV-0009, INV-0203): one configuration value of
-// `docs/agents/*.md` per call, `remote`, `base`, `posture`, or `commands`, read from the working tree's top level or at a
+// `docs/agents/*.md` per call, `remote`, `base`, `posture`, `unattended-deploy`, or `commands`, read from the working tree's top level or at a
 // commit, printed as one line, `absent` for a missing document, line, or bullet, and a refusal with nothing on stdout for
 // a document that exists but cannot be read, a commit git does not hold, or a git read a signal ended. Each case copies a
 // repository built once.
