@@ -249,3 +249,16 @@ test('`scope.js ci --help` shows `--every` in both forms.', () => {
   assert.match(res.stdout, /ci --sha <sha> \[--every\] --wait --read <script>/);
   assert.match(res.stdout, /never from exit 3 or 4 alone/);
 });
+
+test('A check line prints no control or invisible character from the host\'s name, state, or link.', () => {
+  const EVIL = '\u001b[31m\u009b\u200b';
+  const r = ci(named, lines(['lint', `fail${EVIL}ure`, `https://ci/${EVIL}1`], ['test (ubuntu)', 'success']));
+  // The verdict reads the state as the host wrote it, so the escaped one is no failure.
+  assert.equal(r.code, 3, r.out);
+  assert.match(r.out, /^ci: not-green \S+\n\S+\tlint\tfailure\thttps:\/\/ci\/1$/);
+});
+
+test('A check name under --every prints no control or invisible character.', () => {
+  const r = ci(named, lines(['li\u001b[31m\u009bnt', 'failure']), ['--every']);
+  assert.equal(r.out, `ci: failed ${named}\nfailed\tlint\tfailure`);
+});
