@@ -253,7 +253,10 @@ test('dod-line replaces a path in the note alone, in each of its modes, from the
   const scopetree = path.join(R[1], 'scopetree');
   execFileSync('git', ['worktree', 'add', '-q', '--detach', scopetree], { cwd: checkout });
   for (const cwd of [checkout, scopetree]) {
-    assert.strictEqual(ok([...args, '--line'], line, cwd), judged, '--line');
+    const paragraph = (value) => ({ type: 'text', text: value });
+    const doc = { type: 'doc', version: 1, content: [{ type: 'paragraph', content: [paragraph(line.slice(2))] }] };
+    const written = JSON.parse(ok([...args, '--adf', '--checkout', cwd], JSON.stringify(doc), cwd)).content[0].content;
+    assert.strictEqual(written.map((n) => n.text).join(''), judged.slice(2), '--adf');
     assert.strictEqual(ok(args, line + '\n', cwd), judged + '\n', 'body');
   }
   execFileSync('git', ['worktree', 'remove', '--force', scopetree], { cwd: checkout });
@@ -295,7 +298,7 @@ test('on Windows a path with repeated separators or another letter case is repla
   fs.writeFileSync(matchFile, 'A');
   fs.writeFileSync(noteFile, '"C:\\\\Users\\\\ann\\\\a" C:\\\\\\\\Users\\\\\\\\ann c:\\users\\ann\\a C:/USERS/Ann file:///c/Users/ann/b C:\\\\Users\\\\ann\\\\repo\\\\.superdev\\\\scopes\\\\w\\\\scopetree\\\\a c:\\users\\ann\\REPO\\b C:\\\\Users\\\\anna c--users-ann-repo C--Users-ann C--Users-anna');
   const env = { ...process.env, HOME: 'C:\\Users\\ann', USERPROFILE: 'C:\\Users\\ann' };
-  const argv = ['-r', windowsPreload, scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
+  const argv = ['-r', windowsPreload, scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile];
   const out = execFileSync(process.execPath, argv, { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });
   assert.strictEqual(out.trim(), '- [x] A — met: "[home]\\\\a" [home] [home]\\a [home] file://[home]/b [checkout]\\\\a [checkout]\\b C:\\\\Users\\\\anna [checkout] [home] C--Users-anna');
 });
@@ -341,7 +344,7 @@ test('on Windows the backslash, forward-slash, and /c/ forms are replaced, with 
   const noteFile = path.join(base, 'win-note.txt');
   fs.writeFileSync(matchFile, 'A');
   fs.writeFileSync(noteFile, 'C:\\Users\\ann\\a c:/Users/ann/b /c/Users/ann/c /C/Users/ann C:\\Users/ann\\d @C:\\Users\\ann \\nC:\\Users\\ann C:\\Users\\anna D:\\Users\\ann C:\\Users\\ann\\repo\\.superdev\\scopes\\w\\scopetree\\a /c/Users/ann/repo/.superdev/scopes/w/slicetrees/02/a a/C:/Users/ann/e');
-  const argv = [scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile, '--line'];
+  const argv = [scopePath, 'dod-line', '--match-file', matchFile, '--verdict', 'met', '--note-file', noteFile];
   for (const spelling of ['C:\\Users\\ann', '/c/Users/ann']) {
     const env = { ...process.env, HOME: spelling, USERPROFILE: spelling };
     const out = execFileSync(process.execPath, ['-r', windowsPreload, ...argv], { cwd: checkout, env, input: '- [ ] A', encoding: 'utf8' });

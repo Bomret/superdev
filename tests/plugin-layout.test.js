@@ -504,9 +504,9 @@ test('Ticking a criterion, rewriting tags, checking a gate, and listing siblings
   const tick = '--match-file <path> --verdict met|not-met|ceiling|accepted --note-file <path>';
   for (const call of [
     `dod-line ${tick}`,
-    `dod-line --line ${tick}`,
+    `dod-line --adf --checkout <checkout> ${tick}`,
     'dod-tags --map-file <path>',
-    'dod-tags --line --map-file <path>',
+    'dod-tags --adf --map-file <path>',
     'gate check --blocker <key>=<component>',
     'siblings',
   ]) assert.ok(contract.includes(`\`${run}${call}\``), `plan-contract.md states ${call}`);
