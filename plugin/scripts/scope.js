@@ -739,20 +739,30 @@ function main() {
   // `dod-line --root` reads the run's dod.md, never stdin, and a bare `dod-line` is refused before it reads any.
   const dodLineNoStdin = argv[0] === 'dod-line' && (argv.includes('--root') || argv.length === 1);
   const needsStdin = (STDIN_VERBS.includes(argv[0]) && !ciWait && !dodLineNoStdin)|| isBulletStdinInvocation(argv) || isConductStdinInvocation(argv) || argv[0] === 'gate' || (argv[0] === 'suite' && helpTarget(argv)[1] === 'waive') || (argv[0] === 'consent' && argv[1] === 'record');
+  // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
+  const settle = (e) => {
+    if (e.isRefusal) {
+      process.stderr.write(e.message + '\n');
+      process.exit(e.exitCode || 1);
+    }
+    throw e;
+  };
+  // A `dod-line` on stdin checks its arguments and reads its option files first, so a bad call never waits on input.
+  let dodLineEdit = null;
+  if (argv[0] === 'dod-line' && !dodLineRoot) {
+    try {
+      dodLineEdit = libDodLine().prepareDodLine(argv.slice(1), process.cwd());
+    } catch (e) {
+      settle(e);
+    }
+  }
   const go = (stdinJson) => {
-    // A refusal prints its message and exits nonzero; any other error is a bug and propagates.
-    const settle = (e) => {
-      if (e.isRefusal) {
-        process.stderr.write(e.message + '\n');
-        process.exit(e.exitCode || 1);
-      }
-      throw e;
-    };
     try {
       if (argv[0] === 'test') libTestVerb().verbTest(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'prepare') libPrepare().verbPrepare(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'child') libChildRun().verbChild(process.cwd(), argv.slice(1));
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
+      else if (dodLineEdit) dodLineEdit(stdinJson);
       else run(argv, process.cwd(), stdinJson);
       // Let the process exit naturally on success, so stdout is guaranteed to flush first;
       // a refusal still exits nonzero below.

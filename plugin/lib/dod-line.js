@@ -239,7 +239,9 @@ function readOptionFile(flag, filePath) {
   return raw.replace(/\r?\n$/, '');
 }
 
-function verbDodLine(args, stdinRaw, cwd) {
+// Every argument check and option-file read of one `dod-line` call, done before stdin is read, so a bad call is refused
+// at once. Returns the edit itself, which takes the stdin text (ignored with `--root`).
+function prepareDodLine(args, cwd) {
   if (!args.length) fail(helpText('dod-line'), { exitCode: 2 });
   const root = takeRootOption(args);
   const matchFile = takeOption(args, '--match-file');
@@ -279,27 +281,31 @@ function verbDodLine(args, stdinRaw, cwd) {
 
   const tagMatch = tagFile === undefined ? null : { tag: readOptionFile('--tag-file', tagFile), component };
 
-  if (root !== undefined) {
-    // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
-    withRunLock(root, () => {
-      const file = path.join(root, 'dod.md');
-      const text = readPresent(file, 'utf8');
-      if (text === null) fail(`no dod.md at ${file}`);
-      const out = transformDodLines(splitLines(text), resolvedMatch, verdict, noteText, tagMatch);
-      writeSealed(root, 'dod.md', 'dod', out.join('\n'));
-    });
-    return;
-  }
-  if (lineMode) {
-    const line = stdinRaw.replace(/\r?\n$/, '');
-    const [out] = transformDodLines([line], resolvedMatch, verdict, noteText, tagMatch);
-    console.log(out);
-    return;
-  }
-  const out = transformDodLines(splitLines(stdinRaw), resolvedMatch, verdict, noteText, tagMatch);
-  // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
-  // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
-  process.stdout.write(out.join('\n'));
+  const edit = (lines) => transformDodLines(lines, resolvedMatch, verdict, noteText, tagMatch);
+  return (stdinRaw) => {
+    if (root !== undefined) {
+      // The run's own copy: read, edit, write, and reseal inside one hold of the run's lock (lib/run-digest.js), as a ledger verb does.
+      withRunLock(root, () => {
+        const file = path.join(root, 'dod.md');
+        const text = readPresent(file, 'utf8');
+        if (text === null) fail(`no dod.md at ${file}`);
+        writeSealed(root, 'dod.md', 'dod', edit(splitLines(text)).join('\n'));
+      });
+      return;
+    }
+    if (lineMode) {
+      const [out] = edit([stdinRaw.replace(/\r?\n$/, '')]);
+      console.log(out);
+      return;
+    }
+    // process.stdout.write, not console.log: console.log always appends its own trailing newline, which
+    // would double up on the one splitLines/join already reproduce when stdinRaw itself ended in one.
+    process.stdout.write(edit(splitLines(stdinRaw)).join('\n'));
+  };
+}
+
+function verbDodLine(args, stdinRaw, cwd) {
+  prepareDodLine(args, cwd)(stdinRaw);
 }
 
 // True when a checklist line carries a verdict note (`met:`, `not met:`, `ceiling:`, `accepted:`).
@@ -309,6 +315,6 @@ function dodLineHasNote(line) {
 }
 
 module.exports = {
-  verbDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
+  verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
   plainTag, renderJudgedLine, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
 };

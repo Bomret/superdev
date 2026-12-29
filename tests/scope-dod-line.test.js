@@ -764,3 +764,27 @@ test('dod-line: with no argument it prints its own help on stderr and exits 2 wh
   assert.strictEqual(res.out, '');
   assert.strictEqual(res.err, require('../plugin/lib/usage.js').helpText('dod-line') + '\n');
 });
+
+test('dod-line: every argument error and unreadable option file is refused with exit 1 while stdin is still open.', async () => {
+  const ok = writeTag('x');
+  const gone = path.join(fileDir, 'no-such-file');
+  const full = ['--match-file', ok, '--verdict', 'met', '--note-file', ok];
+  const cases = [
+    [['--match-file', ok, '--verdict', 'met'], '--note-file'],
+    [['--verdict', 'met', '--note-file', ok], '--match-file'],
+    [['--match-file', ok, '--note-file', ok], '--verdict'],
+    [['--match-file', gone, '--verdict', 'met', '--note-file', ok], gone],
+    [['--match-file', ok, '--verdict', 'met', '--note-file', gone], gone],
+    [[...full, '--tag-file', gone], gone],
+    [[...full, '--bogus'], '--bogus'],
+    [[...full, '--component', 'API'], '--tag-file'],
+    [[...full, '--match-file', ok], 'given twice'],
+    [['--match-file'], 'needs a value'],
+  ];
+  for (const [args, named] of cases) {
+    const res = await withOpenStdin(['dod-line', ...args]);
+    assert.strictEqual(res.status, 1, `${args.join(' ')}: ${res.err}`);
+    assert.strictEqual(res.out, '', args.join(' '));
+    assert.ok(res.err.includes(named), `${args.join(' ')} names ${named}: ${res.err}`);
+  }
+});
