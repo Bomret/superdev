@@ -1901,3 +1901,14 @@ test('main()\'s success path lets the process exit naturally instead of forcing 
   assert.strictEqual(spawned.stdout.trim(), 'No superdev runs found in this repo.', 'CLI process flushes stdout');
   fs.rmSync(spawnEmpty, { recursive: true, force: true });
 });
+
+test('init and slice: a refusal quoting a slice id or status from the store prints no control or invisible character.', () => {
+  const slices = (...rows) => JSON.stringify({ anchor: '#1 — anchor', slices: rows.map(([id, status]) => ({ id, issue: '#2', title: 't', type: 'behavior', status })) });
+  const clean = (res, want) => {
+    assert.ok(!res.ok && res.err.includes(want), JSON.stringify(res.err));
+    assert.ok(!/[\u0000-\u001f\u007f-\u009f\u200b]/.test(res.err), JSON.stringify(res.err));
+  };
+  clean(call(['init', 'feat/printed', 'planned'], slices(['0\u009b\u200b1'], ['0\u009b\u200b1'])), 'duplicate slice id "01"');
+  clean(call(['init', 'feat/printed', 'planned'], slices(['0\u009b1', 'x\u001b[31my'])), 'slice 01 has unknown status "xy"');
+  clean(call(['slice', '9\u009b\u200b9', 'merged', ...R]), 'no slice row with id "99"');
+});

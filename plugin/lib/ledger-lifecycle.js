@@ -175,11 +175,11 @@ function writeInit(root, workTree, slug, label, stage, stdinJson, log) {
     // named that would be written but invisible to every reader, so refuse it here.
     checkSliceId(s.id);
     if (/^id$/i.test(s.id)) fail(`slice id "${s.id}" is reserved (it reads as the table header row)`);
-    if (seenIds.has(s.id)) fail(`duplicate slice id "${s.id}"`);
+    if (seenIds.has(s.id)) fail(`duplicate slice id "${printable(s.id)}"`);
     seenIds.add(s.id);
     const dep = s['depends-on'] || '—';
     const status = s.status || 'todo';
-    if (!SLICE_STATUSES.includes(status)) fail(`slice ${s.id} has unknown status "${status}"`);
+    if (!SLICE_STATUSES.includes(status)) fail(`slice ${printable(s.id)} has unknown status "${printable(status)}"`);
     return (
       `| ${sanitizeCell(s.id)} | ${sanitizeCell(s.issue)} | ${sanitizeCell(s.title)} | ${sanitizeCell(s.type)} | ` +
       `${sanitizeCell(dep)} | ${status} | ${sanitizeCell(s.range || '—')} |`
@@ -348,7 +348,7 @@ function verbSlice(root, id, status, range) {
   for (const i of rows) {
     const cells = splitRow(lines[i]);
     if (cells[0] === id) {
-      if (cells.length !== 7) fail(`slice row "${id}" does not carry the 7 ledger columns`);
+      if (cells.length !== 7) fail(`slice row "${printable(id)}" does not carry the 7 ledger columns`);
       // Rebuild the row preserving every other cell verbatim — splitRow unescaped them, so
       // re-sanitizing on the way back out keeps the round-trip lossless.
       cells[5] = status;
@@ -358,7 +358,7 @@ function verbSlice(root, id, status, range) {
       return;
     }
   }
-  fail(`no slice row with id "${id}" in ${ledgerPath(root)}`);
+  fail(`no slice row with id "${printable(id)}" in ${ledgerPath(root)}`);
 }
 
 module.exports = { ensureSuperdevIgnored, verbInit, verbStage: underRunLock(verbStage), verbStep: underRunLock(verbStep), verbSlice: underRunLock(verbSlice), setHolder, validateLabel, STEPS };
