@@ -217,8 +217,9 @@ function notDeleted(cwd, remote, branch, call, result, tip) {
   return { word, text: `: ${remoteRejection(result, remote) || lastLine(result, remote)}; ${byHand}`, away };
 }
 
-// The remote branch deleted under a lease on `tip`, the tip its caller judged, as `{ word, text }`, with `notDeleted`'s `away` where it did not go through. `network` runs one git
-// call under its caller's bound, or answers null where that bound was spent.
+// The remote branch deleted under a lease on `tip`, the tip its caller judged, as `{ word, text }`, with `notDeleted`'s
+// `away` where it did not go through. `network` runs one git call under its caller's bound, or answers null where that bound
+// was spent.
 function deleteLeased(cwd, network, remote, branch, tip) {
   const ref = `refs/heads/${branch}`;
   const pushed = network(['push', `--force-with-lease=${ref}:${tip}`, '--delete', '--end-of-options', remote, ref]);
@@ -234,4 +235,4 @@ function deleteLeased(cwd, network, remote, branch, tip) {
   return notDeleted(cwd, remote, branch, 'push', pushed, tip);
 }
 
-module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };
+module.exports = { verbBranchDelete, deleteLocal, deleteOnRemote, deleteLeased, shownDelete, DONE_WORDS, GATE_EXIT, isNamedRemote, namesBase, KEPT_EXIT };

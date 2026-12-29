@@ -1,14 +1,22 @@
 'use strict';
 
-// abandon.js: the `abandon` verb (ADR 0288, INV-0211). `abandon inventory` prints everything local a run owns, marks what
+// abandon.js: the `abandon` verb (ADR 0288, INV-0211). `abandon inventory` prints everything local a run owns and its remote branches, marks what
 // would lose work, and ends in a `token <hex>` line that hashes every item line. It writes nothing. `computeInventory` is the
 // in-process function `abandon apply` (`abandon-apply.js`) recomputes the inventory with.
 //
 // An item line is tab-separated: `<kind>\t<subject>\t<tip>\t<mark>...`. The tip is a commit id, a content hash, or `-`. A mark
-// is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `pages=<n>`, `files=<n>`, `kept-checked-out`, `stale`, `stage=<stage>`, or
-// `unknown <reason>`: a read that failed or timed out never reads as safe (INV-0009). A containment test with a local read a
-// signal ended marks its branch `unknown <verb> signal <signal>`, and a `git remote` read with no verdict lists the tracking ref
-// at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290). Items print in removal order.
+// is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `possible-loss`, `held-by <branch>`, `pages=<n>`, `files=<n>`,
+// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe
+// (INV-0009). A containment test with a local read a signal ended marks its branch `unknown <verb> signal <signal>`, and a
+// `git remote` read with no verdict lists each tracking ref at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290).
+// Items print in removal order.
+//
+// A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,
+// `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip the run's scope branch, or for a
+// slice its integration branch, holds is `held-by` it, and one whose commits exist nowhere else is `loss`. The confirm deletes the
+// holder too: its own line carries the loss, or the `held-by` line itself carries `loss` where the holder's does not. Where
+// neither line carries a loss mark, base holds the work by content. One remote listing covers every group, so a listing that
+// failed is one item per group at tip `-` and offers no remote branch for deletion.
 //
 // A run root is one target. The other two have no run root: an intent file (`--intent-file`, one `intent-file` item) and named
 // prototype branches (`--prototype prototype/<slug>`, a `prototype-worktree` item where git registers
@@ -23,10 +31,10 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
-const { localRead, listWorktrees } = require('./git-spawn.js');
+const { localRead, refuseKilled, listWorktrees } = require('./git-spawn.js');
 const { fail, readPresent } = require('./refusal.js');
 const { takeOption, takeRootOption } = require('./options.js');
-const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader } = require('./ledger.js');
+const { CHANGE_TYPES, STAGES, SLUG_RE, DRAFT_PREFIX, readLedgerHeader, readLines } = require('./ledger.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { STAMP_NAME } = require('./kb-merge-stamp.js');
 const { drivePath } = require('./drive-path.js');
@@ -35,13 +43,15 @@ const { resolveRemote } = require('./remote.js');
 const { readLock, lockJudge, STALENESS_MS } = require('./run-lock.js');
 const { judgeContainment } = require('./containment.js');
 const { namesBase, isNamedRemote } = require('./branch-delete.js');
-const { gitCall, lastLine, shownRemote, boundEnded } =require('./push.js');
+const { ancestor, mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
+const { printable } = require('./printable.js');
+const { gitCall, lastLine, shownRemote, boundEnded } = require('./push.js');
 
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
 const sha = (data) => crypto.createHash('sha256').update(data).digest('hex');
-// A subject or mark on an item line holds no tab or line break.
-const clean = (s) => String(s).replace(/[\u0000-\u001f\u007f]/g, '?');
+// A subject or mark on an item line holds no tab or line break, and a branch name the remote chose passes the printable filter (INV-0216).
+const clean = (s) => printable(String(s).replace(/[\u0000-\u001f\u007f]/g, '?'));
 
 function localCall(args, cwd) {
   return localRead(args, cwd, { env: { ...process.env, GIT_TERMINAL_PROMPT: '0', LC_ALL: 'C' }, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -109,17 +119,79 @@ function parseArgs(sub, args) {
   return opts;
 }
 
-// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, `unknown <reason>` where the test could not
-// judge, a local read a signal ended included (its `unread` field, ADR 0290). The test runs against the local base alone, so
+const signalled = ({ verb, signal }) => unknown(`${verb} signal ${signal}`);
+
+// Whether the commits of `tip` past base cancel out and base lacks the content of one, such as work that was reverted: base
+// holds such a tip by content, and the work is in its history alone. `{ lost }`, or `{ mark }` where a read gave no answer.
+// Two limits. A branch squash-merged into base that then merged base back also has no net change, so a commit a later one
+// superseded reads as lost although base holds the result. A reverted commit in a branch that also carries changes base
+// holds reads as not lost, because a superseded commit of a squash-merged branch looks the same: where no slice branch
+// holds that commit any more, no line of the inventory tells of it.
+function cancelledWork(cwd, base, tip) {
+  const notRead = (result) => ({ mark: unknown(`commits past base not read: ${whyNot(result)}`) });
+  const fork = localCall(['merge-base', '--end-of-options', base, tip], cwd);
+  if (fork.status !== 0) return notRead(fork);
+  const net = localCall(['diff-tree', '--quiet', fork.stdout.trim(), tip], cwd);
+  if (net.status === 1) return { lost: false };
+  if (net.status !== 0) return notRead(net);
+  const own = localCall(['rev-list', '--no-merges', '--reverse', '--end-of-options', `${base}..${tip}`], cwd);
+  if (own.status !== 0) return notRead(own);
+  for (const commit of own.stdout.split('\n').filter(Boolean)) {
+    const judged = judgeContainment(cwd, base, commit, null);
+    if (judged.unread) return { mark: signalled(judged.unread) };
+    if (judged.verdict !== 'contained') return { lost: true };
+  }
+  return { lost: false };
+}
+
+// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, commits that cancel out included, `unknown
+// <reason>` where the test could not judge, a local read a signal ended included (its `unread` field, ADR 0290). A tip this
+// machine does not hold is also marked `possible-loss`. The test runs against the local base alone, so
 // it fetches and writes nothing; a squash-merged branch whose base was not pulled reads uncontained, which keeps its commits.
 function containmentMarks(cwd, base, tip) {
   const judged = judgeContainment(cwd, base, tip, null);
-  if (judged.unread) return [unknown(`${judged.unread.verb} signal ${judged.unread.signal}`)];
-  if (judged.verdict === 'contained') return [];
-  if (judged.verdict === 'could-not-resolve') return [unknown('the tip does not resolve to a commit here')];
+  if (judged.unread) return [signalled(judged.unread)];
+  if (judged.verdict === 'contained') {
+    const { lost, mark } = cancelledWork(cwd, base, tip);
+    if (mark) return [mark];
+    if (!lost) return [];
+  }
+  if (judged.verdict === 'could-not-resolve') return [unknown('the tip does not resolve to a commit here'), 'possible-loss'];
   const count = localCall(['rev-list', '--count', '--end-of-options', `${base}..${tip}`], cwd);
   if (count.status !== 0 || !/^\d+$/.test(count.stdout.trim())) return [unknown(`commits past base not counted: ${whyNot(count)}`)];
   return [`uncontained ${count.stdout.trim()}`];
+}
+
+// The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history, or where `landed`
+// says so and the holder has the patch of each of its commits or its content, since a pushed tip can hold a commit its slice
+// dropped before it landed; and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the
+// holder too, so `held-by` stands alone only where the holder's own containment marks tell of the loss, or where base holds
+// the tip's content. A holder base holds by content can have reverted the tip's work. A read of a holder a signal ended says
+// neither held nor lost.
+// `marksOf` gives the containment marks of a tip, the same ones the holder's own line prints.
+function heldMarks(cwd, tip, holders, landed, marksOf) {
+  const hasWork = (holder) => {
+    // A rebased slice keeps its patches, also where a later commit removed what one added. `+` marks a patch the holder lacks.
+    const cherry = localRead(['cherry', '--end-of-options', holder, tip], cwd);
+    refuseKilled('cherry', cherry);
+    if (cherry.status === 0 && !/^\+/m.test(cherry.stdout)) return true;
+    const judged = judgeContainment(cwd, holder, tip, null);
+    if (judged.unread) refuseKilled(judged.unread.verb, { status: null, signal: judged.unread.signal });
+    return judged.verdict === 'contained';
+  };
+  const held = [];
+  try {
+    const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || (landed(h.tip) && hasWork(h.tip)));
+    if (holder) {
+      held.push(`held-by ${holder.branch}`);
+      if (marksOf(holder.tip).length) return held;
+    }
+  } catch (e) {
+    if (!e.noVerdict) throw e;
+    return [signalled(e.noVerdict)];
+  }
+  const marks = [...held, ...marksOf(tip)];
+  return marks.some((m) => m.startsWith('uncontained')) ? [...marks, 'loss'] : marks;
 }
 
 // A directory's files, recursively, as one hash over relative paths and contents, and their count.
@@ -224,13 +296,75 @@ function readTip(cwd, ref) {
   return {};
 }
 
-// The ls-remote read of one remote ref: `{ tip }`, `{ gone: true }`, or `{ why }`.
-function readRemoteRef(cwd, remote, ref) {
-  const r = gitCall(['ls-remote', '--end-of-options', remote, ref], cwd, true);
+// The local refs a run's branch or tracking ref names, as `{ refs }`, a list of `{ ref, tip }`, or `{ why }` where the read
+// gave no answer. A `ref` ending in `/` is a prefix, and every ref below it is listed.
+function readRefs(cwd, ref) {
+  if (!ref.endsWith('/')) {
+    const { tip, why } = readTip(cwd, ref);
+    return why ? { why } : { refs: tip ? [{ ref, tip }] : [] };
+  }
+  const r = localCall(['for-each-ref', '--format=%(refname)%09%(objectname)', ref], cwd);
+  if (r.status !== 0) return { why: `branches not listed: ${whyNot(r)}` };
+  return { refs: r.stdout.split('\n').filter(Boolean).sort().map((l) => l.split('\t')).map(([name, tip]) => ({ ref: name, tip })) };
+}
+
+// The remote's branches of the run, from one `ls-remote`, so one answer covers them all: `{ refs }` or `{ why }`.
+function readRemoteRefs(cwd, remote, scope, names) {
+  const wanted = names.map((n) => `refs/heads/${n}`);
+  const r = gitCall([...listRemoteSlices(remote, scope), ...wanted], cwd, true);
   if (r.signal != null) return { why: `ls-remote was ${boundEnded(cwd, r.signal)}` };
   if (r.status !== 0) return { why: `ls-remote failed: ${lastLine(r, remote)}` };
-  const hit = r.stdout.split('\n').map((l) => l.split('\t')).find((p) => p[1] === ref);
-  return hit ? { tip: hit[0].trim() } : { gone: true };
+  const others = r.stdout.split('\n').map((l) => l.split('\t')).filter(([, ref]) => wanted.includes(ref)).map(([tip, ref]) => ({ ref, tip }));
+  return { refs: [...slicesListed(r.stdout, scope).map(({ name, tip }) => ({ ref: `refs/heads/${name}`, tip })), ...others] };
+}
+
+// The items of the run's slice branches, its integration branch, and its scope branch, each as a local branch, a tracking
+// ref, and a remote branch. A place that was not read is one item at tip `-`, marked `unknown`. `outside` holds the branches
+// checked out outside the run root. `named` says whether the remote keeps tracking refs, and `remoteUnread` is why that was
+// not read, which leaves each tracking ref at tip `-`. An item carries the name of its `branch`, which ends in `/` where the
+// item stands for every slice branch. `merged` maps each landed slice to its recorded range (`slice-merge.js`).
+function branchItems({ mwt, base, root, scope, branch, remote, named, remoteUnread, outside, merged }) {
+  const integration = `integration/${scope}`;
+  const onRemote = remote ? readRemoteRefs(mwt, remote, scope, [integration, branch]) : { refs: [] };
+  const heads = 'refs/heads/';
+  const tracked = `refs/remotes/${remote}/`;
+  const readTracking = (ref) => {
+    if (!named && !remoteUnread) return { refs: [] };
+    const read = readRefs(mwt, ref);
+    if (!remoteUnread || read.why) return read;
+    return { why: `remote not read: ${remoteUnread}`, refs: read.refs.map((r) => ({ ref: r.ref })) };
+  };
+  // Every place of a branch, or of the branches below a name that ends in `/`: one row per ref, or one row without a tip.
+  const readPlaces = (name) => {
+    const ofName = (r) => (name.endsWith('/') ? r.ref.startsWith(heads + name) : r.ref === heads + name);
+    return [
+      ['branch', heads, readRefs(mwt, heads + name)],
+      ['tracking', tracked, readTracking(tracked + name)],
+      ['remote', heads, onRemote.why ? onRemote : { refs: onRemote.refs.filter(ofName) }],
+    ].flatMap(([place, prefix, read]) => (read.refs || [{ ref: prefix + name }])
+      .map(({ ref, tip }) => ({ place, ref, tip, why: read.why, branch: ref.slice(prefix.length) })));
+  };
+  const slices = readPlaces(`slice/${scope}/`);
+  const integrations = readPlaces(integration);
+  const scopes = readPlaces(branch);
+  const held = (r) => r.tip;
+  const toItems = (group, rows, marksOf) => rows.map(({ place, ref, tip, why, branch: short }) => {
+    const kept = place === 'branch' && outside.has(short) ? ['kept-checked-out'] : [];
+    const marks = tip ? [...kept, ...marksOf(tip, short)] : [unknown(why)];
+    return makeItem(`${group}-${place}`, place === 'remote' ? `${shownRemote(remote)} ${ref}` : ref, tip, marks, { branch: short });
+  });
+  const landed = (holder, tip, name) => sliceMerged(mwt, root, holder, name, tip, merged.get(name.slice(`slice/${scope}/`.length)));
+  // Each tip is judged against base once, so a `held-by` line and its holder's own line rest on the same reads.
+  const judged = new Map();
+  const contained = (tip) => {
+    if (!judged.has(tip)) judged.set(tip, containmentMarks(mwt, base, tip));
+    return judged.get(tip);
+  };
+  return [
+    ...toItems('slice', slices, (tip, name) => heldMarks(mwt, tip, [...scopes, ...integrations].filter(held), (holder) => landed(holder, tip, name), contained)),
+    ...toItems('integration', integrations, (tip) => heldMarks(mwt, tip, scopes.filter(held), () => false, contained)),
+    ...toItems('scope', scopes, contained),
+  ];
 }
 
 // The one `intent-file` item of `--intent-file`: the path must resolve, after symlinks, to `<main>/.superdev/brainstorm/<slug>.md`.
@@ -389,31 +523,7 @@ function computeInventory(cwd, { root: rootArg, base, remote: given, intentFile,
   }
 
   // Branches. A branch of this run checked out outside the run root's worktrees stays where it is checked out.
-  const branchMarks = (name, tip) => [...(outside.has(name) ? ['kept-checked-out'] : []), ...containmentMarks(mwt, base, tip)];
-  const sliceRefs = localCall(['for-each-ref', '--format=%(refname)%09%(objectname)', `refs/heads/slice/${scope}/`], mwt);
-  if (sliceRefs.status !== 0) items.push(makeItem('slice-branch', `refs/heads/slice/${scope}/`, null, [unknown(`branches not listed: ${whyNot(sliceRefs)}`)]));
-  else {
-    for (const l of sliceRefs.stdout.split('\n').filter(Boolean).sort()) {
-      const [ref, tip] = l.split('\t');
-      items.push(makeItem('slice-branch', ref, tip, branchMarks(ref.slice('refs/heads/'.length), tip)));
-    }
-  }
-  const localRef = `refs/heads/${branch}`;
-  const local = readTip(mwt, localRef);
-  if (local.tip) items.push(makeItem('scope-branch', localRef, local.tip, branchMarks(branch, local.tip)));
-  else if (local.why) items.push(makeItem('scope-branch', localRef, null, [unknown(local.why)]));
-  const trackingRef = named || remoteUnread ? `refs/remotes/${remote}/${branch}` : null;
-  const tracking = named ? readTip(mwt, trackingRef) : {};
-  if (remoteUnread) items.push(makeItem('scope-tracking', trackingRef, null, [unknown(`remote not read: ${remoteUnread}`)]));
-  else if (tracking.tip) items.push(makeItem('scope-tracking', trackingRef, tracking.tip, containmentMarks(mwt, base, tracking.tip)));
-  else if (tracking.why) items.push(makeItem('scope-tracking', trackingRef, null, [unknown(tracking.why)]));
-  if (remote) {
-    const ref = `refs/heads/${branch}`;
-    const read = readRemoteRef(mwt, remote, ref);
-    const subject = `${shownRemote(remote)} ${ref}`;
-    if (read.why) items.push(makeItem('scope-remote', subject, null, [unknown(read.why)], { remote, ref }));
-    else if (read.tip) items.push(makeItem('scope-remote', subject, read.tip, containmentMarks(mwt, base, read.tip), { remote, ref }));
-  }
+  items.push(...branchItems({ mwt, base, root, scope, branch, remote, named, remoteUnread, outside, merged: mergedSlices(readLines(root)) }));
 
   // Drafts, captures, staged pages, the design sketch and its source directory, the lock, the unregistered trees, and the run root last.
   const sd = path.join(mwt, '.superdev');
