@@ -1,6 +1,7 @@
 'use strict';
 
-// Suite for `scope.js handover` (ADR 0354): the one call that pushes a run's scope branch and its integration branch.
+// Suite for `scope.js handover` (ADR 0354): the one call that pushes a run's scope branch, its integration branch,
+// and its open slice branches.
 // Real git repositories and a real bare remote throughout, copied from one template for each case.
 
 const { test, after } = require('node:test');
@@ -634,7 +635,59 @@ for (const [taken, before] of [[true, 'recorded'], [false, 'recorded'], [true, '
   });
 }
 
-test('#slice-record-unwritable:a record that cannot be written pushes no slice branch, and names the reason.', () => {
+// The run root where `init` puts it, under the repository's own `.superdev/`, which no fixture commit takes in.
+function underSuperdev(f) {
+  const root = path.join(f.repo, '.superdev', 'scopes', SCOPE);
+  fs.mkdirSync(path.dirname(root), { recursive: true });
+  fs.renameSync(f.root, root);
+  fs.appendFileSync(path.join(f.repo, '.git', 'info', 'exclude'), '.superdev/\n.gitignore\n');
+  return { ...f, root };
+}
+const scopeCli = (f, args, input = '') => spawnDecided(process.execPath, [scopePath, ...args], { cwd: f.repo, encoding: 'utf8', input }, `scope.js ${args[0]}`);
+const freshRun = (f) => scopeCli(f, ['init', BRANCH, 'planned'], JSON.stringify({ anchor: '#1', slices: [{ id: '01', issue: '#2', title: 't', type: 'behavior', status: 'in-progress' }] }));
+const closeRun = (f) => {
+  const ledger = path.join(f.root, 'ledger.md');
+  fs.writeFileSync(ledger, fs.readFileSync(ledger, 'utf8').replace('**Stage:** implementing', '**Stage:** closed'));
+};
+
+test('#slice-record-rotated: a fresh run of a closed run\'s scope name knows none of its pushed tips.', () => {
+  const f = underSuperdev(fixture());
+  const old = pushedSlice(f);
+  closeRun(f);
+  const init = freshRun(f);
+  assert.strictEqual(init.status, 0, init.stderr);
+  commitOn(f, SLICE, 'rewritten.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `refused ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, SLICE), old);
+});
+
+test('#slice-record-stuck: a record that cannot be removed stops the rotation, and the closed ledger stays.', () => {
+  const f = underSuperdev(fixture());
+  closeRun(f);
+  fs.mkdirSync(path.join(f.root, 'pushed-tips.json'));
+  const init = freshRun(f);
+  assert.strictEqual(init.status, 1, init.stdout);
+  assert.match(init.stderr, /pushed-tips\.json/);
+  assert.match(fs.readFileSync(path.join(f.root, 'ledger.md'), 'utf8'), /\*\*Stage:\*\* closed/);
+});
+
+test('#slice-record-adopted: an adopted run keeps the pushed tips its run root holds.', () => {
+  const f = fixture();
+  pushedSlice(f);
+  const published = scopeCli(f, ['publish', '--root', f.root]);
+  assert.strictEqual(published.status, 0, published.stderr);
+  fs.rmSync(path.join(f.root, 'ledger.md'));
+  fs.writeFileSync(path.join(f.root, 'dod.md'), '- [ ] The fixture run is done\n');
+  const adopted = scopeCli(f, ['adopt', '--root', f.root], published.stdout);
+  assert.strictEqual(adopted.status, 0, adopted.stderr);
+  const rewritten = commitOn(f, SLICE, 'rewritten.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `overwritten ${SLICE}`], r.out + r.err);
+  assert.strictEqual(tip(f.origin, SLICE), rewritten);
+});
+
+test('#slice-record-unwritable: a record that cannot be written pushes no slice branch, and names the reason.', () => {
   const f = fixture();
   slices(f, { '01': 'in-progress' });
   commitOn(f, SLICE, 'one.md', BRANCH);
@@ -645,7 +698,7 @@ test('#slice-record-unwritable:a record that cannot be written pushes no slice b
   assert.strictEqual(tip(f.origin, SLICE), null);
 });
 
-test('#slice-invalid-id:a slice id that forms no branch name of this scope reads invalid-name, and every other branch is still pushed.', () => {
+test('#slice-invalid-id: a slice id that forms no branch name of this scope reads invalid-name, and every other branch is still pushed.', () => {
   const f = fixture();
   slices(f, { 'a/b': 'in-progress', 'c:d': 'in-progress', '01': 'in-progress' });
   commitOn(f, `slice/${SCOPE}/a/b`, 'nested.md', BRANCH);

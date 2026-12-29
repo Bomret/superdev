@@ -19,6 +19,7 @@ const { checkRun } = require('./run-check.js');
 const { writeFileAtomic } = require('./atomic-write.js');
 const { checkDodWritten, checkDodSettled } = require('./dod-gate.js');
 const { prototypeBlock } = require('./prototype-branch.js');
+const { PUSH_RECORD } = require('./push-record.js');
 
 // Appended, never read-concat-written: two `init` calls racing each other on the same fresh
 // repository at worst leave a duplicate line, where a rewrite could truncate the file.
@@ -48,14 +49,20 @@ const INIT_ENTRY_STAGES = ['planned', 'implementing'];
 // rather than instructing a reader to perform it by hand. Renamed aside to `ledger-<stage>-<stamp>.md`, the
 // stamp the UTC time as `YYYY-MM-DDTHHMMSS` (`toISOString()`, colons removed) — fine enough that two same-day
 // rotations essentially never collide, and the loop below appends `-2`, `-3`, … while either the ledger
-// name or the trace name is taken, so it never overwrites one that does. Nothing is deleted, so ADR 0007's seven-day
+// name or the trace name is taken, so it never overwrites one that does. Neither file is deleted, so ADR 0007's seven-day
 // trail and `scope-prune`'s contained-or-gone reap rule (ADR 0053) both stand unchanged. The run's
 // `trace.jsonl` moves aside first, to `trace-<stage>-<date>.jsonl` under the same name stem, so the new run's
 // trace holds only its own records. A trace that cannot be moved stops init with the ledger still in place;
 // a ledger that cannot be moved puts the moved trace back and stops init, so both files stay in place —
 // and when the trace cannot go back either, init stops naming the stranded trace's path; a run that
-// recorded no trace rotates its ledger alone.
+// recorded no trace rotates its ledger alone. The record of pushed slice tips goes first (ADR 0354): the new run's slice
+// branches reuse the names, and a tip the old run pushed is none the new run may replace. A record that cannot go stops init.
 function rotateFinishedLedger(root, stage, log) {
+  try {
+    fs.rmSync(path.join(root, PUSH_RECORD), { force: true });
+  } catch (e) {
+    fail(`cannot remove the ${stage} run's ${PUSH_RECORD} (${e.code}) — the ledger and its trace stay in place`);
+  }
   const stamp = new Date().toISOString().slice(0, 19).replace(/:/g, '');
   let stem = `${stage}-${stamp}`;
   const taken = (s) => fs.existsSync(path.join(root, `ledger-${s}.md`)) || fs.existsSync(path.join(root, `trace-${s}.jsonl`));
