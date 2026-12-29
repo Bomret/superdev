@@ -196,7 +196,7 @@ function otherMachine(f) {
 
 // What the other machine does to the handed-over branch so that its tip takes work back, and whether base took the branch first.
 const TAKEN_BACK = {
-  'nothing-landed': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  'nothing-landed': (other) => git(['revert', '--no-edit', 'origin/main..HEAD'], other),
   landed: (other) => {
     git(['checkout', '-q', 'main'], other);
     git(['merge', '-q', '--squash', BRANCH], other);

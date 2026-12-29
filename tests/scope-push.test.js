@@ -135,7 +135,7 @@ test('#contained-remote-tip: the verb overwrites the remote through a lease on t
 
 // What another machine does to the pushed branch so that its tip takes work back, with nothing landed or after base took it.
 const TAKEN_BACK = {
-  'nothing-landed': (other) => git(['revert', '--no-edit', 'HEAD'], other),
+  'nothing-landed': (other) => git(['revert', '--no-edit', 'origin/main..HEAD'], other),
   landed: (other) => {
     git(['checkout', '-q', 'main'], other);
     git(['merge', '-q', '--squash', BRANCH], other);
