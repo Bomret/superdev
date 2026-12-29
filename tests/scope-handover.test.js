@@ -865,7 +865,7 @@ test('#landed-scope-moves-during-push: a scope tip its branch left before the pu
   assert.strictEqual(JSON.parse(fs.readFileSync(path.join(f.root, 'pushed-tips.json'), 'utf8')).confirmed[BRANCH], before);
 });
 
-test('#landed-no-commit:a merged row whose remote branch holds no commit of its own is not taken for merged.', () => {
+test('#landed-no-commit: a merged row whose remote branch holds no commit of its own is not taken for merged.', () => {
   const f = fixture();
   git(['push', '-q', 'origin', `${BRANCH}:refs/heads/${SLICE}`], f.repo);
   commitOn(f, SLICE, 'one.md', BRANCH);

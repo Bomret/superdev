@@ -317,7 +317,7 @@ test('a named, staged submodule commit is committed also where the submodule is 
   assert.strictEqual(git(t, 'rev-parse', 'HEAD:sub'), head(sub));
 });
 
-test('a staged removal whose file stays on diskcommits the removal and leaves the file', () => {
+test('a staged removal whose file stays on disk commits the removal and leaves the file', () => {
   const f = fixture();
   git(f.slicetree, 'rm', '-q', '--cached', 'edit.txt');
   const r = commit(f, 'slicetrees/01', ['edit.txt']);

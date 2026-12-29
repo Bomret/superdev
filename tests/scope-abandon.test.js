@@ -1239,7 +1239,7 @@ test('an earlier pushed tip of a landed slice whose merge commit holds work of i
   for (const kind of ['slice-tracking', 'slice-remote']) assert.deepStrictEqual(find(r, kind, '/02').slice(2), [pushed, `uncontained ${length}`, 'loss'], r.out);
 });
 
-// A commit on the integration branch in a tree of its own:`change` runs there, and the branch's new tip is pushed.
+// A commit on the integration branch in a tree of its own: `change` runs there, and the branch's new tip is pushed.
 function onIntegration(f, change) {
   const tree = path.join(f.copy, 'integration-tree');
   git(['worktree', 'add', '-q', tree, INTEGRATION], f.repo);

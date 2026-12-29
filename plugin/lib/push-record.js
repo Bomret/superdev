@@ -58,7 +58,7 @@ function stillAt(cwd, branch, tip) {
   }
 }
 
-// Records that the remote holds `branch` at `tip`.A failed write is silent: `follow` then reads the tip as work of this
+// Records that the remote holds `branch` at `tip`. A failed write is silent: `follow` then reads the tip as work of this
 // machine alone and stops.
 function recordConfirmed(root, branch, tip) {
   try {
