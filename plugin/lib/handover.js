@@ -25,7 +25,7 @@ const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = requir
 const { parseArgs, gitCall, shownRemote, shellWord, boundEnded, pushTimeoutMs, CREDENTIAL_RE, UNREACHABLE_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
-const { knownTips, recordTips } = require('./push-record.js');
+const { knownTips, recordTips, recordConfirmed } = require('./push-record.js');
 const { mergedSlices, sliceMerged, listRemoteSlices, slicesListed } = require('./slice-merge.js');
 const { deleteLeased } = require('./branch-delete.js');
 const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
@@ -364,6 +364,7 @@ function verbHandover(cwd, args) {
     if (!final && AWAY.includes(word)) recordSkip(root);
     if (word === 'pushed' || word === 'overwritten') {
       done++;
+      recordConfirmed(root, target.name, target.local);
       if (target.id === undefined) held.push(target.local);
     }
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.

@@ -11,7 +11,7 @@ const { writeFileAtomic } = require('./atomic-write.js');
 // `trace.jsonl`, and `dod.md` as scope.js last wrote them. A key that is absent seals nothing, so the first check of that file seals it and reports nothing.
 // `traceEdited: true` records that a check found `trace.jsonl` changed outside scope.js while its digest was present; the reseal
 // that follows does not clear it, and only a trace moved aside (`init`'s rotation) or the sidecar's removal does (`run-check.js`).
-// `adopted: <n>` records that `adopt` wrote the run's ledger over a run root whose trace held n records (ADR 0353). Every reseal keeps
+// `adopted: <n>` records that `adopt` or `follow --apply` wrote the run's ledger over a run root whose trace held n records (ADR 0353). Every reseal keeps
 // it, `checkRun` lowers n where the trace is gone or shorter, a rotation of a closed run drops it, and it stays in the run root: no
 // snapshot carries it.
 // Any other key is dropped on read, so a sidecar an older release wrote, holding a `trace` key, seals the trace on its first check.

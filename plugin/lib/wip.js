@@ -218,4 +218,4 @@ function verbWipCommit(cwd, root, args, stdin) {
   for (const line of notes) console.error(`wip commit: ${line}`);
 }
 
-module.exports = { verbWip, verbWipCommit };
+module.exports = { verbWip, verbWipCommit, runTrees, inspect, shown };

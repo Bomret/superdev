@@ -1,6 +1,7 @@
 'use strict';
 
 // push.js: the `push` verb, which puts a run's scope branch on the remote in the push mode the remote tip decides (ADR 0167, INV-0169).
+// A push that landed is noted in the run's record of pushed tips (`push-record.js`).
 
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { fail } = require('./refusal.js');
@@ -9,6 +10,7 @@ const { readLines, getHeader } = require('./ledger.js');
 const { judgeContainment, unreadMark } = require('./containment.js');
 const { operatorBoundMs } = require('./operator-config.js');
 const { printable } = require('./printable.js');
+const { recordConfirmed } = require('./push-record.js');
 
 // A pushed outcome exits 0. Every outcome that pushed nothing exits with this status, apart from the 1 a usage
 // refusal (`fail`) exits with, so a caller tells "the push did not happen" from "the call was wrong".
@@ -96,13 +98,16 @@ function verbPush(cwd, args) {
   // is no fast-forward.
   const shown = shownRemote(remote);
   const byHand = `run by hand: git push -u ${shown} ${branch}`;
+  const send = (flags, word) => {
+    if (push(cwd, remote, ref, flags, word, byHand)) recordConfirmed(root, branch, local);
+  };
 
   const fetched = gitCall(['fetch', '--no-tags', '--end-of-options', remote, ref], cwd, true);
   // A fetch its own bound ended carries no verdict (INV-0009), whatever stderr it left.
   if (fetched.signal != null) return report('timed-out', [`the fetch of ${shown} ${branch} was ${boundEnded(cwd, fetched.signal)}`, byHand]);
   if (fetched.status !== 0) {
     const stderr = fetched.stderr || '';
-    if (/couldn't find remote ref/.test(stderr)) return push(cwd, remote, ref, [], 'pushed', byHand);
+    if (/couldn't find remote ref/.test(stderr)) return send([], 'pushed');
     return report(failedFetchWord(fetched), [lastLine(fetched, remote), byHand]);
   }
   // The remote tip as a full commit id, read off FETCH_HEAD at once: the bare branch name resolves to the local
@@ -110,14 +115,14 @@ function verbPush(cwd, args) {
   const tip = resolveCommit('FETCH_HEAD', cwd);
   if (!tip) return report('unreachable', [`the fetch of ${shown} ${branch} left no commit to judge`, byHand]);
   if (gitCall(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) {
-    return push(cwd, remote, ref, [], 'pushed', byHand);
+    return send([], 'pushed');
   }
   // The containment test receives the resolved id, never the branch name (ADR 0167), and its refetch of base
   // carries this verb's own bound.
   const judged = judgeContainment(cwd, base, tip, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   if (judged.verdict === 'contained') {
     // The lease names the exact tip judged: a remote that moved since rejects the push (INV-0169).
-    return push(cwd, remote, ref, [`--force-with-lease=${ref}:${tip}`], 'overwritten', byHand);
+    return send([`--force-with-lease=${ref}:${tip}`], 'overwritten');
   }
   // A refetch of base that its bound ended or that failed leaves the local verdict standing, which is no
   // refusal this verb made (INV-0009).
@@ -138,11 +143,13 @@ function verbPush(cwd, args) {
   ]);
 }
 
+// Pushes `ref` and reports the outcome. Returns whether the push landed.
 function push(cwd, remote, ref, flags, word, byHand) {
   const pushed = gitCall(['push', '-u', ...flags, '--end-of-options', remote, `${ref}:${ref}`], cwd, true);
-  if (pushed.signal != null) return report('timed-out', [`the push was ${boundEnded(cwd, pushed.signal)}`, byHand]);
-  if (pushed.status === 0) return report(word, [`${shownRemote(remote)} ${ref.slice('refs/heads/'.length)}`]);
-  return report('push-failed', [remoteRejection(pushed, remote) || lastLine(pushed, remote), byHand]);
+  if (pushed.signal != null) report('timed-out', [`the push was ${boundEnded(cwd, pushed.signal)}`, byHand]);
+  else if (pushed.status === 0) report(word, [`${shownRemote(remote)} ${ref.slice('refs/heads/'.length)}`]);
+  else report('push-failed', [remoteRejection(pushed, remote) || lastLine(pushed, remote), byHand]);
+  return pushed.status === 0;
 }
 
 // The outcome of a fetch that failed with a status of its own, the branch fetch or the refetch of base: a rejected

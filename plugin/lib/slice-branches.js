@@ -11,7 +11,7 @@
 
 const path = require('path');
 const { fail } = require('./refusal.js');
-const { readLines, getHeader } =require('./ledger.js');
+const { readLines, getHeader } = require('./ledger.js');
 const { parseArgs, shownRemote } = require('./push.js');
 const { readConfigDoc } = require('./config-doc.js');
 const { parseBase } = require('./config.js');
@@ -88,4 +88,4 @@ function verbSliceBranches(cwd, args) {
   }
 }
 
-module.exports = { verbSliceBranches };
+module.exports = { verbSliceBranches, localSlices };
