@@ -101,3 +101,32 @@ test('#paired-as-compared: an issue URL pairs with its key, emphasis and backtic
   assert.match(r.out, /dod-merge: kept 1 verdict/, r.out);
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] ships PROJ-1 — fast — PROJ-2 — met: a\n');
 });
+
+// Lines whose text or tag only the exact comparison tells apart: the existing dod.md's verdicts stay on a resume.
+const keeps = (local, anchor, merged, kept) => {
+  fs.writeFileSync(dod, local);
+  const r = merge(anchor);
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, new RegExp(`dod-merge: kept ${kept} verdict`), r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), merged);
+};
+
+test('#exact-qualifier: lines differing only in the scope qualifier keep their own verdicts.', () => {
+  const anchor = '- [ ] Release risk: none — scope (web)\n- [ ] Release risk: none — scope (api)\n';
+  const local = '- [x] Release risk: none — scope (web) — met: a\n- [ ] Release risk: none — scope (api)\n';
+  keeps(local, anchor, local, 1);
+});
+
+test('#exact-asterisk: lines differing only in an asterisk inside inline code keep their own verdicts.', () => {
+  const local = '- [x] lists `a*` — 01 — met: a\n- [x] lists `a` — 01 — met: b\n';
+  keeps(local, '- [ ] lists `a*` — 01\n- [ ] lists `a` — 01\n', local, 2);
+});
+
+test('#exact-underscore: untagged lines differing only in an underscore keep their own verdicts.', () => {
+  const local = '- [x] reads foo_bar — met: a\n- [x] reads foobar — met: b\n';
+  keeps(local, '- [ ] reads foo_bar\n- [ ] reads foobar\n', local, 2);
+});
+
+test('#exact-twice: one local line against two identical anchor lines gives both its verdict.', () => {
+  keeps('- [x] works — 01 — met: a\n', '- [ ] works — 01\n- [ ] works — 01\n', '- [x] works — 01 — met: a\n- [x] works — 01 — met: a\n', 2);
+});

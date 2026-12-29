@@ -231,6 +231,9 @@ authoritative. An anchor line **pairs** with a `dod.md` line by criterion text a
 - **Differing tags.** With no Repository component, a text that exactly one line on each side carries pairs also where
   the tags differ.
 - **Several candidates** → the lines are ambiguous, and none of them pairs.
+- **The merge's first pass.** `dod-merge` first pairs each anchor line with the one `dod.md` line that holds its
+  criterion and tag as written, runs of whitespace aside. Anchor lines written alike share that one line. The lines left
+  over pair by the rules above, each tag compared as written.
 
 **A shared anchor.** Applies to every pairing, anchor sync, and anchor tick when `docs/agents/issue-tracker.md`
 configures a Repository component (`plan-contract.md` → *A shared anchor*). A line pairs by criterion text and tag, the

@@ -6,20 +6,34 @@
 const fs = require('fs');
 const path = require('path');
 const { splitLines } = require('./ledger.js');
-const { parseDodLineReadings, renderJudgedLine, DOD_LINE_RE } = require('./dod-line.js');
+const { parseDodLineReadings, renderJudgedLine, collapseWhitespace, DOD_LINE_RE } = require('./dod-line.js');
 const { readCriterionLine, pairCriteria } = require('./dod-compare.js');
 const { fail, readPresent } = require('./refusal.js');
 const { withRunLock, writeSealed } = require('./run-digest.js');
 
-// `base` decides the criteria, their order, and their tags. A base checklist line takes the verdict and note of the
-// line of `other` that `pairCriteria` (lib/dod-compare.js) pairs it with, when that line carries a note. Every other
-// base line stays.
+// `base` decides the criteria, their order, and their tags. A base checklist line pairs first with the one line of
+// `other` holding its criterion and tag as written, whitespace runs aside. The lines left pair through `pairCriteria`
+// (lib/dod-compare.js), every tag as written. A base line takes its partner's verdict and note when the partner carries
+// a note. Every other base line stays.
 // Returns the merged text and how many base lines that changed.
 function mergeDod(base, other) {
-  const read = (line) => (DOD_LINE_RE.test(line) ? [{ ...readCriterionLine(line), line }] : []);
+  const read = (line) => {
+    if (!DOD_LINE_RE.test(line)) return [];
+    const [{ criterion, tag }] = parseDodLineReadings(line);
+    const exact = `${collapseWhitespace(criterion)}\u0000${collapseWhitespace(tag)}`;
+    // The component `''` names no qualifier, so each one stays part of its tag.
+    return [{ ...readCriterionLine(line, ''), exact, line }];
+  };
   const lines = splitLines(base);
   const own = lines.map(read);
-  const { partner } = pairCriteria(splitLines(other).flatMap(read), own.flat());
+  const theirLines = splitLines(other).flatMap(read);
+  const asWritten = new Map();
+  for (const t of theirLines) asWritten.set(t.exact, [...(asWritten.get(t.exact) || []), t]);
+  // Base lines written alike share the one line of `other` written as they are.
+  const exact = new Map(own.flat().filter((a) => asWritten.get(a.exact)?.length === 1).map((a) => [a, asWritten.get(a.exact)[0]]));
+  const taken = new Set(exact.values());
+  const rest = pairCriteria(theirLines.filter((t) => !taken.has(t)), own.flat().filter((a) => !exact.has(a)));
+  const partner = new Map([...exact, ...rest.partner]);
   let kept = 0;
   const merged = lines.map((line, i) => {
     const theirs = partner.get(own[i][0]);

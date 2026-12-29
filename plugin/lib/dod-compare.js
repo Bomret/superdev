@@ -47,9 +47,11 @@ const group = (items, keyOf = (c) => c.key) => {
 };
 
 // The one pairing of `dod.md` criteria with anchor criteria, both read by `readCriterionLine`: `dod compare`, `dod-sync`,
-// `dod-merge`, and `route` pair through it. Lines pair by normalised text and tag, and a text and tag that two lines of one side carry is
-// ambiguous. With no `component`, a text that exactly one line on each side carries pairs also where the tags differ. Returns `partner`, each paired anchor item with its `dod.md` item, and `ambiguous`, the items of both sides that
-// more than one line could pair.
+// `dod-merge`, and `route` pair through it, `dod-merge` after its own pass over the lines written alike
+// (lib/dod-merge.js). Lines pair by normalised text and tag, and a text and tag that two lines of one side carry is
+// ambiguous. With no `component`, a text that exactly one line on each side carries pairs also where the tags differ.
+// Returns `partner`, each paired anchor item with its `dod.md` item, and `ambiguous`, the items of both sides that more
+// than one line could pair.
 function pairCriteria(dod, anchor, component) {
   const partner = new Map();
   const ambiguous = new Set();
