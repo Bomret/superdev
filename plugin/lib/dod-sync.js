@@ -99,8 +99,4 @@ function prepareDodSync(args) {
   };
 }
 
-function verbDodSync(args, stdinRaw) {
-  prepareDodSync(args)(stdinRaw);
-}
-
-module.exports = { prepareDodSync, verbDodSync };
+module.exports = { prepareDodSync };

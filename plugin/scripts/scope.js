@@ -506,7 +506,7 @@ function run(argv, cwd, stdinJson) {
       break;
     // dod-line touches no ledger and makes no store call: it edits one line of the body on stdin, or with --root of the run's dod.md (references/dod-ticks.md).
     case 'dod-line':
-      libDodLine().verbDodLine(args, stdinJson, cwd);
+      libDodLine().prepareDodLine(args, cwd)(stdinJson);
       break;
     // No --root: dod-tags rewrites and checks criterion tags on stdin, no ledger, no store call (ADR 0209).
     case 'dod-tags':
@@ -655,7 +655,7 @@ function run(argv, cwd, stdinJson) {
     }
     // Reads the anchor body on stdin and `<run-root>/dod.md`, and writes nothing: `dod-sync` prints the body with the differing lines rewritten.
     case 'dod-sync':
-      libDodSync().verbDodSync(args, stdinJson);
+      libDodSync().prepareDodSync(args)(stdinJson);
       break;
     // No --root: prerun writes the pre-run lock under the main working tree's `.superdev/locks/` and lists every lock that names a holder (ADR 0322, INV-0244).
     case 'prerun':
@@ -763,23 +763,14 @@ function main() {
     }
     throw e;
   };
-  // A `dod-line` on stdin checks its arguments and reads its option files first, so a bad call never waits on input.
-  let dodLineEdit = null;
-  if (argv[0] === 'dod-line' && !dodLineRoot) {
-    try {
-      dodLineEdit = libDodLine().prepareDodLine(argv.slice(1), process.cwd());
-    } catch (e) {
-      settle(e);
-    }
-  }
-  // `dod-sync` checks its arguments first too.
-  let dodSyncRun = null;
-  if (argv[0] === 'dod-sync') {
-    try {
-      dodSyncRun = libDodSync().prepareDodSync(argv.slice(1));
-    } catch (e) {
-      settle(e);
-    }
+  // `dod-line` on stdin and `dod-sync` check their arguments and read their option files first, so a bad call never waits
+  // on input.
+  let prepared = null;
+  try {
+    if (argv[0] === 'dod-line' && !dodLineRoot) prepared = libDodLine().prepareDodLine(argv.slice(1), process.cwd());
+    else if (argv[0] === 'dod-sync') prepared = libDodSync().prepareDodSync(argv.slice(1));
+  } catch (e) {
+    settle(e);
   }
   const go = (stdinJson) => {
     try {
@@ -787,8 +778,7 @@ function main() {
       else if (argv[0] === 'prepare') libPrepare().verbPrepare(process.cwd(), argv.slice(1)).catch(settle);
       else if (argv[0] === 'child') libChildRun().verbChild(process.cwd(), argv.slice(1));
       else if (ciWait) libCi().verbCiWait(process.cwd(), argv.slice(1)).catch(settle);
-      else if (dodLineEdit) dodLineEdit(stdinJson);
-      else if (dodSyncRun) dodSyncRun(stdinJson);
+      else if (prepared) prepared(stdinJson);
       else run(argv, process.cwd(), stdinJson);
       // Let the process exit naturally on success, so stdout is guaranteed to flush first;
       // a refusal still exits nonzero below.

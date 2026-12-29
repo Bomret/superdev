@@ -6,11 +6,11 @@
 const { fail } = require('./refusal.js');
 const { printable } = require('./printable.js');
 
-// The document `raw` holds. Every other input is refused: no JSON, `null`, or a root that is no `doc` with content.
-function parseAdf(raw, verb) {
+// The document `raw` holds, read with `JSON.parse`'s `reviver` where one is given. Every other input is refused: no JSON, `null`, or a root that is no `doc` with content.
+function parseAdf(raw, verb, reviver) {
   let doc;
   try {
-    doc = JSON.parse(raw);
+    doc = JSON.parse(raw, reviver);
   } catch {
     fail(`${verb} refused: the input is no ADF document: it is no JSON`);
   }

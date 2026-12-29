@@ -321,8 +321,7 @@ function blockLines(node, depth, context = { literal: true }) {
 
 // The Markdown of the ADF document `raw` holds, ending in a line end. Any other input is refused.
 function adfToMarkdown(raw) {
-  parseAdf(raw, 'adf to-md');
-  const doc = JSON.parse(raw, (key, value) => (typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
+  const doc = parseAdf(raw, 'adf to-md', (key, value) => (typeof value === 'string' ? value.replace(LINE_END, '\n') : value));
   const lines = joined(list(doc.content).map((node) => blockLines(node, 0)));
   return lines.map((l) => `${printedText(l)}\n`).join('');
 }
