@@ -26,7 +26,11 @@ const { listWorktrees, localRead } = require('./git-spawn.js');
 const { normalize } = require('./scope-checkout.js');
 const { runTrees, inspect, ignoresCase, shown } = require('./wip.js');
 const { ancestor } = require('./slice-merge.js');
-const { answered, localTip, sharedBound, networkFailure } = require('./handover.js');
+const { answered, localTip, sharedBound, networkFailure, remoteTip } = require('./handover.js');
+const { branchName } = require('./remote-ref.js');
+const { judgeContainment } = require('./containment.js');
+const { readConfigDoc } = require('./config-doc.js');
+const { parseBase } = require('./config.js');
 const { verbFetchRun, listed, listRun, runBranches, fetchTips, MOVE_BOUND } = require('./fetch-run.js');
 const { clearPending, isPending } = require('./fetch-pending.js');
 const { localSlices } = require('./slice-branches.js');
@@ -89,6 +93,31 @@ function holdingTrees(cwd, root, names) {
   return [...own, ...others.map(({ dir, branch }) => ({ name: dir, dir, branch, expected: branch }))];
 }
 
+// The tip of the base branch `code-management.md` names, read live from `remote`, or null where the remote has no such branch.
+function remoteBase(cwd, network, remote) {
+  const base = parseBase(readConfigDoc(cwd, 'code-management.md', null, 'follow') || '') || 'main';
+  const moved = ['unreachable', 'the remote base branch moved while it was read'];
+  const { tip, failure } = remoteTip(cwd, network, remote, `refs/heads/${branchName(base, [remote])}`, moved);
+  if (failure) fail(failure.join(' '));
+  return tip;
+}
+
+// Whether `base` holds the content of `commit`. Commits past `base` that cancel each other out change nothing a content test
+// sees, so a tip holding only such commits is not held.
+function baseHolds(cwd, base, commit) {
+  const judged = judgeContainment(cwd, base, commit, null);
+  if (judged.unread) fail(`git ${judged.unread.verb} was ended by signal ${judged.unread.signal}`);
+  if (judged.verdict !== 'contained') return false;
+  const read = (args) => {
+    const result = answered(args[0], args, cwd);
+    if (result.status !== 0 && result.status !== 1) fail(`git cannot compare ${commit} with the base branch (${args[0]} exit ${result.status})`);
+    return result;
+  };
+  if (read(['rev-list', '--max-count=1', '--end-of-options', `${base}..${commit}`]).stdout.trim() === '') return true;
+  const fork = read(['merge-base', '--end-of-options', base, commit]).stdout.trim();
+  return read(['diff-tree', '--quiet', fork, commit]).status === 1;
+}
+
 // The comparison of this machine's run with the remote and the published state `published`, after a fresh fetch, as
 // `{ word, stage?, details, tips?, judged? }`: `tips` maps each of the run's remote branches to its tip, and `judged` each local
 // one to the tip the comparison read.
@@ -119,16 +148,22 @@ function compare(cwd, root, remote, ledger, published) {
   if (!later && !news.length) return { word: 'current', details: [] };
 
   const shipped = published.stage === 'shipped';
+  let base;
+  const landedOnBase = (commit) => {
+    if (base === undefined) base = remoteBase(cwd, network, remote);
+    return base !== null && baseHolds(cwd, base, commit);
+  };
   // Whether following loses no commit of the local branch. The remote holds it, or held it by a push or fetch of this machine
   // where it may be gone since: a slice branch rewritten elsewhere, and any branch of a shipped run. Only a slice branch is
-  // ever replaced, so any other must also go forward to its own remote tip.
+  // ever replaced, so any other must also go forward to its own remote tip. A shipped run's tip is also held where the remote
+  // base has its content, as a push by hand or by ship records nothing.
   const safe = (b) => {
     const isSlice = b.name.startsWith(`slice/${scope}/`);
     const forward = isSlice || shipped || !tips.has(b.name) || ancestor(cwd, b.tip, tips.get(b.name)) === true;
     if (forward && heldBy(cwd, b.tip, [...tips.values()])) return true;
     // A shipped run's landed slice may have reached the remote only inside another branch of the run.
     const pushed = shipped ? [...confirmed.values()] : isSlice && confirmed.has(b.name) ? [confirmed.get(b.name)] : [];
-    return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true);
+    return pushed.some((tip) => ancestor(cwd, b.tip, tip) === true) || (shipped && landedOnBase(b.tip));
   };
   const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
   const trees = holdingTrees(cwd, root, local.map((b) => b.name));

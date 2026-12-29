@@ -735,3 +735,59 @@ test('A run the other machine moved on is behind, with the stage and the branche
   assert.deepStrictEqual([r.status, r.lines], [3, ['behind merged', '  stage implementing here, merged published', `  remote ${BRANCH} ${tip(f.b, BRANCH)}`]], r.err);
   assert.deepStrictEqual(state(f), before);
 });
+
+// A merges the remote base into the scope branch and pushes it by hand, which nothing records, and B goes on from that tip.
+function handPushed(f) {
+  git(['checkout', '-q', 'main'], f.b);
+  commit(f.b, 'elsewhere.md');
+  git(['push', '-q', 'origin', 'main'], f.b);
+  git(['fetch', '-q', 'origin'], f.a);
+  git(['merge', '-q', '--no-edit', 'origin/main'], f.scopetree);
+  git(['push', '-q', '-u', 'origin', BRANCH], f.a);
+  git(['fetch', '-q', 'origin'], f.b);
+  git(['branch', '-q', '-f', BRANCH, `origin/${BRANCH}`], f.b);
+}
+// B lands slice 02, squash-merges the scope branch into the base, and the host deletes the run's branches.
+function ship(f) {
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['merge', '-q', '--squash', BRANCH], f.b);
+  git(['commit', '-q', '-m', 'feat: shipped'], f.b);
+  git(['push', '-q', 'origin', 'main'], f.b);
+  git(['push', '-q', 'origin', '--delete', BRANCH, S2], f.b);
+  return publish(f.b);
+}
+
+test('A tip pushed by hand is no work of its own once the run shipped and the remote base holds it.', () => {
+  const f = fixture();
+  handPushed(f);
+  const r = follow(f, ship(f));
+  assert.deepStrictEqual([r.status, r.lines], [3, ['over shipped', '  stage implementing here, shipped published']], r.err);
+});
+
+for (const [name, work] of [
+  ['a commit the remote base lacks', (f) => commit(f.scopetree, 'own.md')],
+  ['commits that cancel out and take back what the remote base holds', (f) => {
+    git(['reset', '-q', '--hard', 'origin/main'], f.scopetree);
+    commit(f.scopetree, 'own.md');
+    git(['revert', '--no-edit', 'HEAD'], f.scopetree);
+    return git(['rev-parse', 'HEAD'], f.scopetree);
+  }],
+]) {
+  test(`A run shipped elsewhere stays diverged while the scope branch holds ${name}.`, () => {
+    const f = fixture();
+    const body = ship(f);
+    git(['fetch', '-q', 'origin'], f.a);
+    const sha = work(f);
+    const r = follow(f, body);
+    assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.out + r.err);
+    assert.ok(r.lines.includes(`  local ${BRANCH} ${sha}`), r.out);
+  });
+}
+
+test('A remote base that does not answer is no proof, so a shipped run is unknown.', () => {
+  const f = fixture();
+  handPushed(f);
+  const r = follow(f, ship(f), ['--apply'], { env: fakeGit({ match: '^ls-remote .* refs/heads/main$' }).env });
+  assert.strictEqual(r.status, 0, r.out + r.err);
+  assert.match(r.out, /^unknown /);
+});
