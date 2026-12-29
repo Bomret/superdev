@@ -236,6 +236,25 @@ test('no named path makes no commit', () => {
   assert.strictEqual(head(f.slicetree), before);
 });
 
+test('named paths that end as the branch holds them make no commit, and join one that holds another change', () => {
+  const f = fixture();
+  const t = f.slicetree;
+  const before = head(t);
+  write(t, 'brief.js');
+  write(t, 'edit.txt', 'staged\n');
+  git(t, 'add', 'brief.js', 'edit.txt');
+  fs.rmSync(path.join(t, 'brief.js'));
+  write(t, 'edit.txt');
+  const state = status(t);
+  const r = commit(f, 'slicetrees/01', ['brief.js', 'edit.txt']);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['nothing the named paths are as the branch holds them']], r.err);
+  assert.deepStrictEqual([head(t), ...status(t)], [before, ...state]);
+  write(t, 'new.js');
+  const both = commit(f, 'slicetrees/01', ['brief.js', 'edit.txt', 'new.js']);
+  assert.deepStrictEqual([both.status, both.lines], [0, [`committed slicetrees/01 ${head(t)}`]], both.err);
+  assert.deepStrictEqual(committed(t), ['A new.js']);
+});
+
 test('a call that names an unchanged path, a nested repository, an unknown tree, or an unmarked message is refused', () => {
   const f = fixture();
   const t = f.slicetree;

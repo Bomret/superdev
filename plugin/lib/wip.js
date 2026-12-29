@@ -144,7 +144,8 @@ function stage(dir, named, env) {
 }
 
 // Commits `named` on top of HEAD from an index of its own, so a refused commit never touched the worktree's index. Returns
-// `{ sha, notes }`, or `{ refused }` with the lines that say why no commit was recorded.
+// `{ sha, notes }`, `{ unchanged }` where the paths hold no change against HEAD, or `{ refused }` with the lines that say why
+// no commit was recorded.
 function commitPaths(dir, named, messageFile) {
   const before = resolveCommit('HEAD', dir);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'superdev-wip-'));
@@ -155,6 +156,12 @@ function commitPaths(dir, named, messageFile) {
     if (seeded.status !== 0) return { refused: failure(seed, seeded) };
     const unstaged = stage(dir, named, env);
     if (unstaged) return { refused: unstaged };
+    // A file staged as new and then removed, or a staged edit taken back on disk, ends as HEAD holds it. Any exit but 0 and 1
+    // is no verdict (INV-0009).
+    const compare = ['diff', '--cached', '--quiet'];
+    const compared = writing(compare, dir, { env });
+    if (compared.status === 0) return { unchanged: true };
+    if (compared.status !== 1) return { refused: failure(compare, compared) };
     // The named cleanup keeps a `#` line, such as a store reference, whatever `commit.cleanup` says.
     const args = ['commit', '--cleanup=whitespace', '-F', messageFile];
     const result = writing(args, dir, { env });
@@ -198,7 +205,8 @@ function verbWipCommit(cwd, root, args, stdin) {
   // A file where a directory was, or the reverse, removes the tracked paths it replaces, so the call names those too.
   const replaces = (p, gone) => p.path.startsWith(`${gone.path}/`) || gone.path.startsWith(`${p.path}/`);
   refuse(changed.filter((c) => c.kind === 'deleted' && !named.includes(c) && named.some((p) => p.kind !== 'deleted' && replaces(p, c))), 'a named path replaces it, so name it too');
-  const { sha, refused, notes } = commitPaths(tree.dir, named, message);
+  const { sha, unchanged, refused, notes } = commitPaths(tree.dir, named, message);
+  if (unchanged) return console.log('nothing the named paths are as the branch holds them');
   if (refused) {
     const [reason, ...output] = refused;
     console.log([`refused ${shown(name)} ${reason}`, ...output.map((l) => `  ${l}`)].join('\n'));
