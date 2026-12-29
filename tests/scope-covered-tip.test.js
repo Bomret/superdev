@@ -167,6 +167,19 @@ test('uncovered commits: a hand commit, a conflict-resolving base merge, a clean
   }
 });
 
+test('a tag named like the base branch makes no merge of its commit a base merge', () => {
+  const f = fresh();
+  f.set();
+  git(f.repo, 'switch', '-q', '-c', 'side', 'main');
+  fs.writeFileSync(path.join(f.repo, 'side.txt'), 's\n');
+  git(f.repo, 'add', '.');
+  git(f.repo, 'commit', '-q', '-m', 'side work');
+  git(f.repo, 'tag', 'main');
+  git(f.repo, 'switch', '-q', 'feat/demo');
+  git(f.repo, 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+  assert.deepStrictEqual(f.check(), ['uncovered commits', `${f.rev('HEAD')} merge side`]);
+});
+
 test('each reason a record cannot vouch for the tip reads uncovered with its own reason, exits 0, and writes nothing', () => {
   const cases = [
     ['no-record', () => {}],

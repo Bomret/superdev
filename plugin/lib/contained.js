@@ -7,6 +7,7 @@ const { resolveCommit } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
+const { typedBase } = require('./remote-ref.js');
 
 // Each verdict's exit status. A usage refusal exits 1. `not-contained` and `could-not-resolve` stay apart so a caller
 // never reads an undecided answer as a verdict on the work (INV-0003, INV-0009).
@@ -39,7 +40,8 @@ function parseArgs(args) {
 function verbContained(cwd, args) {
   const { base, branch, remote: given } = parseArgs(args);
   const remote = resolveRemote(cwd, given, 'contained');
-  const judged = judgeContainment(cwd, base, branch, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const from = typedBase(cwd, base, remote ? [remote] : []);
+  const judged = judgeContainment(cwd, from, branch, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   const refetched = judged.refetch !== null && judged.refetch.status === 0;
   const lines = [
     judged.verdict,

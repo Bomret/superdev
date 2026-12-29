@@ -14,6 +14,7 @@ const { gitSpawn, refResolves, listWorktrees } = require('./git-spawn.js');
 const { judgeContainment, refetchMark, unreadMark } = require('./containment.js');
 const { resolveRemote } = require('./remote.js');
 const { pushTimeoutMs } = require('./push.js');
+const { typedBase } = require('./remote-ref.js');
 const { mainWorkTree } = require('./main-work-tree.js');
 const { verbInit, verbStep, validateLabel } = require('./ledger-lifecycle.js');
 const { appendTrace } = require('./trace-log.js');
@@ -92,12 +93,14 @@ function attach(cwd, branch, scopetree) {
 
 // The cut on a run with no live ledger: a new branch from base, or a contained branch reused and re-pointed.
 function cut(cwd, branch, base, remote, scopetree) {
+  // Never the tag of the base branch's name, which git resolves first.
+  const from = typedBase(cwd, base, remote ? [remote] : []);
   if (!refResolves(`refs/heads/${branch}`, cwd)) {
-    if (!refResolves(base, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
-    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, base], cwd, `git worktree add -b ${branch}`);
+    if (!refResolves(from, cwd)) fail(`open: the base ${base} does not resolve to a commit`);
+    gitOrFail(['worktree', 'add', '-b', branch, '--end-of-options', scopetree, from], cwd, `git worktree add -b ${branch}`);
     return { word: 'cut' };
   }
-  const judged = judgeContainment(cwd, base, `refs/heads/${branch}`, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
+  const judged = judgeContainment(cwd, from, `refs/heads/${branch}`, remote, { fetchTimeoutMs: pushTimeoutMs(cwd) });
   if (judged.verdict !== 'contained') {
     const ahead = git(['log', '--oneline', '--no-decorate', '--end-of-options', `${judged.judgedBase}..refs/heads/${branch}`], cwd);
     const commits = ahead.status === 0 ? ahead.stdout.split('\n').filter(Boolean) : [`(could not list ${base}..${branch})`];

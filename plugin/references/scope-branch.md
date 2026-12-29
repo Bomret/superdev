@@ -15,7 +15,8 @@ branch.
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" contained <base> <branch>`. It runs the tree comparison, then asks whether
 base's history took the branch's patch (ADR 0082) and whether a commit base gained holds the branch (ADR 0248). A
 not-contained answer against a local base refetches `<base>` from the remote and retests against the commit the
-remote's branch of that name names, the second pass (ADR 0065). A tag of that name answers for nothing there.
+remote's branch of that name names, the second pass (ADR 0065). `<base>` names a branch here and on the remote, or a
+commit: a tag of the branch's name answers for nothing.
 
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
   `docs/agents/code-management.md` at the repository's top level, from any directory of it.
@@ -88,7 +89,7 @@ execution playbook. `/superdev:plan`'s `scope.js open` computes the same value f
 **scopetree**, `<run-root>/scopetree`. The invoking checkout is never switched.
 
 **`fresh`.** Applies to a run with no ledger. Cut the branch from `<base>`: `git worktree add <run-root>/scopetree -b
-<type>/<scope> <base>`. Where the name already exists, `-b` fails, and the branch is decided by the cases below.
+<type>/<scope> refs/heads/<base>`, the full ref, so a tag of that name is never taken for the branch. Where the name already exists, `-b` fails, and the branch is decided by the cases below.
 
 - **Gone** → `<branch>` does not verify. The `-b` cut is the whole step.
 - **Present and contained** (`## Containment`) → work in the scopetree, per `scope-mode.md`'s `## The scope checkout`:
@@ -97,9 +98,9 @@ execution playbook. `/superdev:plan`'s `scope.js open` computes the same value f
   <run-root>/scopetree status --porcelain` returns nothing.
   - **Dirty** → name what `status --porcelain` reported and stop, cutting nothing. **`--unattended` → block**, per
     `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its `## Conducted`.
-  - **Clean** → re-point it to `<base>` with `git reset --hard <base>` inside it. `git merge --ff-only <base>` exits
+  - **Clean** → re-point it to `<base>` with `git reset --hard refs/heads/<base>` inside it. `git merge --ff-only <base>` exits
     128 on a squash-merged branch.
-- **Present and not contained** → print `git log <base>..<branch> --oneline` for the operator, ask, and print `git
+- **Present and not contained** → print `git log refs/heads/<base>..<branch> --oneline` for the operator, ask, and print `git
   branch -m <branch> <branch>-<date>` as the remedy. **`--unattended` → block**, per `scope-mode.md`'s `## Unattended`; **`--conducted` → relayed stop**, per its
   `## Conducted`.
 
@@ -317,7 +318,7 @@ status with it.
   `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote>
   refs/heads/<base>`, and hand the commit the first call printed as `--base`. A local `<base>` older than this run can
   put an earlier run of the same scope name into the range. With no `<remote>`, no printed commit, or a failed call,
-  hand the local `<base>`.
+  hand `refs/heads/<base>`.
 - **A refusal of the verb** → stop as `implement-full.md`'s **Rebuild it** states.
 
 **A started slice.** Applies to a row at `todo` whose slice did not land and that the run started, by the test of its
@@ -437,7 +438,7 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
 
 **A base that cannot be fetched is a degraded pass.** Applies to no `<remote>` configured, a failed or killed fetch, or
 a remote that does not carry `<base>`. Skip steps 2 and 3, and run step 4 with the local `<base>` in place of `<tip>`,
-resolved to a full sha with `git rev-parse <base>` first, so the merge commit's body names a commit. Record no
+resolved to a full sha with `git rev-parse refs/heads/<base>` first, so the merge commit's body names a commit. Record no
 `**Base:**` line. Record the reason with `scope.js degraded add` after `scope.js get degraded --root
 <run-root>` shows no entry for the same reason, the second shape in `scope-findings.md`'s `## Degraded passes`.
 

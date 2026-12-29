@@ -30,7 +30,9 @@ and stops.
 6. A resume takes the merged slices from the branch where the published rows are older. A machine with an older local
    record follows the remote when it holds no work of its own, and stops otherwise.
    On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own, because a
-   push by hand or by ship records nothing. A branch the remote held and holds no more is not put back unless this
+   push by hand or by ship records nothing. Where a tip of the branch is confirmed on record, the base must also hold the
+   change made since that tip, so an unpushed commit that takes part of the branch's work back still stops the run.
+   A branch the remote held and holds no more is not put back unless this
    machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
    confirm, because a later run of the same scope name would take it for its own started work.

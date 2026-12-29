@@ -11,6 +11,7 @@ const { readLines, writeLines, headerRe, insertHeader, getHeader } = require('./
 const { gitSpawn, resolveCommit } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
 const { printable } = require('./printable.js');
+const { typedBase } = require('./remote-ref.js');
 
 // The record: one full commit, 40 or 64 hex.
 const RECORD_RE = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -63,12 +64,14 @@ function judgeFrom(cwd, recorded, target, base) {
   if (!chain.length || chain[0].parents[0] !== recorded) return uncovered('rewritten');
   const broke = [];
   let probed = false;
+  // Never the tag of the base branch's name, which git resolves first and whose commit may be no part of base.
+  const baseCommitish = typedBase(cwd, base, []);
   for (const c of chain) {
     if (c.parents.length !== 2) {
       broke.push(c);
       continue;
     }
-    const ofBase = g(['merge-base', '--is-ancestor', '--end-of-options', c.parents[1], base]);
+    const ofBase = g(['merge-base', '--is-ancestor', '--end-of-options', c.parents[1], baseCommitish]);
     if (!ofBase || (ofBase.status !== 0 && ofBase.status !== 1)) return uncovered('git-failed');
     if (ofBase.status === 1) {
       broke.push(c);

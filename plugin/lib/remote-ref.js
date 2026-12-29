@@ -3,7 +3,7 @@
 // remote-ref.js: reading a remote's branch by its own name, never through FETCH_HEAD or a spelling a tag can answer (ADR 0354,
 // INV-0009).
 
-const { gitSpawn, localRead, refuseKilled } = require('./git-spawn.js');
+const { gitSpawn, localRead, refResolves, refuseKilled } = require('./git-spawn.js');
 
 // A local read whose answer an outcome stands on. One a signal ended refuses as no verdict (INV-0009).
 function answered(verb, args, cwd) {
@@ -74,4 +74,12 @@ function baseRef(base, remotes) {
   return `refs/${remotes.some((r) => base.startsWith(`${r}/`)) ? 'remotes' : 'heads'}/${base}`;
 }
 
-module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, baseRef };
+// What a verb judges for a `--base` that may also be a commit: the branch `baseRef` names where there is one, and the
+// spelling as typed where neither that branch nor a tag answers for it, as a commit id or `HEAD` does. Where only a tag
+// does, the branch's full ref, which does not resolve.
+function typedBase(cwd, base, remotes) {
+  const full = baseRef(base, remotes);
+  return refResolves(full, cwd) || refResolves(`refs/tags/${base}`, cwd) ? full : base;
+}
+
+module.exports = { answered, gitOwnText, missingRef, boundedNetwork, readRemoteTip, branchName, baseRef, typedBase };

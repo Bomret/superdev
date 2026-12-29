@@ -92,6 +92,14 @@ test('#verdicts: each verdict, its exit status, and the lines after it.', () => 
   assert.strictEqual(missing.status, 4, 'could-not-resolve exits 4');
 });
 
+test('#tag-namesake: a tag named like the base branch answers for nothing.', () => {
+  const repo = fixture();
+  const mainTip = git(['rev-parse', 'refs/heads/main'], repo);
+  git(['tag', 'main', 'fix/open'], repo);
+  const r = contained(repo, ['main', 'fix/open']);
+  assert.deepStrictEqual([r.status, r.lines[0], r.lines[1]], [3, 'not-contained', `base ${mainTip}`], r.out + r.err);
+});
+
 test('#remote: `--remote` wins; the default is code-management.md\'s `Remote:` value; with neither the verb refuses.', () => {
   const repo = fixture();
   git(['remote', 'rename', 'origin', 'upstream'], repo);

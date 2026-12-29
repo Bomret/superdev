@@ -154,6 +154,26 @@ test('#reused: the name exists and base holds its content — the branch is reus
   assert.strictEqual(git(['rev-parse', 'HEAD'], f.scopetree), git(['rev-parse', 'main'], f.repo), 're-pointed to base');
 });
 
+test('#tag-namesake: a tag named like the base branch decides nothing — the cut takes the branch, and an unmerged scope branch stays not-contained.', () => {
+  const unmerged = fixture();
+  git(['checkout', '-q', '-b', BRANCH], unmerged.repo);
+  commit(unmerged.repo, 'work.md', 'w\n', 'real work');
+  git(['tag', 'main'], unmerged.repo);
+  git(['checkout', '-q', 'refs/heads/main'], unmerged.repo);
+  git(['symbolic-ref', 'HEAD', 'refs/heads/main'], unmerged.repo);
+  const kept = git(['rev-parse', `refs/heads/${BRANCH}`], unmerged.repo);
+  const stopped = open(unmerged);
+  assert.deepStrictEqual([stopped.status, stopped.word], [3, 'not-contained'], stopped.out + stopped.err);
+  assert.match(stopped.out, /real work/, 'lists the commit at risk');
+  assert.strictEqual(git(['rev-parse', `refs/heads/${BRANCH}`], unmerged.repo), kept, 'the branch is not reset');
+
+  const fresh = fixture();
+  git(['tag', 'main', git(['commit-tree', '-m', 'elsewhere', 'HEAD^{tree}'], fresh.repo)], fresh.repo);
+  const r = open(fresh);
+  assert.deepStrictEqual([r.status, r.word], [0, 'cut'], r.out + r.err);
+  assert.strictEqual(git(['rev-parse', 'HEAD'], fresh.scopetree), git(['rev-parse', 'refs/heads/main'], fresh.repo), 'cut from the branch');
+});
+
 // The code-management document names the remote every refetch below reaches (INV-0203).
 test('#not-contained: the name exists with commits base never took — the commits and the rename remedy are named, and nothing is written.', () => {
   const f = fixture();
