@@ -38,6 +38,14 @@ compaction, or an interruption mid-loop. Reconcile state with the steps below, t
    - **Not yet merged otherwise** → resume it in place: prepare it per `scope-branch.md`'s `## Preparing a worktree`,
      then dispatch there with its existing commits intact, or continue a tiny slice there yourself.
 
+   **A slicetree that ends on a work-in-progress commit.** Applies to a slicetree whose tip is one
+   (`commit-messages.md`'s `## A work-in-progress commit`), before the list above. Take the case that fits:
+   - **Its row reads `merged`** → keep the slicetree and its branch, and name both in the run's report, because no other
+     branch holds that commit.
+   - **Any other row, a `merge refused` one included** → resume it in place on top of the commit, as **Not yet merged
+     otherwise** states. `<base>` stays the commit the branch was cut from, so the slice's review and its recorded range
+     hold the commit.
+
    **An unfinished slice with no log.** Applies to a row at `in-progress`, `in-review`, or `blocked` whose progress log
    `<run-root>/reports/<id>/progress.md` is missing, with or without a slicetree.
    - **Its branch `slice/<scope>/<id>` exists** → continue the slice on it, its commits intact: add

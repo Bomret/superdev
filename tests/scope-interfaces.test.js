@@ -124,6 +124,16 @@ test('a slice line inside a block names no slice and adds no section', () => {
   assert.strictEqual(text, '# Interfaces — demo\n\n## 01\nMerged slice: slice/demo/02\n- `a(x)` reads x\n');
 });
 
+test('a commit that marks work in progress lands no slice, and the marker inside a block hides none', () => {
+  const f = fresh();
+  const mark = 'Work in progress: this commit finishes no slice.';
+  f.slice('01', [mark, '- `a(x)` reads x']);
+  // Two merges that read as a slice's by their line and by their second parent, each marked.
+  f.merge('slice/demo/02', `feat(demo): save the unfinished slice\n\n${mark}\n\nMerged slice: slice/demo/02\n`);
+  f.merge('slice/demo/03', `feat(demo): save the unfinished slice\n\n${mark}\n`, { keep: true });
+  assert.deepStrictEqual(f.rebuild().out, ['merged 01']);
+});
+
 test('a slice block without its closing line records no section and names the slice and the line on stderr', () => {
   const f = fresh();
   f.merge('slice/demo/01', 'feat(demo): merge slice 01\n\nMerged slice: slice/demo/01\n\nInterfaces decided:\n- `a(x)` reads x\n');

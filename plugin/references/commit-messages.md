@@ -78,6 +78,22 @@ End of interfaces.
   names no slice. A block without `End of interfaces.` records nothing, and the verb names that slice on stderr.
 - **A merge of `integration/<scope>`** names that branch, with no slice line and no block.
 
+## A work-in-progress commit
+
+**The marker line.** Applies to the message of every commit `scope.js wip commit` makes (`scope-branch.md`'s
+`## Unfinished work at a stop`). The header says what the unfinished work does. The body holds this line on a line of
+its own, and the verb refuses a message without it:
+
+```
+Work in progress: this commit finishes no slice.
+```
+
+- **The store reference** is the slice's: a slicetree's own slice, or in the scopetree the `in-progress` slice you build
+  there. Work of no slice takes the scope anchor's.
+
+**The readers.** Applies to every reader that tells from commit messages what a run finished. Skip a commit with the
+marker line, because it lands no slice and finishes no step.
+
 ## A refused commit or merge
 
 **The refusal.** Applies when git exits non-zero and records no commit: a commit-msg, pre-merge-commit, or
