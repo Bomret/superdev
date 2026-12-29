@@ -157,8 +157,8 @@ function commitPaths(dir, named, messageFile) {
     const unstaged = stage(dir, named, env);
     if (unstaged) return { refused: unstaged };
     // A file staged as new and then removed, or a staged edit taken back on disk, ends as HEAD holds it. Any exit but 0 and 1
-    // is no verdict (INV-0009).
-    const compare = ['diff', '--cached', '--quiet'];
+    // is no verdict (INV-0009). `git commit` records a submodule commit whatever the submodule's `ignore` value says.
+    const compare = ['diff', '--cached', '--quiet', '--ignore-submodules=none'];
     const compared = writing(compare, dir, { env });
     if (compared.status === 0) return { unchanged: true };
     if (compared.status !== 1) return { refused: failure(compare, compared) };

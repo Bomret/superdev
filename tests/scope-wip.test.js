@@ -299,7 +299,25 @@ test('a path that replaces tracked files is committed only together with each of
   assert.deepStrictEqual(status(t), []);
 });
 
-test('a staged removal whose file stays on disk commits the removal and leaves the file', () => {
+test('a named, staged submodule commit is committed also where the submodule is set to be ignored', () => {
+  const f = fixture();
+  const t = f.slicetree;
+  const sub = path.join(t, 'sub');
+  git(f.repo, 'init', '-q', '-b', 'main', sub);
+  for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com']]) git(sub, 'config', key, value);
+  git(sub, 'commit', '-q', '--allow-empty', '-m', 's1');
+  write(t, '.gitmodules', '[submodule "sub"]\n\tpath = sub\n\turl = ./sub\n\tignore = all\n');
+  git(t, 'add', '.gitmodules');
+  git(t, 'update-index', '--add', '--cacheinfo', `160000,${head(sub)},sub`);
+  git(t, 'commit', '-q', '-m', 'add the submodule');
+  git(sub, 'commit', '-q', '--allow-empty', '-m', 's2');
+  git(t, 'update-index', '--cacheinfo', `160000,${head(sub)},sub`);
+  const r = commit(f, 'slicetrees/01', ['sub']);
+  assert.deepStrictEqual([r.status, r.lines], [0, [`committed slicetrees/01 ${head(t)}`]], r.out + r.err);
+  assert.strictEqual(git(t, 'rev-parse', 'HEAD:sub'), head(sub));
+});
+
+test('a staged removal whose file stays on diskcommits the removal and leaves the file', () => {
   const f = fixture();
   git(f.slicetree, 'rm', '-q', '--cached', 'edit.txt');
   const r = commit(f, 'slicetrees/01', ['edit.txt']);
