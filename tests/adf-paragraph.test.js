@@ -33,6 +33,13 @@ test('A range inside one text node keeps its marks, and a range over several nod
   assert.deepStrictEqual(several, p(text('a'), text('Z'), text('e', 'em')));
 });
 
+test('A node with no text inside a replaced range stays.', () => {
+  const media = { type: 'mediaInline', attrs: { id: 'f' } };
+  const paragraph = p(text('a old '), media, text(' note'));
+  replaceRange(paragraph, 1, 11, ' new');
+  assert.deepStrictEqual(paragraph, p(text('a'), text(' new'), media));
+});
+
 test('An edit that would cut a card, a mention, or a code node apart is refused.', () => {
   for (const node of [{ type: 'mention', attrs: { text: '@abc' } }, text('abc', 'code')]) {
     assert.throws(() => replaceRange(p(text('x '), structuredClone(node)), 0, 4, 'y'), (e) => e.isRefusal && /nothing is written/.test(e.message));

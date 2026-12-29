@@ -116,6 +116,8 @@ function replaceRange(paragraph, from, to, insert) {
       out.push(node);
     } else if (start >= from && end <= to) {
       place();
+      // A node with no text, an attachment for one, is no part of the replaced text.
+      if (start === end) out.push(node);
     } else {
       if (node.type !== 'text' || isCode(node)) fail(`the edit would change a part of a ${isCode(node) ? 'code' : `"${node.type}"`} node, and nothing is written`);
       if (start < from) out.push({ ...node, text: node.text.slice(0, from - start) });
