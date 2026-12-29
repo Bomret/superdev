@@ -20,8 +20,8 @@ and stops.
 **Decision.**
 
 1. The main session makes a **Handover push** when an implementer returns and after each slice lands. It also makes one
-   when a review step or a document step asks an attended operator a question, and when implement or such a step ends or
-   stops. The push covers the scope branch, every open slice branch, and the integration branch. Submit-pr and ship keep
+   when a review step or a document step asks an attended operator a question. It makes one when implement or such a step
+   ends or stops. The push covers the scope branch, every open slice branch, and the integration branch. Submit-pr and ship keep
    their own pushes, and no other agent pushes.
 2. The push goes to the scope branch also while its pull request is open. `scope.js merge` refuses an uncovered tip.
 3. A slice branch is pushed under a lease on a tip from a record superdev keeps itself. The record holds each tip this
@@ -56,9 +56,9 @@ and stops.
    alone takes this rule, because it can drop another machine's commit with nobody asked. The test of point 6 does not
    suffice for it. Once base holds a part of the branch, a tip that takes back work base never had passes that test.
 
-   After a squash merge, a machine with no record of the branch's last commit is therefore refused, and a person deletes
-   or renames the branch the host kept. A push that writes no record ends in the same refusal: a push by hand, the
-   pushes of submit-pr and ship, and a scope or integration push its bound cut off.
+   After a squash merge, a machine with no record of the branch's last commit is therefore refused. A person then
+   deletes or renames the branch the host kept. A push that writes no record ends in the same refusal. Such pushes are a
+   push by hand, the pushes of submit-pr and ship, and a scope or integration push its bound cut off.
 
    When a new run takes a finished run's scope name, the record keeps the scope and integration tip as tips a push may
    replace. It does not keep them as tips the remote is expected to hold, because the host can have deleted the branch.
@@ -67,8 +67,8 @@ and stops.
 
 **Considered options.**
 
-- *Push to a separate branch while a pull request is open.* It keeps unreviewed commits off the pull request, also for a
-  merge a person makes on the host. It lost because the operator prefers one branch over a second one to fetch and
+- *Push to a separate branch while a pull request is open.* It keeps unreviewed commits off the pull request. It does so
+  also for a merge a person makes on the host. It lost because the operator prefers one branch over a second one to fetch and
   delete.
 - *Push in the background.* The run never waits. It lost because the result arrives late, and a session that dies first
   loses the push when it matters most.

@@ -3,8 +3,8 @@
 **Status:** Accepted
 
 **Amended by:** [ADR 0354](0354-a-run-pushes-its-branches-at-every-handover.md), which adds the main session's push at every
-handover. Under its point 8, a push overwrites a contained remote tip only where this machine pushed or built on the tip,
-or base has the tip in its history.
+handover. Under its point 8, a push overwrites a contained remote tip in two cases only. This machine pushed or built on the
+tip, or base has the tip in its history.
 
 **Amends:** [ADR 0042](0042-run-state-is-mirrored-to-the-scope-anchor.md), whose `resumed` run kind fetches
 a branch that no command had pushed yet. [ADR 0053](0053-containment-not-ancestry-decides-that-a-scope-branch-reached-base.md), whose

@@ -1,23 +1,24 @@
 'use strict';
 
-// abandon.js: the `abandon` verb (ADR 0288, INV-0211). `abandon inventory` prints everything local a run owns and its remote branches, marks what
-// would lose work, and ends in a `token <hex>` line that hashes every item line. It writes nothing. `computeInventory` is the
-// in-process function `abandon apply` (`abandon-apply.js`) recomputes the inventory with.
+// abandon.js: the `abandon` verb (ADR 0288, INV-0211). `abandon inventory` prints everything local a run owns and its remote
+// branches. It marks what would lose work, and ends in a `token <hex>` line that hashes every item line. It writes nothing.
+// `computeInventory` is the in-process function `abandon apply` (`abandon-apply.js`) recomputes the inventory with.
 //
 // An item line is tab-separated: `<kind>\t<subject>\t<tip>\t<mark>...`. The tip is a commit id, a content hash, or `-`. A mark
 // is `dirty`, `status=<hash>`, `uncontained <n>`, `loss`, `possible-loss`, `held-by <branch>`, `pages=<n>`, `files=<n>`,
-// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`: a read that failed or timed out never reads as safe
-// (INV-0009). A containment test with a local read a signal ended marks its branch `unknown <verb> signal <signal>`, and a
+// `kept-checked-out`, `stale`, `stage=<stage>`, or `unknown <reason>`. A read that failed or timed out never reads as safe
+// (INV-0009). A containment test with a local read a signal ended marks its branch `unknown <verb> signal <signal>`. A
 // `git remote` read with no verdict lists each tracking ref at tip `-`, marked `unknown remote not read: <reason>` (ADR 0290).
 // Where base may carry a remote's prefix, each branch tip then takes that mark too (`readRemotes`).
 // Items print in removal order.
 //
-// A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354), each a `<group>-branch`,
-// `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip the run's scope branch, or for a
-// slice its integration branch, holds is `held-by` it, and one whose commits exist nowhere else is `loss`. The confirm deletes the
-// holder too: its own line carries the loss, or the `held-by` line itself carries `loss` where the holder's does not. Where
-// neither line carries a loss mark, base holds the work by content. One remote listing covers every group, so a listing that
-// failed is one item per group at tip `-` and offers no remote branch for deletion.
+// A run's branches are its slice branches, its `integration/<scope>` branch, and its scope branch (ADR 0354). Each is a
+// `<group>-branch`, `<group>-tracking`, and `<group>-remote` item where that place holds it. A slice or integration tip is
+// `held-by` a holder that has it: the run's scope branch, or for a slice its integration branch. A tip whose commits exist
+// nowhere else is `loss`. The confirm deletes the holder too. Its own line carries the loss, or the `held-by` line itself
+// carries `loss` where the holder's does not. Where neither line carries a loss mark, base holds the work by content. One
+// remote listing covers every group. A listing that failed is therefore one item per group at tip `-`, and it offers no
+// remote branch for deletion.
 //
 // A run root is one target. The other two have no run root: an intent file (`--intent-file`, one `intent-file` item) and named
 // prototype branches (`--prototype prototype/<slug>`, a `prototype-worktree` item where git registers
@@ -51,7 +52,8 @@ const { configuredRemotes, sameBranch, baseRef } = require('./remote-ref.js');
 // Every read made through `localCall` carries the local-read bound and a kill signal (INV-0009, ADR 0290): a read that is
 // ended carries no verdict.
 const sha = (data) => crypto.createHash('sha256').update(data).digest('hex');
-// A subject or mark on an item line holds no tab or line break, and a branch name the remote chose passes the printable filter (INV-0216).
+// A subject or mark on an item line holds no tab or line break. A branch name the remote chose also passes the
+// printable filter (INV-0216).
 const clean = (s) => printable(String(s).replace(/[\u0000-\u001f\u007f]/g, '?'));
 
 function localCall(args, cwd) {
@@ -122,12 +124,12 @@ function parseArgs(sub, args) {
 
 const signalled = ({ verb, signal }) => unknown(`${verb} signal ${signal}`);
 
-// Whether the commits of `tip` past base cancel out and base lacks the content of one, such as work that was reverted: base
+// Whether the commits of `tip` past base cancel out and base lacks the content of one, such as work that was reverted. Base
 // holds such a tip by content, and the work is in its history alone. `{ lost }`, or `{ mark }` where a read gave no answer.
-// Two limits. A branch squash-merged into base that then merged base back also has no net change, so a commit a later one
-// superseded reads as lost although base holds the result. A reverted commit in a branch that also carries changes base
-// holds reads as not lost, because a superseded commit of a squash-merged branch looks the same: where no slice branch
-// holds that commit any more, no line of the inventory tells of it.
+// Two limits. A branch squash-merged into base that then merged base back also has no net change. A commit a later one
+// superseded therefore reads as lost, although base holds the result. A reverted commit in a branch that also carries
+// changes base holds reads as not lost, because a superseded commit of a squash-merged branch looks the same. Where no slice
+// branch holds that commit any more, no line of the inventory tells of it.
 function cancelledWork(cwd, base, tip) {
   const notRead = (result) => ({ mark: unknown(`commits past base not read: ${whyNot(result)}`) });
   const fork = localCall(['merge-base', '--end-of-options', base, tip], cwd);
@@ -145,10 +147,10 @@ function cancelledWork(cwd, base, tip) {
   return { lost: false };
 }
 
-// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, commits that cancel out included, `unknown
-// <reason>` where the test could not judge, a local read a signal ended included (its `unread` field, ADR 0290). A tip this
-// machine does not hold is also marked `possible-loss`. The test runs against the local base alone, so
-// it fetches and writes nothing; a squash-merged branch whose base was not pulled reads uncontained, which keeps its commits.
+// The marks of one branch tip: `uncontained <n>` where base lacks commits of it, commits that cancel out included. It is
+// `unknown <reason>` where the test could not judge, a local read a signal ended included (its `unread` field, ADR 0290). A
+// tip this machine does not hold is also marked `possible-loss`. The test runs against the local base alone, so it fetches
+// and writes nothing. A squash-merged branch whose base was not pulled reads uncontained, which keeps its commits.
 function containmentMarks(cwd, base, tip) {
   const judged = judgeContainment(cwd, base, tip, null);
   if (judged.unread) return [signalled(judged.unread)];
@@ -163,12 +165,12 @@ function containmentMarks(cwd, base, tip) {
   return [`uncontained ${count.stdout.trim()}`];
 }
 
-// The marks of a slice or integration tip: `held-by <branch>` where one of `holders` has it in its history, or where `landed`
-// says so and the holder has the patch of each of its commits, none of them a merge, or its content, since a pushed tip can
-// hold a commit its slice dropped before it landed; and its containment marks, with `loss` where base lacks commits of it. The confirm deletes the
-// holder too, so `held-by` stands alone only where the holder's own containment marks tell of the loss, or where base holds
-// the tip's content. A holder base holds by content can have reverted the tip's work. A read of a holder a signal ended says
-// neither held nor lost.
+// The marks of a slice or integration tip are `held-by <branch>` and its containment marks, with `loss` where base lacks
+// commits of it. A holder of `holders` holds the tip where it has it in its history. Where `landed` says so, it also holds
+// the tip where it has the patch of each of its commits, none of them a merge, or its content. That covers a pushed tip with
+// a commit its slice dropped before it landed. The confirm deletes the holder too. So `held-by` stands alone only where the
+// holder's own containment marks tell of the loss, or where base holds the tip's content. A holder base holds by content can
+// have reverted the tip's work. A read of a holder a signal ended says neither held nor lost.
 // `marksOf` gives the containment marks of a tip, the same ones the holder's own line prints.
 function heldMarks(cwd, tip, holders, landed, marksOf) {
   const hasWork = (holder) => {
@@ -326,8 +328,8 @@ function readRemoteRefs(cwd, remote, scope, names) {
 
 // The items of the run's slice branches, its integration branch, and its scope branch, each as a local branch, a tracking
 // ref, and a remote branch. A place that was not read is one item at tip `-`, marked `unknown`. `outside` holds the branches
-// checked out outside the run root. `named` says whether the remote keeps tracking refs, and `remoteUnread` is why that was
-// not read, which leaves each tracking ref at tip `-`. An item carries the name of its `branch`, which ends in `/` where the
+// checked out outside the run root. `named` says whether the remote keeps tracking refs. `remoteUnread` is why that was not
+// read, which leaves each tracking ref at tip `-`. An item carries the name of its `branch`, which ends in `/` where the
 // item stands for every slice branch. `merged` maps each landed slice to its recorded range (`slice-merge.js`).
 function branchItems({ mwt, root, scope, branch, remote, baseMarks, named, remoteUnread, outside, merged }) {
   const integration = `integration/${scope}`;
@@ -426,9 +428,9 @@ function designItems(sd, name) {
 // which may be spelled with the prefix of any remote, `remote` included where it is not configured. `baseMarks` gives the
 // containment marks of a tip against base. `named` is true where `remote` is configured. A `git remote` read with no verdict
 // (ADR 0290) adds `remoteUnread`, why it was not read. `namesBase` then also takes a base that ends in `/<name>`, because the
-// part before it may be a remote. For the same reason `baseMarks` judges nothing and marks each tip `unknown` where base has
-// a slash and opens with neither `refs/`, `heads/`, `remotes/`, nor the prefix of `remote`, and also `possible-loss` where
-// this machine does not hold the tip.
+// part before it may be a remote. For the same reason `baseMarks` then judges nothing for some bases. Such a base has a slash
+// and opens with neither `refs/`, `heads/`, `remotes/`, nor the prefix of `remote`. `baseMarks` then marks each tip
+// `unknown`, and also `possible-loss` where this machine does not hold the tip.
 function readRemotes(cwd, base, remote) {
   const own = remote ? [remote] : [];
   const against = (remotes) => {

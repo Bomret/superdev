@@ -278,8 +278,8 @@ A crash loses the work since the last push: the changes that were not committed,
 The run state needs a slice store that can carry it. With a store that cannot, superdev still pushes the branches, but
 you cannot resume the run on another machine.
 
-A new run stops before its first slice if the remote already has a slice branch or an integration branch with the name
-of its scope. superdev names each branch and the command that deletes it. Such a branch is left from an earlier run, or
+The remote can already have a slice branch or an integration branch with the name of a new run's scope. The run then
+stops before its first slice. superdev names each branch and the command that deletes it. Such a branch is left from an earlier run, or
 it belongs to a run on another machine. Delete it only if nobody needs its commits.
 
 ### Running afk
