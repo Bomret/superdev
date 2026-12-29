@@ -95,6 +95,20 @@ test('a listed path prints with each unsafe character shown as an escape', () =>
   assert.deepStrictEqual(f.check(), ['fresh', 'docs/gu\\u{9b}\\u{200b}ide.md']);
 });
 
+test('a listed or missing path with an emoji and its variation selector prints as written', () => {
+  const f = fresh();
+  const doc = 'docs/\u2764\ufe0f.md';
+  fs.writeFileSync(path.join(f.repo, doc), '# guide\n');
+  git(f.repo, 'add', doc);
+  git(f.repo, 'commit', '-q', '-m', 'doc');
+  f.list(`${doc}\n`);
+  f.record();
+  assert.deepStrictEqual(f.check(), ['fresh', doc]);
+  const gone = 'docs/gone\u2764\ufe0f.md';
+  f.list(`${gone}\n`);
+  assert.deepStrictEqual(f.check(), ['stale missing-path', gone]);
+});
+
 // A commit on main touching `file`, made with feat/demo checked out again afterwards. Returns the new main tip.
 const onMain = (f, file, content, msg) => {
   git(f.repo, 'switch', '-q', 'main');

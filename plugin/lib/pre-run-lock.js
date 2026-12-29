@@ -147,7 +147,8 @@ function list(cwd, session) {
       const l = held.holderLines.find((x) => x.startsWith(`${key}=`));
       return l ? l.slice(key.length + 1) : '';
     };
-    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => cell(visible(l.slice('record='.length)))).filter(Boolean);
+    // /superdev:status matches each record against the store's listings, so it prints through `readBack` (INV-0216).
+    const records = held.holderLines.filter((l) => l.startsWith('record=')).map((l) => readBack(l.slice('record='.length)).replace(/\|/g, ' ').trim()).filter(Boolean);
     const verdict = judge(held);
     const listed = judge.sessions();
     const name = (listed.names && listed.names.get(held.session)) || '';

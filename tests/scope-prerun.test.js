@@ -296,11 +296,11 @@ test('remove deletes the own lock only, and a write that cannot succeed prints o
   assert.match(r.out, /^prerun write: [^\n]+$/);
 });
 
-test('list shows an invisible character of a session name and a record as an escape.', () => {
+test('list shows an invisible character of a session name as an escape and prints a record as written.', () => {
   const f = fixture();
   f.listing({ sessionId: SID, name: 'Pl\u200ban' });
   f.run(['prerun', 'write', '--session', SID, '--command', 'plan']);
-  f.run(['prerun', 'record', '--session', SID, '#8\u200b75']);
+  f.run(['prerun', 'record', '--session', SID, '#8\u2764\ufe0f']);
   const c = f.run(['prerun', 'list']).out.split('\t');
-  assert.deepStrictEqual([c[5], c[8]], ['#8\\u{200b}75', 'Pl\\u{200b}an']);
+  assert.deepStrictEqual([c[5], c[8]], ['#8\u2764\ufe0f', 'Pl\\u{200b}an']);
 });

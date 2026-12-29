@@ -137,6 +137,12 @@ test('A cycle line shows a control character in its keys as an escape.', () => {
   assert.strictEqual(cycle(`${ESC}A B\nB ${ESC}A\n`).out, 'cycle \\u{1b}[31mA B');
 });
 
+test('A key with an emoji and its variation selector prints as written on an output line.', () => {
+  const key = '#5\u2764\ufe0f';
+  assert.strictEqual(check(`**Gate:** base ${key}\n`, `${key}=API`).out, `open base ${key}\nunsatisfied`);
+  assert.strictEqual(cycle(`${key} B\nB ${key}\n`).out, `cycle ${key} B`);
+});
+
 test('Edges A1 B1, B1 B2, B2 A1 print the cycle from its smallest key; a diamond prints none.', () => {
   assert.strictEqual(cycle('A1 B1\nB1 B2\nB2 A1\n').out, 'cycle A1 B1 B2');
   assert.strictEqual(cycle('A B\nA C\nB D\nC D\n').out, 'none');

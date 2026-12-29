@@ -5,7 +5,7 @@
 const { fail } = require('./refusal.js');
 const { VERSION_RE } = require('./conduct-record.js');
 const { maskFencedLines, startsWithGateMarker } = require('./md-sections.js');
-const { printable, visible } = require('./printable.js');
+const { printable, readBack } = require('./printable.js');
 
 const KINDS = ['base', 'release'];
 const GATE_PREFIX = '**Gate:** ';
@@ -13,7 +13,8 @@ const CLEARED_PREFIX = '**Gate cleared:** ';
 const linesOf = (text) => text.split('\n').map((l) => l.replace(/\r$/, ''));
 
 // `**Gate:** base <key>` or `**Gate:** release <key> <target>`; the target is the rest of the line after the key, trimmed.
-// A refusal quotes a line as written; an output line prints a key through `visible` (INV-0216). Every decision reads the text as written.
+// A refusal quotes a line as written. A caller reads an output line's key back, so it prints through `readBack` (INV-0216). Every decision
+// reads the text as written.
 function parseGate(line) {
   const m = /^(\S+)(?: (\S+)(?:\s+([\s\S]*\S))?)?\s*$/.exec(line.slice(GATE_PREFIX.length).trim());
   if (!m) fail(`gate: "${line}" is a malformed Gate line (<kind> <key>[ <target>], single spaces)`);
@@ -76,7 +77,7 @@ function check(args, stdin) {
   for (const g of gates) {
     const ok = cleared.some((c) => c.kind === g.kind && c.component === blockers.get(g.key));
     if (!ok) satisfied = false;
-    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${visible(g.key)}`);
+    console.log(`${ok ? 'cleared' : 'open'} ${g.kind} ${readBack(g.key)}`);
   }
   console.log(satisfied ? 'satisfied' : 'unsatisfied');
 }
@@ -110,7 +111,7 @@ function cycle(stdin) {
     const found = visit(k);
     if (found) {
       const low = found.indexOf([...found].sort()[0]);
-      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).map(visible).join(' '));
+      return console.log('cycle ' + found.slice(low).concat(found.slice(0, low)).map(readBack).join(' '));
     }
   }
   console.log('none');

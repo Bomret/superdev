@@ -11,7 +11,7 @@ const { judgeFrom, RECORD_RE } = require('./covered-tip.js');
 const { gitSpawn } = require('./git-spawn.js');
 const { GIT_BOUND_MS } = require('./run-tree.js');
 const { drivePath } = require('./drive-path.js');
-const { printable, visible } = require('./printable.js');
+const { printable, readBack } = require('./printable.js');
 
 // The judged-current list's one non-path form: `none: <reason>`, the reason non-blank.
 const NONE_RE = /^none:\s*(\S.*)$/;
@@ -75,9 +75,9 @@ function verdict(cwd, root, branch, base) {
 // `docs fresh`: prints the verdict line, then the lines a caller reads with it: after `fresh`, the list's paths or its
 // `none:` line; after `stale commits`, each commit that broke coverage; after `stale missing-path`, each absent path.
 function verbDocsFresh(cwd, root, branch, base) {
-  // The commit subjects and the `none:` line pass `printable` where `verdict` builds them, and the listed paths print through
-  // `visible` (INV-0216).
-  console.log(verdict(cwd, root, branch, base).map(visible).join('\n'));
+  // The commit subjects and the `none:` line pass `printable` where `verdict` builds them. A caller reads the listed paths
+  // back, so each line prints through `readBack` (INV-0216).
+  console.log(verdict(cwd, root, branch, base).map(readBack).join('\n'));
 }
 
 module.exports = { verbDocsFresh };
