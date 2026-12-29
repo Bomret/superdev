@@ -62,6 +62,15 @@ test('#anchor-tags: the local verdict moves onto the anchor\'s line, which keeps
   assert.strictEqual(fs.readFileSync(dod, 'utf8'), '- [x] works — #11 — met: a\n- [ ] fast — #12 — not met: 3 s\n- [ ] added — #13\n');
 });
 
+test('#empty-note: a local line whose note is empty carries no verdict; the anchor line stays.', () => {
+  fs.writeFileSync(dod, '- [x] works — 01 — met: \n- [x] fast — 02 — met:\n');
+  const anchor = '- [ ] works — 01 — not met: red\n- [ ] fast — 02\n';
+  const r = merge(anchor);
+  assert.ok(r.ok, r.err);
+  assert.match(r.out, /dod-merge: kept 0 verdicts/, r.out);
+  assert.strictEqual(fs.readFileSync(dod, 'utf8'), anchor);
+});
+
 test('#ambiguous: two local lines pair with one anchor line; the anchor line stays as it is.', () => {
   fs.writeFileSync(dod, '- [x] works — 01 — met: a\n- [ ] works — 01 — not met: b\n');
   const r = merge('- [ ] works — 01\n');

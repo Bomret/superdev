@@ -9,7 +9,7 @@ const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const {
-  dodLineHasNote, dodSectionRange, readOptionFile, parseDodLineReadings, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, ADF_DOD_HEADING_RE,
+  dodLineHasNote, dodSectionRange, readOptionFile, parseDodLineReadings, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, ADF_DOD_HEADING_RE,
 } = require('./dod-line.js');
 const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { takeOption } = require('./options.js');
@@ -38,8 +38,9 @@ function readTagMap(mapFile) {
 function tagLine(line, map) {
   const m = line.match(DOD_LINE_RE);
   if (!m || dodLineHasNote(line)) return null;
-  const trimmed = line.replace(/\s+$/, '');
-  const tagged = m[2].match(DOD_NO_NOTE_TAG_RE);
+  // The tag is read and edited before an empty note, which stays as written.
+  const trimmed = line.replace(DOD_EMPTY_NOTE_RE, '').replace(/\s+$/, '');
+  const tagged = trimmed.match(DOD_LINE_RE)[2].match(DOD_NO_NOTE_TAG_RE);
   if (!tagged) {
     const entries = trimmed.slice(trimmed.lastIndexOf(' — ') + 3).split(/,\s*/);
     const joined = trimmed.includes(' — ') && entries.length > 1 && entries.some((e) => e === 'scope' || e === 'docs');
@@ -60,11 +61,12 @@ function tagLine(line, map) {
 // The edit that qualifies a checklist line's plain `scope` or `docs` tag for `component`, judged or unjudged, its note
 // kept byte-identical. Null for every other line, an untagged one included.
 function qualifyLine(line, component) {
-  const m = line.match(DOD_LINE_RE);
+  const head = line.replace(DOD_EMPTY_NOTE_RE, '');
+  const m = head.match(DOD_LINE_RE);
   if (!m) return null;
-  const [reading] = parseDodLineReadings(line);
+  const [reading] = parseDodLineReadings(head);
   if (reading.tag !== 'scope' && reading.tag !== 'docs') return null;
-  const from = line.length - m[2].length + reading.criterion.length + 3;
+  const from = head.length - m[2].length + reading.criterion.length + 3;
   return { from, to: from + reading.tag.length, text: `${reading.tag} (${component})` };
 }
 

@@ -398,13 +398,16 @@ function verbDodLine(args, stdinRaw, cwd) {
   prepareDodLine(args, cwd)(stdinRaw);
 }
 
-// True when a checklist line carries a verdict note (`met:`, `not met:`, `ceiling:`, `accepted:`).
+// True when a checklist line carries a verdict note (`met:`, `not met:`, `ceiling:`, `accepted:`) with text in it. A label
+// with no text after it is no note (references/dod-ticks.md's `## The note rule`).
 function dodLineHasNote(line) {
-  const m = line.match(DOD_LINE_RE);
-  return !!m && (DOD_WITH_NOTE_TAG_RE.test(m[2]) || DOD_WITH_NOTE_NO_TAG_RE.test(m[2]));
+  return !!parseDodLineReadings(line)[0]?.note;
 }
+
+// The empty note a line may end in, with or without a space after its colon, which an editor may trim away.
+const DOD_EMPTY_NOTE_RE = new RegExp(` — ${DOD_NOTE_VERDICT_RE}:\\s*$`);
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, QUALIFIED_TAG_RE,
 };
