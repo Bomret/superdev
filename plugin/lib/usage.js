@@ -174,7 +174,7 @@ function usage() {
     '                                     branches as fetch-run does, exits 0, or 3 where a branch did not move; prints "held <age>',
     '                                     <lock>", changes nothing, and exits 3 while a live session other than --session holds the',
     '                                     run lock, which --takeover, the operator\'s yes, passes',
-    '  wip --root <run-root>             one line per worktree of the run, "ready|clean <tree> <branch>" or "blocked <tree> <reason>",',
+    '  wip --root <run-root>              one line per worktree of the run, "ready|clean <tree> <branch>" or "blocked <tree> <reason>",',
     '                                     its changed paths indented below it as "<kind> <path>": modified, added, deleted,',
     '                                     untracked, unmerged, or credential, the last a new path wip commit refuses; <tree> is',
     '                                     scopetree or slicetrees/<id>; a path in double quotes is a JSON string; writes nothing',
