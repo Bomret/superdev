@@ -9,7 +9,7 @@ const { fail } = require('./refusal.js');
 const { splitLines } = require('./ledger.js');
 const { maskFencedLines } = require('./md-sections.js');
 const {
-  dodLineHasNote, dodSectionRange, readOptionFile, parseDodLineReadings, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, ADF_DOD_HEADING_RE,
+  dodLineHasNote, dodSectionRange, readOptionFile, parseDodLineReadings, shown, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, ADF_DOD_HEADING_RE,
 } = require('./dod-line.js');
 const { parseAdf, isAdfDocument, paragraphsOf, sectionNodes, paragraphLines, replaceRange } = require('./adf-paragraph.js');
 const { takeOption } = require('./options.js');
@@ -30,7 +30,7 @@ function readTagMap(mapFile) {
     else if (map.has(id)) problems.push(`duplicate id ${id}: ${line}`);
     else map.set(id, ref);
   }
-  if (problems.length) fail('dod-tags refused the map:\n' + problems.join('\n'));
+  if (problems.length) fail('dod-tags refused the map:\n' + problems.map(shown).join('\n'));
   return map;
 }
 
@@ -71,8 +71,9 @@ function qualifyLine(line, component) {
 
 const edited = (line, edit) => (edit ? line.slice(0, edit.from) + edit.text + line.slice(edit.to) : line);
 
+// A problem quotes store text: printed as one line with no control character (INV-0216).
 function refuse(problems) {
-  fail('dod-tags refused:\n' + problems.map((p) => `${p.where}: ${p.problem}: ${p.text}`).join('\n'));
+  fail('dod-tags refused:\n' + problems.map((p) => `${p.where}: ${p.problem}: ${shown(p.text)}`).join('\n'));
 }
 
 const NO_SECTION = 'dod-tags refused: the body carries no ## Definition of Done section';

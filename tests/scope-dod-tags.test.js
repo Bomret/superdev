@@ -200,7 +200,7 @@ test('A line with an empty note is unjudged: its tag is rewritten before the not
   assert.deepStrictEqual(JSON.parse(r.out), paragraphs('PROJ-1'));
   for (const bad of ['- [ ] untagged — met: ', '- [ ] joined — 01, scope — met: ', '- [ ] missing — 03 — ceiling: ']) {
     r = call(['dod-tags', '--map-file', map], section(bad));
-    assert.ok(!r.ok && r.out === '' && r.err.includes(bad), `${bad}: ${r.err || r.out}`);
+    assert.ok(!r.ok && r.out === '' && r.err.includes(bad.trimEnd()), `${bad}: ${r.err || r.out}`);
   }
   // With no space after its colon a label is no note, so the line carries no tag dod-line reads.
   for (const [label, end] of [['met', ''], ['not met', '\t'], ['ceiling', '\u00a0'], ['accepted', '\t ']]) {
@@ -268,4 +268,20 @@ test('--qualify refuses a body with no Definition of Done, a --map-file beside i
     r = call(['dod-tags', '--qualify', bad], section('- [ ] a — scope'));
     assert.ok(!r.ok && /--qualify/.test(r.err), `component "${bad}" refuses: ${r.err}`);
   }
+});
+
+// A checklist line with no tag, holding a CSI sequence and a bell, and the text a refusal prints of it.
+const RAW = '[ ] \u001b[31mred\u001b[0m\u0007 untagged';
+const FILTERED = ': [ ] red untagged';
+
+test('A Markdown refusal prints a store line with no control character.', () => {
+  r = call(['dod-tags'], section(`- ${RAW}`));
+  assert.ok(!r.ok && r.err.endsWith(`- ${FILTERED.slice(2)}`), JSON.stringify(r.err));
+  r = call(['dod-tags', '--map-file', mapFile(['01 \u0007#1 x'])], section('- [ ] x — 01'));
+  assert.ok(!r.ok && r.err.endsWith('pair: 01 #1 x'), JSON.stringify(r.err));
+});
+
+test('An --adf refusal prints a store line with no control character.', () => {
+  r = adf([], dod(p(RAW)));
+  assert.ok(!r.ok && r.err.endsWith(FILTERED), JSON.stringify(r.err));
 });
