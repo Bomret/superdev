@@ -137,7 +137,7 @@ _Avoid: "focused run" (the focused command is gone), "path run", "single-file ru
 skips it on a tree it already prepared whose every tracked change since is Markdown (ADR 0238).
 _Avoid: "setup command" (`/superdev:setup` owns "setup"), "install step" (the command can do more than install)_
 
-**Warrant**: the justification a piece of work carries. It scales rigor (which review gates run), and a dispatcher may weigh it when it picks a model for a dispatch. Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one.
+**Warrant**: the justification a piece of work carries. It scales rigor (which review gates run), and a dispatcher may weigh it in its **Dispatch sizing**. Derived from a slice's test-applicability and complexity, never a plan field. A `behavior` slice warrants more than a `mechanical` one.
 _Avoid: "priority", "estimate", "weight"_
 
 **Warranted cut**: a cut the simplicity lens recommends (through `simplicity-reviewer` or a slice's first review) the controller accepts because it honours the rules the repository documents for itself, by the rule `/superdev:review`'s warranted-cut concept states; the controller names each cut it declines with the rule it would break. A warranted cut joins the review's fix set as a Minor finding, in the full tier's per-slice loop, in scope review, and in ad-hoc review alike. Only the entry review gets the over-engineering pass, so a cut never starts the next cycle (ADR 0228). Distinct from **Warrant**, the justification that scales a piece of work's cost and rigor.
@@ -808,6 +808,9 @@ _Avoid: "sub-subagent", "helper" (unqualified), "worker"_
 
 **Dispatch prose**: the text a command sends to a subagent, as distinct from that subagent's own body. Both reach the model in one prompt, and the dispatch is the later, more specific instruction, so it wins a conflict between them. A behaviour contract stated in an agent body therefore also has to hold in every dispatch that reaches it (ADR 0035).
 _Avoid: "the prompt" (ambiguous between the two halves)_
+
+**Dispatch sizing**: the dispatcher's choice of the model and the effort one dispatch runs at, judged from the work it hands over. A choice left out takes the default the agent's definition states. `final-reviewer` is never sized below its default (ADR 0357, INV-0282, INV-0283).
+_Avoid: "tier" (the execution tier is `lite` or `full`), "model selection" (effort is half of it)_
 
 **Prompt prose**: the text a model loads as instructions: a skill, an agent body, a reference either one reads, a `docs/agents/` file, a `CLAUDE.md` or `AGENTS.md`. A README, an ADR, this glossary, and a knowledge-base page are human-facing docs. `/superdev:review`'s skip rules count prompt prose as code, so `simplicity-reviewer` reads a diff that changes it (ADR 0267). A repository whose glossary defines **Prompt concept** adds a form check. `final-reviewer` and `slice-reviewer` judge the form of governed prompt prose by the controlled-prose sections `references/prompt-prose-form.md` names. That is the **Prompt-prose form** lens (ADR 0269).
 
