@@ -7,7 +7,7 @@ Applies to the `document-step` agent (`${CLAUDE_PLUGIN_ROOT}/agents/document-ste
 Applies to every start. You bring the docs and the knowledge base into agreement with the code. The **`superdev:doc-writer`** does the work, or a `lite` run's fresh inline doc pass already did it (§3), and the fresh-context **`superdev:doc-reader`** reader-tests it. You scope, relay, and report, and you redo none of the writer's work.
 
 - **A live run**: a range `${CLAUDE_PLUGIN_ROOT}/references/scope-mode.md` finds to be a live superdev run. Every other start is **ad-hoc**, and an ad-hoc start writes no stage.
-- **`<run-root>`**: the **absolute** path to the live run's scope directory. The run's artifacts are `<run-root>/ledger.md`, `<run-root>/run.lock`, and `<run-root>/dod.md`.
+- **`<run-root>`**: the **absolute** path to the live run's scope directory. The run's artifacts are `<run-root>/ledger.md`, `<run-root>/run.lock`, and `<run-root>/dod.md`, plus `<run-root>/doc-notes.md`, which exists only when a run left notes.
 - **The scope's own commits**: `<range-base>..<branch>`, per `scope-mode.md`'s `## The scope's range base`.
 - **The staging path**: the **absolute** path `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" staging <scope>` prints, or `staging _adhoc` on an ad-hoc start, resolved before the dispatch. It names `.superdev/kb-pending/<scope>/` in the main working tree from any cwd.
 - **An open `docs` line**: a line `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` prints.
@@ -57,7 +57,7 @@ The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postur
 - a stage write
 - `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" step block --root <run-root>`
 
-**The skip.** Applies to a test-only scope, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths (ADR 0252). Skip §4, and take §5's report as that one line. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, goes on to **The fresh inline pass**.
+**The skip.** Applies to a test-only scope, after `.gitignore` below. List the changed paths with `git diff --name-only <range-base>..<branch>` in the scope checkout. Make no writer dispatch, no reader dispatch, and no staged page. Say in one line that the doc pass was skipped because the scope changes only test paths (ADR 0252). Skip §4, and take §5's report as **The skipped pass** states. Then run §8's stage write, which records the stage and clears the step as every pass does. Every other live run, an empty range and a run with a `docs`-tagged line included, goes on to **The fresh inline pass**.
 
 **The fresh inline pass.** Applies to every live run that is no test-only scope, after `.gitignore` below. Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" docs fresh --root <run-root> --branch <branch> --base <base-ref>`, `<base-ref>` exactly as §8's **The covered advance** defines it, and `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" dod-open --root <run-root> --tag docs` (ADR 0301, INV-0050).
 
@@ -70,11 +70,12 @@ The skill's entry takes the flags out of `$ARGUMENTS` and refuses the two postur
 - the two config file paths
 - the staging path
 - on a live run, every open `docs` line, verbatim, as targets the pass must make true
+- on a live run whose `<run-root>/doc-notes.md` exists, its absolute path, as places the pass must check (`${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md`'s `## Doc notes`)
 - on a live run, the scope checkout as its working directory
 - on a live run, the change type, the prefix of the ledger's `**Branch:**` line, and the scope anchor's store reference, for its commit messages (`${CLAUDE_PLUGIN_ROOT}/references/commit-messages.md`)
 - where the KB config carries `- **Hierarchy:** links`, that it stages each page's parent link as `references/doc-pass.md`'s knowledge-base pass states
 
-The writer commits its doc changes on the current branch, each message per `commit-messages.md`. A refused commit is reported with git's own output in §5's report. A denied writer's inline reconcile takes the same targets and commits the same way.
+The writer commits its doc changes on the current branch, each message per `commit-messages.md`. A refused commit is reported with git's own output in §5's report. A denied writer's inline reconcile takes the same targets and doc notes and commits the same way.
 
 **The knowledge-base pass.** Applies to a remote KB backend. The writer stages every page, and nothing in this command writes to the backend. `/superdev:publish-kb` sends the staged pages later.
 
@@ -112,7 +113,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 ## 5. Report
 
-**The skipped pass.** Applies to a test-only scope. The report is §3's one line and `Unread: not run — the scope changes only test paths`. Relay nothing else.
+**The skipped pass.** Applies to a test-only scope. The report is §3's one line, each line of `<run-root>/doc-notes.md` as a place left open where that file exists, and `Unread: not run — the scope changes only test paths`. Relay nothing else.
 
 **The Unread line.** Applies to every report that relays the reader: §5's relay, the unchained audit's report, and the `audit --chained` return. End it with the reader's `Unread:` line (`CONTEXT.md` → **Unread line**), whatever the finding list holds, an empty list included.
 
@@ -124,6 +125,7 @@ The writer commits its doc changes on the current branch, each message per `comm
 
 - the `AGENTS.md` files and docs updated, and the stale text removed
 - the corrections the range did not cause, in a list of their own
+- each doc note's outcome, where the dispatch handed the notes
 - each prescriptive text the code contradicts, naming `/superdev:plan`, and each comment that is right where the code is wrong
 - the KB pages written to `docs/kb/` or **staged**, and under which action, or that the KB pass was none or skipped
 - every outline entry the writer added to the KB config, with its reason

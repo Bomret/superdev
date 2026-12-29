@@ -26,6 +26,7 @@ Applies to every dispatch.
 - The path to `docs/agents/knowledge-base.md`: the backend (local `docs/kb/`, a remote backend such as Confluence, or none), its audience, its language, and its agreed outline.
 - The staging path: an absolute path, the one `scope.js staging <scope>` printed (`.superdev/kb-pending/<scope>/` in the main working tree). Where the knowledge-base config carries `- **Hierarchy:** links`, the staged pages carry the parent-link keys `references/doc-pass.md` states.
 - On a live scope run, the `docs` targets.
+- On a live scope run that left doc notes, the path of the notes file.
 - On a live scope run, the feature's change type and the scope anchor's store reference, for your commit messages.
 
 ## The `docs` targets
@@ -33,6 +34,12 @@ Applies to every dispatch.
 Applies to a dispatch that hands `docs` targets.
 
 Make every target true: write the `AGENTS.md` text it names where the hierarchy owns it, as `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` states in `## Pass 1 — in-repo docs`. Every target is part of the pass's work, never an option.
+
+## The doc notes
+
+Applies to a dispatch that hands the path of a notes file.
+
+Read the file and check every note as `${CLAUDE_PLUGIN_ROOT}/references/scope-findings.md` states in `## Doc notes`. The notes add places to the pass and narrow nothing else.
 
 ## The pass
 
@@ -100,6 +107,7 @@ Return:
 - the knowledge-base pages you wrote to `docs/kb/` or staged, and under which action, or that the knowledge-base pass was skipped or none;
 - every outline entry you added to `docs/agents/knowledge-base.md`, with the reason no existing topic fit, or that you added none;
 - per `docs` target, the file and section that now states it;
+- per doc note, its outcome;
 - the commit range, and any concerns;
 - the items `${CLAUDE_PLUGIN_ROOT}/references/doc-pass.md` directs into the report (`## Writing standard`, `## Pass 1 — in-repo docs`, `## Pass 2 — knowledge base`);
 - on a bootstrap dispatch, the `CONTEXT.md` candidates.
