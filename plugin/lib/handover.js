@@ -4,11 +4,12 @@
 // remote in one call (ADR 0354).
 //
 // The scope and integration branch take the push mode of `scope.js push`. An open slice branch is `slice/<scope>/<id>` of a
-// row not at `merged` that holds a commit of its own. One branch's failure keeps no other from being pushed. The
+// row not at `merged` that holds a commit of its own, and `push-record.js` says which remote tip its push may replace. One
+// branch's failure keeps no other from being pushed. The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
 // Outcomes: pushed, overwritten, refused, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
 // config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It
-// writes nothing to the run.
+// writes that record to the run root and nothing else.
 
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +21,7 @@ const { checkSliceId, readLines, getHeader, tableRowIndexes, splitRow } = requir
 const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_RE, leaseRejected, remoteRejection, statusLine, gitOwnText } = require('./push.js');
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
+const { knownTips, recordTips } = require('./push-record.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
 const SOME_PUSHED_EXIT = 5;
@@ -231,15 +233,32 @@ function hasOwnCommit(cwd, local, branches) {
   return own.status !== 0 || own.stdout.trim() !== '';
 }
 
-// One slice branch, as `[outcome, ...details]`.
-function handoverSlice(cwd, network, remote, name, local) {
+// One slice branch, as `[outcome, ...details]`: a fast-forward where the remote has no tip or one `local` is built on, a
+// push under a lease on a tip the record of `root` knows, and a refusal on any other (INV-0169).
+function handoverSlice(cwd, network, remote, root, name, local) {
   const ref = `refs/heads/${name}`;
   const { tip, failure } = remoteTip(cwd, network, remote, ref, MOVED);
   if (failure) return failure;
-  if (tip && !isAncestor(cwd, tip, local)) {
+  const known = knownTips(root, name);
+  const forward = !tip || isAncestor(cwd, tip, local);
+  if (!forward && !known.includes(tip)) {
     return ['refused', `the remote branch at ${tip} is no tip this machine pushed or built on, and holds commits the local branch does not:`, ...commitLines(cwd, `${local}..${tip}`, `${local}..${tip}`)];
   }
-  return pushOnce(cwd, network, remote, [], `${local}:${ref}`, 'pushed');
+  // Written before the push, so a push cut off with an unknown result leaves a record of what the remote may hold.
+  try {
+    recordTips(root, name, [...known, local]);
+  } catch (e) {
+    return ['push-failed', `the record of pushed tips cannot be written (${e.code || e.message}), so nothing was pushed`];
+  }
+  // The push names the commit judged and recorded: an implementer may move the branch meanwhile. A push of a commit takes no `-u`.
+  const refspec = `${local}:${ref}`;
+  const outcome = forward ? pushOnce(cwd, network, remote, [], refspec, 'pushed') : pushOnce(cwd, network, remote, [`--force-with-lease=${ref}:${tip}`], refspec, 'overwritten');
+  if (outcome[0] === 'pushed' || outcome[0] === 'overwritten') {
+    try {
+      recordTips(root, name, [local]);
+    } catch { /* the record written before the push already holds this tip */ }
+  }
+  return outcome;
 }
 
 function verbHandover(cwd, args) {
@@ -269,7 +288,7 @@ function verbHandover(cwd, args) {
     if (!local) return name === branch ? unusable || ['missing', 'no local branch of that name'] : null;
     if (id !== undefined) {
       if (!hasOwnCommit(cwd, local, [branch, integration])) return null;
-      return unusable || handoverSlice(cwd, network, remote, name, local);
+      return unusable || handoverSlice(cwd, network, remote, root, name, local);
     }
     return unusable || handoverBranch(cwd, network, remote, base, baseRef(base, remotes), name, local);
   };

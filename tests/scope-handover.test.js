@@ -520,7 +520,104 @@ test('#slice-not-covered: a merged slice, a slice with no commit of its own, a s
   assert.deepStrictEqual(git(['for-each-ref', '--format=%(refname:short)', 'refs/heads/slice'], f.origin), `slice/${SCOPE}/05`);
 });
 
-test('#slice-invalid-id: a slice id that forms no branch name of this scope reads invalid-name, and every other branch is still pushed.', () => {
+// A run whose slice 01 one handover pushed; `pushed` is that tip.
+function pushedSlice(f) {
+  slices(f, { '01': 'in-progress' });
+  const pushed = commitOn(f, SLICE, 'one.md', BRANCH);
+  handover(f);
+  assert.strictEqual(tip(f.origin, SLICE), pushed);
+  return pushed;
+}
+
+// Another machine adds a commit on top of the remote's `branch` and pushes it. Returns the new remote tip.
+function foreignOnTop(f, branch) {
+  const other = fs.mkdtempSync(path.join(os.tmpdir(), 'scope-handover-other-'));
+  made.push(other);
+  git(['clone', '-q', '-b', branch, f.origin, other], f.repo);
+  identify(other);
+  const foreign = commit(other, 'foreign.md', 'someone else\n', 'feat: another machine');
+  git(['push', '-q', 'origin', branch], other);
+  return foreign;
+}
+
+test('#slice-rewritten: a rebased slice branch replaces the tip this machine pushed, under a lease naming that tip.', () => {
+  const f = fixture();
+  const old = pushedSlice(f);
+  const log = path.join(f.copy, 'argv.log');
+  const env = gitShim(f, `if [ "$1" = push ]; then echo "$@" >> '${log}'; fi`);
+  const rewritten = commitOn(f, SLICE, 'rewritten.md', BRANCH);
+  const r = handover(f, { env });
+  assert.deepStrictEqual(r.lines, [...both, `overwritten ${SLICE}`], r.out + r.err);
+  assert.strictEqual(r.status, 0);
+  assert.strictEqual(tip(f.origin, SLICE), rewritten);
+  const argv = fs.readFileSync(log, 'utf8').trim().split('\n').pop().split(' ');
+  assert.ok(argv.includes(`--force-with-lease=refs/heads/${SLICE}:${old}`), argv.join(' '));
+});
+
+for (const fetched of [false, true]) {
+  test(`#slice-moved-elsewhere-${fetched ? 'fetched' : 'unfetched'}: a remote slice branch another machine moved is refused and keeps its commits${fetched ? ', also right after a plain git fetch here' : ''}.`, () => {
+    const f = fixture();
+    pushedSlice(f);
+    const foreign = foreignOnTop(f, SLICE);
+    commitOn(f, SLICE, 'rewritten.md', BRANCH);
+    if (fetched) {
+      git(['fetch', '-q', 'origin'], f.repo);
+      assert.strictEqual(git(['rev-parse', `refs/remotes/origin/${SLICE}`], f.repo), foreign, 'the tracking ref names the foreign tip');
+    }
+    const r = handover(f);
+    assert.deepStrictEqual(r.lines, [...both, `refused ${SLICE}`], r.out + r.err);
+    assert.strictEqual(r.status, 5);
+    assert.match(r.out, /feat: another machine/, 'lists the commit');
+    assert.doesNotMatch(r.out, /--force/, r.out);
+    assert.strictEqual(tip(f.origin, SLICE), foreign);
+  });
+}
+
+test('#slice-no-record: with no recorded tip a fast-forward is pushed, and any other remote tip is refused with its commits listed.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress', '02': 'in-progress' });
+  const second = `slice/${SCOPE}/02`;
+  // Both branches were pushed by hand, so no handover recorded them; then 01 gains a commit and 02 is rewritten.
+  for (const b of [SLICE, second]) {
+    commitOn(f, b, 'by-hand.md', BRANCH);
+    git(['push', '-q', 'origin', b], f.repo);
+  }
+  const kept = tip(f.origin, second);
+  const added = commitOn(f, SLICE, 'more.md');
+  commitOn(f, second, 'rewritten.md', BRANCH);
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `pushed ${SLICE}`, `refused ${second}`], r.out + r.err);
+  assert.match(r.out, /feat: by-hand\.md/, r.out);
+  assert.strictEqual(tip(f.origin, SLICE), added);
+  assert.strictEqual(tip(f.origin, second), kept);
+});
+
+test('#slice-moves-during-push: a slice branch its agent rewrites while it is pushed is still this machine\'s own at the next handover.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  const later = commitOn(f, SLICE, 'later.md', BRANCH);
+  const judged = commitOn(f, SLICE, 'judged.md', BRANCH);
+  const env = gitShim(f, `if [ "$1" = push ]; then case "$*" in *${SLICE}*) "$real" update-ref refs/heads/${SLICE} ${later};; esac; fi`);
+  const first = handover(f, { env });
+  assert.deepStrictEqual(first.lines, [...both, `pushed ${SLICE}`], first.out + first.err);
+  assert.strictEqual(tip(f.origin, SLICE), judged, 'the commit the handover judged landed');
+  const second = handover(f);
+  assert.deepStrictEqual(second.lines, [...both, `overwritten ${SLICE}`], second.out + second.err);
+  assert.strictEqual(tip(f.origin, SLICE), later);
+});
+
+test('#slice-record-unwritable: a record that cannot be written pushes no slice branch, and names the reason.', () => {
+  const f = fixture();
+  slices(f, { '01': 'in-progress' });
+  commitOn(f, SLICE, 'one.md', BRANCH);
+  fs.mkdirSync(path.join(f.root, 'pushed-tips.json'));
+  const r = handover(f);
+  assert.deepStrictEqual(r.lines, [...both, `push-failed ${SLICE}`], r.out + r.err);
+  assert.match(r.out, /the record of pushed tips cannot be written/, r.out);
+  assert.strictEqual(tip(f.origin, SLICE), null);
+});
+
+test('#slice-invalid-id:a slice id that forms no branch name of this scope reads invalid-name, and every other branch is still pushed.', () => {
   const f = fixture();
   slices(f, { 'a/b': 'in-progress', 'c:d': 'in-progress', '01': 'in-progress' });
   commitOn(f, `slice/${SCOPE}/a/b`, 'nested.md', BRANCH);
