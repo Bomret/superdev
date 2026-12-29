@@ -6,7 +6,7 @@
 // `slice-merge.js` judges each branch against one commit: the scope branch the remote holds, read live. Where the remote has no such
 // branch, that commit is the local scope branch once the remote's base contains it. With no remote it is the local scope branch.
 // Every branch is judged before the first is deleted, so a local read a signal ended refuses with nothing deleted. All network calls
-// share one bound. The verb prints one line per branch: `<merged|unmerged> <local|remote> <branch> <tip>`, or a deleted one's line
+// share one bound. A remote branch it deleted is noted in the record of pushed tips. The verb prints one line per branch: `<merged|unmerged> <local|remote> <branch> <tip>`, or a deleted one's line
 // in the words of `branch-delete.js`.
 
 const path = require('path');

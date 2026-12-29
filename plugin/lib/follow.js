@@ -7,7 +7,8 @@
 // at a later published stage, and this machine has no work of its own. `diverged`: this machine has work the remote lacks
 // beside the news. `over`: the published run is `shipped` or `closed`. `unknown`: the remote, git, or the published state gave
 // no answer. The indented lines name the stages, the local work, and the remote's branches. An anchor with no published state
-// prints nothing. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing else would end.
+// prints nothing. On a run published `shipped`, a local tip the remote base holds by content is no work of this machine, and an
+// unanswered read of that base is `unknown`. Every call on a run whose own stage is `shipped` removes its pending fetch, which nothing else would end.
 //
 // `--apply` acts on `behind` and on `over shipped` and prints `followed <stage>` with the path the old ledger is kept at. It
 // prints `held` and changes nothing while another live session holds the run lock. The adopted ledger is written after the kept

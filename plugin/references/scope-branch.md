@@ -14,8 +14,8 @@ branch.
 **`scope.js contained` carries the test.** Applies to every containment question. Run `node
 "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" contained <base> <branch>`. It runs the tree comparison, then asks whether
 base's history took the branch's patch (ADR 0082) and whether a commit base gained holds the branch (ADR 0248). A
-not-contained answer against a local base refetches `<base>` from the remote and retests against what the fetch
-brought, the second pass (ADR 0065).
+not-contained answer against a local base refetches `<base>` from the remote and retests against the commit the
+remote's branch of that name names, the second pass (ADR 0065). A tag of that name answers for nothing there.
 
 - `--remote <remote>` names the remote. Without it the verb reads the `Remote:` value of
   `docs/agents/code-management.md` at the repository's top level, from any directory of it.
@@ -75,8 +75,8 @@ mirrors the test in JavaScript and reaches it only for a scope it would otherwis
 read a signal ended, its `--write-tree` probe or any read of a tier, leaves the scope and its branch standing.
 
 **What the test writes.** Applies to every run of the verb. The test writes tree objects into the object database. The
-verb changes no ref, index, working tree, ledger, or trace. The refetch writes `FETCH_HEAD` and fetched objects, and
-moves no remote-tracking ref.
+verb changes no ref, index, working tree, ledger, or trace. The refetch of a base commit this repository lacks writes
+`FETCH_HEAD` and fetched objects, and moves no remote-tracking ref.
 
 ## Cutting the scope branch
 
@@ -174,9 +174,11 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" push --root <run-root> --remote <r
 `<remote>` is the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config remote` prints, and `<base>` the value `node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" config base` prints, `absent` reading as
 `main`. **`<remote>` `absent`** → skip the push, say once that the branch stays local, and name no default remote.
 
-**The push mode.** Applies to the verb's decision. It reads the branch from the ledger's `**Branch:**` line, fetches
-the remote branch, and decides the **push mode** (`CONTEXT.md`) from the remote tip it fetched:
+**The push mode.** Applies to the verb's decision. It reads the branch from the ledger's `**Branch:**` line, reads
+the remote branch live, and decides the **push mode** (`CONTEXT.md`) from the remote tip it read. `<base>` is judged
+as the branch of that name, never a tag:
 
+- **A branch the remote held and holds no more**, one this machine did not delete → no push. It prints `remote-gone`.
 - **No remote branch, or a remote tip that is an ancestor of the local tip** → a plain push with an upstream set. It
   prints `pushed`.
 - **A remote tip that `## Containment` proves contained in `<base>`** → a push through `--force-with-lease` naming
@@ -189,7 +191,9 @@ the remote branch, and decides the **push mode** (`CONTEXT.md`) from the remote 
 **Undecided outcomes.** Applies to every case the verb cannot decide. It pushes nothing and prints one of:
 `unreachable` and `credential-rejected` (a failed fetch, the containment refetch of `<base>` included, read under the
 C locale), `timed-out` (a git call its own bound ended, the refetch included; the line names the bound in milliseconds
-and its key, `code-host.pushTimeoutMs`), or `push-failed` (the remote rejected the push, a moved lease included).
+and its key, `code-host.pushTimeoutMs`), `push-failed` (the remote rejected the push, a moved lease included, a remote
+branch moved while it was read, or the remote has no branch `<base>` to judge its tip against), or `refused` with
+`local <verb> no verdict` (a signal ended a local read).
 
 - The verb exits 0 on `pushed` and `overwritten`, 3 on every outcome that pushed nothing, and 1 on a usage refusal.
 - A `**Branch:**` line naming `<base>` is a usage refusal, so the verb never pushes base.
@@ -213,6 +217,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/scope.js" handover --root <run-root> --base 
 
 - The verb finds the remote and the branches itself: the scope branch, the integration branch, and every open slice
   branch. It prints one outcome line per branch, or one `nothing` or `skipped` line.
+- A branch the remote held and holds no more reads `remote-gone` and is not pushed, unless this machine deleted it:
+  another machine may have landed or deleted it.
 - After the pushes, the verb deletes the remote branch of each landed slice whose merge a tip it pushed holds
   (INV-0204). It prints `deleted`, `kept`, or `delete-failed` for each.
 - After a timeout or an unreachable remote, the verb answers each later call of the step with `skipped`, until the
@@ -308,9 +314,10 @@ slice branch or slicetree is left. Where its row is not `merged` or records no r
 status with it.
 
 - **`<range-base>`** → per `scope-mode.md`'s `## The scope's range base`, judged against the remote's base. Run
-  `GIT_TERMINAL_PROMPT=0 git fetch <remote> <base>`, and hand the commit `git rev-parse FETCH_HEAD` prints as `--base`.
-  A local `<base>` older than this run can put an earlier run of the same scope name into the range. With no `<remote>`
-  or a failed fetch, hand the local `<base>`.
+  `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote>
+  refs/heads/<base>`, and hand the commit the first call printed as `--base`. A local `<base>` older than this run can
+  put an earlier run of the same scope name into the range. With no `<remote>`, no printed commit, or a failed call,
+  hand the local `<base>`.
 - **A refusal of the verb** → stop as `implement-full.md`'s **Rebuild it** states.
 
 **A started slice.** Applies to a row at `todo` whose slice did not land and that the run started, by the test of its
@@ -318,7 +325,7 @@ tier below. The run started it after its last publish, so move the row to `in-pr
 in-progress --root <run-root>`, and the store status with it. Then the playbook's own resume continues it.
 
 - **At the full tier** a slice was started where the local branch `slice/<scope>/<id>` exists and
-  `<run-root>/pushed-tips.json` names it, the record of the slice branches this run pushed or fetched.
+  `<run-root>/pushed-tips.json` names it, the record of the slice branches this run pushed, set out to push, or fetched.
   `implement-full-resume.md`'s **An unfinished slice with no log** continues it.
 - **At the lite tier** a slice was started where `<range-base>..<branch>` holds a commit of the slice.
   `implement-lite.md`'s `## Resume` continues it.
@@ -377,10 +384,10 @@ scope branch no longer holds the base tip (`review-scope-mode.md`'s **The moved 
      is unfinished, and a slice is `in-progress` → skip the whole base step, name the skip in the report, and leave
      the work to the playbook's `## Resume`. The next invocation brings the base in. At the full tier any dirty
      scopetree stops.
-2. **Fetch the remote base.** Run `GIT_TERMINAL_PROMPT=0 git fetch <remote> <base>` through the Bash tool with its
-   `timeout` set to 120000 ms. Capture `<tip>` at once with `git rev-parse FETCH_HEAD`, because step 3 overwrites
-   `FETCH_HEAD`. A fetch the timeout killed carries no verdict and counts as failed. `<remote>` `absent` → take
-   **A base that cannot be fetched is a degraded pass**.
+2. **Fetch the remote base.** Run `GIT_TERMINAL_PROMPT=0 git ls-remote <remote> refs/heads/<base>`, whose printed
+   commit is `<tip>`, then `GIT_TERMINAL_PROMPT=0 git fetch <remote> refs/heads/<base>`, each through the Bash tool with
+   its `timeout` set to 120000 ms. A call the timeout killed carries no verdict and counts as failed, as does a listing
+   that prints no commit. `<remote>` `absent` → take **A base that cannot be fetched is a degraded pass**.
 3. **Fast-forward the local `<base>` ref, and nothing more.** Run `git fetch . <tip>:refs/heads/<base>`. This is the
    only local-git write to `<base>` superdev makes: it moves a ref, writes no commit, and touches no working tree.
    - Git refuses it when `<base>` is checked out in any worktree, or when the update is not a fast-forward (verified

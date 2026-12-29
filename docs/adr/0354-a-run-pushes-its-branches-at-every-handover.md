@@ -6,7 +6,8 @@
 push nothing. [ADR 0353](0353-a-run-hands-over-through-its-anchor-and-its-branch.md), whose one branch becomes every
 branch the run has open. [ADR 0299](0299-ship-merges-only-a-covered-tip.md), whose covered-tip gate the merge verb
 judges too. [ADR 0288](0288-abandon-is-an-operator-command-over-a-local-teardown-verb.md), whose inventory lists the
-remote slice and integration branches.
+remote slice and integration branches. [ADR 0065](0065-containment-refetches-the-base-before-it-answers-not-contained.md),
+whose retest reads the commit the remote's base branch names instead of `FETCH_HEAD`, which a parallel fetch can replace.
 
 **Context.** The scope branch reaches the remote when a plan ends and when the pull request opens. Every commit in
 between exists on one machine. A run adopted elsewhere reads slices as merged whose commits the remote does not hold,
@@ -18,8 +19,9 @@ and stops.
    a review or document step ends or stops. It covers the scope branch, every open slice branch, and the integration branch. Submit-pr and ship keep
    their own pushes, and no other agent pushes.
 2. The push goes to the scope branch also while its pull request is open. `scope.js merge` refuses an uncovered tip.
-3. A slice branch is pushed under a lease on the tip this machine last pushed, or fetched and then built on, a
-   record superdev keeps itself. A fetch alone makes no tip known. A fetch the operator or a tool runs moves the remote-tracking ref, so that ref proves nothing about what this
+3. A slice branch is pushed under a lease on a tip this machine pushed or set out to push, or fetched and then built
+   on, a record superdev keeps itself. The local tip is recorded before the first network call, so a tip the operator
+   pushes by hand after a failed handover stays this machine's own. A fetch alone makes no tip known. A fetch the operator or a tool runs moves the remote-tracking ref, so that ref proves nothing about what this
    machine has seen.
 4. All branches of one handover share one time bound. After a timeout or an unreachable remote, the step pushes once
    more at its end and not before.
@@ -27,6 +29,9 @@ and stops.
    conductor commits and pushes nothing.
 6. A resume takes the merged slices from the branch where the published rows are older. A machine with an older local
    record follows the remote when it holds no work of its own, and stops otherwise.
+   On a run shipped elsewhere, a local tip the remote base holds by content counts as no work of its own, because a
+   push by hand or by ship records nothing. A branch the remote held and holds no more is not put back unless this
+   machine deleted it.
 7. A slice's remote branch is deleted once the remote holds its merge. Abandon deletes an unmerged one under its one
    confirm, because a later run of the same scope name would take it for its own started work.
 

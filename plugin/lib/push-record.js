@@ -5,7 +5,7 @@
 // `<run-root>/pushed-tips.json` is one JSON object: a slice branch's name to the list of full commit ids known for it, the
 // tips a push may replace. A confirmed push leaves the pushed tip alone. A push whose result is not known leaves the tip it
 // tried, and the remote tip it was built on, beside the tips known before, so whichever of them the remote holds afterwards
-// is known. The list therefore does not prove that the remote ever held a tip. The key `confirmed` does: it maps each branch
+// is known. A handover records a slice's local tip before its first network call, for a push the operator makes by hand. The list therefore does not prove that the remote ever held a tip. The key `confirmed` does: it maps each branch
 // to the last tip a push of this machine or a fetch confirmed on the remote. The key `deleted` lists the branches this machine
 // deleted on the remote since, so a confirmed tip whose branch is gone and not listed there was deleted elsewhere. The file is
 // no git ref, so no fetch changes it.

@@ -1,7 +1,8 @@
 'use strict';
 
 // push.js: the `push` verb, which puts a run's scope branch on the remote in the push mode the remote tip decides (ADR 0167, INV-0169).
-// A push that landed is noted in the run's record of pushed tips (`push-record.js`).
+// A push that landed is noted in the run's record of pushed tips (`push-record.js`). A branch the record says the remote held,
+// and that it holds no more, is not put back.
 
 const { gitSpawn, localRead, resolveCommit } = require('./git-spawn.js');
 const { answered, gitOwnText, boundedNetwork, readRemoteTip, baseRef } = require('./remote-ref.js');

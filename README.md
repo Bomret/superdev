@@ -238,6 +238,9 @@ hand. After a timeout or an unreachable remote, superdev waits until the step en
 `code-host.pushTimeoutMs` in `.superdev/info.json` sets the time that all pushes at one point share, 60 seconds by
 default.
 
+superdev does not put back a branch that was deleted on the remote by another machine or by hand. The report names it
+as `remote-gone`. To restore it, run the `git push` command of the report.
+
 **To continue a run on another machine:**
 
 1. Stop the run on the first machine, and let the step end. The stop commits the unfinished changes, pushes the branches,
