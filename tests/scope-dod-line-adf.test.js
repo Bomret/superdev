@@ -8,7 +8,9 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { call } = require('./scope-setup');
+const { execFileSync } = require('node:child_process');
+const { spawnDecided } = require('./spawn-verdict');
+const { call, scopePath } = require('./scope-setup');
 
 const fileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'dod-line-adf-'));
 after(() => fs.rmSync(fileDir, { recursive: true, force: true }));
@@ -177,5 +179,26 @@ test('dod-line --adf without --checkout is refused, as are a --checkout that nam
   ]) {
     const r = call(['dod-line', ...argv, ...args], stdin);
     assert.ok(!r.ok && r.out === '' && message.test(r.err), `${argv.join(' ')}: ${r.err || r.out}`);
+  }
+});
+
+test('Run from a temporary directory, a note with a path of the checkout or the home directory is written with the placeholder.', () => {
+  // Spelled through the temporary directory as the system names it, which may be a symlink.
+  const repo = fs.mkdtempSync(path.join(fileDir, 'repo-'));
+  execFileSync('git', ['init', '-q', repo]);
+  const home = fs.mkdtempSync(path.join(fileDir, 'home-'));
+  const elsewhere = fs.mkdtempSync(path.join(fileDir, 'call-'));
+  for (const spelled of [repo, fs.realpathSync(repo)]) {
+    const note = `${path.join(spelled, 'a.js')} and ${path.join(home, 'x.log')}`;
+    const res = spawnDecided(process.execPath, [scopePath, 'dod-line', '--adf', '--checkout', repo, '--match-file', writeFile('w'), '--verdict', 'met', '--note-file', writeFile(note)], {
+      cwd: elsewhere,
+      env: { ...process.env, HOME: home, USERPROFILE: home },
+      input: JSON.stringify(dod(p('[ ] w'))),
+      encoding: 'utf8',
+    }, 'scope.js dod-line --adf');
+    assert.strictEqual(res.status, 0, res.stderr);
+    const written = JSON.parse(res.stdout).content[1].content[1].text;
+    assert.strictEqual(written, ` — met: ${path.join('[checkout]', 'a.js')} and ${path.join('[home]', 'x.log')}`);
+    assert.strictEqual(res.stderr, 'dod-line: met: w\n');
   }
 });
