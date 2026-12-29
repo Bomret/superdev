@@ -69,6 +69,16 @@ test('A dod.md line with no anchor line, an ambiguous pair, and a line judged on
   ]);
 });
 
+test('Judged anchor lines that duplicate each other are named where the only dod.md line of their text pairs elsewhere.', () => {
+  for (const [tag, twin, flags] of [[' — 01', ' — 02', []], [' — scope', '', ['--component', 'web']]]) {
+    const anchor = body(`- [ ] A${tag}`, `- [x] A${twin} — met: y`, `- [x] A${twin} — met: y`);
+    const r = sync(anchor, [`- [x] A${tag} — met: x`], ...flags);
+    assert.strictEqual(r.status, 0, r.stderr);
+    const line = `dod-sync: judged on the anchor alone\t${twin ? '02' : '-'}\tA\n`;
+    assert.strictEqual(r.stderr, line + line);
+  }
+});
+
 test('A second call on the first call\'s output, and a box that differs over one verdict, exit 3 with nothing on stdout.', () => {
   const dod = ['- [x] one — 01 — met: a', '- [ ] two — 02'];
   const first = sync(body('- [ ] one — 01', '- [ ] two — 02'), dod);

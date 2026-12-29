@@ -52,7 +52,7 @@ function prepareDodSync(args) {
     const paired = new Set(partner.values());
     for (const d of dod) if (!paired.has(d)) report(ambiguous.has(d) ? 'ambiguous' : 'no anchor line', d);
     const textOf = (c) => c.key.split('\u0000')[0];
-    const dodTexts = new Set(dod.map(textOf));
+    const ambiguousTexts = new Set(dod.filter((d) => ambiguous.has(d)).map(textOf));
     const refsOf = (c) => c.tag.split(/,\s*/).filter((t) => /\d/.test(t));
     const ownRefs = new Set(dod.flatMap(refsOf));
     // Another repository's line on a shared anchor: a qualifier plainTag left, or slice refs none of which dod.md carries.
@@ -60,8 +60,8 @@ function prepareDodSync(args) {
       && (QUALIFIED_TAG_RE.test(c.tag) || (refsOf(c).length > 0 && !refsOf(c).some((r) => ownRefs.has(r))));
     for (const a of anchor) {
       const d = partner.get(a);
-      // An ambiguous line whose text dod.md holds is already named there.
-      const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && dodTexts.has(textOf(a)));
+      // An ambiguous line whose text an ambiguous dod.md line holds is named by that line's report.
+      const alone = d ? d.verdict === 'none' : !(ambiguous.has(a) && ambiguousTexts.has(textOf(a)));
       if (alone && a.verdict !== 'none' && !foreign(a)) report('judged on the anchor alone', a);
     }
     let written = false;
