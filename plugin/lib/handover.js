@@ -8,8 +8,10 @@
 // branch's failure keeps no other from being pushed. The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
 // Outcomes: pushed, overwritten, refused, missing, invalid-name, no-verdict, timed-out, not-attempted, no-remote-value,
-// config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It
-// writes that record to the run root and nothing else.
+// config-unreadable, unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. After a
+// timeout or an unreachable remote, the later calls of the same step print `skipped <reason>` and start no network call,
+// until its `--final` call tries once more (`handover-skip.js`). The verb writes those two records to the run root and
+// nothing else.
 
 const fs = require('fs');
 const path = require('path');
@@ -22,6 +24,7 @@ const { parseArgs, gitCall, shownRemote, boundEnded, pushTimeoutMs, CREDENTIAL_R
 const { judgeContainment } = require('./containment.js');
 const { printable } = require('./printable.js');
 const { knownTips, recordTips } = require('./push-record.js');
+const { skipped, recordSkip, clearSkip } = require('./handover-skip.js');
 
 // Every branch pushed (or nothing to push) exits 0. A usage refusal exits 1.
 const SOME_PUSHED_EXIT = 5;
@@ -266,7 +269,8 @@ function handoverSlice(cwd, network, remote, root, name, local) {
 const shellWord = (name) => (/^[\w./-]+$/.test(name) ? name : `'${name.replace(/'/g, `'\\''`)}'`);
 
 function verbHandover(cwd, args) {
-  const { root, remote: given, base } = parseArgs(args, 'handover', ['--root', '--base']);
+  const final = args.includes('--final');
+  const { root, remote: given, base } = parseArgs(args.filter((a) => a !== '--final'), 'handover', ['--root', '--base']);
   const ledger = readLines(root);
   // A shipped or closed run's branches were deleted or are about to be, so a push would recreate one.
   const stage = getHeader(ledger, 'Stage');
@@ -277,6 +281,13 @@ function verbHandover(cwd, args) {
   // Compared in lower case, because a case-insensitive file system resolves `Main` to `main`.
   if (branchName(branch, remotes).toLowerCase() === branchName(base, remotes).toLowerCase()) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
+  // Cleared before the try, so a `--final` call that is itself cut off leaves the next step no record.
+  if (final) clearSkip(root);
+  else if (skipped(root)) {
+    console.log('skipped the remote was unreachable or timed out earlier in this step; the step\'s last handover tries again');
+    process.exitCode = NONE_PUSHED_EXIT;
+    return;
+  }
   const scope = path.basename(path.resolve(cwd, root));
   const integration = `integration/${scope}`;
   const { remote, unusable } = namedRemote(cwd, given, remotes);
@@ -313,6 +324,7 @@ function verbHandover(cwd, args) {
     total++;
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
+    if (!final && (word === 'timed-out' || word === 'unreachable')) recordSkip(root);
     if (word === 'pushed' || word === 'overwritten') done++;
     // Only a configured remote's name is shown: any other value may be a URL holding a token. An invalid name goes into no command.
     else if (word !== 'invalid-name') console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${shellWord(name)}`);
