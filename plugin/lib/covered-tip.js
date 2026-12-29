@@ -120,7 +120,8 @@ function record(root, commit) {
   });
 }
 
-// `covered set`: records `--tip`, which must be the branch tip or an ancestor of it, or the branch tip, as a full commit.
+// `covered set`: records `--tip`, or the branch tip without it, as a full commit. A `--tip` must be the branch tip or an
+// ancestor of it.
 // The branch resolves through `refs/heads/<branch>`, as `covered check` reads it.
 // Returns the recorded commit, or null when the ledger already held that exact record and nothing was written.
 function verbCoveredSet(cwd, root, branch, tip) {
