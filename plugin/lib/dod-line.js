@@ -410,5 +410,5 @@ const DOD_EMPTY_NOTE_RE = new RegExp(` — ${DOD_NOTE_VERDICT_RE}: \\s*$`);
 
 module.exports = {
   verbDodLine, prepareDodLine, parseDodLineReadings, dodLineHasNote, collapseWhitespace, dodSectionRange, dodCriterionLines, readOptionFile,
-  plainTag, renderJudgedLine, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, QUALIFIED_TAG_RE,
+  plainTag, renderJudgedLine, shown, judgeAdfLine, ADF_DOD_HEADING_RE, DOD_LINE_RE, DOD_NO_NOTE_TAG_RE, DOD_EMPTY_NOTE_RE, QUALIFIED_TAG_RE,
 };

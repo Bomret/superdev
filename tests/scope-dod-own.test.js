@@ -92,3 +92,8 @@ test('A component holding spaces reads to the end of its slices-file line.', () 
   assert.ok(r.ok, 'a spaced component passes: ' + (r.err || ''));
   assert.strictEqual(r.out, printed('- [ ] it serves — API-1', '- [ ] it holds — scope (Billing API)', '- [ ] Reachable: x — scope (Billing API)', '- [ ] Release risk: none — API-1'));
 });
+
+test('A refusal prints a store line with no control character.', () => {
+  r = own(anchor('- [ ] \u001b[31mnobody\u001b[0m\u0007 owns me', API_REACH, API_RISK, WEB_REACH, WEB_RISK));
+  assert.ok(!r.ok && r.err.includes('untagged line: - [ ] nobody owns me — fix: '), JSON.stringify(r.err));
+});
