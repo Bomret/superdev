@@ -11,10 +11,11 @@ const { printable } = require('./printable.js');
 const { listWorktrees } = require('./git-spawn.js');
 const { normalize } = require('./scope-checkout.js');
 const { runTrees, inspect, shown } = require('./wip.js');
-const { answered, localTip, sharedBound } = require('./handover.js');
+const { ancestor } = require('./slice-merge.js');
+const { answered, localTip, sharedBound, networkFailure } = require('./handover.js');
 const { listed, listRun, runBranches, fetchTips } = require('./fetch-run.js');
 const { localSlices } = require('./slice-branches.js');
-const { knownTips } = require('./push-record.js');
+const { knownTips, confirmedTip } = require('./push-record.js');
 const { hasRunState, readPublished } = require('./run-state.js');
 
 const STOP_EXIT = 3;
@@ -50,9 +51,11 @@ function compare(cwd, root, remote, ledger, published) {
   const { branch } = published;
   const network = sharedBound(cwd);
   const listing = listRun(network, remote, scope, branch);
+  if (listing === null || listing.status !== 0) fail(networkFailure(cwd, listing).join(' '));
   const onRemote = listed(listing.stdout);
   const { wanted } = runBranches(cwd, onRemote, scope, branch, new Set([...rowIds(ledger), ...rowIds(published.lines)]));
-  fetchTips(cwd, network, remote, onRemote, wanted);
+  const unfetched = fetchTips(cwd, network, remote, onRemote, wanted);
+  if (unfetched) fail([unfetched.word, unfetched.name, unfetched.detail].filter(Boolean).join(' '));
 
   const local = [branch, `integration/${scope}`].map((name) => ({ name, tip: localTip(cwd, name) })).filter((b) => b.tip).concat(localSlices(cwd, scope));
   const localTips = local.map((b) => b.tip);
@@ -63,7 +66,15 @@ function compare(cwd, root, remote, ledger, published) {
   if (!later && !news.length) return { word: 'current', details: [] };
 
   const remoteTips = wanted.map((name) => onRemote.get(name));
-  const own = local.filter((b) => !heldBy(cwd, b.tip, remoteTips)).map((b) => `local ${printable(b.name)} ${b.tip}`);
+  const shipped = published.stage === 'shipped';
+  // Whether following loses no commit of the local branch: the remote holds it, or held it by a push or fetch of this machine
+  // where it may be gone since. That is a slice branch rewritten elsewhere, and any branch of a shipped run.
+  const safe = (b) => {
+    if (heldBy(cwd, b.tip, remoteTips)) return true;
+    const confirmed = shipped || b.name.startsWith(`slice/${scope}/`) ? confirmedTip(root, b.name) : null;
+    return confirmed !== null && ancestor(cwd, b.tip, confirmed) === true;
+  };
+  const own = local.filter((b) => !safe(b)).map((b) => `local ${printable(b.name)} ${b.tip}`);
   const work = [...own, ...holdingTrees(cwd, root, local.map((b) => b.name)).flatMap(treeWork)];
   const details = [
     ...(stage === published.stage ? [] : [`stage ${stage} here, ${published.stage} published`]),
@@ -72,7 +83,36 @@ function compare(cwd, root, remote, ledger, published) {
   ];
   // A later stage here is a record the remote lacks, as a commit of its own is.
   const ownStage = stage !== published.stage && !later;
-  return { word: work.length || ownStage ? 'diverged' : 'behind', stage: published.stage, details };
+  return { word: work.length || ownStage ? 'diverged' : shipped ? 'over' : 'behind', stage: published.stage, details };
+}
+
+// The verdict on the run as `{ word, stage?, details, published? }`. A published state that cannot be read, and every answer
+// the remote or git did not give, reads `unknown` (INV-0009).
+function judge(cwd, root, remote, ledger, body) {
+  const unknown = (reason) => ({ word: 'unknown', stage: printable(reason), details: [] });
+  let published;
+  try {
+    published = readPublished(root, body);
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return unknown(`the published state cannot be read: ${e.message}`);
+  }
+  const stage = getHeader(ledger, 'Stage');
+  if (stage === 'closed') return { word: 'current', details: [] };
+  if (published.stage === 'closed') return { word: 'over', stage: 'closed', details: [`stage ${stage} here, closed published`] };
+  // A shipped run's branches are deleted or about to be, so they say nothing about it.
+  if (stage === 'shipped') return { word: 'current', details: [] };
+  try {
+    return { ...compare(cwd, root, remote, ledger, published), published };
+  } catch (e) {
+    if (!e.isRefusal) throw e;
+    return unknown(e.message);
+  }
+}
+
+function show({ word, stage, details }) {
+  console.log([[word, stage].filter(Boolean).join(' '), ...details.map((l) => `  ${l}`)].join('\n'));
+  if (word !== 'current' && word !== 'unknown') process.exitCode = STOP_EXIT;
 }
 
 function verbFollow(cwd, args, body) {
@@ -82,9 +122,7 @@ function verbFollow(cwd, args, body) {
   if (!SLUG_RE.test(path.basename(root))) fail(`follow: the run root's name "${printable(path.basename(root))}" is no scope name`);
   const ledger = readLines(root);
   if (!hasRunState(body)) return;
-  const verdict = compare(cwd, root, remote, ledger, readPublished(root, body));
-  console.log([[verdict.word, verdict.stage].filter(Boolean).join(' '), ...verdict.details.map((l) => `  ${l}`)].join('\n'));
-  if (verdict.word !== 'current') process.exitCode = STOP_EXIT;
+  show(judge(cwd, root, remote, ledger, body));
 }
 
 module.exports = { verbFollow };

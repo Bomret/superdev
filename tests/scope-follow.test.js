@@ -14,6 +14,7 @@ const { spawnSync, execFileSync } = require('node:child_process');
 const { scopePath } = require('./scope-setup');
 const { copyFixture, templateOnce } = require('./fixture-git');
 const { spawnDecided } = require('./spawn-verdict');
+const { fakeGit } = require('./fake-git');
 
 const SCOPE = 'move-me';
 const BRANCH = `feat/${SCOPE}`;
@@ -174,6 +175,109 @@ test('A local stage later than the published one is not behind: current on equal
   const more = follow(f, land(f));
   assert.deepStrictEqual([more.status, more.lines], [3, ['diverged implementing', '  stage merged here, implementing published', `  remote ${BRANCH} ${tip(f.b, BRANCH)}`]], more.err);
 });
+
+// B amends slice 02's commit and puts it on the remote in place of the one A pushed.
+function rewrite(f) {
+  git(['checkout', '-q', S2], f.b);
+  git(['commit', '-q', '--amend', '-m', 'feat: reworded'], f.b);
+  git(['checkout', '-q', 'main'], f.b);
+  handover(f.b);
+  return publish(f.b);
+}
+
+test('A slice branch rewritten elsewhere is behind when this machine\'s push of its tip was confirmed.', () => {
+  const f = fixture();
+  const r = follow(f, rewrite(f));
+  assert.deepStrictEqual([r.status, r.lines], [3, ['behind implementing', `  remote ${S2} ${tip(f.b, S2)}`]], r.err);
+});
+
+test('A slice branch rewritten elsewhere is work of its own when this machine only tried to push its tip.', () => {
+  const f = fixture();
+  const file = path.join(f.root, 'pushed-tips.json');
+  // What a push that was cut off leaves: the tip among the known ones, and no confirmation.
+  fs.writeFileSync(file, JSON.stringify({ [S2]: JSON.parse(fs.readFileSync(file, 'utf8'))[S2] }));
+  const r = follow(f, rewrite(f));
+  assert.deepStrictEqual([r.status, r.lines[0], r.lines[1]], [3, 'diverged implementing', `  local ${S2} ${tip(f.a, S2)}`], r.err);
+});
+
+test('A stage finished elsewhere without a commit is behind.', () => {
+  const f = fixture();
+  run(f.b, ['stage', 'set', 'merged']);
+  run(f.b, ['stage', 'set', 'reviewed']);
+  const r = follow(f, publish(f.b));
+  assert.deepStrictEqual([r.status, r.lines], [3, ['behind reviewed', '  stage implementing here, reviewed published']], r.err);
+});
+
+test('A run shipped or closed elsewhere is over, also where the host deleted its branch.', () => {
+  const f = fixture();
+  land(f, { stage: ['merged', 'shipped'] });
+  git(['push', '-q', 'origin', '--delete', BRANCH], f.b);
+  const shipped = follow(f, publish(f.b));
+  assert.deepStrictEqual([shipped.status, shipped.lines], [3, ['over shipped', '  stage implementing here, shipped published']], shipped.err);
+  fs.writeFileSync(path.join(rootOf(f.b), 'ledger.md'), fs.readFileSync(path.join(rootOf(f.b), 'ledger.md'), 'utf8').replace('shipped', 'closed'));
+  const before = state(f);
+  for (const args of [[], ['--apply']]) {
+    const closed = follow(f, publish(f.b), args);
+    assert.deepStrictEqual([closed.status, closed.lines], [3, ['over closed', '  stage implementing here, closed published']], closed.err);
+  }
+  assert.deepStrictEqual(state(f), before);
+});
+
+test('A run shipped elsewhere is diverged while this machine holds a commit it never pushed.', () => {
+  const f = fixture();
+  const sha = commit(f.scopetree, 'own.md');
+  land(f, { stage: ['merged', 'shipped'] });
+  const r = follow(f, publish(f.b));
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged shipped'], r.err);
+  assert.ok(r.lines.includes(`  local ${BRANCH} ${sha}`), r.out);
+});
+
+test('A local run at shipped is current, whatever earlier state is published.', () => {
+  const f = fixture();
+  const body = land(f, { stage: ['merged'] });
+  run(f.a, ['stage', 'set', 'shipped']);
+  const r = follow(f, body);
+  assert.deepStrictEqual([r.status, r.lines], [0, ['current']], r.err);
+});
+
+test('An anchor with no published state prints nothing, and one shown only inside a fence is none.', () => {
+  const f = fixture();
+  for (const body of ['', `${DOD()}\n`, `\`\`\`\n${publish(f.b)}\n\`\`\`\n`]) {
+    const r = follow(f, body, ['--apply'], { remote: 'nowhere' });
+    assert.deepStrictEqual([r.status, r.out, r.err], [0, '', '']);
+  }
+});
+
+test('A remote that does not answer and a published state that cannot be read are unknown, change nothing, and let the run go on.', () => {
+  const f = fixture();
+  const body = land(f, { stage: ['merged'] });
+  const before = state(f);
+  git(['remote', 'set-url', 'origin', path.join(f.copy, 'gone')], f.a);
+  const away = follow(f, body, ['--apply']);
+  assert.deepStrictEqual([away.status, away.lines], [0, ['unknown unreachable']], away.err);
+  git(['remote', 'set-url', 'origin', f.origin], f.a);
+  for (const bad of [body.replace(BRANCH, `feat/${SCOPE};x`), body.replace('| 02 |', '| ../02 |'), body.replace('**Stage:** merged', '**Stage:** done'), body.replace(BRANCH, 'feat/other')]) {
+    const r = follow(f, bad, ['--apply']);
+    assert.deepStrictEqual([r.status, r.lines.length], [0, 1], r.out + r.err);
+    assert.match(r.lines[0], /^unknown the published state cannot be read: /);
+  }
+  assert.deepStrictEqual(state(f), before);
+});
+
+for (const [verb, match] of [['listing', '^ls-remote'], ['fetch', '^fetch'], ['comparison', '^rev-list'], ['reading of the changes', '^status'], ['listing of the slice branches', '^for-each-ref .*refs/heads/slice/']]) {
+  test(`A ${verb} that a signal ends is unknown and never behind.`, () => {
+    const f = fixture();
+    const body = land(f, { stage: ['merged'] });
+    const before = state(f);
+    const r = follow(f, body, ['--apply'], { env: fakeGit({ match }).env });
+    if (verb === 'reading of the changes') assert.deepStrictEqual([r.status, r.lines[0]], [3, 'diverged merged'], r.out + r.err);
+    else {
+      assert.strictEqual(r.status, 0, r.out + r.err);
+      assert.match(r.out, /^unknown /);
+    }
+    assert.deepStrictEqual(state(f), before);
+  });
+}
 
 test('A run the other machine moved on is behind, with the stage and the branches that hold more, and nothing changes.', () => {
   const f = fixture();
