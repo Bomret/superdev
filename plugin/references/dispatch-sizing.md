@@ -43,7 +43,8 @@ line in the report that gives that dispatch's result:
 
 `<agent>: <model>, <effort> — <reason>`
 
-- Name only the values you passed, and give the reason in a few words. Example: `implementer: low — three renames`.
+- Name both the model and the effort you chose, a default included, and give the reason in a few words. Example:
+  `implementer: sonnet, low — three renames`.
 - A value equal to the default counts as the default. A dispatch with no other value gets no note.
 - Parallel dispatches of one kind at one size may share a line.
 
