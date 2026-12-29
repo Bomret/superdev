@@ -12,6 +12,11 @@ const { writeFileAtomic } = require('./atomic-write.js');
 const OPEN = 'Interfaces decided:';
 const CLOSE = 'End of interfaces.';
 
+// The body line of a work-in-progress commit (`references/commit-messages.md`'s `## A work-in-progress commit`). A message
+// that holds it tells of no landed slice.
+const WIP_LINE = 'Work in progress: this commit finishes no slice.';
+const isWorkInProgress = (message) => message.split('\n').some((l) => l.trimEnd() === WIP_LINE);
+
 // A git read that must answer: any other end refuses, so a failed read never reads as "nothing there" (INV-0009).
 function read(args, cwd) {
   const result = localRead(args, cwd, { maxBuffer: 1 << 28 });
@@ -21,14 +26,16 @@ function read(args, cwd) {
 }
 
 // The slice id a merge message names above its block, or undefined, the block's lines, and whether the block lacks its
-// closing line. A block without it is no block.
+// closing line. A block without it is no block. `unfinished` is true where the text above the block marks work in progress.
 function parseMessage(message, scope) {
   const lines = message.split('\n').map((l) => l.trimEnd());
   const open = lines.indexOf(OPEN);
   const prefix = `Merged slice: slice/${scope}/`;
-  const named = lines.slice(0, open < 0 ? lines.length : open).find((l) => l.startsWith(prefix));
+  const above = lines.slice(0, open < 0 ? lines.length : open);
+  const named = above.find((l) => l.startsWith(prefix));
   const close = open < 0 ? -1 : lines.indexOf(CLOSE, open + 1);
   return {
+    unfinished: isWorkInProgress(above.join('\n')),
     id: named ? named.slice(prefix.length) : undefined,
     block: close < 0 ? [] : lines.slice(open + 1, close).filter((l) => l !== ''),
     unclosed: open >= 0 && close < 0,
@@ -59,7 +66,8 @@ function verbInterfaces(cwd, root, base) {
   const merged = new Map();
   const fields = log.split('\0');
   for (let i = 0; i + 1 < fields.length; i += 2) {
-    const { id: named, block, unclosed } = parseMessage(fields[i + 1], scope);
+    const { unfinished, id: named, block, unclosed } = parseMessage(fields[i + 1], scope);
+    if (unfinished) continue;
     const id = named ?? tips.get(fields[i].split(' ')[1]);
     if (id !== undefined && unclosed) console.error(`interfaces: slice ${id}'s merge message has no "${CLOSE}" line — its interfaces are not recorded`);
     if (id !== undefined && (block.length || !merged.has(id))) merged.set(id, block);
@@ -69,4 +77,4 @@ function verbInterfaces(cwd, root, base) {
   for (const id of merged.keys()) console.log(`merged ${id}`);
 }
 
-module.exports = { verbInterfaces };
+module.exports = { verbInterfaces, WIP_LINE, isWorkInProgress };
