@@ -303,6 +303,34 @@ for (const [name, verb, pattern, nth, prepare] of KILLED) {
   });
 }
 
+// A remote may answer a listing and refuse at the push, as a public one does with a credential it rejects.
+const atPush = (line) => `if [ "$1" = push ]; then echo "${line}" >&2; exit 128; fi`;
+const PUSH_FAILURES = [
+  ['credential-rejected', 'credential-rejected', rejectedCredential('push')],
+  ['unreachable', 'unreachable', atPush("fatal: unable to access 'https://user:SECRET@example.invalid/r.git/'")],
+  ['lease-rejected', 'push-failed', 'if [ "$1" = push ]; then echo " ! [rejected] a -> a (stale info)" >&2; echo "error: failed to push some refs" >&2; exit 1; fi'],
+];
+for (const [name, word, body] of PUSH_FAILURES) {
+  test(`#push-${name}: a push that fails this way reads ${word}, with no remote URL or token.`, () => {
+    const f = fixture();
+    const r = handover(f, { env: gitShim(f, body) });
+    assert.deepStrictEqual(r.lines, [`${word} ${BRANCH}`, `${word} ${INTEGRATION}`], r.out + r.err);
+    if (name === 'lease-rejected') assert.match(r.out, /the remote branch moved since it was read/, r.out);
+    assert.doesNotMatch(r.out + r.err, /SECRET|example\.invalid/, r.out + r.err);
+  });
+}
+
+// The remote's branch moves or goes between the listing and the fetch that brings its tip here.
+for (const [name, fetch] of [['tip', 'exit 0'], ['branch', `echo "fatal: couldn't find remote ref refs/heads/${BRANCH}" >&2; exit 128`]]) {
+  test(`#vanished-${name}: a remote ${name} gone before its fetch reads as a moved remote branch.`, () => {
+    const f = fixture();
+    foreignCommit(f, BRANCH);
+    const r = handover(f, { env: gitShim(f, `if [ "$1" = fetch ]; then ${fetch}; fi`) });
+    assert.deepStrictEqual(r.lines, [`push-failed ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.match(r.out, /the remote branch moved since it was read/, r.out);
+  });
+}
+
 test('#remote-value: with no --remote the Remote: value of the code-management document names the remote.', () => {
   const f = fixture({ doc: REMOTE_DOC('origin') });
   const r = handover(f, { remote: null });
