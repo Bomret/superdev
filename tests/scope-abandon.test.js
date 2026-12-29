@@ -1271,6 +1271,23 @@ test('a killed ancestry read marks the slice branches unknown, never held or los
   assert.deepStrictEqual(find(r, 'slice-remote', '/01').slice(3), ['unknown merge-base signal SIGKILL'], r.out);
 });
 
+test('a killed containment read of the holder marks the holder\'s own lines unknown, so a landed and reverted slice it holds never reads as safe', () => {
+  const f = handedOver();
+  git(['merge', '-q', '--ff-only', BRANCH], f.repo);
+  onIntegration(f, (tree) => {
+    git(['revert', '--no-edit', '-m', '1', 'HEAD'], tree);
+    git(['merge', '-q', '--no-ff', '-m', 'feat: merge slice 02', `slice/${SCOPE}/02`], tree);
+  });
+  git(['merge', '-q', '--squash', INTEGRATION], f.repo);
+  git(['commit', '-q', '-m', 'feat: squashed'], f.repo);
+  // Only the first test of the holder against base is ended, so a second one would answer that base holds it.
+  const r = inv(f, { env: fakeGit({ match: `^merge-tree --write-tree --end-of-options main ${f.tip(INTEGRATION)}`, nth: 1 }).env });
+  assert.strictEqual(r.status, 0, r.err);
+  assert.deepStrictEqual(find(r, 'slice-branch', '/01').slice(3), [`held-by ${INTEGRATION}`], r.out);
+  const holder = r.items.filter((i) => i[0].startsWith('integration-')).map((i) => i.slice(3));
+  assert.deepStrictEqual(holder, Array(3).fill(['unknown merge-tree signal SIGKILL']), r.out);
+});
+
 test('apply deletes every slice and integration branch of the scope locally, as a tracking ref, and on the remote, a tip this machine lacks included', () => {
   const f = handedOver();
   const elsewhere = advanceElsewhere(f, `slice/${SCOPE}/02`);

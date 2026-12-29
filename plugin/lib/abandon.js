@@ -162,7 +162,8 @@ function containmentMarks(cwd, base, tip) {
 // holder too, so `held-by` stands alone only where the holder's own containment marks tell of the loss, or where base holds
 // the tip's content. A holder base holds by content can have reverted the tip's work. A read of a holder a signal ended says
 // neither held nor lost.
-function heldMarks(cwd, base, tip, holders, landed) {
+// `marksOf` gives the containment marks of a tip, the same ones the holder's own line prints.
+function heldMarks(cwd, tip, holders, landed, marksOf) {
   const hasWork = (holder) => {
     // A rebased slice keeps its patches, also where a later commit removed what one added. `+` marks a patch the holder lacks.
     const cherry = localRead(['cherry', '--end-of-options', holder, tip], cwd);
@@ -177,13 +178,13 @@ function heldMarks(cwd, base, tip, holders, landed) {
     const holder = holders.find((h) => ancestor(cwd, tip, h.tip) === true || (landed(h.tip) && hasWork(h.tip)));
     if (holder) {
       held.push(`held-by ${holder.branch}`);
-      if (containmentMarks(cwd, base, holder.tip).length) return held;
+      if (marksOf(holder.tip).length) return held;
     }
   } catch (e) {
     if (!e.noVerdict) throw e;
     return [signalled(e.noVerdict)];
   }
-  const marks = [...held, ...containmentMarks(cwd, base, tip)];
+  const marks = [...held, ...marksOf(tip)];
   return marks.some((m) => m.startsWith('uncontained')) ? [...marks, 'loss'] : marks;
 }
 
@@ -347,10 +348,16 @@ function branchItems({ mwt, base, root, scope, branch, remote, named, remoteUnre
     return makeItem(`${group}-${place}`, place === 'remote' ? `${shownRemote(remote)} ${ref}` : ref, tip, marks, { branch: short });
   });
   const landed = (holder, tip, name) => sliceMerged(mwt, root, holder, name, tip, merged.get(name.slice(`slice/${scope}/`.length)));
+  // Each tip is judged against base once, so a `held-by` line and its holder's own line rest on the same reads.
+  const judged = new Map();
+  const contained = (tip) => {
+    if (!judged.has(tip)) judged.set(tip, containmentMarks(mwt, base, tip));
+    return judged.get(tip);
+  };
   return [
-    ...toItems('slice', slices, (tip, name) => heldMarks(mwt, base, tip, [...scopes, ...integrations].filter(held), (holder) => landed(holder, tip, name))),
-    ...toItems('integration', integrations, (tip) => heldMarks(mwt, base, tip, scopes.filter(held), () => false)),
-    ...toItems('scope', scopes, (tip) => containmentMarks(mwt, base, tip)),
+    ...toItems('slice', slices, (tip, name) => heldMarks(mwt, tip, [...scopes, ...integrations].filter(held), (holder) => landed(holder, tip, name), contained)),
+    ...toItems('integration', integrations, (tip) => heldMarks(mwt, tip, scopes.filter(held), () => false, contained)),
+    ...toItems('scope', scopes, contained),
   ];
 }
 
