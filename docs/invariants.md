@@ -2118,3 +2118,21 @@ Statement: A run's trace, its reports, and its Output tails stay in the local ru
 Breaks: silently
 Check: the scope.js suites assert that a step end leaves no ref on the remote, and that a note written with a local path is stored with the placeholder; final-reviewer's invariant compliance judges text an agent composes
 Paths: plugin/scripts/scope.js, plugin/lib/ledger-records.js, plugin/lib/dod-line.js, plugin/lib/local-paths.js, plugin/lib/suite-base-get.js, plugin/lib/run-state.js, plugin/references/run-state.md, plugin/references/neutral-text.md, plugin/references/commit-messages.md
+
+### INV-0280
+
+Class: safety
+Concepts: Plan revision, Slice, Ledger
+Statement: A plan revision never edits, drops, or closes a merged slice's record, and never drops a slice that has started. Every slice row that stays keeps its commit range, and every merged row keeps its status (ADR 0356).
+Breaks: silently
+Check: the suite of the verb that rewrites the slice table; final-reviewer's invariant compliance judges the store writes
+Paths: plugin/skills/plan/**, plugin/references/plan-authoring.md, plugin/lib/ledger-lifecycle.js
+
+### INV-0281
+
+Class: safety
+Concepts: Plan revision, Quoted consent, Recorded consent
+Statement: No merge consent given before a plan revision opens the merge after it (ADR 0356).
+Breaks: silently
+Check: the suite of the verb that rewrites the slice table
+Paths: plugin/skills/plan/**, plugin/lib/consent*.js, plugin/lib/ledger-lifecycle.js
