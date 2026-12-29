@@ -206,9 +206,10 @@ unsafe, and which values a caller reads back. Each function has its own use:
 `jsonLine` of `trace-log.js` writes each unsafe character as a `\uXXXX` escape, so the line decodes to the value as written.
 
 `settle` in `scope.js` prints every refusal through `printableLines`. The refusals of `publish-kb.js`, `kb-patch.js`, and
-`sketch-render.js` pass through it too. Each of these CLIs ends a refusal through `exitWith` of `refusal.js`, which writes the
-whole message before the process exits, a message longer than a pipe's buffer included. A module therefore quotes a value in a refusal as written. It filters the value
-itself only where that value can hold a line break. A line printed outside a refusal is filtered where it is printed. Data
+`sketch-render.js` pass through it too. All these CLIs end a refusal through `exitWith` of `refusal.js`, which writes a
+message longer than a pipe's buffer whole before the process exits. A module therefore quotes a value in a refusal as
+written. It filters the value itself only where that value can hold a line break. A line printed outside a refusal is
+filtered where it is printed. Data
 printed for a later read or store write keeps its bytes: a body, a stored value, a JSON document, and the `root` line of
 `open`'s success. Every verb matches and judges outside text as written. The module lists in this document leave out
 each import from `printable.js`. `tests/printable.test.js` holds the filter's cases,
