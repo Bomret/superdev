@@ -71,7 +71,7 @@ function stillAt(cwd, branch, tip) {
 // machine alone and stops.
 function recordConfirmed(root, branch, tip) {
   try {
-    update(root, (record) => ({ ...record, confirmed: { ...objectOr(record.confirmed), [branch]: tip }, deleted: deletedBut(record, branch) }));
+    update(root, (record) => ({ ...record, confirmed: { ...objectOr(record.confirmed), [branch]: tip }, ...(record.deleted && { deleted: deletedBut(record, branch) }) }));
   } catch { /* the push or fetch it records has succeeded */ }
 }
 

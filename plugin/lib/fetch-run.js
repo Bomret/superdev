@@ -26,6 +26,7 @@ const { answered, localTip, sharedBound, networkFailure, invalidSliceName } = re
 const { ancestor, slicePrefix } = require('./slice-merge.js');
 const { knownTips, recordTips, recordConfirmed } = require('./push-record.js');
 const { clearPending } = require('./fetch-pending.js');
+const { missingRef } = require('./remote-ref.js');
 
 const STOP_EXIT = 3;
 
@@ -68,12 +69,16 @@ function fetchTips(cwd, network, remote, onRemote, wanted) {
   if (!wanted.length) return null;
   // `--refmap=` moves no remote-tracking ref, and the full ref names reach a clone that fetches a single branch only.
   const fetched = network(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ...wanted.map((name) => `refs/heads/${name}`)]);
-  if (fetched === null || fetched.status !== 0) {
+  // A branch deleted since the listing is no failure of the remote, which answered.
+  const deleted = missingRef(fetched);
+  if (!deleted && (fetched === null || fetched.status !== 0)) {
     const [word, detail] = networkFailure(cwd, fetched);
     return { word, name: null, detail };
   }
-  const gone = wanted.find((name) => answered('cat-file', ['cat-file', '-e', `${onRemote.get(name)}^{commit}`], cwd).status !== 0);
-  return gone ? { word: 'moved', name: gone, detail: 'the remote branch moved while it was fetched; run the call again' } : null;
+  const gone = deleted
+    ? wanted.find((name) => `refs/heads/${name}` === deleted) || null
+    : wanted.find((name) => answered('cat-file', ['cat-file', '-e', `${onRemote.get(name)}^{commit}`], cwd).status !== 0);
+  return deleted || gone ? { word: 'moved', name: gone, detail: 'the remote branch moved while it was fetched; run the call again' } : null;
 }
 
 // What the local branch `name` needs to hold `tip`, as `{ name, tip, local, word }`.

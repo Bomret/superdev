@@ -1404,3 +1404,12 @@ test('a tag spelled like base does not stand for the base branch, so the scope b
   assert.strictEqual(r.status, 0, r.err);
   assert.deepStrictEqual(find(r, 'scope-branch').slice(3), ['uncontained 1']);
 });
+
+test('a hand command quotes a branch name that holds shell syntax', () => {
+  const f = fixture();
+  const name = `slice/${SCOPE}/a;b`;
+  git(['branch', name, 'main'], f.repo);
+  git(['checkout', '-q', name], f.repo);
+  const r = apply(f, inv(f).token);
+  assert.ok(r.out.includes(`git branch -D '${name}'`), r.out);
+});

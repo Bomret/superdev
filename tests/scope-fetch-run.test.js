@@ -206,6 +206,21 @@ exec git upload-pack "$@"
   assert.ok(fs.existsSync(path.join(m.root, 'fetch-pending')));
 });
 
+test('#deleted-before-fetch: a branch deleted between the listing and the fetch reads moved, never unreachable.', () => {
+  const m = machineB(fixture());
+  const before = state(m);
+  const real = require('node:child_process').execFileSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).trim();
+  const bin = path.join(m.b, '..', 'bin');
+  fs.mkdirSync(bin);
+  fs.writeFileSync(path.join(bin, 'git'), `#!/bin/sh
+if [ "$1" = fetch ]; then echo "fatal: couldn't find remote ref refs/heads/${slice('02')}" >&2; exit 128; fi
+exec '${real}' "$@"
+`, { mode: 0o755 });
+  const r = fetchRun(m, { env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` } });
+  assert.deepStrictEqual([r.status, r.lines[0]], [3, `moved ${slice('02')}`], r.out + r.err);
+  unchanged(m, before);
+});
+
 test('#integration: the integration branch of the run comes with its scope branch.', () => {
   const f = fixture();
   const batch = commitOn(f.a, INTEGRATION, 'batch.md', { from: BRANCH });

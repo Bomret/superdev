@@ -86,7 +86,7 @@ function leasedDelete(ctx, label, ref, tip, shown, byHand, deleteArgs = ['update
 // A local branch of the run: kept where a worktree outside the run still has it checked out, and never base.
 function removeBranch(ctx, item) {
   const name = branchOf(item.subject);
-  const byHand = `git branch -D ${name}`;
+  const byHand = `git branch -D ${shellWord(name)}`;
   const label = item.kind === 'slice-branch' ? 'slice-branch' : 'local';
   if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
   if (ctx.listFailure) return `${label} failed ${name}: worktrees not listed (${ctx.listFailure}), so a checked-out branch cannot be ruled out; run by hand: ${byHand}`;
@@ -101,7 +101,7 @@ function removeRemote(ctx, item) {
   const shown = `${shownRemote(ctx.remote)} ${item.branch}`;
   if (item.tip === '-') {
     const every = item.branch.endsWith('/');
-    const byHand = `git push --delete ${shownRemote(ctx.remote)} ${every ? '<each branch it lists>' : `refs/heads/${item.branch}`}`;
+    const byHand = `git push --delete ${shownRemote(ctx.remote)} ${every ? '<each branch it lists>' : shellWord(`refs/heads/${item.branch}`)}`;
     return `remote failed ${shown}: the inventory could not read the remote tip; run by hand: ${every ? `git ls-remote ${shownRemote(ctx.remote)} ${q(`refs/heads/${item.branch}*`)}, then ` : ''}${byHand}`;
   }
   if (namesBase(item.branch, ctx.base, ctx.remote)) return `remote failed ${shown} names the base branch ${ctx.base}; abandon never removes base`;
@@ -149,7 +149,7 @@ function removePrototypeBranch(ctx, item) {
   const label = 'prototype-branch';
   if (!name.startsWith('prototype/')) return `${label} failed ${name} is no prototype branch; abandon deletes none else`;
   if (namesBase(name, ctx.base, ctx.remote)) return `${label} failed ${name} names the base branch ${ctx.base}; abandon never removes base`;
-  return leasedDelete(ctx, label, item.subject, item.tip, name, `git branch -D ${name}`, ['branch', '-D', name]);
+  return leasedDelete(ctx, label, item.subject, item.tip, name, `git branch -D ${shellWord(name)}`, ['branch', '-D', name]);
 }
 
 // The staged pages of the scope. The directory removes only where it resolves, links included, to its own name under
