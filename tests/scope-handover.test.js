@@ -238,6 +238,34 @@ for (const [kind, hooksDir] of [['default', '.git/hooks'], ['configured', 'my-ho
   });
 }
 
+// Each local read a handover takes an answer from, killed once by a signal as its bound would kill it: that branch states
+// no verdict and names the read, and the other branch is still pushed. `prepare` brings the fixture to the read.
+const ahead = (f) => {
+  git(['push', '-q', 'origin', BRANCH], f.repo);
+  git(['checkout', '-q', BRANCH], f.repo);
+  commit(f.repo, 'more.md', 'more\n', 'docs: more');
+  git(['checkout', '-q', 'main'], f.repo);
+};
+const KILLED = [
+  ['local-tip', 'for-each-ref', `*for-each-ref*refs/heads/${BRANCH}`, 1, () => {}],
+  ['remote-tip-present', 'cat-file', 'cat-file*', 1, ahead],
+  ['fetched-tip-present', 'cat-file', 'cat-file*', 2, (f) => foreignCommit(f, BRANCH)],
+  ['fast-forward', 'merge-base', 'merge-base --is-ancestor*', 1, ahead],
+  ['hook-path', 'rev-parse', 'rev-parse --git-path*', 1, (f) => hook(path.join(f.repo, '.git', 'hooks', 'pre-push'), `grep -q ${BRANCH} && exit 1\nexit 0`)],
+];
+for (const [name, verb, pattern, nth, prepare] of KILLED) {
+  test(`#killed-${name}: a ${verb} read a signal ended is no verdict for that branch, and the next branch is still pushed.`, () => {
+    const f = fixture();
+    prepare(f);
+    const count = path.join(f.copy, 'count');
+    const env = gitShim(f, `case "$*" in ${pattern.replace(/ /g, '\\ ')}) echo x >> '${count}'; [ $(wc -l < '${count}') -eq ${nth} ] && kill -9 $$;; esac`);
+    const r = handover(f, { env });
+    assert.deepStrictEqual(r.lines, [`no-verdict ${BRANCH}`, `pushed ${INTEGRATION}`], r.out + r.err);
+    assert.strictEqual(r.status, 5);
+    assert.match(r.out, new RegExp(`git ${verb} was ended by signal SIGKILL`), r.out);
+  });
+}
+
 test('#remote-value: with no --remote the Remote: value of the code-management document names the remote.', () => {
   const f = fixture({ doc: REMOTE_DOC('origin') });
   const r = handover(f, { remote: null });

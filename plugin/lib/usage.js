@@ -126,7 +126,7 @@ function usage() {
     '  handover --root <run-root> [--remote <remote>] --base <base-ref>',
     '                                     pushes the ledger\'s **Branch:** and integration/<scope>, where that local branch exists,',
     '                                     each in the push mode of push; <remote> defaults to the Remote: value; one line per',
-    '                                     branch (pushed|overwritten|refused|missing|timed-out|not-attempted|no-remote-value|',
+    '                                     branch (pushed|overwritten|refused|missing|no-verdict|timed-out|not-attempted|no-remote-value|',
     '                                     config-unreadable|unknown-remote|unreachable|credential-rejected|remote-rejected|',
     '                                     hook-refused|push-failed), each that pushed nothing with its hand command; a shipped or',
     '                                     closed run and a repository with no remote print "nothing <reason>"; all network calls',

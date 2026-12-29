@@ -4,7 +4,7 @@
 //
 // Each branch takes the push mode of `scope.js push`, and one branch's failure keeps no other from being pushed. The
 // verb prints `<outcome> <branch>` per branch, its details and hand command indented below it, or `nothing <reason>`.
-// Outcomes: pushed, overwritten, refused, missing, timed-out, not-attempted, no-remote-value, config-unreadable,
+// Outcomes: pushed, overwritten, refused, missing, no-verdict, timed-out, not-attempted, no-remote-value, config-unreadable,
 // unknown-remote, unreachable, credential-rejected, remote-rejected, hook-refused, push-failed. It writes nothing to the run.
 
 const fs = require('fs');
@@ -37,12 +37,19 @@ function parseArgs(args) {
   return opts;
 }
 
+// A local read whose answer a branch's outcome stands on. One a signal ended refuses as no verdict (INV-0009), and the
+// verb reports that branch as `no-verdict`.
+function answered(verb, args, cwd) {
+  const result = localRead(args, cwd);
+  refuseKilled(verb, result);
+  return result;
+}
+
 // The commit `refs/heads/<branch>` itself names, or null. `for-each-ref` reads no other namespace, where `rev-parse`
 // would fall back to a tag or remote-tracking ref of that spelling.
 function localTip(cwd, branch) {
   const ref = `refs/heads/${branch}`;
-  const listed = localRead(['for-each-ref', '--format=%(objectname) %(refname)', ref], cwd);
-  refuseKilled('for-each-ref', listed);
+  const listed = answered('for-each-ref', ['for-each-ref', '--format=%(objectname) %(refname)', ref], cwd);
   const line = (listed.stdout || '').split('\n').find((l) => l.slice(l.indexOf(' ') + 1) === ref);
   return line ? line.slice(0, line.indexOf(' ')) : null;
 }
@@ -79,7 +86,7 @@ const UNREACHABLE_RE = /^fatal: (unable to access|Could not read from remote rep
 
 // Whether this checkout runs a pre-push hook, `core.hooksPath` included. Git prints a relative path from `cwd`.
 function hasPrePushHook(cwd) {
-  const at = localRead(['rev-parse', '--git-path', 'hooks/pre-push'], cwd);
+  const at = answered('rev-parse', ['rev-parse', '--git-path', 'hooks/pre-push'], cwd);
   if (at.status !== 0) return false;
   return fs.existsSync(path.resolve(cwd, drivePath(at.stdout.trim())));
 }
@@ -151,13 +158,14 @@ function handoverBranch(cwd, bound, remote, base, name, local) {
   const line = listed.stdout.split('\n').find((l) => l.split('\t')[1] === ref);
   if (!line) return push([], 'pushed');
   const tip = line.split('\t')[0];
-  if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) {
+  const held = () => answered('cat-file', ['cat-file', '-e', `${tip}^{commit}`], cwd).status === 0;
+  if (!held()) {
     // `--refmap=` writes no remote-tracking ref: the fetch brings the commits alone.
     const fetched = bound.call(['fetch', '--no-tags', '--refmap=', '--end-of-options', remote, ref]);
     if (fetched === null || fetched.status !== 0) return networkFailure(cwd, fetched);
-    if (localRead(['cat-file', '-e', `${tip}^{commit}`], cwd).status !== 0) return MOVED;
+    if (!held()) return MOVED;
   }
-  if (localRead(['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
+  if (answered('merge-base', ['merge-base', '--is-ancestor', '--end-of-options', tip, local], cwd).status === 0) return push([], 'pushed');
   // With nothing left of the bound the local base alone judges, and no refetch runs.
   const ms = bound.left();
   const judged = judgeContainment(cwd, base, tip, ms ? remote : null, { fetchTimeoutMs: ms });
@@ -186,20 +194,30 @@ function verbHandover(cwd, args) {
   if (shortName(branch, remotes) === shortName(base, remotes)) fail(`handover: the **Branch:** line names the base branch ${base}; handover never pushes base`);
   if (!remotes.length) return console.log('nothing the repository has no remote');
   const integration = `integration/${path.basename(path.resolve(cwd, root))}`;
-  const names = localTip(cwd, integration) ? [branch, integration] : [branch];
   const { remote, unusable } = namedRemote(cwd, given, remotes);
   const bound = sharedBound(cwd);
+  let total = 0;
   let done = 0;
-  for (const name of names) {
-    const local = localTip(cwd, name);
-    const [word, ...details] = unusable || (local ? handoverBranch(cwd, bound, remote, base, name, local) : ['missing', 'no local branch of that name']);
+  for (const name of [branch, integration]) {
+    let outcome;
+    try {
+      const local = localTip(cwd, name);
+      // A run with no local integration branch has none to push.
+      if (!local && name === integration) continue;
+      outcome = unusable || (local ? handoverBranch(cwd, bound, remote, base, name, local) : ['missing', 'no local branch of that name']);
+    } catch (e) {
+      if (!e.noVerdict) throw e;
+      outcome = ['no-verdict', `git ${e.noVerdict.verb} was ended by signal ${e.noVerdict.signal}`];
+    }
+    const [word, ...details] = outcome;
+    total++;
     console.log(`${word} ${name}`);
     for (const line of details) console.log(`  ${line}`);
     if (word === 'pushed' || word === 'overwritten') done++;
     // Only a configured remote's name is shown: any other value may be a URL holding a token.
     else console.log(`  run by hand: git push -u ${remote ? shownRemote(remote) : '<remote>'} ${name}`);
   }
-  if (done < names.length) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
+  if (done < total) process.exitCode = done ? SOME_PUSHED_EXIT : NONE_PUSHED_EXIT;
 }
 
 module.exports = { verbHandover };
