@@ -335,8 +335,14 @@ Next: /superdev:afk
 
 ## Install
 
-Prerequisites: Claude Code, and `node` on PATH. superdev runs on macOS, Linux, WSL, and native Windows with
-Git Bash. Some backends also need `jq`, `gh`, `tea`, or an API token.
+superdev runs on macOS, Linux, WSL, and native Windows with Git Bash. Install these prerequisites first:
+
+- [Claude Code](https://code.claude.com/docs/en/setup).
+- [Node.js](https://nodejs.org/en/download), with `node` on PATH. Claude Code does not install it, and superdev's
+  hooks and scripts run on it.
+- On native Windows, [Git for Windows](https://git-scm.com/downloads/win), which provides Git Bash.
+
+Some backends also need `jq`, `gh`, `tea`, or an API token.
 
 ```
 /plugin marketplace add https://github.com/Bomret/superdev.git
