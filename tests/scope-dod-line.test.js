@@ -890,6 +890,7 @@ test('dod-line: every argument error and unreadable option file is refused with 
     [['--match-file', ok, '--note-file', ok], '--verdict'],
     [['--match-file', gone, '--verdict', 'met', '--note-file', ok], gone],
     [['--match-file', ok, '--verdict', 'met', '--note-file', gone], gone],
+    [['--prefix-file', gone, '--verdict', 'met', '--note-file', ok], gone],
     [[...full, '--tag-file', gone], gone],
     [[...full, '--bogus'], '--bogus'],
     [[...full, '--component', 'API'], '--tag-file'],

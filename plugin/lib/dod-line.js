@@ -100,7 +100,7 @@ function collapseWhitespace(s) {
 // Returns every plausible reading, not just one: an untagged criterion that merely ends in something
 // shaped like a tag (`- [ ] Retries capped — 3`) reads as tagged `3` under the rightmost-tag rule above,
 // so the whole-line-untagged reading is offered alongside it (triage #679's C.1) — a line matches when
-// either reading's criterion equals the criterion text, and rendering keeps whichever one matched. The same offer
+// either reading's criterion fits the given text, and rendering keeps whichever one matched. The same offer
 // reaches the tag-with-note shape too: `<criterion> — <tag> — <verdict>: <note>` could also be
 // `<criterion — tag> — <verdict>: <note>` with an empty tag, once the line already carries a note (Minor
 // review find #4) — a tagged criterion that already carries a note is otherwise unreadable by its
