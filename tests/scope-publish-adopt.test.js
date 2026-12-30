@@ -191,7 +191,7 @@ test('adopt: a refusal shows no control or bidirectional character of the payloa
     '| id | issue | title | type | depends-on | status | range |', '|---|---|---|---|---|---|---|',
     '| a/\u009b\u202eb | #1 | t | behavior | — | todo | — |', '<!-- /scope-run-state -->', ''].join('\n');
   const r = call(['adopt', '--root', root], body);
-  assert.ok(!r.ok && /slice id "a\/b" is refused/.test(r.err), JSON.stringify(r.err));
+  assert.ok(!r.ok && /slice id "a\/\\u\{9b\}\\u\{202e\}b" is refused/.test(r.err), JSON.stringify(r.err));
 });
 
 test('adopt: a run root whose ledger.md already exists refuses, and leaves that ledger untouched.', () => {
