@@ -17,7 +17,7 @@ vocabulary.
 | Runtime references | `plugin/references/` (the contracts `plugin/references/AGENTS.md` routes) | Shared contracts, each stated once | headed sections, cited by heading |
 | Backend seeds | `plugin/references/` (the seeds `plugin/references/AGENTS.md` routes) | Templates `/superdev:setup` turns into a consumer's `docs/agents/*.md` | a fixed set of `##` headings per backend kind |
 | Hooks | `plugin/hooks/**` | Session housekeeping, steering, and the consent hook; no hook reads a Bash call's command text | Claude Code hook events |
-| scope.js CLI | `plugin/scripts/scope.js` | The one run-state CLI, dispatching each verb to `lib/` | verbs, exit status, one-line refusals |
+| scope.js CLI | `plugin/scripts/scope.js` | The one run-state CLI, dispatching each verb to `lib/` | verbs, exit status, refusals on stderr |
 | lib: foundation | `plugin/lib/` refusal, atomic-write, drive-path, options, printable, usage, release-version, md-sections, session-transcript, agent-sessions | Leaf utilities | `fail`, atomic write, `drivePath`, option parsing, section rules |
 | lib: repo access and config | `plugin/lib/` git-spawn, main-work-tree, config-doc, config, deployment-doc, remote, operator-config, verification, siblings, section, moved-rules, local-paths, remote-ref | git calls, reads of a remote branch by its own name, readers of `docs/agents/*.md` and `.superdev/info.json`, and the placeholders for this machine's paths | `gitCall`, `mainWorkTree`, config readers, `localPathScrubber` |
 | lib: run state | `plugin/lib/` ledger*, run-digest, run-check, trace-log, run-lock, pre-run-lock, run-roots, run-starts, plan-open, discard, candidates, status, tier, denial, consent, docs-restart, design-sketch, interfaces, slice-merge, push-record, fetch-pending, handover-skip | The ledger, the run trace, the run lock, run lifecycle and verdict verbs, the consent record, the interface record, and the records a run keeps of its pushes and fetches | `withRunLock`, the trace writer and reader, lifecycle verbs |
@@ -106,4 +106,4 @@ config, then run state, then the rest. *lib: store formats* depends on foundatio
 | `plugin/lib/consent.js` | run state depends on nothing above it | it requires afk-record | |
 | `plugin/lib/scope-branch.js`, `run-tree.js`, `tree-hash.js` | git runs through `git-spawn` | they spawn git themselves | |
 | `plugin/skills/conduct/SKILL.md`, `plugin/skills/abandon/SKILL.md` | skills stay backend-agnostic | they name the Jira store and its Abandoned resolution | |
-| `plugin/lib/kb-apply.js`, `kb-backend.js`, `kb-backend-config.js`, `md-to-storage.js` | backend specifics live in the seeds | Confluence storage conversion and folder handling sit in backend-neutral code | |
+| `plugin/lib/kb-apply.js`, `kb-backend.js`, `kb-backend-config.js`, `md-to-storage.js` | knowledge-base backend specifics live in the seeds | Confluence storage conversion and folder handling sit in backend-neutral code | |
